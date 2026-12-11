@@ -176,6 +176,7 @@ async function fetchCallPreviews(ids: string[]): Promise<PreviewItem[]> {
           updatedAt: call.startedAt,
         };
       }
+      case 'no_access':
       case 'does_not_exist':
         return {
           ...base,
