@@ -25,19 +25,33 @@ import {
   $createTextNode,
   $getRoot,
   $isElementNode,
+  COMMAND_PRIORITY_EDITOR,
   createEditor,
   type LexicalEditor,
   type LexicalNode,
   type ParagraphNode,
 } from 'lexical';
-import { okAsync } from 'neverthrow';
+import { ok, okAsync } from 'neverthrow';
 import { describe, expect, it, vi } from 'vitest';
 import {
   $restoreBlock,
   $takeBlock,
   appendBlockToDocument,
+  moveBlockToDocument,
   type TakenBlock,
 } from './block-move';
+import { BLOCK_MOVE_COMMAND } from './block-move-command';
+
+const mocks = vi.hoisted(() => ({
+  loadMarkdownDocument: vi.fn(),
+  moveDocumentObject: vi.fn(),
+}));
+vi.mock('@app/features/block-md/queries/markdown-document', () => ({
+  loadMarkdownDocument: mocks.loadMarkdownDocument,
+}));
+vi.mock('@service-storage/client', () => ({
+  storageServiceClient: { moveDocumentObject: mocks.moveDocumentObject },
+}));
 
 function markdownEditor() {
   const editor = createEditor({
@@ -387,4 +401,62 @@ describe('appendBlockToDocument', () => {
 
     expect(placed).toBeUndefined();
   });
+});
+
+describe('moveBlockToDocument', () => {
+  it.each([
+    { acked: true, outcome: 'moved', atSettled: ['Stays'] },
+    { acked: false, outcome: 'failed', atSettled: ['Stays', 'Moved'] },
+  ])(
+    'settles once the block is $outcome for good',
+    async ({ acked, outcome, atSettled }) => {
+      const snapshot = await targetSnapshot('p1');
+      mocks.moveDocumentObject.mockResolvedValue(ok({}));
+      mocks.loadMarkdownDocument.mockResolvedValue({
+        permissions: { canEdit: true },
+        source: {
+          documentId: 'target',
+          pushUpdate: async () => acked,
+          cleanup: () => {},
+        },
+        doInitialSync: () => okAsync({ snapshot, awareness: new Uint8Array() }),
+      });
+      const editor = sourceWith(
+        paragraph('p2', 'Stays'),
+        paragraph('p3', 'Moved')
+      );
+      const root = document.createElement('div');
+      document.body.append(root);
+      editor.setRootElement(root);
+      const seen: [string, string[]][] = [];
+      editor.registerCommand(
+        BLOCK_MOVE_COMMAND,
+        (phase) => {
+          const texts = $getRoot()
+            .getChildren()
+            .map((node) => node.getTextContent());
+          seen.push([phase, texts]);
+          return false;
+        },
+        COMMAND_PRIORITY_EDITOR
+      );
+      const key = editor
+        .getEditorState()
+        .read(() => $getRoot().getLastChildOrThrow().getKey());
+
+      await expect(
+        moveBlockToDocument({
+          editor,
+          documentId: 'source',
+          key,
+          toDocumentId: 'target',
+        })
+      ).resolves.toBe(outcome);
+      root.remove();
+      expect(seen).toEqual([
+        ['started', ['Stays', 'Moved']],
+        ['settled', atSettled],
+      ]);
+    }
+  );
 });

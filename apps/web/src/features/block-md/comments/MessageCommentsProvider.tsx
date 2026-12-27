@@ -65,6 +65,7 @@ import {
   type VoidComponent,
 } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
+import { BLOCK_MOVE_COMMAND } from '../component/block-move-command';
 import { useMarkdownDocument } from '../context/markdown-document-context';
 import {
   anchoredBlockIds,
@@ -196,6 +197,11 @@ export const MessageCommentsProvider: VoidComponent<{
   // Pending commands, not a comment projection: metadata for an old root may
   // still be loading when its text is removed.
   const removedMarks = new Set<string>();
+  // Blocks this session removed whose discussions still have to be resolved.
+  const removedBlocks = new Set<string>();
+  // While a block moves to another document, removals wait for the outcome:
+  // the block comes back when the move fails.
+  let blockMoving = false;
 
   // Elements of the blocks that whole-block discussions point at, by durable
   // block id; undefined while the block is not in the document.
@@ -225,9 +231,8 @@ export const MessageCommentsProvider: VoidComponent<{
       const element = blockElement(mark.block.blockId);
       if (element === mark.markNodes.block) continue;
       if (element) setMarks(mark.id, 'markNodes', 'block', element);
-      else setMarks(mark.id, undefined);
+      else if (!blockMoving) setMarks(mark.id, undefined);
     }
-    const removed: string[] = [];
     const tracked = untrack(anchoredBlocks);
     // Let go of blocks nothing points at any more.
     for (const blockId of Object.keys(blockElements)) {
@@ -237,12 +242,16 @@ export const MessageCommentsProvider: VoidComponent<{
       const element = blockElement(blockId);
       const previous = blockElements[blockId];
       if (previous === element) continue;
-      if (previous && !element) removed.push(blockId);
+      // Only the session that removed a block resolves its discussions; every
+      // other session sees the removal arrive from collaboration.
+      if (element) removedBlocks.delete(blockId);
+      else if (previous && fromThisSession) removedBlocks.add(blockId);
       setBlockElements(blockId, element);
     }
-    // Only the session that removed a block resolves its discussions; every
-    // other session sees the removal arrive from collaboration.
-    if (!fromThisSession || !canEdit()) return;
+    if (blockMoving || removedBlocks.size === 0) return;
+    const removed = [...removedBlocks];
+    removedBlocks.clear();
+    if (!canEdit()) return;
     for (const thread of threadsOnRemovedBlocks(
       untrack(commentThreadsData),
       removed
@@ -385,7 +394,7 @@ export const MessageCommentsProvider: VoidComponent<{
   const deleteNewComments = useDeleteNewComments();
 
   const detachRemovedThreads = () => {
-    if (!canEdit()) return;
+    if (blockMoving || !canEdit()) return;
     for (const thread of commentThreadsData()) {
       const anchor = thread.state.anchor;
       if (anchor?.type !== 'markdown' || !removedMarks.has(anchor.mark_id))
@@ -401,6 +410,21 @@ export const MessageCommentsProvider: VoidComponent<{
       });
     }
   };
+
+  autoRegister(
+    editor.registerCommand(
+      BLOCK_MOVE_COMMAND,
+      (phase) => {
+        blockMoving = phase === 'started';
+        if (!blockMoving) {
+          refreshBlockElements(false);
+          detachRemovedThreads();
+        }
+        return false;
+      },
+      COMMAND_PRIORITY_EDITOR
+    )
+  );
 
   const removeCommentMark = (
     markId: string,

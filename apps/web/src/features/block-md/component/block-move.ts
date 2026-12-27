@@ -34,6 +34,7 @@ import {
   type SerializedLexicalNode,
 } from 'lexical';
 import type { ResultAsync } from 'neverthrow';
+import { BLOCK_MOVE_COMMAND } from './block-move-command';
 
 /** A node with its children, ids and properties, as JSON. */
 function $serialize(node: LexicalNode): SerializedLexicalNode {
@@ -382,6 +383,7 @@ export async function moveBlockToDocument(options: {
   }
   try {
     if (!target.permissions.canEdit) return 'readonly';
+    editor.dispatchCommand(BLOCK_MOVE_COMMAND, 'started');
     let taken: TakenBlock | undefined;
     editor.update(
       () => {
@@ -420,6 +422,7 @@ export async function moveBlockToDocument(options: {
     );
     return results.every((result) => result.isOk()) ? 'moved' : 'link-failed';
   } finally {
+    editor.dispatchCommand(BLOCK_MOVE_COMMAND, 'settled');
     target.source.cleanup();
   }
 }
