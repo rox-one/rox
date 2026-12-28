@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 248
 title: "fix(automation): keep the service credentials out of worker commands"
 date: 2026-12-28
 area: automation
@@ -13,7 +13,7 @@ source: written
 
 # Keep the service credentials out of worker commands
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#248](https://github.com/rox-one/rox/pull/248)
 
 ## Symptom
 
