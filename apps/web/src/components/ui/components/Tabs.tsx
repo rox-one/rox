@@ -196,7 +196,8 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
                 (props.size === 'xs' || props.size === 'sm'
                   ? 'gap-1'
                   : 'gap-1.5'),
-              props.variant === 'choices-filled' && 'gap-2',
+              props.variant === 'choices-filled' &&
+                'gap-2 mercury:not-touch:gap-0 mercury:not-touch:rounded-control mercury:not-touch:bg-(--segment-track) mercury:not-touch:p-0.5',
               props.fullWidth && 'w-full'
             )}
           >
@@ -414,7 +415,7 @@ function PillOption<T extends string>(props: {
         props.choices
           ? 'group/choice h-6 touch:h-11 border-transparent text-ink-muted'
           : pillStateClasses(props.joined ?? false, props.ink ?? false),
-        props.filledChoices && 'h-7',
+        props.filledChoices && 'h-7 mercury:not-touch:h-6',
         'shadow-none forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-current forced-colors:has-focus-visible:-outline-offset-2',
         props.focusIndicator === 'border'
           ? 'keyboard-focus:has-focus-visible:border-edge-focus'
@@ -445,7 +446,7 @@ function PillOption<T extends string>(props: {
                   tabContentClasses(props.size)
               ),
           props.filledChoices &&
-            'h-7 bg-button-secondary-bg border-transparent text-ink-muted group-data-checked/choice:bg-accent-bg group-data-checked/choice:border-accent/50 group-data-checked/choice:text-accent-ink',
+            'h-7 bg-button-secondary-bg border-transparent text-ink-muted group-data-checked/choice:bg-accent-bg group-data-checked/choice:border-accent/50 group-data-checked/choice:text-accent-ink mercury:not-touch:h-6 mercury:not-touch:rounded-segment mercury:not-touch:bg-transparent mercury:group-data-checked/choice:border-transparent mercury:group-data-checked/choice:bg-(--segment-thumb) mercury:group-data-checked/choice:text-ink mercury:group-data-checked/choice:shadow-(--segment-thumb-shadow)',
           props.joined && 'py-0'
         )}
       >

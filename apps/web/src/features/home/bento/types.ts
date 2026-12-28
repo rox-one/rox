@@ -1,3 +1,5 @@
+import type { JSX } from 'solid-js';
+
 export type HomeWidgetId =
   | 'mac-status'
   | 'ask-rox'
@@ -37,6 +39,28 @@ export type HomeLayoutPrefs = {
   synced: boolean;
 };
 
+/** What a row shows in columns, where the theme draws a list as a ledger. */
+export type HomeLedgerParts = {
+  /** What the row is or how it stands, before its name. */
+  lead?: () => JSX.Element;
+  /** The lead takes a press of its own, such as a task's status. */
+  leadActs?: boolean;
+  /** Weaker text on the name's line, such as a sender and their words. */
+  note?: () => JSX.Element;
+  /** A second line, only for what is still going on. */
+  below?: () => JSX.Element;
+  /** What the row waits for or failed at, in words. */
+  state?: () => JSX.Element;
+  /** A small sign before the time, such as a priority. */
+  mark?: () => JSX.Element;
+  /** Holds something the person has not read. */
+  fresh?: boolean;
+  /** What the lead's icon says, for a screen reader. */
+  kind?: string;
+  /** The row's date has passed. */
+  late?: boolean;
+};
+
 /** A row of a list widget. */
 export type HomeListItem = {
   id: string;
@@ -44,6 +68,7 @@ export type HomeListItem = {
   detail?: string;
   badge?: string;
   onClick?: () => void;
+  ledger?: HomeLedgerParts;
 };
 
 /**

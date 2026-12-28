@@ -1,3 +1,4 @@
+import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
 import { formatLocale, t } from '@app/lib/i18n';
 import InfoIcon from '@icon/system/regular/info.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
@@ -5,6 +6,7 @@ import { Button, Skeleton } from '@ui';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { HomeHint } from './HomeHint';
+import { HomeLedgerRow, HomeLedgerSkeleton } from './HomeLedger';
 import { HOME_WIDGET_META_MAP } from './home-widget-catalog';
 import type { HomeListItem, HomeListState, HomeWidgetId } from './types';
 
@@ -26,6 +28,8 @@ export function HomeWidgetFrame(props: {
   id: HomeWidgetId;
   /** Shown beside the title, such as how many of the rows are listed. */
   meta?: string;
+  /** Adds to the explanation, such as the order the rows are in. */
+  note?: string;
   checkedAt?: Date;
   actions?: readonly HomeWidgetAction[];
   /** Icon controls after the links, such as the widget's own settings. */
@@ -34,18 +38,23 @@ export function HomeWidgetFrame(props: {
 }) {
   const catalog = () => HOME_WIDGET_META_MAP[props.id];
   const title = () => t(catalog().title);
-  const hint = () => t(catalog().hint);
+  const hint = () =>
+    props.note ? `${t(catalog().hint)} ${props.note}` : t(catalog().hint);
 
   return (
     <section
       data-testid={`${props.id}-widget`}
       aria-label={title()}
+      data-plane={catalog().plane}
       class="flex h-full min-w-0 flex-col rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-(--card-padding) shadow-card"
     >
-      <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <header
+        data-plane-title
+        class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1"
+      >
         <Dynamic
           component={catalog().icon}
-          class="size-4 shrink-0 text-ink-muted mercury:text-accent"
+          class="size-4 shrink-0 text-ink-muted"
           aria-hidden="true"
         />
         <h2 class="min-w-0 text-sm font-medium text-ink wrap-break-word">
@@ -83,7 +92,9 @@ export function HomeWidgetFrame(props: {
           {props.controls}
         </div>
       </header>
-      <div class="flex min-h-0 flex-1 flex-col">{props.children}</div>
+      <div data-plane-body class="flex min-h-0 flex-1 flex-col">
+        {props.children}
+      </div>
     </section>
   );
 }
@@ -162,6 +173,9 @@ export function HomeWidgetList(props: {
 }) {
   return (
     <Switch>
+      <Match when={props.state.status === 'loading' && isMercuryLive()}>
+        <HomeLedgerSkeleton />
+      </Match>
       <Match when={props.state.status === 'loading'}>
         <Skeleton.Root
           label={t('home.loading')}
@@ -186,7 +200,14 @@ export function HomeWidgetList(props: {
         </Show>
         <ul class="flex flex-col">
           <For each={props.state.items}>
-            {(item) => <HomeListRow item={item} />}
+            {(item) => (
+              <Show
+                when={isMercuryLive()}
+                fallback={<HomeListRow item={item} />}
+              >
+                <HomeLedgerRow item={item} />
+              </Show>
+            )}
           </For>
         </ul>
       </Match>

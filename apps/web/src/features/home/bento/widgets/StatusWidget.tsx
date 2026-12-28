@@ -21,6 +21,8 @@ export type HomeIndicator = {
   /** Missing until it is known; `failed` then tells loading from failure. */
   value?: string;
   failed?: boolean;
+  /** The part of the whole that is taken, from 0 to 1. */
+  share?: number;
   /** Adds to what the indicator means, such as why the value is incomplete. */
   note?: string;
   checkedAt?: Date;
@@ -53,7 +55,9 @@ function StatusDot(props: { on: boolean; pulse?: boolean }) {
       class={cn(
         'size-2 shrink-0 rounded-full',
         props.on ? 'bg-success' : 'border border-ink-extra-muted',
-        props.on && props.pulse && 'motion-safe:animate-pulse'
+        props.on &&
+          props.pulse &&
+          'motion-safe:animate-pulse mercury:animate-none'
       )}
     />
   );
@@ -83,16 +87,50 @@ function RoxdMachineRow(props: { machine: RoxdMachine }) {
   );
 }
 
-const INDICATOR_CLASS =
-  'flex min-h-11 w-full min-w-0 items-center gap-2.5 px-2.5 py-1.5 text-left hover:bg-hover';
+const NEARLY_FULL = 0.9;
 
-function IndicatorText(props: { title: string; value: string }) {
+const INDICATOR_CLASS =
+  'flex min-h-11 w-full min-w-0 items-center gap-2.5 px-2.5 py-1.5 text-left hover:bg-hover mercury:hover:bg-transparent mercury:not-touch:min-h-7 mercury:not-touch:gap-2 mercury:not-touch:py-0.5';
+
+/** How full something is, for a theme whose strip has room beside the value. */
+function ShareMeter(props: { share: number }) {
   return (
-    <span class="min-w-0">
+    <span
+      aria-hidden="true"
+      class="hidden h-1 w-14 shrink-0 self-center overflow-hidden rounded-full bg-hover mercury:block"
+    >
+      <span
+        class={cn(
+          'block h-full min-w-0.5 rounded-full',
+          props.share > NEARLY_FULL ? 'bg-failure' : 'bg-ink-muted'
+        )}
+        style={{ width: `${Math.min(props.share, 1) * 100}%` }}
+      />
+    </span>
+  );
+}
+
+function IndicatorText(props: {
+  title: string;
+  value: string;
+  /** What went wrong, said beside the value and not only in the hint. */
+  problem?: string;
+  share?: number;
+}) {
+  return (
+    <span class="min-w-0 mercury:@3xl/status:flex mercury:@3xl/status:flex-wrap mercury:@3xl/status:items-baseline mercury:@3xl/status:gap-x-1.5">
       <span class="block text-xs text-ink-muted">{props.title}</span>
       <span class="block text-sm font-medium tabular-nums text-ink wrap-break-word">
         {props.value}
       </span>
+      <Show when={props.problem}>
+        <span class="hidden text-xs text-ink-muted mercury:block">
+          {props.problem}
+        </span>
+      </Show>
+      <Show when={props.share !== undefined}>
+        <ShareMeter share={props.share ?? 0} />
+      </Show>
     </span>
   );
 }
@@ -105,6 +143,16 @@ function RoxdIndicator(props: StatusWidgetProps) {
       return props.roxd.failed ? t('home.unknown') : t('home.loading');
     if (machines().length === 0) return t('home.roxdNone');
     return connected() ? t('home.roxdOnline') : t('home.roxdOffline');
+  };
+  /** When the last of the computers was there, once none of them is. */
+  const lostSince = () => {
+    if (machines().length === 0 || connected()) return undefined;
+    const seen = machines()
+      .map(({ lastConnectedAt }) => Date.parse(lastConnectedAt ?? ''))
+      .filter((time) => !Number.isNaN(time));
+    return seen.length > 0
+      ? t('home.roxdLastSeen', { time: relativeAge(Math.max(...seen)) })
+      : t('home.roxdNeverSeen');
   };
   const value = () =>
     connected() && props.roxd.delayMs !== undefined
@@ -149,7 +197,11 @@ function RoxdIndicator(props: StatusWidgetProps) {
       <span class="flex size-4 shrink-0 items-center justify-center">
         <StatusDot on={connected()} pulse />
       </span>
-      <IndicatorText title={t('home.roxdTitle')} value={value()} />
+      <IndicatorText
+        title={t('home.roxdTitle')}
+        value={value()}
+        problem={lostSince()}
+      />
     </HomeHint>
   );
 }
@@ -181,7 +233,11 @@ function Indicator(props: {
       }
     >
       {props.icon}
-      <IndicatorText title={props.title} value={value()} />
+      <IndicatorText
+        title={props.title}
+        value={value()}
+        share={props.indicator.share}
+      />
     </HomeHint>
   );
 }
@@ -192,30 +248,28 @@ export function StatusWidget(props: StatusWidgetProps) {
     <section
       data-testid="mac-status-widget"
       aria-label={t('home.statusTitle')}
+      data-plane="strip"
       class="@container/status h-full rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-1.5 shadow-card"
     >
-      <div class="grid grid-cols-1 gap-1 @sm/status:grid-cols-2 @3xl/status:grid-cols-4">
+      <div
+        data-plane-body
+        class="grid grid-cols-1 gap-1 mercury:@max-sm/status:grid-cols-2 @sm/status:grid-cols-2 @3xl/status:grid-cols-4"
+      >
         <RoxdIndicator {...props} />
         <Indicator
-          icon={
-            <RobotIcon class="size-4 shrink-0 text-ink-muted mercury:text-accent" />
-          }
+          icon={<RobotIcon class="size-4 shrink-0 text-ink-muted" />}
           title={t('home.agentsTitle')}
           hint={t('home.agentsHint')}
           indicator={props.agents}
         />
         <Indicator
-          icon={
-            <CheckIcon class="size-4 shrink-0 text-ink-muted mercury:text-accent" />
-          }
+          icon={<CheckIcon class="size-4 shrink-0 text-ink-muted" />}
           title={t('home.tasksOpenTitle')}
           hint={t('home.tasksOpenHint')}
           indicator={props.tasks}
         />
         <Indicator
-          icon={
-            <HardDrivesIcon class="size-4 shrink-0 text-ink-muted mercury:text-accent" />
-          }
+          icon={<HardDrivesIcon class="size-4 shrink-0 text-ink-muted" />}
           title={t('home.diskTitle')}
           hint={t('home.diskHint')}
           indicator={props.disk}

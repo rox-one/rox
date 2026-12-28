@@ -98,6 +98,8 @@ export function ChatComposer(props: {
   settingsPlacement?: 'inside' | 'below';
   drawerOpen?: boolean;
   placeholder?: string;
+  /** Words on the send button where there is room for them. */
+  sendLabel?: string;
   /**
    * Where this chat keeps its Options panel choices beside its draft. Without
    * one they last only as long as the composer.
@@ -576,7 +578,8 @@ export function ChatComposer(props: {
             <SendButton
               appearance="composer"
               class="touch:bg-transparent touch:text-ink touch:data-disabled:bg-transparent"
-              aria-label={t('agentsView.send')}
+              aria-label={props.sendLabel ?? t('agentsView.send')}
+              actionLabel={props.sendLabel}
               title={props.blockedReason}
               disabled={
                 !hasContent() ||

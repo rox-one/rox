@@ -166,6 +166,10 @@ export function NewChatPage(props: {
   onDraftChange?: (draft: string) => void;
   /** Override the New conversation attachment store. Home uses its own key. */
   attachmentsKey?: string;
+  /** Words on the send button where there is room for them. */
+  sendLabel?: string;
+  /** What the empty field asks, outside coding. */
+  placeholder?: string;
   autoFocus?: boolean;
   registerFocus?: (focus: () => void) => void;
   roster: RosterAgent[];
@@ -1208,6 +1212,7 @@ export function NewChatPage(props: {
   const composer = () => (
     <ChatComposer
       autoFocus={props.autoFocus}
+      sendLabel={props.sendLabel}
       collapseOnBlur={props.compact}
       phoneLayout={phoneComposer()}
       settingsPlacement={homeLayout() ? 'below' : 'inside'}
@@ -1254,7 +1259,7 @@ export function NewChatPage(props: {
         </div>
       }
       drawerOpen
-      placeholder={coding() ? t('agentsView.describeBuild') : undefined}
+      placeholder={coding() ? t('agentsView.describeBuild') : props.placeholder}
       onSend={send}
       feedbackOwner={userId()}
       optionsKey={optionsKey()}
