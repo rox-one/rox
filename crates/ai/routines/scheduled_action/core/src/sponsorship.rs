@@ -20,7 +20,7 @@ use ai_admission::bot_limit::BotLimitReached;
 use ai_billing_core::DenyReason;
 use ai_billing_core::admission::{AdmissionFuture, AiAdmissionError, RoutineConsents};
 use anyhow::Result;
-use chrono::{DateTime, SubsecRound, Utc};
+use chrono::{DateTime, Utc};
 use futures::future::BoxFuture;
 use routine_program::{RoutineProgram, Step};
 use rox_user_id::user_id::RoxUserIdStr;
@@ -28,6 +28,7 @@ use rox_uuid::Uuid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use stored_time::StoredTime;
 use utoipa::ToSchema;
 
 use crate::code_check::{with_paid_step, without_check};
@@ -188,13 +189,16 @@ pub struct SponsorshipTriggerSummary {
     pub has_conditions: bool,
 }
 
+// The terms digest covers the interval, so it holds the times the store gives back.
 /// Validity interval of a confirmed sponsorship agreement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SponsorshipTerm {
-    pub starts_at: DateTime<Utc>,
+    #[schema(value_type = DateTime<Utc>)]
+    pub starts_at: StoredTime,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub ends_at: Option<DateTime<Utc>>,
+    #[schema(value_type = Option<DateTime<Utc>>)]
+    pub ends_at: Option<StoredTime>,
 }
 
 /// Verified immutable sponsorship grant attached to a run and shared with U5 / U7Harness.
@@ -650,8 +654,6 @@ fn consent_covers(scope_digest: &str, action: &ScheduledAction) -> bool {
 
 /// Canonical SHA-256 hex digest binding scope, payer, membership generation,
 /// term, and spending ceiling into an immutable terms version fingerprint.
-/// The term counts to the microsecond, as Postgres stores it, so the digest
-/// taken when confirming matches the one recomputed from the stored terms.
 #[must_use]
 pub fn compute_terms_digest(
     scope_digest: &str,
@@ -662,15 +664,14 @@ pub fn compute_terms_digest(
     term: SponsorshipTerm,
     ceiling_micro_usd: i64,
 ) -> String {
-    let stored = |at: DateTime<Utc>| at.trunc_subsecs(6).to_rfc3339();
     let payload = json!({
         "scope_digest": scope_digest,
         "payer_user_id": payer_user_id,
         "payer_account_id": payer_account_id,
         "membership_generation": membership_generation,
         "team_id": team_id,
-        "term_starts_at": stored(term.starts_at),
-        "term_ends_at": term.ends_at.map(stored),
+        "term_starts_at": term.starts_at.get().to_rfc3339(),
+        "term_ends_at": term.ends_at.map(|at| at.get().to_rfc3339()),
         "ceiling_micro_usd": ceiling_micro_usd,
     });
     let encoded = serde_json::to_vec(&payload).unwrap_or_default();
@@ -733,7 +734,7 @@ fn evaluate_consent(
     {
         return Err(SponsorshipPauseReason::MembershipChanged);
     }
-    if record.term.ends_at.is_some_and(|ends| now >= ends) {
+    if record.term.ends_at.is_some_and(|ends| now >= ends.get()) {
         return Err(SponsorshipPauseReason::ConsentExpired);
     }
     if record.ceiling_micro_usd <= 0
@@ -793,7 +794,7 @@ pub fn build_sponsorship_view(
 
     if !requires_paid {
         let term = SponsorshipTerm {
-            starts_at: action.created_at,
+            starts_at: StoredTime::floor(action.created_at),
             ends_at: None,
         };
         let terms_digest = compute_terms_digest(
@@ -865,7 +866,7 @@ pub fn build_sponsorship_view(
             ),
             None => (
                 SponsorshipTerm {
-                    starts_at: now,
+                    starts_at: StoredTime::floor(now),
                     ends_at: None,
                 },
                 DEFAULT_SUGGESTED_CEILING_MICRO_USD,
@@ -1243,7 +1244,7 @@ impl<R: SponsorshipRepository> RepositorySponsorshipGate<R> {
         }
 
         let owner = live_action.owner_user()?;
-        let since = latest.as_ref().map(|r| r.term.starts_at);
+        let since = latest.as_ref().map(|r| r.term.starts_at.get());
         let payer = self
             .repo
             .resolve_payer_context(owner, Some(action_id), since)
@@ -1324,7 +1325,7 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
             // Its last check found nothing paid: the call is hidden from the
             // type checker, or the check hasn't been recorded yet.
             tracing::warn!(%action_id, "routine code spends without its check knowing");
-            let since = latest.as_ref().map(|record| record.term.starts_at);
+            let since = latest.as_ref().map(|record| record.term.starts_at.get());
             let payer = self
                 .repo
                 .resolve_payer_context(action.owner_user()?, Some(action_id), since)
@@ -1373,7 +1374,7 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
                 .resolve_payer_context(
                     owner,
                     Some(action_id),
-                    latest.as_ref().map(|r| r.term.starts_at),
+                    latest.as_ref().map(|r| r.term.starts_at.get()),
                 )
                 .await?;
             Ok(build_sponsorship_view(
@@ -1438,8 +1439,8 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
                 return Err(ActionPolicyError::UpdateConflict.into());
             }
             let term = SponsorshipTerm {
-                starts_at: now,
-                ends_at: request.ends_at,
+                starts_at: StoredTime::floor(now),
+                ends_at: request.ends_at.map(StoredTime::floor),
             };
             let terms_digest = compute_terms_digest(
                 &scope_digest,
@@ -1502,7 +1503,7 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
                 .resolve_payer_context(
                     owner,
                     Some(action_id),
-                    latest.as_ref().map(|r| r.term.starts_at),
+                    latest.as_ref().map(|r| r.term.starts_at.get()),
                 )
                 .await?;
             Ok(build_sponsorship_view(

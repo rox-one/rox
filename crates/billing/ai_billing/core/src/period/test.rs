@@ -16,6 +16,11 @@ fn billing_identities_and_rollout_configuration_are_validated() {
     let mut invalid = rollout();
     invalid.price_id = "prod_not_a_price".parse().unwrap();
     assert!(invalid.validate().is_err());
+
+    let mut finer = serde_json::to_value(rollout()).unwrap();
+    assert!(serde_json::from_value::<UsageRollout>(finer.clone()).is_ok());
+    finer["effective_at"] = serde_json::json!("2027-01-15T08:00:00.1234567Z");
+    assert!(serde_json::from_value::<UsageRollout>(finer).is_err());
 }
 
 struct Bindings(Option<Vec<RoxUserIdStr<'static>>>);
@@ -72,14 +77,14 @@ async fn unresolved_bindings_are_quarantined_without_inventing_seats() {
 
 fn rollout() -> UsageRollout {
     UsageRollout {
-        effective_at: DateTime::from_timestamp(1_800_000_000, 0).unwrap(),
+        effective_at: StoredTime::floor(DateTime::from_timestamp(1_800_000_000, 0).unwrap()),
         price_id: "price_40".parse().unwrap(),
         product_id: "prod_40".parse().unwrap(),
     }
 }
 
 fn baseline() -> SubscriptionPeriod {
-    let at = rollout().effective_at;
+    let at = rollout().effective_at.get();
     SubscriptionPeriod {
         event_id: "evt_baseline".parse().unwrap(),
         event_at: at,

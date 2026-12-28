@@ -171,6 +171,11 @@
             document.documentElement.style.fontSize = `${zoom * 100}%`;
           }
           shell.insertAdjacentHTML("afterbegin", '<div class="bs-rail"></div><div class="bs-content"></div>');
+          // A dark theme gets the dark tile, unless the person pinned a light one.
+          // The app then colors it to the theme.
+          const page = parseFloat(/oklch\(\s*([\d.]+)/.exec(theme?.color)?.[1]);
+          const pinned = /clear|frost|prism/.test(localStorage.getItem("rox-mark-material") || "");
+          if (page < 0.5 && !pinned) shell.querySelector(".bs-mark").src = "/rox-mark-night.svg?v=151844a5c457";
         }
       } catch (err) {
         console.error("Failed to draw boot shell: ", err);

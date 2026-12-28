@@ -11,6 +11,7 @@ use futures::future::BoxFuture;
 use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::Uuid;
 use sqlx::PgPool;
+use stored_time::StoredTime;
 
 use scheduled_action_core::bot_limits::BotLimitGate;
 use scheduled_action_core::models::ScheduledAction;
@@ -81,8 +82,7 @@ impl<B: entity_registry_core::BotFacts + 'static> PgSponsorshipRepo<B> {
         payer_account_id: Option<Uuid>,
         membership_generation: i64,
         team_id: Option<Uuid>,
-        term_starts_at: DateTime<Utc>,
-        term_ends_at: Option<DateTime<Utc>>,
+        term: SponsorshipTerm,
         ceiling_micro_usd: i64,
         status: &str,
         pause_reason: Option<&str>,
@@ -104,10 +104,7 @@ impl<B: entity_registry_core::BotFacts + 'static> PgSponsorshipRepo<B> {
             payer_account_id,
             membership_generation,
             team_id,
-            term: SponsorshipTerm {
-                starts_at: term_starts_at,
-                ends_at: term_ends_at,
-            },
+            term,
             ceiling_micro_usd,
             status: SponsorshipStatus::from_db(status).context("unknown sponsorship status")?,
             pause_reason: pause_reason.and_then(SponsorshipPauseReason::from_code),
@@ -196,8 +193,12 @@ impl<B: entity_registry_core::BotFacts + 'static> SponsorshipRepository for PgSp
                 row.get("payer_account_id"),
                 row.get("membership_generation"),
                 row.get("team_id"),
-                row.get("term_starts_at"),
-                row.get("term_ends_at"),
+                SponsorshipTerm {
+                    starts_at: StoredTime::floor(row.get("term_starts_at")),
+                    ends_at: row
+                        .get::<Option<DateTime<Utc>>, _>("term_ends_at")
+                        .map(StoredTime::floor),
+                },
                 row.get("ceiling_micro_usd"),
                 row.get("status"),
                 row.get::<Option<String>, _>("pause_reason").as_deref(),
@@ -234,8 +235,8 @@ impl<B: entity_registry_core::BotFacts + 'static> SponsorshipRepository for PgSp
             .bind(consent.payer_account_id)
             .bind(consent.membership_generation)
             .bind(consent.team_id)
-            .bind(consent.term.starts_at)
-            .bind(consent.term.ends_at)
+            .bind(consent.term.starts_at.get())
+            .bind(consent.term.ends_at.map(StoredTime::get))
             .bind(consent.ceiling_micro_usd)
             .fetch_one(&mut *tx)
             .await
@@ -290,8 +291,7 @@ impl<B: entity_registry_core::BotFacts + 'static> SponsorshipRepository for PgSp
                 consent.payer_account_id,
                 consent.membership_generation,
                 consent.team_id,
-                consent.term.starts_at,
-                consent.term.ends_at,
+                consent.term,
                 consent.ceiling_micro_usd,
                 "confirmed",
                 None,

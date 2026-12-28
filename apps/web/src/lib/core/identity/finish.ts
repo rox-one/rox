@@ -34,6 +34,33 @@ export const finishes = {
   },
 };
 export type Material = keyof typeof finishes;
+
+/** The colors one tile paints with. A material, a theme and a palette each
+ * resolve to one. Live components pass CSS variables so a change can fade. */
+export type Finish = {
+  sky: string;
+  base: string;
+  ink: string;
+  opacity: number | string;
+  /** Strength of the reflection behind the letter. */
+  glow?: number | string;
+  /** Failed and waiting states, readable on this tile. */
+  error?: string;
+  approval?: string;
+};
+export const signalInks = { error: '#A33957', approval: '#844278' };
+
+/** The Clear tile on a dark page. The boot screen needs it before any theme
+ * code loads; the default dark theme resolves to the same colors. */
+export const night: Finish = {
+  sky: '#2b3848',
+  base: '#1c2939',
+  ink: '#8ac1ff',
+  opacity: 0.97,
+  glow: 0.1,
+  error: '#F597A9',
+  approval: '#E0A6D5',
+};
 export function isMaterial(value: unknown): value is Material {
   return typeof value === 'string' && Object.hasOwn(finishes, value);
 }
@@ -46,8 +73,8 @@ export function lightPosition(x: number, y: number) {
     y: Math.round(spatial.travelY * limit(y)),
   };
 }
-export function surface(id: string, material: Material, small = false) {
-  const p = finishes[material];
+export function surface(id: string, finish: Material | Finish, small = false) {
+  const p: Finish = typeof finish === 'string' ? finishes[finish] : finish;
   const rect = `width="100" height="100" rx="${spatial.radius}"`;
   if (small) return `<rect ${rect} fill="${p.sky}"/>`;
   // One silhouette owns the edge. No inset strokes or offset copies
@@ -57,7 +84,7 @@ export function surface(id: string, material: Material, small = false) {
     <stop stop-color="${p.sky}"/><stop offset=".42" stop-color="${p.sky}"/><stop offset="1" stop-color="${p.base}"/>
   </linearGradient>
   <radialGradient id="${id}-pool" gradientUnits="userSpaceOnUse" cx="${spatial.lightX}" cy="${spatial.lightY}" r="72" data-rox-light="1">
-    <stop stop-color="white" stop-opacity=".84"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    <stop stop-color="white" stop-opacity="${p.glow ?? '.84'}"/><stop offset="1" stop-color="white" stop-opacity="0"/>
   </radialGradient></defs>
   <rect ${rect} fill="url(#${id}-plate)" fill-opacity="${p.opacity}"/>
   <rect ${rect} fill="url(#${id}-pool)"/>`;

@@ -1,0 +1,14 @@
+[package]
+edition = "2024"
+name = "stored_time"
+publish = false
+version = "0.1.0"
+
+[dependencies]
+chrono = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

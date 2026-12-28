@@ -23,6 +23,7 @@ import {
   AGENT_SETUP_PATH,
   postAuthTarget,
   readRedirectParam,
+  SSO_ATTEMPT_PARAM,
 } from './core/post-auth-target';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
@@ -41,7 +42,11 @@ export function Login(props: { signupMode?: boolean }) {
   const email = typeof params.email === 'string' ? params.email : undefined;
   const isVerifyReturn = params.step === 'verify' && email !== undefined;
   return (
-    <AuthProvider value={createAppAuthContext()}>
+    <AuthProvider
+      value={createAppAuthContext({
+        returnedSsoAttempt: () => params[SSO_ATTEMPT_PARAM],
+      })}
+    >
       <AuthView
         intent={props.signupMode ? 'signup' : 'login'}
         showApple={getNativeMobilePlatform() === 'ios'}
@@ -93,7 +98,11 @@ export function AgentSignup() {
   const teamInvite = () =>
     typeof params.team_invite === 'string' ? params.team_invite : undefined;
   return (
-    <AuthProvider value={createAppAuthContext()}>
+    <AuthProvider
+      value={createAppAuthContext({
+        returnedSsoAttempt: () => params[SSO_ATTEMPT_PARAM],
+      })}
+    >
       <AuthView
         intent="agent-signup"
         showApple={false}

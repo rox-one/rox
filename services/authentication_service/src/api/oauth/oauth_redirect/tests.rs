@@ -10,6 +10,7 @@ async fn it_should_deserialize_query_params() {
         referral_code: Some("test".to_string()),
         is_mobile: true,
         is_agent: true,
+        browser: None,
     };
 
     let json = serde_json::to_string(&sso_state).unwrap();
@@ -31,7 +32,7 @@ async fn it_should_deserialize_query_params() {
 
     assert_matches!(data, OAuthCbParams { code: Some(code), state: Some(container), .. } => {
         assert_eq!(code, "test123");
-        assert_matches!(container.decode().unwrap(), SsoState { original_url: Some(url), is_mobile: true, referral_code: Some(code), is_agent: true } => {
+        assert_matches!(container.decode().unwrap(), SsoState { original_url: Some(url), is_mobile: true, referral_code: Some(code), is_agent: true, browser: None } => {
             assert_eq!(url.as_str(), "https://example.com/");
             assert_eq!(code.as_str(), "test");
         })
@@ -109,6 +110,7 @@ async fn it_writes_session_code_to_db() {
             is_mobile: true,
             referral_code: None,
             is_agent: false,
+            browser: None,
         }),
         async |x| dummy.cb(x).await,
     )
@@ -135,6 +137,7 @@ async fn it_rejects_disallowed_original_url_without_side_effects() {
             is_mobile: true,
             referral_code: None,
             is_agent: false,
+            browser: None,
         }),
         async |x| dummy.cb(x).await,
     )
@@ -152,6 +155,7 @@ async fn it_allows_macro_scheme_original_url() {
             is_mobile: false,
             referral_code: None,
             is_agent: false,
+            browser: None,
         }),
         async |x| dummy.cb(x).await,
     )
@@ -204,6 +208,7 @@ async fn redirect_telemetry_carries_no_session_code() {
         is_mobile: true,
         referral_code: None,
         is_agent: false,
+        browser: None,
     });
     let (traces, _guard) = crate::api::trace_capture::capture_traces();
     let mut dummy = DummyCb::default();
@@ -241,6 +246,7 @@ fn sso_state(original_url: Option<&str>) -> SsoState {
         is_mobile: false,
         referral_code: None,
         is_agent: false,
+        browser: None,
     }
 }
 
@@ -270,4 +276,26 @@ fn sign_in_failure_needs_an_allowed_page_to_return_to() {
     assert!(sign_in_failure_url(Some(&sso_state(None)), ConsentFailure::Failed).is_none());
     let forged = sso_state(Some("https://evil.example.com/phish"));
     assert!(sign_in_failure_url(Some(&forged), ConsentFailure::Failed).is_none());
+}
+
+#[test]
+fn a_sign_in_signs_in_only_the_browser_that_started_it() {
+    let page = sso_state(Some("https://rox.one/app/login"));
+    let app = SsoState {
+        is_mobile: true,
+        ..sso_state(Some("rox:///login"))
+    };
+
+    assert_eq!(ReturnedSignIn::of(true, Some(&page)), ReturnedSignIn::Here);
+    assert_eq!(ReturnedSignIn::of(true, Some(&app)), ReturnedSignIn::Here);
+    assert_eq!(
+        ReturnedSignIn::of(false, Some(&page)),
+        ReturnedSignIn::Refused
+    );
+    assert_eq!(ReturnedSignIn::of(false, None), ReturnedSignIn::Refused);
+    // The page or app that gets the code checks that the sign-in is its own.
+    assert_eq!(
+        ReturnedSignIn::of(false, Some(&app)),
+        ReturnedSignIn::HandOff
+    );
 }

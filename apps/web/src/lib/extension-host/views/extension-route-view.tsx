@@ -1,9 +1,15 @@
-import { useParams } from '@app/lib/split-router';
+import {
+  createSearchParams,
+  useParams,
+  useRouteState,
+} from '@app/lib/split-router';
+import { extensionViewRoute } from '@app/routes/routes';
 import {
   usePageViewTracking,
   withAuth,
 } from '@components/app/split-layout/split-router/app-route-shell';
 import { SplitPanel } from '@components/app/split-panel';
+import { panelTargetOf, panelTargetSearch } from '../core/panel-target';
 import { ExtensionViewPane } from './extension-view-pane';
 
 /**
@@ -14,6 +20,8 @@ import { ExtensionViewPane } from './extension-view-pane';
 export const ExtensionRouteView = withAuth(() => {
   usePageViewTracking('extension-view');
   const params = useParams<{ extensionId?: string; viewId?: string }>();
+  const [search] = createSearchParams(panelTargetSearch);
+  const state = useRouteState(extensionViewRoute);
   return (
     <SplitPanel.Root>
       <SplitPanel.Body>
@@ -22,6 +30,7 @@ export const ExtensionRouteView = withAuth(() => {
             extension: params.extensionId ?? '',
             view: params.viewId ?? '',
           }}
+          target={panelTargetOf(search, state())}
         />
       </SplitPanel.Body>
     </SplitPanel.Root>

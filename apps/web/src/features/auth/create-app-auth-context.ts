@@ -38,7 +38,10 @@ import {
 import { useSsoLogin } from './useSsoLogin';
 
 /** Real auth service, analytics, and session refresh behind the auth contract. */
-export function createAppAuthContext(): AuthContext {
+export function createAppAuthContext(options?: {
+  /** The sign-in the page's URL says it returns from. */
+  returnedSsoAttempt?: () => unknown;
+}): AuthContext {
   const analytics = useAnalytics();
   const userInfo = useUserInfoQuery();
   const { initEmailLink } = useEmailLinks();
@@ -126,7 +129,8 @@ export function createAppAuthContext(): AuthContext {
     }),
     authorizeDesktopSignIn,
     redeemSessionToken: async (token) => {
-      if (!(await exchangeSessionCode(token))) return false;
+      const attempt = options?.returnedSsoAttempt?.();
+      if (!(await exchangeSessionCode(token, attempt))) return false;
       await completeLogin();
       return true;
     },

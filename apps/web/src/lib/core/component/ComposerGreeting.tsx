@@ -15,11 +15,11 @@ export function ComposerGreeting(props: {
       class="m-0 flex items-center justify-center gap-3 font-[Roboto_Slab_Variable] text-[28px] font-[315] light-mode:font-[390] leading-[1.2] tracking-[-0.025em] text-ink light-mode:text-ink/80"
     >
       <span
-        class="grid size-9 shrink-0"
+        class="flex size-10 shrink-0 [&>svg]:size-full"
         aria-hidden="true"
         style={{ opacity: props.wireframe ? 0.72 : 1 }}
       >
-        <RoxLiveMark size={36} />
+        <RoxLiveMark />
       </span>
       <span class="min-w-0 text-balance">{props.children}</span>
     </Dynamic>

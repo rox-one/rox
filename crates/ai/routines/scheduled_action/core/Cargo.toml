@@ -57,6 +57,7 @@ sha2 = { workspace = true }
 hex = { workspace = true }
 hmac = { workspace = true }
 shown_text = { workspace = true }
+stored_time = { workspace = true }
 strum = { workspace = true }
 suggestions_core = { workspace = true }
 system_properties_core = { workspace = true }

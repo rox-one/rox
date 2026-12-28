@@ -36,7 +36,10 @@ use crate::{
         user::email_code_signup::{
             EmailCodeLogin, created_by_email_code, finish_email_code_signup,
         },
-        webauthn::{self, AccountPasskeyState, ChallengeCeremony, RegistrationSessionStore},
+        webauthn::{
+            self, AccountPasskeyState, ChallengeCeremony, HeldEmailCodeSignup,
+            RegistrationSessionStore,
+        },
     },
 };
 
@@ -130,6 +133,22 @@ pub fn should_finish_email_code_signup(action: PostOtpSessionAction) -> bool {
     matches!(action, PostOtpSessionAction::IssueWorkingSession)
 }
 
+/// What a new email-code signup earns once its passkey is stored. `None` for an
+/// account that was activated before: its first proof is not in this session.
+fn signup_to_hold(
+    is_email_code_signup: bool,
+    status: Option<AccountStatus>,
+    fusionauth_user_id: &str,
+    referral_code: Option<&str>,
+) -> Option<HeldEmailCodeSignup> {
+    (is_email_code_signup && matches!(status, None | Some(AccountStatus::Pending))).then(|| {
+        HeldEmailCodeSignup {
+            fusionauth_user_id: fusionauth_user_id.to_owned(),
+            referral_code: referral_code.map(str::to_owned),
+        }
+    })
+}
+
 /// Issues a 15-minute registration session in `store`, holding working tokens strictly
 /// server-side and returning only the `__Host-rox-reg-session` cookie (plus legacy
 /// domain cookie clearers when `scope == HostOnly`) and a token-free JSON response.
@@ -149,6 +168,7 @@ pub fn build_pending_passkey_stage(
     build_pending_passkey_stage_parts(&reg_token, attempt_id, ceremony, env, scope)
 }
 
+#[allow(clippy::too_many_arguments, reason = "one caller, mirrors the store")]
 async fn build_pending_passkey_stage_async(
     store: &RegistrationSessionStore,
     account_id: Option<Uuid>,
@@ -156,11 +176,19 @@ async fn build_pending_passkey_stage_async(
     ceremony: ChallengeCeremony,
     access_token: String,
     refresh_token: String,
+    email_code_signup: Option<HeldEmailCodeSignup>,
     env: Environment,
     scope: SessionCookieScope,
 ) -> Result<(Vec<Cookie<'static>>, PendingPasskeyResponse), Response> {
     let (reg_token, attempt_id) = store
-        .issue_async(account_id, email, ceremony, access_token, refresh_token)
+        .issue_async(
+            account_id,
+            email,
+            ceremony,
+            access_token,
+            refresh_token,
+            email_code_signup,
+        )
         .await
         .map_err(|e| {
             tracing::error!(error = ?e, "unable to persist registration session");
@@ -364,7 +392,8 @@ pub async fn handler(
             owner_reporting::capture_funnel_stage(&ctx.db, stage_event(STAGE_EMAIL_CONFIRMED));
             // Remove passwordless rate limits once OTP succeeded, without running
             // post-signup business effects (`finish_email_code_signup`) before passkey
-            // completion / transactional activation.
+            // completion / transactional activation: the registration session holds
+            // them, and the passkey step runs them.
             tokio::spawn({
                 let rox_cache_client = ctx.rox_cache_client.clone();
                 let email = passwordless_response.user.email.clone();
@@ -399,6 +428,12 @@ pub async fn handler(
                 }
             });
 
+            let email_code_signup = signup_to_hold(
+                is_email_signup,
+                passkey_state.status,
+                &passwordless_response.user.id,
+                passwordless_response.state.referral_code.as_deref(),
+            );
             let (stage_cookies, body) = build_pending_passkey_stage_async(
                 RegistrationSessionStore::global(),
                 passkey_state.account_id,
@@ -406,6 +441,7 @@ pub async fn handler(
                 ceremony,
                 passwordless_response.token,
                 passwordless_response.refresh_token,
+                email_code_signup,
                 ctx.environment,
                 scope,
             )
@@ -449,7 +485,7 @@ pub async fn handler(
                     EmailCodeLogin {
                         fusionauth_user_id: &passwordless_response.user.id,
                         email: &normalized_email,
-                        user_data: passwordless_response.user.data.as_ref(),
+                        created_by_email_code: is_email_signup,
                         referral_code: passwordless_response.state.referral_code.as_deref(),
                     },
                 )
@@ -668,6 +704,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn only_a_signup_that_was_never_active_is_held_for_the_passkey_step() {
+        let held = signup_to_hold(true, Some(AccountStatus::Pending), "id", Some("code")).unwrap();
+        assert_eq!(held.fusionauth_user_id, "id");
+        assert_eq!(held.referral_code.as_deref(), Some("code"));
+        assert!(signup_to_hold(true, None, "id", None).is_some());
+        assert!(signup_to_hold(true, Some(AccountStatus::Active), "id", Some("code")).is_none());
+        assert!(signup_to_hold(false, Some(AccountStatus::Pending), "id", Some("code")).is_none());
     }
 
     #[test]

@@ -18,6 +18,7 @@ type ComparisonRow = { feature: string; values: Record<PlanTier, string> };
 export function planComparison(catalog?: PlanCatalog): ComparisonRow[] {
   const included = t('onboardingPlans.included');
   const notIncluded = t('onboardingPlans.notIncluded');
+  const soon = t('onboardingPlans.soon');
   const unlimited = t('onboardingPlans.unlimited');
   return [
     {
@@ -58,6 +59,16 @@ export function planComparison(catalog?: PlanCatalog): ComparisonRow[] {
         premium: notIncluded,
         business: included,
         max: included,
+      },
+    },
+    // An organization cannot set up its own identity provider in the product yet.
+    {
+      feature: t('onboardingPlans.featureCompanySignIn'),
+      values: {
+        free: notIncluded,
+        premium: notIncluded,
+        business: soon,
+        max: soon,
       },
     },
     {

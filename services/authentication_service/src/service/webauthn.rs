@@ -1817,6 +1817,9 @@ struct SealedAccessEnvelope {
     attempt_id: Uuid,
     ceremony: String,
     token: String,
+    /// Absent in sessions an older server issued.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    email_code_signup: Option<HeldEmailCodeSignup>,
 }
 
 fn parse_seal_key_material(raw: &str, domain: &str) -> [u8; 32] {
@@ -1953,19 +1956,43 @@ fn unseal_registration_blob(
     Ok(Zeroizing::new(plaintext))
 }
 
-fn decode_sealed_access_payload(
-    raw: &[u8],
-) -> Result<(String, Uuid, ChallengeCeremony), WebAuthnError> {
+struct SealedAccess {
+    token: String,
+    attempt_id: Uuid,
+    ceremony: ChallengeCeremony,
+    email_code_signup: Option<HeldEmailCodeSignup>,
+}
+
+fn decode_sealed_access_payload(raw: &[u8]) -> Result<SealedAccess, WebAuthnError> {
     if let Ok(env) = serde_json::from_slice::<SealedAccessEnvelope>(raw)
         && env.v == 1
     {
         let ceremony =
             ChallengeCeremony::parse(&env.ceremony).unwrap_or(ChallengeCeremony::Register);
-        return Ok((env.token, env.attempt_id, ceremony));
+        return Ok(SealedAccess {
+            token: env.token,
+            attempt_id: env.attempt_id,
+            ceremony,
+            email_code_signup: env.email_code_signup,
+        });
     }
     let token = String::from_utf8(raw.to_vec())
         .map_err(|_| WebAuthnError::Database("invalid utf-8 in sealed access token".to_owned()))?;
-    Ok((token, Uuid::nil(), ChallengeCeremony::Register))
+    Ok(SealedAccess {
+        token,
+        attempt_id: Uuid::nil(),
+        ceremony: ChallengeCeremony::Register,
+        email_code_signup: None,
+    })
+}
+
+/// What a new email-code signup earns once its passkey is stored. Held with the
+/// session, so the second step cannot name another account or referral code.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct HeldEmailCodeSignup {
+    pub fusionauth_user_id: String,
+    /// The referral code the emailed code's request carried.
+    pub referral_code: Option<String>,
 }
 
 /// Tokens held server-side while the user completes passkey enrollment or assertion.
@@ -1977,6 +2004,8 @@ pub struct HeldRegistrationSession {
     pub required_ceremony: ChallengeCeremony,
     pub access_token: String,
     pub refresh_token: String,
+    /// Set only for an email-code signup that is not activated yet.
+    pub email_code_signup: Option<HeldEmailCodeSignup>,
     pub expires_at: DateTime<Utc>,
 }
 
@@ -2089,6 +2118,7 @@ impl RegistrationSessionStore {
             required_ceremony,
             access_token,
             refresh_token,
+            email_code_signup: None,
             expires_at: now + Duration::seconds(REGISTRATION_SESSION_TTL_SECONDS),
         };
         let mut guard = self.entries.lock().unwrap_or_else(|e| e.into_inner());
@@ -2107,6 +2137,7 @@ impl RegistrationSessionStore {
         required_ceremony: ChallengeCeremony,
         access_token: String,
         refresh_token: String,
+        email_code_signup: Option<HeldEmailCodeSignup>,
     ) -> Result<(String, Uuid), WebAuthnError> {
         self.issue_async_at(
             account_id,
@@ -2114,6 +2145,7 @@ impl RegistrationSessionStore {
             required_ceremony,
             access_token,
             refresh_token,
+            email_code_signup,
             Utc::now(),
         )
         .await
@@ -2130,6 +2162,7 @@ impl RegistrationSessionStore {
         required_ceremony: ChallengeCeremony,
         access_token: String,
         refresh_token: String,
+        email_code_signup: Option<HeldEmailCodeSignup>,
         now: DateTime<Utc>,
     ) -> Result<(String, Uuid), WebAuthnError> {
         let normalized_email = email.trim().to_ascii_lowercase();
@@ -2154,6 +2187,7 @@ impl RegistrationSessionStore {
                     attempt_id,
                     ceremony: required_ceremony.as_str().to_owned(),
                     token: access_token.clone(),
+                    email_code_signup: email_code_signup.clone(),
                 })
                 .map_err(|e| WebAuthnError::Database(e.to_string()))?,
             );
@@ -2197,6 +2231,7 @@ impl RegistrationSessionStore {
             required_ceremony,
             access_token,
             refresh_token,
+            email_code_signup,
             expires_at,
         };
         let mut guard = self.entries.lock().unwrap_or_else(|e| e.into_inner());
@@ -2303,8 +2338,7 @@ impl RegistrationSessionStore {
         };
         let seal_key = resolve_registration_seal_key()?;
         let access_raw = unseal_registration_blob(&seal_key, &key, "access_token", &access_blob)?;
-        let (access_token, attempt_id, required_ceremony) =
-            decode_sealed_access_payload(&access_raw)?;
+        let sealed = decode_sealed_access_payload(&access_raw)?;
         let refresh_raw =
             unseal_registration_blob(&seal_key, &key, "refresh_token", &refresh_blob)?;
         let refresh_token = String::from_utf8(refresh_raw.to_vec()).map_err(|_| {
@@ -2312,12 +2346,13 @@ impl RegistrationSessionStore {
         })?;
 
         Ok(Some(HeldRegistrationSession {
-            attempt_id,
+            attempt_id: sealed.attempt_id,
             account_id: Some(account_id),
             email,
-            required_ceremony,
-            access_token,
+            required_ceremony: sealed.ceremony,
+            access_token: sealed.token,
             refresh_token,
+            email_code_signup: sealed.email_code_signup,
             expires_at,
         }))
     }
@@ -2481,41 +2516,38 @@ impl RegistrationSessionStore {
             guard.get(&key).cloned()
         };
 
-        let (resolved_access, resolved_refresh, resolved_attempt_id, resolved_ceremony) =
+        let (sealed, resolved_refresh) =
             if let (Some(access_blob), Some(refresh_blob)) = (held_access_enc, held_refresh_enc) {
                 let seal_key = resolve_registration_seal_key()?;
                 let access_raw =
                     unseal_registration_blob(&seal_key, &key, "access_token", &access_blob)?;
-                let (access_token, stored_attempt_id, stored_ceremony) =
-                    decode_sealed_access_payload(&access_raw)?;
+                let sealed = decode_sealed_access_payload(&access_raw)?;
                 let refresh_raw =
                     unseal_registration_blob(&seal_key, &key, "refresh_token", &refresh_blob)?;
                 let refresh_token = String::from_utf8(refresh_raw.to_vec()).map_err(|_| {
                     WebAuthnError::Database("invalid utf-8 in sealed refresh token".to_owned())
                 })?;
-                (
-                    access_token,
-                    refresh_token,
-                    stored_attempt_id,
-                    stored_ceremony,
-                )
+                (sealed, refresh_token)
             } else if let Some(local) = local_snapshot.as_ref() {
                 (
-                    local.access_token.clone(),
+                    SealedAccess {
+                        token: local.access_token.clone(),
+                        attempt_id: local.attempt_id,
+                        ceremony: local.required_ceremony,
+                        email_code_signup: local.email_code_signup.clone(),
+                    },
                     local.refresh_token.clone(),
-                    local.attempt_id,
-                    local.required_ceremony,
                 )
             } else {
                 return Err(WebAuthnError::RegistrationSessionNotFoundOrExpired);
             };
 
-        if resolved_ceremony != ceremony {
+        if sealed.ceremony != ceremony {
             return Err(WebAuthnError::RegistrationSessionMismatch);
         }
         if let Some(expected_attempt) = attempt_id
-            && !resolved_attempt_id.is_nil()
-            && resolved_attempt_id != expected_attempt
+            && !sealed.attempt_id.is_nil()
+            && sealed.attempt_id != expected_attempt
         {
             return Err(WebAuthnError::RegistrationSessionMismatch);
         }
@@ -2549,16 +2581,17 @@ impl RegistrationSessionStore {
         }
 
         Ok(HeldRegistrationSession {
-            attempt_id: if resolved_attempt_id.is_nil() {
+            attempt_id: if sealed.attempt_id.is_nil() {
                 attempt_id.unwrap_or_else(Uuid::nil)
             } else {
-                resolved_attempt_id
+                sealed.attempt_id
             },
             account_id: Some(pg_account_id),
             email: pg_email,
-            required_ceremony: resolved_ceremony,
-            access_token: resolved_access,
+            required_ceremony: sealed.ceremony,
+            access_token: sealed.token,
             refresh_token: resolved_refresh,
+            email_code_signup: sealed.email_code_signup,
             expires_at: pg_expires_at,
         })
     }
@@ -3410,6 +3443,20 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_session_an_older_server_issued_holds_no_email_code_signup() {
+        let attempt_id = Uuid::now_v7();
+        let raw = format!(
+            r#"{{"v":1,"attempt_id":"{attempt_id}","ceremony":"register","token":"held"}}"#
+        );
+
+        let sealed = decode_sealed_access_payload(raw.as_bytes()).unwrap();
+
+        assert_eq!(sealed.token, "held");
+        assert_eq!(sealed.attempt_id, attempt_id);
+        assert_eq!(sealed.email_code_signup, None);
+    }
+
     #[tokio::test]
     #[allow(
         clippy::disallowed_methods,
@@ -3443,6 +3490,7 @@ mod tests {
                 ChallengeCeremony::Register,
                 "held-access-jwt".to_owned(),
                 "held-refresh-jwt".to_owned(),
+                None,
                 t0,
             )
             .await
@@ -3569,6 +3617,10 @@ mod tests {
 
         let access_secret = "jwt.access.held.across.replicas.secret-value";
         let refresh_secret = "jwt.refresh.held.across.replicas.secret-value";
+        let signup = HeldEmailCodeSignup {
+            fusionauth_user_id: Uuid::now_v7().to_string(),
+            referral_code: Some("referral-code-held-across-replicas".to_owned()),
+        };
 
         let (token, attempt_id) = replica_a
             .issue_async(
@@ -3577,6 +3629,7 @@ mod tests {
                 ChallengeCeremony::Register,
                 access_secret.to_owned(),
                 refresh_secret.to_owned(),
+                Some(signup.clone()),
             )
             .await
             .expect("replica A issues registration session with sealed held tokens");
@@ -3601,6 +3654,14 @@ mod tests {
             !String::from_utf8_lossy(&access_enc).contains(access_secret),
             "access token must be encrypted at rest in PostgreSQL"
         );
+        let mut tampered = access_enc.clone();
+        *tampered.last_mut().unwrap() ^= 1;
+        let seal_key = resolve_registration_seal_key().unwrap();
+        let token_hash: [u8; 32] = Sha256::digest(token.as_bytes()).into();
+        assert!(
+            unseal_registration_blob(&seal_key, &token_hash, "access_token", &tampered).is_err(),
+            "a changed signup must not open"
+        );
         assert!(
             !String::from_utf8_lossy(&refresh_enc).contains(refresh_secret),
             "refresh token must be encrypted at rest in PostgreSQL"
@@ -3617,6 +3678,7 @@ mod tests {
         assert_eq!(peeked.required_ceremony, ChallengeCeremony::Register);
         assert_eq!(peeked.access_token, access_secret);
         assert_eq!(peeked.refresh_token, refresh_secret);
+        assert_eq!(peeked.email_code_signup.as_ref(), Some(&signup));
 
         // Wrong attempt_id or wrong ceremony on Replica B is rejected without consuming.
         assert_eq!(
@@ -3657,6 +3719,7 @@ mod tests {
         assert_eq!(consumed.attempt_id, attempt_id);
         assert_eq!(consumed.access_token, access_secret);
         assert_eq!(consumed.refresh_token, refresh_secret);
+        assert_eq!(consumed.email_code_signup, Some(signup));
 
         // Consuming scrubs ciphertext at rest and blocks replay on both replicas.
         let scrubbed_access: Option<Vec<u8>> = sqlx::query_scalar(

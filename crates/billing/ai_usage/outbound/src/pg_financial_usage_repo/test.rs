@@ -13,7 +13,7 @@ fn publication() -> RatePublication {
         snapshot: RateSnapshot {
             version: RateVersion::new(),
             model: ProviderModel::new("test-provider", "test-model").unwrap(),
-            effective_at,
+            effective_at: StoredTime::floor(effective_at),
             tokens: TokenRates {
                 input: 1_000_000,
                 output: 2_000_000,
@@ -22,7 +22,7 @@ fn publication() -> RatePublication {
                 reasoning: 2_000_000,
             },
         },
-        valid_until: effective_at + Duration::days(30),
+        valid_until: StoredTime::floor(effective_at + Duration::days(30)),
         source: "https://example.com/public-prices".into(),
         verified_at: effective_at,
         cache_write_policy: CacheWritePolicy::FiveMinutes,
@@ -39,7 +39,7 @@ fn request(rate: &RateSnapshot) -> BeginInvocation {
         entity: None,
         model: rate.model.clone(),
         // Preserve exact nanoseconds through evidence replay despite timestamptz precision.
-        occurred_at: rate.effective_at + Duration::nanoseconds(123_456_789),
+        occurred_at: rate.effective_at.get() + Duration::nanoseconds(123_456_789),
         token_budget: TrustedTokenUsage::from_disjoint(100, 50, 40, 30, 20),
     }
 }
@@ -79,7 +79,7 @@ fn record(admission: AuthorizedInvocation) -> InvocationRecord {
 fn scan() -> PendingInvocations {
     PendingInvocations {
         after: None,
-        before: publication().valid_until,
+        before: publication().valid_until.get(),
         limit: 100.try_into().unwrap(),
     }
 }
@@ -116,7 +116,7 @@ async fn rate_publications_are_immutable_qualified_and_expire_closed(pool: PgPoo
     assert!(matches!(
         repo.resolve(
             ProviderModel::new("other", "test-model").unwrap(),
-            original.snapshot.effective_at
+            original.snapshot.effective_at.get()
         )
         .await,
         Err(FinancialError::RateUnavailable)
@@ -129,7 +129,7 @@ async fn rate_publications_are_immutable_qualified_and_expire_closed(pool: PgPoo
     assert_eq!(
         repo.resolve(
             other_provider.snapshot.model.clone(),
-            original.snapshot.effective_at
+            original.snapshot.effective_at.get()
         )
         .await
         .unwrap(),
@@ -138,28 +138,32 @@ async fn rate_publications_are_immutable_qualified_and_expire_closed(pool: PgPoo
     assert!(
         repo.resolve(
             original.snapshot.model.clone(),
-            original.snapshot.effective_at - Duration::microseconds(1)
+            original.snapshot.effective_at.get() - Duration::microseconds(1)
         )
         .await
         .is_err()
     );
     let mut replacement = original.clone();
     replacement.snapshot.version = RateVersion::new();
-    replacement.snapshot.effective_at += Duration::days(1);
-    replacement.valid_until = replacement.snapshot.effective_at + Duration::days(1);
+    let replaced_at = original.snapshot.effective_at.get() + Duration::days(1);
+    replacement.snapshot.effective_at = StoredTime::floor(replaced_at);
+    replacement.valid_until = StoredTime::floor(replaced_at + Duration::days(1));
     repo.publish(replacement.clone()).await.unwrap();
     assert_eq!(
         repo.resolve(
             original.snapshot.model.clone(),
-            replacement.snapshot.effective_at
+            replacement.snapshot.effective_at.get()
         )
         .await
         .unwrap(),
         replacement.snapshot
     );
     assert!(matches!(
-        repo.resolve(original.snapshot.model.clone(), replacement.valid_until)
-            .await,
+        repo.resolve(
+            original.snapshot.model.clone(),
+            replacement.valid_until.get()
+        )
+        .await,
         Err(FinancialError::RateUnavailable)
     ));
     // A different UUID cannot introduce an ambiguous version for the same effective time.
@@ -355,7 +359,7 @@ async fn interrupted_and_unpriced_invocations_remain_recoverable_with_bounded_sc
     assert_eq!(page.len(), 1);
     query.after = Some(page[0].admission.request.invocation_id);
     assert_eq!(repo.pending(query).await.unwrap().len(), 1);
-    query.before = first.rate.effective_at;
+    query.before = first.rate.effective_at.get();
     assert!(repo.pending(query).await.unwrap().is_empty());
 }
 

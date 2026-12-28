@@ -2,6 +2,9 @@ import { sanitizeNext } from '@app/features/onboarding/core/next-target';
 
 export const AGENT_SETUP_PATH = '/agent-setup';
 
+/** The query param of a return address that names the sign-in it belongs to. */
+export const SSO_ATTEMPT_PARAM = 'sso_attempt';
+
 /** Where a freshly signed-in user goes: into onboarding, or straight to a path. */
 export type PostAuthTarget =
   | { t: 'onboarding'; next: string | undefined }
@@ -52,14 +55,18 @@ export function postAuthTarget(input: {
  * the query (`UrlEncoded<Url>`), so the redirect is encoded twice here: a
  * redirect with its own `&` would otherwise split into separate parameters.
  * {@link readRedirectParam} accepts it whether or not that extra decode runs.
+ *
+ * `attempt` names this sign-in, so the app redeems only the code it asked for.
  */
 export function desktopAuthCallbackUrl(
   callbackUrl: string,
-  redirect: unknown
+  redirect: unknown,
+  attempt: string
 ): string {
   const next = sanitizeNext(redirect);
-  if (!next) return callbackUrl;
-  return `${callbackUrl}?redirect=${encodeURIComponent(encodeURIComponent(next))}`;
+  const callback = `${callbackUrl}?${SSO_ATTEMPT_PARAM}=${attempt}`;
+  if (!next) return callback;
+  return `${callback}&redirect=${encodeURIComponent(encodeURIComponent(next))}`;
 }
 
 /**

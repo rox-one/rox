@@ -57,7 +57,7 @@ fn consent_starting_at(
         membership_generation: 0,
         team_id: None,
         term: SponsorshipTerm {
-            starts_at,
+            starts_at: StoredTime::floor(starts_at),
             ends_at: None,
         },
         ceiling_micro_usd,
@@ -189,6 +189,34 @@ async fn active_team_seat_reports_generation_and_team_and_conflicts_are_ineligib
             .expect("payer context should resolve")
             .payer_eligible
     );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_confirmed_consent_equals_itself_when_read_back(pool: PgPool) {
+    insert_user(&pool, USER).await;
+    let actions = Arc::new(test_repo(pool.clone()));
+    let action_id = actions
+        .create_action(sample_action(user_owner(USER), "sponsored"), None)
+        .await
+        .expect("action should create")
+        .id
+        .unwrap();
+    let repo = PgSponsorshipRepo::new(pool, actions);
+    let starts_at = DateTime::from_timestamp(1_800_000_000, 123_456_789).unwrap();
+    let ends_at = DateTime::from_timestamp(1_800_086_400, 987_654_321).unwrap();
+    let mut new = consent_starting_at(action_id, 1_000_000, "digest", starts_at);
+    new.term.ends_at = Some(StoredTime::floor(ends_at));
+
+    let confirmed = repo
+        .insert_confirmed_consent(new)
+        .await
+        .expect("consent should confirm");
+    let (_, read_back) = repo
+        .load_latest_for_action(action_id)
+        .await
+        .expect("consent should load");
+
+    assert_eq!(read_back, Some(confirmed));
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]

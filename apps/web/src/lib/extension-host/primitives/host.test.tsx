@@ -22,6 +22,7 @@ import {
 } from '@solidjs/testing-library';
 import { createRoot, createSignal, For, type JSX } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExtensionHostServices } from '../context/contracts';
 import { ExtensionHostContextProvider } from '../context/extension-host-context';
 import { agentToolName } from '../core/rules';
 import {
@@ -56,6 +57,7 @@ import { RenderedContribution } from '../views/rendered-contribution';
 import { TaskRunStatus } from '../views/task-run-status';
 import type { BrokerRequest, BrokerResponse, BrokerTransport } from './broker';
 import { createExtensionHost, type ExtensionHost } from './host';
+import { HostCallError } from './host-call-error';
 import { holderKeyFor } from './slots';
 import type { StyleTargetSurface } from './style-slots';
 import {
@@ -110,6 +112,7 @@ type Harness = {
   errors: ReturnType<typeof vi.fn>;
   requests: BrokerRequest[];
   openBeside: ReturnType<typeof vi.fn>;
+  actionFailed: ReturnType<typeof vi.fn>;
   setProtectedSurface: (value: boolean) => void;
   setTransportHandler: (
     fn: (req: BrokerRequest) => BrokerResponse | Promise<BrokerResponse>
@@ -124,7 +127,7 @@ function createHarness(
   extra?: {
     manifests?: HostManifest[];
     entries?: ExtensionEntry[];
-    openPanel?: (packageId: string, contributionId: string) => void;
+    openPanel?: ExtensionHostServices['openPanel'];
     surfacesEnabled?: () => boolean;
     styleSurface?: StyleTargetSurface;
   }
@@ -137,6 +140,7 @@ function createHarness(
   const errors = vi.fn();
   const requests: BrokerRequest[] = [];
   const openBeside = vi.fn();
+  const actionFailed = vi.fn();
   let protectedSurface = false;
   let transportHandler: (
     req: BrokerRequest
@@ -167,6 +171,7 @@ function createHarness(
       transport,
       openPanel: extra?.openPanel,
       openBeside,
+      actionFailed,
       protectedSurface: () => protectedSurface,
       reportError: errors,
       surfacesEnabled: extra?.surfacesEnabled,
@@ -182,6 +187,7 @@ function createHarness(
       errors,
       requests,
       openBeside,
+      actionFailed,
       setProtectedSurface: (v) => {
         protectedSurface = v;
       },
@@ -309,7 +315,11 @@ it('keeps the previous bundled Theme Check command native', async () => {
 
   await settled(host, id, 'enabled');
   await host.runCommand(`${id}/open-theme-check`);
-  expect(openPanel).toHaveBeenCalledExactlyOnceWith(id, 'theme-check');
+  expect(openPanel).toHaveBeenCalledExactlyOnceWith(
+    id,
+    'theme-check',
+    undefined
+  );
 });
 
 describe('disable removes every contribution and listener', () => {
@@ -525,6 +535,86 @@ describe('a throwing package is isolated', () => {
     expect(host.health(CONTROL_ID)?.lastErrorCode).toBe('HANDLER_THREW');
     expect(host.stats().liveRegistrations).toBe(0);
     expect(paletteTitles()).not.toContain(CONTROL_TITLE);
+  });
+
+  it('a refused call answers the person and never suspends the package', async () => {
+    const { host, spies, actionFailed, errors } = createHarness();
+    spies.command.mockImplementation(() => {
+      throw new HostCallError('capability_unavailable');
+    });
+    spies.action.mockImplementation(() => {
+      throw new HostCallError('permission_denied');
+    });
+    await settled(host, CONTROL_ID, 'enabled');
+
+    for (let i = 0; i < 6; i++) {
+      await host.runCommand('test.control/control-command');
+      await host.runObjectAction('test.control/control-action', [
+        { type: 'document', id: 'd1', title: 'D1' },
+      ]);
+    }
+
+    expect(host.health(CONTROL_ID)).toMatchObject({
+      state: 'active',
+      errorCount: 0,
+    });
+    expect(errors).not.toHaveBeenCalled();
+    expect(actionFailed).toHaveBeenCalledTimes(12);
+    expect(actionFailed).toHaveBeenNthCalledWith(
+      1,
+      'extTestControl',
+      'capability_unavailable'
+    );
+    expect(actionFailed).toHaveBeenNthCalledWith(
+      2,
+      'extTestControl',
+      'permission_denied'
+    );
+  });
+
+  it('a throwing command is shown and still counts as an error', async () => {
+    const { host, spies, actionFailed } = createHarness();
+    spies.command.mockImplementation(() => {
+      throw new Error('handler failed on purpose');
+    });
+    await settled(host, CONTROL_ID, 'enabled');
+
+    await host.runCommand('test.control/control-command');
+
+    expect(actionFailed).toHaveBeenCalledExactlyOnceWith(
+      'extTestControl',
+      undefined
+    );
+    expect(host.health(CONTROL_ID)?.errorCount).toBe(1);
+  });
+
+  it('a refusal in an event handler stays quiet and counts as an error', async () => {
+    const { host, spies, actionFailed, notifications } = createHarness();
+    spies.notification.mockImplementation(() => {
+      throw new HostCallError('permission_denied');
+    });
+    await settled(host, CONTROL_ID, 'enabled');
+
+    notifications.push('n1');
+
+    await vi.waitFor(() => expect(host.health(CONTROL_ID)?.errorCount).toBe(1));
+    expect(actionFailed).not.toHaveBeenCalled();
+  });
+
+  it('opens a panel on the object the handler names', async () => {
+    const openPanel = vi.fn();
+    const { host } = createHarness(undefined, { openPanel });
+    await settled(host, CONTROL_ID, 'enabled');
+    await host.runCommand('test.control/control-command');
+    const task = { type: 'task', id: 't1', title: 'T1' } as const;
+
+    await host.packageHost(CONTROL_ID)?.ui.open('control-panel', task);
+
+    expect(openPanel).toHaveBeenCalledExactlyOnceWith(
+      CONTROL_ID,
+      'control-panel',
+      task
+    );
   });
 
   it('recovers a suspended package at runtime when disabled and re-enabled in effectiveSet without reload', async () => {
@@ -1065,6 +1155,7 @@ describe('PackageBroker, settings, openBeside, session.updated, and chat cards',
         sessionUpdates: createFakeSessionUpdates(),
         errors: vi.fn(),
         requests,
+        actionFailed: vi.fn(),
         openBeside: vi.fn(),
         setProtectedSurface: (v) => {
           protectedSurface = v;

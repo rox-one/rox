@@ -18,6 +18,8 @@ holds (`src/lib/core/auth/`, `src/lib/core/util/reloadForNewerBuild.ts`).
   returning via `rox://` (`desktopAppLink`: `rox:///login`,
   `rox:///github-link-callback`).
 
+- **Provider returns:** a return address that will carry a session code names its
+  attempt (`sso-attempt.ts`); `?token=` is redeemed only for an own attempt.
 - **Desktop sign-in:** the system offers the site's passkeys to browsers and
   not to the app's own pages, so the desktop app signs in through the browser:
   `/desktop-sign-in` sends a one-time code to the app's loopback port. The page

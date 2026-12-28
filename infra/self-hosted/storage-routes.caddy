@@ -1,6 +1,7 @@
 # Routes a self-hosted proxy needs in the site block that serves the web app.
 # The generated local Caddyfile does not contain them: add them by hand, in
-# place of its /local-storage/* block. RECORDING_KEY_ID is the recorder's key.
+# place of its /local-storage/* and /static-file/* blocks. RECORDING_KEY_ID is
+# the recorder's key.
 
 # The call recorder signs the whole path, so it writes here, not below a prefix.
 @call_recorder {
@@ -15,18 +16,102 @@ handle @call_recorder {
 }
 
 handle_path /local-storage/* {
-	@s3_link query X-Amz-Signature=*
+	# The storage checks a signature only when this parameter is present. Matching
+	# another one lets a made-up link read static files without the headers below.
+	@s3_link query X-Amz-Credential=*
 	@cdn_link query Key-Pair-Id=*
 	route {
 		# Signed by the services for the storage's inner name.
 		reverse_proxy @s3_link minio:8333 {
 			header_up Host minio:8333
 			header_up -X-Forwarded-Host
+
+			# The uploader chose the type, and a browser that opens the link shows what
+			# it says, on the app's origin. Only passive media opens; anything else is
+			# a download that runs nothing. <img>, <video> and fetch ignore this. Same
+			# rule as infra/packages/shared/src/file_host_response.ts. A 304 or an
+			# error passes unchanged.
+			@passive {
+				header Content-Type application/pdf
+				header Content-Type image/avif
+				header Content-Type image/bmp
+				header Content-Type image/gif
+				header Content-Type image/heic
+				header Content-Type image/heif
+				header Content-Type image/jpeg
+				header Content-Type image/png
+				header Content-Type image/tiff
+				header Content-Type image/webp
+				header Content-Type image/x-icon
+				header Content-Type audio/mp4
+				header Content-Type audio/mpeg
+				header Content-Type audio/ogg
+				header Content-Type audio/wav
+				header Content-Type audio/webm
+				header Content-Type video/mp4
+				header Content-Type video/quicktime
+				header Content-Type video/webm
+			}
+			handle_response @passive {
+				header X-Content-Type-Options nosniff
+				copy_response
+			}
+			# Keeps the stored file name.
+			@named_download {
+				status 2xx
+				header Content-Disposition attachment*
+			}
+			handle_response @named_download {
+				header {
+					Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+					X-Content-Type-Options nosniff
+					defer
+				}
+				copy_response
+			}
+			@other_file status 2xx
+			handle_response @other_file {
+				header {
+					Content-Disposition attachment
+					Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+					X-Content-Type-Options nosniff
+					defer
+				}
+				copy_response
+			}
 		}
 		# There is no CDN here; the gate checks its signature instead.
 		reverse_proxy @cdn_link storage_gate:8080 {
 			header_up X-Original-Uri {http.request.orig_uri}
 		}
 		respond 403
+	}
+}
+
+# Chat images, pictures, voice memos and GIFs. The browser and mail recipients
+# read them by an unguessable id with no signature, as from the CDN, so the
+# bucket also needs static-files-policy.json; without it every read is a 403.
+handle_path /static-file/* {
+	route {
+		reverse_proxy /api/* static-file-service:8080
+		@static_object {
+			path_regexp ^/file/[A-Za-z0-9_-]+$
+			method GET HEAD
+		}
+		handle @static_object {
+			# The uploader chose the bytes and the type: never run them as a page.
+			header {
+				Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+				X-Content-Type-Options nosniff
+				defer
+			}
+			# The storage does not resize, so `size` is dropped.
+			rewrite * /static-file-storage{path}?
+			reverse_proxy minio:8333 {
+				header_up -Authorization
+				header_up -Cookie
+			}
+		}
+		respond 404
 	}
 }

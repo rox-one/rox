@@ -62,6 +62,7 @@ import { type CardAnswerRequest, createCardAnswers } from './card-answers';
 import { parseComposerRows } from './composer-sources';
 import { createHostEventBus, type HostEventBus } from './event-bus';
 import { createHostHealth } from './health';
+import { refusalCode } from './host-call-error';
 import { createPackageHost } from './package-host';
 import {
   type ActiveState,
@@ -465,8 +466,8 @@ export function createExtensionHost(
       granted: () => record.enabled.grantedCapabilities,
       translate: (key, params) =>
         services.translate(record.manifest.locales.namespace, key, params),
-      open: async (contributionId) => {
-        services.openPanel?.(id, contributionId);
+      open: async (contributionId, target) => {
+        services.openPanel?.(id, contributionId, target);
       },
       openBeside: services.openBeside,
       createDocument: services.createDocument,
@@ -614,11 +615,16 @@ export function createExtensionHost(
       return { ok: false, reason };
     };
 
-  /** Runs one handler of an active package in isolation. */
+  /**
+   * Runs one handler of an active package in isolation. With `byPerson` a
+   * failure is shown to the person who ran it, and a refused call is an
+   * answer, not an error of the package: it leaves the error budget alone.
+   */
   const runHandler = async <A extends unknown[]>(
     key: string,
     event: ActivationEvent,
-    args: (host: PackageHost) => A
+    args: (host: PackageHost) => A,
+    options?: { byPerson: boolean }
   ): Promise<{ ok: true; value: unknown } | { ok: false }> => {
     const { packageId, contributionId } = splitKey(key);
     const initialRecord = records.get(packageId);
@@ -669,6 +675,11 @@ export function createExtensionHost(
     );
     if (result.ok) return result;
     if (record.active !== active) return { ok: false };
+    if (options?.byPerson) {
+      const refused = result.timeout ? undefined : refusalCode(result.error);
+      services.actionFailed?.(record.manifest.locales.namespace, refused);
+      if (refused !== undefined) return { ok: false };
+    }
     const code = result.timeout ? 'HANDLER_TIMEOUT' : 'HANDLER_THREW';
     await suspendIfNeeded(
       record,
@@ -681,7 +692,8 @@ export function createExtensionHost(
     await runHandler(
       key,
       `onCommand:${splitKey(key).contributionId}`,
-      (host) => [host]
+      (host) => [host],
+      { byPerson: true }
     );
   };
 
@@ -897,7 +909,8 @@ export function createExtensionHost(
       await runHandler(
         key,
         `onObjectAction:${splitKey(key).contributionId}`,
-        (host) => [host, [...objects]]
+        (host) => [host, [...objects]],
+        { byPerson: true }
       );
     },
     loadComponent: async <P extends Record<string, unknown>>(key: string) => {
