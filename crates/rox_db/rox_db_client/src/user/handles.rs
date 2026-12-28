@@ -258,7 +258,7 @@ pub async fn reserve_handle(
     .fetch_one(&mut *tx)
     .await?;
 
-    if legacy_taken {
+    if legacy_taken || address_in_use(&mut tx, &handle, None).await? {
         return Err(HandleError::AlreadyTaken);
     }
 
@@ -456,6 +456,9 @@ pub async fn claim_handle_for_account_in_tx(
             return Err(HandleError::AlreadyTaken);
         }
     }
+    if address_in_use(&mut *conn, handle, Some(account_id)).await? {
+        return Err(HandleError::AlreadyTaken);
+    }
 
     if let Some(reservation_id) = reservation_id_opt {
         let updated = sqlx::query(
@@ -570,6 +573,42 @@ pub async fn claim_handle_for_account(
     Ok(record)
 }
 
+/// Whether someone other than `account_id` signs in with the handle's address, or
+/// an owner has invited it. A platform owner may invite a `@rox.one` address, and
+/// its mail must not go to another person's or a team's mailbox.
+async fn address_in_use(
+    conn: &mut PgConnection,
+    handle: &MailboxHandle,
+    account_id: Option<Uuid>,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"
+        SELECT EXISTS(
+            SELECT 1
+            FROM rox_user u
+            WHERE u.email = $1
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM account_user_links l
+                  WHERE l.rox_user_id = u.id
+                    AND l.account_id = $2
+              )
+        ) OR EXISTS(
+            SELECT 1
+            FROM owner_invitations i
+            WHERE i.email = $1
+              AND i.state = 'pending'
+              AND i.ends_at > now()
+              AND ($2::uuid IS NULL OR i.signup_account_id IS DISTINCT FROM $2)
+        )
+        "#,
+    )
+    .bind(handle.email_address())
+    .bind(account_id)
+    .fetch_one(conn)
+    .await
+}
+
 /// Atomically claims `handle` for `team_id` inside an existing PostgreSQL transaction.
 pub async fn claim_handle_for_team_in_tx(
     conn: &mut PgConnection,
@@ -613,7 +652,7 @@ pub async fn claim_handle_for_team_in_tx(
     .fetch_one(&mut *conn)
     .await?;
 
-    if legacy_taken {
+    if legacy_taken || address_in_use(&mut *conn, handle, None).await? {
         return Err(HandleError::AlreadyTaken);
     }
 

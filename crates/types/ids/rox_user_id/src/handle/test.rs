@@ -148,3 +148,10 @@ fn protects_service_names_without_invalidating_existing_mailboxes() {
         }
     }
 }
+
+#[test]
+fn a_short_issued_name_is_closed_to_claims() {
+    let issued = MailboxHandle::parse_issued("hi").expect("read an issued name");
+    assert!(issued.reserved_for_claim());
+    assert!(MailboxHandle::parse_claim("hi").is_err());
+}

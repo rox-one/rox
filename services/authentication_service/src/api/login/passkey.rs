@@ -699,7 +699,7 @@ async fn activate_pending_registration(
     .map_err(database_error)?
     .ok_or_else(|| text(StatusCode::CONFLICT, "registration subject changed"))?;
 
-    let claimed = if let Ok(handle) = MailboxHandle::parse_normalized(&user.username) {
+    let claimed = if let Ok(handle) = MailboxHandle::parse_issued_normalized(&user.username) {
         // A stored username can predate the admission policy. Let the claim gate
         // reconcile existing ownership. Activation writes before claiming, so
         // undo that attempt before falling back to registration without a handle.
