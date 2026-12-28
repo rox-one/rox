@@ -1,13 +1,14 @@
-import { type DocPage, loaders } from 'virtual:macro-docs';
+import { type DocPage, loaders, originals } from 'virtual:macro-docs';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
-import { Navigate, useLocation } from '@solidjs/router';
+import { Navigate, useLocation, useNavigate } from '@solidjs/router';
 import {
   createMemo,
   createRenderEffect,
   createSignal,
   lazy,
   Match,
+  onMount,
   Show,
   Suspense,
   Switch,
@@ -34,9 +35,12 @@ import '../components/guide-share-preview.css';
 
 const SiteSearchDialog = lazy(() => import('../components/SiteSearchDialog'));
 
-const components = Object.fromEntries(
-  Object.entries(loaders).map(([slug, load]) => [slug, lazy(load)])
-);
+const lazyGuides = (guides: typeof loaders) =>
+  Object.fromEntries(
+    Object.entries(guides).map(([slug, load]) => [slug, lazy(load)])
+  );
+const components = lazyGuides(loaders);
+const originalComponents = lazyGuides(originals);
 
 function DocsTabs(props: { search: boolean }) {
   const [searching, setSearching] = createSignal(false);
@@ -75,26 +79,55 @@ function Article(props: { page: DocPage }) {
   const around = createMemo(() => neighbors(props.page.slug));
   const product = () =>
     FEATURE_PAGES.find((feature) => feature.guide === props.page.href);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // The page is prerendered without a query, so hydration starts in Russian.
+  const [ready, setReady] = createSignal(false);
+  onMount(() => setReady(true));
+  const translated = () => props.page.lang === 'ru';
+  const original = () =>
+    translated() && ready() && location.query.lang === 'en';
+  const lang = () => (original() ? 'en' : props.page.lang);
   return (
     <main class="documentation-page">
       <header class="documentation-heading">
         <div>
           <span>{sectionOf(props.page.slug)?.title}</span>
-          <CopyPageButton slug={props.page.slug} />
+          <div class="documentation-actions">
+            <Show when={translated()}>
+              <button
+                type="button"
+                class="docs-copy"
+                lang={original() ? 'ru' : 'en'}
+                // Not `useSearchParams`: with a heading in the address, clearing the
+                // last parameter there drops the path and opens the homepage.
+                onClick={() =>
+                  navigate(
+                    `${location.pathname}${original() ? '' : '?lang=en'}${location.hash}`,
+                    { replace: true, scroll: false }
+                  )
+                }
+              >
+                {original() ? 'По-русски' : 'In English'}
+              </button>
+            </Show>
+            <CopyPageButton slug={props.page.slug} lang={lang()} />
+          </div>
         </div>
         <h1>{props.page.navTitle}</h1>
-        <p lang="en">{props.page.description}</p>
+        <p lang={props.page.lang}>{props.page.description}</p>
         <Show when={product()}>
           {(feature) => (
             <a href={feature().href}>Посмотреть, как это выглядит в Rox</a>
           )}
         </Show>
       </header>
-      {/* The guides themselves are written in English. */}
-      <article class="documentation-body" lang="en">
+      <article class="documentation-body" lang={lang()}>
         <Suspense fallback={<p>Загружаем страницу…</p>}>
           <Dynamic
-            component={components[props.page.slug]}
+            component={
+              (original() ? originalComponents : components)[props.page.slug]
+            }
             components={documentationComponents}
           />
           <ScrollToHash />

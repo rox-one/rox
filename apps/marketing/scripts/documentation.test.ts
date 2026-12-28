@@ -1,6 +1,16 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { docsHref, isDocsAsset, resolveAvailability } from './documentation';
+import { translationProblems } from './docs-translations';
+import {
+  docsHref,
+  guideFiles,
+  headingIds,
+  isDocsAsset,
+  parseGuide,
+  readTranslation,
+  resolveAvailability,
+  usableTranslation,
+} from './documentation';
 
 describe('documentation URLs', () => {
   it('moves legacy guide links while retaining queries and headings', () => {
@@ -60,4 +70,51 @@ it('keeps only the text of the guides that is true today', () => {
   expect(resolveAvailability(guide, { mcp: true })).toBe(
     'Intro.\n\n\nConnect it.\n'
   );
+});
+
+describe('Russian texts of the guides', () => {
+  const slugs = guideFiles().map((file) =>
+    path
+      .relative(path.resolve(import.meta.dirname, '../../docs'), file)
+      .replace(/\.mdx$/, '')
+  );
+
+  it('keeps the translations out of the list of guides', () => {
+    expect(slugs).toContain('product/email');
+    expect(slugs.filter((slug) => slug.startsWith('ru/'))).toEqual([]);
+  });
+
+  it('shows every guide that has a translation in Russian', () => {
+    const translated = slugs.filter((slug) => readTranslation(slug));
+    expect(translated).toContain('product/email');
+    expect(translated.filter((slug) => !usableTranslation(slug))).toEqual([]);
+  });
+
+  it('numbers repeated headings and leaves out the page title', () => {
+    expect(
+      headingIds(parseGuide('# Tasks\n\n## Set up\n\n## Set up\n'), 'Tasks')
+    ).toEqual(['set-up', 'set-up-1']);
+  });
+
+  it('accepts a translation that keeps headings, code, links and keys', () => {
+    const english =
+      '## Search\n\nPress <kbd>K</kbd>, see [tasks](/product/tasks).\n\n```sh\nrox\n```\n';
+    const russian =
+      '## Поиск\n\nНажмите <kbd>K</kbd>, см. [задачи](/product/tasks).\n\n```sh\nrox\n```\n';
+    expect(translationProblems(english, russian, 'Guide')).toEqual([]);
+  });
+
+  it('names what a translation lost', () => {
+    const problems = translationProblems(
+      '## Search\n\nPress <kbd>K</kbd>, see [tasks](/product/tasks).\n\n```sh\nrox\n```\n',
+      '### Поиск\n\nНажмите K.\n\n```sh\nрокс\n```\n',
+      'Guide'
+    );
+    expect(problems.map((problem) => problem.split(/[ :]/)[0])).toEqual([
+      'headings',
+      'code',
+      'links',
+      'keys',
+    ]);
+  });
 });

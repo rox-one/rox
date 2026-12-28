@@ -142,7 +142,7 @@ export const PRODUCT_GROUPS: readonly {
       },
       {
         icon: 'routine',
-        title: 'Рутины',
+        title: 'Автоматизации',
         description: 'Запуск по расписанию и событию',
         href: '/routines',
       },

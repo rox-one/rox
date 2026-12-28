@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { compile } from '@mdx-js/mdx';
+import { compile, createProcessor } from '@mdx-js/mdx';
 import remarkGfm from 'remark-gfm';
 import type { Plugin } from 'vite';
 import { parse } from 'yaml';
@@ -10,7 +11,9 @@ import { FEATURE_PAGES } from '../src/features/marketing/core/navigation';
 import { TUTORIAL_VIDEOS } from '../src/features/marketing/core/tutorial-videos';
 import { curateSearchPages, publicSearchPages } from './site-search';
 
-const docsRoot = path.resolve(import.meta.dirname, '../../docs');
+export const docsRoot = path.resolve(import.meta.dirname, '../../docs');
+/** Russian texts of the guides, under the same paths as the English ones. */
+const translationsRoot = path.join(docsRoot, 'ru');
 const moduleId = 'virtual:macro-docs';
 const resolvedId = `\0${moduleId}`;
 const searchId = 'virtual:macro-search';
@@ -55,17 +58,18 @@ export function docsHref(href: string, slug = ''): string {
   return `${destination}${suffix}`;
 }
 
-export function readDoc(filename: string) {
+function readSource(filename: string) {
   const source = fs.readFileSync(filename, 'utf8');
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\s*\n/);
-  if (!match) throw new Error(`Missing documentation frontmatter: ${filename}`);
-  const meta: unknown = parse(match[1]);
-  if (
-    !meta ||
-    typeof meta !== 'object' ||
-    !('title' in meta) ||
-    typeof meta.title !== 'string'
-  )
+  const meta: unknown = match && parse(match[1]);
+  if (!match || !meta || typeof meta !== 'object')
+    throw new Error(`Missing documentation frontmatter: ${filename}`);
+  return { meta, body: source.slice(match[0].length) };
+}
+
+export function readDoc(filename: string) {
+  const { meta, body } = readSource(filename);
+  if (!('title' in meta) || typeof meta.title !== 'string')
     throw new Error(`Missing title: ${filename}`);
   return {
     title: meta.title,
@@ -81,8 +85,52 @@ export function readDoc(filename: string) {
       'description' in meta && typeof meta.description === 'string'
         ? meta.description
         : '',
-    body: source.slice(match[0].length),
+    body,
   };
+}
+
+/** Fingerprint of an English guide, recorded in the translation made from it. */
+export const sourceHash = (filename: string) =>
+  createHash('sha256')
+    .update(fs.readFileSync(filename))
+    .digest('hex')
+    .slice(0, 12);
+
+/**
+ * The Russian text of a guide. Its name stays the `sidebarTitle` of the English
+ * file, so the menu has one source.
+ */
+export function readTranslation(slug: string) {
+  const filename = path.join(translationsRoot, `${slug}.mdx`);
+  if (!fs.existsSync(filename)) return;
+  const { meta, body } = readSource(filename);
+  if (!('description' in meta) || typeof meta.description !== 'string')
+    throw new Error(`Missing description: ${filename}`);
+  return {
+    filename,
+    description: meta.description,
+    source: 'source' in meta ? String(meta.source) : '',
+    body,
+  };
+}
+
+/**
+ * A translation is shown while its headings match the English guide one to one:
+ * they take their anchors from it, so links to a section work in both languages.
+ * Otherwise the reader gets the English guide, and the build says why.
+ */
+export function usableTranslation(slug: string) {
+  const translation = readTranslation(slug);
+  if (!translation) return;
+  const { title, body } = readDoc(path.join(docsRoot, `${slug}.mdx`));
+  const depths = (text: string) =>
+    headings(parseGuide(text), title)
+      .map((node) => node.depth)
+      .join();
+  if (depths(body) === depths(translation.body)) return translation;
+  console.warn(
+    `[docs] ru/${slug}.mdx has other headings than the English guide, so the guide is shown in English. Run bun run check:docs-translations.`
+  );
 }
 
 export function isDocsAsset(filename: string): boolean {
@@ -102,11 +150,47 @@ function files(directory: string): string[] {
   });
 }
 
+/** The guides in English, without their translations. */
+export const guideFiles = () =>
+  files(docsRoot).filter(
+    (file) =>
+      file.endsWith('.mdx') &&
+      !file.startsWith(`${translationsRoot}${path.sep}`)
+  );
+
+const nodeText = (node: DocNode): string =>
+  node.value ?? node.children?.map(nodeText).join('') ?? '';
+
+const mdx = createProcessor({ remarkPlugins: [remarkGfm] });
+export const parseGuide = (body: string) => mdx.parse(body) as DocNode;
+
+/** The page shell shows the title, so a heading that repeats it is left out. */
+const repeatsTitle = (node: DocNode, title: string) =>
+  node.type === 'heading' && node.depth === 1 && nodeText(node) === title;
+
+export function headings(tree: DocNode, title: string): DocNode[] {
+  if (repeatsTitle(tree, title)) return [];
+  if (tree.type === 'heading') return [tree];
+  return tree.children?.flatMap((node) => headings(node, title)) ?? [];
+}
+
+export function headingIds(tree: DocNode, title: string): string[] {
+  const seen = new Map<string, number>();
+  return headings(tree, title).map((node) => {
+    const base = nodeText(node)
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}_\s-]/gu, '')
+      .replace(/\s/g, '-');
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return count ? `${base}-${count}` : base;
+  });
+}
+
 function docsIndex(full = false): string {
   return (
     '# Rox documentation\n\n' +
-    files(docsRoot)
-      .filter((file) => file.endsWith('.mdx'))
+    guideFiles()
       .sort()
       .map((filename) => {
         const slug = path.relative(docsRoot, filename).replace(/\.mdx$/, '');
@@ -120,12 +204,11 @@ function docsIndex(full = false): string {
   );
 }
 
-function documentationMarkup(slug: string, title: string) {
+/** `anchors` are the ids of the headings, in order. */
+function documentationMarkup(slug: string, title: string, anchors: string[]) {
   return () => (tree: DocNode) => {
     const dropDemos = hasProductPage(slug);
-    const ids = new Map<string, number>();
-    const text = (node: DocNode): string =>
-      node.value ?? node.children?.map(text).join('') ?? '';
+    let heading = 0;
     const visit = (node: DocNode) => {
       if (node.url) node.url = docsHref(node.url, slug);
       for (const attr of node.attributes ?? []) {
@@ -152,17 +235,9 @@ function documentationMarkup(slug: string, title: string) {
         }
       }
       if (node.type === 'heading') {
-        const base = text(node)
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}_\s-]/gu, '')
-          .replace(/\s/g, '-');
-        const count = ids.get(base) ?? 0;
-        ids.set(base, count + 1);
         node.data = {
           ...node.data,
-          hProperties: {
-            id: count ? `${base}-${count}` : base,
-          },
+          hProperties: { id: anchors[heading++] },
         };
         // The page shell owns the single H1.
         if (node.depth === 1) node.depth = 2;
@@ -187,16 +262,13 @@ function documentationMarkup(slug: string, title: string) {
             return false;
           if (child.type === 'image') return false;
           return !(
-            child.type === 'paragraph' && /^Watch a \d/.test(text(child))
+            child.type === 'paragraph' && /^Watch a \d/.test(nodeText(child))
           );
         });
       }
       node.children?.forEach(visit);
     };
-    tree.children = tree.children?.filter(
-      (node) =>
-        !(node.type === 'heading' && node.depth === 1 && text(node) === title)
-    );
+    tree.children = tree.children?.filter((node) => !repeatsTitle(node, title));
     visit(tree);
   };
 }
@@ -218,8 +290,11 @@ export function resolveAvailability(
   );
 }
 
-function markdownDoc(filename: string, slug: string): string {
-  const { title, body } = readDoc(filename);
+function markdownDoc(filename: string, slug: string, russian = false): string {
+  const guide = readDoc(filename);
+  const translation = russian ? usableTranslation(slug) : undefined;
+  const title = translation ? guide.navTitle : guide.title;
+  const body = translation?.body ?? guide.body;
   const linked = resolveAvailability(body)
     .replace(
       /(href|src|poster)="([^"]+)"/g,
@@ -231,6 +306,9 @@ function markdownDoc(filename: string, slug: string): string {
     );
   return `# ${title}\n\n${linked}`;
 }
+
+const loaderMap = (entries: [slug: string, file: string][]) =>
+  `{${entries.map(([slug, file]) => `${JSON.stringify(slug)}: () => import(${JSON.stringify(`macro-doc:${file}`)})`).join(',')}}`;
 
 /** Compile the existing docs content into the website, never a second copy. */
 export function documentation(): Plugin {
@@ -252,26 +330,32 @@ export function documentation(): Plugin {
         const configFile = path.join(docsRoot, 'docs.json');
         this.addWatchFile(configFile);
         const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-        const pages = files(docsRoot)
-          .filter((file) => file.endsWith('.mdx'))
-          .map((filename) => {
-            this.addWatchFile(filename);
-            const slug = path
-              .relative(docsRoot, filename)
-              .replace(/\.mdx$/, '');
-            const { title, navTitle, searchWords, description, body } =
-              readDoc(filename);
-            return {
-              slug,
-              href: docsHref(`/${slug}`),
+        const pages = guideFiles().map((filename) => {
+          this.addWatchFile(filename);
+          const slug = path.relative(docsRoot, filename).replace(/\.mdx$/, '');
+          const { title, navTitle, searchWords, description, body } =
+            readDoc(filename);
+          const translation = usableTranslation(slug);
+          if (translation) this.addWatchFile(translation.filename);
+          return {
+            slug,
+            href: docsHref(`/${slug}`),
+            title,
+            navTitle,
+            description: translation?.description ?? description,
+            lang: translation ? ('ru' as const) : ('en' as const),
+            text: [
               title,
-              navTitle,
+              searchWords,
               description,
-              text: `${title} ${searchWords} ${description} ${resolveAvailability(body)}`
-                .replace(/<[^>]*>/g, ' ')
-                .replace(/\s+/g, ' '),
-            };
-          });
+              translation?.description,
+              resolveAvailability(translation?.body ?? body),
+            ]
+              .join(' ')
+              .replace(/<[^>]*>/g, ' ')
+              .replace(/\s+/g, ' '),
+          };
+        });
         const groups = new Map<string, string>();
         const collectGroups = (
           items: NavigationItem[],
@@ -295,16 +379,26 @@ export function documentation(): Plugin {
         ]);
         if (id === resolvedSearchId)
           return `export const searchPages = ${JSON.stringify(searchPages)};`;
-        return `export const pages = ${JSON.stringify(pages.map(({ text: _text, ...page }) => page))};\nexport const navigation = ${JSON.stringify(config.navigation.pages)};\nexport const loaders = {${pages.map((p) => `${JSON.stringify(p.slug)}: () => import(${JSON.stringify(`macro-doc:${p.slug}`)})`).join(',')}};`;
+        return `export const pages = ${JSON.stringify(pages.map(({ text: _text, ...page }) => page))};\nexport const navigation = ${JSON.stringify(config.navigation.pages)};\nexport const loaders = ${loaderMap(pages.map((page) => [page.slug, page.lang === 'ru' ? `ru/${page.slug}` : page.slug]))};\nexport const originals = ${loaderMap(pages.filter((page) => page.lang === 'ru').map((page) => [page.slug, page.slug]))};`;
       }
       if (id.startsWith(`${docsRoot}/`) && id.endsWith('.mdx')) {
-        const slug = path.relative(docsRoot, id).replace(/\.mdx$/, '');
-        const { body, title } = readDoc(id);
+        const slug = path
+          .relative(docsRoot, id)
+          .replace(/^ru[\\/]/, '')
+          .replace(/\.mdx$/, '');
+        const guide = readDoc(path.join(docsRoot, `${slug}.mdx`));
+        const body = id.startsWith(`${translationsRoot}/`)
+          ? readSource(id).body
+          : guide.body;
+        const anchors = headingIds(parseGuide(guide.body), guide.title);
         return String(
           await compile(body, {
             jsx: true,
             jsxImportSource: 'solid-js',
-            remarkPlugins: [remarkGfm, documentationMarkup(slug, title)],
+            remarkPlugins: [
+              remarkGfm,
+              documentationMarkup(slug, guide.title, anchors),
+            ],
           })
         );
       }
@@ -333,7 +427,9 @@ export function documentation(): Plugin {
           next();
           return;
         }
-        const slug = url === '/docs.md' ? 'index' : url.slice(6, -3);
+        const russian = url.endsWith('.ru.md');
+        const slug =
+          url === '/docs.md' ? 'index' : url.slice(6, russian ? -6 : -3);
         const filename = path.resolve(docsRoot, `${slug}.mdx`);
         if (!filename.startsWith(`${docsRoot}/`) || !fs.existsSync(filename)) {
           res.statusCode = 404;
@@ -341,7 +437,7 @@ export function documentation(): Plugin {
           return;
         }
         res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-        res.end(markdownDoc(filename, slug));
+        res.end(markdownDoc(filename, slug, russian));
       });
       server.middlewares.use('/docs-assets', (req, res, next) => {
         let relative: string;
@@ -386,10 +482,14 @@ export function documentation(): Plugin {
           source: docsIndex(full),
         });
       }
-      for (const filename of files(docsRoot).filter((file) =>
-        file.endsWith('.mdx')
-      )) {
+      for (const filename of guideFiles()) {
         const slug = path.relative(docsRoot, filename).replace(/\.mdx$/, '');
+        if (usableTranslation(slug))
+          this.emitFile({
+            type: 'asset',
+            fileName: `docs/${slug}.ru.md`,
+            source: markdownDoc(filename, slug, true),
+          });
         this.emitFile({
           type: 'asset',
           fileName: slug === 'index' ? 'docs.md' : `docs/${slug}.md`,
