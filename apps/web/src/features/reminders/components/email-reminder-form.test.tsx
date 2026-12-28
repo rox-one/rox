@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EmailReminderMenu as EmailReminderForm } from '../views/email-reminder-menu';
