@@ -67,7 +67,7 @@
       /* The website's dialog and saved themes without a finish. */
       html[data-site-color-scheme] #boot-shell {
         --bs-backdrop: none;
-        --bs-radius: 8px;
+        --bs-radius: 1rem;
       }
       html[data-site-color-scheme="light"] #boot-shell {
         --bs-page: oklch(0.964 0 0);
@@ -151,7 +151,7 @@
             shell.style.setProperty("--bs-radius", `${theme.radius + 2}px`);
             shell.style.setProperty("--bs-glow", theme.backdropTop);
           } else {
-            shell.style.setProperty("--bs-radius", "8px");
+            shell.style.setProperty("--bs-radius", "1rem");
             shell.style.setProperty(
               "--bs-backdrop",
               `linear-gradient(${theme.backdropTop || "transparent"}, ${theme.backdropBottom || "transparent"})`,

@@ -13,7 +13,6 @@ html:not([data-theme-finish])[data-theme-light] {
   --radius-xl: 1rem;
   --radius-2xl: 1.375rem;
   --radius-3xl: 1.5rem;
-  --radius-4xl: 1.75rem;
   --radius-window: 1rem;
   --radius-menu: 1rem;
   --radius-dialog: 1.75rem;
@@ -21,7 +20,10 @@ html:not([data-theme-finish])[data-theme-light] {
 
   --card-padding: 1.125rem;
 
-  /* A card is a quiet step away from the page and has no line around it. */
+  /* A card is a quiet step away from the page and has no line around it, unless
+     the theme's card is too near its pane and names a `card-edge`. */
+  --card-line: var(--color-card-edge, transparent);
+  --card-fill: var(--site-card);
   --site-card: var(--color-card, color-mix(in oklab, var(--color-ink) 3.5%, var(--color-panel)));
   --site-card-hover: color-mix(in oklab, var(--color-ink) 6%, var(--color-panel));
 
@@ -34,7 +36,6 @@ html:not([data-theme-finish])[data-theme-light] {
 
   --segment-track: color-mix(in oklab, var(--color-ink) 5%, transparent);
   --segment-thumb-shadow: var(--site-float);
-  --shadow-window: var(--site-float);
   --shadow-menu: var(--site-float-shade);
   --glass-desktop-outline: var(--site-float-line);
   --glass-desktop-top-edge: transparent;
@@ -62,9 +63,8 @@ html:not([data-theme-finish])[data-theme-light='false'] {
 /* Cards. */
 html:not([data-theme-finish])[data-theme-light] {
   [data-plane],
-  [data-slot='card'][data-variant='outlined'],
   [data-quick-tile]:not([aria-pressed='true']) {
-    border-color: transparent;
+    border-color: var(--card-line);
     background-color: var(--site-card);
   }
 
@@ -73,11 +73,12 @@ html:not([data-theme-finish])[data-theme-light] {
     --color-composer: var(--site-card);
     --glass-shadow: none;
     --float-shadow: none;
-    border-color: transparent;
+    border-color: var(--card-line);
   }
 
   [data-resting='band'] {
     --color-composer: transparent;
+    border-color: transparent;
   }
 
   [data-plane-title] h2 {
@@ -119,30 +120,45 @@ html:not([data-theme-finish])[data-theme-light][data-touch-device='true'] {
   }
 }
 
-/* Headings: large, light, and tight. */
+/* Headings: large, light, and tight; never lighter than the text around them,
+   which some scripts and higher contrast make heavier. */
 html:not([data-theme-finish])[data-theme-light] {
   :is(h1, h2):is(.text-xl, .text-2xl, .text-3xl, .text-4xl) {
-    font-weight: 350;
+    font-weight: max(350, var(--font-weight-normal));
     letter-spacing: -0.035em;
   }
 
-  [data-empty-title] {
+  [data-empty-title]:not(.text-sm) {
     font-size: 1.375rem;
-    font-weight: 350;
+    font-weight: max(350, var(--font-weight-normal));
     line-height: 1.25;
     letter-spacing: -0.03em;
   }
+
+  &:is(:lang(ja), :lang(ko), :lang(zh), :lang(hi), :lang(th)) {
+    :is(h1, h2):is(.text-xl, .text-2xl, .text-3xl, .text-4xl),
+    [data-empty-title]:not(.text-sm) {
+      letter-spacing: normal;
+    }
+  }
+}
+
+/* The app navigation keeps the corners it was drawn with. */
+html:not([data-theme-finish])[data-theme-light] :is([data-ui='sidebar-rail'], [data-ui='top-nav-bar']) {
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
 }
 
 /* A button answers the hand: it rises a pixel and gives under a press. The
-   navigation has motion of its own. */
+   navigation has motion of its own, and a button joined to others stays put. */
 html:not([data-theme-finish])[data-theme-light]:not([data-touch-device='true']) {
   [data-button]:is(
       [data-variant='primary'],
       [data-variant='accent'],
       [data-variant='secondary'],
       [data-variant='outline']
-    ):not([data-disabled], [data-ui='sidebar-rail'] *, [data-ui='top-nav-bar'] *) {
+    ):not([data-disabled], [data-button-group-button], [data-ui='sidebar-rail'] *, [data-ui='top-nav-bar'] *) {
     transition:
       color 150ms,
       background-color 150ms,
@@ -153,6 +169,13 @@ html:not([data-theme-finish])[data-theme-light]:not([data-touch-device='true']) 
 
     &:hover {
       translate: 0 -1px;
+    }
+
+    /* Holds the pixel it left, so a pointer on the lower edge stays on it. */
+    &:hover::after {
+      position: absolute;
+      inset: 100% 0 -1px;
+      content: '';
     }
 
     &:active {
@@ -169,18 +192,19 @@ html:not([data-theme-finish])[data-theme-light] {
     isolation: isolate;
 
     :is([data-checked], [data-active], [data-view-sidebar-item][aria-current]),
-    > [role='tab'][aria-selected='true'] {
-      border-color: transparent;
+    > :is([role='tab'], [data-layer] > [role='tab'])[aria-selected='true'] {
       background: none;
 
       &:not(:focus-visible, :has(:focus-visible)) {
+        border-color: transparent;
         box-shadow: none;
       }
     }
   }
 
   :is([data-ui='sidebar-rail'], [data-ui='top-nav-bar']) [data-selection-lens] {
-    display: none;
+    /* Still laid out, so it stands in place when Mercury is switched on. */
+    visibility: hidden;
   }
 
   [data-selection-lens] {
