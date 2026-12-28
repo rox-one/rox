@@ -1,4 +1,4 @@
-//! Focused, comment-preserving edits to `macrod.toml`.
+//! Focused, comment-preserving edits to `roxd.toml`.
 
 use std::path::{Path, PathBuf};
 
@@ -170,7 +170,7 @@ impl ConfigForm {
                 .storage_path
                 .as_ref()
                 .map(|path| path.display().to_string())
-                .unwrap_or_else(|| "Automatic (~/.macrod/herdr)".to_owned()),
+                .unwrap_or_else(|| "Automatic (~/.roxd/herdr)".to_owned()),
             Setting::HerdrFocus => if config.herdr.focus {
                 "Foreground"
             } else {

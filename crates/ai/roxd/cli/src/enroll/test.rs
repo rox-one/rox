@@ -212,7 +212,7 @@ async fn a_refused_mmds_token_is_an_error() {
 #[tokio::test]
 async fn a_retried_enrollment_keeps_its_credential_and_points_at_the_overrides() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     let workspace = directory.path().join("work");
     // What the first attempt left behind: a claimed credential, and a
     // storage URL nothing listens on, so a second claim would fail.
@@ -292,7 +292,7 @@ async fn an_enrolled_computer_is_left_alone() {
     std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
     std::fs::write(&marker, "done").unwrap();
     // The enrollment is never read again; only the existing config's uid is needed.
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     std::fs::write(&config, "existing config").unwrap();
     let host = FakeHost::default();
     run_enroll_with_host(
@@ -326,7 +326,7 @@ async fn the_claim_joins_the_setup_trace() {
         .mount(&server)
         .await;
     let directory = tempfile::tempdir().expect("temp dir");
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     std::fs::write(
         &config,
         format!(
@@ -366,7 +366,7 @@ async fn a_marker_as_new_as_the_enrollment_is_left_alone() {
     std::fs::write(&marker, "00000000-0000-0000-0000-00000000000c\n1\n").unwrap();
     let source = directory.path().join("enrollment.json");
     std::fs::write(&source, ENROLLMENT_JSON).unwrap();
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     std::fs::write(&config, "existing config").unwrap();
     run_enroll_with_host(
         EnrollOptions {
@@ -405,7 +405,7 @@ async fn a_newer_generation_enrolls_again_and_claims_its_pairing() {
     let home_file = directory.path().join("work/notes.txt");
     std::fs::create_dir_all(home_file.parent().unwrap()).unwrap();
     std::fs::write(&home_file, "keep me").unwrap();
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     std::fs::write(
         &config,
         r#"
@@ -478,7 +478,7 @@ async fn an_enrollment_naming_an_intake_starts_telemetry_there_over_http() {
     run_enroll_with_host(
         EnrollOptions {
             from: EnrollmentSource::File(source),
-            config: directory.path().join("macrod.toml"),
+            config: directory.path().join("roxd.toml"),
             workspace: directory.path().join("work"),
             agent: "claude-code".to_owned(),
             root: directory.path().to_owned(),
@@ -528,7 +528,7 @@ fn the_telemetry_settings_are_written_for_the_service_and_removed_without_an_int
 #[tokio::test]
 async fn a_failed_telemetry_settings_write_is_retried() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     // Already claimed, so enrolling needs no server.
     std::fs::write(
         &config,
@@ -588,7 +588,7 @@ pairing_id = "00000000-0000-0000-0000-00000000000a"
 #[tokio::test]
 async fn an_agent_computers_enrollment_is_not_macrods_to_claim() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let config = directory.path().join("macrod.toml");
+    let config = directory.path().join("roxd.toml");
     let mut agent: serde_json::Value = serde_json::from_str(ENROLLMENT_JSON).unwrap();
     let fields = agent.as_object_mut().unwrap();
     fields.remove("pairing_id");

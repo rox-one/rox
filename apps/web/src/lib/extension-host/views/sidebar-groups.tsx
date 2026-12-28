@@ -24,13 +24,20 @@ export function ExtensionSidebarGroups<Row>(props: {
         ? host.sidebarGroupsFor(props.target, refs)
         : Promise.resolve({ groups: [], bulkActions: [] })
   );
+  // Every list update asks again. A suspending read, `projected()`, would swap
+  // the whole sidebar for the nearest fallback each time, so the last groups
+  // stay until the new ones arrive, and a first load or an error shows none.
+  const shown = () =>
+    projected.state === 'ready' || projected.state === 'refreshing'
+      ? projected.latest
+      : undefined;
   return (
-    <Show when={(projected()?.groups.length ?? 0) > 0}>
+    <Show when={(shown()?.groups.length ?? 0) > 0}>
       <div
         class="flex flex-col gap-1.5 pb-1.5"
         data-extension-sidebar-groups={props.target}
       >
-        <For each={projected()?.groups ?? []}>
+        <For each={shown()?.groups ?? []}>
           {(group) => {
             const groupRows = () =>
               group.itemIds.flatMap((id) => {
@@ -51,12 +58,14 @@ export function ExtensionSidebarGroups<Row>(props: {
                           {group.badgeCount}
                         </span>
                       </Show>
-                      <For each={projected()?.bulkActions ?? []}>
+                      <For each={shown()?.bulkActions ?? []}>
                         {(action) => (
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
+                            // Old groups can hold rows the list no longer shows.
+                            disabled={projected.loading}
                             onClick={() =>
                               fireAndForget(
                                 Promise.resolve(action.run(group.itemIds)),

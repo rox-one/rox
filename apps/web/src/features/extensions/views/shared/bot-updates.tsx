@@ -113,7 +113,7 @@ function BotUpdate(props: {
     <section
       aria-labelledby={headingId}
       aria-busy={saving() ? 'true' : undefined}
-      class="flex flex-col gap-3 rounded-lg border border-edge-muted p-3"
+      class="flex flex-col gap-3 rounded-lg border border-card-line bg-card-fill p-3"
       data-testid="bot-update"
     >
       <div class="flex min-w-0 items-center gap-3">

@@ -366,7 +366,7 @@ export default function RoutineBoard(props: RoutineBoardProps) {
           />
         </div>
         <div
-          class="flex flex-wrap items-center gap-2 rounded-lg border border-edge-muted p-2"
+          class="flex flex-wrap items-center gap-2 rounded-lg border border-card-line bg-card-fill p-2"
           data-testid="flow-inspector"
         >
           <Show

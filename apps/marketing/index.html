@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru" data-palette="cream" data-theme-light="true" style="overscroll-behavior: none; scrollbar-width: none; background-color: var(--b0, #fff);">
+<html lang="ru" data-palette="cream" data-theme-light="true" style="overscroll-behavior: none; scrollbar-width: none; background-color: var(--b0, #fafaf8);">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#fafaf8" />
     <script>
       // First-paint palette. Keep in sync with src/features/setup/sitePalette.ts.
       (function () {
@@ -23,13 +23,13 @@
         root.style.colorScheme = light ? 'light' : 'dark';
         if (location.pathname === '/') root.setAttribute('data-homepage', '');
         if (!light) delete root.dataset.palette;
-        document.querySelector('meta[name="theme-color"]').content = light ? '#ffffff' : '#000000';
+        document.querySelector('meta[name="theme-color"]').content = light ? '#fafaf8' : '#0c0d0e';
       })();
     </script>
     <!-- The light page color for the first paint, before the stylesheet that
          defines the palette arrives. <html> paints var(--b0). The light palette
          is the default, so it is also what a reader without scripts gets. -->
-    <style>html[data-palette=cream]{--b0:#ffffff}</style>
+    <style>html[data-palette=cream]{--b0:#fafaf8}</style>
     <title>Rox: пространство для тебя, агентов и твоей команды</title>
     <!-- Default SEO tags. Tags marked data-seo are replaced per-route by the
          prerender step (scripts/prerender.ts) and updated at runtime by
@@ -48,7 +48,7 @@
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/inter-cyrillic-variable.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/inter-variable.woff2" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link id="favicon" rel="icon" href="/rox-intro.svg?v=42c5d201c4cb" type="image/svg+xml" />
+    <link id="favicon" rel="icon" href="/rox-intro.svg?v=2ec0d1f74fd3" type="image/svg+xml" />
     <script defer src="/rox-favicon.js"></script>
   </head>
   <body>

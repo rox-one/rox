@@ -5,7 +5,15 @@
 import { cleanup, render } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { batch, createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import {
   blockDropsOnTaskClose,
   type CalendarSessionBlock,
@@ -206,6 +214,7 @@ describe('CalendarGrid chips', () => {
   it('applies weekend highlight, working hours attributes, and FullCalendar businessHours', () => {
     const [highlightWeekends, setHighlightWeekends] = createSignal(true);
     const [showWorkingHours, setShowWorkingHours] = createSignal(true);
+    const [workingHoursEnd, setWorkingHoursEnd] = createSignal('18:00');
     let handle: CalendarGridHandle | undefined;
 
     const { container } = render(() => (
@@ -219,7 +228,7 @@ describe('CalendarGrid chips', () => {
           highlightWeekends: highlightWeekends(),
           showWorkingHours: showWorkingHours(),
           workingHoursStart: '09:00',
-          workingHoursEnd: '18:00',
+          workingHoursEnd: workingHoursEnd(),
           workingDays: [1, 2, 3, 4, 5],
           weekStartsOn: 1,
           timeFormat: '24-hour',
@@ -243,12 +252,75 @@ describe('CalendarGrid chips', () => {
       endTime: '18:00',
     });
 
+    // Midnight ends the day; as `00:00` it would come before the start.
+    setWorkingHoursEnd('00:00');
+    expect(handle?.api()?.getOption('businessHours')).toEqual({
+      daysOfWeek: [1, 2, 3, 4, 5],
+      startTime: '09:00',
+      endTime: '24:00',
+    });
+
     setHighlightWeekends(false);
     setShowWorkingHours(false);
     expect(view?.hasAttribute('data-highlight-weekends')).toBe(false);
     expect(view?.hasAttribute('data-show-working-hours')).toBe(false);
     expect(handle?.api()?.getOption('businessHours')).toBe(false);
   });
+
+  it.each([
+    // Wednesday's shaded blocks: before work and after it.
+    { start: '09:00', end: '18:00', wednesdayBlocks: 2 },
+    { start: '09:00', end: '00:00', wednesdayBlocks: 1 },
+    // Tuesday's shift covers the early hours, Wednesday's the late ones.
+    { start: '22:00', end: '06:30', wednesdayBlocks: 1 },
+    { start: '08:00', end: '08:00', wednesdayBlocks: 0 },
+  ])(
+    'shades around working hours from $start to $end and whole days off',
+    ({ start, end, wednesdayBlocks }) => {
+      // jsdom has no layout, and the calendar shades nothing without a height.
+      const height = vi
+        .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+        .mockReturnValue(1);
+      onTestFinished(() => height.mockRestore());
+      const renderView = (initialView: CalendarGridPeriodView) =>
+        render(() => (
+          <CalendarGrid
+            initialDate={new Date(2026, 10, 2)}
+            events={[]}
+            eventsById={new Map()}
+            settings={{
+              initialView,
+              showWeekends: true,
+              showWorkingHours: true,
+              workingHoursStart: start,
+              workingHoursEnd: end,
+              workingDays: [1, 2, 3, 4, 5],
+              weekStartsOn: 1,
+              timeFormat: '24-hour',
+              useNarrowDayHeaders: false,
+              useNarrowEventContent: false,
+            }}
+            selection={{ color: 'blue' }}
+          />
+        )).container;
+      const firstDayOff = (container: HTMLElement) =>
+        container
+          .querySelector('.fc-daygrid-day .fc-non-business')
+          ?.closest('[data-date]')
+          ?.getAttribute('data-date');
+
+      const week = renderView('timeGridWeek');
+      expect(
+        week.querySelectorAll(
+          '.fc-timegrid-col[data-date="2026-11-04"] .fc-non-business'
+        )
+      ).toHaveLength(wednesdayBlocks);
+      expect(firstDayOff(week)).toBe('2026-11-07');
+
+      // The month opens on Monday 26 October.
+      expect(firstDayOff(renderView('dayGridMonth'))).toBe('2026-10-31');
+    }
+  );
 
   // Class web-cal-move-before-create: when this fails, a new event's chip can
   // be picked up while its create is still out, and the drop is refused (the

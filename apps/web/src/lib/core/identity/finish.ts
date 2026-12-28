@@ -7,6 +7,9 @@ export const finishes = {
     sky: '#FFFFFF',
     base: '#EDF7FF',
     ink: '#4F91BC',
+    // The card colors of the website: blue, green, orange, violet. Green and
+    // orange are a shade darker, to read on the tinted tile of a white page.
+    tones: ['#2586dd', '#0c945c', '#db5f12', '#7c5ce6'],
     shade: '#427FA8',
     specular: '#7AC6E9',
     rim: '#C8E5F9',
@@ -17,6 +20,7 @@ export const finishes = {
     sky: '#FAFCFF',
     base: '#C6DAED',
     ink: '#496581',
+    tones: ['#1766b8', '#0b7a4b', '#b34a0c', '#6a45c4'],
     shade: '#354D6B',
     specular: '#9BAFC6',
     rim: '#7894AF',
@@ -27,6 +31,7 @@ export const finishes = {
     sky: '#E5EEFF',
     base: '#B2A7F9',
     ink: '#434D92',
+    tones: ['#12519a', '#075a37', '#8a3506', '#5a2fb0'],
     shade: '#39326F',
     specular: '#82D9EE',
     rim: '#8475CB',
@@ -41,6 +46,8 @@ export type Finish = {
   sky: string;
   base: string;
   ink: string;
+  /** Colors of the moving letters. Without them every letter is in `ink`. */
+  tones?: readonly string[];
   opacity: number | string;
   /** Strength of the reflection behind the letter. */
   glow?: number | string;
@@ -56,6 +63,7 @@ export const night: Finish = {
   sky: '#2b3848',
   base: '#1c2938',
   ink: '#8bc1ff',
+  tones: ['#7db4e6', '#5bc596', '#eb9b66', '#b8a0e8'],
   opacity: 0.97,
   glow: 0.1,
   error: '#F597A9',

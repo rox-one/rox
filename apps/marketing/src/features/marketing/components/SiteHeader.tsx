@@ -17,6 +17,7 @@ import {
 import {
   HEADER_ITEMS,
   type HeaderMenu,
+  isExternal,
   LOGIN_PATH,
   type ProductLink,
 } from '../core/site-links';
@@ -136,6 +137,8 @@ export function SiteHeader(props: {
             class="rx-menu-link"
             style={{ '--i': link.place }}
             href={href()}
+            target={isExternal(href()) ? '_blank' : undefined}
+            rel={isExternal(href()) ? 'noopener noreferrer' : undefined}
             aria-current={isCurrent(href())}
           >
             {text()}

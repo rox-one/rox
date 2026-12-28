@@ -1,8 +1,13 @@
-import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
-import { onMount, Show } from 'solid-js';
+import { onMount } from 'solid-js';
 import { attachSelectionLens } from '../motion/selection-lens';
 
-function Lens() {
+/**
+ * The backing of the chosen option in a group, which travels between them. It
+ * goes first in a positioned group marked `data-lens-group`; the options stand
+ * over it and drop their own backing. The theme's finish sets its material and
+ * how it moves; the navigation shows it only in Mercury.
+ */
+export function SelectionLens() {
   let lens!: HTMLSpanElement;
   let glint!: HTMLSpanElement;
   onMount(() => {
@@ -22,19 +27,5 @@ function Lens() {
         class="absolute inset-y-0 left-0 w-2/5 opacity-0"
       />
     </span>
-  );
-}
-
-/**
- * The backing of the chosen option in a group, in the theme that lets it
- * travel. It goes first in a positioned group marked `data-lens-group`; the
- * options stand over it and drop their own backing in that theme. Other themes
- * have no lens and pay nothing for it.
- */
-export function SelectionLens() {
-  return (
-    <Show when={isMercuryLive()}>
-      <Lens />
-    </Show>
   );
 }

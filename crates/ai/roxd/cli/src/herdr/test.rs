@@ -150,3 +150,22 @@ fn an_empty_hc_terminal_id_is_not_a_herdr_core_terminal() {
             if bin == std::path::Path::new("herdr") && workspace_id.as_deref() == Some("w2")
     ));
 }
+
+#[test]
+fn an_earlier_pairing_keeps_the_directory_its_worktrees_are_in() {
+    let home = tempfile::tempdir().expect("home");
+    let own = home.path().join(".roxd/herdr/one");
+    let earlier = home.path().join(".macrod/herdr/one");
+
+    assert_eq!(instance_directory_in(home.path(), "one"), own);
+
+    std::fs::create_dir_all(&earlier).expect("earlier");
+    assert_eq!(instance_directory_in(home.path(), "one"), earlier);
+    assert_eq!(
+        instance_directory_in(home.path(), "two"),
+        home.path().join(".roxd/herdr/two")
+    );
+
+    std::fs::create_dir_all(&own).expect("own");
+    assert_eq!(instance_directory_in(home.path(), "one"), own);
+}

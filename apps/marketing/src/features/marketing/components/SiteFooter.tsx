@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div class="rx-footer-inner">
         <div class="rx-footer-top">
           <SiteLogo />
-          <p>Одно приложение для людей и агентов</p>
+          <p>Универсальное пространство для тебя, агентов и твоей команды</p>
         </div>
         <div class="rx-footer-end">
           <nav aria-label="Ссылки в подвале">

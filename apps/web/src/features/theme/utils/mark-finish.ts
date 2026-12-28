@@ -1,4 +1,6 @@
-import { type Finish, finishes } from '@core/identity/finish';
+import { type Finish, finishes, night } from '@core/identity/finish';
+import { signature } from '@core/identity/signature';
+import { toneHex } from '@core/identity/tone';
 import Color from 'colorjs.io';
 import type { ThemeColorMode } from '../types/themeTypes';
 import { convertOklchTo, type OklchColor } from './colorUtil';
@@ -7,6 +9,9 @@ type Tone = Pick<OklchColor, 'l' | 'c' | 'h'>;
 
 /** Hue range in which a light theme's accent counts as Rox blue. */
 const BRAND_HUES = [225, 265];
+
+/** Where the way from one letter color to the next is checked. */
+const MIXES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 
 /** The Clear tile on a white page. */
 const tinted: Finish = {
@@ -31,6 +36,38 @@ function readable(ink: Tone, tile: string, ratio: number, step: number) {
     color = hex(l, ink.c, ink.h);
   }
   return color;
+}
+
+/**
+ * The four letter colors of a theme. A blue or gray accent keeps the website's.
+ * Any other accent takes the place of blue and the rest keep their distance
+ * from it around the hue circle, so the letters stay four different colors.
+ */
+function tonesOf(accent: Tone, brand: Finish, tile: string, step: number) {
+  const contrast = (color: string) => new Color(color).contrast(tile, 'WCAG21');
+  const own =
+    accent.c < 0.05 || (accent.h >= BRAND_HUES[0] && accent.h <= BRAND_HUES[1]);
+  const site = (brand.tones ?? []).map((tone) => {
+    const [l, c, h] = new Color(tone).to('oklch').coords;
+    return { tone, l, c, h };
+  });
+  const tones = site.map(({ tone, l, c, h }) => {
+    if (own && contrast(tone) >= 3.1) return tone;
+    const hue = own ? h : (h - site[0].h + accent.h + 360) % 360;
+    return readable({ l, c, h: hue }, tile, 3.1, step);
+  });
+  // A mix of two readable colors can be closer to the tile than both.
+  const weak = (from: number, to: number) =>
+    MIXES.some((mix) => contrast(toneHex(tones, { from, to, mix })) < 3.05);
+  for (const [i, { tone: from }] of signature.entries()) {
+    const to = signature[(i + 1) % signature.length].tone;
+    for (let n = 0; n < 30 && weak(from, to); n++)
+      for (const k of [from, to]) {
+        const [l, c, h] = new Color(tones[k]).to('oklch').coords;
+        tones[k] = hex(Math.min(1, Math.max(0, l + step)), c, h);
+      }
+  }
+  return tones;
 }
 
 /**
@@ -64,6 +101,7 @@ export function markFinishOf(
         : '#FFFFFF',
       base,
       ink: readable(ink, base, 3.1, -0.01),
+      tones: tonesOf(accent, finishes.clear, base, -0.01),
       opacity: 0.97,
       glow: whitePage ? 0.3 : undefined,
     };
@@ -76,6 +114,7 @@ export function markFinishOf(
     sky,
     base: hex(lift - 0.06, chroma, accent.h),
     ink: readable(ink, sky, 4.5, 0.01),
+    tones: tonesOf(accent, night, sky, 0.01),
     opacity: 0.97,
     glow: 0.1,
     error: '#F597A9',

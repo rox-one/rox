@@ -145,7 +145,7 @@ export function EmailRuleRewrite(props: {
         </div>
       }
     >
-      <div class="rounded-xl border border-edge-muted px-3 py-1.5">
+      <div class="rounded-xl border border-card-line bg-card-fill px-3 py-1.5">
         <DraftReplyInput
           placeholder={t('crm.policyRewriteInstruction')}
           submitLabel={t('crm.policyRewrite')}
