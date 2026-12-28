@@ -58,6 +58,7 @@ import {
   createSignal,
   type JSX,
   on,
+  onCleanup,
   Show,
 } from 'solid-js';
 import { AgentUpdatesStack } from '../../agent-updates/views/AgentUpdatesStack';
@@ -107,6 +108,7 @@ import {
   createPersistedComposerDraft,
   HOME_CONVERSATION_ATTACHMENTS_KEY,
   NEW_CONVERSATION_ATTACHMENTS_KEY,
+  removePersistedComposerAttachments,
 } from '../primitives/composer-draft';
 import {
   endDelivering,
@@ -639,19 +641,16 @@ export function NewChatPage(props: {
   };
 
   // Parents may own the text draft without owning files; those still persist here.
+  const attachmentsKey = () =>
+    props.attachmentsKey ?? NEW_CONVERSATION_ATTACHMENTS_KEY;
   const attachmentTracker = createMemo(() =>
-    createPersistedComposerAttachments(
-      props.attachmentsKey ?? NEW_CONVERSATION_ATTACHMENTS_KEY,
-      userId()
-    )
+    createPersistedComposerAttachments(attachmentsKey(), userId())
   );
   // The Options panel's choices sit beside the same draft, per account.
   const optionsKey = () => {
     const identity = userId();
     return identity
-      ? requestOptionsKey(
-          `${props.attachmentsKey ?? NEW_CONVERSATION_ATTACHMENTS_KEY}:${encodeURIComponent(identity)}`
-        )
+      ? requestOptionsKey(`${attachmentsKey()}:${encodeURIComponent(identity)}`)
       : undefined;
   };
   const attachFiles = (files: File[]) =>
@@ -665,6 +664,10 @@ export function NewChatPage(props: {
       'agents-view'
     );
 
+  let isClosed = false;
+  onCleanup(() => {
+    isClosed = true;
+  });
   const deliveringFiles = () =>
     hasDelivering(attachmentTracker().attachments());
 
@@ -769,6 +772,7 @@ export function NewChatPage(props: {
       return delivery?.();
     }
     const submittedTracker = attachmentTracker();
+    const submittedKey = attachmentsKey();
     const submittedUserId = userId();
     let returned: string | undefined;
     markDelivering(attachments);
@@ -784,15 +788,25 @@ export function NewChatPage(props: {
         setDraft(returned);
       },
       onDelivered: () => {
-        endDelivering(attachments);
-        const sameUser = userId() === submittedUserId;
         // A retry delivered the prompt that a failure had put back, so what
-        // still stands untouched in the field was already sent.
-        if (sameUser && returned === prompt && draft() === prompt) setDraft('');
-        const tracker = sameUser ? attachmentTracker() : submittedTracker;
-        for (const attachment of attachments) {
-          tracker.removeAttachment(attachment.id);
-        }
+        // still stands untouched in the field was already sent. A closed
+        // composer no longer knows what stands there.
+        if (
+          !isClosed &&
+          userId() === submittedUserId &&
+          returned === prompt &&
+          draft() === prompt
+        )
+          setDraft('');
+        const ids = attachments.map(({ id }) => id);
+        if (submittedUserId)
+          removePersistedComposerAttachments(
+            submittedKey,
+            submittedUserId,
+            ids
+          );
+        else for (const id of ids) submittedTracker.removeAttachment(id);
+        endDelivering(attachments);
       },
       ...(attachments.length > 0
         ? {

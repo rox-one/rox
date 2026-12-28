@@ -51,7 +51,7 @@ Pinned tab, the same favorites.
 
 In the Mercury theme the request comes first, the lists of the day's work follow,
 and references come last. A row names its state, step, sender, and time; sessions
-that wait for the person or failed come first, and one that finishes in view is
+that wait for the person or failed come first for a day after their last change, and one that finishes in view is
 announced. The button beside a widget's title names the list it opens (**All
 sessions**, **All tasks**). Other themes keep the rows described above.
 

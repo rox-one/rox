@@ -6,20 +6,31 @@ import { createSignal } from 'solid-js';
  * composer until the session has them, and sending them again meanwhile would
  * start a second session with the same files. Kept outside the composer: it can
  * close and open again, with its stored files, while they are on their way.
+ *
+ * Counted, because a retry from a failed session can carry files that another
+ * request took from the field meanwhile: the end of one is not the end of both.
  */
-const [delivering, setDelivering] = createSignal<ReadonlySet<string>>(
-  new Set()
+const [requests, setRequests] = createSignal<ReadonlyMap<string, number>>(
+  new Map()
 );
 
-export function markDelivering(files: readonly InputAttachmentData[]): void {
-  setDelivering((ids) => new Set([...ids, ...files.map((file) => file.id)]));
+function count(files: readonly InputAttachmentData[], change: 1 | -1): void {
+  setRequests((current) => {
+    const next = new Map(current);
+    for (const { id } of files) {
+      const left = (next.get(id) ?? 0) + change;
+      if (left > 0) next.set(id, left);
+      else next.delete(id);
+    }
+    return next;
+  });
 }
 
-export function endDelivering(files: readonly InputAttachmentData[]): void {
-  const ended = new Set(files.map((file) => file.id));
-  setDelivering((ids) => new Set([...ids].filter((id) => !ended.has(id))));
-}
+export const markDelivering = (files: readonly InputAttachmentData[]) =>
+  count(files, 1);
 
-export function hasDelivering(files: readonly InputAttachmentData[]): boolean {
-  return files.some((file) => delivering().has(file.id));
-}
+export const endDelivering = (files: readonly InputAttachmentData[]) =>
+  count(files, -1);
+
+export const hasDelivering = (files: readonly InputAttachmentData[]) =>
+  files.some(({ id }) => requests().has(id));

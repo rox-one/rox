@@ -312,6 +312,11 @@ html[data-theme-finish='mercury'][data-theme-light] {
     }
   }
 
+  /* A row's focus is an outline, so its own shadow always goes. */
+  [data-lens-group] [data-view-sidebar-item][aria-current] {
+    box-shadow: none;
+  }
+
   /* The open row of a list carries a trace of the accent, so that it does not
      read as a row the pointer rests on. */
   .soup-list {

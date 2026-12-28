@@ -3588,6 +3588,8 @@ it('retains uploaded attachments until first delivery is accepted', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(reopened).not.toHaveBeenCalled();
   start.mock.calls[0][0].onDelivered();
+  // The page that is open now lets go of them, not only the one that sent them.
+  expect(screen.getByTestId('attachments').textContent).toBe('');
   expect(
     JSON.parse(
       localStorage.getItem(`${NEW_CONVERSATION_ATTACHMENTS_KEY}:user`)!
