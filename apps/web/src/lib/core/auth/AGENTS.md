@@ -18,6 +18,12 @@ holds (`src/lib/core/auth/`, `src/lib/core/util/reloadForNewerBuild.ts`).
   returning via `macro://` (`macro:///inbox-link-callback`,
   `macro:///github-link-callback`).
 
+- **Desktop sign-in:** the system offers the site's passkeys to browsers and
+  not to the app's own pages, so the desktop app signs in through the browser:
+  `/desktop-sign-in` sends a one-time code to the app's loopback port. The page
+  takes a port, never an address, and needs a press. The app opens it unasked
+  once per launch and never after a sign-out (`automatic-browser-sign-in.ts`).
+
 ## Checks
 
 - `just test src/lib/core/auth src/lib/core/util/reloadForNewerBuild.test.ts`

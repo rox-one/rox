@@ -25,6 +25,7 @@ function setup(
     ssoFallbackNotice?: string;
     showApple?: boolean;
     signupJourney?: (slots: SignupJourneySlots) => ReturnType<typeof Journey>;
+    device?: Parameters<typeof renderWithFakeAuth>[2];
   } = {}
 ) {
   const verified = vi.fn();
@@ -50,7 +51,8 @@ function setup(
         )}
       />
     ),
-    options.world
+    options.world,
+    options.device
   );
   return { fake, verified, signIn };
 }
@@ -121,6 +123,130 @@ describe('agent signup', () => {
     await waitFor(() =>
       expect(fake.calls()).toContain('sso:apple:agent-signup')
     );
+  });
+});
+
+describe('sign-in through the browser in the desktop app', () => {
+  const never = () => new Promise<never>(() => {});
+
+  it('opens the browser by itself and signs in once it is confirmed there', async () => {
+    const { fake } = setup({
+      device: {
+        browser: { automatic: true, finish: async () => ({ t: 'signed-in' }) },
+      },
+    });
+
+    await screen.findByText(/returning@example\.com/);
+
+    expect(fake.calls().filter((name) => name === 'browser:start')).toEqual([
+      'browser:start',
+    ]);
+    expect(fake.events()).toContainEqual({
+      event: 'login',
+      data: { method: 'browser' },
+    });
+  });
+
+  it('waits for a press when the browser was already opened this launch', async () => {
+    const { fake } = setup({ device: { browser: { finish: never } } });
+    expect(fake.calls()).not.toContain('browser:start');
+
+    click('Continue in browser');
+
+    await screen.findByRole('button', { name: 'Open the browser again' });
+    expect(fake.calls()).toContain('browser:start');
+  });
+
+  it('offers another try after the browser did not answer', async () => {
+    setup({
+      device: { browser: { finish: async () => ({ t: 'timed-out' }) } },
+    });
+
+    click('Continue in browser');
+
+    await screen.findByRole('alert');
+    expect(
+      screen.queryByRole('button', { name: 'Continue in browser' })
+    ).not.toBeNull();
+  });
+
+  it('falls back to email in an app that cannot open the browser', async () => {
+    setup({
+      device: {
+        browser: {
+          automatic: true,
+          finish: async () => ({ t: 'unsupported' }),
+        },
+      },
+    });
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /browser/ })).toBeNull()
+    );
+    screen.getByRole('button', { name: 'Continue with email' });
+  });
+
+  it('finishes the passkey step in the browser', async () => {
+    const { fake } = setup({
+      world: { passkeys: { 'returning@example.com': 'passkey' } },
+      device: { browser: { finish: async () => ({ t: 'signed-in' }) } },
+    });
+    click('Continue with email');
+    await typeEmail('returning@example.com');
+    click('Continue');
+    await typeCode('919513');
+    click('Verify');
+
+    await screen.findByText(/passkey works in the browser/);
+    click('Continue in browser');
+
+    await screen.findByText(/returning@example\.com returning/);
+    expect(fake.calls()).toContain('browser:start');
+  });
+
+  it('never opens the browser by itself on sign-up', () => {
+    const { fake } = setup({
+      intent: 'signup',
+      device: { browser: { automatic: true, finish: never } },
+    });
+
+    expect(fake.calls()).not.toContain('browser:start');
+  });
+});
+
+describe('sign-in with a passkey alone', () => {
+  it('signs in without an email address or a code', async () => {
+    const { fake } = setup({
+      device: { passkeyOwner: 'returning@example.com' },
+    });
+
+    click('Sign in with a passkey');
+
+    await screen.findByText(/returning@example\.com returning/);
+    expect(fake.calls().some((name) => name.startsWith('sendCode'))).toBe(
+      false
+    );
+  });
+
+  it('says why it failed and can be tried again', async () => {
+    setup({ device: { passkeyOwner: null } });
+
+    click('Sign in with a passkey');
+
+    await screen.findByRole('alert');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Sign in with a passkey',
+      }).disabled
+    ).toBe(false);
+  });
+
+  it('is not offered where the page cannot use passkeys', () => {
+    setup();
+
+    expect(
+      screen.queryByRole('button', { name: 'Sign in with a passkey' })
+    ).toBeNull();
   });
 });
 

@@ -13,6 +13,7 @@ import { EmailForm } from '../components/email-form';
 import { LoginCard } from '../components/login-card';
 import { LoginPicker } from '../components/login-picker';
 import { PasskeyForm } from '../components/passkey-form';
+import { PasskeyInBrowser } from '../components/passkey-in-browser';
 import { VerifyForm } from '../components/verify-form';
 import {
   type AuthIntent,
@@ -20,10 +21,15 @@ import {
   useAuthContext,
 } from '../context/auth-context';
 import {
+  type BrowserSignIn,
+  createBrowserSignIn,
+} from '../primitives/browser-sign-in';
+import {
   createEmailLogin,
   type EmailLogin,
   type LoginStep,
 } from '../primitives/email-login';
+import { createPasskeySignIn } from '../primitives/passkey-sign-in';
 import {
   createSessionIdentity,
   redeemSessionToken,
@@ -83,6 +89,10 @@ export function AuthView(props: {
     onVerified: props.onVerified,
     fallbackNotice: props.ssoFallbackNotice,
   });
+  const browser = createBrowserSignIn(context, {
+    automatic: props.intent === 'login',
+  });
+  const passkey = createPasskeySignIn(context);
   createSessionIdentity(context);
   redeemSessionToken(context, () => props.token);
   onMount(() => context.pageView(props.intent));
@@ -119,7 +129,7 @@ export function AuthView(props: {
                     <VerifyStep login={login} />
                   </Stepper.Step>
                   <Stepper.Step>
-                    <PasskeyStep login={login} />
+                    <PasskeyStep login={login} browser={browser} />
                   </Stepper.Step>
                 </Stepper>
               </Show>
@@ -147,6 +157,20 @@ export function AuthView(props: {
                   );
                 }}
                 onEmail={login.chooseEmail}
+                browser={
+                  props.intent === 'login' && browser.available()
+                    ? { phase: browser.phase(), onStart: browser.start }
+                    : undefined
+                }
+                passkey={
+                  props.intent === 'login' && passkey.available
+                    ? {
+                        busy: passkey.busy(),
+                        error: passkey.error(),
+                        onStart: passkey.start,
+                      }
+                    : undefined
+                }
               />
             </Stepper.Step>
             <Stepper.Step>
@@ -159,7 +183,7 @@ export function AuthView(props: {
               <VerifyStep login={login} />
             </Stepper.Step>
             <Stepper.Step>
-              <PasskeyStep login={login} />
+              <PasskeyStep login={login} browser={browser} />
             </Stepper.Step>
           </Stepper>
         </LoginCard>
@@ -227,15 +251,26 @@ function AddressStep(props: { login: EmailLogin }) {
   );
 }
 
-function PasskeyStep(props: { login: EmailLogin }) {
+function PasskeyStep(props: { login: EmailLogin; browser: BrowserSignIn }) {
   return (
-    <PasskeyForm
-      mode={props.login.passkeyKind()}
-      busy={props.login.passkeyBusy()}
-      error={props.login.passkeyError()}
-      onSubmit={props.login.submitPasskey}
-      onBack={props.login.back}
-    />
+    <Show
+      when={props.browser.available()}
+      fallback={
+        <PasskeyForm
+          mode={props.login.passkeyKind()}
+          busy={props.login.passkeyBusy()}
+          error={props.login.passkeyError()}
+          onSubmit={props.login.submitPasskey}
+          onBack={props.login.back}
+        />
+      }
+    >
+      <PasskeyInBrowser
+        phase={props.browser.phase()}
+        onStart={props.browser.start}
+        onBack={props.login.back}
+      />
+    </Show>
   );
 }
 

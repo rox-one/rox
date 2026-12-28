@@ -57,6 +57,7 @@ import crm from './en/crm';
 import crmExtra from './en/crm-extra';
 import crmRecord from './en/crm-record';
 import databaseAnswers from './en/database-answers';
+import desktopSignIn from './en/desktop-sign-in';
 import dictation from './en/dictation';
 import documentLoading from './en/document-loading';
 import drive from './en/drive';
@@ -461,6 +462,7 @@ export default {
   settingsAgents,
   modelPicker,
   codexConnection,
+  desktopSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,

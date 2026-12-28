@@ -11,6 +11,7 @@ import type {
   SendCodeResult,
   VerifyCodeResult,
 } from '../context/auth-context';
+import { base64UrlFromBytes } from './base64-url';
 
 /** Where the passwordless magic link returns. */
 const REDIRECT_URI = `${window.location.origin}/app`;
@@ -160,6 +161,8 @@ export async function verifyEmailCode(input: {
 
 const PASSKEY_BROWSER = 'This browser does not support passkeys.';
 const PASSKEY_MISSING = 'No passkey was created.';
+const PASSKEY_UNUSED =
+  'Your passkey was not used. Try again, or sign in on the device that has it.';
 const PASSKEY_UNREACHABLE =
   'Could not reach Rox. Please check your connection and try again.';
 
@@ -221,15 +224,6 @@ function bytesFromBase64Url(value: string): Uint8Array<ArrayBuffer> {
   for (let index = 0; index < binary.length; index += 1)
     bytes[index] = binary.charCodeAt(index);
   return bytes;
-}
-
-function base64UrlFromBytes(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/g, '');
 }
 
 async function postPasskey(
@@ -421,42 +415,31 @@ export async function registerPasskey(input: {
     : { t: 'failed', message: stored.message };
 }
 
-/** Uses the passkey already stored for this email and sends cryptographic assertion proofs. */
-export async function assertPasskey(input: {
-  email: string;
-  attemptId?: string;
-}): Promise<PasskeyResult> {
-  if (!navigator.credentials?.get)
-    return { t: 'failed', message: PASSKEY_BROWSER };
-  const issued = await issuedChallenge(input.email, 'assert', input.attemptId);
-  if ('message' in issued) return { t: 'failed', message: issued.message };
+export const supportsPasskeys = () =>
+  Boolean(navigator.credentials?.get) && 'PublicKeyCredential' in window;
+
+/** Asks the device for a passkey and returns its answer as the service takes it. */
+async function passkeyAssertion(
+  options: Omit<PublicKeyCredentialRequestOptions, 'timeout'>
+): Promise<Record<string, string> | undefined> {
   let credential: Credential | null;
   try {
     credential = await navigator.credentials.get({
-      publicKey: {
-        challenge: issued.challenge,
-        ...(issued.rpId && { rpId: issued.rpId }),
-        ...(issued.allowCredentials.length > 0 && {
-          allowCredentials: issued.allowCredentials.map((id) => ({
-            type: 'public-key' as const,
-            id,
-          })),
-        }),
-        userVerification: 'preferred',
-        timeout: 60_000,
-      },
+      publicKey: { ...options, timeout: 60_000 },
     });
-  } catch {
-    return { t: 'failed', message: PASSKEY_MISSING };
+  } catch (error) {
+    // Do not log browser messages, challenges, or credential identifiers.
+    console.warn(
+      '[Rox Passkey] Browser assertion failed:',
+      passkeyBrowserErrorName(error)
+    );
+    return undefined;
   }
-  if (!credential || credential.type !== 'public-key')
-    return { t: 'failed', message: PASSKEY_MISSING };
+  if (!credential || credential.type !== 'public-key') return undefined;
   const asserted = credential as PublicKeyCredential;
   const assertion = asserted.response as AuthenticatorAssertionResponse;
-  if (!assertion.authenticatorData || !assertion.signature)
-    return { t: 'failed', message: PASSKEY_MISSING };
-  const stored = await postPasskey('/login/passwordless/passkey/assert', {
-    email: input.email,
+  if (!assertion.authenticatorData || !assertion.signature) return undefined;
+  return {
     credential_id: asserted.id,
     client_data_json: base64UrlFromBytes(
       new Uint8Array(assertion.clientDataJSON)
@@ -465,11 +448,67 @@ export async function assertPasskey(input: {
       new Uint8Array(assertion.authenticatorData)
     ),
     signature: base64UrlFromBytes(new Uint8Array(assertion.signature)),
+  };
+}
+
+/** Uses the passkey already stored for this email and sends cryptographic assertion proofs. */
+export async function assertPasskey(input: {
+  email: string;
+  attemptId?: string;
+}): Promise<PasskeyResult> {
+  if (!supportsPasskeys()) return { t: 'failed', message: PASSKEY_BROWSER };
+  const issued = await issuedChallenge(input.email, 'assert', input.attemptId);
+  if ('message' in issued) return { t: 'failed', message: issued.message };
+  const assertion = await passkeyAssertion({
+    challenge: issued.challenge,
+    ...(issued.rpId && { rpId: issued.rpId }),
+    ...(issued.allowCredentials.length > 0 && {
+      allowCredentials: issued.allowCredentials.map((id) => ({
+        type: 'public-key' as const,
+        id,
+      })),
+    }),
+    userVerification: 'preferred',
+  });
+  if (!assertion) return { t: 'failed', message: PASSKEY_UNUSED };
+  const stored = await postPasskey('/login/passwordless/passkey/assert', {
+    email: input.email,
+    ...assertion,
     ...(issued.attemptId && { attempt_id: issued.attemptId }),
   });
   return stored.ok
     ? { t: 'asserted' }
     : { t: 'failed', message: stored.message };
+}
+
+/**
+ * Signs in with whichever of this site's passkeys the person picks. Sends no
+ * email address, so nothing here can tell whether an address has an account.
+ */
+export async function signInWithPasskey(): Promise<PasskeyResult> {
+  const response = await platformFetch(
+    `${SERVER_HOSTS['auth-service']}/login/passkey/challenge`,
+    { method: 'POST', credentials: 'include' }
+  ).catch(() => undefined);
+  const issued = (await response?.json().catch(() => undefined)) as
+    | { attempt_id?: string; challenge?: string; rp_id?: string }
+    | undefined;
+  if (!response?.ok || !issued?.attempt_id || !issued.challenge)
+    return { t: 'failed', message: PASSKEY_UNREACHABLE };
+  const assertion = await passkeyAssertion({
+    challenge: bytesFromBase64Url(issued.challenge),
+    rpId: issued.rp_id,
+    // The passkey is the only proof, so the device must check who holds it.
+    userVerification: 'required',
+  });
+  if (!assertion) return { t: 'failed', message: PASSKEY_UNUSED };
+  const signedIn = await postPasskey('/login/passkey', {
+    attempt_id: issued.attempt_id,
+    ...assertion,
+  });
+  return signedIn.ok
+    ? { t: 'asserted' }
+    : { t: 'failed', message: signedIn.message };
 }
 
 /** Exchanges the session code an SSO return carries for session cookies. */

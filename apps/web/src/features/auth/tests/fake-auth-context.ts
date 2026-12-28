@@ -5,6 +5,7 @@ import type {
   AuthIntent,
   AuthSession,
   AuthUser,
+  BrowserSignInResult,
   SsoProvider,
 } from '../context/auth-context';
 
@@ -95,6 +96,14 @@ export function createFakeAuth(
     sessionLatencyMs?: number;
     /** Answer code checks this late, like a round trip to the auth service. */
     verifyLatencyMs?: number;
+    /** Models the desktop app: how the sign-in in the browser ends. */
+    browser?: {
+      /** The app has not opened the browser by itself yet. */
+      automatic?: boolean;
+      finish: () => Promise<BrowserSignInResult>;
+    };
+    /** Who the device's passkey belongs to. Without it there is no such sign-in. */
+    passkeyOwner?: string | null;
   } = {}
 ) {
   const [world, setWorld] = createStore<FakeAuthWorld>({
@@ -130,8 +139,38 @@ export function createFakeAuth(
         ? { t: 'signed-in', user: { ...world.user } }
         : { t: 'signed-out' };
 
+  let automatic = options.browser?.automatic ?? false;
+  const { browser, passkeyOwner } = options;
+
   const context: AuthContext = {
     session,
+    ...(browser && {
+      browserSignIn: {
+        claimAutomatic: () => {
+          const claimed = automatic;
+          automatic = false;
+          return claimed;
+        },
+        start: async () => {
+          call('browser:start');
+          const result = await browser.finish();
+          if (result.t === 'signed-in') signIn('returning@example.com');
+          return result;
+        },
+        cancel: () => call('browser:cancel'),
+      },
+    }),
+    ...(passkeyOwner !== undefined && {
+      signInWithPasskey: async () => {
+        call('passkey');
+        if (passkeyOwner === null)
+          return { t: 'failed', message: 'Your passkey was not used.' };
+        update((draft) => {
+          draft.pendingEmail = passkeyOwner;
+        });
+        return { t: 'asserted' };
+      },
+    }),
     startSso: async (provider, intent) => {
       call(`sso:${provider}:${intent}`);
       const email = options.ssoEmail ?? 'new@acme.com';
@@ -205,8 +244,16 @@ export function createFakeAuth(
     },
     assertPasskey: async ({ email }) => {
       if (!world.passkeys[email])
-        return { t: 'failed', message: 'No passkey was created.' };
+        return {
+          t: 'failed',
+          message:
+            'Your passkey was not used. Try again, or sign in on the device that has it.',
+        };
       return { t: 'asserted' };
+    },
+    authorizeDesktopSignIn: async (challenge) => {
+      call(`authorizeDesktop:${challenge}`);
+      return world.user ? 'desktop-code' : undefined;
     },
     completeLogin: async () => {
       call('completeLogin');

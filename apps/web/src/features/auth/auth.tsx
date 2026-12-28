@@ -12,6 +12,7 @@ import { useNavigate, useSearchParams } from '@solidjs/router';
 import { createMemo, onMount } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AuthProvider, type AuthUser } from './context/auth-context';
+import { desktopSignInPath, parseDesktopSignIn } from './core/desktop-sign-in';
 import { sessionTokenParam } from './core/email-code';
 import {
   AGENT_SETUP_PATH,
@@ -21,6 +22,7 @@ import {
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AuthView } from './views/auth-view';
+import { DesktopSignInView } from './views/desktop-sign-in-view';
 
 /**
  * /login and /signup. Once authenticated, first-time web users (desktop and
@@ -94,6 +96,29 @@ export function AgentSignup() {
         signedIn={(user) => (
           <PostLoginRedirect
             target={agentSignupDestination(user(), teamInvite())}
+          />
+        )}
+      />
+    </AuthProvider>
+  );
+}
+
+/** /desktop-sign-in: the page the desktop app opens to sign in with this browser. */
+export function DesktopSignIn() {
+  const [params] = useSearchParams();
+  const page = createMemo(() => parseDesktopSignIn({ ...params }), undefined, {
+    equals: deepEqual,
+  });
+  return (
+    <AuthProvider value={createAppAuthContext()}>
+      <DesktopSignInView
+        page={page()}
+        framed={window.top !== window}
+        leave={(url) => window.location.assign(url)}
+        pending={() => <OnboardingPending />}
+        signedOut={(request) => (
+          <PostLoginRedirect
+            target={`/login?redirect=${encodeURIComponent(desktopSignInPath(request))}`}
           />
         )}
       />

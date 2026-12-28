@@ -3,7 +3,7 @@ import { ROUTER_BASE } from '@app/constants/routerBase';
 import { ActivityViewSkeleton } from '@app/features/activity/activity-view-skeleton';
 import { AgentScreenSkeleton } from '@app/features/agent-screen/agent-screen-skeleton';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
-import { AgentSignup } from '@app/features/auth/auth';
+import { AgentSignup, DesktopSignIn } from '@app/features/auth/auth';
 import { CallDetailBlockSkeleton } from '@app/features/block-call/component/call-detail-skeleton';
 import { PrViewSkeleton } from '@app/features/block-pr/pr-view-skeleton';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
@@ -175,6 +175,7 @@ import {
   crmRetiredDatabaseRoute,
   crmRetiredRecordDatabasesRoute,
   debugRoutes,
+  desktopSignInRoute,
   driveCallRoute,
   driveFolderDocumentRoute,
   driveFolderRoute,
@@ -373,6 +374,7 @@ export function appRouteElements(): JSX.Element {
           component={SystemStatusDashboard}
         />
         <Route definition={teamInviteRoute} component={TeamInviteAcceptance} />
+        <Route definition={desktopSignInRoute} component={DesktopSignIn} />
         <Route
           definition={channelInviteRoute}
           component={ChannelInviteAcceptance}

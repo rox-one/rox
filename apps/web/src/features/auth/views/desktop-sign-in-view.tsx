@@ -1,0 +1,140 @@
+import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
+import { t } from '@app/lib/i18n';
+import { RoxMark } from '@core/component/RoxMark';
+import { fireAndForget } from '@core/util/fireAndForget';
+import { createSignal, type JSX, Show } from 'solid-js';
+import { AuthButton, FormError } from '../components/form-fields';
+import { type AuthUser, useAuthContext } from '../context/auth-context';
+import {
+  type DesktopSignInPage,
+  type DesktopSignInRequest,
+  desktopCallbackUrl,
+} from '../core/desktop-sign-in';
+
+/**
+ * The page the desktop app opens in the browser: one press hands this
+ * browser's account to the app. The press is required, so no link can sign
+ * an app in unnoticed.
+ */
+export function DesktopSignInView(props: {
+  page: DesktopSignInPage;
+  /** Another site shows the page inside its own and could steal the press. */
+  framed: boolean;
+  /** Leaves for the desktop app's own address. */
+  leave: (url: string) => void;
+  /** What a signed-out visitor sees; it comes back here after signing in. */
+  signedOut: (request: DesktopSignInRequest) => JSX.Element;
+  pending: () => JSX.Element;
+}) {
+  const context = useAuthContext();
+  const request = () =>
+    props.page.t === 'request' && !props.framed
+      ? props.page.request
+      : undefined;
+  const user = () => {
+    const session = context.session();
+    return session.t === 'signed-in' ? session.user : undefined;
+  };
+  return (
+    <Show
+      when={request()}
+      fallback={
+        <Card
+          title={
+            props.page.t === 'done'
+              ? t('desktopSignIn.doneTitle')
+              : t('desktopSignIn.invalidTitle')
+          }
+          body={
+            props.page.t === 'done'
+              ? t('desktopSignIn.doneBody')
+              : t('desktopSignIn.invalidBody')
+          }
+        />
+      }
+    >
+      {(current) => (
+        <Show
+          when={context.session().t !== 'loading'}
+          fallback={props.pending()}
+        >
+          <Show when={user()} fallback={props.signedOut(current())}>
+            {(signedIn) => (
+              <Confirm
+                user={signedIn()}
+                request={current()}
+                leave={props.leave}
+              />
+            )}
+          </Show>
+        </Show>
+      )}
+    </Show>
+  );
+}
+
+function Confirm(props: {
+  user: AuthUser;
+  request: DesktopSignInRequest;
+  leave: (url: string) => void;
+}) {
+  const context = useAuthContext();
+  const [busy, setBusy] = createSignal(false);
+  const [failed, setFailed] = createSignal(false);
+
+  const confirm = async () => {
+    if (busy()) return;
+    const { request, leave } = props;
+    setBusy(true);
+    setFailed(false);
+    const code = await context.authorizeDesktopSignIn(request.challenge);
+    setBusy(false);
+    if (code === undefined) {
+      setFailed(true);
+      return;
+    }
+    leave(desktopCallbackUrl(request, code));
+  };
+
+  return (
+    <Card title={t('desktopSignIn.title')} body={t('desktopSignIn.body')}>
+      <FormError message={failed() ? t('desktopSignIn.failed') : undefined} />
+      <AuthButton
+        autofocus
+        disabled={busy()}
+        onClick={() => fireAndForget(confirm(), 'desktop-sign-in')}
+      >
+        <span class="min-w-0 truncate">
+          {props.user.email
+            ? t('desktopSignIn.continueAs', { email: props.user.email })
+            : t('desktopSignIn.continue')}
+        </span>
+      </AuthButton>
+      <p class="text-center font-['Inter',sans-serif] text-[13px] font-light not-italic leading-relaxed text-ink-muted">
+        {t('desktopSignIn.otherAccount')}
+      </p>
+    </Card>
+  );
+}
+
+function Card(props: { title: string; body: string; children?: JSX.Element }) {
+  return (
+    <OnboardingShell forceLapis>
+      <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
+        <div
+          aria-hidden="true"
+          class="size-20 overflow-hidden rounded-[22px] bg-surface shadow-[0_8px_24px_-12px_rgba(35,43,53,0.22)]"
+        >
+          <RoxMark cover class="size-full" />
+        </div>
+        <h1 class="mt-8 font-['Inter',sans-serif] text-[26px] font-light not-italic leading-[1.2] tracking-[-0.02em] text-ink">
+          {props.title}
+        </h1>
+        <p class="mt-4 font-['Inter',sans-serif] text-sm font-light not-italic leading-relaxed text-ink-muted">
+          {props.body}
+        </p>
+        <div class="mt-9 flex w-full flex-col gap-3">{props.children}</div>
+      </div>
+    </OnboardingShell>
+  );
+}

@@ -309,6 +309,13 @@ export const teamInviteRoute = defineRoute({
   externalSearch: '*',
 });
 
+/** The desktop app opens this in the browser to sign in with its session. */
+export const desktopSignInRoute = defineRoute({
+  id: 'desktop-sign-in',
+  path: 'desktop-sign-in',
+  externalSearch: '*',
+});
+
 export const channelInviteRoute = defineRoute({
   id: 'channel-invite',
   path: 'channel-invite',

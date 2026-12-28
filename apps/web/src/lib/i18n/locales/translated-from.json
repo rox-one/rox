@@ -20807,7 +20807,17 @@
     "tasksProjects.blankReadOnly": "d5f5b30986",
     "tasksProjects.blankHints": "1a5970cda5",
     "tasksProjects.blankHintsWithAi": "e47ab07a5c",
-    "tasksProjects.projectWithoutTeam": "fcdb2007aa"
+    "tasksProjects.projectWithoutTeam": "fcdb2007aa",
+    "desktopSignIn.body": "236fc0b321",
+    "desktopSignIn.continue": "31fbef1625",
+    "desktopSignIn.continueAs": "4654d08478",
+    "desktopSignIn.doneBody": "b73038adbe",
+    "desktopSignIn.doneTitle": "2d55cbc130",
+    "desktopSignIn.failed": "41023200bf",
+    "desktopSignIn.invalidBody": "6318b676f6",
+    "desktopSignIn.invalidTitle": "8fb8ff23ce",
+    "desktopSignIn.otherAccount": "48528e89bd",
+    "desktopSignIn.title": "ebf33e2f41"
   },
   "exceptions": {
     "da": {
