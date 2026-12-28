@@ -7,7 +7,7 @@ measurements in [`docs/design/roxd-local-install.md`](../../../docs/design/roxd-
 
 - `core/` (`local_services_core`): no I/O. `catalog` is the one list of
   services and modules.
-- `outbound/` (`local_services_outbound`): files under `~/.macrod` and Docker
+- `outbound/` (`local_services_outbound`): files under `~/.roxd` and Docker
   Compose.
 
 ## Gotchas

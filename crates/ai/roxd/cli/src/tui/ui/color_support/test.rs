@@ -173,7 +173,7 @@ fn a_terminal_app_frame_has_no_rgb_colors() {
             crate::tui::ui::render_quickstart(
                 frame,
                 &quickstart,
-                std::path::Path::new("macrod.toml"),
+                std::path::Path::new("roxd.toml"),
             );
             colors.fit_buffer(frame.buffer_mut());
         })

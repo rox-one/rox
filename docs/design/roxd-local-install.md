@@ -109,7 +109,7 @@ roxd local install <directory of the set> [--load <module>]… [--no-start]
 roxd local uninstall
 ```
 
-The installer changes nothing outside `~/.macrod` and Docker. In this order it
+The installer changes nothing outside `~/.roxd` and Docker. In this order it
 
 1. checks every file of the set against the checksums in its manifest and
    refuses unlisted, changed or missing ones, and paths that lead outside;
@@ -177,7 +177,7 @@ cargo x local-bundle --version 2027.1.0 --binaries <dir> --app <built site> \
 
 ### Files
 
-| Path in `~/.macrod` | Contents | Written by |
+| Path in `~/.roxd` | Contents | Written by |
 | --- | --- | --- |
 | `local-modules.json` | loaded modules, services stopped by hand, on or off | `roxd local` |
 | `local/bundle` | a link to the installed set | `roxd local install` |

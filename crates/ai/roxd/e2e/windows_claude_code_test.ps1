@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $work = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
 $npmPrefix = Join-Path $work 'npm'
 $workspace = Join-Path $work 'workspace'
-$config = Join-Path $work 'macrod.toml'
+$config = Join-Path $work 'roxd.toml'
 New-Item -ItemType Directory -Path $npmPrefix, $workspace | Out-Null
 
 function Check($condition, $message) {

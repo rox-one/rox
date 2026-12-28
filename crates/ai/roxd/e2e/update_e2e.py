@@ -263,7 +263,7 @@ def installed_version(binary):
 
 def update_log(home):
     """The events in macrod's update log, without their timestamps."""
-    path = os.path.join(home, ".macrod", "logs", "update.log")
+    path = os.path.join(home, ".roxd", "logs", "update.log")
     assert os.stat(path).st_mode & 0o777 == 0o600, "the update log is private"
     events = []
     with open(path) as log:
@@ -313,8 +313,8 @@ def run_case(case, releases, v1, v2):
     base = f"http://127.0.0.1:{gateway.port}"
     workspace = os.path.join(work, "workspace")
     os.makedirs(workspace)
-    os.makedirs(os.path.join(home, ".macrod"), exist_ok=True)
-    with open(os.path.join(home, ".macrod", "macrod.toml"), "w") as config:
+    os.makedirs(os.path.join(home, ".roxd"), exist_ok=True)
+    with open(os.path.join(home, ".roxd", "roxd.toml"), "w") as config:
         config.write(f"""
 [macro]
 api_url = "{base}"
@@ -421,7 +421,7 @@ path = "{workspace}"
             assert alive(pid), "macrod is still running"
             assert installed_version(binary) == v1, "the installed binary is still v1"
             assert {t[2] for t in ticks} == {agent_pid}
-            leftovers = [name for name in os.listdir(os.path.dirname(binary)) if name.startswith(".macrod")]
+            leftovers = [name for name in os.listdir(os.path.dirname(binary)) if name.startswith(".roxd")]
             assert not leftovers, f"staging left {leftovers}"
             events = update_log(home)
             assert not [e for e in events if e["event"] == "apply"], f"nothing was applied: {events}"

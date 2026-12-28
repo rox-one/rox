@@ -133,8 +133,8 @@ def main():
     home = os.path.join(work, "home")
     workspace = os.path.join(work, "workspace")
     os.makedirs(workspace)
-    os.makedirs(os.path.join(home, ".macrod"))
-    with open(os.path.join(home, ".macrod", "macrod.toml"), "w") as config:
+    os.makedirs(os.path.join(home, ".roxd"))
+    with open(os.path.join(home, ".roxd", "roxd.toml"), "w") as config:
         config.write(f"""
 [macro]
 api_url = "{base}"

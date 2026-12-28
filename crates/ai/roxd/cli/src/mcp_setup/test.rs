@@ -9,7 +9,7 @@ use super::*;
 
 fn temp_context(root: &Path) -> SetupContext {
     let home_dir = root.join("home");
-    let macrod_dir = home_dir.join(".macrod");
+    let macrod_dir = home_dir.join(".roxd");
     std::fs::create_dir_all(&home_dir).unwrap();
     let stable_bin = home_dir.join(".local").join("bin").join("roxd");
     std::fs::create_dir_all(stable_bin.parent().unwrap()).unwrap();
@@ -472,7 +472,7 @@ fn atomic_write_preserves_existing_permissions_sets_owner_only_for_new_and_refus
         "existing file permissions must be preserved"
     );
 
-    // Newly created skill file gets owner-only 0600 permissions, and ~/.macrod is 0700.
+    // Newly created skill file gets owner-only 0600 permissions, and ~/.roxd is 0700.
     let skill_mode = std::fs::metadata(ctx.home_dir.join(".claude/skills/macro-rc/SKILL.md"))
         .unwrap()
         .permissions()
@@ -485,7 +485,7 @@ fn atomic_write_preserves_existing_permissions_sets_owner_only_for_new_and_refus
         .permissions()
         .mode()
         & 0o777;
-    assert_eq!(macrod_dir_mode, 0o700, "~/.macrod must be created 0700");
+    assert_eq!(macrod_dir_mode, 0o700, "~/.roxd must be created 0700");
 
     // Symlink target MUST remain untouched and warning emitted.
     assert_eq!(

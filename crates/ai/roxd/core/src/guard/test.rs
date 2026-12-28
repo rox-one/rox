@@ -47,13 +47,13 @@ fn params_without_mcp_servers_are_left_alone() {
 fn a_path_is_within_a_root_only_below_it() {
     let roots = vec![
         PathBuf::from("/home/dev/work"),
-        PathBuf::from("/home/dev/.macrod/herdr/h1/worktrees"),
+        PathBuf::from("/home/dev/.roxd/herdr/h1/worktrees"),
     ];
     for inside in [
         "/home/dev/work",
         "/home/dev/work/repo",
         "/home/dev/work/./repo/src",
-        "/home/dev/.macrod/herdr/h1/worktrees/0190a1b2",
+        "/home/dev/.roxd/herdr/h1/worktrees/0190a1b2",
     ] {
         assert!(is_within_any(Path::new(inside), &roots), "{inside}");
     }
@@ -62,7 +62,7 @@ fn a_path_is_within_a_root_only_below_it() {
         "/home/dev",
         "/home/dev/workshop",
         "/home/dev/work/../.ssh",
-        "/home/dev/.macrod/herdr/h1",
+        "/home/dev/.roxd/herdr/h1",
         "work/repo",
         "",
     ] {
@@ -82,14 +82,14 @@ fn an_empty_or_relative_root_contains_nothing() {
 fn windows_paths_compare_across_spellings() {
     let roots = vec![
         PathBuf::from(r"C:\Users\Dev\work"),
-        PathBuf::from(r"\\?\C:\Users\Dev\.macrod\herdr\h1\worktrees"),
+        PathBuf::from(r"\\?\C:\Users\Dev\.roxd\herdr\h1\worktrees"),
     ];
     for inside in [
         r"C:\Users\Dev\work\repo",
         r"c:\users\dev\WORK\repo",
         r"C:/Users/Dev/work/repo",
         r"\\?\C:\Users\Dev\work\repo",
-        r"C:\Users\Dev\.macrod\herdr\h1\worktrees\0190a1b2",
+        r"C:\Users\Dev\.roxd\herdr\h1\worktrees\0190a1b2",
     ] {
         assert!(is_within_any(Path::new(inside), &roots), "{inside}");
     }
