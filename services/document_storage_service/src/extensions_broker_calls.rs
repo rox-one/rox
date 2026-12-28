@@ -506,7 +506,7 @@ fn start_refusal(error: ExtensionSessionError) -> RuntimeError {
             (StatusCode::TOO_MANY_REQUESTS, "quota_exceeded")
         }
         ExtensionSessionError::IdTaken => (StatusCode::CONFLICT, "invalid_input"),
-        // Asking again with the same key is safe: it finishes the start or finds it finished.
+        // Asking again with the same key is safe: it never runs the work twice.
         ExtensionSessionError::RuntimeUnavailable | ExtensionSessionError::OutcomeUnknown => {
             (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable")
         }

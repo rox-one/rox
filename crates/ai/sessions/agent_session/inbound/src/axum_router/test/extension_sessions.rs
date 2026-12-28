@@ -234,30 +234,30 @@ fn prompt_id() -> AgentActionId {
 }
 
 #[tokio::test]
-async fn a_repeat_hands_over_a_prompt_that_never_arrived() {
+async fn a_repeat_never_reports_work_nobody_got_as_started() {
     let route = route_after(
         earlier(false),
         RecordingOpener::default(),
         OneBotDirectory::managed_agent(),
     );
-    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
-    assert_eq!(status, StatusCode::CREATED);
-    assert!(route.opener.managed.lock().unwrap().is_empty());
-
-    let events = route.controls.events.lock().unwrap();
-    let [(session, event)] = events.as_slice() else {
-        panic!("one prompt is sent: {}", events.len());
-    };
-    assert_eq!(*session, AgentSessionId::TEST_A);
-    // The same id every time, so the harness drops a copy it already holds.
-    assert_eq!(event.action_id, Some(prompt_id()));
-    assert_eq!(event.prompter, PrompterKind::Program);
+    let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
     assert_eq!(
-        event.actor.as_ref().map(ToString::to_string).as_deref(),
-        Some(OWNER)
+        answer,
+        (
+            StatusCode::CONFLICT,
+            r#"{"code":"runtime_unavailable"}"#.to_owned()
+        )
     );
-    // The first copy never reached the task link either.
-    assert_eq!(route.tasks.calls.lock().unwrap().len(), 1);
+    // The first copy may still bring the prompt, so a second one is never sent.
+    assert!(route.opener.managed.lock().unwrap().is_empty());
+    assert!(route.controls.events.lock().unwrap().is_empty());
+    assert!(route.tasks.calls.lock().unwrap().is_empty());
+
+    // A session asked for without a prompt is complete as it stands.
+    let mut idle = command();
+    idle.as_object_mut().unwrap().remove("prompt");
+    let (status, _) = ask(&route, Some("test-internal-key"), idle.to_string()).await;
+    assert_eq!(status, StatusCode::CREATED);
 }
 
 #[tokio::test]

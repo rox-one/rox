@@ -23,7 +23,8 @@ use super::{
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpenExtensionSession {
     /// Id to open the session under. The same start always sends the same id, so a repeat
-    /// finishes what the first one began instead of running the work twice.
+    /// finds the session of the first one instead of running the work twice. Once the person
+    /// deletes that session, the id is free and the start runs anew.
     pub session_id: Uuid,
     /// The person the extension acts for, who owns the session.
     pub user_id: RoxUserIdStr<'static>,
@@ -50,14 +51,15 @@ pub enum ExtensionSessionError {
     /// The person's plan allows no more agent work now.
     #[error("the person's AI allowance does not cover the session")]
     AllowanceExhausted,
-    /// The agent runs on a computer that is not connected.
-    #[error("the agent's runtime is not connected")]
+    /// The agent's runtime is not connected, or an earlier copy of this start has not handed it
+    /// the prompt.
+    #[error("the agent did not get the work")]
     RuntimeUnavailable,
     /// Another person's or another agent's session already has this id.
     #[error("another session already has this id")]
     IdTaken,
-    /// The answer was lost or the open failed part way, so the session may exist. Sending the
-    /// same start again is safe and settles it.
+    /// The answer was lost or the open failed part way, so the session may exist. The
+    /// same start sent again tells, and never runs the work twice.
     #[error("whether the session was opened is not known")]
     OutcomeUnknown,
 }
@@ -72,7 +74,7 @@ pub trait ExtensionSessions: Send + Sync + 'static {
 }
 
 impl OpenExtensionSession {
-    /// Id of the first prompt, the same for every repeat, so the agent is never prompted twice.
+    /// Id of the first prompt, the same for every copy of the start, so the agent gets it once.
     #[must_use]
     pub fn prompt_id(&self) -> AgentActionId {
         AgentActionId::from_uuid(Uuid::new_v5(&self.session_id, b"first-prompt"))
@@ -86,7 +88,7 @@ pub struct EarlierStart {
     pub owner: Owner,
     /// The agent that runs it.
     pub agent: BotId,
-    /// Whether the first prompt reached the agent.
+    /// Whether the first prompt went out to the agent.
     pub prompted: bool,
     /// Whether the session is linked to a task.
     pub has_task: bool,
@@ -114,8 +116,14 @@ impl<Sessions: AgentSessionRepo + AgentSessionLogRepo> EarlierStarts for Session
                 Err(AgentSessionError::NotFound(_)) => return Ok(None),
                 Err(error) => return Err(error),
             };
-            // The history is read only for a prompt the log holds, so none means not prompted.
-            let prompted = !self.list_action_history(id, prompt).await?.is_empty();
+            // A prompt is logged before it is sent, and one that could not be sent waits in the
+            // queue again.
+            let prompted = self.holds_prompt(id, prompt).await?
+                && !self
+                    .list_queued_actions(id)
+                    .await?
+                    .iter()
+                    .any(|waiting| waiting.action_id == prompt);
             Ok(Some(EarlierStart {
                 owner: session.owner_id,
                 agent: session.bot_id,

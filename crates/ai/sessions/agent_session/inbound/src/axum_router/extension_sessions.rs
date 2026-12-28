@@ -10,8 +10,8 @@ use agent_session_core::{
     },
     model::AgentSessionId,
     ports::{
-        AgentSessionNotificationRecipient, BotDirectory, ControlEvent, ExternalSessionRequester,
-        FirstPrompt, SessionOpener,
+        AgentSessionNotificationRecipient, BotDirectory, ExternalSessionRequester, FirstPrompt,
+        SessionOpener,
     },
     session_task::SessionTasks,
 };
@@ -174,26 +174,21 @@ where
         has_task = command.task_id.is_some(),
         outcome = tracing::field::Empty,
     );
-    async {
-        let work = tokio::spawn(open(state, command).in_current_span());
-        let opened = match tokio::time::timeout(OPEN_TIMEOUT, work).await {
-            Ok(Ok(opened)) => opened,
-            Ok(Err(_)) | Err(_) => Err(ExtensionSessionError::OutcomeUnknown),
-        };
+    // The span is the work's, so it tells how a start ended even after the answer.
+    let work = async move {
+        let opened = open(state, command).await;
         let span = tracing::Span::current();
         match opened {
-            Ok(()) => {
-                span.record("outcome", "opened");
-                Ok(StatusCode::CREATED)
-            }
-            Err(error) => {
-                span.record("outcome", tracing::field::debug(error));
-                Err(ApiError(error))
-            }
-        }
+            Ok(()) => span.record("outcome", "opened"),
+            Err(error) => span.record("outcome", tracing::field::debug(error)),
+        };
+        opened
+    };
+    match tokio::time::timeout(OPEN_TIMEOUT, tokio::spawn(work.instrument(span))).await {
+        Ok(Ok(Ok(()))) => Ok(StatusCode::CREATED),
+        Ok(Ok(Err(error))) => Err(ApiError(error)),
+        Ok(Err(_)) | Err(_) => Err(ApiError(ExtensionSessionError::OutcomeUnknown)),
     }
-    .instrument(span)
-    .await
 }
 
 async fn open<Opener, Bots, Requests, Controls, Auth>(
@@ -208,12 +203,12 @@ where
     Auth: RoxAuthorizationService,
 {
     let has_task = match earlier_start(&state, &command).await? {
-        Some(earlier) => {
-            if !earlier.prompted {
-                prompt_again(&state, &command).await?;
-            }
-            earlier.has_task
+        // Never sent from here again: the first copy may still be on its way with the prompt, and
+        // a package that is told the truth can start afresh under another key.
+        Some(earlier) if !earlier.prompted && command.prompt.is_some() => {
+            return Err(ExtensionSessionError::RuntimeUnavailable);
         }
+        Some(earlier) => earlier.has_task,
         None => {
             open_new(&state, &command).await?;
             false
@@ -249,38 +244,6 @@ async fn earlier_start<Opener, Bots, Requests, Controls, Auth>(
         }
         found => Ok(found),
     }
-}
-
-/// Hand over the prompt of a start whose session was made but never got it.
-async fn prompt_again<Opener, Bots, Requests, Controls, Auth>(
-    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
-    command: &OpenExtensionSession,
-) -> Result<(), ExtensionSessionError>
-where
-    Controls: AgentSessionNotificationRecipient,
-{
-    let Some(prompt) = first_prompt(command) else {
-        return Ok(());
-    };
-    let (client, prompter) = (prompt.client, prompt.prompter);
-    let (action_id, action) = prompt.into_action();
-    state
-        .create
-        .controls
-        .control_event(
-            AgentSessionId::new_from_uuid(command.session_id),
-            ControlEvent {
-                action,
-                action_id: Some(action_id),
-                actor: Some(command.user_id.clone()),
-                context: None,
-                client,
-                prompter,
-            },
-        )
-        .await
-        .map(drop)
-        .map_err(|error| refusal(error.into()))
 }
 
 /// A package wrote the prompt, so it never counts as the person's own words.
@@ -323,7 +286,7 @@ where
     match opened {
         Ok(_) => Ok(()),
         // The same start sent twice at once: the other copy is opening the session. Its prompt
-        // may not have arrived yet, and only its own answer or a repeat can tell.
+        // may not have gone out yet, and only its own answer or a repeat can tell.
         Err(ExtensionSessionError::IdTaken) => match earlier_start(state, command).await? {
             Some(earlier) if earlier.prompted || command.prompt.is_none() => Ok(()),
             _ => Err(ExtensionSessionError::OutcomeUnknown),
