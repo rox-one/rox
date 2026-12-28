@@ -1,0 +1,75 @@
+.rx-agents {
+  padding-right: 10px;
+}
+.rx-agents-marks {
+  display: flex;
+  margin-left: 2px;
+}
+/* The marks keep the colors of their owners in both palettes. */
+.rx-agents-marks > span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(20 22 25 / 12%);
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 0 2px var(--rx-bg);
+  transition: margin 320ms var(--rx-ease);
+}
+.rx-agents-marks > span + span {
+  margin-left: -6px;
+}
+.rx-agents:is(:hover, :focus-visible) .rx-agents-marks > span + span {
+  margin-left: -2px;
+}
+.rx-agents-marks > [data-agent="claude"] {
+  color: #d97757;
+}
+.rx-agents-marks > [data-agent="grok"] {
+  background: #000;
+  color: #fff;
+}
+@media (max-width: 400px) {
+  .rx-agents {
+    padding-left: 16px;
+  }
+}
+
+.rx-notice {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(360px, calc(100% - 40px));
+  pointer-events: none;
+}
+.rx-notice p {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float), var(--rx-shadow);
+  color: var(--rx-ink);
+  font: 400 14px / 20px var(--rx-font);
+  text-align: left;
+  animation: rx-notice 320ms var(--rx-ease);
+}
+.rx-notice svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--rx-task);
+}
+.rx-notice [data-failed] svg {
+  color: var(--rx-call);
+}
+@keyframes rx-notice {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

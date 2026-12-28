@@ -1,0 +1,92 @@
+/* The SDK page is read like the documentation: two pixels smaller and closer
+   together than the other product pages. */
+.rx-page.rx-sdk:not(.rx-home) .rx-hero {
+  gap: 14px;
+  padding-block: clamp(24px, 3vw, 40px) clamp(24px, 2.4vw, 34px);
+}
+.rx-page.rx-sdk:not(.rx-home) .rx-hero h1 {
+  font-size: clamp(30px, 3.4vw, 46px);
+}
+.rx-page.rx-sdk:not(.rx-home) .rx-hero > p {
+  font-size: 16px;
+  line-height: 24px;
+}
+.rx-sdk .rx-hero-chip {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+}
+.rx-sdk .rx-button-big {
+  height: 42px;
+  padding-inline: 20px;
+  font-size: 14px;
+}
+.rx-sdk .rx-agents {
+  padding-right: 8px;
+}
+.rx-sdk .rx-stage {
+  padding: clamp(12px, 3vw, 36px);
+}
+.rx-sdk .rx-spaced {
+  padding-block: clamp(36px, 4vw, 56px);
+}
+.rx-sdk .rx-features {
+  gap: 28px 32px;
+}
+.rx-sdk .rx-feature svg {
+  margin-bottom: 8px;
+}
+.rx-page.rx-sdk .rx-feature h2 {
+  font-size: 15px;
+  line-height: 22px;
+}
+.rx-sdk .rx-feature :is(p, a) {
+  font-size: 13px;
+  line-height: 20px;
+}
+.rx-sdk .rx-feature p {
+  margin-top: 3px;
+}
+.rx-sdk .rx-faq__item summary {
+  padding-block: 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.rx-sdk .rx-faq__answer {
+  font-size: 14px;
+  line-height: 21px;
+}
+.rx-sdk-prompt {
+  padding-bottom: clamp(36px, 4vw, 56px);
+}
+.rx-sdk-prompt > p {
+  max-width: 640px;
+  margin-top: 8px;
+  color: var(--rx-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.rx-sdk-prompt summary {
+  width: fit-content;
+  margin-top: 10px;
+  color: var(--rx-accent);
+  font-size: 14px;
+  line-height: 24px;
+  cursor: pointer;
+}
+.rx-sdk-prompt pre {
+  max-height: 420px;
+  margin: 10px 0 0;
+  padding: 16px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--rx-card);
+  font: 400 12px / 19px var(--rx-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 899px) {
+  .rx-sdk .rx-button-big {
+    height: 44px;
+  }
+}

@@ -1425,6 +1425,10 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
         icon: 'start',
         title: '1. Установите пакет',
         text: 'Выполните npm install @rox-one/sdk. Нужен Node.js или Bun.',
+        link: {
+          title: 'Пакет на npm',
+          href: 'https://www.npmjs.com/package/@rox-one/sdk',
+        },
       },
       {
         icon: 'lock',
@@ -1471,8 +1475,8 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
     ],
     action: {
-      title: 'Пакет на npm',
-      href: 'https://www.npmjs.com/package/@rox-one/sdk',
+      title: 'Rox SDK',
+      href: '/docs/developers/sdk',
     },
     related: ['agent', 'database', 'chat'],
   },

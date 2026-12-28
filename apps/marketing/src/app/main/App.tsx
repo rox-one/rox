@@ -81,6 +81,9 @@ const DocumentationPage = lazy(
 const ProductPage = lazy(
   () => import('../../features/marketing/views/ProductPage')
 );
+const RoxSdkPage = lazy(
+  () => import('../../features/marketing/views/RoxSdkPage')
+);
 const PricingPage = lazy(
   () => import('../../features/marketing/views/PricingPage')
 );
@@ -90,6 +93,7 @@ export function preloadProductRoute(pathname: string) {
   const routes = new Map([
     ['/replace-apps', RouteReplaceApps],
     ['/pricing', PricingPage],
+    ['/sdk', RoxSdkPage],
     ['/changelog', RouteChangelog],
     ['/directory', RouteDirectory],
     ['/plugins', RoutePlugins],
@@ -98,8 +102,9 @@ export function preloadProductRoute(pathname: string) {
   if (pathname.startsWith('/plugins/')) return RoutePlugins.preload();
   if (/^\/docs(?:\/|$)/.test(pathname)) return DocumentationPage.preload();
   const path = pathname.replace(/\/$/, '');
+  const own = routes.get(path);
+  if (own) return own.preload();
   if (path in PRODUCT_PAGES) return ProductPage.preload();
-  return routes.get(path)?.preload();
 }
 
 const RouteDownload = lazy(async () => {
@@ -253,7 +258,12 @@ export const App: Component<{
       <Route path="/docs/*" component={DocumentationPage} />
       <Route path="/startups" component={RouteStartupsRedirect} />
       <For each={Object.keys(PRODUCT_PAGES)}>
-        {(path) => <Route path={path} component={ProductPage} />}
+        {(path) => (
+          <Route
+            path={path}
+            component={path === '/sdk' ? RoxSdkPage : ProductPage}
+          />
+        )}
       </For>
       <Route
         path="/projects"
