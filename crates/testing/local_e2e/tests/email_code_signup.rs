@@ -1,27 +1,40 @@
 //! Email-code signup: a new account joins its email domain's team and counts
-//! for a referral only once a code sent to that address is used.
+//! for a referral only once a code sent to that address is used and the account
+//! has its passkey.
 
 #[path = "support/http.rs"]
 mod http;
+#[path = "support/passkey.rs"]
+mod passkey;
+
+use std::collections::BTreeMap;
 
 use anyhow::{Context, ensure};
 use local_e2e_test_support::{LocalE2eConfig, LocalE2eServices};
-use reqwest::{Client, StatusCode};
+use reqwest::{
+    Client, RequestBuilder, StatusCode,
+    header::{COOKIE, ORIGIN, SET_COOKIE},
+};
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use uuid::Uuid;
 
 const DEFAULT_LOCAL_DATABASE_URL: &str = "postgres://user:password@localhost:5432/roxdb";
 const REDIRECT_URI: &str = "https://localhost/app";
+/// Hex digits of a run's id in a handle: its random end, short enough for the 32 allowed.
+const HANDLE_ID_LEN: usize = 12;
+/// Part of the session cookie's name in every environment.
+const ACCESS_TOKEN_COOKIE: &str = "access-token";
 
 #[tokio::test]
 #[ignore = "requires `just local-e2e-rust`"]
-async fn domain_team_and_referral_wait_for_the_email_code() -> anyhow::Result<()> {
+async fn domain_team_and_referral_wait_for_the_code_and_the_passkey() -> anyhow::Result<()> {
     let config = LocalE2eConfig::load()?;
     let services = LocalE2eServices::from_config(&config)?;
     let auth = Auth {
         http: http::http_client()?,
         url: services.authentication_url().to_owned(),
+        origin: config.required("FRONTEND_ORIGIN")?.to_owned(),
     };
     let pool = connect_db(&config).await?;
 
@@ -31,7 +44,8 @@ async fn domain_team_and_referral_wait_for_the_email_code() -> anyhow::Result<()
     let new_email = format!("new-{run}@{team_domain}");
 
     let referrer_code = auth.start(&referrer_email, None).await?;
-    let referrer_token = auth.complete(&referrer_email, &referrer_code).await?;
+    let mut referrer = auth.use_code(&referrer_email, &referrer_code).await?;
+    let referrer_token = auth.add_passkey(&referrer_email, &mut referrer).await?;
     let referral_code = auth.referral_code(&referrer_token).await?;
 
     let team = DomainTeam::seed(&pool, &team_domain, &format!("macro|{referrer_email}")).await?;
@@ -56,7 +70,14 @@ async fn verify(
         "a code request alone must not join the domain team or track the referral; saw {before:?}"
     );
 
-    auth.complete(new_email, &code).await?;
+    let mut session = auth.use_code(new_email, &code).await?;
+    let between = Observed::read(pool, team, &new_user_id).await?;
+    ensure!(
+        between == Observed::default(),
+        "the code without a passkey must not join the domain team or track the referral; saw {between:?}"
+    );
+
+    auth.add_passkey(new_email, &mut session).await?;
 
     let after = Observed::read(pool, team, &new_user_id).await?;
     ensure!(
@@ -65,7 +86,7 @@ async fn verify(
                 team_member: true,
                 referral_tracked: true,
             },
-        "using the code must join the domain team and track the referral; saw {after:?}"
+        "the code and the passkey must join the domain team and track the referral; saw {after:?}"
     );
     Ok(())
 }
@@ -73,16 +94,41 @@ async fn verify(
 struct Auth {
     http: Client,
     url: String,
+    /// The site address passkeys are bound to.
+    origin: String,
+}
+
+/// The cookies of one browser: the server keeps the unfinished sign-up in them.
+#[derive(Default)]
+struct Session(BTreeMap<String, String>);
+
+impl Session {
+    fn keep(&mut self, response: &reqwest::Response) {
+        for cookie in response.headers().get_all(SET_COOKIE) {
+            let pair = cookie.to_str().ok().and_then(|raw| raw.split(';').next());
+            if let Some((name, value)) = pair.and_then(|pair| pair.split_once('=')) {
+                self.0.insert(name.to_owned(), value.to_owned());
+            }
+        }
+    }
+
+    fn header(&self) -> String {
+        let pairs: Vec<_> = self.0.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        pairs.join("; ")
+    }
 }
 
 impl Auth {
-    /// Requests an email code; local stacks return it in the response.
+    /// Requests an email code for a new account; local stacks return it in the response.
     async fn start(&self, email: &str, referral_code: Option<&str>) -> anyhow::Result<String> {
+        let id = Uuid::now_v7().simple().to_string();
+        let handle = format!("e2e-{}", &id[id.len() - HANDLE_ID_LEN..]);
         let response = self
             .http
             .post(format!("{}/login/passwordless", self.url))
             .json(&json!({
                 "email": email,
+                "handle": handle,
                 "redirect_uri": REDIRECT_URI,
                 "referral_code": referral_code,
             }))
@@ -99,21 +145,58 @@ impl Auth {
             )
     }
 
-    /// Uses the code and returns the session's access token.
-    async fn complete(&self, email: &str, code: &str) -> anyhow::Result<String> {
-        let response = self
+    /// Uses the code: a new account then still owes a passkey.
+    async fn use_code(&self, email: &str, code: &str) -> anyhow::Result<Session> {
+        let mut session = Session::default();
+        let request = self
             .http
             .get(format!("{}/oauth/passwordless/{code}", self.url))
-            .query(&[("email", email), ("disable_redirect", "true")])
+            .query(&[("email", email), ("disable_redirect", "true")]);
+        let body = self
+            .send(request, &mut session, "passwordless callback")
+            .await?;
+        ensure!(
+            body["pending_passkey"] == true,
+            "a new account must be asked for a passkey, got: {body}"
+        );
+        Ok(session)
+    }
+
+    /// Registers a passkey, which opens the session, and returns its access token.
+    async fn add_passkey(&self, email: &str, session: &mut Session) -> anyhow::Result<String> {
+        let url = format!("{}/login/passwordless/passkey", self.url);
+        let request = self
+            .http
+            .post(format!("{url}/challenge"))
+            .json(&json!({ "email": email, "ceremony": "register" }));
+        let challenge = self.send(request, session, "passkey challenge").await?;
+        let request =
+            self.http
+                .post(url)
+                .json(&passkey::registration(email, &self.origin, &challenge)?);
+        self.send(request, session, "passkey registration").await?;
+        session
+            .0
+            .iter()
+            .find(|(name, _)| name.contains(ACCESS_TOKEN_COOKIE))
+            .map(|(_, token)| token.clone())
+            .context("passkey registration opened no session")
+    }
+
+    async fn send(
+        &self,
+        request: RequestBuilder,
+        session: &mut Session,
+        what: &str,
+    ) -> anyhow::Result<Value> {
+        let response = request
+            .header(ORIGIN, &self.origin)
+            .header(COOKIE, session.header())
             .send()
             .await
-            .context("passwordless callback request failed")?;
-        ok_json(response, "passwordless callback")
-            .await?
-            .get("access_token")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .context("passwordless callback returned no access token")
+            .with_context(|| format!("{what} request failed"))?;
+        session.keep(&response);
+        ok_json(response, what).await
     }
 
     async fn referral_code(&self, access_token: &str) -> anyhow::Result<String> {
