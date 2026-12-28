@@ -61,25 +61,38 @@
 }
 
 /* ---- Modules ---- */
-.rx-tile[data-kind="task"] {
-  grid-column: 1 / -1;
+/* Below these widths a card keeps the full row that page.css gives it. */
+@media (min-width: 1024px) {
+  .rx-home .rx-tile[data-kind="task"] {
+    grid-column: 1 / -1;
+  }
+  .rx-home .rx-tile:is([data-kind="call"], [data-kind="note"]) {
+    grid-column: span 7;
+  }
+  .rx-home .rx-tile:is([data-kind="chat"], [data-kind="doc"]) {
+    grid-column: span 5;
+  }
+  .rx-home .rx-tile:is(
+      [data-kind="table"],
+      [data-kind="canvas"],
+      [data-kind="drive"],
+      [data-kind="calendar"]
+    ) {
+    grid-column: span 4;
+  }
+  .rx-home .rx-tile[data-kind="routine"] {
+    grid-column: span 8;
+  }
 }
-.rx-tile:is([data-kind="call"], [data-kind="note"]) {
-  grid-column: span 7;
-}
-.rx-tile:is([data-kind="chat"], [data-kind="doc"]) {
-  grid-column: span 5;
-}
-.rx-tile:is(
-    [data-kind="table"],
-    [data-kind="canvas"],
-    [data-kind="drive"],
-    [data-kind="calendar"]
-  ) {
-  grid-column: span 4;
-}
-.rx-tile[data-kind="routine"] {
-  grid-column: span 8;
+@media (min-width: 768px) and (max-width: 1023px) {
+  .rx-home .rx-tile:is(
+      [data-kind="table"],
+      [data-kind="canvas"],
+      [data-kind="drive"],
+      [data-kind="routine"]
+    ) {
+    grid-column: span 6;
+  }
 }
 
 /* ---- Linked objects ---- */
@@ -306,14 +319,6 @@
   }
 }
 @media (max-width: 1023px) {
-  .rx-tile:is(
-      [data-kind="table"],
-      [data-kind="canvas"],
-      [data-kind="drive"],
-      [data-kind="calendar"]
-    ) {
-    grid-column: span 6;
-  }
   .rx-dev {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;

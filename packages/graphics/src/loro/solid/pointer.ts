@@ -7,10 +7,12 @@ import type { GraphicsPresence } from '../presence';
 export function attachPresencePointer(
   element: HTMLElement,
   editor: GraphicsEditor,
-  presence: GraphicsPresence
+  presence: Pick<GraphicsPresence, 'setCursor'>
 ) {
   let client: Point | null = null;
-  const publish = () => {
+  let frame: number | undefined;
+  const sample = () => {
+    frame = undefined;
     const rect = element.getBoundingClientRect();
     if (
       !client ||
@@ -29,12 +31,19 @@ export function attachPresencePointer(
       })
     );
   };
+  // Measured once a frame, right before it is drawn: asking where the element is
+  // after each change of a gesture lays the page out one time too many.
+  const publish = () => {
+    frame ??= requestAnimationFrame(sample);
+  };
   const pointer = (event: PointerEvent) => {
     client = { x: event.clientX, y: event.clientY };
     publish();
   };
   const leave = () => {
     client = null;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
     presence.setCursor(null);
   };
   const visibility = () => {

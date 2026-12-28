@@ -74,6 +74,19 @@ export async function verifyHomepage(
           MODULES.length
         );
         await expect(page.locator('.rx-bento')).toHaveCSS('display', 'grid');
+        if (isPhone) {
+          // A page rule for wide screens once squeezed the cards on a phone.
+          const narrow = await page
+            .locator('.rx-bento')
+            .evaluate((grid) =>
+              [...grid.children]
+                .filter((card) => card.clientWidth < grid.clientWidth)
+                .map((card) => (card as HTMLElement).dataset.kind)
+            );
+          expect(narrow, `${label}: cards narrower than the screen`).toEqual(
+            []
+          );
+        }
 
         releaseScripts();
         await page.waitForLoadState('load');

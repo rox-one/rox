@@ -9,7 +9,7 @@ The website has two palettes: light, the default (stored under its first name,
 `cream`: white page, ink `#16181b`), and dark. The theme toggle in the footer
 (`ThemeToggle`) switches between them and keeps
 the choice in `localStorage` under `macro-site-palette`. `?theme=cream` or
-`?theme=dark` pins a palette for one URL. `/changelog`, `/directory` and
+`?theme=dark` pins a palette for one URL. `/directory` and
 `/plugins` ignore both and are always light. The site does not follow the
 operating system's color scheme; `preferredPalette` in
 `src/features/setup/sitePalette.ts` says where to add that fallback. The
@@ -310,8 +310,8 @@ and native previews.
 
 `/changelog` is a Russian page with an English name, built from merged pull requests of
 `rox-one/rox`. It lists only what already runs in the app, so it is empty until
-the first release that qualifies. The page is always light (`LIGHT_PATHS` in
-`sitePalette.ts`) and stays out of search results while it is empty.
+the first release that qualifies. The page follows the light and dark
+theme of the site and stays out of search results while it is empty.
 
 An entry is published when all of this holds:
 
@@ -349,8 +349,8 @@ note while a change still waits for one of them.
 
 ## Directory
 
-`/directory` is the Russian home page of rox.directory: how to choose AI by
-data. Its products are in `src/features/directory/core/products.ts`, with the
+`/directory` is the page about Rox Directory on rox.one: how to choose AI by
+data. The site rox.directory itself is `apps/directory`. Its products are in `src/features/directory/core/products.ts`, with the
 meaning they have in the product line. None of them has launched, so each has a
 state and a planned address without a link, and the page has `noindex`. When one
 launches, change its `state` and link its address.
@@ -358,8 +358,8 @@ launches, change its `state` and link its address.
 ## Plugins
 
 `/plugins` is a Russian page with the extensions and bots of Rox, and
-`/plugins/<package>` is the page of one package. These pages, `/directory` and
-the changelog are always light (`LIGHT_PATHS`) and share `light-page.css`.
+`/plugins/<package>` is the page of one package. These pages and `/directory` are
+always light (`LIGHT_PATHS`) and share `light-page.css`.
 
 The data comes from the signed list of packages in `extensions/index`, the
 Russian texts in `extensions/locales/ru` and the bot templates in
