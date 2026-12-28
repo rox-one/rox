@@ -31,6 +31,7 @@ use shared_types::authentication::login::{
     response::{PasswordlessStartedResponse, SsoRequiredResponse},
 };
 
+/// One of `email_types::sign_in_email::SIGN_IN_SENDERS`, whose tests read it.
 const OTP_EMAIL_FROM: &str = "Rox <welcome@rox.one>";
 
 fn passwordless_return_url(email: &str) -> String {
@@ -540,6 +541,9 @@ mod tests {
     #[test]
     fn passwordless_email_uses_welcome_sender_and_russian_branded_template() {
         assert_eq!(OTP_EMAIL_FROM, "Rox <welcome@rox.one>");
+        assert!(email_types::sign_in_email::is_macro_sign_in_sender(
+            OTP_EMAIL_FROM
+        ));
 
         let html = render_passwordless_email_html("user@example.com", "919513");
         assert!(html.contains(r#"lang="ru""#));
