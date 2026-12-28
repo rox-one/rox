@@ -29,6 +29,10 @@ pub const CONTAINER: &str = "rox-gateway";
 pub const STATUS_HOST: &str = "services";
 /// The state every page and program reads, next to the status page.
 pub const STATUS_FILE: &str = "status.json";
+/// Where the services ask which features are on, on their own network.
+pub const FLAGS_ORIGIN: &str = "http://rox-gateway";
+/// The file the gateway answers that question with, inside its container.
+pub const FLAGS_MOUNT: &str = "/srv/flags/api/flags";
 /// The status page.
 pub const STATUS_PAGE: &str = include_str!("gateway/status.html");
 
@@ -46,6 +50,16 @@ const GLOBAL: &str = "\
 http:// {
 	respond /healthz 200
 	respond 421
+}
+
+# The services ask here which features are on.
+http://rox-gateway {
+	handle /api/flags {
+		header Content-Type application/json
+		root * /srv/flags
+		file_server
+	}
+	respond 404
 }
 ";
 

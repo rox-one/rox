@@ -13,6 +13,7 @@ struct FakeRuntime {
     running: Mutex<BTreeMap<String, Probe>>,
     refuse_start_of: Option<ServiceId>,
     refuse_fill: bool,
+    refuse_preparing: Option<ServiceId>,
     fills: Mutex<u32>,
 }
 
@@ -43,6 +44,15 @@ impl ServiceRuntime for FakeRuntime {
             return Err(Refused);
         }
         Ok(())
+    }
+
+    async fn prepare(&self, _: &Bundle, service: ServiceId) -> Result<(), Refused> {
+        assert!(service.runs(&self.running.lock().unwrap()));
+        if self.refuse_preparing == Some(service) {
+            Err(Refused)
+        } else {
+            Ok(())
+        }
     }
 
     async fn fill_search(&self, _: &Bundle) -> Result<(), Refused> {
@@ -315,4 +325,35 @@ async fn the_question_names_what_stops_working() {
     local.load(Module::Calendar).await.unwrap();
     let harmless = local.describe(Command::Stop(ServiceId::Vault)).unwrap();
     assert!(harmless.contains("keeps working"), "{harmless}");
+}
+
+#[tokio::test]
+async fn a_service_that_was_not_prepared_keeps_only_those_that_wait_for_it_off() {
+    let mut local = installed();
+    local.runtime.refuse_preparing = Some(ServiceId::SearchIndex);
+    assert!(local.load(Module::Search).await.is_err());
+    assert_eq!(state(&local, ServiceId::Documents).await, State::Available);
+    assert_ne!(
+        state(&local, ServiceId::SearchIndexer).await,
+        State::Available
+    );
+
+    local.runtime.refuse_preparing = Some(ServiceId::Database);
+    local.down().await.unwrap();
+    assert!(local.up().await.is_err());
+    assert_ne!(state(&local, ServiceId::Documents).await, State::Available);
+}
+
+#[test]
+fn a_set_that_would_rewrite_data_is_not_admitted() {
+    let local = installed();
+    let same = Bundle::parse(&manifest("one")).unwrap();
+    let recorded = DataFormats::default().started(&same, &[ServiceId::LiveText]);
+    local.save_formats(&recorded).unwrap();
+    assert!(local.admits(&same).is_ok());
+    let newer = Bundle::parse(&manifest("two")).unwrap();
+    assert!(matches!(
+        local.admits(&newer),
+        Err(LocalError::FormatChange(_))
+    ));
 }

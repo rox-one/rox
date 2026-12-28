@@ -31,6 +31,14 @@ fn a_longer_path_is_never_taken_by_a_shorter_one() {
 }
 
 #[test]
+fn the_services_ask_the_gateways_own_container_for_features() {
+    let file = caddyfile();
+    assert_eq!(FLAGS_ORIGIN, format!("http://{CONTAINER}"));
+    assert!(file.contains(&format!("{FLAGS_ORIGIN} {{\n\thandle /api/flags {{")));
+    assert!(FLAGS_MOUNT.ends_with("/api/flags"));
+}
+
+#[test]
 fn braces_match() {
     let file = caddyfile();
     assert_eq!(file.matches('{').count(), file.matches('}').count());

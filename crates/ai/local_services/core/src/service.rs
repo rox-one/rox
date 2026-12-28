@@ -139,9 +139,23 @@ impl<R: ServiceRuntime, S: Store> LocalServices<R, S> {
         self.store.set_data_formats(&text).map_err(store)
     }
 
+    /// Whether `bundle` can take the place of the installed set: refused when
+    /// it would rewrite data of a service the stored choice runs.
+    pub fn admits(&self, bundle: &Bundle) -> Result<(), LocalError> {
+        let services = Plan::new(&self.choice()?.switched(true)).to_start();
+        Ok(self.formats()?.check(bundle, &services)?)
+    }
+
     /// What the stored choice runs when the installation is on.
     pub fn plan(&self) -> Result<Change, LocalError> {
         Ok(Change::new(&Plan::new(&self.choice()?.switched(true))))
+    }
+
+    /// The same with `modules` loaded as well.
+    pub fn plan_with(&self, modules: &[Module]) -> Result<Change, LocalError> {
+        let choice = self.choice()?.switched(true);
+        let choice = modules.iter().copied().fold(choice, Choice::with);
+        Ok(Change::new(&Plan::new(&choice)))
     }
 
     /// Look at everything, publish the result and return it.
@@ -204,15 +218,23 @@ impl<R: ServiceRuntime, S: Store> LocalServices<R, S> {
                 .into_iter()
                 .filter(|service| !waits_for(*service, &failed))
                 .collect();
-            let Err(error) = self.runtime.start(bundle, &ready).await else {
-                continue;
-            };
-            outcome = outcome.and(Err(runtime(error)));
-            let probes = self.runtime.probe(bundle).await.map_err(runtime)?;
-            let Some(probes) = probes else {
-                return Err(LocalError::RuntimeSilent);
-            };
-            failed.extend(ready.into_iter().filter(|service| !service.runs(&probes)));
+            if let Err(error) = self.runtime.start(bundle, &ready).await {
+                outcome = outcome.and(Err(runtime(error)));
+                let probes = self.runtime.probe(bundle).await.map_err(runtime)?;
+                let Some(probes) = probes else {
+                    return Err(LocalError::RuntimeSilent);
+                };
+                failed.extend(ready.iter().filter(|service| !service.runs(&probes)));
+            }
+            for service in ready {
+                if failed.contains(&service) {
+                    continue;
+                }
+                if let Err(error) = self.runtime.prepare(bundle, service).await {
+                    outcome = outcome.and(Err(runtime(error)));
+                    failed.insert(service);
+                }
+            }
         }
         outcome
     }

@@ -29,7 +29,7 @@ use crate::files::{FileError, Files, Readers, create_directory, write};
 #[cfg(test)]
 mod test;
 
-const DOCKER: &str = "docker";
+pub(crate) const DOCKER: &str = "docker";
 /// How long the program may take to describe its containers.
 const PROBE_LIMIT: Duration = Duration::from_secs(10);
 /// How long services started together may take to answer, in seconds.
@@ -136,7 +136,7 @@ fn containers(answer: &str) -> Result<BTreeMap<String, Probe>, ComposeError> {
 }
 
 /// The end of what the command said, where the cause is.
-fn message(output: &Output) -> String {
+pub(crate) fn message(output: &Output) -> String {
     let text = String::from_utf8_lossy(&output.stderr);
     let lines: Vec<&str> = text
         .lines()
@@ -146,7 +146,7 @@ fn message(output: &Output) -> String {
     lines.get(start..).unwrap_or_default().join("\n")
 }
 
-async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Error> {
+pub(crate) async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Error> {
     Command::new(DOCKER)
         .args(arguments)
         .stdin(Stdio::null())
@@ -179,9 +179,15 @@ fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str) -> Value {
             volumes.push(mount(&files.bundle_directory().join(directory), target));
         }
     }
+    if let Some(flags) = &bundle.flags {
+        let flags = files.bundle_directory().join(flags);
+        volumes.push(mount(&flags, gateway::FLAGS_MOUNT));
+    }
     let mut services = json!({
         gateway::CONTAINER: {
             "image": settings.image,
+            // Never fetched under this name from a public registry.
+            "pull_policy": if bundle.images.is_empty() { "missing" } else { "never" },
             "restart": "unless-stopped",
             // This computer only: nothing is published to the network.
             "ports": [
@@ -232,6 +238,23 @@ impl Compose {
         Self { files }
     }
 
+    /// Remove the installation's containers, networks and images. The data
+    /// stays.
+    #[tracing::instrument(name = "local_services.remove", skip_all, err)]
+    pub async fn remove(&self, bundle: &Bundle) -> Result<(), ComposeError> {
+        self.write_gateway(bundle)?;
+        self.command(bundle, "down", &["down"]).await?;
+        for image in &bundle.images {
+            let output = run(["image", "rm", image].map(OsString::from).to_vec())
+                .await
+                .map_err(ComposeError::Command)?;
+            if !output.status.success() {
+                tracing::warn!(image, "the image stays: {}", message(&output));
+            }
+        }
+        Ok(())
+    }
+
     fn gateway_path(&self) -> PathBuf {
         self.files.gateway_directory().join(GATEWAY_FILE)
     }
@@ -264,6 +287,10 @@ impl Compose {
         for file in &bundle.env_files {
             arguments.extend(["--env-file".into(), inside(file)]);
         }
+        if !bundle.secrets.is_empty() {
+            let secrets = self.files.secrets_file();
+            arguments.extend(["--env-file".into(), secrets.into_os_string()]);
+        }
         arguments.extend(action.iter().map(OsString::from));
         arguments
     }
@@ -286,7 +313,17 @@ impl Compose {
                 .iter()
                 .flat_map(|service| service.service().containers),
         );
-        let output = run(self.arguments(bundle, &words))
+        self.command(bundle, action, &words).await
+    }
+
+    /// Run one `docker compose` command to its end.
+    async fn command(
+        &self,
+        bundle: &Bundle,
+        action: &'static str,
+        words: &[&str],
+    ) -> Result<(), ComposeError> {
+        let output = run(self.arguments(bundle, words))
             .await
             .map_err(ComposeError::Command)?;
         if output.status.success() {
@@ -343,22 +380,22 @@ impl ServiceRuntime for Compose {
         self.compose(bundle, "up", &options, services).await
     }
 
+    #[tracing::instrument(name = "local_services.prepare", skip_all, fields(service = %service), err)]
+    async fn prepare(&self, bundle: &Bundle, service: ServiceId) -> Result<(), ComposeError> {
+        for job in bundle.prepare.get(&service).into_iter().flatten() {
+            let words = ["run", "--rm", "--no-deps", "-T", job];
+            self.command(bundle, "run", &words).await?;
+        }
+        Ok(())
+    }
+
     #[tracing::instrument(name = "local_services.fill_search", skip_all, err)]
     async fn fill_search(&self, bundle: &Bundle) -> Result<(), ComposeError> {
         let mut words = vec!["exec", "-T"];
         words.extend(ServiceId::SearchIndexer.service().containers);
         words.extend(["sh", "-c", SEARCH_FILL_SCRIPT, "search_fill.sh"]);
         words.extend(SEARCH_FILL_KINDS);
-        let output = run(self.arguments(bundle, &words))
-            .await
-            .map_err(ComposeError::Command)?;
-        if output.status.success() {
-            return Ok(());
-        }
-        Err(ComposeError::Refused {
-            action: "exec",
-            message: message(&output),
-        })
+        self.command(bundle, "exec", &words).await
     }
 
     #[tracing::instrument(name = "local_services.stop", skip_all, fields(services = ?services), err)]

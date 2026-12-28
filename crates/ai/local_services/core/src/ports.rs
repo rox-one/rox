@@ -25,6 +25,14 @@ pub trait ServiceRuntime: Send + Sync {
         services: &[ServiceId],
     ) -> impl Future<Output = Result<(), Self::Err>> + Send;
 
+    /// Bring `service`, which answers, to the state the others expect: tables,
+    /// topics, indices. Repeatable, and nothing to do for most services.
+    fn prepare(
+        &self,
+        bundle: &Bundle,
+        service: ServiceId,
+    ) -> impl Future<Output = Result<(), Self::Err>> + Send;
+
     /// Put what already exists into the running search index. Repeatable.
     fn fill_search(&self, bundle: &Bundle) -> impl Future<Output = Result<(), Self::Err>> + Send;
 

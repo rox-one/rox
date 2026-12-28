@@ -14,8 +14,9 @@ use local_services_core::{
     uri::{self, UriError},
 };
 use local_services_outbound::{
-    compose::Compose,
+    compose::{Compose, ComposeError},
     files::{FileError, Files},
+    install::{FoundSet, InstallError, Installer},
 };
 use serde::Serialize;
 
@@ -31,6 +32,21 @@ const WATCH_EVERY: Duration = Duration::from_secs(5);
 /// What `roxd local` does.
 #[derive(Debug, Subcommand)]
 pub(crate) enum LocalCommand {
+    /// Install a set of services from a directory, or a newer one over it, and
+    /// start it. Changes nothing outside the RoxD directory and Docker.
+    Install {
+        /// The set's directory, the one with `bundle.json`.
+        set: PathBuf,
+        /// A module to load besides notes. May be repeated.
+        #[arg(long = "load", value_name = "MODULE")]
+        modules: Vec<Module>,
+        /// Only install; `roxd local up` starts it.
+        #[arg(long, conflicts_with = "modules")]
+        no_start: bool,
+    },
+    /// Remove the containers and images. The data, the choice of modules and
+    /// the installation's secrets stay.
+    Uninstall,
     /// Show every module and service, and why something does not work.
     Status {
         /// Print the report as JSON.
@@ -94,6 +110,12 @@ pub(crate) enum LocalCommandError {
     /// The link is not a command.
     #[error(transparent)]
     Link(#[from] UriError),
+    /// The set was not installed.
+    #[error(transparent)]
+    Install(#[from] InstallError),
+    /// The containers were not removed.
+    #[error(transparent)]
+    Remove(#[from] ComposeError),
     /// The person's home directory is not known.
     #[error("the RoxD directory cannot be found")]
     NoHome,
@@ -132,7 +154,9 @@ impl LocalCommand {
             Self::Status { .. } | Self::Watch | Self::Plan | Self::Hosts => false,
             // A link is only described until the person agrees.
             Self::Open { confirmed, .. } => *confirmed,
-            Self::Up
+            Self::Install { .. }
+            | Self::Uninstall
+            | Self::Up
             | Self::Down
             | Self::Load { .. }
             | Self::Unload { .. }
@@ -165,8 +189,16 @@ pub(crate) async fn run(
     let files = Files::new(home);
     let changes = command.changes();
     let _lock = changes.then(|| files.lock()).transpose()?;
-    let local: Local = LocalServices::new(Compose::new(files.clone()), files);
-    let answer = carry_out(&local, command).await;
+    let local: Local = LocalServices::new(Compose::new(files.clone()), files.clone());
+    let answer = match command {
+        LocalCommand::Install {
+            set,
+            modules,
+            no_start,
+        } => install(&local, files, set, &modules, no_start).await,
+        LocalCommand::Uninstall => uninstall(&local, files).await,
+        command => carry_out(&local, command).await,
+    };
     // The page shows the result, also of a command that failed half way.
     if changes && let Err(error) = local.status().await {
         eprintln!("roxd local: the status page is not up to date: {error}");
@@ -174,8 +206,53 @@ pub(crate) async fn run(
     answer
 }
 
+/// Everything that can refuse comes before the first change, and the earlier
+/// set stays the installed one until the new one is complete.
+async fn install(
+    local: &Local,
+    files: Files,
+    directory: PathBuf,
+    modules: &[Module],
+    no_start: bool,
+) -> Result<String, LocalCommandError> {
+    let set = FoundSet::open(&directory)?;
+    local.admits(&set.bundle)?;
+    let installer = Installer::new(files.clone());
+    let needs = local.plan_with(modules)?.memory_mib;
+    installer.check_computer(&set, needs).await?;
+    installer.load_images(&set).await?;
+    installer.make_secrets(&set)?;
+    installer.place(&set)?;
+    let installed = format!(
+        "Installed version {}. Copy {} together with the data: without it the data cannot be opened.",
+        set.bundle.version,
+        files.secrets_file().display()
+    );
+    if no_start {
+        return Ok(format!("{installed}\n`roxd local up` starts it."));
+    }
+    let mut change = local.up().await?;
+    for module in modules {
+        change = local.load(*module).await?;
+    }
+    let address = match set.bundle.gateway.http_port {
+        80 => format!("http://{}", gateway::PLAIN_DOMAIN),
+        port => format!("http://{}:{port}", gateway::PLAIN_DOMAIN),
+    };
+    Ok(format!("{installed}\n{}\nOpen {address}", changed(&change)))
+}
+
+async fn uninstall(local: &Local, files: Files) -> Result<String, LocalCommandError> {
+    let bundle = local.installed()?.ok_or(LocalError::NotInstalled)?;
+    Compose::new(files.clone()).remove(&bundle).await?;
+    Installer::new(files).forget()?;
+    Ok("Removed. The data and its secrets stay on this computer.".to_owned())
+}
+
 async fn carry_out(local: &Local, command: LocalCommand) -> Result<String, LocalCommandError> {
     match command {
+        // Handled where the files are at hand.
+        LocalCommand::Install { .. } | LocalCommand::Uninstall => Ok(String::new()),
         LocalCommand::Status { json } => {
             let report = local.status().await?;
             if json {
