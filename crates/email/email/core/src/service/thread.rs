@@ -6,6 +6,7 @@ use crate::{
     },
     ports::{EmailRepo, RecipientsByMessageId},
 };
+use email_utils::off_async_workers::off_async_workers;
 use entity_access_core::models::{
     AccessLevel, EntityAccessReceipt, EntityPermission, EntityType, ViewAccessLevel,
 };
@@ -238,47 +239,51 @@ where
             },
         )?;
 
-        Ok(message_rows
-            .into_iter()
-            .map(|row| {
-                let operation_status = operations.remove(&row.db_id).map(Into::into);
-                let sender = senders.remove(&row.db_id);
-                let recipient_list = recipients.remove(&row.db_id).unwrap_or_default();
-                let scheduled_send_time = scheduled.remove(&row.db_id);
-                let message_labels = labels.remove(&row.db_id).unwrap_or_default();
-                let message_attachments = attachments.remove(&row.db_id).unwrap_or_default();
-                let message_draft_attachments =
-                    draft_attachments.remove(&row.db_id).unwrap_or_default();
-                let message_forwarded_attachments =
-                    forwarded_attachments.remove(&row.db_id).unwrap_or_default();
-                let message_calendar_invitations =
-                    calendar_invitations.remove(&row.db_id).unwrap_or_default();
+        Ok(off_async_workers(message_rows.len(), move || {
+            message_rows
+                .into_iter()
+                .map(|row| {
+                    let operation_status = operations.remove(&row.db_id).map(Into::into);
+                    let sender = senders.remove(&row.db_id);
+                    let recipient_list = recipients.remove(&row.db_id).unwrap_or_default();
+                    let scheduled_send_time = scheduled.remove(&row.db_id);
+                    let message_labels = labels.remove(&row.db_id).unwrap_or_default();
+                    let message_attachments = attachments.remove(&row.db_id).unwrap_or_default();
+                    let message_draft_attachments =
+                        draft_attachments.remove(&row.db_id).unwrap_or_default();
+                    let message_forwarded_attachments =
+                        forwarded_attachments.remove(&row.db_id).unwrap_or_default();
+                    let message_calendar_invitations =
+                        calendar_invitations.remove(&row.db_id).unwrap_or_default();
 
-                let (to, cc, bcc) = split_recipients(recipient_list);
-                let body_replyless = email_utils::body_replyless::compute_body_replyless(
-                    row.subject.as_deref(),
-                    row.body_html_sanitized.as_deref(),
-                    row.body_text.as_deref(),
-                );
+                    let (to, cc, bcc) = split_recipients(recipient_list);
+                    let body_replyless = email_utils::body_replyless::compute_body_replyless(
+                        row.subject.as_deref(),
+                        row.body_html_sanitized.as_deref(),
+                        row.body_text.as_deref(),
+                    );
 
-                let mut message = message_from_row(
-                    row,
-                    sender,
-                    to,
-                    cc,
-                    bcc,
-                    message_labels,
-                    message_attachments,
-                    message_draft_attachments,
-                    message_forwarded_attachments,
-                    scheduled_send_time,
-                    body_replyless,
-                    message_calendar_invitations,
-                );
-                message.operation_status = operation_status;
-                message
-            })
-            .collect())
+                    let mut message = message_from_row(
+                        row,
+                        sender,
+                        to,
+                        cc,
+                        bcc,
+                        message_labels,
+                        message_attachments,
+                        message_draft_attachments,
+                        message_forwarded_attachments,
+                        scheduled_send_time,
+                        body_replyless,
+                        message_calendar_invitations,
+                    );
+                    message.operation_status = operation_status;
+                    message
+                })
+                .collect()
+        })
+        .await
+        .map_err(anyhow::Error::new)?)
     }
 
     test_visible! {
@@ -328,18 +333,22 @@ where
             return Ok(None);
         };
 
-        let messages: Vec<ParsedMessage> = message_rows
-            .into_iter()
-            .map(|row| {
-                let message_id = row.db_id;
-                parsed_message_from_row(
-                    row,
-                    senders.remove(&message_id),
-                    recipients.remove(&message_id).unwrap_or_default(),
-                    labels.remove(&message_id).unwrap_or_default(),
-                )
-            })
-            .collect();
+        let messages: Vec<ParsedMessage> = off_async_workers(message_rows.len(), move || {
+            message_rows
+                .into_iter()
+                .map(|row| {
+                    let message_id = row.db_id;
+                    parsed_message_from_row(
+                        row,
+                        senders.remove(&message_id),
+                        recipients.remove(&message_id).unwrap_or_default(),
+                        labels.remove(&message_id).unwrap_or_default(),
+                    )
+                })
+                .collect()
+        })
+        .await
+        .map_err(anyhow::Error::new)?;
 
         // Thread labels are the distinct set across ALL the thread's messages,
         // independent of the fetched message page (unlike per-message labels).
@@ -448,20 +457,23 @@ where
             },
         )?;
 
-        Ok(rows
-            .into_iter()
-            .map(|row| {
-                let message_id = row.db_id;
-                let thread_id = row.thread_db_id;
-                let message = parsed_message_from_row(
-                    row,
-                    senders.remove(&message_id),
-                    recipients.remove(&message_id).unwrap_or_default(),
-                    labels.remove(&message_id).unwrap_or_default(),
-                );
-                (thread_id, message)
-            })
-            .collect())
+        Ok(off_async_workers(rows.len(), move || {
+            rows.into_iter()
+                .map(|row| {
+                    let message_id = row.db_id;
+                    let thread_id = row.thread_db_id;
+                    let message = parsed_message_from_row(
+                        row,
+                        senders.remove(&message_id),
+                        recipients.remove(&message_id).unwrap_or_default(),
+                        labels.remove(&message_id).unwrap_or_default(),
+                    );
+                    (thread_id, message)
+                })
+                .collect()
+        })
+        .await
+        .map_err(anyhow::Error::new)?)
     }
     }
 
