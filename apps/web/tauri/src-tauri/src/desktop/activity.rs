@@ -113,7 +113,7 @@ pub(crate) fn install(app: &AppHandle<AppRuntime>) {
     };
     let mut initial = Inputs::default();
     // Before first paint respect the native setting on macOS. On Windows
-    // wait for the webview to report the user's OS preference.
+    // fade until the webview reports the user's OS preference.
     #[cfg(target_os = "macos")]
     {
         initial.report.reduced_motion = macos::reduce_motion();
@@ -256,13 +256,15 @@ async fn render(
         let now = started.elapsed().as_millis() as u64;
         let tick = clock.tick(input.report, input.paused, now);
         let signal = tick.signal;
-        let frame = (signal, art::frame_index(tick.frame_ms));
+        let fade = input.report.reduced_motion;
+        let frame = (signal, art::pose(tick.frame_ms, fade));
         let labels = (input, signal);
         let surface = art::glass::Surface {
             material: input.report.material,
             reflections: input.report.reflections.unwrap_or(true)
                 && !input.paused
-                && !input.report.reduced_motion,
+                && !fade,
+            fade,
         };
         let restyle = last_surface != Some(surface);
         let redraw = last_frame != Some(frame) || restyle;
