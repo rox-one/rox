@@ -700,6 +700,7 @@ export {
   type BotDailyLimit,
   type BotExternalAction,
   type BotInitiative,
+  type BotInitiativeChange,
   type BotPause,
   BotProposal,
   BotSkill,
@@ -763,6 +764,7 @@ export type {
   ConnectedToolResult,
 } from './entities/connected-apps/connected-app';
 export type {
+  BuiltInApp,
   ConnectorAction,
   ConnectorInspection,
 } from './entities/connected-apps/connector';

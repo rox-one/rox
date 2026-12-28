@@ -7,6 +7,7 @@ import {
   Show,
 } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { DownloadButton } from '../components/DownloadButton';
 import { animateHome } from '../components/home/animateHome';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModelCards } from '../components/home/ModelCards';
@@ -20,7 +21,6 @@ import { OPEN } from '../core/availability';
 import { MODULES } from '../core/modules';
 import {
   API_GUIDE_PATH,
-  DOWNLOAD_LINK,
   GITHUB_URL,
   HAS_APPS,
   type SiteIconName,
@@ -198,12 +198,7 @@ export function HomePage() {
         <div class="rx-home-actions">
           <SignupButton event="hero" big />
           <Show when={HAS_APPS}>
-            <a
-              class="rx-button rx-button-big rx-button-line"
-              href={DOWNLOAD_LINK.href}
-            >
-              {DOWNLOAD_LINK.title}
-            </a>
+            <DownloadButton />
           </Show>
         </div>
       </section>

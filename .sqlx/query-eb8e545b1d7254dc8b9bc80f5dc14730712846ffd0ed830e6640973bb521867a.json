@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT initiative.bot_id AS \"set_for?\",\n                   COALESCE(initiative.enabled, FALSE) AS \"enabled!\",\n                   COALESCE(initiative.on_schedule, FALSE) AS \"on_schedule!\",\n                   COALESCE(initiative.on_events, FALSE) AS \"on_events!\",\n                   COALESCE(initiative.kinds, '{}') AS \"kinds!\",\n                   COALESCE(initiative.from_hour, 0::SMALLINT) AS \"from_hour!\",\n                   COALESCE(initiative.until_hour, 0::SMALLINT) AS \"until_hour!\",\n                   COALESCE(initiative.weekends, FALSE) AS \"weekends!\",\n                   COALESCE(initiative.event_looks_a_day, 0::SMALLINT) AS \"event_looks_a_day!\",\n                   initiative.last_day AS \"last_day?\",\n                   initiative.last_proposed_at AS \"last_proposed_at?\"\n            FROM bots AS bot\n            LEFT JOIN bot_background_initiative AS initiative ON initiative.bot_id = bot.id\n            WHERE bot.id = $1 AND bot.owner_user_id = $2 AND bot.personal\n              AND bot.deleted_at IS NULL\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "set_for?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "enabled!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 2,
+        "name": "on_schedule!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "on_events!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 4,
+        "name": "kinds!",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 5,
+        "name": "from_hour!",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 6,
+        "name": "until_hour!",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 7,
+        "name": "weekends!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 8,
+        "name": "event_looks_a_day!",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 9,
+        "name": "last_day?",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 10,
+        "name": "last_proposed_at?",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "eb8e545b1d7254dc8b9bc80f5dc14730712846ffd0ed830e6640973bb521867a"
+}

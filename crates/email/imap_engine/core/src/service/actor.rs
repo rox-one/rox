@@ -167,9 +167,7 @@ impl Engine {
                     return Err(Error::Conflict);
                 }
                 let (user_id, ciphertext) = self.repository.credentials(binding).await?;
-                let credentials = self
-                    .cipher
-                    .decrypt(binding.link_id, &user_id, &ciphertext)
+                let credentials = self.decrypt_bound_credentials(binding, &user_id, &ciphertext)
                     .await?;
                 let committed = self.repository.read_scoped(binding, StateSelection::Catalog)
                     .await?.state.folders.into_values().collect::<Vec<_>>();

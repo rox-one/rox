@@ -25,6 +25,8 @@ export type InboxLinkReturn = {
   scopes?: ConsentScopes;
   /** Set only for a plain add; see {@link InboxAddition}. */
   addition?: InboxAddition;
+  /** Identifies an OAuth-only Yandex connection even on a reconnect. */
+  provider?: 'YANDEX';
 };
 
 type StoredInboxLinkReturn = InboxLinkReturn & { linkId: string };
@@ -84,7 +86,12 @@ export function readInboxLinkReturn(
     return undefined;
   }
   const scopes = CONSENT_SCOPES.find((value) => value === stored.scopes);
-  return { url: stored.url, scopes, addition: stored.addition };
+  return {
+    url: stored.url,
+    scopes,
+    addition: stored.addition,
+    ...(stored.provider === 'YANDEX' ? { provider: 'YANDEX' as const } : {}),
+  };
 }
 
 const HANDLED_LINKS_KEY = 'macro:inbox-link:handled';

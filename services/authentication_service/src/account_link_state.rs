@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use hmac::{Hmac, Mac};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::Sha256;
 use uuid::Uuid;
 use zeroize::Zeroizing;
@@ -228,6 +228,57 @@ fn sign_payload<T: Serialize>(
     ))
 }
 
+/// Mailbox-only Yandex state. It cannot deserialize as an existing
+/// FusionAuth account-link or admin consent state. PKCE remains server-side.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct YandexMailState {
+    kind: YandexMailStateKind,
+    pub(crate) attempt: Uuid,
+    pub(crate) owner: Uuid,
+    pub(crate) exp: i64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum YandexMailStateKind {
+    YandexMailboxLink,
+}
+
+impl YandexMailState {
+    pub(crate) fn new(attempt: Uuid, owner: Uuid, exp: i64) -> Self {
+        Self {
+            kind: YandexMailStateKind::YandexMailboxLink,
+            attempt,
+            owner,
+            exp,
+        }
+    }
+}
+
+pub(crate) fn sign_yandex_mail_state(
+    state: &YandexMailState,
+    key: &AccountLinkStateKey,
+) -> Result<String, AccountLinkStateError> {
+    sign_payload(state, key)
+}
+
+pub(crate) fn verify_yandex_mail_state(
+    token: &str,
+    key: &AccountLinkStateKey,
+    now: i64,
+) -> Result<YandexMailState, AccountLinkStateError> {
+    // Yandex accepts at most 1024 characters of state; fail before decoding.
+    if token.len() > 1024 {
+        return Err(AccountLinkStateError::Malformed);
+    }
+    let state: YandexMailState = verify_payload(token, key)?;
+    if now >= state.exp {
+        return Err(AccountLinkStateError::Malformed);
+    }
+    Ok(state)
+}
+
 /// Verify and deserialize a signed `state` token of either kind.
 ///
 /// `current_timestamp` is expressed in Unix seconds. An account-link token is
@@ -240,6 +291,19 @@ pub(crate) fn verify_signed_state(
     key: &AccountLinkStateKey,
     current_timestamp: i64,
 ) -> Result<SignedState, AccountLinkStateError> {
+    let state: SignedState = verify_payload(token, key)?;
+    match state {
+        SignedState::AccountLink(link) if current_timestamp >= link.exp => {
+            Err(AccountLinkStateError::Expired(Box::new(link)))
+        }
+        state => Ok(state),
+    }
+}
+
+fn verify_payload<T: DeserializeOwned>(
+    token: &str,
+    key: &AccountLinkStateKey,
+) -> Result<T, AccountLinkStateError> {
     let (encoded_payload, encoded_signature) = split_token(token)?;
     let signature = URL_SAFE_NO_PAD
         .decode(encoded_signature)
@@ -255,15 +319,7 @@ pub(crate) fn verify_signed_state(
     let json = URL_SAFE_NO_PAD
         .decode(encoded_payload)
         .map_err(|_| AccountLinkStateError::Malformed)?;
-    let state: SignedState =
-        serde_json::from_slice(&json).map_err(|_| AccountLinkStateError::Malformed)?;
-
-    match state {
-        SignedState::AccountLink(link) if current_timestamp >= link.exp => {
-            Err(AccountLinkStateError::Expired(Box::new(link)))
-        }
-        state => Ok(state),
-    }
+    serde_json::from_slice(&json).map_err(|_| AccountLinkStateError::Malformed)
 }
 
 fn split_token(token: &str) -> Result<(&str, &str), AccountLinkStateError> {

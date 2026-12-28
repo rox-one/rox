@@ -112,6 +112,8 @@ export const authExcluded = [
   'postDailyBriefShown',
   'putDailyBrief',
   'getGithubPullRequestMergeability',
+  // A live issue search with the person's own GitHub account, for Reviews.
+  'searchGithubIssues',
   // PR page lifecycle controls follow the existing web-only GitHub actions.
   'getGithubPullRequestMergeOptions',
   // Internal progress reader for the same web-only PR lifecycle actions.

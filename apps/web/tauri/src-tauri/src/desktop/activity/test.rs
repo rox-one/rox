@@ -112,7 +112,7 @@ fn only_a_manual_pause_stops_the_letters_and_it_preserves_meaning() {
     };
     assert_eq!(clock.tick(r, false, 0).signal, Signal::Intro);
     r.uploads = 2;
-    // Reduced motion changes how letters replace each other, not whether.
+    // Reduced motion does not slow or stop the letters.
     let reduced = clock.tick(r, false, 1200);
     assert_eq!((reduced.signal, reduced.frame_ms), (Signal::Upload, 1200));
     assert!(reduced.wake_ms.is_some());

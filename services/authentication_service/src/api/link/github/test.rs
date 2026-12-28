@@ -11,6 +11,7 @@ use utoipa::OpenApi;
 
 use super::*;
 use crate::api::{
+    github_issues::SearchGithubIssuesError,
     github_pull_requests::{
         EnrichGithubPullRequestsProxyError, MergeGithubPullRequestError,
         UpdateGithubPullRequestError,
@@ -117,6 +118,7 @@ fn a_github_outage_on_pull_request_routes_is_service_unavailable() {
         EnrichGithubPullRequestsProxyError::Github(outage()).into_response(),
         MergeGithubPullRequestError::Github(outage()).into_response(),
         UpdateGithubPullRequestError::Github(outage()).into_response(),
+        SearchGithubIssuesError::Github(outage()).into_response(),
     ];
 
     for response in responses {
@@ -136,6 +138,7 @@ fn github_link_routes_document_upstream_failures() {
         ("/github_pull_requests/draft", "post"),
         ("/github_pull_requests/state", "post"),
         ("/github_pull_requests/mergeability", "post"),
+        ("/github_issues/search", "post"),
     ];
 
     for (path, method) in operations {

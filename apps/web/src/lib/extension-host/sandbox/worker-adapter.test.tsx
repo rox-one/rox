@@ -42,6 +42,7 @@ import { bindBuiltInWorkerEntry } from './built-in-worker';
 import {
   createMessagePortConnection,
   createWorkerExtensionEntry,
+  SandboxDeclarativeView,
   validateSandboxBundleUrl,
   verifySandboxBundleIntegrity,
   type WorkerExtensionEntry,
@@ -852,10 +853,20 @@ describe('dynamic runtime worker sandbox lifecycle, capability broker, views, an
                 label: 'Documentation',
                 href: 'https://docs.rox.local/extensions',
               },
+              {
+                kind: 'toggle',
+                fieldId: 'alerts',
+                label: 'Alerts',
+                checked: true,
+                actionId: 'set-alerts',
+              },
             ],
           }),
         },
         viewActions: {
+          'set-alerts': (_host, action) => {
+            clickedViewActions.push(`${action.fieldId}=${action.value}`);
+          },
           'quick-ping': (_host, action) => {
             clickedViewActions.push(
               `${action.actionId}:${action.target?.id ?? 'none'}`
@@ -1020,6 +1031,10 @@ describe('dynamic runtime worker sandbox lifecycle, capability broker, views, an
     await vi.waitFor(() => {
       expect(clickedViewActions).toEqual(['quick-ping:task-99']);
     });
+    fireEvent.click(screen.getByRole('switch', { name: 'Alerts' }));
+    await vi.waitFor(() => {
+      expect(clickedViewActions.at(-1)).toBe('alerts=false');
+    });
     mounted.unmount();
 
     // 7. Hot-unload when disabled in effectiveSet: terminates worker, disposes scope, leaves 0 registrations.
@@ -1153,6 +1168,24 @@ describe('dynamic runtime worker sandbox lifecycle, capability broker, views, an
       expect(harness.host.health(RUNTIME_PKG_ID)?.errorCount).toBe(1);
     });
     expect(screen.queryByText('Malicious Link')).toBeNull();
+  });
+});
+
+describe('SandboxDeclarativeView markdown', () => {
+  it('shows a line that only looks like a heading or a code block as text', () => {
+    render(() => (
+      <SandboxDeclarativeView
+        packageId={RUNTIME_PKG_ID}
+        node={{
+          kind: 'markdown',
+          text: '# Release\n#urgent today\nand tomorrow\n#### Notes\n```bun dev```',
+        }}
+      />
+    ));
+    expect(screen.getByRole('heading').textContent).toBe('Release');
+    expect(
+      screen.getAllByRole('paragraph').map((node) => node.textContent)
+    ).toEqual(['#urgent today and tomorrow', '#### Notes bun dev']);
   });
 });
 

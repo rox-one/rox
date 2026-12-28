@@ -49,6 +49,11 @@ impl ProtocolTransport {
     }
 
     fn command_key(c: &Credentials) -> Option<String> {
+        // Until OAuth pool lifetime is coupled to grant revocation, every
+        // new operation authenticates with an independently authorized token.
+        if c.oauth_grant.is_some() {
+            return None;
+        }
         let b = c.binding?;
         let endpoint = serde_json::to_vec(&c.imap.endpoint).ok()?;
         Some(format!(
@@ -128,7 +133,7 @@ impl ProtocolTransport {
                 return Ok(previous);
             }
         }
-        let mut session = self.imap(&c.imap).await?;
+        let mut session = self.imap_credentials(c).await?;
         session.get_mut().enable_pooling();
         let now = Instant::now();
         Ok(Command {

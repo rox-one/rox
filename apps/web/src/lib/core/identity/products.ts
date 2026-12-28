@@ -81,13 +81,10 @@ export function productSvg(
   } else if (moving) {
     animation = loopAnimation(steps);
   }
-  if (animation) {
-    animation = `<style>.motion{display:none}@media(prefers-reduced-motion:no-preference){.motion{display:inline}.still{display:none}}</style><path class="motion" d="${initial}">${animation}</path>`;
-  }
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
  ${surface(id, material)}
  <g stroke="${color.ink}" stroke-width="${pen}" transform="${symbol ? 'translate(-1 -1) scale(.84)' : 'scale(1)'}">
- <path class="still" d="${initial}"/>${animation}
+ <path d="${initial}">${animation}</path>
  </g>
  ${symbol ? `<circle cx="79" cy="79" r="16.8" fill="${color.shade}" stroke="white" stroke-width="1.35"/><path d="${symbol}" transform="translate(67 67)" stroke="#fff" stroke-width="2.25"/>` : ''}
  </svg>`;

@@ -1,22 +1,16 @@
 import { type Flow, flowFrame, presets, type Step } from './flow';
-import {
-  calmFrame,
-  frame,
-  holdMs,
-  type MarkState,
-  still,
-  toneAt,
-} from './motion';
+import { frame, holdMs, type MarkState, still, toneAt } from './motion';
 import { toneCss } from './tone';
 
 // Repeated loaders share one clock and one path calculation per state.
+// The mark spins and morphs for everyone, also under reduced motion: it is
+// small, and a pose that only fades reads as a broken logo.
 function createPlayer() {
   const active = new Map<
     SVGPathElement,
     { state: MarkState; flow?: Flow; tones?: readonly string[] }
   >();
   const visible = new Set<SVGPathElement>();
-  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let request: number | undefined;
   let wake: number | undefined;
   let lastSlot = -1;
@@ -57,15 +51,6 @@ function createPlayer() {
       if (!item) continue;
       const { state, flow, tones } = item;
       const ms = now;
-      if (motion?.matches) {
-        const calm = calmFrame(state, ms);
-        if (path.getAttribute('d') !== calm.path)
-          path.setAttribute('d', calm.path);
-        path.setAttribute('opacity', `${calm.opacity}`);
-        if (tones && calm.tone) paint(path, toneCss(tones, calm.tone));
-        delay = Math.min(delay, calm.delay);
-        continue;
-      }
       if (state === 'loading' || state === 'sync') {
         const steps =
           state === 'sync' ? presets.Bubble : (flow?.steps ?? presets.Play);
@@ -108,20 +93,17 @@ function createPlayer() {
 
   function remove(path: SVGPathElement) {
     if (!active.delete(path)) return;
-    path.removeAttribute('opacity');
     path.removeAttribute('stroke');
     visible.delete(path);
     observer?.unobserve(path);
     if (!visible.size) schedule();
     if (!active.size) {
-      motion?.removeEventListener?.('change', resume);
       document.removeEventListener('visibilitychange', resume);
       player = undefined;
     }
   }
 
   function resume() {
-    for (const path of active.keys()) path.removeAttribute('opacity');
     schedule();
   }
 
@@ -132,7 +114,6 @@ function createPlayer() {
     tones?: readonly string[]
   ) => {
     if (!active.size) {
-      motion?.addEventListener?.('change', resume);
       document.addEventListener('visibilitychange', resume);
     }
     active.set(path, {

@@ -1,8 +1,8 @@
 use super::*;
 use crate::models::{
     GithubAuthenticatedUser, GithubInstallationAccessToken, GithubPullRequestStatus,
-    GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationRepository,
-    ResolvedTeamTaskReference, TeamTaskReference,
+    GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
+    GithubUserInstallationRepository, ResolvedTeamTaskReference, TeamTaskReference,
 };
 use entity_access_core::models::{EntityAccessReceipt, ViewAccessLevel};
 use foreign_entity_core::models::{ForeignEntity, SourceId};
@@ -333,6 +333,14 @@ impl GithubSyncClient for FakeClient {
     async fn list_open_pull_requests(
         &self,
         _access_token: &str,
+    ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
+        unimplemented!("linking reads one pull request")
+    }
+
+    async fn list_repositories_open_pull_requests(
+        &self,
+        _access_token: &str,
+        _repositories: &[GithubRepositoryName],
     ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
         unimplemented!("linking reads one pull request")
     }

@@ -974,6 +974,8 @@ export function createWorkerExtensionEntry(
         ...(contributionId ? { contributionId } : {}),
         ...(target ? { target } : {}),
         ...(callId ? { callId } : {}),
+        ...(event.fieldId !== undefined ? { fieldId: event.fieldId } : {}),
+        ...(event.value !== undefined ? { value: event.value } : {}),
       },
     }));
   };

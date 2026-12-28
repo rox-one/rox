@@ -1,3 +1,4 @@
+use super::tracks::BEATS;
 use super::*;
 use std::collections::BTreeSet;
 
@@ -32,56 +33,6 @@ fn native_deadlines_skip_holds_and_never_drift_after_a_slow_paint() {
         assert_eq!(next_change(ms), next - ms, "at {ms}");
     }
     assert!(next_change(u64::MAX) > 0);
-}
-
-#[test]
-fn reduced_motion_fades_between_whole_symbols_on_the_same_deadlines() {
-    let whole: Vec<_> = BEATS
-        .iter()
-        .map(|[start, ..]| frame_index(*start))
-        .collect();
-    let mut shown = BTreeSet::new();
-    let mut lowest = 255;
-    let mut ms = 0;
-    while ms < PERIOD_MS {
-        let now = pose(ms, true);
-        assert!(whole.contains(&now.index), "bent symbol at {ms}");
-        shown.insert(now.index);
-        lowest = lowest.min(now.opacity);
-        let wake = ms + next_change(ms);
-        for t in ms..wake {
-            assert_eq!(pose(t, true), now, "missed change at {t}");
-        }
-        // A symbol is replaced only while it is faint.
-        let next = pose(wake, true);
-        assert!(next.index == now.index || next.opacity.max(now.opacity) < 80);
-        ms = wake;
-    }
-    assert_eq!(shown.len(), BEATS.len());
-    assert!(lowest < 40);
-    for [start, hold, _] in BEATS.iter().copied() {
-        for t in [start, start + hold / 2, start + hold - 1] {
-            assert_eq!(pose(t, true), pose(t, false), "resting symbol at {t}");
-        }
-    }
-}
-
-#[test]
-fn a_fading_letter_never_changes_the_tile_around_it() {
-    // Ink, plate, outside the tile.
-    let mask = [0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 0];
-    let mut half = mask;
-    fade(&mut half, 128, false);
-    assert_eq!(
-        half,
-        [127, 127, 127, 255, 255, 255, 255, 255, 255, 255, 255, 0]
-    );
-    let mut letter = [0, 0, 0, 255, 0, 0, 0, 0];
-    fade(&mut letter, 128, true);
-    assert_eq!(letter, [0, 0, 0, 128, 0, 0, 0, 0]);
-    let mut full = mask;
-    fade(&mut full, 255, false);
-    assert_eq!(full, mask);
 }
 
 #[test]
@@ -132,7 +83,6 @@ fn reflections_never_shade_the_letter_or_add_a_dark_border() {
         let surface = glass::Surface {
             material,
             reflections: true,
-            fade: false,
         };
         for ms in (0..PERIOD_MS).step_by(200) {
             let frame = frame_index(ms);

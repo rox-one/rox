@@ -317,7 +317,10 @@ type MarkdownInline =
 
 function parseInlineMarkdown(text: string): MarkdownInline[] {
   const tokens: MarkdownInline[] = [];
-  const pattern = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+  // The label takes no "[" and the link has a limit, or a long run of brackets
+  // costs quadratic time on the page's own thread.
+  const pattern =
+    /(\[[^[\]]+\]\([^)]{1,2048}\)|\*\*[^*]+\*\*|```[^`]+```|`[^`]+`|\*[^*]+\*)/g;
   let lastIndex = 0;
   for (const match of text.matchAll(pattern)) {
     const idx = match.index ?? 0;
@@ -337,7 +340,7 @@ function parseInlineMarkdown(text: string): MarkdownInline[] {
     } else if (raw.startsWith('**')) {
       tokens.push({ kind: 'bold', text: raw.slice(2, -2) });
     } else if (raw.startsWith('`')) {
-      tokens.push({ kind: 'code', text: raw.slice(1, -1) });
+      tokens.push({ kind: 'code', text: raw.replace(/^`+|`+$/g, '') });
     } else if (raw.startsWith('*')) {
       tokens.push({ kind: 'italic', text: raw.slice(1, -1) });
     }
@@ -356,6 +359,9 @@ type MarkdownBlock =
   | { kind: 'code'; text: string }
   | { kind: 'paragraph'; text: string };
 
+/** Opens a code block. "```code```" on one line is text with inline code. */
+const CODE_FENCE = /^```[^`]*$/;
+
 function parseMarkdownBlocks(source: string): MarkdownBlock[] {
   const lines = source.split('\n');
   const blocks: MarkdownBlock[] = [];
@@ -368,7 +374,7 @@ function parseMarkdownBlocks(source: string): MarkdownBlock[] {
       i += 1;
       continue;
     }
-    if (trimmed.startsWith('```')) {
+    if (CODE_FENCE.test(trimmed)) {
       const codeLines: string[] = [];
       i += 1;
       while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
@@ -421,14 +427,17 @@ function parseMarkdownBlocks(source: string): MarkdownBlock[] {
       blocks.push({ kind: 'list', ordered: true, items });
       continue;
     }
-    const paraLines: string[] = [];
+    // This line opens no other block, so it is text even if it looks like the
+    // start of one ("#tag"): taking it here keeps the outer loop moving.
+    const paraLines: string[] = [trimmed];
+    i += 1;
     while (i < lines.length) {
       const next = (lines[i] ?? '').trim();
       if (
         !next ||
         next.startsWith('#') ||
         next.startsWith('> ') ||
-        next.startsWith('```') ||
+        CODE_FENCE.test(next) ||
         /^[-*]\s+/.test(next) ||
         /^\d+\.\s+/.test(next)
       ) {

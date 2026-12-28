@@ -1,8 +1,8 @@
 //! SDK discovery and one awaited code execution exposed as ordinary tools.
 use agent_code_mode_core::{
-    CodeFor, CodeModeError, CodeModeKind, ExecutionId, ExecutionReceipt, Program, ProgramRequest, Revision,
-    SessionCodeMode, SymbolReferences, TaskDocumentation, UserCodeMode, UserExecutionReceipt,
-    documentation_for_task, read_symbols, with_attached_skill,
+    CodeFor, CodeModeError, CodeModeKind, ExecutionId, ExecutionReceipt, Program, ProgramRequest,
+    Revision, SessionCodeMode, SymbolReferences, TaskDocumentation, UserCodeMode,
+    UserExecutionReceipt, documentation_for_task, read_symbols, with_attached_skill,
 };
 use agent_session_core::model::AgentSession;
 use ai_toolset::{
@@ -122,13 +122,14 @@ pub fn unseen_execute_code_description() -> String {
         "{SESSION_EXECUTE_CODE}\n{NEVER_GUESS}\n{} {SESSION_CHECK_BACK}\n{PROGRAM}\n{RUNTIME}\nPresentView schema; execution.views.present(view) takes its view property:\n{}\n",
         SESSION_PRESENT.trim_end(),
         dynamic_ui::present_view_schema(),
-    )
+    ),
+    transform = require_source,
 )]
 pub struct ExecuteCode {
     /// Optional caller-chosen ID, recorded in the tool input so a call whose
     /// reply was lost can be retried without running twice. When absent, the
     /// server assigns one; the receipt always reports the ID used.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::execution_id")]
     #[schemars(
         description = "Optional; usually omit it. The server assigns an ID and the receipt reports it as executionId. Pass a new random UUID only when a repeated write would be harmful: if the reply is lost, resending the same execution_id with identical source returns the saved receipt instead of running again. Never use an example or placeholder UUID or an ID from another session; an ID already taken runs under a new ID."
     )]
@@ -139,24 +140,41 @@ pub struct ExecuteCode {
     /// Never reuse an ID from another turn or discover a replacement for a stale call.
     pub turn_id: rox_uuid::Uuid,
     /// A TypeScript ES module, with imports and an exported async main function.
-    // Clients often call it `code`.
-    #[serde(default, alias = "code")]
+    // Clients often call it `code`. Advertised as a required string, though a
+    // revision may leave it out: offered as optional, some models send every
+    // call with no program at all.
+    #[serde(default, alias = "code", deserialize_with = "lenient::text")]
     #[schemars(
-        description = "TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Import { Macro } from '@rox-one/sdk' and Handlebars from 'handlebars'. Export async function main({token, hosts, webAppUrl}: CodeContext) { const macro = new Macro({token, hosts, webAppUrl}); return {data: ...}; }. The optional reviews array defaults to empty. Dependencies are preinstalled; no package downloads. The token, hosts and webAppUrl are supplied by the runner; never return or log the token. Omit it when you send revise."
+        with = "String",
+        description = "TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Import { Macro } from '@rox-one/sdk' and Handlebars from 'handlebars'. Export async function main({token, hosts, webAppUrl}: CodeContext) { const macro = new Macro({token, hosts, webAppUrl}); return {data: ...}; }. The optional reviews array defaults to empty. Dependencies are preinstalled; no package downloads. The token, hosts and webAppUrl are supplied by the runner; never return or log the token. Always write the whole program here; a call without one runs nothing. Only when you send revise, send an empty string."
     )]
     pub source: Option<String>,
     /// Edits to an earlier execution's module, in place of `source`.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::revision")]
     #[schemars(
         description = "Instead of source: run the module an earlier ExecuteCode of this session ran (execution_id is the executionId it reported, whether it succeeded, failed or never type-checked), changed by edits. Each edit's old_text must occur exactly once in that module. Use it to fix or change a program, so a small fix never resends a long one."
     )]
     pub revise: Option<Revision>,
     /// Deadline including queueing and API calls.
-    #[serde(default = "default_timeout")]
+    #[serde(default = "default_timeout", deserialize_with = "lenient::timeout_ms")]
     #[schemars(
         description = "Total deadline in milliseconds, from 1 to 30000; defaults to 30000."
     )]
     pub timeout_ms: u64,
+}
+
+/// Lists `source` as required and without a default: its `serde(default)`,
+/// there so that a revision may leave it out, would make it optional.
+fn require_source(schema: &mut schemars::Schema) {
+    if let Some(source) = schema
+        .pointer_mut("/properties/source")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        source.remove("default");
+    }
+    if let Some(serde_json::Value::Array(required)) = schema.get_mut("required") {
+        required.push("source".into());
+    }
 }
 
 fn default_timeout() -> u64 {
@@ -166,18 +184,30 @@ fn default_timeout() -> u64 {
 impl ExecuteCode {
     /// The module this call names: a whole one, or edits to an earlier one.
     fn program(&self) -> Result<Program, CodeModeError> {
-        program(&self.source, &self.revise)
+        // A revision of this very call is the argument filled in, not a
+        // revision: read as one, a retry of the call would be refused
+        // instead of answered with its receipt.
+        let revise = self.revise.clone().filter(|revise| {
+            self.source.is_none() || Some(revise.execution_id) != self.execution_id
+        });
+        program(&self.source, &revise)
     }
 }
 
-/// The module an ExecuteCode call names: exactly one of a whole `source` or
-/// a `revise` of an earlier execution's module.
+/// The module an ExecuteCode call names: a whole `source` or a `revise` of an
+/// earlier execution's module. Placeholders for the one a call doesn't use
+/// already read as absent ([`lenient`]); of two real ones, the service runs
+/// the source only when the revision names no execution of the caller.
 fn program(source: &Option<String>, revise: &Option<Revision>) -> Result<Program, CodeModeError> {
     match (source, revise) {
         (Some(source), None) => Ok(Program::Source(source.clone())),
         (None, Some(revision)) => Ok(Program::Revision(revision.clone())),
-        _ => Err(CodeModeError::Invalid(
-            "Send exactly one of source, a whole program, or revise, edits to an earlier execution's program; nothing ran.".into(),
+        (Some(source), Some(revision)) => Ok(Program::SourceWithRevision {
+            source: source.clone(),
+            revision: revision.clone(),
+        }),
+        (None, None) => Err(CodeModeError::Invalid(
+            "This call has no program, so nothing ran. Call again with source, a whole TypeScript module, and leave revise out. To change an earlier program instead, send revise and an empty source, with the executionId its receipt reported and at least one edit whose old_text is copied from it.".into(),
         )),
     }
 }
@@ -232,19 +262,19 @@ impl AsyncTool<CodeModeToolContext> for ExecuteCode {
 pub struct UserExecuteCode {
     /// A TypeScript ES module, with imports and an exported async main function.
     // Clients often call it `code`.
-    #[serde(default, alias = "code")]
+    #[serde(default, alias = "code", deserialize_with = "lenient::text")]
     #[schemars(
         description = "TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Export async function main({macro}: CodeContext) { return {data: ...}; }. Optional imports: {Macro} from '@rox-one/sdk' and Handlebars from 'handlebars'. Dependencies are preinstalled; no package downloads. Never return or log the token main receives. Omit it when you send revise."
     )]
     pub source: Option<String>,
     /// Edits to an earlier execution's module, in place of `source`.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::revision")]
     #[schemars(
         description = "Instead of source: run the module an earlier ExecuteCode call of yours ran in the last day (execution_id is the executionId it reported, whether it succeeded, failed or never type-checked), changed by edits. Each edit's old_text must occur exactly once in that module. Use it to fix or change a program, so a small fix never resends a long one."
     )]
     pub revise: Option<Revision>,
     /// Deadline including queueing and API calls.
-    #[serde(default = "default_timeout")]
+    #[serde(default = "default_timeout", deserialize_with = "lenient::timeout_ms")]
     #[schemars(
         description = "Total deadline in milliseconds, from 1 to 30000; defaults to 30000."
     )]
