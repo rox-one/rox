@@ -22,7 +22,11 @@ impl Mail {
         // Email is informational, never an authentication or admission token.
         maud::html! {
             p { "Здравствуйте, " (self.display_name) "! Вас пригласили в Rox." }
-            p { "Тариф: " (self.plan_tier) ". Срок действия до " (self.ends_at.format("%d.%m.%Y %H:%M UTC")) "." }
+            @if self.plan_tier == "rox_pilot" {
+                p { "Приглашение действует до " (self.ends_at.format("%d.%m.%Y %H:%M UTC")) "." }
+            } @else {
+                p { "Тариф: " (self.plan_tier) ". Срок действия до " (self.ends_at.format("%d.%m.%Y %H:%M UTC")) "." }
+            }
             @if let Some(team) = &self.team_name {
                 p { "После регистрации вы войдёте в команду «" (team) "» как " (if self.team_role == "admin" { "администратор" } else { "участник" }) "." }
             }

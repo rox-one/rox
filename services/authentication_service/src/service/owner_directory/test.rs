@@ -184,6 +184,7 @@ async fn only_verified_registration_can_claim_a_delivered_external_invitation(db
     assert_eq!(mail.email, email);
     assert!(mail.html().contains("&lt;Directory &amp; Co&gt;"));
     assert!(!mail.html().contains(email));
+    assert!(!mail.html().contains("rox_pilot"));
     assert!(delivery::claim(&mut tx).await.unwrap().is_none());
     delivery::finish(&mut tx, &mail, true).await.unwrap();
     let subject = account(&mut tx, email).await;
