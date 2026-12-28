@@ -16,6 +16,7 @@ import { CommandItem } from '../CommandItem';
 import type { CommandMenuItem, PaginationControls } from '../useCommandItems';
 import { createSearchingLine } from './searching-line';
 
+/** Heights in px at 100% interface scale; the list draws them in rem. */
 const VIRTUAL_ITEM_HEIGHT = 40;
 const LIST_PADDING = 16;
 const MAX_LIST_HEIGHT = VIRTUAL_ITEM_HEIGHT * 8 + LIST_PADDING;
@@ -69,7 +70,7 @@ export function CommandResults(props: CommandResultsProps) {
       aria-label={props.label ?? t('commandMenu.searchResults')}
       aria-busy={props.loading || props.searching || undefined}
       class="flex flex-col overflow-hidden transition-[height] duration-60 ease-out p-2"
-      style={{ height: `${height()}px` }}
+      style={{ height: `${height() / 16}rem` }}
     >
       <Show
         when={props.items.length}
