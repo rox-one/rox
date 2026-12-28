@@ -42,6 +42,7 @@ import type { DirectMessageGroup } from '../../../core/teammate-dms';
 import { ChannelsLiveCallsSidebar } from '../../../live-calls-sidebar';
 import { CHANNELS_TOUR } from '../../../tour';
 import type { ChannelSectionKey, ChannelsGroup } from '../../../types';
+import { ChatListHeading } from '../../ChatListSwitch';
 import { ConversationsCreateMenu } from '../../ConversationsCreateMenu';
 import { ChannelsMacroMatesSection } from '../../macro-mates-section';
 import { ChannelOption } from '../ChannelOption';
@@ -125,10 +126,7 @@ function ExpandedHeader(props: { search: ChannelRailSearch }) {
           />
         )}
       >
-        <div class="flex min-w-0 items-center gap-1">
-          <ViewSidebar.CloseButton />
-          <ViewSidebar.Title>{t('channelSections.chat')}</ViewSidebar.Title>
-        </div>
+        <ChatListHeading />
       </ViewSidebar.Header>
       <ViewSidebar.Primary class="flex items-center gap-2">
         <div class="min-w-0 flex-1">
