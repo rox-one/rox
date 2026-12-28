@@ -106,7 +106,7 @@ export function RoutinePlanPanel(props: {
   return (
     <section
       aria-label={t('taskPlan.title')}
-      class="grid min-w-0 gap-3 rounded-xl border border-edge-muted px-4 py-3"
+      class="grid min-w-0 gap-3 rounded-xl border border-card-line bg-card-fill px-4 py-3"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-3">
         <div class="grid min-w-0 flex-1 basis-56 gap-1">

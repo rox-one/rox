@@ -177,7 +177,7 @@ function Tab(props: ComponentProps<typeof Tabs.Trigger>) {
           'not-touch:not-data-selected:hover:overlay-hover not-touch:not-data-selected:hover:text-ink',
           'not-touch:data-selected:border-edge-button not-touch:data-selected:overlay-active not-touch:data-selected:text-ink not-touch:data-selected:shadow-none',
           // One lens stands behind the chosen tab, so the others lie flat.
-          'mercury:not-touch:border-transparent mercury:not-touch:bg-transparent mercury:not-touch:shadow-none',
+          'not-touch:border-transparent not-touch:bg-transparent not-touch:shadow-none',
           'not-touch:focus-visible:ring-2 not-touch:focus-visible:ring-inset not-touch:focus-visible:ring-edge-focus',
           local.class
         )}

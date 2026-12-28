@@ -37,14 +37,14 @@ export default defineDoc({
   name: 'SelectionLens',
   category: 'Navigation',
   description:
-    "The backing of the chosen option in a group. In the Mercury theme it travels to the next choice; other themes have no lens and keep the option's own backing.",
+    'The backing of the chosen option in a group. It travels to the next choice after a pointer press, with a richer motion in the Mercury theme. The app navigation shows it only in Mercury.',
   import: "import { SelectionLens } from '@ui';",
   demos: [{ id: 'group', title: 'In a group', render: GroupDemo }],
   guidelines: {
     do: [
       'Put it first in a positioned group marked data-lens-group.',
       'Mark the choice with aria-selected, data-checked, or data-active; the lens follows that attribute.',
-      'Give the chosen option a backing of its own for the other themes.',
+      'Give the chosen option a backing of its own; it shows where the lens does not.',
     ],
     dont: [
       'Add it to Tabs or TabSelector, which bring their own.',

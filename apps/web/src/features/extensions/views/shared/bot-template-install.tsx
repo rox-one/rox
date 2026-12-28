@@ -54,7 +54,7 @@ function Connections(props: { bot: BotPreview; store: BotStore }) {
           </p>
         }
       >
-        <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-edge-muted">
+        <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill">
           <For each={props.bot.connections}>
             {(connection) => {
               const name = () => appName(connection.app);
@@ -170,7 +170,7 @@ function LimitReached(props: { screen: ExtensionsScreen }) {
           </p>
         </Show>
       </div>
-      <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-edge-muted">
+      <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill">
         <For each={store().own()}>
           {(bot) => (
             <li class="flex min-w-0 items-center gap-3 px-3 py-2 text-sm">
@@ -230,7 +230,7 @@ function Header(props: { template: BotTemplate; language: string }) {
 function Owned(props: { bots: InstalledBot[]; screen: ExtensionsScreen }) {
   return (
     <Section title={t('extensions.bots_owned')}>
-      <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-edge-muted">
+      <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill">
         <For each={props.bots}>
           {(bot) => (
             <li class="flex min-w-0 items-center gap-3 px-3 py-2 text-sm">

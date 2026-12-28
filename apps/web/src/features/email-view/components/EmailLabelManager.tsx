@@ -290,7 +290,7 @@ export function EmailLabelManager(props: {
           });
           return (
             <form
-              class="flex flex-col gap-2 rounded-lg border border-edge-muted p-3"
+              class="flex flex-col gap-2 rounded-lg border border-card-line bg-card-fill p-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 const save = props.onRename;
@@ -375,7 +375,7 @@ export function EmailLabelManager(props: {
           return (
             <div
               ref={box}
-              class="flex flex-col gap-2 rounded-lg border border-edge-muted p-3"
+              class="flex flex-col gap-2 rounded-lg border border-card-line bg-card-fill p-3"
             >
               <p class="text-sm">
                 {t('emailViews.deleteLabelDescription', { name: label.name })}

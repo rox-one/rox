@@ -4,7 +4,7 @@ import { Show } from 'solid-js';
 
 function ScreenRow(props: { class: string }) {
   return (
-    <span class="flex items-center gap-2 rounded-lg border border-edge-muted p-1.5">
+    <span class="flex items-center gap-2 rounded-lg border border-card-line bg-card-fill p-1.5">
       <span class="size-4 shrink-0 rounded-full bg-active" />
       <span class={cn('h-1.5 rounded-full bg-active', props.class)} />
     </span>
