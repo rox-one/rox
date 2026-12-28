@@ -20,7 +20,6 @@ pub mod get_simple_messages;
 pub mod ingest;
 /// Inserting provider messages with their contacts, labels and attachments.
 pub mod insert;
-mod off_async_workers;
 /// Linking replies to the messages they answer.
 pub mod replying_to_id;
 /// Scheduled sends.

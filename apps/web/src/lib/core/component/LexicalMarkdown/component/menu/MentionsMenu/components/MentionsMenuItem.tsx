@@ -44,7 +44,16 @@ export function MentionsMenuItem(props: {
     }
   });
 
-  const name = () => getMentionItemName(props.item);
+  const name = () => {
+    const item = props.item;
+    if (item.kind !== 'user') return getMentionItemName(item);
+    // A person's row and its tooltip carry the address they are shown by.
+    const email = getShownEmailFor(item.data.id, item.data.email);
+    const personName = item.data.name || email || '';
+    return email && personName !== email
+      ? `${personName} ${email}`
+      : personName;
+  };
 
   const labelParts = () =>
     match(props.item)

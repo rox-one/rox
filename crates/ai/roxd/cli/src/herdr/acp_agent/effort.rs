@@ -1,8 +1,8 @@
 //! Session-side reasoning-effort controls translated through the adapter's
 //! guarded native picker. Zero harness-specific branches.
 
-use macrod_core::adapter::{EffortCommand, EffortSetting, ModelEffortPreset};
-use macrod_core::domain::{ModelSlug, ReasoningEffort, ScreenSnapshot};
+use roxd_core::adapter::{EffortCommand, EffortSetting, ModelEffortPreset};
+use roxd_core::domain::{ModelSlug, ReasoningEffort, ScreenSnapshot};
 
 use super::models::same_session;
 use super::*;

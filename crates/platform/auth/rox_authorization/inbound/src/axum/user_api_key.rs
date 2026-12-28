@@ -6,6 +6,7 @@ use account_manager_scope::ScopeRefusal;
 use rootcause::Report;
 use rox_tower_layers::ResponseHooks;
 
+use rox_auth::credential::first_header;
 use rox_authorization_core::models::AccountManagerCredential;
 use rox_authorization_core::models::AccountManagerRequest;
 use rox_authorization_core::models::AuthorizedUserApiKey;
@@ -20,8 +21,8 @@ use super::{
     rejection, status_rejection,
 };
 
-/// Header carrying a user API key.
-pub use rox_auth::credential::USER_API_KEY_HEADER;
+/// Header carrying a user API key, and every name it is accepted under.
+pub use rox_auth::credential::{USER_API_KEY_HEADER, USER_API_KEY_HEADERS};
 
 /// Span attribute naming what an account manager refused outside its grant
 /// lacked: the scopes, comma separated, or `never` when no scope reaches the
@@ -214,9 +215,8 @@ impl ResolvedUserApiKey {
 }
 
 fn user_api_key(headers: &HeaderMap) -> Result<String, RoxAuthorizationRejection> {
-    let header = headers
-        .get(USER_API_KEY_HEADER)
-        .ok_or_else(|| rejection("unauthorized"))?;
+    let header =
+        first_header(headers, &USER_API_KEY_HEADERS).ok_or_else(|| rejection("unauthorized"))?;
     let key = header.to_str().map_err(|_| rejection("unauthorized"))?;
     if key.trim().is_empty() {
         return Err(rejection("unauthorized"));

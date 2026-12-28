@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import 'fake-indexeddb/auto';
 import type { ColumnLayout } from '@app/components/list/columns/column-layout';
 import type { createTaskWithProperties } from '@app/features/block-md/util/taskComposerProperties';

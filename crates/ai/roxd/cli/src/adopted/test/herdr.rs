@@ -9,8 +9,8 @@ use std::time::Instant;
 use agent_client_protocol::schema::v1::{
     ContentBlock, LoadSessionRequest, PromptRequest, RequestId, SessionId, StopReason, TextContent,
 };
-use macrod_core::adopted::AdoptRegistration;
-use macrod_core::domain::{
+use roxd_core::adopted::AdoptRegistration;
+use roxd_core::domain::{
     AdoptedRequestId, DialogGeneration, HarnessKind, NativeSessionId, SocketPath, SteeringTarget,
     TerminalAddress,
 };

@@ -9,7 +9,11 @@ import {
 import { activeScope, setActiveScope } from '@core/hotkey/state';
 import { render } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { isGoToLeaderActive, useGoToLeader } from './go-to-leader';
+import {
+  isGoToLeaderActive,
+  leaveGoToLeader,
+  useGoToLeader,
+} from './go-to-leader';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -26,7 +30,7 @@ function setup() {
   function Harness() {
     setHotkeyRoot(useHotKeyRoot());
     const [attachSplit] = useHotkeyDOMScope('split');
-    const goToLeader = useGoToLeader();
+    useGoToLeader();
     // g a: the destination's composer mounts and takes focus a moment later,
     // as Agents does.
     registerHotkey({
@@ -34,7 +38,7 @@ function setup() {
       scopeId: GO_TO_COMMAND_SCOPE,
       description: 'Go to Agents',
       keyDownHandler: () => {
-        goToLeader.leave();
+        leaveGoToLeader();
         setTimeout(() =>
           document
             .querySelector<HTMLElement>('[data-testid="composer"]')

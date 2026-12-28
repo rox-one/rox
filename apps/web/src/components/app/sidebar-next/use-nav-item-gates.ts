@@ -10,20 +10,22 @@ import {
 } from '@core/constant/featureFlags';
 import { type Accessor, createMemo } from 'solid-js';
 import type { NavItemGates } from './nav-items';
-import { useSidebarPrefs } from './use-sidebar-prefs';
+import { type SidebarPrefs, useSidebarPrefs } from './use-sidebar-prefs';
 
 /**
  * Subscribes to feature flags so flags that resolve after mount reach the
  * rendered list. Shared by the sidebar's nav and the More menu so the two
- * agree about which apps exist.
+ * agree about which apps exist. Settings can stand outside the sidebar's
+ * provider and pass the preferences they edit.
  */
-export function useNavItemGates(): Accessor<NavItemGates> {
+export function useNavItemGates(
+  prefs: Accessor<SidebarPrefs> = useSidebarPrefs().prefs
+): Accessor<NavItemGates> {
   const suggestions = useSuggestionsFlag();
   const reviews = useFeatureFlag(enableTasksReviews);
   const activity = useActivityFeedFlag();
   const external = useFeatureFlag(enableWhatsappLinked);
   const customers = useCustomersEntry();
-  const { prefs } = useSidebarPrefs();
 
   return createMemo(() => ({
     showForYou: suggestions(),

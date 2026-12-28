@@ -36,6 +36,7 @@ function setup(
         framed={options.framed ?? false}
         leave={(url) => left.push(url)}
         onOtherAccount={otherAccount}
+        avatar={(user) => <img alt="" data-testid="avatar" src={user.id} />}
         pending={() => <p>pending</p>}
         signedOut={() => <p>signed out</p>}
       />
@@ -59,6 +60,23 @@ it('hands the account to the app on this computer after one press', async () => 
     ])
   );
   expect(fake.calls()).toEqual([`authorizeDesktop:${request.challenge}`]);
+});
+
+it.each([
+  ['its username', { handle: 'member', name: 'Mem Ber' }, '@member'],
+  ['its address without a username', { name: 'Mem Ber' }, member.email],
+  [
+    'its name when it has no mailbox',
+    { id: 'macro|x@agents.invalid', email: 'x@agents.invalid', name: 'Helper' },
+    'Helper',
+  ],
+])('names the account by %s, beside its picture', (_name, fields, account) => {
+  setup({ user: { ...member, ...fields } });
+
+  const button = screen.getByRole('button', {
+    name: t('desktopSignIn.continueAs', { account }),
+  });
+  expect(button.contains(screen.getByTestId('avatar'))).toBe(true);
 });
 
 it('stays on the page when the service refuses', async () => {

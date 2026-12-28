@@ -7,7 +7,12 @@ import { Show } from 'solid-js';
  * A rail button's unread mark: a dot, or the count when the section has one.
  * Fixed geometry keeps the glyph still as unread state changes.
  */
-export function SidebarUnreadDot(props: { active?: boolean; count?: string }) {
+export function SidebarUnreadDot(props: {
+  active?: boolean;
+  count?: string;
+  /** In a row, the mark stands at its end instead of over the glyph. */
+  inline?: boolean;
+}) {
   return (
     <Show
       when={props.active && props.count}
@@ -16,8 +21,12 @@ export function SidebarUnreadDot(props: { active?: boolean; count?: string }) {
           aria-hidden="true"
           data-sidebar-unread-dot
           class={cn(
-            'pointer-events-none absolute right-1 top-1 rounded-full ring-2 ring-surface',
-            props.active ? 'opacity-100' : 'opacity-0'
+            'pointer-events-none rounded-full',
+            props.inline
+              ? 'shrink-0'
+              : 'absolute right-1 top-1 ring-2 ring-surface',
+            // In a row the name takes the room of a mark that is off.
+            !props.active && (props.inline ? 'hidden' : 'opacity-0')
           )}
         >
           <UnreadIndicator active class="size-1.5" />
@@ -30,7 +39,11 @@ export function SidebarUnreadDot(props: { active?: boolean; count?: string }) {
         <UnreadCount
           label={count()}
           data-sidebar-unread-count
-          class="absolute right-0 top-0.5 ring-surface"
+          class={
+            props.inline
+              ? 'static ring-0'
+              : 'absolute right-0 top-0.5 ring-surface'
+          }
         />
       )}
     </Show>

@@ -1,6 +1,7 @@
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
+import { getShownEmailFor } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, type JSX, Show } from 'solid-js';
 import { AuthButton, FormError } from '../components/form-fields';
@@ -24,6 +25,7 @@ export function DesktopSignInView(props: {
   leave: (url: string) => void;
   /** Signs out here and comes back to this page as somebody else. */
   onOtherAccount: () => Promise<void>;
+  avatar: (user: AuthUser) => JSX.Element;
   /** What a signed-out visitor sees; it comes back here after signing in. */
   signedOut: (request: DesktopSignInRequest) => JSX.Element;
   pending: () => JSX.Element;
@@ -64,6 +66,7 @@ export function DesktopSignInView(props: {
             {(signedIn) => (
               <Confirm
                 user={signedIn()}
+                avatar={props.avatar(signedIn())}
                 request={current()}
                 leave={props.leave}
                 onOtherAccount={props.onOtherAccount}
@@ -76,8 +79,18 @@ export function DesktopSignInView(props: {
   );
 }
 
+/**
+ * Names the account on the button. A username belongs to one account; people
+ * share display names, so without a username the address says which it is.
+ */
+function accountLabel(user: AuthUser) {
+  if (user.handle) return `@${user.handle}`;
+  return getShownEmailFor(user.id, user.email) ?? user.name;
+}
+
 function Confirm(props: {
   user: AuthUser;
+  avatar: JSX.Element;
   request: DesktopSignInRequest;
   leave: (url: string) => void;
   onOtherAccount: () => Promise<void>;
@@ -85,6 +98,7 @@ function Confirm(props: {
   const context = useAuthContext();
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
+  const account = () => accountLabel(props.user);
 
   const confirm = async () => {
     if (busy()) return;
@@ -109,11 +123,17 @@ function Confirm(props: {
       <AuthButton
         disabled={busy()}
         onClick={() => fireAndForget(confirm(), 'desktop-sign-in')}
+        class="relative pl-6 pr-14"
       >
+        {/* Centers a short label beside the picture; a long one takes its room. */}
+        <span aria-hidden="true" class="w-5 shrink-[99]" />
         <span class="min-w-0 truncate">
-          {props.user.email
-            ? t('desktopSignIn.continueAs', { email: props.user.email })
-            : t('desktopSignIn.continue')}
+          <Show when={account()} fallback={t('desktopSignIn.continue')}>
+            {(name) => t('desktopSignIn.continueAs', { account: name() })}
+          </Show>
+        </span>
+        <span aria-hidden="true" class="absolute right-2">
+          {props.avatar}
         </span>
       </AuthButton>
       <AuthButton

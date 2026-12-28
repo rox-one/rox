@@ -44,6 +44,7 @@ import {
   Panel,
   Tooltip,
 } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { Spinner } from '@ui/components/Spinner';
 import {
   createEffect,
@@ -69,6 +70,18 @@ import {
   SettingsRow,
   SettingsSection,
 } from './primitives';
+import {
+  AccountQuotaSection,
+  OverviewSections,
+  type OverviewTab,
+  ProfileHero,
+  ProfilePrivacySections,
+  QueryNotice,
+  SetupDelayNotice,
+  useAccountScope,
+  useOverviewQuery,
+  useProfilePrivacyQuery,
+} from './rox-account';
 
 const DELETE_HOLD_MS = 5000;
 
@@ -306,23 +319,11 @@ function AccountPlanCard() {
   );
 }
 
-// Not accessible if user is not authenticated
-export function Account() {
-  const analytics = useAnalytics();
+/** The person's own name, picture and sign-in address. */
+function PersonalDetails(props: { description?: string }) {
   const email = useEmail();
   let emailText: HTMLSpanElement | undefined;
   const userId = useUserId();
-  const logout = useLogout();
-  const isSettingsTabAvailable = useSettingsTabAvailable();
-  const [showDeleteModal, setShowDeleteModal] = createSignal<boolean>(false);
-  const [showDeleteConfirmModal, setShowDeleteConfirmModal] =
-    createSignal<boolean>(false);
-  const [deleteReason, setDeleteReason] = createSignal<AccountDeletionReason>();
-  const [deleteFeedback, setDeleteFeedback] = createSignal('');
-  const [deleteFeedbackCaptured, setDeleteFeedbackCaptured] =
-    createSignal(false);
-  const [isDeleting, setIsDeleting] = createSignal(false);
-
   // The shared own-name cache entry (the one saveUserName invalidates), so
   // this panel and other readers can't drift.
   const userName = useOwnUserName();
@@ -352,6 +353,84 @@ export function Account() {
     }
     return undefined;
   };
+
+  return (
+    <SettingsSection
+      title={t('settingsAccount.profile')}
+      target="Profile"
+      description={props.description}
+    >
+      <SettingsCard>
+        <Show when={ENABLE_PROFILE_PICTURES}>
+          <Show when={userId()} keyed>
+            {(id) => <ProfilePictureRow userId={id} />}
+          </Show>
+        </Show>
+
+        <Row label={t('settingsAccount.email')}>
+          <Tooltip
+            as="span"
+            label={email() ?? ''}
+            placement="top"
+            tabIndex={0}
+            class="min-w-0 max-w-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            measureTarget={() => emailText}
+          >
+            <span
+              ref={emailText}
+              class="ph-no-capture min-w-0 truncate text-sm text-ink-muted"
+            >
+              {email() ?? ''}
+            </span>
+          </Tooltip>
+        </Row>
+
+        <Row label={t('settingsAccount.firstName')}>
+          <NameInput
+            value={firstName()}
+            onSave={(newValue) =>
+              saveUserName(
+                newValue,
+                'first_name',
+                updatedFirstName(),
+                setUpdatedFirstName
+              )
+            }
+            placeholder={t('settingsAccount.firstNamePlaceholder')}
+          />
+        </Row>
+
+        <Row label={t('settingsAccount.lastName')}>
+          <NameInput
+            value={lastName()}
+            onSave={(newValue) =>
+              saveUserName(
+                newValue,
+                'last_name',
+                updatedLastName(),
+                setUpdatedLastName
+              )
+            }
+            placeholder={t('settingsAccount.lastNamePlaceholder')}
+          />
+        </Row>
+      </SettingsCard>
+    </SettingsSection>
+  );
+}
+
+/** Signing out and deleting the account, at the end of the page. */
+function AccountExit() {
+  const analytics = useAnalytics();
+  const logout = useLogout();
+  const [showDeleteModal, setShowDeleteModal] = createSignal<boolean>(false);
+  const [showDeleteConfirmModal, setShowDeleteConfirmModal] =
+    createSignal<boolean>(false);
+  const [deleteReason, setDeleteReason] = createSignal<AccountDeletionReason>();
+  const [deleteFeedback, setDeleteFeedback] = createSignal('');
+  const [deleteFeedbackCaptured, setDeleteFeedbackCaptured] =
+    createSignal(false);
+  const [isDeleting, setIsDeleting] = createSignal(false);
 
   const resetDeleteFlow = () => {
     setDeleteReason(undefined);
@@ -403,69 +482,7 @@ export function Account() {
   };
 
   return (
-    <SettingsPage title={t('settingsAccount.title')}>
-      <SettingsSection title={t('settingsAccount.profile')} target="Profile">
-        <SettingsCard>
-          <Show when={ENABLE_PROFILE_PICTURES}>
-            <Show when={userId()} keyed>
-              {(id) => <ProfilePictureRow userId={id} />}
-            </Show>
-          </Show>
-
-          <Row label={t('settingsAccount.email')}>
-            <Tooltip
-              as="span"
-              label={email() ?? ''}
-              placement="top"
-              tabIndex={0}
-              class="min-w-0 max-w-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              measureTarget={() => emailText}
-            >
-              <span
-                ref={emailText}
-                class="ph-no-capture min-w-0 truncate text-sm text-ink-muted"
-              >
-                {email() ?? ''}
-              </span>
-            </Tooltip>
-          </Row>
-
-          <Row label={t('settingsAccount.firstName')}>
-            <NameInput
-              value={firstName()}
-              onSave={(newValue) =>
-                saveUserName(
-                  newValue,
-                  'first_name',
-                  updatedFirstName(),
-                  setUpdatedFirstName
-                )
-              }
-              placeholder={t('settingsAccount.firstNamePlaceholder')}
-            />
-          </Row>
-
-          <Row label={t('settingsAccount.lastName')}>
-            <NameInput
-              value={lastName()}
-              onSave={(newValue) =>
-                saveUserName(
-                  newValue,
-                  'last_name',
-                  updatedLastName(),
-                  setUpdatedLastName
-                )
-              }
-              placeholder={t('settingsAccount.lastNamePlaceholder')}
-            />
-          </Row>
-        </SettingsCard>
-      </SettingsSection>
-
-      <Show when={isSettingsTabAvailable('Billing')}>
-        <AccountPlanCard />
-      </Show>
-
+    <>
       {/* A bare card like the plan card above, so the two match in height. */}
       <SettingsCard>
         <SettingsRow
@@ -650,7 +667,97 @@ export function Account() {
           </Panel.Body>
         </Panel>
       </Dialog>
+    </>
+  );
+}
+
+/**
+ * The whole account on one page: the profile as others see it, the person's
+ * own details, the plan, privacy, and what the account has used. Needs an
+ * account scope around it and a signed-in person.
+ */
+export function Account(props: { onNavigateTab?: (tab: OverviewTab) => void }) {
+  const scope = useAccountScope();
+  const isSettingsTabAvailable = useSettingsTabAvailable();
+  const overview = useOverviewQuery();
+  const profile = useProfilePrivacyQuery();
+  usePending('settings.account', () => overview.loading() || profile.loading());
+
+  return (
+    <SettingsPage title={t('settingsAccount.title')}>
+      <Switch fallback={<HeroSkeleton />}>
+        <Match when={overview.error()}>
+          {(error) => (
+            <QueryNotice error={error()} onRetry={overview.refetch} />
+          )}
+        </Match>
+        <Match when={overview.data()}>
+          {(data) => (
+            <ProfileHero
+              overview={data()}
+              profile={profile.data()}
+              onNavigateTab={props.onNavigateTab}
+            />
+          )}
+        </Match>
+      </Switch>
+      <SetupDelayNotice query={overview} />
+
+      <PersonalDetails
+        description={
+          scope.scopeKind() === 'team'
+            ? t('roxAccount.personalDetailsInTeam')
+            : undefined
+        }
+      />
+
+      <Show when={isSettingsTabAvailable('Billing')}>
+        <AccountPlanCard />
+      </Show>
+
+      <Switch
+        fallback={
+          <Skeleton.Root label={t('roxAccount.statusLoading')}>
+            <Skeleton.Line size="title" width="1/3" />
+            <Skeleton.Line size="base" />
+            <Skeleton.Line size="base" width="4/5" />
+          </Skeleton.Root>
+        }
+      >
+        <Match when={profile.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={profile.refetch} />}
+        </Match>
+        <Match when={profile.data()}>
+          {(data) => <ProfilePrivacySections query={profile} data={data()} />}
+        </Match>
+      </Switch>
+
+      <Show when={overview.data()}>
+        {(data) => (
+          <OverviewSections data={data()} onNavigateTab={props.onNavigateTab} />
+        )}
+      </Show>
+      <Show when={scope.scopeKind() === 'personal'}>
+        <AccountQuotaSection />
+      </Show>
+
+      <AccountExit />
     </SettingsPage>
+  );
+}
+
+function HeroSkeleton() {
+  return (
+    <SettingsCard>
+      <Skeleton.Root
+        label={t('roxAccount.statusLoading')}
+        class="flex min-h-72 flex-col justify-end gap-3 p-6"
+      >
+        <Skeleton.Line size="title" width="1/3" />
+        <Skeleton.Line size="base" width="1/2" />
+        <Skeleton.Line size="base" />
+      </Skeleton.Root>
+    </SettingsCard>
   );
 }
 

@@ -59,6 +59,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_POSTHOG_API_KEY', '');
+  vi.stubEnv('VITE_ROX_META_PIXEL_ID', 'test-pixel');
   vi.stubGlobal('gtag', mocks.gtag);
   vi.stubGlobal('fbq', mocks.fbq);
   mocks.platform = 'web';
@@ -246,6 +247,7 @@ describe('PostHog exception frames', () => {
       mocks.platform = platform;
       mocks.touch = touch;
       vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
+      vi.stubEnv('VITE_POSTHOG_HOST', 'https://analytics.example');
       await import('./analytics');
       const beforeSend = mocks.init.mock.calls[0][1].before_send;
       for (const event of ['$exception', '$autocapture', '$web_vitals']) {
@@ -259,6 +261,7 @@ describe('PostHog exception frames', () => {
 
   it('keeps the device an event already carries', async () => {
     vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
+    vi.stubEnv('VITE_POSTHOG_HOST', 'https://analytics.example');
     await import('./analytics');
     const beforeSend = mocks.init.mock.calls[0][1].before_send;
     expect(

@@ -230,3 +230,56 @@ async fn name_reads_are_bounded_and_empty_batches_are_valid(pool: PgPool) {
             .is_err()
     );
 }
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "fixtures", scripts("directory_names"))
+)]
+async fn a_nameless_person_shown_by_their_rox_address_is_named_by_its_handle(pool: PgPool) {
+    // `first` has no name, `profile` has one: both chose to be shown this way.
+    for (email, handle) in [
+        ("first@example.com", "lin"),
+        ("profile@example.com", "unused"),
+    ] {
+        sqlx::raw_sql(&format!(
+            "WITH account AS (INSERT INTO accounts (id) VALUES (gen_random_uuid()) RETURNING id),
+                  link AS (
+                      INSERT INTO account_user_links (account_id, user_profile_id)
+                      SELECT id, 'macro|{email}' FROM account
+                  ),
+                  handle AS (
+                      INSERT INTO handles (normalized, owner_kind, account_id, state)
+                      SELECT '{handle}', 'account', id, 'active' FROM account
+                  )
+             INSERT INTO public_profiles (owner_kind, owner_id, show_rox_email)
+             SELECT 'account', id, true FROM account"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let names: Vec<_> = DbContactNames::new(pool)
+        .contact_names(
+            RoxUserIdStr::try_from_email("second@example.com").unwrap(),
+            &[
+                "first@example.com",
+                "profile@example.com",
+                "second@example.com",
+            ]
+            .map(|email| RoxUserIdStr::try_from_email(email).unwrap()),
+        )
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|name| (name.user_id.email_str().to_owned(), name.display_name()))
+        .collect();
+    assert_eq!(names.len(), 3);
+    for (email, expected) in [
+        ("first@example.com", Some("lin")),
+        ("profile@example.com", Some("Profile")),
+        ("second@example.com", None),
+    ] {
+        let (_, name) = names.iter().find(|(id, _)| id == email).unwrap();
+        assert_eq!(name.as_deref(), expected, "{email}");
+    }
+}

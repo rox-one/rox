@@ -2,7 +2,8 @@
 //! search share one rule. A channel is known by its stored name when it has
 //! one. DMs and unnamed private channels are known by the *other*
 //! participants: people by `first_name last_name` from `rox_user_info`
-//! (skipping `N/A` parts) or else the local part of their email, bots by their
+//! (skipping `N/A` parts), else the local part of the address they are shown by
+//! (`person_shown_addresses`), else that of their login address, bots by their
 //! registry name or `bots` row. Unnamed public and team channels fall back to
 //! `#<id prefix>`. [`match_channel_names`] applies the same rule in SQL, so a
 //! search finds exactly the channels whose resolved name the viewer would

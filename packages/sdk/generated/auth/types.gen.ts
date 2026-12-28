@@ -6676,6 +6676,7 @@ export type SessionLoginData = {
 export type SessionLoginErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    403: string;
     500: ErrorResponse;
 };
 

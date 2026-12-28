@@ -1,5 +1,6 @@
 import { DEFAULT_LANGUAGE, setInterfaceLanguage } from '@app/lib/i18n';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { leftNavSpec } from './density-config';
 import {
   customizableNavItems,
   defaultNavItem,
@@ -10,11 +11,11 @@ import {
   visibleNavItems,
 } from './nav-items';
 import {
+  fitRailSections,
   RAIL_EXTENSION_LIMIT,
   railExtensionZone,
-  railNavFitCount,
 } from './rail-fit';
-import { DEFAULT_HIDDEN_IDS, type SidebarPrefs } from './use-sidebar-prefs';
+import { DEFAULT_SIDEBAR_STYLE, type SidebarPrefs } from './use-sidebar-prefs';
 
 beforeAll(() => {
   setInterfaceLanguage('en');
@@ -24,11 +25,9 @@ afterAll(() => {
 });
 
 const defaultPrefs = (overrides: Partial<SidebarPrefs> = {}): SidebarPrefs => ({
-  hidden: new Set(DEFAULT_HIDDEN_IDS),
+  ...DEFAULT_SIDEBAR_STYLE,
+  hidden: new Set(),
   order: [],
-  position: 'left',
-  density: 'C',
-  iconSet: 'phosphor',
   ...overrides,
 });
 
@@ -51,39 +50,23 @@ it('keeps reminders inside Email instead of offering a separate app', () => {
 });
 
 describe('sidebar visibility preferences', () => {
-  it('hides calls and reviews from the rail by default', () => {
-    const items = visibleNavItems(defaultGates());
-
-    expect(items.some((item) => item.id === 'calls')).toBe(false);
-    expect(items.some((item) => item.id === 'reviews')).toBe(false);
-    expect(items.some((item) => item.id === 'home')).toBe(true);
-    expect(items.some((item) => item.id === 'tasks')).toBe(true);
-  });
-
-  it('puts default-hidden items in the more menu', () => {
-    const items = moreMenuItems(defaultGates());
-
-    expect(items.map((item) => item.id)).toEqual([
-      'calls',
-      'reviews',
-      'activity',
-      'booking-links',
-      'examples',
-    ]);
-  });
-
-  it('starts Activity in More and keeps it absent when its flag is off', () => {
-    expect(
-      visibleNavItems(defaultGates()).some((item) => item.id === 'activity')
-    ).toBe(false);
-    expect(moreMenuItems(defaultGates())).toContainEqual(
-      expect.objectContaining({ label: 'Activity', href: '/activity' })
+  it('shows every section the account has until the person hides one', () => {
+    const gates = defaultGates();
+    expect(visibleNavItems(gates)).toEqual(customizableNavItems(gates));
+    expect(visibleNavItems(gates).map((item) => item.id)).toEqual(
+      expect.arrayContaining([
+        'calls',
+        'reviews',
+        'activity',
+        'booking-links',
+        'examples',
+      ])
     );
+    expect(moreMenuItems(gates)).toEqual([]);
+  });
 
-    const gates = defaultGates({
-      showActivity: false,
-      prefs: defaultPrefs({ hidden: new Set() }),
-    });
+  it('keeps Activity absent when its flag is off', () => {
+    const gates = defaultGates({ showActivity: false });
     for (const items of [
       customizableNavItems(gates),
       visibleNavItems(gates),
@@ -138,11 +121,15 @@ describe('sidebar visibility preferences', () => {
       label: 'Scheduling',
       href: '/scheduling',
     });
+    const hidden = defaultGates({
+      prefs: defaultPrefs({ hidden: new Set(['booking-links']) }),
+    });
     expect(
-      visibleNavItems(defaultGates()).some(
-        (item) => item.id === 'booking-links'
-      )
+      visibleNavItems(hidden).some((item) => item.id === 'booking-links')
     ).toBe(false);
+    expect(moreMenuItems(hidden).map((item) => item.id)).toEqual([
+      'booking-links',
+    ]);
     const gates = defaultGates({
       prefs: defaultPrefs({
         hidden: new Set(['calls', 'reviews']),
@@ -275,7 +262,7 @@ describe('Passwords on the rail', () => {
   it('stays off the rail once the user hid it, and stays in More and Customize', () => {
     const gates = defaultGates({
       prefs: defaultPrefs({
-        hidden: new Set([...DEFAULT_HIDDEN_IDS, 'passwords']),
+        hidden: new Set(['passwords']),
       }),
     });
     expect(visibleNavItems(gates).map((item) => item.id)).not.toContain(
@@ -354,26 +341,32 @@ it('exposes Contacts on the rail even when CRM and every feature gate are off', 
   });
 });
 
-describe('railNavFitCount', () => {
-  const item = { itemSize: 40, gap: 4 };
+describe('fitRailSections', () => {
+  const spec = leftNavSpec(DEFAULT_SIDEBAR_STYLE);
 
-  it('counts only whole buttons, never one cut short', () => {
-    // 12px padding + 9 buttons (360px) + 8 gaps (32px) = 404px.
-    expect(railNavFitCount(404, item)).toBe(9);
-    expect(railNavFitCount(403, item)).toBe(8);
-    // The navs a 750px and a 700px window left: no sliver of a 10th or 9th.
-    expect(railNavFitCount(432, item)).toBe(9);
-    expect(railNavFitCount(384, item)).toBe(8);
+  it('keeps the full size while every section fits', () => {
+    // 12px padding + 10 buttons (360px) + 9 gaps (18px) = 390px.
+    expect(fitRailSections(390, 10, spec)).toEqual({ spec, count: 10 });
   });
 
-  it('fits more destinations in a denser rail of the same height', () => {
-    expect(railNavFitCount(432, { itemSize: 36, gap: 2 })).toBe(11);
+  it('shrinks the buttons before it moves any section to More', () => {
+    const fit = fitRailSections(389, 10, spec);
+    expect(fit.count).toBe(10);
+    expect(fit.spec.itemSize).toBe(35);
+    expect(fit.spec.gap).toBe(spec.gap);
+  });
+
+  it('never goes below the least size, and shows whole buttons only', () => {
+    // 12px padding + 9 buttons of 26px = 246px; a tenth would need 272px.
+    const fit = fitRailSections(271, 20, spec);
+    expect(fit.spec.itemSize).toBe(spec.minItemSize);
+    expect(fit.count).toBe(9);
+    expect(fitRailSections(272, 20, spec).count).toBe(10);
   });
 
   it('fits nothing when there is no room', () => {
-    expect(railNavFitCount(0, item)).toBe(0);
-    expect(railNavFitCount(51, item)).toBe(0);
-    expect(railNavFitCount(52, item)).toBe(1);
+    expect(fitRailSections(0, 5, spec).count).toBe(0);
+    expect(fitRailSections(-40, 5, spec).count).toBe(0);
   });
 });
 
@@ -390,7 +383,9 @@ describe('the default page', () => {
 
   it('is the top item shown on the rail', () => {
     expect(page({ order: ['mail', 'home'] })).toBe('mail');
-    expect(page({ order: ['calls', 'mail', 'home'] })).toBe('mail');
+    expect(
+      page({ order: ['calls', 'mail', 'home'], hidden: new Set(['calls']) })
+    ).toBe('mail');
     expect(page({ hidden: new Set(['home']) })).toBe('notifications');
   });
 

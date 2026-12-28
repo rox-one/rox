@@ -1,7 +1,7 @@
 //! Pure, zero-I/O harness MCP configuration merger, `/macro-rc` command/skill
 //! renderer, stable launcher path resolver, and install manifest model.
 //!
-//! All filesystem and process I/O lives in `macrod_cli::mcp_setup`. This
+//! All filesystem and process I/O lives in `roxd_cli::mcp_setup`. This
 //! module enforces every safety invariant deterministically:
 //! - Lossless JSON (`serde_json::Map`) and comment-preserving TOML (`toml_edit`)
 //!   merging touching ONLY the `macrod` server entry.

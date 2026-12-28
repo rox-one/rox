@@ -14,7 +14,7 @@ email_labels_outbound = { workspace = true }
 email_messages_core = { workspace = true }
 email_threads_outbound = { workspace = true }
 email_types = { workspace = true }
-email_utils = { workspace = true }
+email_utils = { workspace = true, features = ["off_async_workers"] }
 futures = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true }

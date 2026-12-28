@@ -2,7 +2,7 @@
 //! permission-dialog forwarding for [`AdoptedSessionManager`].
 //!
 //! Zero harness-specific branches: dialog classification, exit confirmations,
-//! and permission planning delegate to [`macrod_core::adapter::adapter_for`].
+//! and permission planning delegate to [`roxd_core::adapter::adapter_for`].
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -12,14 +12,14 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 use agent_client_protocol::Error;
 use agent_client_protocol::schema::v1::{PromptRequest, StopReason};
 use agent_runtime_protocol_core::turn::{FailureNotice, FailureNoticeKind};
-use macrod_core::adapter::{DialogRecognition, OpenTool, adapter_for};
-use macrod_core::adopted::AdoptedRecord;
-use macrod_core::domain::{
+use roxd_core::adapter::{DialogRecognition, OpenTool, adapter_for};
+use roxd_core::adopted::AdoptedRecord;
+use roxd_core::domain::{
     AdoptedSessionId, AgentStatus, DialogGeneration, DialogIdentity, LogicalKey, TranscriptTurn,
     TurnPollingPolicy,
 };
-use macrod_core::permission::{ALLOW, PermissionPlan, selected_option};
-use macrod_core::ports::AdoptedStorePort as _;
+use roxd_core::permission::{ALLOW, PermissionPlan, selected_option};
+use roxd_core::ports::AdoptedStorePort as _;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 

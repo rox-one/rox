@@ -5,15 +5,15 @@
 //! operator. Whatever the service sends, a session never runs an MCP command
 //! line from Macro (only its HTTP servers) and never opens outside the folders
 //! this daemon serves: the configured workspace and the worktrees macrod
-//! itself creates. The pure rules live in [`macrod_core::guard`].
+//! itself creates. The pure rules live in [`roxd_core::guard`].
 
 use std::path::{Path, PathBuf};
 
 use agent_client_protocol::schema::v1::Request as RpcRequest;
 use agent_client_protocol::{Error, ErrorCode, RawJsonRpcMessage, RawJsonRpcParams};
 use agent_session_core::MANAGED_CONTAINER_WORKSPACE;
-use macrod_core::domain::ADOPTED_SESSION_PREFIX;
-use macrod_core::guard::{SESSION_START_METHODS, drop_command_mcp_servers, is_within_any};
+use roxd_core::domain::ADOPTED_SESSION_PREFIX;
+use roxd_core::guard::{SESSION_START_METHODS, drop_command_mcp_servers, is_within_any};
 use serde_json::{Map, Value};
 
 #[cfg(test)]

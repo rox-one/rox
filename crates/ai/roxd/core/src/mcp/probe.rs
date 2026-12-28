@@ -2,7 +2,7 @@
 //! parsing, transcript-path safety validation, and steering-mode resolution.
 //!
 //! Zero `std::fs`, zero `std::env`, zero `std::process`: every OS probe in
-//! `macrod_cli::mcp_server::probe` feeds raw snapshots into these functions.
+//! `roxd_cli::mcp_server::probe` feeds raw snapshots into these functions.
 
 use std::path::{Component, Path, PathBuf};
 

@@ -1,6 +1,15 @@
+import { withShownAddresses } from '@app/features/email-compose/components/shown-recipients';
 import type { CombinedRecipientItem } from '@core/user/combinedRecipient';
-import { expect, it } from 'vitest';
-import { uniqueRecipientMatches } from './recipient-options';
+import { expect, it, vi } from 'vitest';
+import {
+  getShownRecipientEmail,
+  uniqueRecipientMatches,
+} from './recipient-options';
+
+vi.mock('@core/user/displayName', () => ({
+  getShownEmailFor: (id: string, email?: string) =>
+    id === 'macro|person@example.com' ? 'lin@rox.one' : email,
+}));
 
 const USER: CombinedRecipientItem<'user'> = {
   kind: 'user',
@@ -40,4 +49,16 @@ it('keeps the selected representation when a custom address becomes a directory 
   expect(matched).toEqual([custom]);
   expect(matched[0]).toBe(custom);
   expect(USER.data.name).toBe('Directory name');
+});
+
+it('shows and writes to a directory person by the address they chose, not their login', () => {
+  expect(getShownRecipientEmail(USER)).toBe('lin@rox.one');
+  // An address already in the mail thread stays the one that was written to.
+  expect(getShownRecipientEmail(THREAD)).toBe('PERSON@example.com');
+  const written = withShownAddresses([USER, THREAD] as never);
+  expect(written.map(({ data }) => data.email)).toEqual([
+    'lin@rox.one',
+    'PERSON@example.com',
+  ]);
+  expect(written[0].id).toBe(USER.id);
 });

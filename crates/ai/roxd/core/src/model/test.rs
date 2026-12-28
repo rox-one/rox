@@ -1,5 +1,5 @@
-//! Security and invariant unit tests for `macrod_core::domain`,
-//! `macrod_core::transcript`, `macrod_core::adopted`, and `macrod_core::mux`.
+//! Security and invariant unit tests for `roxd_core::domain`,
+//! `roxd_core::transcript`, `roxd_core::adopted`, and `roxd_core::mux`.
 
 use std::path::{Path, PathBuf};
 

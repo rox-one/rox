@@ -1,10 +1,10 @@
-//! Async steering executor over [`macrod_core::domain::SteeringTarget`].
+//! Async steering executor over [`roxd_core::domain::SteeringTarget`].
 //!
 //! On Unix, dispatches `HerdrCore` and `HerdrLegacy` targets through
 //! [`crate::herdr::cli::HerdrCli`]. On non-Unix platforms (or `ObserveOnly`),
 //! returns [`SteeringError::ObserveOnly`].
 
-use macrod_core::domain::{LogicalKey, ScreenSnapshot, SteeringInfo, SteeringTarget};
+use roxd_core::domain::{LogicalKey, ScreenSnapshot, SteeringInfo, SteeringTarget};
 
 /// Failure communicating with a steering backend.
 #[derive(Debug, thiserror::Error)]

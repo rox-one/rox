@@ -33,10 +33,6 @@ export default {
   disabled: 'Disabled',
 
   // Overview
-  overviewTitle: 'Personal · Overview',
-  overviewDescription:
-    'Your Rox identity, security status, mailbox, storage drive, and model access in one place.',
-  overviewIdentitySection: 'Identity & protection',
   overviewHandleLabel: 'Handle',
   overviewProfileStatusLabel: 'Profile visibility',
   overviewProfilePrivate: 'Private (default)',
@@ -50,7 +46,7 @@ export default {
     'Receiving works, sending is being configured',
   overviewMailStatusSendReady: 'Sending ready',
   overviewMailStatusSetupRequired: 'Setup required',
-  overviewStorageSection: 'Personal · 1 TB Drive',
+  overviewStorageSection: 'Personal drive',
   overviewStoragePilotNote:
     '1 TB limit; actual availability depends on the shared pilot pool.',
   overviewStorageMyFiles: 'My files',
@@ -63,22 +59,13 @@ export default {
   overviewModelKeyNotConfigured: 'Not configured yet',
   overviewNextResetLabel: 'Next quota reset',
   overviewActionFinishSetup: 'Finish setup',
-  overviewActionGuestView: 'Open profile as guest',
   overviewActionClaimFirstKey: 'Claim first key',
   overviewDelayBannerTitle: 'Provisioning is taking longer than usual',
-  overviewGuestPreviewTitle: 'Guest preview',
-  overviewGuestPreviewSubtitle:
-    'This is what a signed-out visitor sees for {{handle}}.',
-  overviewGuestPreviewPrivateNotice:
-    'Your profile is private. Guests see only that this page is not publicly listed.',
   overviewGuestPreviewEmailHidden: 'Rox email is hidden from guests.',
   overviewGuestPreviewNoSignInEmail:
     'Your external sign-in email is never shown on public pages.',
 
   // Profile & Privacy
-  profileTitle: 'Profile & Privacy',
-  profileDescription:
-    'Control what appears on your Rox profile, how people reach you, and search indexing.',
   profileIdentitySection: 'Public profile',
   profilePhotoLabel: 'Profile photo',
   profileDisplayNameLabel: 'Display name',
@@ -94,9 +81,9 @@ export default {
     'Private by default. Only you can view a private profile.',
   profileHideWarning:
     'Hiding your profile does not revoke separately granted invitations, access links, or team memberships.',
-  profileShowRoxEmailLabel: 'Show @rox.one address on profile',
+  profileShowRoxEmailLabel: 'Show everyone my @rox.one address',
   profileShowRoxEmailNotice:
-    'Even when hidden, your handle@rox.one address can still be guessed from your @handle.',
+    'People see it on your profile, in the app, in emails and in notifications instead of your sign-in address. When off, it can still be guessed from your @handle.',
   profileAllowIndexingLabel: 'Allow search engine indexing',
   profileAllowIndexingDesc:
     'Defaults to noindex so search engines do not index your page.',
@@ -139,10 +126,11 @@ export default {
   securitySessionLastActive: 'Last active: {{date}}',
   securityRevokeSession: 'Revoke session',
   securityRevokeOtherSessions: 'Revoke all other sessions',
-  securityRecoverySection: 'Access recovery',
   securityRecoveryDesc:
     'Keep a backup passkey on a second device so you can regain access if a device is lost.',
   securityRecoveryReady: 'Backup passkey configured',
+  securityRecoveryReadyDesc:
+    'If you lose one device, you can still sign in with the other key.',
   securityRecoveryNeedsBackup: 'Add a second passkey for safer recovery',
 
   // Rox Mail
@@ -166,13 +154,11 @@ export default {
   // Storage Drive
   storageTitle: 'Drive & Storage',
   storageDescription:
-    'Personal 1 TB storage breakdown, team contribution consent, large files, and trash.',
-  storagePersonalSection: 'Personal storage · 1 TB',
-  storageUsedPersonal: 'Used personally',
+    'Personal storage breakdown, team contribution consent, large files, and trash.',
+  storagePersonalSection: 'Personal storage',
+  storageGigabytes: 'GB',
   storageTrash: 'Trash',
   storageUploadReserve: 'Upload reservations',
-  storageTeamFromShare: 'Used by team from my share',
-  storageFreeOfQuota: 'Free of 1 TB',
   storageContributionSection: 'Team storage contribution',
   storageContributionLabel: 'Consented cap for team',
   storageContributionDesc:
@@ -197,7 +183,7 @@ export default {
     'Bearer keys for external OpenAI-compatible clients at https://api.rox.one/v1. Separate from Rox App API keys.',
   inferenceKeysEndpointLabel: 'API Base URL',
   inferenceKeysAuthHeaderNotice:
-    'Use Authorization: Bearer <key> with https://api.rox.one/v1. Do not send model keys in x-macro-user-api-key.',
+    'Use Authorization: Bearer <key> with https://api.rox.one/v1. Do not send model keys in x-rox-user-api-key.',
   inferenceKeysListSection: 'Your model keys',
   inferenceKeysCreateNameLabel: 'Key label',
   inferenceKeysCreateNamePlaceholder: 'e.g. Cursor, local CLI',
@@ -221,9 +207,9 @@ export default {
     'Key created, paid access is not configured yet.',
   inferenceKeysTestSuccess: 'Connection succeeded · estimated cost: {{cost}}',
   inferenceKeysTestFailed: 'Connection test failed',
-  appApiKeysBadge: 'App access (x-macro-user-api-key)',
+  appApiKeysBadge: 'Rox app access',
   appApiKeysSignpost:
-    'Need OpenAI-compatible model keys for https://api.rox.one/v1 (Authorization: Bearer)?',
+    'These keys don’t work with https://api.rox.one/v1. Use a model key there.',
   appApiKeysOpenModelKeys: 'Open Model Keys',
 
   // Models -> Inference Usage
@@ -315,4 +301,28 @@ export default {
   contactsReportedToast: 'Report submitted for {{handle}}',
   contactsExternalEmailHidden:
     'External sign-in emails are never shown in Contacts.',
+
+  publicPageOpen: 'Open',
+  publicPageTitle: 'Public page',
+  publicPageReload: 'Reload the page',
+  publicPageCopy: 'Copy the page link',
+  publicPageLoading: 'Loading the public page',
+  publicPageFailed: "The page didn't load",
+  publicPageFailedText: 'Check your connection and try again.',
+  publicPageClosed: 'Nothing is published here yet',
+  publicPageClosedText:
+    'Turn on Public profile in the account settings and save. Until then other people see “not found” at this address.',
+  personalDetailsInTeam:
+    'Your name, picture and sign-in email stay your own in a team workspace.',
+  profileIdentityDescription: 'What people see at your public link.',
+  draftUnsaved: 'You have unsaved profile changes',
+  draftCancel: 'Discard',
+  draftSaveFailed:
+    "Couldn't save the profile. Your changes are still here, try again.",
+  securityPasskeyCount: 'Passkeys: {{count}}',
+  securitySessionCount: 'Signed-in devices: {{count}}',
+  heroDiskLabel: 'Drive',
+  storageUsedOf: '{{used}} of {{total}}',
+  storageOfTotal: 'of {{total}}',
+  storageMeterLabel: 'Storage used',
 };

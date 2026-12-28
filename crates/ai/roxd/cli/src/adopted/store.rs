@@ -1,4 +1,4 @@
-//! Filesystem implementation of [`macrod_core::ports::AdoptedStorePort`].
+//! Filesystem implementation of [`roxd_core::ports::AdoptedStorePort`].
 //!
 //! Stores durable adopted-session records under
 //! `~/.macrod/adopted/<harness_id>/sessions/<uuid>.json` using private
@@ -7,9 +7,9 @@
 use std::path::{Path, PathBuf};
 
 use harness_id::HarnessId;
-use macrod_core::adopted::{AdoptedRecord, RECORD_VERSION};
-use macrod_core::domain::AdoptedSessionId;
-use macrod_core::ports::AdoptedStorePort;
+use roxd_core::adopted::{AdoptedRecord, RECORD_VERSION};
+use roxd_core::domain::AdoptedSessionId;
+use roxd_core::ports::AdoptedStorePort;
 
 /// Persistent JSON-per-session store backed by the local filesystem.
 #[derive(Debug, Clone)]

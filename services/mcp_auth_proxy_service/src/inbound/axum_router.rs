@@ -1206,7 +1206,8 @@ fn mcp_cors_layer() -> CorsLayer {
         .allow_headers([
             header::CONTENT_TYPE,
             header::AUTHORIZATION,
-            HeaderName::from_static("x-macro-user-api-key"),
+            HeaderName::from_static(rox_auth::credential::USER_API_KEY_HEADER),
+            HeaderName::from_static(rox_auth::credential::LEGACY_USER_API_KEY_HEADER),
             HeaderName::from_static("mcp-protocol-version"),
             HeaderName::from_static("mcp-session-id"),
             // Routing headers the MCP HTTP standardization (SEP-2243) has

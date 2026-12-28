@@ -7,7 +7,6 @@ permission checks and agent attribution apply. The OAuth authorization server
 is the MCP broker (`services/mcp_auth_proxy_service`).
 
 ## Gotchas
-
 - ChatGPT never sees a user id or email: every `macro|<email>` and email in a
   result becomes a person token (`src/person-tokens.ts`), and a token in a
   call's arguments turns back into what it replaced before the call runs.
@@ -44,7 +43,6 @@ is the MCP broker (`services/mcp_auth_proxy_service`).
   reach this Worker on its next deploy.
 
 ## Checks
-
 - `bun run type-check`, `bun run test` (both generate the SDK tool catalog
   first; need `bun install --frozen-lockfile` in `packages/sdk`).
 - `bunx wrangler deploy --dry-run --env dev --outdir <dir>` bundles without

@@ -26,6 +26,7 @@ import {
   credentialDeliveryHeader,
   isAccountManagerTokenClaim,
   keyHeader,
+  newKeyHeader,
   relayRefusalHeader,
 } from '../../context/relay.ts';
 import { maskSecrets } from '../../redaction/index.ts';
@@ -108,6 +109,7 @@ export type AccountManagerLogEntry = {
  */
 const droppedHeaders = new Set([
   keyHeader,
+  newKeyHeader,
   accountManagerGrantHeader,
   'authorization',
   'cookie',
@@ -120,7 +122,7 @@ const droppedHeaders = new Set([
   'content-length',
   credentialDeliveryHeader,
 ]);
-const botHeaderPrefix = 'x-macro-bot-';
+const botHeaderPrefixes = ['x-macro-bot-', 'x-rox-bot-'];
 /**
  * Transport headers stripped when re-wrapping upstream responses: `fetch()`
  * decompresses bodies transparently, so keeping `content-encoding` would cause
@@ -909,7 +911,10 @@ export const accountManagerRuntime = ({
         const key = await apiKey();
         const headers = new Headers();
         for (const [name, value] of incoming.headers)
-          if (!droppedHeaders.has(name) && !name.startsWith(botHeaderPrefix))
+          if (
+            !droppedHeaders.has(name) &&
+            !botHeaderPrefixes.some((prefix) => name.startsWith(prefix))
+          )
             headers.set(name, value);
         headers.set(keyHeader, key);
         headers.set(accountManagerGrantHeader, resolved.grantId);

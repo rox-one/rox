@@ -709,6 +709,7 @@ async fn activate_pending_registration(
             handle: handle.into_string(),
             reservation_id: None,
             rox_user_id: Some(user.id),
+            verified_email: email.to_owned(),
         };
         if protected {
             let mut tx = sqlx::Connection::begin(&mut *conn)
@@ -1709,5 +1710,123 @@ mod tests {
                 .is_ok()
         );
         assert!(ensure_account_status_allows_direct_passkey_register(None).is_ok());
+    }
+
+    async fn invite(tx: &mut sqlx::PgConnection, email: &str) {
+        sqlx::query(
+            "INSERT INTO owner_invitations(invitation_id,command_id,created_by,email,display_name,
+                    plan_tier,ends_at,delivery_id,delivery_state,sent_at)
+             SELECT gen_random_uuid(),d,gen_random_uuid(),$1,'Lin','premium',
+                    now()+interval '1 month',d,'sent',now() FROM gen_random_uuid() d",
+        )
+        .bind(email)
+        .execute(tx)
+        .await
+        .unwrap();
+    }
+
+    /// A person who signed up as `email` asking for `handle`, entered the
+    /// emailed code and stored a Passkey, but is not activated yet.
+    async fn pending_signup(tx: &mut sqlx::PgConnection, email: &str, handle: &str) -> Uuid {
+        let (account, subject) = (Uuid::now_v7(), Uuid::now_v7());
+        let profile = format!("macro|{email}");
+        sqlx::query("INSERT INTO accounts(id,status) VALUES ($1,'pending')")
+            .bind(account)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO rox_user(id,username,email,stripe_customer_id,signup_confirmed)
+             VALUES ($1,$2,$3,$1::text,false)",
+        )
+        .bind(subject)
+        .bind(handle)
+        .bind(email)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(r#"INSERT INTO "User"(id,email,rox_user_id) VALUES ($1,$2,$3)"#)
+            .bind(&profile)
+            .bind(email)
+            .bind(subject)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO account_user_links(account_id,user_profile_id,rox_user_id,is_primary)
+             VALUES ($1,$2,$3,true)",
+        )
+        .bind(account)
+        .bind(&profile)
+        .bind(subject)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO webauthn_credentials(id,account_id,credential_id,public_key_cose,sign_count)
+             VALUES ($1,$1,$2,$2,0)",
+        )
+        .bind(account)
+        .bind(account.as_bytes().as_slice())
+        .execute(tx)
+        .await
+        .unwrap();
+        account
+    }
+
+    #[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+    async fn an_invited_rox_address_registers_with_its_own_handle_even_after_an_interruption(
+        db: sqlx::PgPool,
+    ) {
+        let email = "newcomer@rox.one";
+        let session = PasskeyRegistrationAuth::RegistrationSession {
+            attempt_id: Uuid::now_v7(),
+        };
+        let mut tx = db.begin().await.unwrap();
+        invite(&mut tx, email).await;
+        let account = pending_signup(&mut tx, email, "newcomer").await;
+        tx.commit().await.unwrap();
+
+        let mut interrupted = db.begin().await.unwrap();
+        activate_pending_registration(&mut interrupted, account, email, &session)
+            .await
+            .unwrap();
+        interrupted.rollback().await.unwrap();
+
+        let mut tx = db.begin().await.unwrap();
+        activate_pending_registration(&mut tx, account, email, &session)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        let done: (String, String, String) = sqlx::query_as(
+            "SELECT a.status, i.state, h.normalized FROM accounts a
+             JOIN owner_invitations i ON i.account_id=a.id
+             JOIN handles h ON h.account_id=a.id AND h.state='active' WHERE a.id=$1",
+        )
+        .bind(account)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert_eq!(
+            done,
+            ("active".into(), "accepted".into(), "newcomer".into())
+        );
+    }
+
+    #[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+    async fn a_stranger_cannot_register_with_an_invited_persons_handle(db: sqlx::PgPool) {
+        let email = "stranger@example.org";
+        let session = PasskeyRegistrationAuth::RegistrationSession {
+            attempt_id: Uuid::now_v7(),
+        };
+        let mut tx = db.begin().await.unwrap();
+        invite(&mut tx, "newcomer@rox.one").await;
+        // The stranger's own open invitation gives no right to another's handle.
+        invite(&mut tx, email).await;
+        let account = pending_signup(&mut tx, email, "newcomer").await;
+        let refused = activate_pending_registration(&mut tx, account, email, &session)
+            .await
+            .unwrap_err();
+        assert_eq!(refused.status(), StatusCode::CONFLICT);
     }
 }

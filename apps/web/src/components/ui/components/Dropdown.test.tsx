@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import '@app/lib/i18n/vitest.setup';
 import {
   interfaceLanguage,
   interfaceLanguageReady,
