@@ -261,7 +261,9 @@ is unchanged; run `apps/web` separately when testing local signup changes.
 
 `seo/availability.json` is the one switch for what people can already get:
 `installers` (paths of `seo/download-redirects.json` whose file is on a public
-release; `/download/mac` and `/download/windows` are open), `phoneApps` (`ios`, `android`, once an app is in the store
+release; `/download/mac` and `/download/windows` are open), `appInstallers` (the ones the
+app's own Downloads page links to; closed while the files are unsigned, since only the
+website's page says how to open them), `phoneApps` (`ios`, `android`, once an app is in the store
 as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 `trustCenter` (security.rox.one is up) and `legal` (the company approved the terms, the
 privacy policy, the data processing agreement, the partner program and the account
@@ -297,7 +299,7 @@ HTML offers every file. Below, each published system has a card with its require
 the file and how to open it, since neither app is signed; the rest are «Скоро». The
 warning about computers with Macro repeats the release page: drop or change it here
 when the release no longer says it. An iPad's Mac user agent is told apart by its touch
-screen, and a phone sees no file for a computer. The buttons send
+screen, and a phone or tablet sees no file for a computer. The buttons send
 `desktop_download_clicked` and link to `/download/mac` and `/download/windows`.
 Check the links, keyboard navigation, and desktop and mobile layouts.
 

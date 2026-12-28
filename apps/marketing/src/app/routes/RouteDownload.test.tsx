@@ -72,7 +72,7 @@ describe('RouteDownload', () => {
     expect(heroLinks()).toEqual([['Открыть Rox', '/app']]);
     expect(screen.getAllByText('Скоро')).toHaveLength(5);
     expect(document.querySelector('a[href*="/download/"]')).toBeNull();
-    expect(screen.queryByText(/программа Macro/)).toBeNull();
+    expect(screen.queryByText(/раньше была программа/)).toBeNull();
   });
 
   it.each([
@@ -105,7 +105,7 @@ describe('RouteDownload', () => {
     ).toHaveLength(2);
   });
 
-  it('says how to open both files and warns about Macro', () => {
+  it('says how to open both files and warns about the older app', () => {
     visitWith(MAC);
     expect(
       screen.getAllByRole('heading', { name: 'Как открыть' })
@@ -113,7 +113,7 @@ describe('RouteDownload', () => {
     expect(screen.getByText(/нажмите «Всё равно открыть»/)).toBeTruthy();
     expect(screen.getByText(/«Выполнить в любом случае»/)).toBeTruthy();
     expect(
-      screen.getByText(/раньше была программа Macro, пока не устанавливайте/)
+      screen.getByText(/раньше была программа .+ пока не устанавливайте/)
     ).toBeTruthy();
   });
 

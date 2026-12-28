@@ -22,6 +22,7 @@ import type { Tone } from '../../features/marketing/core/tones';
 import { analytics } from '../utils/utilAnalytic';
 import { setPageSeo } from '../utils/utilSeo';
 import { DevicesScene } from './DevicesScene';
+import { OlderAppWarning } from './OlderAppWarning';
 import './RouteDownload.css';
 
 type Drawn = {
@@ -146,7 +147,7 @@ export function RouteDownload() {
         >
           <HeroDownloads installers={installers} />
         </PageHero>
-        <MacroWarning />
+        <OlderAppWarning />
         <Installers installers={installers} />
       </Show>
       <PlannedApps installers={installers} />
@@ -186,23 +187,13 @@ function HeroDownloads(props: { installers: readonly DesktopPlatform[] }) {
       <OpenInBrowser line={offered().length > 0}>
         Открыть в браузере
       </OpenInBrowser>
+      {/* A browser does not reliably say which processor a Mac has. */}
+      <Show when={offered().length === 1}>
+        <small class="rx-needs rx-computer-only">
+          {DESKTOP_PLATFORM_DETAILS[offered()[0]!].requirement}
+        </small>
+      </Show>
     </>
-  );
-}
-
-/** The words of the release pages; keep them the same as there. */
-function MacroWarning() {
-  return (
-    <aside class="rx-section rx-computer-only" aria-label="Внимание">
-      <p class="rx-warning">
-        <strong>
-          Если на компьютере есть или раньше была программа Macro, пока не
-          устанавливайте эту версию.
-        </strong>{' '}
-        Это касается и macOS, и Windows. При открытии Rox может запустить службу
-        локальных агентов с настройками Macro и подключиться к серверам Macro.
-      </p>
-    </aside>
   );
 }
 

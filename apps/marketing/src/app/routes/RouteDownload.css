@@ -32,6 +32,11 @@
 }
 
 /* ---- The files ---- */
+.rx-needs {
+  flex-basis: 100%;
+  color: var(--rx-muted);
+  font-size: 14px;
+}
 .rx-warning {
   max-width: 760px;
   margin-inline: auto;
@@ -120,7 +125,8 @@
   margin-top: 16px;
 }
 
-/* A phone cannot open a file for a computer; a narrow window of one can. */
+/* A phone or a tablet, at any width, cannot open a file for a computer; a
+   narrow window on a computer can. */
 .rx-phone-only {
   display: none;
 }
@@ -132,7 +138,7 @@
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 767px) and (hover: none) {
+@media (hover: none) and (pointer: coarse) {
   .rx-inner .rx-computer-only {
     display: none;
   }
