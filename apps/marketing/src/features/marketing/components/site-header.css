@@ -275,6 +275,12 @@ a.rx-menu-link:hover > svg {
     padding: 18px 10px 10px;
   }
 }
+/* Seven sections fit beside the actions here only when they stand closer. */
+@media (min-width: 1080px) and (max-width: 1199px) {
+  .rx-nav-item {
+    padding: 0 6px;
+  }
+}
 @keyframes rx-menu-in {
   from {
     opacity: 0;

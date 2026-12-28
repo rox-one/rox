@@ -751,7 +751,8 @@ Left nav (feature and platform gates still apply):
 **Downloads** (`/app/settings/downloads`; in a browser the old
 `/app/settings/mobile-app` and `/app/settings/desktop-app` links land on it)
 gets Macro onto other devices. It offers only what `apps/marketing/seo/availability.json`
-opens, the switch the website shares (`@core/constant/availability`): a closed desktop
+opens, the switch the website shares (`@core/constant/availability`; the app's desktop
+installers are its own list there, `appInstallers`, closed while the website offers unsigned ones): a closed desktop
 or mobile app is marked **Coming soon** with no link, and while both are closed
 the rail has no Downloads button. The same switch closes the **MCP server** page's setup
 cards (`mcp`) and the roxd install steps on **Machines → New machine** (`roxd`, which
@@ -767,7 +768,7 @@ ChromeOS) all are secondary under "Available for macOS and Linux." The links are
 website's stable installer links, `https://rox.one/download/mac`,
 `/download/mac-intel` and `/download/linux` (the same ones as the marketing
 `/download` page), which redirect to the current release's installers. The
-Intel installer is offered only while the switch's `installers` have
+Intel installer is offered only while the switch's `appInstallers` have
 `/download/mac-intel`; without it a Mac gets one **Download for macOS**.
 A click sends the PostHog event `desktop_download_clicked` with `platform`
 (`macos`, `macos-intel` or `linux`) and `source: 'app_settings'`. Its
@@ -857,8 +858,11 @@ group-header tints without changing the global warning, success, or accent color
 
 ### Mercury theme
 
-Mercury takes one accent color. It tints only the window background; the side
-column, the content, and the cards on it are neutral and differ by lightness.
+Mercury takes one accent color and one of three characters, which say how far
+the color goes; the content and the cards on it stay neutral and differ by
+lightness. The backing of a chosen tab or section travels to the next choice,
+panels arrive from their edge, and a finished step has its mark drawn; with
+reduced motion all of it is simply in its place.
 Menus, the message box, and a phone's floating controls are translucent and blur
 what is behind them, opaque when the device asks for reduced transparency.
 
@@ -867,6 +871,9 @@ section under the mode and theme choice. Its settings serve both modes at once,
 apply to the open app as they change, and are stored per browser
 (`rox-mercury-theme`):
 
+- **Character**: **Silver** (almost no color), **Polar light** (at first; tinted
+  navigation, soft light from above), or **Prism** (two close shades on the
+  edges of the window, the chosen option, and menus).
 - **Color**: six swatches and a picker for any other color. Text, icons, and
   button labels are fitted to stay readable on whatever is picked.
 - **Color strength** (0–100 %, 30 at first): how much of the accent the window
@@ -878,10 +885,13 @@ apply to the open app as they change, and are stored per browser
 - **Density**: **Compact** at first, or **Loose**. On touch only the spacing of
   cards follows it; controls and rows keep their touch size.
 
-**Reset** appears once something differs and restores all of them. Editing or
+**Undo** takes back the last change made since the page was opened. **Show the
+original** shows the untouched Mercury until **Back to mine** or the next change.
+**Copy** puts the settings on the clipboard as JSON, and **Reset** restores all of
+them. A button with nothing to do is disabled. Editing or
 copying Mercury with the pencil makes a custom theme with the colors and corners
 it has at that moment, which these settings no longer change. For an agent: the
-swatches are radio buttons named by their color, the sliders carry their setting's
+characters and swatches are radio buttons named by their label, the sliders carry their setting's
 name, and the density is a radio group named **Density**.
 
 ### Theme mentions

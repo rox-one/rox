@@ -58,6 +58,11 @@ export const agentSessionAutoArchiveKeys = createQueryKeys(
   }
 );
 
+/** The plan of a session's agent, read again when its turn changes. */
+export const agentSessionStepKeys = createQueryKeys('agentSessionSteps', {
+  plan: (sessionId: string, turn: string) => ({ queryKey: [sessionId, turn] }),
+});
+
 /**
  * How a session's latest turn ended. `revision` is when the session last
  * changed, so a list that hears of a change reads the outcome again.

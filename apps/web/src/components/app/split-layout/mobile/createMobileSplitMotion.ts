@@ -1,3 +1,5 @@
+import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
+import { prefersReducedMotion } from '@core/util/prefersReducedMotion';
 import { cn } from '@ui';
 import { createSignal, onCleanup, onMount } from 'solid-js';
 import type { SplitId } from '../layoutManager';
@@ -34,6 +36,8 @@ export function createMobileSplitMotion(options: {
   onMount(() => {
     stack.setAnimatedTrigger(swipeBackGesture.trigger);
     stack.setForwardTrigger((from) => {
+      // Reduced motion: the pane is simply there. A swipe still follows the finger.
+      if (isMercuryLive() && prefersReducedMotion()) return;
       setOutgoing(from);
       swipeBackGesture.reset();
       forwardAnimation.trigger();

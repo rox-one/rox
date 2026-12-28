@@ -100,8 +100,9 @@ website when changing the manifest. The separate `apps/docs/docs.json` records
 cover the old docs hostname; publish those only after the destination site is live.
 
 `apps/marketing/seo/download-redirects.json` maps `/download/mac`,
-`/download/mac-intel` and `/download/linux` to the fixed-name desktop
-installers on the `desktop-stable` GitHub release. The web app links to these
+`/download/mac-intel`, `/download/windows` and `/download/linux` to desktop
+installers on GitHub releases: a dated `desktop-v*` release for the ones on offer
+now, the fixed names on `desktop-stable` for the others. The web app links to these
 paths, so deploy the website stack and site before or with a web app that
 links to a new one. The handler answers them first, with a `302` and
 `Cache-Control: no-store`, so the target can move without browsers keeping the

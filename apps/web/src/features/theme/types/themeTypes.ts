@@ -95,7 +95,12 @@ export type SemanticToken = (typeof semanticTokens)[number];
  * index.css or at the point of use.
  *
  * - `backdrop-top`, `backdrop-bottom`: the `theme-backdrop` gradient.
+ * - `backdrop-far`: the weak light the corner opposite `backdrop-top` gives
+ *   back in a theme with a finish.
+ * - `rail-top`, `rail-foot`: both ends of the navigation in a theme with a
+ *   finish.
  * - `card`: the fill of Home's cards.
+ * - `well`: the ground that related rows share in a theme with a finish.
  * - `view-sidebar`: the fill of a view's docked sidebar on desktop.
  * - `float`: the translucent fill of what floats over content in a theme with a
  *   finish: menus, toasts, the message box, and a phone's controls.
@@ -103,15 +108,23 @@ export type SemanticToken = (typeof semanticTokens)[number];
  *   modes of a theme with a finish. Keep it at 4.5:1 against its label.
  * - `button-primary-label`: the label on that fill in a theme with a finish;
  *   white without it.
+ * - `reflection`, `refraction`: the light a metal edge catches near its source
+ *   and at its far end.
  */
 export const optionalTokens = [
   'backdrop-top',
   'backdrop-bottom',
+  'backdrop-far',
+  'rail-top',
+  'rail-foot',
   'card',
+  'well',
   'view-sidebar',
   'float',
   'button-primary',
   'button-primary-label',
+  'reflection',
+  'refraction',
 ] as const;
 
 /** Flat, serializable source of truth for authored VNext theme colors. */
@@ -145,6 +158,10 @@ export type ThemeCollectionId =
 export const themeDensities = ['compact', 'loose'] as const;
 export type ThemeDensity = (typeof themeDensities)[number];
 
+/** How much color the metal of a theme with a finish shows. */
+export const themeCharacters = ['silver', 'polar', 'prism'] as const;
+export type ThemeCharacter = (typeof themeCharacters)[number];
+
 /**
  * What a theme changes besides color. A theme without one keeps the corners,
  * shadows, and row heights written in index.css.
@@ -152,6 +169,8 @@ export type ThemeDensity = (typeof themeDensities)[number];
 export type ThemeFinish = {
   /** Selects the shadows and glass in `mercury/mercury.css`. */
   material: 'mercury';
+  /** Selects the reflections on the edges there. */
+  character: ThemeCharacter;
   /** Corner radius of a card in pixels; controls and windows follow it. */
   radius: number;
   density: ThemeDensity;

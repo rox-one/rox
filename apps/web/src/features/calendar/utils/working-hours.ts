@@ -30,6 +30,20 @@ export function normalizeWorkingDays(value: unknown): number[] {
   return valid.length > 0 ? valid : [...DEFAULT_WORKING_DAYS];
 }
 
+/**
+ * The working day as FullCalendar durations. A day that ends at or before its
+ * start runs into the next one, so its end counts past 24 hours: a plain
+ * `00:00` or `06:00` would come before the start and mark no hours at all.
+ */
+export function workingHoursSpan(
+  start: string,
+  end: string
+): { startTime: string; endTime: string } {
+  if (end > start) return { startTime: start, endTime: end };
+  const [hours, minutes] = end.split(':');
+  return { startTime: start, endTime: `${Number(hours) + 24}:${minutes}` };
+}
+
 /** Half-hour time choices for working-hours start and end controls. */
 export function workingHoursTimeOptions(
   format: CalendarTimeFormat

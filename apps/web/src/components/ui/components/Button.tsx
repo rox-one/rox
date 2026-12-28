@@ -177,6 +177,8 @@ export function buttonClasses(options: ButtonClassOptions = {}) {
 
   return cn(
     buttonStyles({ variant: isBare ? null : variant, size: options.size }),
+    // Rows touch each other, so a longer reach would take its neighbor's tap.
+    variant !== 'row' && 'mercury:touch:touch-reach',
     isBare && 'border-transparent bg-transparent shadow-none',
     !isBare && buttonFinishClasses(variant, finish),
     !isBare && finish === 'island' && islandFinishClasses(options.size),

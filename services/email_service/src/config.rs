@@ -195,6 +195,9 @@ pub struct Config {
     /// Seconds between re-reads of polled and cached flags
     /// (`FEATURE_FLAGS_REFRESH_SECS`); unset keeps each reader's own interval.
     pub feature_flags_refresh_secs: Option<std::num::NonZeroU64>,
+    /// Optional JSON array of exact authenticated Rox user IDs for the IMAP pilot.
+    /// Unset or [] adds no actors; configure identically in auth and email services.
+    pub imap_enrollment_allowlist: Option<String>,
 
     /// deadsimple.email key (see [`DeadsimpleApiKey`]).
     pub deadsimple_api_key: DeadsimpleApiKey,

@@ -21,6 +21,8 @@ import Color from 'colorjs.io';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { finishes, night } from './finish';
 import { markChoice, markMaterial, setMarkChoice } from './material';
+import { signatureMs, signatureTone } from './signature';
+import { toneHex } from './tone';
 
 function preview(id: string) {
   const theme = themes().find((t) => t.id === id);
@@ -46,9 +48,14 @@ test('the letter and the badge colors read on the tile of every built-in theme',
   const weak = [...DEFAULT_THEMES, ...ROX_EXTENDED_THEMES].flatMap((theme) => {
     const colors = resolveThemeColors(theme.colorTokens, theme.mode);
     const finish = markFinishOf(colors, theme.mode);
-    const inks = [finish.ink, finish.error ?? '#A33957'];
+    const tones = finish.tones ?? [];
+    // Also on the way from one color to the next.
+    const mixes = Array.from({ length: signatureMs / 40 }, (_, i) =>
+      toneHex(tones, signatureTone(i * 40))
+    );
+    const inks = new Set([finish.ink, ...mixes, finish.error ?? '#A33957']);
     const worst = Math.min(
-      ...inks.flatMap((ink) =>
+      ...[...inks].flatMap((ink) =>
         [finish.sky, finish.base].map((tile) => contrast(ink, String(tile)))
       )
     );
@@ -60,6 +67,7 @@ test('the letter and the badge colors read on the tile of every built-in theme',
 test('the default themes use the approved blue and the tile the boot screen draws', () => {
   applyTheme(DEFAULT_LIGHT_THEME);
   expect(markFinish().ink).toBe(finishes.clear.ink);
+  expect(markFinish().tones).toEqual(finishes.clear.tones);
   applyTheme(DEFAULT_DARK_THEME);
   expect(markFinish()).toEqual(night);
 });
