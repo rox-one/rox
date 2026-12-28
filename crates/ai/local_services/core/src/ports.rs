@@ -25,6 +25,9 @@ pub trait ServiceRuntime: Send + Sync {
         services: &[ServiceId],
     ) -> impl Future<Output = Result<(), Self::Err>> + Send;
 
+    /// Put what already exists into the running search index. Repeatable.
+    fn fill_search(&self, bundle: &Bundle) -> impl Future<Output = Result<(), Self::Err>> + Send;
+
     /// Stop `services`, in this order. Containers and data stay.
     fn stop(
         &self,

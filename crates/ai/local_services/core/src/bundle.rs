@@ -32,6 +32,9 @@ pub struct Bundle {
     pub env_files: Vec<PathBuf>,
     /// The directory Compose resolves relative paths against.
     pub project_directory: Option<PathBuf>,
+    /// The queues, buckets and key names the services expect, as JSON. The
+    /// queues service forgets them on every start and gets them back from here.
+    pub resources: PathBuf,
     /// The gateway in front of the services.
     pub gateway: GatewaySettings,
     /// The data format of each service that keeps data.

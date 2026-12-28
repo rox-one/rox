@@ -112,7 +112,9 @@ pub(crate) enum LocalCommandError {
 pub(crate) fn with_causes(error: &LocalCommandError) -> String {
     let mut texts = vec![error.to_string()];
     let mut cause = std::error::Error::source(error);
-    if let LocalCommandError::Local(LocalError::Store(report) | LocalError::Runtime(report)) = error
+    if let LocalCommandError::Local(
+        LocalError::Store(report) | LocalError::Runtime(report) | LocalError::SearchFill(report),
+    ) = error
     {
         texts.push(report.format_current_context().to_string());
         cause = report.current_context_error_source();

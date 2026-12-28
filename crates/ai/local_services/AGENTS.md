@@ -22,6 +22,13 @@ measurements in [`docs/design/roxd-local-install.md`](../../../docs/design/roxd-
 - Never edit the hosts file, trust a certificate or remove a volume from here.
 - Every `docker compose` call names the installation's own project and passes
   `--no-deps`, or Compose starts modules the person did not choose.
+- LocalStack forgets queues, bucket settings and keys whenever it stops.
+  `outbound/src/queues.py` puts them back before it counts as healthy. It keeps
+  the encryption keys in LocalStack's own volume and never makes a new key over
+  a damaged file: credentials sealed with the old one could not be opened.
+  Which ones exist comes from the launcher (`cargo x local-resources`).
+- `load search` ends with a request to index what was written before; the
+  indexer itself hears only of later changes.
 - After a Wrangler update repeat a cold start without the internet
   (`WRANGLER_OFFLINE`).
 - The storage mode belongs to an account, not to the computer: do not read it.

@@ -42,6 +42,26 @@ const GATEWAY_FILE: &str = "compose.json";
 const CADDYFILE: &str = "Caddyfile";
 /// Where the container finds it.
 const CADDYFILE_MOUNT: &str = "/etc/rox";
+/// Gives the queues service back what it forgets, on each of its starts.
+const QUEUES_SCRIPT: &str = include_str!("queues.py");
+/// The script's name beside the gateway's configuration.
+const QUEUES_FILE: &str = "queues.py";
+/// Asks the search indexer to read what already exists.
+const SEARCH_FILL_SCRIPT: &str = include_str!("search_fill.sh");
+/// What it reads. Chat messages have no such request.
+const SEARCH_FILL_KINDS: [&str; 7] = [
+    "projects",
+    "documents",
+    "chats",
+    "agent-sessions",
+    "emails",
+    "calendar-events",
+    "calls",
+];
+/// Healthy only once the script is through: a service that starts earlier finds
+/// no queues and asks for them without a pause.
+const QUEUES_CHECK: &str =
+    "curl -fsS http://localhost:4566/_localstack/init/ready | grep -q SUCCESSFUL";
 /// Where the gateway keeps its certificate authority.
 const GATEWAY_VOLUME: &str = "rox-gateway-data";
 
@@ -137,7 +157,8 @@ async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Error> {
 
 /// The gateway, and what the services get only here, as a Compose file. JSON is
 /// valid YAML.
-fn gateway_file(settings: &GatewaySettings, files: &Files, caddyfile: &str) -> Value {
+fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str) -> Value {
+    let settings: &GatewaySettings = &bundle.gateway;
     // Compose replaces a container when its description changes, and does not
     // see a change inside a mounted file.
     let mut hasher = DefaultHasher::new();
@@ -192,6 +213,15 @@ fn gateway_file(settings: &GatewaySettings, files: &Files, caddyfile: &str) -> V
             services[*name] = json!({ "environment": values });
         }
     }
+    for name in ServiceId::Queues.service().containers {
+        let script = files.gateway_directory().join(QUEUES_FILE);
+        let resources = files.bundle_directory().join(&bundle.resources);
+        services[*name]["volumes"] = json!([
+            mount(&script, "/etc/localstack/init/ready.d/rox.py"),
+            mount(&resources, "/etc/rox/resources.json"),
+        ]);
+        services[*name]["healthcheck"] = json!({ "test": ["CMD-SHELL", QUEUES_CHECK] });
+    }
     json!({ "services": services, "volumes": { GATEWAY_VOLUME: {} } })
 }
 
@@ -208,11 +238,13 @@ impl Compose {
 
     fn write_gateway(&self, bundle: &Bundle) -> Result<(), ComposeError> {
         let caddyfile = gateway::caddyfile();
-        let compose = gateway_file(&bundle.gateway, &self.files, &caddyfile).to_string();
+        let compose = gateway_file(bundle, &self.files, &caddyfile).to_string();
         let path = self.files.gateway_directory().join(CADDYFILE);
+        let script = self.files.gateway_directory().join(QUEUES_FILE);
         // The gateway mounts it. Created here, or Docker makes it as root.
         create_directory(self.files.status_directory())
             .and_then(|()| write(path, &caddyfile, Readers::Everyone))
+            .and_then(|()| write(script, QUEUES_SCRIPT, Readers::Everyone))
             .and_then(|()| write(self.gateway_path(), &compose, Readers::Owner))
             .map_err(ComposeError::Gateway)
     }
@@ -309,6 +341,24 @@ impl ServiceRuntime for Compose {
         // the person did not choose.
         let options = ["-d", "--no-deps", "--wait", "--wait-timeout", START_LIMIT];
         self.compose(bundle, "up", &options, services).await
+    }
+
+    #[tracing::instrument(name = "local_services.fill_search", skip_all, err)]
+    async fn fill_search(&self, bundle: &Bundle) -> Result<(), ComposeError> {
+        let mut words = vec!["exec", "-T"];
+        words.extend(ServiceId::SearchIndexer.service().containers);
+        words.extend(["sh", "-c", SEARCH_FILL_SCRIPT, "search_fill.sh"]);
+        words.extend(SEARCH_FILL_KINDS);
+        let output = run(self.arguments(bundle, &words))
+            .await
+            .map_err(ComposeError::Command)?;
+        if output.status.success() {
+            return Ok(());
+        }
+        Err(ComposeError::Refused {
+            action: "exec",
+            message: message(&output),
+        })
     }
 
     #[tracing::instrument(name = "local_services.stop", skip_all, fields(services = ?services), err)]

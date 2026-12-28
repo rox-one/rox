@@ -12,6 +12,8 @@ struct Refused;
 struct FakeRuntime {
     running: Mutex<BTreeMap<String, Probe>>,
     refuse_start_of: Option<ServiceId>,
+    refuse_fill: bool,
+    fills: Mutex<u32>,
 }
 
 impl FakeRuntime {
@@ -41,6 +43,15 @@ impl ServiceRuntime for FakeRuntime {
             return Err(Refused);
         }
         Ok(())
+    }
+
+    async fn fill_search(&self, _: &Bundle) -> Result<(), Refused> {
+        *self.fills.lock().unwrap() += 1;
+        if self.refuse_fill {
+            Err(Refused)
+        } else {
+            Ok(())
+        }
     }
 
     async fn stop(&self, _: &Bundle, services: &[ServiceId]) -> Result<(), Refused> {
@@ -89,7 +100,7 @@ impl Store for FakeStore {
 
 fn manifest(text_format: &str) -> String {
     format!(
-        r#"{{"schema":1,"version":"1","project":"p","composeFiles":[],
+        r#"{{"schema":1,"version":"1","project":"p","composeFiles":[],"resources":"r.json",
         "gateway":{{"image":"caddy","network":"n"}},"dataFormats":{{"live-text":"{text_format}"}}}}"#
     )
 }
@@ -124,6 +135,28 @@ async fn loading_starts_and_unloading_stops_only_that_module() {
     local.unload(Module::Agent).await.unwrap();
     assert_eq!(state(&local, ServiceId::Agent).await, State::NotChosen);
     assert_eq!(state(&local, ServiceId::Documents).await, State::Available);
+}
+
+#[tokio::test]
+async fn search_loaded_later_gets_what_was_written_before() {
+    let local = installed();
+    local.up().await.unwrap();
+    local.load(Module::Agent).await.unwrap();
+    assert_eq!(*local.runtime.fills.lock().unwrap(), 0);
+    local.load(Module::Search).await.unwrap();
+    assert_eq!(*local.runtime.fills.lock().unwrap(), 1);
+}
+
+#[tokio::test]
+async fn search_that_could_not_read_the_old_stays_loaded_and_says_so() {
+    let mut local = installed();
+    local.runtime.refuse_fill = true;
+    let error = local.load(Module::Search).await.unwrap_err();
+    assert!(matches!(error, LocalError::SearchFill(_)), "{error}");
+    assert_eq!(
+        state(&local, ServiceId::SearchIndexer).await,
+        State::Available
+    );
 }
 
 #[tokio::test]
@@ -264,8 +297,8 @@ async fn the_report_is_published_as_it_is_answered() {
     );
 }
 
-#[test]
-fn the_question_names_what_stops_working() {
+#[tokio::test]
+async fn the_question_names_what_stops_working() {
     let local = installed();
     let question = local.describe(Command::Stop(ServiceId::Database)).unwrap();
     assert!(question.contains("notes"), "{question}");
@@ -274,10 +307,12 @@ fn the_question_names_what_stops_working() {
         (ServiceId::Accounts, "signing in"),
         (ServiceId::Cache, "signing in"),
         (ServiceId::SignInMail, "sign-in code"),
+        (ServiceId::Queues, "background work"),
     ] {
         let question = local.describe(Command::Stop(service)).unwrap();
         assert!(question.contains(lost), "{question}");
     }
-    let harmless = local.describe(Command::Stop(ServiceId::Queues)).unwrap();
+    local.load(Module::Calendar).await.unwrap();
+    let harmless = local.describe(Command::Stop(ServiceId::Vault)).unwrap();
     assert!(harmless.contains("keeps working"), "{harmless}");
 }

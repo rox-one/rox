@@ -2,6 +2,7 @@ use super::*;
 
 const MANIFEST: &str = r#"{
     "schema": 1, "version": "1.0", "project": "rox-local", "composeFiles": ["compose.yml"],
+    "resources": "resources.json",
     "gateway": { "image": "caddy:2.10.2-alpine", "network": "default" },
     "dataFormats": { "live-text": "wrangler-4.110" }
 }"#;

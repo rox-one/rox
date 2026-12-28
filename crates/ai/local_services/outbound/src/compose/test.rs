@@ -2,7 +2,7 @@ use super::*;
 
 const MANIFEST: &str = r#"{
     "schema": 1, "version": "1", "project": "rox-local", "composeFiles": ["compose.yml", "/abs/more.yml"],
-    "envFiles": ["values.env"],
+    "envFiles": ["values.env"], "resources": "resources.json",
     "gateway": { "image": "caddy:2", "network": "services", "httpsPort": 8443, "appDirectory": "app" }
 }"#;
 
@@ -62,7 +62,7 @@ fn every_command_names_the_installations_own_project() {
 #[test]
 fn the_gateway_listens_on_this_computer_only() {
     let files = Files::new("/home".into());
-    let file = gateway_file(&bundle().gateway, &files, "one");
+    let file = gateway_file(&bundle(), &files, "one");
     let service = &file["services"][gateway::CONTAINER];
     assert_eq!(
         service["ports"],
@@ -73,8 +73,8 @@ fn the_gateway_listens_on_this_computer_only() {
     let binds = mounts.iter().filter(|mount| mount["type"] == "bind");
     assert!(binds.into_iter().all(|mount| mount["read_only"] == true));
     // A new configuration replaces the container, an equal one does not.
-    assert_eq!(file, gateway_file(&bundle().gateway, &files, "one"));
-    assert_ne!(file, gateway_file(&bundle().gateway, &files, "two"));
+    assert_eq!(file, gateway_file(&bundle(), &files, "one"));
+    assert_ne!(file, gateway_file(&bundle(), &files, "two"));
 }
 
 #[test]
@@ -91,11 +91,38 @@ fn what_the_gateway_mounts_exists_before_its_first_start() {
 #[test]
 fn workers_do_not_wait_for_the_internet_to_start() {
     let files = Files::new("/home".into());
-    let file = gateway_file(&bundle().gateway, &files, "one");
+    let file = gateway_file(&bundle(), &files, "one");
     for name in ["sync_service", "ai_editing_worker"] {
         let values = &file["services"][name]["environment"];
         assert_eq!(values["WRANGLER_HIDE_BANNER"], "true", "{name}");
     }
+}
+
+#[test]
+fn queues_answer_only_after_they_got_everything_back() {
+    let files = Files::new("/home".into());
+    let queues = &gateway_file(&bundle(), &files, "one")["services"]["localstack"];
+    let test = queues["healthcheck"]["test"][1].as_str().unwrap();
+    assert!(test.contains("SUCCESSFUL"), "{test}");
+    let sources: Vec<_> = queues["volumes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|volume| volume["source"].as_str().unwrap())
+        .collect();
+    let expected = [
+        "/home/local/gateway/queues.py",
+        "/home/local/bundle/resources.json",
+    ];
+    assert_eq!(sources, expected);
+}
+
+#[test]
+fn the_event_log_keeps_to_a_small_part_of_the_memory() {
+    let files = Files::new("/home".into());
+    let file = gateway_file(&bundle(), &files, "one");
+    let heap = &file["services"]["kafka"]["environment"]["KAFKA_HEAP_OPTS"];
+    assert_eq!(heap, "-Xms64m -Xmx256m");
 }
 
 #[cfg(unix)]

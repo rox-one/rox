@@ -50,6 +50,9 @@ pub enum LocalError {
     /// The program that runs the services refused.
     #[error("the program that runs the services")]
     Runtime(rootcause::Report),
+    /// Search runs and finds only what is written from now on.
+    #[error("search runs without what was written before; repeat `roxd local load search`")]
+    SearchFill(rootcause::Report),
 }
 
 fn store<E: std::error::Error + Send + Sync + 'static>(error: E) -> LocalError {
@@ -222,7 +225,15 @@ impl<R: ServiceRuntime, S: Store> LocalServices<R, S> {
     /// Load `module` and start every loaded one.
     pub async fn load(&self, module: Module) -> Result<Change, LocalError> {
         let choice = self.choice()?.with(module).switched(true);
-        self.apply(choice).await
+        let change = self.apply(choice).await?;
+        if module == Module::Search {
+            // The indexer hears only of what changes while it runs.
+            let filled = self.runtime.fill_search(&self.bundle()?).await;
+            filled.map_err(|error| {
+                LocalError::SearchFill(rootcause::Report::new(error).into_dynamic())
+            })?;
+        }
+        Ok(change)
     }
 
     /// Stop loading `module` and stop what only it needed. Its data stays, and
