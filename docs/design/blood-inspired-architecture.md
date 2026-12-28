@@ -176,3 +176,89 @@ gate. No workflow was triggered, no environment was deployed and no live
 service or source-bearing graph report was generated. This static review
 does not establish coverage counts, end-to-end behavior, performance,
 or absence of other implementations.
+
+## BL checkpoint: four architecture goals (2026-12-28)
+
+This checkpoint supersedes the *pending* implementation statuses in the
+original BL tracker above, not the original scope or evidence boundaries.
+Reviewed the architecture at `8187fd5da7d78b74a1f144a5926ab0fd612d87a5`
+and checked the subsequent main revision
+`093deb7bef0165fcbfd4e6039163ced146f265af`. The following PRs are merged;
+merge status is not proof of production rollout or end-to-end acceptance.
+The decision remains to borrow useful language ideas within Rust/TypeScript,
+not adopt Blood as the implementation language or replace Git with a database
+without a measured need.
+
+| Goal | Implemented evidence | Remaining gap |
+| --- | --- | --- |
+| Expressive types, compile-time generation, faster iteration and preview | [#78](https://github.com/rox-one/rox/pull/78) single typed declaration for 27 extension slots; [#82](https://github.com/rox-one/rox/pull/82) shared operation input schema/validation; [#261](https://github.com/rox-one/rox/pull/261) optional authenticated browser smoke on the disposable stand. | These are bounded pilots, not whole-codebase deduplication or lazy evaluation. The backend stand is proven; the browser path and an accessible isolated full-stack preview for human acceptance are not. No 100x throughput or build speed claim. |
+| Content addressing and typed effects for reusable operations | [#80](https://github.com/rox-one/rox/pull/80) measures content-addressed SDK graph reuse (1,417 of 1,418 objects shared in the reported one-comment experiment); [#81](https://github.com/rox-one/rox/pull/81) measures effect descriptor coverage; [#246](https://github.com/rox-one/rox/pull/246) expands graph effect rules and extension permission chains. | Immutable SDK definitions and package hashes are not a general runtime code store. The historical SDK effect report was 170/1,057 mapped, not a current coverage claim. Runtime-observed effects and end-user composition of authorized entities are still missing. Preserve existing source-of-truth and host authorization boundaries. |
+| Metaprogramming, agent self-repair and live discovery of user actions | [#82](https://github.com/rox-one/rox/pull/82) shares declarations between tool schema and validator; [#84](https://github.com/rox-one/rox/pull/84) exposes versioned extension tool descriptions; [#249](https://github.com/rox-one/rox/pull/249) adds schema-derived diagnostics, TypeScript/symbol suggestions and validator caching; [#259](https://github.com/rox-one/rox/pull/259) implements the bounded personal recipe evaluator. | Diagnostics are not automatic repair of arbitrary agent errors. Personal recipes are deliberately disconnected from storage, API, authorization and live tool discovery; users cannot yet activate one as an agent tool. Implement the reviewed lifecycle in [personal action recipes](personal-action-recipes.md), without exposing arbitrary host code execution. |
+| Dependency graph in the everyday agent workflow | [#88](https://github.com/rox-one/rox/pull/88) traces SDK/API callers and candidate tests; [code graph](../development/code-graph.md) indexes committed Rust/TS code, APIs, SDK, tests, migrations, extension capabilities, notifications and logs; [#246](https://github.com/rox-one/rox/pull/246) expands effects, manifests and review instructions; [#260](https://github.com/rox-one/rox/pull/260) adds a separately bounded, non-gating CI advisory. | Graph output has provenance and confidence, but static analysis cannot establish runtime behavior/missing edges. The advisory aggregates counts; it does not automatically invoke all candidate tests or insert per-change evidence into every agent's context. Detailed graph evidence remains private. |
+
+### Specific graph questions and current boundaries
+
+| Question | Current answer |
+| --- | --- |
+| Which functions send information outside the app? | Static `sends_data` effects where declared or inferred by rules; incomplete for dynamic dispatch and clients not yet modeled. |
+| Which plugins initiate paid model requests? | Static `paid_llm` effects, including known model SDK and gateway methods. This does not establish real costs or every runtime path. |
+| Which actions delete user data? | Static `deletes` effect from recognized SQL and vendor operations, including selected soft-delete and batch-delete patterns; partial, not authorization. |
+| Which functions are affected by a DB schema change? | Indexed migration/table and dependency relationships, with ambiguity and unresolved uses reported. Dynamically assembled SQL and GraphQL remain limitations. |
+| Which tests should run after a method changes? | `code-graph tests` produces candidate commands and chains, with whole-package/unknown fallback. Required checks are unchanged. |
+| Which 15 functions are most expensive? | Not established by the graph. [#257](https://github.com/rox-one/rox/pull/257) adds a bounded multi-teammate PostgreSQL capacity benchmark, but the full workload baseline and runtime profiling are outstanding. |
+| Which agents are changing dependent code? | `code-graph overlap` compares committed branches and reports shared functions, tables, changes and possible uses. Automatically associating authorized agent/worktree activity with these reports remains outstanding. |
+| Why does a plugin need new permission? | `code-graph permissions` reports manifest/localized reason and the surest, then shortest handler-to-effect chain. Missing or ambiguous evidence is not a permission grant. |
+
+### Prioritized follow-up
+
+1. **BL-02 acceptance and release readiness (P0).** Verify the existing opt-in
+   browser smoke on a disposable stand, then define an authenticated
+   frontend/backend preview suitable for human acceptance, with synthetic
+   accounts, seeded data, provider stubs, bounded resources, teardown and
+   no production credentials. Expand smoke to a representative cross-service
+   workflow. The [#261 stand run](https://github.com/rox-one/rox/actions/runs/52331654509)
+   and [subsequent stand run](https://github.com/rox-one/rox/actions/runs/52343264074)
+   succeeded, but both skipped Chromium. Earlier
+   [backend run](https://github.com/rox-one/rox/actions/runs/52287851136)
+   reported 45 Rust E2E cases and cleanup. Do not equate this evidence with
+   browser/full-stack human acceptance.
+2. **BL-09.3 — graph-guided agent workflow (P0).** Before a multi-package change,
+   resolve the relevant revision, obtain impact and overlap reports, include
+   the changed APIs/effects/test candidates and unknowns in the agent's
+   context, and re-evaluate after committing. Use a private, versioned,
+   content-addressed cache keyed by file/rule revision if repeated graph
+   builds become a measured bottleneck. Retain conservative required CI,
+   show provenance, and measure recommendation recall against existing
+   completed PRs. Avoid logging source or private graph evidence in CI.
+3. **BL-07.1 phase 2 — personal action activation/discovery (P1).** Implement
+   one end-to-end pure recipe lifecycle with server-derived owner/effective
+   profile, bounded storage, human consent for exact immutable digest,
+   trusted interpreter, current schema and metadata, runtime ownership,
+   session policy and revocation checks. Prove create/activate/discover/run
+   on the next owner-driven turn; reject cross-owner, stale, expired,
+   revoked and restricted/unattended access. Only then consider carefully
+   scoped effectful composition; no ambient network/model/secret/host access.
+4. **BL-06.1 — deterministic repair (P1).** Extend existing diagnostic hints
+   into a bounded retry for unambiguous schema/type/format corrections.
+   Use authoritative descriptor versions, validate before and after repair,
+   and record outcomes without input payloads. Never automatically change
+   intent, recipient, effects, permissions, spending or irreversible
+   behavior. Test wrong/ambiguous inputs and the no-repair path.
+5. **BL-10 / RV-07–08 — actual resource evidence (P1 after release readiness).**
+   Run the existing multi-teammate benchmark on an isolated database and
+   record repeated comparable baselines (revision, hardware, median/tail
+   latency, throughput, queueing, cleanup). For a real resource ranking,
+   attach stable operation/effect IDs to sanitized traces and measure CPU,
+   memory, database/queue latency, model cost and external effects
+   separately. Report the top expensive operations only from measured
+   workloads; choose architecture and scaling changes from bottlenecks,
+   not language analogies or claimed multipliers.
+6. **RV acceptance, not another parallel architecture track.** [#254](https://github.com/rox-one/rox/pull/254)
+   records the reliability checkpoint. Accept focused real-database and
+   normal CI evidence when available; do not duplicate CI or reopen toy
+   language comparisons. A failure during setup is not proof that the RV
+   tests failed.
+
+This checkpoint is a read-only review of source, merge metadata and existing
+workflow results. No paid runner, workflow dispatch, deployment, benchmark,
+full test suite, or production mutation was performed for this checkpoint.
