@@ -131,6 +131,9 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
 - Without a Cloudflare account and token there is no runtime: no browser tools
   are listed and `GET /bots/{bot_id}/browser` says `available: false`. Logins
   are stored only with `BOT_BROWSER_LOGIN_KMS_KEY_ID`.
+- The tools are found through tool search, not listed with every request. `RULES`
+  in `bot_context.rs` names `browser-open` and says what to answer without it:
+  keep that name in step with the tool's.
 - The tools are the bot's own, not an extension's: `WithBrowser` adds them on
   the internal link agents get package tools through, for a session of a
   personal bot that isn't paused, whether or not its owner has
