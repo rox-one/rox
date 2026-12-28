@@ -306,12 +306,7 @@ impl Engine {
         // Due cleanup needs only the index: it runs even when login or LIST fail.
         let mut outcome = self.maintain(account, now, deadline).await?;
         let credentials = self
-            .cipher
-            .decrypt(
-                account.binding.link_id,
-                &account.user_id,
-                &account.ciphertext,
-            )
+            .decrypt_bound_credentials(account.binding, &account.user_id, &account.ciphertext)
             .await?;
         let mut preferences = match &self.settings {
             Some(settings) => settings.preferences(account.binding).await?,

@@ -29,10 +29,10 @@ import type { hydratePropertyEvent } from './hydrate/property';
 import type { hydrateUserEvent } from './hydrate/user';
 import type { RoxEvents } from './receiver';
 
-/** A webhook delivery body, exactly as Macro serializes it. */
+/** A webhook delivery body, exactly as Rox serializes it. */
 export type RoxEvent = WebhookEvent;
 
-/** Every entity event name Macro can deliver. */
+/** Every entity event name Rox can deliver. */
 export type EventName = RoxEvent['event_type'];
 
 /** The raw `metadata` payload delivered with a given event. */
@@ -135,7 +135,7 @@ export type EventHandler<E extends EventName> = (
   event: EventMap[E],
 ) => void | Promise<void>;
 
-/** The headers Macro sends on every webhook delivery. */
+/** The headers Rox sends on every webhook delivery. */
 export interface DeliveryHeaders {
   event?: string; // X-Rox-Event
   eventId?: string; // X-Rox-Event-Id

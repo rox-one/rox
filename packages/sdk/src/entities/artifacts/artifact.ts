@@ -131,8 +131,8 @@ const PAGE_OPTIONS = {
 
 /**
  * An artifact: an HTML page, with its CSS, scripts, images and fonts, kept
- * as a Macro document with a history of immutable versions. People open it in
- * Macro, where it runs on an origin of its own and reaches nothing but its own
+ * as a Rox document with a history of immutable versions. People open it in
+ * Rox, where it runs on an origin of its own and reaches nothing but its own
  * files. Every `Document` method works on it: rename, move, share, delete.
  */
 export class Artifact extends Document {
@@ -311,7 +311,7 @@ export class Artifact extends Document {
   }
 
   /**
-   * The artifact's page in the Macro web app.
+   * The artifact's page in the Rox web app.
    *
    * @readonly
    */

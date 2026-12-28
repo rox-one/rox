@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH due AS MATERIALIZED (\n                SELECT answered.id\n                FROM bot_change_proposals AS answered\n                JOIN bots AS its_bot ON its_bot.id = answered.bot_id\n                WHERE answered.agent_session_id IS NOT NULL\n                  AND answered.told_at IS NULL\n                  AND answered.status IN ('applied', 'rejected')\n                  AND its_bot.deleted_at IS NULL AND its_bot.paused_at IS NULL\n                ORDER BY answered.resolved_at\n                LIMIT $1\n                FOR UPDATE OF answered SKIP LOCKED\n            )\n            UPDATE bot_change_proposals AS proposal SET told_at = now()\n            WHERE proposal.id = ANY(ARRAY(SELECT due.id FROM due))\n            RETURNING proposal.bot_id AS \"bot_id!\",\n                      proposal.agent_session_id AS \"agent_session_id!\",\n                      proposal.subject AS \"site!\", proposal.status = 'applied' AS \"allowed!\",\n                      proposal.user_id AS \"owner: RoxUserIdStr<'static>\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bot_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "agent_session_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "allowed!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 4,
+        "name": "owner: RoxUserIdStr<'static>",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "d1d97cd441139d84279a586513b68bd1364abae369b6a9dde81607490943541e"
+}

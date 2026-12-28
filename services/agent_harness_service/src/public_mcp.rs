@@ -294,7 +294,7 @@ async fn build_auth_proxy(
 
     // The ChatGPT MCP server is its own Worker that the broker signs in for.
     let resources = McpResources::new(
-        format!("{mcp_public_url}/mcp"),
+        mcp_auth_proxy::domain::resource::transport_url(&mcp_public_url),
         format!("{}/mcp", service_urls::McpChatgptServiceUrl::new()?),
     );
     let auth_proxy = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {

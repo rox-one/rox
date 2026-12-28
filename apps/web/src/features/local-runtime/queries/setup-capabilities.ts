@@ -1,10 +1,13 @@
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
+  AGENT_COMMAND_DECLINED,
+  type MacrodStartOptions,
   type MacrodStatus,
   macrodDetectAgents,
   macrodStart,
   macrodStatus,
+  macrodSupport,
   onMacrodStatus,
 } from '@macro/tauri/macrod';
 import {
@@ -18,6 +21,7 @@ import {
   fetchCurrentHarnesses,
   patchHarness,
 } from '@queries/harnesses/harnesses';
+import { ResultAsync } from 'neverthrow';
 import type { Accessor } from 'solid-js';
 import type { SetupCapabilities } from '../core/setup';
 
@@ -70,6 +74,17 @@ async function waitForRunning(
   }
 }
 
+async function startDaemon(options: MacrodStartOptions): Promise<MacrodStatus> {
+  const started = await ResultAsync.fromPromise(
+    macrodStart(options),
+    (error) => error
+  );
+  if (started.isOk()) return started.value;
+  throw started.error === AGENT_COMMAND_DECLINED
+    ? new Error(t('localRuntime.commandDeclined'))
+    : started.error;
+}
+
 /** The production capabilities: the Tauri bridge and the agent queries. */
 export function useSetupCapabilities(
   userId: Accessor<string | undefined>
@@ -77,7 +92,9 @@ export function useSetupCapabilities(
   const createAgent = useCreateAgentMutation();
   return {
     detectAgents: macrodDetectAgents,
-    startDaemon: macrodStart,
+    supportsAgentCommand: async () =>
+      (await macrodSupport()).customAgents === true,
+    startDaemon,
     waitForRunning,
     allowPermissionBypass: async (harnessId) => {
       await patchHarness({ harnessId, allowPermissionBypass: true });

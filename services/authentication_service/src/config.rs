@@ -52,6 +52,11 @@ maybe_env_vars! {
     pub struct MicrosoftClientSecret;
     pub struct MicrosoftTenantId;
     pub struct MicrosoftTokenKmsKeyId;
+    /// Own Yandex OAuth client, dedicated to mailbox authorization.
+    pub struct YandexMailClientId;
+    pub struct YandexMailClientSecret;
+    /// Dedicated KMS envelope key for Yandex mail refresh grants.
+    pub struct YandexMailTokenKmsKeyId;
     /// KMS key that encrypts users' Cursor API keys. Deliberately not the
     /// Microsoft one: sharing it would grant whatever decrypts Cursor keys
     /// access to the key protecting everyone's mailbox credentials.
@@ -194,6 +199,12 @@ pub struct Config {
     pub microsoft_tenant_id: MicrosoftTenantId,
     /// KMS key used to encrypt Microsoft refresh-token data keys.
     pub microsoft_token_kms_key_id: MicrosoftTokenKmsKeyId,
+    /// Optional mailbox-only Yandex OAuth client ID.
+    pub yandex_mail_client_id: YandexMailClientId,
+    /// Optional mailbox-only Yandex OAuth client secret.
+    pub yandex_mail_client_secret: YandexMailClientSecret,
+    /// Dedicated envelope key, required once the Yandex mail client is enabled.
+    pub yandex_mail_token_kms_key_id: YandexMailTokenKmsKeyId,
     /// KMS key used to encrypt users' Cursor API keys. Required in practice —
     /// read through [`Config::cursor_api_key_kms_key_id`], which refuses an
     /// absent or blank value at startup.
@@ -314,6 +325,19 @@ pub fn configured_price_id(value: &str) -> anyhow::Result<stripe::PriceId> {
 }
 
 impl Config {
+    /// Resolve mailbox-only OAuth configuration. An absent configuration
+    /// leaves Yandex unavailable; partial configuration is rejected.
+    pub fn yandex_mail_oauth(
+        &self,
+    ) -> Result<Option<crate::yandex_mail::YandexMailConfig>, crate::yandex_mail::YandexMailError>
+    {
+        crate::yandex_mail::YandexMailConfig::from_values(
+            self.yandex_mail_client_id.value(),
+            self.yandex_mail_client_secret.value(),
+            self.yandex_mail_token_kms_key_id.value(),
+        )
+    }
+
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing_core::AiPricing {

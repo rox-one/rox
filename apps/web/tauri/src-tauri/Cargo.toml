@@ -117,6 +117,7 @@ webauthn-authenticator-rs = { workspace = true, features = ["win10"] }
 # Toasts that open their item when clicked (src/windows_notification.rs). The
 # version tauri-winrt-notification already builds.
 windows = { version = "0.61", features = [
+  "Win32_Foundation",
   "Data_Xml_Dom",
   "UI_Notifications",
   "Win32_UI_WindowsAndMessaging",

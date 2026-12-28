@@ -3,10 +3,10 @@ import type { Project } from '../projects/project';
 import { Artifact, type ArtifactPageOptions } from './artifact';
 
 /**
- * Artifacts: HTML pages you write and publish as Macro items, with their CSS,
+ * Artifacts: HTML pages you write and publish as Rox items, with their CSS,
  * scripts, images and fonts. Each save is a version, live at once.
  *
- * @routing Use when building, publishing or changing a web page, interactive view or small tool as a Macro item; not documents, canvases or spreadsheets.
+ * @routing Use when building, publishing or changing a web page, interactive view or small tool as a Rox item; not documents, canvases or spreadsheets.
  *
  * @agent
  * Read an artifact's files before changing it, then publish every file of the

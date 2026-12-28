@@ -1,4 +1,5 @@
 import { agentConversationsKey } from '@app/features/agent-conversations/queries/conversations';
+import { botProfileKeys } from '@app/features/bot-profile/queries/keys';
 import { ThrownResultError, throwOnErr } from '@core/util/result';
 import { statusError } from '@core/util/safeFetch';
 import { invalidateAgents } from '@queries/agents/agents';
@@ -62,7 +63,9 @@ async function answerProposal({
     {
       method: 'POST',
       errorResponseHandler: async (response) => {
-        if (response.status === 409) refusal = await response.json();
+        // 400: what the owner approved can't be done, as when a list is full.
+        if (response.status === 409 || response.status === 400)
+          refusal = await response.json();
         return statusError(response.status);
       },
     }
@@ -94,6 +97,9 @@ export function useAnswerBotProposal(
             queryKey: agentConversationsKey(chat),
           }),
         invalidateAgents(),
+        queryClient.invalidateQueries({
+          queryKey: botProfileKeys.browserSites._def,
+        }),
       ]);
     },
   }));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  agentCommandName,
   agentHandle,
   chooseModel,
   machineSetupRoute,
@@ -98,5 +99,17 @@ describe('machineSetupRoute', () => {
   it('shows the install steps without the bundled daemon', () => {
     expect(machineSetupRoute({ kind: 'unavailable' }, false)).toBe('install');
     expect(machineSetupRoute({ kind: 'checking' }, false)).toBe('checking');
+  });
+});
+
+describe('agentCommandName', () => {
+  it.each([
+    ['my-agent acp', 'my-agent'],
+    ['  /opt/tools/my-agent --acp', 'my-agent'],
+    ['"/Applications/My Agent/agent" acp', 'agent'],
+    [String.raw`C:\tools\agent.exe acp`, 'agent'],
+    ['', ''],
+  ])('names %s after its program', (command, name) => {
+    expect(agentCommandName(command)).toBe(name);
   });
 });

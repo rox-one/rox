@@ -215,8 +215,7 @@ impl Engine {
         let settings = self.settings.as_ref().ok_or(Error::ConnectionUnavailable)?;
         let (owner, ciphertext) = settings.credentials_for_settings(binding).await?;
         let credentials = self
-            .cipher
-            .decrypt(binding.link_id, &owner, &ciphertext)
+            .decrypt_bound_credentials(binding, &owner, &ciphertext)
             .await?;
         let preferences = settings.preferences(binding).await?;
         let folders = settings.folders(binding).await?;
@@ -287,6 +286,7 @@ impl Engine {
             .admit_verification(&admission.attempts, &admission.failures)
             .await?;
         let mut credentials = Credentials {
+            oauth_grant: None,
             features: None,
             binding: None,
             user_id: input.user_id.clone(),
@@ -326,6 +326,65 @@ impl Engine {
             .await?;
         Ok(verification)
     }
+    /// Trusted OAuth callback entry point. The caller has verified the provider
+    /// identity and generated the candidate link/binding. Do not retain access
+    /// or create an active account until the host reserves that exact binding.
+    #[tracing::instrument(skip_all, err)]
+    pub(crate) async fn verify_oauth_grant(
+        &self,
+        grant: super::oauth_credentials::OAuthGrantReference,
+        access: &Secret,
+        expires_at: DateTime<Utc>,
+    ) -> Result<Verification, Error> {
+        if expires_at <= Utc::now() {
+            return Err(Error::CredentialsUnavailable);
+        }
+        let mut credentials = Credentials::from_oauth_grant(grant.clone(), None)?;
+        self.repository
+            .admit_verification(
+                &[verification::discovery_scope(
+                    &grant.owner_user_id,
+                    &self.verification_key,
+                )?],
+                &[],
+            )
+            .await?;
+        credentials.features = Some(self.transport.verify_oauth_features(&grant, access).await?);
+        let verification = Verification {
+            id: Uuid::now_v7(),
+            expires_at: Utc::now() + Duration::minutes(15),
+        };
+        let ciphertext = self
+            .cipher
+            .encrypt(verification.id, &grant.owner_user_id, &credentials)
+            .await?;
+        self.repository
+            .put_verification(VerifiedAccount {
+                verification: verification.clone(),
+                user_id: grant.owner_user_id,
+                ciphertext,
+                consumed_by: None,
+            })
+            .await?;
+        Ok(verification)
+    }
+
+    /// Check reference-only credentials against the current independently
+    /// authorized account scope before any transport or settings access.
+    async fn decrypt_bound_credentials(
+        &self,
+        binding: Binding,
+        owner: &str,
+        ciphertext: &[u8],
+    ) -> Result<Credentials, Error> {
+        let credentials = self
+            .cipher
+            .decrypt(binding.link_id, owner, ciphertext)
+            .await?;
+        credentials.authorize_oauth(owner, binding)?;
+        Ok(credentials)
+    }
+
     /// Promote only the original owner's verification and re-encrypt under the permanent link context.
     #[tracing::instrument(skip_all, fields(link_id = %link), err)]
     pub(crate) async fn connect(
@@ -355,6 +414,10 @@ impl Engine {
             .cipher
             .decrypt(v.verification.id, &v.user_id, &v.ciphertext)
             .await?;
+        // Password verification is intentionally unbound until promotion.
+        // OAuth verification names its exact reserved candidate, never another
+        // link or generation even when the owner is the same.
+        credentials.authorize_oauth(&v.user_id, binding)?;
         credentials.binding = Some(binding);
         let ciphertext = self.cipher.encrypt(link, &v.user_id, &credentials).await?;
         self.repository
@@ -662,8 +725,7 @@ impl Engine {
                 .get(&location.folder_id)
                 .ok_or(Error::NotFound)?;
             let credentials = self
-                .cipher
-                .decrypt(a.binding.link_id, &a.user_id, &a.ciphertext)
+                .decrypt_bound_credentials(a.binding, &a.user_id, &a.ciphertext)
                 .await?;
             let source = self
                 .transport
@@ -746,8 +808,7 @@ impl Engine {
                     .is_some_and(|d| d.submission == Some(SubmissionOutcome::Unknown))
                 {
                     let credentials = self
-                        .cipher
-                        .decrypt(a.binding.link_id, &a.user_id, &a.ciphertext)
+                        .decrypt_bound_credentials(a.binding, &a.user_id, &a.ciphertext)
                         .await?;
                     self.reconcile_submission(a, &credentials, &id).await?;
                 }

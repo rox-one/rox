@@ -328,7 +328,7 @@ export class RoxClient {
   }
 
   /**
-   * GET a URL on one of Macro's hosts as the caller, with the credential and
+   * GET a URL on one of Rox's hosts as the caller, with the credential and
    * trace context every SDK request carries: for a file the generated
    * clients don't serve, such as a static image's bytes.
    */

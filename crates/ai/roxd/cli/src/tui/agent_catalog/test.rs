@@ -436,3 +436,110 @@ fn a_long_install_script_failure_is_clipped() {
     );
     assert!(summary.ends_with('…'), "{summary}");
 }
+
+#[test]
+fn registry_agents_are_offered_when_their_command_is_installed() {
+    let agents = discover(&Commands::new(&[
+        "opencode",
+        "gemini",
+        "cursor-agent",
+        "vtcode",
+    ]));
+
+    assert_eq!(
+        agents
+            .iter()
+            .map(|agent| agent.kind.id())
+            .collect::<Vec<_>>(),
+        ["opencode", "cursor", "gemini", "vtcode"]
+    );
+    assert_eq!(agents[1].launch, LaunchSpec::new("cursor-agent", ["acp"]));
+    assert_eq!(agents[2].launch, LaunchSpec::new("gemini", ["--acp"]));
+    assert_eq!(
+        agents[3]
+            .launch
+            .env
+            .get("VT_ACP_ENABLED")
+            .map(String::as_str),
+        Some("1")
+    );
+}
+
+#[test]
+fn a_saved_registry_agent_keeps_its_name() {
+    let saved = harness("droid", &["exec", "--output-format", "acp-daemon"]);
+
+    assert_eq!(name_for(&saved), Some("Factory Droid"));
+    let shown = configured(&saved, &Commands::new(&["droid"])).expect("still installed");
+    assert_eq!(shown.kind.id(), "factory-droid");
+    // Uninstalled since: a preset, so not taken for a custom command.
+    assert_eq!(configured(&saved, &Commands::new(&[])), None);
+}
+
+#[test]
+fn every_agent_id_and_launch_is_unique() {
+    let commands: Vec<&'static str> = registry::AGENTS.iter().map(|agent| agent.command).collect();
+    let mut commands_and_presets = vec![
+        "hermes", "claude", "codex", "npm", "openclaw", "opencode", "omp",
+    ];
+    commands_and_presets.extend(&commands);
+    let agents = discover(&Commands::new(&commands_and_presets));
+
+    let ids: std::collections::HashSet<_> = agents.iter().map(|agent| agent.kind.id()).collect();
+    assert_eq!(ids.len(), agents.len());
+    let launches: std::collections::HashSet<_> = commands.iter().collect();
+    assert_eq!(launches.len(), commands.len());
+}
+
+#[test]
+fn a_custom_command_goes_by_its_programs_name() {
+    let shown = configured(
+        &harness("/opt/tools/my-agent", &["--acp"]),
+        &Commands::new(&[]),
+    )
+    .expect("a custom command is always shown");
+
+    assert_eq!(shown.kind.id(), "custom");
+    assert_eq!(shown.display_name(), "my-agent");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_custom_command_must_exist_on_this_machine() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let directory = tempfile::tempdir().expect("temp dir");
+    let program = directory.path().join("my-agent");
+    std::fs::write(&program, "#!/bin/sh\n").expect("write the program");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let paths = [directory.path().to_owned()];
+
+    let by_name = custom_installed("my-agent --mode 'acp bridge'", &paths).expect("on PATH");
+    assert_eq!(by_name.launch.args, ["--mode", "acp bridge"]);
+    custom_installed(&program.to_string_lossy(), &[]).expect("an absolute path");
+
+    for (command, reason) in [
+        ("other-agent acp", "not installed"),
+        ("./my-agent", "relative path"),
+        ("/nowhere/my-agent", "not a program"),
+        ("   ", "must not be empty"),
+        ("my-agent 'open", "Could not parse"),
+    ] {
+        let error = custom_installed(command, &paths).expect_err(command);
+        assert!(error.contains(reason), "{command}: {error}");
+    }
+}
+
+#[test]
+fn a_windows_path_keeps_its_backslashes() {
+    for (typed, program) in [
+        (r"C:\tools\agent.exe acp", r"C:\tools\agent.exe"),
+        (r#""C:\My Tools\agent.exe" acp"#, r"C:\My Tools\agent.exe"),
+        (r"'C:\My Tools\agent.exe' acp", r"C:\My Tools\agent.exe"),
+    ] {
+        assert_eq!(
+            shell_words::split(&keep_backslashes(typed)).expect("a command line"),
+            [program, "acp"]
+        );
+    }
+}

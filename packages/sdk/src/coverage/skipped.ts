@@ -379,7 +379,7 @@ export const emailExcluded = [
   'getReadReceiptPixel',
   'healthCheckLinks',
   'healthHandler',
-  // Interactive account enrollment accepts passwords only in Macro's connection dialog.
+  // Interactive account enrollment accepts passwords only in Rox's connection dialog.
   'imapConnect',
   // Mail server setup and folder routing belong to the owner's mailbox settings UI.
   'getImapMailboxSettings',
@@ -529,7 +529,7 @@ export const storageExcluded = [
   // person's own signed-in session; API keys and programs are refused.
   'setAccountManagerScopes',
   // Renewing an account manager's access takes the managed person's own
-  // session: an API key, a Macro API token or a manager's key is refused.
+  // session: an API key, a Rox API token or a manager's key is refused.
   'renewAccountManagerGrant',
   // Asking to join a channel-shared event, and its sharer's request list,
   // are web-app actions.

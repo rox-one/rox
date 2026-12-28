@@ -24,6 +24,7 @@ function capabilities(
   overrides: Partial<SetupCapabilities> = {}
 ): SetupCapabilities {
   return {
+    supportsAgentCommand: async () => false,
     detectAgents: async () => [
       {
         id: 'claude-code',
@@ -168,5 +169,51 @@ describe('LocalRuntimeSetupPanel', () => {
     expect(
       screen.queryByRole('button', { name: t('localRuntime.setUp') })
     ).toBeNull();
+  });
+
+  it('sets up an agent from a typed command when none is found', async () => {
+    const startDaemon = vi.fn(async () => RUNNING);
+    render(() => (
+      <LocalRuntimeSetupPanel
+        capabilities={capabilities({
+          supportsAgentCommand: async () => true,
+          detectAgents: async () => [],
+          startDaemon,
+        })}
+        onOpenSession={() => {}}
+      />
+    ));
+
+    fireEvent.input(
+      await screen.findByLabelText(t('localRuntime.commandLabel')),
+      { target: { value: '/opt/tools/my-agent --acp' } }
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: t('localRuntime.setUpWith', { agent: 'my-agent' }),
+      })
+    );
+
+    expect(
+      await screen.findByText(
+        t('localRuntime.readyTitle', { handle: 'claude-code' })
+      )
+    ).toBeTruthy();
+    expect(startDaemon).toHaveBeenCalledWith({
+      agentCommand: '/opt/tools/my-agent --acp',
+      workspace: undefined,
+    });
+  });
+
+  it('offers no command field in an app that cannot run one', async () => {
+    render(() => (
+      <LocalRuntimeSetupPanel
+        capabilities={capabilities({ detectAgents: async () => [] })}
+        onOpenSession={() => {}}
+      />
+    ));
+
+    await screen.findByRole('button', { name: t('localRuntime.scanAgain') });
+    expect(screen.queryByLabelText(t('localRuntime.commandLabel'))).toBeNull();
   });
 });

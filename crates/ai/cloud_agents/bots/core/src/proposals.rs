@@ -2,10 +2,13 @@
 //! may apply.
 
 mod service;
+mod sites;
 
 pub use service::BotProposalService;
+pub use sites::{BotSiteChanges, MAX_WAITING_SITES, SiteAsk, SiteChangesUnavailable, ask_for_site};
 
 use crate::{
+    browser_access::models::Site,
     models::{
         Agent, AgentChannelScope, AgentChannelSelection, AgentMcpServers, BotId,
         CreateAgentRequest, CreateBotRequest, PERSONAL_BOT_HARNESS, PERSONAL_BOT_MODEL,
@@ -67,6 +70,12 @@ pub enum ProposedChange {
         routine_id: Uuid,
         /// Its new priority.
         priority: BotRoutinePriority,
+    },
+    /// Let the bot's browser visit a site.
+    AllowSite {
+        /// The site, with everything under it.
+        #[schema(value_type = String)]
+        site: Site,
     },
 }
 
@@ -468,6 +477,8 @@ pub struct NewProposal {
     pub object_version: Option<String>,
     /// When it can no longer be applied.
     pub expires_at: DateTime<Utc>,
+    /// The conversation that waits for the answer and is told of it.
+    pub agent_session: Option<Uuid>,
 }
 
 /// A stored proposal with the version it was made against.

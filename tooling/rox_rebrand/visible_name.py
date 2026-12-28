@@ -246,6 +246,29 @@ def rename_ask(rel: str, text: str) -> str:
     return (RUST_TOKEN_RE if suffix == ".rs" else TS_TOKEN_RE).sub(rename, text)
 
 
+# The SDK's comments, which an agent reads as its guide and repeats to people.
+# There the SDK's class is always code: in backticks, in a link, or imported.
+GUIDE_SCOPES: tuple[str, ...] = ("packages/sdk/README.md", "packages/sdk/src/")
+GUIDE_CODE_RE = re.compile(r"`[^`\n]*`|\{@link[^}\n]*\}|\bimport\b[^\n]*\bfrom\b")
+
+
+def in_guide(rel: str) -> bool:
+    return rel.startswith(GUIDE_SCOPES) and Path(rel).suffix.lower() in {".md", ".ts"}
+
+
+def _rename_guide(text: str, suffix: str) -> str:
+    def rename(line: str) -> str:
+        if "Macro" not in line or (suffix != ".md" and not _is_comment(line, suffix)):
+            return line
+        kept = [m.span() for regex in (GUIDE_CODE_RE, SOURCE_KEPT_RE) for m in regex.finditer(line)]
+        return NAME_RE.sub(
+            lambda m: m.group(0) if any(a <= m.start() < b for a, b in kept) else "Rox",
+            line,
+        )
+
+    return "\n".join(rename(line) for line in text.split("\n"))
+
+
 def in_scope(rel: str) -> bool:
     return (
         rel.startswith(SCOPES)
@@ -334,6 +357,8 @@ def rename_visible_name(rel: str, text: str) -> str:
     if "Macro" not in text:
         return text
     suffix = Path(rel).suffix.lower()
+    if in_guide(rel):
+        text = _rename_guide(text, suffix)
     if not in_scope(rel):
         if in_source_prose(rel):
             return _rename_outside_kept(text)
@@ -345,7 +370,7 @@ def rename_visible_name(rel: str, text: str) -> str:
 
 def leftovers(root: Path) -> list[str]:
     files = subprocess.run(
-        ["git", "-C", str(root), "grep", "-lzw", "Macro", "--", *(f"{scope}*" for scope in (*SCOPES, *SOURCE_SCOPES, *SOURCE_PROSE_FILES))],
+        ["git", "-C", str(root), "grep", "-lzw", "Macro", "--", *(f"{scope}*" for scope in (*SCOPES, *SOURCE_SCOPES, *SOURCE_PROSE_FILES, *GUIDE_SCOPES))],
         capture_output=True, text=True,
     ).stdout.split("\0")
     found: list[str] = []
@@ -358,7 +383,7 @@ def leftovers(root: Path) -> list[str]:
         capture_output=True, text=True,
     ).stdout.split("\0")
     for rel in sorted({*files, *programs, *asks} - {""}):
-        if not (in_scope(rel) or in_source_scope(rel) or in_source_prose(rel) or rel in programs or rel in asks):
+        if not (in_scope(rel) or in_source_scope(rel) or in_source_prose(rel) or in_guide(rel) or rel in programs or rel in asks):
             continue
         path = root / rel
         if path.is_symlink() or not path.is_file():
