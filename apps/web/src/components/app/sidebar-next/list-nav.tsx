@@ -1,7 +1,4 @@
-import {
-  isAgentsWorkspaceRoute,
-  parseAgentsRoute,
-} from '@app/features/agents-view/core/route';
+import { parseAgentsRoute } from '@app/features/agents-view/core/route';
 import { NextMeetingBadgePill } from '@app/features/meetings/components/next-meeting-badge-pill';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
@@ -25,16 +22,18 @@ import PhoneCallIcon from '@icon/system/fill/phone-call-fill.svg';
 import { Button, cn, Hotkey } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import { unreadDescription } from '../unread-description';
-import { getLeftDensity, getTopDensity } from './density-config';
+import { isNavItemActive } from './nav-active';
+import {
+  isNavRow,
+  NavButtonContent,
+  navButton,
+  navTooltipPlacement,
+} from './nav-button';
+import { useNavFrame } from './nav-frame';
 import { NavGlyph } from './nav-glyph';
 import type { SidebarNextNavItem } from './nav-items';
 import { SidebarUnreadDot } from './unread-dot';
-import {
-  type SidebarDensity,
-  type SidebarIconSet,
-  type SidebarPosition,
-  useSidebarPrefs,
-} from './use-sidebar-prefs';
+import { useSidebarPrefs } from './use-sidebar-prefs';
 
 async function returnAfter(cancelled: Promise<unknown>, then: () => void) {
   await cancelled;
@@ -50,45 +49,26 @@ export type ListNavProps = {
   /** A short status pill under the glyph, e.g. `Now` or `12m`. */
   badge?: string;
   onContextMenuOpenChange?: (open: boolean) => void;
-  /** Placement context: left rail or top bar. */
-  placement?: SidebarPosition;
-  /** Density preset override (falls back to sidebar prefs). */
-  density?: SidebarDensity;
-  /** Icon family override (falls back to sidebar prefs). */
-  iconSet?: SidebarIconSet;
-  /** Whether Rox UI overhaul styling is active. */
-  overhaul?: boolean;
 };
 
 /**
- * A SidebarRail / TopNavBar nav button: an icon (and optional density-scaled
- * label) `@ui` Button, plus the behaviour behind it — active detection,
- * navigation, shift-click into a new split, the open-in-split context menu.
+ * A SidebarRail / TopNavBar nav button, drawn as the surrounding navigation's
+ * frame says, plus the behaviour behind it: active detection, navigation,
+ * shift-click into a new split, the open-in-split context menu.
  *
  * After `g` is pressed, a small badge in the corner shows the destination key,
  * as the legacy sidebar did.
  */
 export const ListNav = (props: ListNavProps) => {
-  const { prefs, hideSidebarItem } = useSidebarPrefs();
+  const { hideSidebarItem } = useSidebarPrefs();
+  const frame = useNavFrame();
   const analytics = useAnalytics();
   const layout = useSplitLayout();
   const router = useSplitRouter();
 
-  const placement = () => props.placement ?? 'left';
-  const isTop = () => placement() === 'top';
-  const density = () => props.density ?? prefs().density;
-  const iconSet = () => props.iconSet ?? prefs().iconSet;
-  const showOverhaul = () => props.overhaul ?? true;
-  const leftSpec = () => getLeftDensity(density());
-  const topSpec = () => getTopDensity(density());
-  const iconSize = () =>
-    showOverhaul() ? (isTop() ? topSpec().icon : leftSpec().icon) : undefined;
-  const showLabel = () =>
-    showOverhaul()
-      ? isTop()
-        ? topSpec().showLabel
-        : leftSpec().showLabel
-      : false;
+  const isTop = () => frame.position === 'top';
+  const style = () => frame.style();
+  const iconSize = () => (isTop() ? frame.top().icon : frame.left().icon);
   const activity = createMemo(() => {
     if (props.item.id !== 'agents') return;
     const pane = globalSplitManager()?.activeSplit()?.content();
@@ -117,28 +97,15 @@ export const ListNav = (props: ListNavProps) => {
     return stage ? t('nav.roxNav', { action, stage }) : action;
   };
 
-  const labelSize = () =>
-    isTop() ? topSpec().labelSize : leftSpec().labelSize;
+  const shortcut = () =>
+    props.item.hotkeyToken
+      ? [TOKENS.sidebar.goToLeader, props.item.hotkeyToken]
+      : undefined;
 
   const content = () => sidebarContent(props.item.id, props.item.params);
   const preload = () => layout.preloadContent(content());
 
-  // Split content mirrors the router's current entry, including the owning
-  // workspace for nested details. Never infer selection from the multi-pane URL.
-  const isActive = () => {
-    const activeContent = globalSplitManager()?.activeSplit()?.content();
-    if (!activeContent) return false;
-    const expected = content();
-    if (
-      props.item.id === 'agents' &&
-      activeContent.type === 'component' &&
-      isAgentsWorkspaceRoute(activeContent.id)
-    )
-      return true;
-    return (
-      activeContent.type === expected.type && activeContent.id === expected.id
-    );
-  };
+  const isActive = () => isNavItemActive(props.item);
 
   const navigate = (event: MouseEvent) => {
     // The row acts on mousedown to beat the focus change, so suppress the
@@ -204,7 +171,7 @@ export const ListNav = (props: ListNavProps) => {
       content={content}
       onOpenChange={props.onContextMenuOpenChange}
       // The trigger defaults to `w-full h-7`, which clips the button.
-      triggerClass={isTop() ? 'w-auto h-auto' : 'w-full h-auto'}
+      triggerClass={isTop() ? 'flex w-auto h-auto' : 'flex w-full h-auto'}
       additionalActions={
         <>
           <MenuSeparator />
@@ -217,41 +184,7 @@ export const ListNav = (props: ListNavProps) => {
     >
       <Button
         aria-label={props.item.label}
-        variant="ghost"
-        size="icon-md"
-        style={
-          showOverhaul()
-            ? isTop()
-              ? {
-                  height: `${Math.max(28, topSpec().height - 10)}px`,
-                  'padding-left': `${topSpec().paddingX}px`,
-                  'padding-right': `${topSpec().paddingX}px`,
-                  gap: `${topSpec().gap}px`,
-                }
-              : {
-                  width: '100%',
-                  'min-height': `${leftSpec().itemSize}px`,
-                  gap: `${leftSpec().labelGap}px`,
-                }
-            : undefined
-        }
-        class={cn(
-          'relative cursor-default rounded-xl',
-          showOverhaul()
-            ? [
-                'transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)]',
-                'active:scale-[0.92] motion-reduce:transition-none motion-reduce:active:scale-100',
-                isTop()
-                  ? topSpec().layout === 'stack'
-                    ? 'flex-col w-auto py-1'
-                    : 'flex-row w-auto'
-                  : 'flex-col w-full px-0 py-0.5',
-                isActive()
-                  ? 'bg-[var(--color-rail-active)] text-[var(--color-rail-active-ink)]'
-                  : 'text-[var(--color-rail-ink-muted)] hover:bg-[var(--color-rail-hover)] hover:text-[var(--color-rail-ink)]',
-              ]
-            : ['size-10', isActive() && 'bg-hover text-ink']
-        )}
+        {...navButton(frame, { active: isActive() })}
         aria-description={
           [
             status(),
@@ -265,19 +198,11 @@ export const ListNav = (props: ListNavProps) => {
         }
         tooltip={{
           content: tooltip(),
-          placement: isTop() ? 'bottom' : 'right',
-          hotkey: props.item.hotkeyToken
-            ? [TOKENS.sidebar.goToLeader, props.item.hotkeyToken]
-            : undefined,
+          placement: navTooltipPlacement(frame),
+          hotkey: shortcut(),
         }}
-        draggable={false}
-        aria-current={isActive() ? 'page' : undefined}
-        // An attribute rather than a class-only state, so the styling can be
-        // retargeted from CSS and tests can select the active item.
-        data-active={isActive() ? '' : undefined}
         data-sidebar-next-item={props.item.id}
-        data-nav-placement={placement()}
-        data-nav-density={density()}
+        data-nav-density={style().density}
         data-unread={props.unread ? '' : undefined}
         data-unread-count={unreadLabel(props.unreadCount)}
         data-active-call={props.activeCall ? '' : undefined}
@@ -287,65 +212,81 @@ export const ListNav = (props: ListNavProps) => {
         onMouseDown={onMouseDown}
         onClick={onClick}
       >
-        <Show
-          when={activity()}
-          fallback={
-            <NavGlyph
-              icon={props.item.icon}
-              iconActive={props.item.iconActive}
-              filled={isActive()}
-              itemId={props.item.id}
-              iconSet={iconSet()}
-              size={iconSize()}
-              class="size-5"
-            />
+        <NavButtonContent
+          frame={frame}
+          caption={
+            isNavRow(frame)
+              ? props.item.label
+              : (props.item.railLabel ?? props.item.label)
+          }
+          shortcut={shortcut()}
+          glyph={
+            <Show
+              when={activity()}
+              fallback={
+                <NavGlyph
+                  icon={props.item.icon}
+                  iconActive={props.item.iconActive}
+                  active={isActive()}
+                  activeStyle={style().activeGlyph}
+                  itemId={props.item.id}
+                  iconSet={style().iconSet}
+                  size={iconSize()}
+                />
+              }
+            >
+              {(view) => (
+                <RoxLiveMark
+                  stage={view().stage}
+                  size={isNavRow(frame) ? 20 : Math.max(24, iconSize())}
+                />
+              )}
+            </Show>
           }
         >
-          {(view) => (
-            <RoxLiveMark
-              stage={view().stage}
-              size={Math.max(24, iconSize() ?? 20)}
-            />
-          )}
-        </Show>
-        <Show when={showLabel()}>
-          <span
-            aria-hidden="true"
-            class={cn(
-              // The label clips its overflow, so it must keep a whole line.
-              'pointer-events-none shrink-0 truncate leading-tight font-medium',
-              isTop() && topSpec().layout === 'inline'
-                ? 'max-w-[10rem]'
-                : 'max-w-full text-center tracking-tight'
+          <Show
+            when={props.activeCall}
+            fallback={
+              <SidebarUnreadDot
+                active={props.unread}
+                count={unreadLabel(props.unreadCount)}
+                inline={isNavRow(frame)}
+              />
+            }
+          >
+            {/* Sits outside the button box: the glyph is inset from the
+                corner, so a badge flush to it lands on the icon. The rail's
+                horizontal padding absorbs the overhang. */}
+            <span
+              aria-hidden="true"
+              class={cn(
+                'pointer-events-none flex size-3 shrink-0 items-center justify-center text-accent',
+                !isNavRow(frame) && 'absolute -top-0.5 -right-0.5'
+              )}
+            >
+              <PhoneCallIcon class="size-full" />
+            </span>
+          </Show>
+          <Show when={!isGoToLeaderActive() && props.badge}>
+            {(badge) => (
+              <NextMeetingBadgePill
+                label={badge()}
+                class={
+                  isNavRow(frame)
+                    ? 'static translate-x-0 shrink-0 ring-0'
+                    : undefined
+                }
+              />
             )}
-            style={{ 'font-size': `${labelSize()}px` }}
-          >
-            {props.item.railLabel ?? props.item.label}
-          </span>
-        </Show>
+          </Show>
+        </NavButtonContent>
         <Show
-          when={props.activeCall}
-          fallback={
-            <SidebarUnreadDot
-              active={props.unread}
-              count={unreadLabel(props.unreadCount)}
-            />
+          when={
+            isGoToLeaderActive() &&
+            !style().showShortcuts &&
+            props.item.hotkeyToken
           }
         >
-          {/* Sits outside the button box: the glyph is inset from the
-              corner, so a badge flush to it lands on the icon. The rail's
-              horizontal padding absorbs the overhang. */}
-          <span
-            aria-hidden="true"
-            class="pointer-events-none absolute -top-0.5 -right-0.5 flex size-3 items-center justify-center text-accent"
-          >
-            <PhoneCallIcon class="size-full" />
-          </span>
-        </Show>
-        <Show when={!isGoToLeaderActive() && props.badge}>
-          {(badge) => <NextMeetingBadgePill label={badge()} />}
-        </Show>
-        <Show when={isGoToLeaderActive() && props.item.hotkeyToken}>
           {(token) => (
             <span
               aria-hidden="true"

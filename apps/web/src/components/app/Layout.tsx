@@ -70,7 +70,7 @@ import {
   hasOverlayTitleBar as detectOverlayTitleBar,
   isDesktopPlatform,
 } from '@core/util/platform';
-import { useDesktopZoom } from '@macro/tauri/zoom';
+import { useDesktopZoom, useWebZoom } from '@macro/tauri/zoom';
 import { BrowserNotificationModal } from '@notifications';
 import { queryClient } from '@queries/client';
 import { useLocation } from '@solidjs/router';
@@ -176,6 +176,9 @@ export function RootFrame(props: ParentProps) {
   // Here rather than in GlobalShortcuts so zoom also works on the pages that
   // render without app chrome (login, booking, meetings).
   useDesktopZoom();
+  const isAuthenticated = useIsAuthenticated();
+  // As index.html does before this loads; guests keep the browser's size.
+  useWebZoom(() => isAuthenticated() ?? hasLoginCookie());
   useCloseTabShortcut();
 
   // save last_path to cookie
@@ -212,10 +215,13 @@ export function RootFrame(props: ParentProps) {
         <div
           class={cn(
             'relative flex flex-col justify-between not-touch:bg-page not-touch:theme-backdrop touch:bg-panel w-dvw h-[calc(var(--dvh,1dvh)*100)] pl-(--safe-left) pr-(--safe-right)',
-            hasOverlayTitleBar && !titleBar.overPage.on() && 'pt-[40px]'
+            hasOverlayTitleBar &&
+              !titleBar.overPage.on() &&
+              !titleBar.underNavigation.on() &&
+              'pt-(--title-bar-height)'
           )}
         >
-          <Show when={hasOverlayTitleBar}>
+          <Show when={hasOverlayTitleBar && !titleBar.underNavigation.on()}>
             <DesktopTitleBar />
           </Show>
           <DesktopTabRow />
@@ -284,6 +290,10 @@ function NavigationChromeShell(props: {
       <NavigationLayout
         visible={isSidebarVisible()}
         top={useTopNav()}
+        // A system banner above the navigation takes the window's top edge.
+        windowTabsBelow={
+          prefs().windowTabs === 'below' && !props.suppressSafeTop
+        }
         style={{
           'padding-left': props.paddingLeft,
           'padding-right': props.paddingRight,

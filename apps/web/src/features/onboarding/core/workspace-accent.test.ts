@@ -1,4 +1,4 @@
-import { getOklch } from '@theme/utils/colorUtil';
+import { formatOklch, getOklch } from '@theme/utils/colorUtil';
 import Color from 'colorjs.io';
 import { expect, it } from 'vitest';
 import { readableAccent, WORKSPACE_ACCENTS } from './workspace-accent';
@@ -23,4 +23,11 @@ it.each(WORKSPACE_ACCENTS)(
 it('leaves an accent that is already readable as it is', () => {
   const accent = readableAccent('#0a3d62', PAGE);
   expect(getOklch(accent).l).toBeCloseTo(getOklch('#0a3d62').l);
+});
+
+it('reads a white page, whose chroma is a rounding error and not zero', () => {
+  const page = formatOklch(getOklch('#ffffff'));
+  expect(getOklch(readableAccent('#7abde5', page)).l).toBeLessThan(
+    getOklch('#7abde5').l
+  );
 });

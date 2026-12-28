@@ -31,6 +31,7 @@ import type { ChannelWithParticipants, IUser } from '@core/user';
 import { useDateSearch } from '@core/util/dateSearch/useDateSearch';
 import { flushableDebouncedDependent } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { interfaceScale } from '@core/util/interfaceScale';
 import { createSelectionAnchor } from '@core/util/selection-anchor';
 import { createSteadyFlag } from '@core/util/steady-flag';
 import { useIsKeyPressActive } from '@core/util/useIsKeyPressActive';
@@ -91,7 +92,8 @@ import { createItemHandler } from './utils/mentionHandlers';
 import { sortMobileMentions } from './utils/mobileSort';
 
 const TARGET_ITEMS = 8;
-const VIRTUAL_ITEM_HEIGHT = 36;
+/** A row's height; rows are sized in rem. */
+const virtualItemHeight = () => 36 * interfaceScale();
 // Height consumed by Surface's p-px border (2px) + py-2 padding (16px)
 const PANEL_DECORATION_HEIGHT = 18;
 const MAX_CONTENT_HEIGHT = 256;
@@ -1080,7 +1082,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
   // a menu above the caret would otherwise grow upward as they land.
   const viewAllLoadingHeight = () => {
     if (!viewAllHolding()) return 0;
-    const listed = controller.combinedItems().length * VIRTUAL_ITEM_HEIGHT;
+    const listed = controller.combinedItems().length * virtualItemHeight();
     return Math.max(0, (contentMaxHeight() ?? MAX_CONTENT_HEIGHT) - listed);
   };
 
@@ -1269,7 +1271,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
                     style={{ height: `${height()}px` }}
                   >
                     <MentionLoadingRows
-                      count={Math.ceil(height() / VIRTUAL_ITEM_HEIGHT)}
+                      count={Math.ceil(height() / virtualItemHeight())}
                       label={t('common.loading')}
                       rowClass="h-9 sm:h-9"
                       blank={!userMention.showsLoading()}
@@ -1324,7 +1326,7 @@ function VirtualizedItemList(props: {
       return props.items.length;
     },
     getScrollElement: () => scrollContainerRef ?? null,
-    estimateSize: () => VIRTUAL_ITEM_HEIGHT,
+    estimateSize: virtualItemHeight,
     overscan: 5,
   });
 
@@ -1361,7 +1363,7 @@ function VirtualizedItemList(props: {
     const target = scrollContainerRef;
     const remaining =
       target.scrollHeight - target.scrollTop - target.clientHeight;
-    if (remaining <= VIRTUAL_ITEM_HEIGHT * 5) props.onEndReached();
+    if (remaining <= virtualItemHeight() * 5) props.onEndReached();
   };
   createEffect(
     on(

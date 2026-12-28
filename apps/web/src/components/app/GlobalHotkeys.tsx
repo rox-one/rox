@@ -370,30 +370,17 @@ export default function GlobalShortcuts() {
       return true;
     },
     runWithInputFocused: true,
-  });
-
-  registerHotkey({
-    scopeId: 'global',
-    description: () => t('commands.roxOverview'),
-    icon: UserIcon,
-    keyDownHandler: () => {
-      openSettingsAt('Rox Overview');
-      return true;
-    },
-    runWithInputFocused: true,
-    tags: ['overview', 'account', 'rox', 'обзор', 'личное'],
-  });
-
-  registerHotkey({
-    scopeId: 'global',
-    description: () => t('commands.profilePrivacy'),
-    icon: UserIcon,
-    keyDownHandler: () => {
-      openSettingsAt('Profile & Privacy');
-      return true;
-    },
-    runWithInputFocused: true,
-    tags: ['profile', 'privacy', 'noindex', 'профиль', 'приватность'],
+    tags: [
+      'overview',
+      'profile',
+      'privacy',
+      'noindex',
+      'rox',
+      'обзор',
+      'личное',
+      'профиль',
+      'приватность',
+    ],
   });
 
   registerHotkey({

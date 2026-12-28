@@ -53,25 +53,11 @@ export const SETTINGS_HUB_ITEMS: readonly SettingsHubItem[] = [
     icon: UserIcon,
     subTabs: [
       {
-        id: 'overview',
-        get label() {
-          return t('settingsNav.subTabOverview');
-        },
-        legacyTab: 'Rox Overview',
-      },
-      {
         id: 'profile',
         get label() {
           return t('settingsNav.subTabProfile');
         },
         legacyTab: 'Account',
-      },
-      {
-        id: 'privacy',
-        get label() {
-          return t('settingsNav.subTabPrivacy');
-        },
-        legacyTab: 'Profile & Privacy',
       },
       {
         id: 'security',
@@ -415,9 +401,7 @@ const LEGACY_TAB_TO_HUB_TARGET: Record<
   SettingsTab,
   { hub: SettingsHubId; subTab: string }
 > = {
-  'Rox Overview': { hub: 'account', subTab: 'overview' },
   Account: { hub: 'account', subTab: 'profile' },
-  'Profile & Privacy': { hub: 'account', subTab: 'privacy' },
   'Security & Devices': { hub: 'account', subTab: 'security' },
   'Drive Storage': { hub: 'account', subTab: 'storage' },
   'Account Managers': { hub: 'account', subTab: 'security' },

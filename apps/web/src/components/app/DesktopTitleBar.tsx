@@ -2,15 +2,22 @@ import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { defaultPageContent } from '@components/app/sidebar-next/default-page';
 import { splitBackInterceptor } from '@components/app/split-layout/back-interceptor';
-import { DesktopTabStrip } from '@components/app/tab-layout/DesktopTabStrip';
+import {
+  DesktopTabRow,
+  DesktopTabStrip,
+} from '@components/app/tab-layout/DesktopTabStrip';
 import { TOKENS } from '@core/hotkey/tokens';
+import { hasOverlayTitleBar } from '@core/util/platform';
 import CaretLeftIcon from '@icon/system/regular/caret-left.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import ColumnsPlusIcon from '@icon/system/regular/columns-plus-right.svg';
 import RowsPlusIcon from '@icon/system/regular/rows-plus-bottom.svg';
-import { Button } from '@ui';
+import { Button, cn } from '@ui';
 import { Show, useContext } from 'solid-js';
-import { TitleBarContext } from './title-bar-context';
+import {
+  TitleBarContext,
+  useTitleBarUnderNavigation,
+} from './title-bar-context';
 
 export function DesktopTitleBar() {
   const titleBar = useContext(TitleBarContext);
@@ -19,7 +26,25 @@ export function DesktopTitleBar() {
       when={!titleBar?.controlsHidden.on()}
       fallback={<TitleBarDragRegion />}
     >
-      <TitleBarControls />
+      {/* `pt` centers the controls 22px down, on the traffic lights
+          (`trafficLightPosition` in the Tauri macOS config), not on the bar. */}
+      <TitleBarControls class="absolute inset-x-0 top-0 h-(--title-bar-height) pt-[calc(4px/var(--desktop-zoom,1))] pl-(--title-bar-inset)" />
+    </Show>
+  );
+}
+
+/**
+ * The title bar's row under a navigation bar that took the window's top edge:
+ * Back and Forward, the window tabs, and the split buttons.
+ */
+export function TitleBarUnderNavigation() {
+  useTitleBarUnderNavigation();
+  return (
+    <Show
+      when={hasOverlayTitleBar()}
+      fallback={<DesktopTabRow underNavigation />}
+    >
+      <TitleBarControls class="h-9 shrink-0 pl-3" />
     </Show>
   );
 }
@@ -30,21 +55,22 @@ function TitleBarDragRegion() {
     <div
       data-tauri-drag-region
       data-desktop-title-bar
-      class="absolute inset-x-0 top-0 z-60 h-[40px] select-none"
+      class="absolute inset-x-0 top-0 z-60 h-(--title-bar-height) select-none"
     />
   );
 }
 
-function TitleBarControls() {
+function TitleBarControls(props: { class: string }) {
   const activeSplit = () => globalSplitManager()?.activeSplit();
 
   return (
-    // `pt-1` centers the controls 22px down, on the traffic lights
-    // (`trafficLightPosition` in the Tauri macOS config), not on the 40px bar.
     <div
       data-tauri-drag-region
       data-desktop-title-bar
-      class="absolute inset-x-0 top-0 flex h-[40px] items-center justify-between pt-1 pl-[88px] pr-3 select-none"
+      class={cn(
+        'flex items-center justify-between pr-3 select-none',
+        props.class
+      )}
     >
       <div class="flex items-center gap-1">
         <Button

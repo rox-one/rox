@@ -3,15 +3,19 @@ import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useEmail, useUserId } from '@core/context/user';
+import { TOKENS } from '@core/hotkey/tokens';
+import UserIconGlyph from '@icon/system/regular/user.svg';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
 import { Button, cn, pressHandlers } from '@ui';
 import { createMemo, Show } from 'solid-js';
+import { scaled } from './density-config';
+import { useGoToKey } from './go-to-key';
+import { NavButtonContent, navButton, navTooltipPlacement } from './nav-button';
+import { useNavFrame } from './nav-frame';
 
 /** The signed-in person's photo. Opens the Account page of Settings. */
-export const AccountButton = (props: {
-  placement: 'left' | 'top';
-  active: boolean;
-}) => {
+export const AccountButton = (props: { active: boolean }) => {
+  const frame = useNavFrame();
   const analytics = useAnalytics();
   const { openSettings, openSettingsInSplit } = useSettingsState();
   const userId = useUserId();
@@ -38,38 +42,56 @@ export const AccountButton = (props: {
     else openSettings('Account');
   };
 
+  const shortcut = useGoToKey({
+    hotkey: '0',
+    hotkeyToken: TOKENS.sidebar.goTo.account,
+    description: () => t('nav.goTo', { label: t('nav.account') }),
+    icon: UserIconGlyph,
+    run: () => openSettings('Account'),
+  });
+
   return (
     <Button
       aria-label={t('nav.account')}
       aria-description={description()}
-      variant="ghost"
-      size="icon-md"
-      class="size-10 shrink-0 cursor-default rounded-xl"
+      {...navButton(frame, { active: props.active, action: true })}
       tooltip={{
         content: description() ?? t('nav.account'),
-        placement: props.placement === 'top' ? 'bottom' : 'right',
+        placement: navTooltipPlacement(frame),
+        hotkey: shortcut,
       }}
-      draggable={false}
-      aria-current={props.active ? 'page' : undefined}
-      data-active={props.active ? '' : undefined}
       data-sidebar-next-item="account"
       {...pressHandlers(open)}
     >
-      <span
-        class={cn(
-          'pointer-events-none size-6.5 rounded-full ring-offset-2 ring-offset-[var(--color-rail-bg)]',
-          props.active && 'ring-1 ring-[var(--color-rail-active-ink)]'
-        )}
-      >
-        <Show
-          when={userId()}
-          fallback={<span class="block size-full rounded-full bg-ink/10" />}
-        >
-          {(id) => (
-            <UserIcon id={id()} size="fill" suppressClick showTooltip={false} />
-          )}
-        </Show>
-      </span>
+      <NavButtonContent
+        frame={frame}
+        action
+        caption={t('nav.account')}
+        shortcut={shortcut}
+        glyph={
+          <span
+            class={cn(
+              'pointer-events-none shrink-0 rounded-full ring-offset-2 ring-offset-[var(--color-rail-bg)]',
+              props.active && 'ring-1 ring-[var(--color-rail-active-ink)]'
+            )}
+            style={{ width: scaled(22), height: scaled(22) }}
+          >
+            <Show
+              when={userId()}
+              fallback={<span class="block size-full rounded-full bg-ink/10" />}
+            >
+              {(id) => (
+                <UserIcon
+                  id={id()}
+                  size="fill"
+                  suppressClick
+                  showTooltip={false}
+                />
+              )}
+            </Show>
+          </span>
+        }
+      />
     </Button>
   );
 };

@@ -1,9 +1,11 @@
 import { cn } from '@ui';
 import { type Component, For, type JSX, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { match } from 'ts-pattern';
 import { SectionMotion } from '../SectionMotion';
+import { scaled } from './density-config';
 import { getRuneGlyph, type RuneGlyphPath } from './rune-glyphs';
-import type { SidebarIconSet } from './use-sidebar-prefs';
+import type { SidebarActiveGlyph, SidebarIconSet } from './use-sidebar-prefs';
 
 /** Any SVG component — the rail uses the original Macro icon family. */
 export type NavIcon = Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
@@ -37,22 +39,27 @@ const RunePathsSvg = (props: {
 );
 
 /**
- * A nav glyph, instantly switching to a filled counterpart when active.
+ * A nav glyph and its active state.
  *
  * Both weights are stacked in the same square box and swapped by opacity
  * alone, so neither reflows its button and the outline glyph does not blink out
  * before the filled one arrives. Both glyphs inherit currentColor from their
  * button, and share the same viewBox and optical center.
+ *
+ * The outline carries what tells one glyph from another. A filled weight in
+ * the same colour covers it, so by default the fill is only a tint behind it.
  */
 export const NavGlyph = (props: {
   icon: NavIcon;
   /** Filled counterpart of `icon`. Omit to keep one glyph in every state. */
   iconActive?: NavIcon;
-  /** Shows `iconActive` immediately. Ignored when there isn't one. */
-  filled?: boolean;
+  /** The glyph's page is on screen. Ignored without a filled counterpart. */
+  active?: boolean;
+  /** How an active glyph differs from the others. */
+  activeStyle?: SidebarActiveGlyph;
   /** Sizes the box and, with it, both glyphs — e.g. `size-5`. */
-  class: string;
-  /** Optional inline pixel size override for density presets. */
+  class?: string;
+  /** Size in px at 100% interface scale, in place of a sizing class. */
   size?: number;
   /** Optional nav item slot id for Rune Icons lookup. */
   itemId?: string;
@@ -63,17 +70,28 @@ export const NavGlyph = (props: {
     props.iconSet === 'rune' && props.itemId
       ? getRuneGlyph(props.itemId)
       : undefined;
+  const state = () =>
+    props.active ? (props.activeStyle ?? 'soft') : 'outline';
+  const outlineClass = () =>
+    cn(SWAP, state() === 'filled' ? 'opacity-0' : 'opacity-100');
+  const fillClass = () =>
+    match(state())
+      .with('soft', () => cn(SWAP, 'opacity-10'))
+      .with('filled', () => cn(SWAP, 'opacity-100'))
+      .with('outline', () => cn(SWAP, 'opacity-0'))
+      .exhaustive();
 
   return (
     <div
       data-icon-set={runeEntry() ? 'rune' : 'phosphor'}
+      data-glyph-state={state()}
       class={cn(
         'pointer-events-none relative flex shrink-0 items-center justify-center',
         props.class
       )}
       style={
         props.size
-          ? { width: `${props.size}px`, height: `${props.size}px` }
+          ? { width: scaled(props.size), height: scaled(props.size) }
           : undefined
       }
     >
@@ -88,14 +106,14 @@ export const NavGlyph = (props: {
               {(iconActive) => (
                 <>
                   <Dynamic
-                    component={props.icon}
-                    aria-hidden="true"
-                    class={cn(SWAP, props.filled ? 'opacity-0' : 'opacity-100')}
-                  />
-                  <Dynamic
                     component={iconActive()}
                     aria-hidden="true"
-                    class={cn(SWAP, props.filled ? 'opacity-100' : 'opacity-0')}
+                    class={fillClass()}
+                  />
+                  <Dynamic
+                    component={props.icon}
+                    aria-hidden="true"
+                    class={outlineClass()}
                   />
                 </>
               )}
@@ -104,14 +122,8 @@ export const NavGlyph = (props: {
         >
           {(entry) => (
             <>
-              <RunePathsSvg
-                paths={entry().normal}
-                class={cn(SWAP, props.filled ? 'opacity-0' : 'opacity-100')}
-              />
-              <RunePathsSvg
-                paths={entry().fill}
-                class={cn(SWAP, props.filled ? 'opacity-100' : 'opacity-0')}
-              />
+              <RunePathsSvg paths={entry().fill} class={fillClass()} />
+              <RunePathsSvg paths={entry().normal} class={outlineClass()} />
             </>
           )}
         </Show>

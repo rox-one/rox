@@ -27,6 +27,8 @@ export function createTitleBarState() {
     controlsHidden: createHeldFlag(),
     /** The page draws its own background up to the window's top edge. */
     overPage: createHeldFlag(),
+    /** The navigation bar is the window's top edge, with the title bar's row under it. */
+    underNavigation: createHeldFlag(),
   };
 }
 
@@ -39,4 +41,8 @@ export function useHiddenTitleBarControls() {
 
 export function useTitleBarOverPage() {
   useContext(TitleBarContext)?.overPage.hold();
+}
+
+export function useTitleBarUnderNavigation() {
+  useContext(TitleBarContext)?.underNavigation.hold();
 }
