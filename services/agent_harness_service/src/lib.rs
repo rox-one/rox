@@ -1610,6 +1610,15 @@ pub async fn run() -> anyhow::Result<()> {
             )
             .with_session_scopes(routine_extension_tools.clone()),
         );
+    // A deployment must deliberately opt in after the recipe lifecycle migration
+    // and direct-owner runtime acceptance tests. No default or production flag.
+    if std::env::var("ROX_PERSONAL_ACTIONS_PILOT").as_deref() == Ok("true") {
+        inmem_engine = inmem_engine.with_personal_actions(
+            extensions::inbound::personal_action_tools::PersonalActionSource::new(
+                pool.clone(), routine_extension_tools.clone(), bot_id::ROX_NEW_BOT_ID.as_uuid(),
+            ),
+        );
+    }
     if deployment_experiments.first_delegate_sdk_guidance {
         inmem_engine = inmem_engine.with_subagent_turn_watch(Arc::clone(&subagent_turns));
     }
