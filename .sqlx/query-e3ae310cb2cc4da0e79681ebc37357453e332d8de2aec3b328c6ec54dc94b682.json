@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE holding AS (\n               SELECT \"parentId\" AS id FROM \"Project\"\n               WHERE \"parentId\" IS NOT NULL\n                 AND (\"deletedAt\" IS NULL OR \"deletedAt\" > $1)\n               UNION\n               SELECT p.\"parentId\" FROM \"Project\" p\n               JOIN holding h ON p.id = h.id\n               WHERE p.\"parentId\" IS NOT NULL\n           )\n           SELECT p.id, p.\"deletedAt\" AS \"deleted_at!\",\n                  h.id IS NOT NULL AS \"held!\",\n                  count(*) OVER () AS \"total!\", count(h.id) OVER () AS \"held_total!\"\n           FROM \"Project\" p LEFT JOIN holding h ON h.id = p.id\n           WHERE p.\"deletedAt\" IS NOT NULL AND p.\"deletedAt\" <= $1\n           ORDER BY h.id IS NOT NULL, p.\"deletedAt\", p.id\n           LIMIT GREATEST($2::bigint, 1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "deleted_at!",
+        "type_info": "Timestamp"
+      },
+      {
+        "ordinal": 2,
+        "name": "held!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "total!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "held_total!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamp",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "e3ae310cb2cc4da0e79681ebc37357453e332d8de2aec3b328c6ec54dc94b682"
+}

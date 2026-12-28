@@ -3,7 +3,8 @@
 SQS-triggered Lambda that permanently deletes a chat already marked deleted, fed by
 `services/deleted_item_poller_service`. `src/handler.rs` reads the `chat_id` message
 attribute, checks `is_chat_deleted`, then calls `delete_chat`
-(`src/service/db/delete_chat.rs`, which decides what a deletion cleans up).
+(`src/service/db/delete_chat.rs`). `ai_chat_outbound::purge` decides what a deletion cleans
+up, for this Lambda and for `services/data_cleanup_service`.
 
 ## Checks
 

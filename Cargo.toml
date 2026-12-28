@@ -673,6 +673,7 @@ members = [
   "services/connection_gateway_service",
   "services/contacts_service",
   "services/convert_service",
+  "services/data_cleanup_service",
   "services/dataloss_prevention_service",
   "services/delete_chat_service",
   "services/deleted_item_poller_service",
