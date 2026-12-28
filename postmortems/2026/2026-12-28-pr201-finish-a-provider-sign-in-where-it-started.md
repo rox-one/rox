@@ -1,5 +1,5 @@
 ---
-pr: 195
+pr: 201
 title: "fix(auth): finish a provider sign-in where it started"
 date: 2026-12-28
 area: "auth"
@@ -21,6 +21,7 @@ paths:
   - "services/authentication_service/src/api/oauth2/test.rs"
   - "services/authentication_service/src/api/utils.rs"
   - "services/authentication_service/AGENTS.md"
+  - "docs/agent-guide/login.md"
   - "apps/web/src/lib/core/auth/AGENTS.md"
   - "apps/web/src/lib/core/auth/sso-attempt.ts"
   - "apps/web/src/lib/core/auth/sso-attempt.test.ts"
@@ -38,7 +39,7 @@ source: written
 
 # fix(auth): finish a provider sign-in where it started
 
-[#195](https://github.com/rox-one/rox/pull/195).
+[#201](https://github.com/rox-one/rox/pull/201).
 
 ## Symptom
 
