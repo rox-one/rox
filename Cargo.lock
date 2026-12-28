@@ -12751,6 +12751,7 @@ dependencies = [
  "html5ever 0.26.0",
  "lazy-regex",
  "lazy_static",
+ "proptest",
  "regex",
  "scraper",
  "serde",

@@ -2,14 +2,14 @@ import Check from '@icon/system/regular/check.svg';
 import Copy from '@phosphor/copy.svg';
 import { createSignal, Match, onCleanup, Switch } from 'solid-js';
 
-async function pageMarkdown(slug: string): Promise<Blob> {
-  const response = await fetch(`/docs/${slug}.md`);
+async function pageMarkdown(file: string): Promise<Blob> {
+  const response = await fetch(`/docs/${file}.md`);
   if (!response.ok) throw new Error(`Guide source: HTTP ${response.status}`);
   return new Blob([await response.text()], { type: 'text/plain' });
 }
 
 /** Copies the guide as Markdown, ready to paste into a chat with an agent. */
-export function CopyPageButton(props: { slug: string }) {
+export function CopyPageButton(props: { slug: string; lang: 'ru' | 'en' }) {
   const [state, setState] = createSignal<'idle' | 'copied' | 'failed'>('idle');
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
@@ -19,7 +19,11 @@ export function CopyPageButton(props: { slug: string }) {
       // The clipboard takes the promise, so the click still counts as the
       // reader's permission while the text loads.
       await navigator.clipboard.write([
-        new ClipboardItem({ 'text/plain': pageMarkdown(props.slug) }),
+        new ClipboardItem({
+          'text/plain': pageMarkdown(
+            props.lang === 'ru' ? `${props.slug}.ru` : props.slug
+          ),
+        }),
       ]);
       setState('copied');
     } catch (error) {

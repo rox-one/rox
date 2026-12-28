@@ -432,6 +432,25 @@ fn a_reply_is_found_in_bounded_memory_just_under_the_node_limit() {
 }
 
 #[test]
+fn a_body_of_header_labels_is_searched_in_bounded_memory() {
+    for labels in ["To:", "From: Sent: To: Subject: "] {
+        let html = labels.repeat((4 << 20) / labels.len());
+
+        let peak = peak_bytes_during(|| {
+            assert!(compute_body_replyless(None, Some(&html), None).is_some());
+        });
+
+        // Text, tree and reply each hold the body once or twice; kept, each
+        // label cost over 100 bytes.
+        assert!(
+            peak < 48 << 20,
+            "{peak} bytes to search {} bytes of {labels:?}",
+            html.len()
+        );
+    }
+}
+
+#[test]
 fn parse_errors_cost_no_memory() {
     // Each NUL is a parse error that builds nothing; kept, 5 MB of them
     // peaked at 581 MB.

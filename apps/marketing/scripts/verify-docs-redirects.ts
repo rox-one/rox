@@ -70,6 +70,8 @@ const sources = new Set([
 ]);
 for (const filename of files(docsRoot)) {
   const relative = path.relative(docsRoot, filename);
+  // Translations share the address of their guide.
+  if (relative.startsWith('ru/')) continue;
   if (relative.endsWith('.mdx')) sources.add(`/${relative.slice(0, -4)}`);
   else if (/^(images|videos|logo)\//.test(relative))
     sources.add(`/${relative}`);

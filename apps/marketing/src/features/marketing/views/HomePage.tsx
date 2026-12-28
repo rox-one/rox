@@ -86,7 +86,7 @@ const MORE: readonly { icon: SiteIconName; title: string; href: string }[] = [
   { icon: 'form', title: 'Формы', href: '/forms' },
   { icon: 'drive', title: 'Диск', href: '/drive' },
   { icon: 'canvas', title: 'Доски', href: '/canvas' },
-  { icon: 'routine', title: 'Рутины', href: '/routines' },
+  { icon: 'routine', title: 'Автоматизации', href: '/routines' },
 ];
 
 const POINTS: readonly {
