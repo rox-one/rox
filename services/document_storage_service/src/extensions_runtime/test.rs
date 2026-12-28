@@ -210,8 +210,11 @@ impl ExtensionSessions for Harness {
     {
         Box::pin(async move {
             self.asked.lock().unwrap().push(command.clone());
-            // `IdTaken` stands for the same start that won the race.
-            if matches!(self.refusal, None | Some(ExtensionSessionError::IdTaken)) {
+            // A session is there before its prompt is handed over, so an unknown outcome leaves one.
+            if matches!(
+                self.refusal,
+                None | Some(ExtensionSessionError::OutcomeUnknown)
+            ) {
                 self.insert(&command).await;
             }
             self.refusal.map_or(Ok(()), Err)
@@ -779,9 +782,16 @@ async fn a_start_hands_the_agent_its_prompt_and_task_once(pool: PgPool) {
     assert_eq!(again["ref"], first["ref"]);
 
     let asked = harness.asked.lock().unwrap();
-    let [command] = asked.as_slice() else {
-        panic!("one start opens one session: {asked:?}");
+    // The harness hears a repeat too, as the same start, and knows whether the prompt arrived.
+    let [command, repeat] = asked.as_slice() else {
+        panic!("each call reaches the harness: {asked:?}");
     };
+    assert_eq!(repeat, command);
+    let sessions: i64 = sqlx::query_scalar("SELECT count(*) FROM agent_session")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(sessions, 1);
     assert_eq!(json!(command.session_id), first["ref"]["id"]);
     assert_eq!(command.user_id.as_ref(), MEMBER);
     assert_eq!(command.agent_id, Uuid::from_u128(0xb001));
@@ -815,15 +825,19 @@ async fn a_start_the_harness_refuses_says_why(pool: PgPool) {
             ExtensionSessionError::RuntimeUnavailable,
             (503, "host_unavailable"),
         ),
+        (ExtensionSessionError::IdTaken, (409, "invalid_input")),
         (
             ExtensionSessionError::OutcomeUnknown,
+            (503, "host_unavailable"),
+        ),
+        // The session of the call before is there, and still nobody was given the work.
+        (
+            ExtensionSessionError::RuntimeUnavailable,
             (503, "host_unavailable"),
         ),
     ] {
         assert_eq!(refused(refusal).await, Err(answer));
     }
-    // The same start sent twice at once answers with the session the other call opened.
-    assert!(refused(ExtensionSessionError::IdTaken).await.is_ok());
 }
 
 #[test]

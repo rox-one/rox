@@ -6,15 +6,24 @@
 
 use std::{future::Future, pin::Pin};
 
+use agent_runtime_protocol_core::action::AgentActionId;
+use bot_id::BotId;
+use model_owner::Owner;
 use rox_user_id::user_id::RoxUserIdStr;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::{
+    error::{AgentSessionError, Result as SessionResult},
+    model::AgentSessionId,
+    ports::{AgentSessionLogRepo, AgentSessionRepo},
+};
+
 /// One session to open for a person.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpenExtensionSession {
-    /// Id to open the session under. The same start always sends the same id, so a repeat is
-    /// refused with [`ExtensionSessionError::IdTaken`] instead of running the work twice.
+    /// Id to open the session under. The same start always sends the same id, so a repeat
+    /// finishes what the first one began instead of running the work twice.
     pub session_id: Uuid,
     /// The person the extension acts for, who owns the session.
     pub user_id: RoxUserIdStr<'static>,
@@ -44,10 +53,11 @@ pub enum ExtensionSessionError {
     /// The agent runs on a computer that is not connected.
     #[error("the agent's runtime is not connected")]
     RuntimeUnavailable,
-    /// A session already has this id.
-    #[error("a session already has this id")]
+    /// Another person's or another agent's session already has this id.
+    #[error("another session already has this id")]
     IdTaken,
-    /// The answer was lost or the open failed part way, so the session may exist.
+    /// The answer was lost or the open failed part way, so the session may exist. Sending the
+    /// same start again is safe and settles it.
     #[error("whether the session was opened is not known")]
     OutcomeUnknown,
 }
@@ -59,4 +69,59 @@ pub trait ExtensionSessions: Send + Sync + 'static {
         &self,
         command: OpenExtensionSession,
     ) -> Pin<Box<dyn Future<Output = Result<(), ExtensionSessionError>> + Send + '_>>;
+}
+
+impl OpenExtensionSession {
+    /// Id of the first prompt, the same for every repeat, so the agent is never prompted twice.
+    #[must_use]
+    pub fn prompt_id(&self) -> AgentActionId {
+        AgentActionId::from_uuid(Uuid::new_v5(&self.session_id, b"first-prompt"))
+    }
+}
+
+/// How far an earlier start of a session got.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EarlierStart {
+    /// Who the session belongs to.
+    pub owner: Owner,
+    /// The agent that runs it.
+    pub agent: BotId,
+    /// Whether the first prompt reached the agent.
+    pub prompted: bool,
+    /// Whether the session is linked to a task.
+    pub has_task: bool,
+}
+
+/// Reads what an earlier start left behind.
+pub trait EarlierStarts: Send + Sync + 'static {
+    /// The session under this id, if there is one.
+    fn find(
+        &self,
+        id: AgentSessionId,
+        prompt: AgentActionId,
+    ) -> Pin<Box<dyn Future<Output = SessionResult<Option<EarlierStart>>> + Send + '_>>;
+}
+
+impl<Sessions: AgentSessionRepo + AgentSessionLogRepo> EarlierStarts for Sessions {
+    fn find(
+        &self,
+        id: AgentSessionId,
+        prompt: AgentActionId,
+    ) -> Pin<Box<dyn Future<Output = SessionResult<Option<EarlierStart>>> + Send + '_>> {
+        Box::pin(async move {
+            let session = match AgentSessionRepo::get(self, id).await {
+                Ok(session) => session,
+                Err(AgentSessionError::NotFound(_)) => return Ok(None),
+                Err(error) => return Err(error),
+            };
+            // The history is read only for a prompt the log holds, so none means not prompted.
+            let prompted = !self.list_action_history(id, prompt).await?.is_empty();
+            Ok(Some(EarlierStart {
+                owner: session.owner_id,
+                agent: session.bot_id,
+                prompted,
+                has_task: session.task_id.is_some(),
+            }))
+        })
+    }
 }

@@ -3072,6 +3072,7 @@ pub async fn run() -> anyhow::Result<()> {
             agent_session_inbound::axum_router::extension_sessions::ExtensionSessionsState::new(
                 create_state.clone(),
                 Arc::clone(&session_tasks),
+                Arc::new(session_repo.clone()),
             ),
         );
     let (http_listening, http_ready) = tokio::sync::watch::channel(false);

@@ -1,21 +1,73 @@
 //! Opening the sessions extensions start.
 
-use agent_session_core::model::PrompterKind;
+use std::time::Duration;
+
+use agent_session_core::{
+    extension_sessions::{
+        EarlierStart, EarlierStarts, ExtensionSessionError, OpenExtensionSession,
+    },
+    model::PrompterKind,
+};
 use ai_billing_core::{AiAdmissionError, DenyReason};
 
 use super::task::OwnerOnlyTasks;
 use super::*;
-use crate::axum_router::extension_sessions::{ExtensionSessionsState, extension_sessions_router};
+use crate::axum_router::extension_sessions::{
+    ExtensionSessionsState, extension_sessions_router, refusal,
+};
 
 const TASK: &str = "0197d5c4-0000-7000-8000-000000000001";
+
+/// What an earlier copy of the start left, answered after `delay`.
+#[derive(Default)]
+struct Earlier {
+    start: Option<EarlierStart>,
+    delay: Duration,
+}
+
+impl EarlierStarts for Earlier {
+    fn find(
+        &self,
+        _: AgentSessionId,
+        _: AgentActionId,
+    ) -> std::pin::Pin<
+        Box<
+            dyn Future<Output = agent_session_core::error::Result<Option<EarlierStart>>>
+                + Send
+                + '_,
+        >,
+    > {
+        Box::pin(async {
+            tokio::time::sleep(self.delay).await;
+            Ok(self.start.clone())
+        })
+    }
+}
+
+fn earlier(prompted: bool) -> Earlier {
+    Earlier {
+        start: Some(EarlierStart {
+            owner: Owner::User(RoxUserIdStr::try_from(OWNER.to_owned()).unwrap()),
+            agent: BotId::TEST_A,
+            prompted,
+            has_task: false,
+        }),
+        ..Earlier::default()
+    }
+}
 
 struct Route {
     router: Router,
     opener: Arc<RecordingOpener>,
+    controls: Arc<RecordingControls>,
     tasks: Arc<OwnerOnlyTasks>,
 }
 
 fn route(opener: RecordingOpener, bots: OneBotDirectory) -> Route {
+    route_after(Earlier::default(), opener, bots)
+}
+
+fn route_after(earlier: Earlier, opener: RecordingOpener, bots: OneBotDirectory) -> Route {
     let auth = RoxAuthorizationServiceImpl::new(
         FakeJwtValidator,
         InternalAuthConfig {
@@ -26,18 +78,24 @@ fn route(opener: RecordingOpener, bots: OneBotDirectory) -> Route {
         NoUserApiKeyAuthorizer,
     );
     let opener = Arc::new(opener);
+    let controls = Arc::new(RecordingControls::default());
     let tasks = Arc::new(OwnerOnlyTasks::default());
     let create = CreateSessionState::new(
         opener.clone(),
         Arc::new(bots),
         Arc::new(RecordingRequester::default()),
-        Arc::new(RecordingControls::default()),
+        controls.clone(),
         RoxAuthorizationState::new(Arc::new(auth)),
         NonUserOwners::Disabled,
     );
     Route {
-        router: extension_sessions_router(ExtensionSessionsState::new(create, tasks.clone())),
+        router: extension_sessions_router(ExtensionSessionsState::new(
+            create,
+            tasks.clone(),
+            Arc::new(earlier),
+        )),
         opener,
+        controls,
         tasks,
     }
 }
@@ -167,4 +225,120 @@ async fn a_refusal_names_its_reason() {
         assert_eq!(answer, (status, format!(r#"{{"code":"{code}"}}"#)));
         assert!(route.opener.managed.lock().unwrap().is_empty());
     }
+}
+
+fn prompt_id() -> AgentActionId {
+    serde_json::from_value::<OpenExtensionSession>(command())
+        .unwrap()
+        .prompt_id()
+}
+
+#[tokio::test]
+async fn a_repeat_hands_over_a_prompt_that_never_arrived() {
+    let route = route_after(
+        earlier(false),
+        RecordingOpener::default(),
+        OneBotDirectory::managed_agent(),
+    );
+    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert!(route.opener.managed.lock().unwrap().is_empty());
+
+    let events = route.controls.events.lock().unwrap();
+    let [(session, event)] = events.as_slice() else {
+        panic!("one prompt is sent: {}", events.len());
+    };
+    assert_eq!(*session, AgentSessionId::TEST_A);
+    // The same id every time, so the harness drops a copy it already holds.
+    assert_eq!(event.action_id, Some(prompt_id()));
+    assert_eq!(event.prompter, PrompterKind::Program);
+    assert_eq!(
+        event.actor.as_ref().map(ToString::to_string).as_deref(),
+        Some(OWNER)
+    );
+    // The first copy never reached the task link either.
+    assert_eq!(route.tasks.calls.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_repeat_of_a_finished_start_prompts_nobody() {
+    let mut done = earlier(true);
+    done.start.as_mut().unwrap().has_task = true;
+    let route = route_after(
+        done,
+        RecordingOpener::default(),
+        OneBotDirectory::managed_agent(),
+    );
+    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert!(route.opener.managed.lock().unwrap().is_empty());
+    assert!(route.controls.events.lock().unwrap().is_empty());
+    assert!(route.tasks.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn an_id_of_another_person_or_agent_is_taken() {
+    let mut foreign = earlier(false);
+    foreign.start.as_mut().unwrap().owner =
+        Owner::User(RoxUserIdStr::try_from(STRANGER.to_owned()).unwrap());
+    let mut other_agent = earlier(false);
+    other_agent.start.as_mut().unwrap().agent = BotId::TEST_B;
+    for start in [foreign, other_agent] {
+        let route = route_after(
+            start,
+            RecordingOpener::default(),
+            OneBotDirectory::managed_agent(),
+        );
+        let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
+        assert_eq!(
+            answer,
+            (StatusCode::CONFLICT, r#"{"code":"id_taken"}"#.to_owned())
+        );
+        assert!(route.controls.events.lock().unwrap().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn an_agent_on_a_persons_computer_gets_the_prompt_under_the_same_id() {
+    let route = route(
+        RecordingOpener::default(),
+        OneBotDirectory::external_agent(),
+    );
+    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let events = route.controls.events.lock().unwrap();
+    let ids: Vec<_> = events.iter().map(|(_, event)| event.action_id).collect();
+    assert_eq!(ids, [Some(prompt_id())]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_slow_start_goes_on_after_the_answer() {
+    let slow = Earlier {
+        delay: Duration::from_secs(150),
+        ..Earlier::default()
+    };
+    let route = route_after(
+        slow,
+        RecordingOpener::default(),
+        OneBotDirectory::managed_agent(),
+    );
+    let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(
+        answer,
+        (
+            StatusCode::BAD_GATEWAY,
+            r#"{"code":"outcome_unknown"}"#.to_owned()
+        )
+    );
+    assert!(route.opener.managed.lock().unwrap().is_empty());
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert_eq!(route.opener.managed.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn an_agent_kept_to_other_people_is_not_available() {
+    assert_eq!(
+        refusal(AgentSessionError::Forbidden.into()),
+        ExtensionSessionError::AgentUnavailable
+    );
 }

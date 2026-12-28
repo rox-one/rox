@@ -463,17 +463,25 @@ async fn handle_sessions_start(
     .await?;
     backends.verify_proof_current(&proof).await?;
 
-    if own_session_exists(pool, session_id, user_id).await? {
+    let existing = sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM agent_session WHERE id = $1 AND owner_id = $2",
+    )
+    .bind(session_id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(RuntimeError::db)?;
+    if existing.is_some() {
         // Sessions started before they were registered become their owner's on a retry.
         let mut tx = pool.begin().await.map_err(RuntimeError::db)?;
         register_session(pool, &mut tx, session_id, user_id).await?;
         tx.commit().await.map_err(RuntimeError::db)?;
-        return load_session_snapshot_json(pool, session_id).await;
     }
 
     require_startable_bot(pool, bot_uuid, user_id).await?;
 
-    let opened = backends
+    // A repeat goes to the harness too: only it knows whether the agent ever got the prompt.
+    backends
         .sessions
         .open(OpenExtensionSession {
             session_id,
@@ -484,30 +492,9 @@ async fn handle_sessions_start(
             prompt: instructions.map(str::to_owned),
             task_id: task_id.map(str::to_owned),
         })
-        .await;
-    match opened {
-        Ok(()) => {}
-        // The same start sent twice at once: the other call opened it.
-        Err(ExtensionSessionError::IdTaken)
-            if own_session_exists(pool, session_id, user_id).await? => {}
-        Err(error) => return Err(start_refusal(error)),
-    }
+        .await
+        .map_err(start_refusal)?;
     load_session_snapshot_json(pool, session_id).await
-}
-
-async fn own_session_exists(
-    pool: &PgPool,
-    session_id: Uuid,
-    user_id: &str,
-) -> Result<bool, RuntimeError> {
-    sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM agent_session WHERE id = $1 AND owner_id = $2)",
-    )
-    .bind(session_id)
-    .bind(user_id)
-    .fetch_one(pool)
-    .await
-    .map_err(RuntimeError::db)
 }
 
 /// What the package sees when the harness opened no session.
@@ -519,7 +506,7 @@ fn start_refusal(error: ExtensionSessionError) -> RuntimeError {
             (StatusCode::TOO_MANY_REQUESTS, "quota_exceeded")
         }
         ExtensionSessionError::IdTaken => (StatusCode::CONFLICT, "invalid_input"),
-        // Asking again with the same key is safe: it finds the session if there is one.
+        // Asking again with the same key is safe: it finishes the start or finds it finished.
         ExtensionSessionError::RuntimeUnavailable | ExtensionSessionError::OutcomeUnknown => {
             (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable")
         }
