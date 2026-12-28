@@ -38,11 +38,18 @@ pub fn imap_gateway(
     }
 }
 
-/// IMAP enrollment, gated on its flag read with `flags`.
+/// IMAP enrollment, gated by the shared pilot policy and user flag.
 pub fn imap_enrollment(
     flags: FeatureFlagsClient,
-) -> crate::outbound::imap_connection::ImapEnrollment {
-    crate::outbound::imap_connection::ImapEnrollment(Some(flags))
+    allowlist: Option<&str>,
+) -> Result<
+    crate::outbound::imap_connection::ImapEnrollment,
+    email_core::mailbox::imap_connection::InvalidImapEnrollmentAllowlist,
+> {
+    Ok(crate::outbound::imap_connection::ImapEnrollment {
+        flags: Some(flags),
+        policy: email_core::mailbox::imap_connection::ImapEnrollmentPolicy::from_config(allowlist)?,
+    })
 }
 
 /// The contacts queue every email path publishes through: legacy messages
