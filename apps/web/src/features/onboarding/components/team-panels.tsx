@@ -74,7 +74,7 @@ export function InvitesPanel(props: {
     <div class="flex flex-col gap-3">
       <For each={props.invites}>
         {(invite) => (
-          <div class="flex items-center gap-2.5 rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3 text-sm">
+          <div class="flex items-center gap-2.5 rounded-lg border border-edge bg-surface px-4 py-3 text-sm">
             <span class="min-w-0 truncate text-ink">
               {invite.invitedBy} invited you to their team
             </span>

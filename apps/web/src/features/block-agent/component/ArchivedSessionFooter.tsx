@@ -34,7 +34,7 @@ export function ArchivedSessionFooter(props: {
   };
 
   return (
-    <div class="flex items-center justify-between gap-4 rounded-xl border border-card-line bg-(--card-fill,var(--color-panel)) px-4 py-3">
+    <div class="flex items-center justify-between gap-4 rounded-xl border border-edge-muted bg-panel px-4 py-3">
       <div class="min-w-0">
         <p class="text-sm font-medium text-ink">
           {archivedTitle(props.session.archivedBy)}

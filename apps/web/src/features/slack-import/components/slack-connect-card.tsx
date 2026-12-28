@@ -7,7 +7,7 @@ export function SlackConnectCard(props: { onConnect(): void }) {
     <button
       type="button"
       aria-label={t('connectorImport.importChannelsWithoutHistory')}
-      class="flex w-full items-center gap-4 rounded-lg border border-card-line bg-card-fill p-4 text-left hover:bg-ink/4 focus-visible:outline-accent"
+      class="flex w-full items-center gap-4 rounded-lg border border-card-line bg-card-fill p-4 text-left hover:bg-card-hover mercury:hover:bg-ink/4 focus-visible:outline-accent"
       onClick={props.onConnect}
     >
       <SlackIcon aria-hidden="true" class="size-5 shrink-0 text-ink-muted" />

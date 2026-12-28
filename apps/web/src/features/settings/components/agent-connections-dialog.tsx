@@ -67,7 +67,7 @@ function RowList(props: { class?: string; children: JSX.Element }) {
   return (
     <div
       class={cn(
-        'divide-y divide-edge-muted rounded-lg border border-edge-muted',
+        'divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill',
         props.class
       )}
     >

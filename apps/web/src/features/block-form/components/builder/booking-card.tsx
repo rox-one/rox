@@ -165,7 +165,7 @@ export function BookingCard(props: {
       data-form-section={props.sectionId}
       data-section-kind="booking"
       tabIndex={-1}
-      class="overflow-hidden rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) shadow-xs outline-none focus-visible:border-edge-focus"
+      class="overflow-hidden rounded-xl border border-edge bg-surface shadow-xs outline-none focus-visible:border-edge-focus"
     >
       <header class="flex items-start gap-1 border-b border-edge-divider px-2 pt-3 pb-2">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5 pl-1">

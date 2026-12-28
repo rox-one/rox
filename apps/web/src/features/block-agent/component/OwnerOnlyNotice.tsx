@@ -11,7 +11,7 @@ export function OwnerOnlyNotice(props: {
   return (
     <section
       aria-label={t('common.agentOwnerOnlyLabel')}
-      class="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3"
+      class="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-edge bg-surface px-4 py-3"
     >
       <p class="min-w-0 flex-1 basis-56 text-sm break-words text-ink-muted">
         {t('common.agentOwnerOnly', { owner: props.owner })}
