@@ -336,7 +336,7 @@ async function mount(): Promise<void> {
   // A blank page starts without steps; an unsent draft resumes as it was.
   if (!screen.queryByRole('textbox', { name: 'Instructions' })) {
     fireEvent.click(await screen.findByRole('button', { name: 'Add step' }));
-    fireEvent.click(await screen.findByRole('option', { name: /^Ask AI/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /^Ask Rox/ }));
   }
   await screen.findByRole('textbox', { name: 'Routine name' });
   await screen.findByRole('textbox', { name: 'Instructions' });
@@ -1220,7 +1220,7 @@ describe('new routine', () => {
       name: 'Before you create it',
     });
     expect(outcome.textContent).toContain('Every day at 9:00 AM');
-    expect(outcome.textContent).toContain('Ask AI');
+    expect(outcome.textContent).toContain('Ask Rox');
     expect(outcome.textContent).toContain('1 AI call per run.');
     expect(outcome.textContent).toContain('It is saved switched off');
 

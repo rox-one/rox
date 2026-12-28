@@ -187,7 +187,7 @@ and switching tabs clears it like any other filter. On touch, the tabs
 are in the sidebar sheet; its Show sidebar button comes first, then the
 sliders button opens one drawer containing Sort, Group, and
 Filters (including Tags). The mobile bottom dock has **+ Task** and Search,
-with no floating Ask AI input.
+with no floating Ask Rox input.
 Mobile does not show the separate layout, sort, group, and filter toolbar.
 Use the compact sliders drawer for task-list controls; project task lists use the
 same drawer. Mobile supports List only. Opening a Board, Tree or Gantt link, or

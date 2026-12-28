@@ -125,7 +125,7 @@ fn program_place(program: &Value, path: &[Segment], owner: &str) -> Option<Strin
     }
     let number = index + 1;
     let label = match item.get("type").and_then(Value::as_str) {
-        Some("agent") => format!("step {number} (Ask AI){owner}"),
+        Some("agent") => format!("step {number} (Ask Rox){owner}"),
         _ => format!("step {number}{owner}"),
     };
     let field = path.get(2..).unwrap_or_default();

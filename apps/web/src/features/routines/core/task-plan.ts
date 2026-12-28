@@ -167,7 +167,7 @@ export function planDraftRequest(
       task,
       `Follow this plan. Its goal: ${plan.goal}`,
       plan.steps.map((step, index) => `${index + 1}. ${line(step)}`).join('\n'),
-      'Write it as exactly two steps: one code step that collects what is needed and returns it, then one Ask AI step that reads that output and does the rest. If the task names no time, still give it a schedule; it starts switched off and is run by hand.',
+      'Write it as exactly two steps: one code step that collects what is needed and returns it, then one Ask Rox step that reads that output and does the rest. If the task names no time, still give it a schedule; it starts switched off and is run by hand.',
     ].join('\n\n');
   return [
     request((step) => {

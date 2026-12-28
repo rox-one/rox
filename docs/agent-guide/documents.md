@@ -3668,7 +3668,7 @@ Closing/reopening retains an unsent draft. Desktop tasks keep inline discussion;
 ordinary documents and tablet tasks retain the docked composer described below.
 On those touch surfaces, the message composer sits above the navigation bar,
 replacing New when discussion posting is available. When the composer is
-unavailable, New remains available; these views have no floating Ask AI input.
+unavailable, New remains available; these views have no floating Ask Rox input.
 Tap `Add to the discussion…` to expand the channel-style input. Enter inserts a
 newline on mobile. Submitting clears and unfocuses the mobile input, returning it
 to its compact state and dismissing the keyboard. The compact input's paperclip
