@@ -113,22 +113,28 @@ export default function RequestLibraryPicker(
                 aria-label={t('agentControls.libraryMore')}
               >
                 <For each={matches}>
-                  {(item) => (
-                    <Button
-                      type="button"
-                      size="sm"
-                      class="min-h-9 max-w-full"
-                      tooltip={libraryCard(item.id)?.title}
-                      variant={choice() === item ? 'secondary' : 'ghost'}
-                      aria-pressed={choice() === item}
-                      disabled={props.disabled}
-                      onClick={() => setChoice(item)}
-                    >
-                      <span class="truncate">
-                        {libraryCard(item.id)?.title}
-                      </span>
-                    </Button>
-                  )}
+                  {(item) => {
+                    let title: HTMLSpanElement | undefined;
+                    return (
+                      <Button
+                        type="button"
+                        size="sm"
+                        class="min-h-9 max-w-full"
+                        tooltip={{
+                          content: libraryCard(item.id)?.title,
+                          measureTarget: () => title,
+                        }}
+                        variant={choice() === item ? 'secondary' : 'ghost'}
+                        aria-pressed={choice() === item}
+                        disabled={props.disabled}
+                        onClick={() => setChoice(item)}
+                      >
+                        <span ref={title} class="truncate">
+                          {libraryCard(item.id)?.title}
+                        </span>
+                      </Button>
+                    );
+                  }}
                 </For>
               </div>
             </Show>
