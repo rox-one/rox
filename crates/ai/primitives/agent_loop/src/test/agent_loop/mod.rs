@@ -6,6 +6,7 @@
 mod util;
 
 mod test_cooperative_cancellation;
+mod test_direct;
 mod test_eager_tools;
 mod test_live_cache;
 mod test_live_gemini_4;

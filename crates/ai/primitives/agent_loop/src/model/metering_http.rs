@@ -13,17 +13,20 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use futures::StreamExt;
+use futures::future::Either;
 use genai_telemetry::{GenAiSpanExt as _, attr};
 use rig_core::http_client::{
     self, HeaderValue, HttpClientExt, LazyBody, MultipartForm, Request, Response, StreamingResponse,
 };
 use serde_json::Value;
+use tracing::Instrument as _;
 use {
     ai_usage_core::financial::ProviderModel, ai_usage_core::financial::ProviderOutcome,
     ai_usage_core::financial::ProviderRequestId, ai_usage_core::financial::TrustedTokenUsage,
     ai_usage_core::financial::UnresolvedReason, ai_usage_core::financial::UsageEvidence,
 };
 
+use super::direct;
 use super::gemini_replay::{Capture as GeminiReplayCapture, GeminiReplaySession};
 use super::metering::{Attempt, MeteringContext, MeteringError, WireProtocol};
 use ai_usage_core::CallDiagnostics;
@@ -66,6 +69,9 @@ pub struct MeteredHttpClient<H = http_client::ReqwestClient> {
     /// Private signature replay for one Gemini turn. While set, Rig never
     /// sees provider signatures, unparsed events, or provider error bodies.
     gemini_replay: Option<GeminiReplaySession>,
+    /// Whether a failed model is followed by the provider's next one (see
+    /// [`super::direct`]).
+    direct: bool,
 }
 
 /// Puts the tier and effort the provider actually receives on the model-call
@@ -115,7 +121,16 @@ impl<H> MeteredHttpClient<H> {
             rox_account: true,
             gemini_4: None,
             gemini_replay: None,
+            direct: false,
         }
+    }
+
+    /// Send each request as a direct call: shaped for its model, and tried on
+    /// the provider's next model when that one cannot answer now. Every attempt
+    /// is metered on its own.
+    pub(super) fn with_direct_models(mut self) -> Self {
+        self.direct = true;
+        self
     }
 
     /// This client authenticating with an agent's own key: its account
@@ -412,6 +427,42 @@ fn diagnostics_rejection_from_error(
     }
 }
 
+/// What `request` becomes on each model that may answer it.
+fn direct_requests(
+    request: &Request<Bytes>,
+) -> http_client::Result<Vec<(&'static str, Request<Bytes>)>> {
+    direct::attempts(request.body())
+        .into_iter()
+        .map(|attempt| {
+            build_fallback_request(request, attempt.body, true)
+                .map(|request| (attempt.model, request))
+                .ok_or_else(|| http_error(MeteringError::Unsupported))
+        })
+        .collect()
+}
+
+/// The failures of a direct call's models so far.
+#[derive(Default)]
+struct DirectFailures(Option<http_client::Error>);
+
+impl DirectFailures {
+    fn add(&mut self, model: &'static str, error: http_client::Error) {
+        tracing::warn!(
+            provider = direct::DIRECT_PROVIDER,
+            model,
+            status = direct::status_of(&error),
+            "a direct model could not answer; trying the next one"
+        );
+        // The first failure is about the model that was asked for.
+        self.0.get_or_insert(error);
+    }
+
+    fn into_error(self) -> http_client::Error {
+        self.0
+            .unwrap_or_else(|| http_error(MeteringError::Unsupported))
+    }
+}
+
 fn http_error(error: MeteringError) -> http_client::Error {
     http_client::Error::Instance(Box::new(error))
 }
@@ -449,6 +500,88 @@ fn request_id(headers: &http_client::HeaderMap) -> Option<ProviderRequestId> {
 
 impl<H: HttpClientExt + Clone + 'static> HttpClientExt for MeteredHttpClient<H> {
     fn send<T, U>(
+        &self,
+        request: Request<T>,
+    ) -> impl Future<Output = http_client::Result<Response<LazyBody<U>>>> + Send + 'static
+    where
+        T: Into<Bytes> + Send,
+        U: From<Bytes> + Send + 'static,
+    {
+        if !self.direct {
+            // Boxed: callers nest this future, and it holds a whole attempt.
+            return Either::Left(Box::pin(self.send_once(request)));
+        }
+        let client = self.clone();
+        let request = request.map(Into::into);
+        // Rig may poll this outside the scope and span it was called in.
+        let context = MeteringContext::current();
+        let sent = async move {
+            let mut failed = DirectFailures::default();
+            for (model, request) in direct_requests(&request)? {
+                match client.send_once(request).await {
+                    Err(error) if direct::another_model_may_answer(&error) => {
+                        failed.add(model, error);
+                    }
+                    answered => return answered,
+                }
+            }
+            Err(failed.into_error())
+        };
+        Either::Right(Box::pin(
+            MeteringContext::carry(context, sent).in_current_span(),
+        ))
+    }
+
+    fn send_multipart<U>(
+        &self,
+        request: Request<MultipartForm>,
+    ) -> impl Future<Output = http_client::Result<Response<LazyBody<U>>>> + Send + 'static
+    where
+        U: From<Bytes> + Send + 'static,
+    {
+        let context = MeteringContext::current();
+        let activated = context.as_ref().is_some_and(MeteringContext::activated);
+        if context.as_ref().is_some_and(MeteringContext::enabled) && !activated {
+            tracing::warn!("multipart provider attempt is not covered by observational metering");
+        }
+        let client = self.clone();
+        async move {
+            if activated || client.gemini_4.is_some() || client.private() {
+                return Err(http_error(MeteringError::Unsupported));
+            }
+            let result = client.inner.send_multipart(request).await;
+            client.report_account_failure(&result);
+            result
+        }
+    }
+
+    async fn send_streaming<T>(&self, request: Request<T>) -> http_client::Result<StreamingResponse>
+    where
+        T: Into<Bytes> + Send,
+    {
+        if !self.direct {
+            return Box::pin(self.send_streaming_once(request)).await;
+        }
+        Box::pin(self.send_streaming_direct(request.map(Into::into))).await
+    }
+}
+
+impl<H: HttpClientExt + Clone + 'static> MeteredHttpClient<H> {
+    async fn send_streaming_direct(
+        &self,
+        request: Request<Bytes>,
+    ) -> http_client::Result<StreamingResponse> {
+        let mut failed = DirectFailures::default();
+        for (model, request) in direct_requests(&request)? {
+            match self.send_streaming_once(request).await {
+                Err(error) if direct::another_model_may_answer(&error) => failed.add(model, error),
+                answered => return answered,
+            }
+        }
+        Err(failed.into_error())
+    }
+
+    fn send_once<T, U>(
         &self,
         request: Request<T>,
     ) -> impl Future<Output = http_client::Result<Response<LazyBody<U>>>> + Send + 'static
@@ -558,30 +691,10 @@ impl<H: HttpClientExt + Clone + 'static> HttpClientExt for MeteredHttpClient<H> 
         }
     }
 
-    fn send_multipart<U>(
+    async fn send_streaming_once<T>(
         &self,
-        request: Request<MultipartForm>,
-    ) -> impl Future<Output = http_client::Result<Response<LazyBody<U>>>> + Send + 'static
-    where
-        U: From<Bytes> + Send + 'static,
-    {
-        let context = MeteringContext::current();
-        let activated = context.as_ref().is_some_and(MeteringContext::activated);
-        if context.as_ref().is_some_and(MeteringContext::enabled) && !activated {
-            tracing::warn!("multipart provider attempt is not covered by observational metering");
-        }
-        let client = self.clone();
-        async move {
-            if activated || client.gemini_4.is_some() || client.private() {
-                return Err(http_error(MeteringError::Unsupported));
-            }
-            let result = client.inner.send_multipart(request).await;
-            client.report_account_failure(&result);
-            result
-        }
-    }
-
-    async fn send_streaming<T>(&self, request: Request<T>) -> http_client::Result<StreamingResponse>
+        request: Request<T>,
+    ) -> http_client::Result<StreamingResponse>
     where
         T: Into<Bytes> + Send,
     {
@@ -589,9 +702,7 @@ impl<H: HttpClientExt + Clone + 'static> HttpClientExt for MeteredHttpClient<H> 
         self.report_account_failure(&result);
         result.map_err(|error| self.private_error(error))
     }
-}
 
-impl<H: HttpClientExt + Clone + 'static> MeteredHttpClient<H> {
     async fn send_streaming_without_interim_usage<T>(
         &self,
         request: Request<T>,
