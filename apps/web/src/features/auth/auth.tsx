@@ -5,7 +5,6 @@ import {
   recordEmailCodeSignup,
 } from '@app/features/onboarding/onboarding';
 import { useLogout } from '@core/auth/logout';
-import { SSO_ATTEMPT_PARAM } from '@core/auth/sso-attempt';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { deepEqual } from '@core/util/compareUtils';
@@ -24,6 +23,7 @@ import {
   AGENT_SETUP_PATH,
   postAuthTarget,
   readRedirectParam,
+  SSO_ATTEMPT_PARAM,
 } from './core/post-auth-target';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';

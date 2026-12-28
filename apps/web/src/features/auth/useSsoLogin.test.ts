@@ -39,10 +39,6 @@ vi.mock('@core/auth/native-auth', () => ({
   openDesktopAuthSession: mocks.openDesktopAuthSession,
   DESKTOP_AUTH_CALLBACK_URL: 'rox:///login',
 }));
-vi.mock('@core/auth/sso-attempt', () => ({
-  SSO_ATTEMPT_PARAM: 'sso_attempt',
-  beginSsoAttempt: () => 'attempt-1',
-}));
 vi.mock('@core/util/platform', () => ({
   isPlatform: (target: string) => mocks.platform === target,
 }));
@@ -87,6 +83,7 @@ const proxyAuthHost = 'https://localhost:3003/__macro_dev/gateway/auth';
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue(ATTEMPT);
   vi.stubGlobal('window', {
     location: { href: loginUrl, origin: new URL(loginUrl).origin },
   });
@@ -111,6 +108,8 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const ATTEMPT = '00000000-0000-4000-8000-000000000001';
+
 describe('useSsoLogin', () => {
   // A local stack's callback runs on the auth service's own port, whose
   // cookies its proxy ignores, so it redeems a session code instead.
@@ -133,7 +132,7 @@ describe('useSsoLogin', () => {
       expect(redirect.searchParams.get('is_mobile')).toBe(mobile);
       // Only a return with a session code has to prove whose sign-in it is.
       expect(returnAddress(redirect)).toBe(
-        mobile ? `${loginUrl}&sso_attempt=attempt-1` : loginUrl
+        mobile ? `${loginUrl}&sso_attempt=${ATTEMPT}` : loginUrl
       );
       expect(redirect.searchParams.get('referral_code')).toBe('invite');
       expect(redirect.searchParams.get('idp_name')).toBe('google');
@@ -175,7 +174,7 @@ describe('useSsoLogin', () => {
 
     const redirect = new URL(window.location.href);
     expect(returnAddress(redirect)).toBe(
-      'https://localhost:3003/app/doc/document-id?referral_code=original-invite&sso_attempt=attempt-1#comment'
+      `https://localhost:3003/app/doc/document-id?referral_code=original-invite&sso_attempt=${ATTEMPT}#comment`
     );
     expect(redirect.searchParams.get('referral_code')).toBe('original-invite');
     expect(mocks.createNativeAuthSession).not.toHaveBeenCalled();
@@ -210,7 +209,7 @@ describe('useSsoLogin', () => {
       const authUrl = new URL(mocks.openDesktopAuthSession.mock.calls[0][0]);
       expect(`${authUrl.origin}${authUrl.pathname}`).toBe(`${host}/login/sso`);
       expect(authUrl.searchParams.get('original_url')).toBe(
-        'rox:///login?sso_attempt=attempt-1'
+        `rox:///login?sso_attempt=${ATTEMPT}`
       );
       expect(authUrl.searchParams.get('is_mobile')).toBe('true');
       expect(authUrl.searchParams.get('idp_name')).toBe('google');
@@ -248,7 +247,7 @@ describe('useSsoLogin', () => {
     );
     const authUrl = new URL(mocks.openDesktopAuthSession.mock.calls[0][0]);
     expect(authUrl.searchParams.get('original_url')).toBe(
-      'rox:///login?sso_attempt=attempt-1'
+      `rox:///login?sso_attempt=${ATTEMPT}`
     );
   });
 

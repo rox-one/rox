@@ -6,9 +6,6 @@ import { z } from 'zod';
  * or browser that asked for it.
  */
 
-/** The query param of the return address that names the attempt. */
-export const SSO_ATTEMPT_PARAM = 'sso_attempt';
-
 const ATTEMPTS_KEY = 'rox-sso-attempts';
 /** As long as the auth service remembers the browser that started one. */
 const ATTEMPT_TTL_MS = 60 * 60 * 1000;

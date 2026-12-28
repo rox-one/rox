@@ -225,10 +225,12 @@ login hint should not start identity checks or account services.
 On an allowed OAuth origin such as `https://localhost:<port>`, Google/SSO
 sign-in navigates the browser to `/__macro_dev/gateway/auth/login/sso` with
 `is_mobile=true` to request the session-code handoff. The `original_url`
-remains the browser destination (including its query and hash). Returning
-from the provider redeems the session code to establish cookies locally.
-A code redeems once: a second redemption, or a reload of a page still
-carrying `?token=`, answers 400.
+remains the browser destination (including its query and hash), plus
+`sso_attempt`, the id of this sign-in. Returning from the provider redeems the
+session code to establish cookies locally, when that id is one this browser
+started in the last hour. A code redeems once, and a sign-in forgets the ids:
+reloading a page still carrying `?token=` shows the sign-in form with an error
+and sends no request.
 This browser flow must not open a native authentication session. Verify the
 redirect separately from provider completion; arbitrary development hostnames
 are not on the hosted OAuth redirect allowlist.

@@ -6,7 +6,7 @@ import {
   DESKTOP_AUTH_CALLBACK_URL,
   openDesktopAuthSession,
 } from '@core/auth/native-auth';
-import { beginSsoAttempt, SSO_ATTEMPT_PARAM } from '@core/auth/sso-attempt';
+import { beginSsoAttempt } from '@core/auth/sso-attempt';
 import { toast } from '@core/component/Toast/Toast';
 import { SERVER_HOSTS, usesLocalStackProxy } from '@core/constant/servers';
 import { useEmailLinks } from '@core/email-link';
@@ -22,7 +22,10 @@ import { type Span, Telemetry } from '@rox-one/observability';
 import { authServiceClient } from '@service-auth/client';
 import { useLocation } from '@solidjs/router';
 import { DEVELOPMENT_PROXY_PREFIX } from '../../lib/core/constant/developmentProxy';
-import { desktopAuthCallbackUrl } from './core/post-auth-target';
+import {
+  desktopAuthCallbackUrl,
+  SSO_ATTEMPT_PARAM,
+} from './core/post-auth-target';
 
 /**
  * Run the hosted flow in the system browser and return through the `rox://`
