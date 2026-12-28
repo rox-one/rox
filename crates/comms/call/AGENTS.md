@@ -9,10 +9,8 @@ LiveKit calls. Keep start/join/leave policy in `core/src/`.
   and post-archive writers check `ended_at` hasn't moved.
 - Late writers (recorder attach, egress webhooks, transcript ingest) find
   their session by room or egress id, never by call id alone. Room names are
-  never reused, and empty rooms are always torn down.
-- The last words are recognized after everyone has left: a transcript line for a
-  session that ended within 10 minutes joins its record, and the summary waits
-  10 s for them.
+  never reused; empty rooms are torn down. A transcript line up to 10 min
+  after a session's end joins its record (the summary waits 10 s).
 - RTC tokens live 6 h and can't be revoked, and LiveKit recreates a deleted
   room on connect; only rooms of archived sessions with no live session are
   orphans. Leave meeting preparations and candidate rooms alone.
@@ -27,12 +25,11 @@ LiveKit calls. Keep start/join/leave policy in `core/src/`.
   and never announce recording while nothing records.
 - Stop/resume hold `recording_change_until` (30 s lease, second caller 409)
   on their own task; a failed resume rolls back and announces `resumeFailed`.
-- Record columns describe part 0; later stretches are
-  `call_recording_parts`, so readers without `?part=` keep working.
-- A call's discussion is fixed in `call_entities.discussion` at creation
-  (`docs/design/call-chat-in-channel.md`).
-- Decline stops ringing on every device via shared call state. Bot
-  identities are `bot|<uuid>`; webhooks never write bot attendance.
+- Record columns describe part 0, which readers without `?part=` get; later
+  stretches are `call_recording_parts`.
+- `call_entities.discussion` is fixed at creation (`docs/design/call-chat-in-channel.md`).
+- Decline stops ringing on every device via shared call state. Webhooks
+  never write attendance of bots (`bot|<uuid>`).
 - Send call-ID-only gateway invalidations to current grantees after committed
   attendance changes, including partial reconciliation. Refresh live records
   on gateway open and window focus.
