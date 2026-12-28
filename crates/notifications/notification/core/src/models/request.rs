@@ -4,7 +4,7 @@ use crate::channel_settings::ChannelNotificationKind;
 use crate::models::{
     ExclusionReason, FilteredRecipient, MobilePushPreference, MobilePushRecipients, Notification,
     NotificationExtEmail, NotificationExtIos, RecipientExclusion, TaggedContent,
-    apple::APNSPushNotification,
+    apple::{APNSPushNotification, Alert},
     mobile::{self, MessageAttributes},
     queue_message::EmailCreateBundle,
 };
@@ -136,7 +136,39 @@ pub struct SendNotificationRequest<'a, T, U> {
     pub(crate) channel_settings_kind: Option<ChannelNotificationKind>,
 }
 
+impl<U> SendNotificationRequest<'_, serde_json::Value, U> {
+    /// Who caused the notification.
+    pub fn sender_id(&self) -> Option<&RoxUserIdStr<'_>> {
+        self.req.sender_id.as_ref()
+    }
+
+    /// The notification itself.
+    pub fn notification(&self) -> &TaggedContent<serde_json::Value> {
+        &self.req.notification
+    }
+}
+
 impl<T, U> SendNotificationRequest<'_, T, U> {
+    /// The title of the mobile push, when there is one.
+    pub fn push_title(&self) -> Option<&str> {
+        match self.build_apns.as_ref()?.notif.aps.alert.as_ref()? {
+            Alert::Dictionary(alert) => alert.title.as_deref(),
+            Alert::Simple(_) => None,
+        }
+    }
+
+    /// Replaces the title of the mobile push, when there is one.
+    pub fn set_push_title(&mut self, title: String) {
+        if let Some(Alert::Dictionary(alert)) = self
+            .build_apns
+            .as_mut()
+            .and_then(|apns| apns.notif.aps.alert.as_mut())
+            && alert.title.is_some()
+        {
+            alert.title = Some(title);
+        }
+    }
+
     /// Whether the request is also sent through the connection gateway.
     pub fn send_conn_gateway(&self) -> bool {
         self.send_conn_gateway

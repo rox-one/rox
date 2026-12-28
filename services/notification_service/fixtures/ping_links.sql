@@ -88,9 +88,9 @@ VALUES ('66666666-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Launch', 'macro|user-1@example.
 INSERT INTO public.initiative ("id", "name", "owner_user_id", "share_permission_id")
 VALUES ('88888888-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Q3 launch', 'macro|user-1@example.com', 'sp-initiative-1');
 
-INSERT INTO public.email_links ("id", "rox_id", "fusionauth_user_id", "email_address", "provider")
-VALUES ('55555555-0000-0000-0000-000000000001', 'macro|user-1@example.com', 'fa-user-1', 'user1@example.com', 'GMAIL'),
-       ('55555555-0000-0000-0000-000000000002', 'macro|user-2@example.com', 'fa-user-2', 'user2@example.com', 'GMAIL');
+INSERT INTO public.email_links ("id", "rox_id", "fusionauth_user_id", "email_address", "provider", "is_primary")
+VALUES ('55555555-0000-0000-0000-000000000001', 'macro|user-1@example.com', 'fa-user-1', 'user1@example.com', 'GMAIL', TRUE),
+       ('55555555-0000-0000-0000-000000000002', 'macro|user-2@example.com', 'fa-user-2', 'user2@example.com', 'GMAIL', TRUE);
 
 INSERT INTO public.email_threads ("id", "link_id", "inbox_visible", "is_signal", "latest_inbound_message_ts", "created_at", "updated_at")
 VALUES ('44444444-0000-0000-0000-000000000001', '55555555-0000-0000-0000-000000000001', TRUE, TRUE, '2024-06-01 10:00:00+00', '2024-06-01 10:00:00+00', '2024-06-01 10:00:00+00'),
