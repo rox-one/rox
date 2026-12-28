@@ -40,7 +40,7 @@ FusionAuth `user.create` webhook, not the precheck routes. Docs:
   token. User ids are emails: spans record counts.
 - `POST /logout` works with an expired token and checks `Origin`; a 200 doesn't
   confirm FusionAuth sessions ended.
-- `/oauth/redirect` `invalid_origin`: the page is missing from
+- `/oauth/redirect` needs `/login/sso`'s cookie. `invalid_origin`:
   `infra/stacks/fusionauth-instance/origins.ts`.
 - Microsoft sign-in needs a verified ID-token email matching UserInfo when
   present. Org accounts need positive `xms_edov`; only the exact signed consumer

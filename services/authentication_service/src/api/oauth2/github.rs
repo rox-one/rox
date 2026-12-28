@@ -6,16 +6,12 @@ use axum::{
 };
 use rox_user_id::{cowlike::CowLike, user_id::RoxUserId};
 use shared_types::response::ErrorResponse;
-use tower_cookies::Cookies;
 use {github_core::models::GithubError, github_core::ports::GithubLinkService};
 
 use crate::api::{
     context::ApiContext,
     link::github::REAUTHENTICATION_REQUIRED_MESSAGE,
-    oauth2::{
-        OAuthState, format_redirect_uri,
-        login::{self},
-    },
+    oauth2::{OAuthState, format_redirect_uri},
 };
 
 /// Error type for Github Link operations
@@ -70,15 +66,15 @@ impl IntoResponse for GithubLinkError {
 pub enum GithubOAuthSuccess {
     /// HTML response for account linking flow
     Html(Html<&'static str>),
-    /// Response for login flow (redirect or status)
-    Login(Response),
+    /// Redirect back to the page that started the link
+    Return(Response),
 }
 
 impl IntoResponse for GithubOAuthSuccess {
     fn into_response(self) -> Response {
         match self {
             GithubOAuthSuccess::Html(html) => html.into_response(),
-            GithubOAuthSuccess::Login(response) => response,
+            GithubOAuthSuccess::Return(response) => response,
         }
     }
 }
@@ -122,24 +118,20 @@ async fn link_user(
 
 pub(in crate::api::oauth2) async fn handler(
     ctx: &ApiContext,
-    cookies: Cookies,
     code: &str,
     state: &OAuthState,
 ) -> Result<GithubOAuthSuccess, GithubLinkError> {
-    // if the link id is provided, this user is already logged in to an account. therefore, we
-    // don't need to handle completing the login through fusionauth
-    if let Some(link_id) = state.link_id.as_ref() {
-        link_user(ctx, link_id, code).await?;
+    link_user(ctx, &state.link_id, code).await?;
 
-        if let Some(original_url) = state.original_url.as_ref() {
-            return Ok(GithubOAuthSuccess::Login(
-                Redirect::temporary(original_url).into_response(),
-            ));
-        }
+    if let Some(original_url) = state.original_url.as_ref() {
+        return Ok(GithubOAuthSuccess::Return(
+            Redirect::temporary(original_url).into_response(),
+        ));
+    }
 
-        // Return HTML that notifies the opener window and closes the popup
-        let html = Html(
-            r#"
+    // Return HTML that notifies the opener window and closes the popup
+    let html = Html(
+        r#"
             <!DOCTYPE html>
             <html>
             <head><title>Github Connected</title></head>
@@ -162,19 +154,7 @@ pub(in crate::api::oauth2) async fn handler(
             </body>
             </html>
         "#,
-        );
+    );
 
-        return Ok(GithubOAuthSuccess::Html(html));
-    }
-
-    // The user does not need a link, complete the standard idp login
-    tracing::trace!("no link provided handling login normally");
-
-    let response = login::handler(ctx, cookies, code, "github", state)
-        .await
-        .map_err(|_response| {
-            GithubLinkError::InternalError(anyhow::anyhow!("login handler failed"))
-        })?;
-
-    Ok(GithubOAuthSuccess::Login(response))
+    Ok(GithubOAuthSuccess::Html(html))
 }

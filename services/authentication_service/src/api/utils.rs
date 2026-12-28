@@ -221,6 +221,52 @@ pub fn clear_registration_session_cookie_for(env: Environment) -> Cookie<'static
     cookie
 }
 
+/// How long a provider sign-in may take before its browser has to start again.
+const SSO_BROWSER_COOKIE_TTL: time::Duration = time::Duration::hours(1);
+
+fn sso_browser_cookie_name(scope: SessionCookieScope) -> &'static str {
+    match scope {
+        SessionCookieScope::HostOnly => "__Host-rox-sso-browser",
+        SessionCookieScope::Domain => "rox-sso-browser",
+    }
+}
+
+/// The mark of the browser that starts a provider sign-in.
+pub fn create_sso_browser_cookie(value: &str) -> Cookie<'static> {
+    create_sso_browser_cookie_for(
+        value,
+        Environment::new_or_prod(),
+        SessionCookieScope::from_env(),
+    )
+}
+
+pub fn create_sso_browser_cookie_for(
+    value: &str,
+    env: Environment,
+    scope: SessionCookieScope,
+) -> Cookie<'static> {
+    let mut cookie = Cookie::new(sso_browser_cookie_name(scope), value.to_owned());
+    cookie.set_secure(true);
+    cookie.set_http_only(true);
+    cookie.set_path("/");
+    // The browser comes back from the provider's site, where `Strict` would
+    // hold the cookie back.
+    cookie.set_same_site(SameSite::Lax);
+    if let Some(domain) = domain_for(env, scope) {
+        cookie.set_domain(domain);
+    }
+    cookie.set_max_age(SSO_BROWSER_COOKIE_TTL);
+    cookie
+}
+
+/// The mark this browser sent, if it has one.
+pub fn sso_browser_cookie(cookies: &tower_cookies::Cookies) -> Option<String> {
+    cookies
+        .get(sso_browser_cookie_name(SessionCookieScope::from_env()))
+        .map(|cookie| cookie.value().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
 /// If this account was created during the auth flow that is completing (the
 /// create-user webhook marks it in the cache), appends `signed_up=true` to the
 /// redirect URL so the app can attribute the session as a signup for
