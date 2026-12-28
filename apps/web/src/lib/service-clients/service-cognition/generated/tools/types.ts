@@ -16817,9 +16817,6 @@ export interface DeclaredAgentTool {
   inputSchema: {
     [k: string]: unknown;
   };
-  /**
-   * Declared effect class.
-   */
   hint: ToolHint;
   /**
    * Declared capabilities, not grants.
