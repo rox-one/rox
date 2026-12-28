@@ -868,7 +868,7 @@ apply to the open app as they change, and are stored per browser
 copying Mercury with the pencil makes a custom theme with the colors and corners
 it has at that moment, which these settings no longer change. For an agent: the
 swatches are radio buttons named by their color, the sliders carry their setting's
-name, and the density is a tab list named **Density**.
+name, and the density is a radio group named **Density**.
 
 ### Theme mentions
 

@@ -31,7 +31,7 @@ exceptions: [design system reference](../../../apps/web/docs/design-system-refer
   wrapper (ast-grep `tsx-no-descendant-button-styles`).
 - **FE-64** Components own their state treatments: `aria-pressed` marks action
   toggles, `aria-expanded` disclosure triggers. Never restyle buttons as tabs;
-  tab treatments stay flat (no raised edges, gradients, or shadows).
+  tab treatments stay flat, but for a theme's finish (`mercury:`).
 - **FE-65** Set `Tabs`' `touch` prop; an overflowing touch header uses a
   `MobileDrawer` selector, not a scroll strip.
 - **FE-66** Single-line inputs are `rounded-control` at control heights (`Input`,
