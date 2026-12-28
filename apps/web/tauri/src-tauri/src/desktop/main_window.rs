@@ -1,11 +1,12 @@
 //! Creates the startup windows and brings them back when the app is launched
 //! again.
 //!
-//! A second launch exits inside the single-instance plugin before it creates a
-//! window, so the running process must surface its own window. When that
-//! process has lost its window (closed, or destroyed with a lost WindowServer
-//! session), it rebuilds the window from the startup config; otherwise the
-//! user sees nothing and every relaunch silently exits.
+//! A second launch exits inside the single-instance plugin, or in
+//! `second_launch` on macOS, before it creates a window, so the running process
+//! must surface its own window. When that process has lost its window (closed,
+//! or destroyed with a lost WindowServer session), it rebuilds the window from
+//! the startup config; otherwise the user sees nothing and every relaunch
+//! silently exits.
 
 use navigation_plugin::RoxNavigationPlugin;
 use tauri::utils::config::WindowConfig;
