@@ -67,11 +67,7 @@ export function readFlow(input: string) {
   const saved = 'material' in value ? value.material : undefined;
   const finish = saved === 'titanium' ? 'clear' : saved;
   const material = isMaterial(finish) ? finish : undefined;
-  const reflections =
-    'reflections' in value && typeof value.reflections === 'boolean'
-      ? value.reflections
-      : undefined;
-  return { format: 'rox-one', version: 4, steps, material, reflections };
+  return { format: 'rox-one', version: 4, steps, material };
 }
 export type Flow = NonNullable<ReturnType<typeof readFlow>>;
 export const durationOf = (steps: Step[]) =>

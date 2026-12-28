@@ -137,7 +137,6 @@ type Report = Transfer & {
   progress?: number[];
   uploadProgress?: number[];
   material?: Material;
-  reflections?: boolean;
 };
 
 // Shared by all account mounts within this document. A lost acknowledgement
@@ -181,7 +180,6 @@ export function connectDesktopActivity(options: {
   user: string;
   language: Accessor<string>;
   material: Accessor<Material>;
-  reflections: Accessor<boolean>;
   subscribeRows: typeof subscribeAgentSessionRows;
   open: (
     target: 'agents' | 'transfers',
@@ -212,7 +210,6 @@ export function connectDesktopActivity(options: {
         ...(supportsProgress && uploadProgress.length && { uploadProgress }),
         ...(supportsMaterial && {
           material: options.material(),
-          reflections: options.reflections(),
         }),
         locale,
         connected: true,
@@ -231,7 +228,6 @@ export function connectDesktopActivity(options: {
   createEffect(() => {
     locale = options.language() === 'ru' ? 'ru' : 'en';
     options.material();
-    options.reflections();
     snapshot();
     schedule();
   });

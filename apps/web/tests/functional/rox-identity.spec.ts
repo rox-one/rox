@@ -40,6 +40,24 @@ test('the app mark repeats all letters without hover or pointer reflections', as
   expect(await path.getAttribute('d')).toBe(initial);
 });
 
+test('the pointer changes nothing on the tile and the letters go on', async ({
+  page,
+}) => {
+  await page.goto(route);
+  const tile = page.locator('svg.rox-live-mark').first();
+  const path = tile.locator('path[id]');
+  const plate = () => tile.locator('defs').evaluate((node) => node.outerHTML);
+  await expect(path).toHaveAttribute('d', /^M/);
+  const before = await plate();
+  await tile.hover({ position: { x: 6, y: 6 } });
+  await tile.hover({ position: { x: 40, y: 40 } });
+  const poses = new Set<string | null>();
+  await expect
+    .poll(async () => poses.add(await path.getAttribute('d')).size)
+    .toBeGreaterThan(3);
+  expect(await plate()).toBe(before);
+});
+
 test('the mark takes a new theme in place and shows a failure on its corner', async ({
   page,
 }) => {
