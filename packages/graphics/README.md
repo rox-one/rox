@@ -311,6 +311,8 @@ What a change costs depends on what it changes, not on the size of the scene:
 - A move gives what it takes along (`carriedShapes`: the shapes and the connectors
   between them) one CSS `translate`. Only connectors across the edge of the
   selection are routed and drawn again on each step.
+- The cursor of a drag is on an empty sheet over the scene. On the surface every
+  item would inherit it, and the press would restyle the whole scene.
 - `contain: layout size` on every item keeps a change inside a shape from laying
   out the scene, so a shape has to draw at the size its `bounds` give.
 
