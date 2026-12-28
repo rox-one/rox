@@ -497,6 +497,7 @@ async fn streams_messages_through_with_our_key_and_records_usage() {
     assert_eq!(events[0].feature, AiFeature::AgentSession);
     assert_eq!(&events[0].user, session.owner_user().unwrap());
     assert_eq!(events[0].entity, Some(session.id.as_uuid()));
+    assert_eq!(events[0].agent_session_id, Some(session.id.as_uuid()));
     assert_eq!(events[0].model, "claude-sonnet-5");
     assert_eq!(
         events[0].amount,

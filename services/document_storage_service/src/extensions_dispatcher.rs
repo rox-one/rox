@@ -21,6 +21,7 @@ use extension_packages::agent_session_inspector::{
 use extension_packages::agent_traces::{AgentTraces, ToolCall as TracesToolCall, scrub_text};
 use extension_packages::open_design;
 use extension_packages::russian_glossary::{LocalGlossaryStore, RussianGlossary, SourceKind};
+use extension_packages::work_cost::SessionEdge;
 use extensions::compose::dispatch::{HandlerCall, PackageToolHandler, ToolDispatcher};
 use extensions::compose::{BuiltinCatalog, Platform};
 use extensions::domain::authority::capability::Capability;
@@ -35,6 +36,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
+use crate::extensions_events_scheduler::compute_work_cost_report_with_edges;
 use crate::extensions_host_calls::{HostCallBackends, ModelSession, parse_task_status};
 use crate::extensions_journal::{
     JournalPage, find_in_journal, load_projected_journal, load_session_plan,
@@ -42,8 +44,8 @@ use crate::extensions_journal::{
 use crate::extensions_runtime::{
     PROJECT_MEMORY_PREFIX, PgActivityBoardHost, PgTracesHost, RuntimeError,
     STORAGE_VALUE_MAX_BYTES, authorize_call, authorized_sessions, check_install_grant,
-    compute_and_store_work_cost_report, has_session_access, load_session_snapshot_json,
-    load_task_snapshot_json, load_visible_sessions_json, resolve_session_target,
+    has_session_access, leaves_row_out, load_session_snapshot_json, load_task_snapshot_json,
+    load_visible_sessions_json, resolve_session_target,
 };
 use crate::service::s3::S3;
 
@@ -88,6 +90,35 @@ impl ToolAccess {
         .await?;
         Ok(())
     }
+
+    /// The edges whose child session `rox.work-cost` may read.
+    pub(crate) async fn covered_edges(
+        &self,
+        profile_id: Uuid,
+        user_id: &str,
+        edges: Vec<SessionEdge>,
+    ) -> Result<Vec<SessionEdge>, RuntimeError> {
+        let mut covered = Vec::with_capacity(edges.len());
+        for edge in edges {
+            let Ok(child) = Uuid::parse_str(&edge.child_id) else {
+                continue;
+            };
+            match self
+                .require_session(
+                    profile_id,
+                    user_id,
+                    extension_packages::work_cost::PACKAGE_ID,
+                    child,
+                )
+                .await
+            {
+                Ok(()) => covered.push(edge),
+                Err(err) if leaves_row_out(&err) || err.status == StatusCode::NOT_FOUND => {}
+                Err(err) => return Err(err),
+            }
+        }
+        Ok(covered)
+    }
 }
 
 struct WorkCostToolHandler {
@@ -111,8 +142,8 @@ impl PackageToolHandler for WorkCostToolHandler {
             .require_session(call.profile_id, call.user_id.as_ref(), "rox.work-cost", sid)
             .await
             .map_err(|err| map_error_code(err.code))?;
-        let (report, _) = compute_and_store_work_cost_report(
-            &self.access.pool,
+        let report = compute_work_cost_report_with_edges(
+            &self.access,
             call.profile_id,
             call.install_id,
             call.user_id.as_ref(),
