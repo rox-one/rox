@@ -35,7 +35,7 @@ dependencies = [
  "access_requests_core",
  "axum",
  "entity_access_core",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rox_authorization_core",
  "rox_authorization_inbound",
  "rox_user_id",
@@ -59,7 +59,7 @@ dependencies = [
  "chrono",
  "entity_access_db_utils",
  "entity_kind",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "permissions_types",
  "rootcause",
  "rox_user_id",
@@ -980,8 +980,8 @@ dependencies = [
  "chrono",
  "feature_flags_core",
  "flate2",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "reqwest 0.13.4",
  "rootcause",
  "rox_authorization_core",
@@ -1073,8 +1073,8 @@ dependencies = [
  "model_notifications",
  "model_owner",
  "notification_core",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rand 0.9.4",
  "rootcause",
  "rox_user_id",
@@ -1178,7 +1178,7 @@ dependencies = [
  "messages_core",
  "model_owner",
  "notification_core",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "redis",
  "reqwest 0.13.4",
  "rootcause",
@@ -1427,8 +1427,8 @@ dependencies = [
  "onboarding_core",
  "onboarding_inbound",
  "onboarding_outbound",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "permissions_types",
  "png",
  "project_core",
@@ -1587,8 +1587,8 @@ dependencies = [
  "model_owner",
  "nom 8.0.0",
  "non_empty",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rig-agent",
  "roles_and_permissions_core",
  "rootcause",
@@ -1725,8 +1725,8 @@ dependencies = [
  "jsonschema",
  "lru 0.16.4",
  "non_empty",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "reqwest 0.13.4",
  "rig-agent",
  "rig-core",
@@ -1771,7 +1771,7 @@ dependencies = [
  "agent_credentials",
  "agent_mail_events",
  "broadcast",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rootcause",
  "rox_user_id",
  "tokio",
@@ -1787,7 +1787,7 @@ dependencies = [
  "agent_mail_events",
  "agent_mail_realtime_core",
  "kafka_util",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rdkafka",
  "rootcause",
  "rox_event_broker_core",
@@ -1836,7 +1836,7 @@ dependencies = [
  "email_utils",
  "email_validator",
  "lazy-regex",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rootcause",
  "rox_user_id",
  "serde",
@@ -1883,8 +1883,8 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "model_user",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rootcause",
  "rox_authorization_core",
  "rox_authorization_inbound",
@@ -2193,8 +2193,8 @@ dependencies = [
  "mockall",
  "model_owner",
  "non_empty",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "permissions_types",
  "rootcause",
  "rox_event_broker_core",
@@ -2256,8 +2256,8 @@ dependencies = [
  "model_owner",
  "model_user",
  "nom 8.0.0",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "permissions_types",
  "rootcause",
  "rox_authorization_core",
@@ -3009,8 +3009,8 @@ dependencies = [
  "base64 0.22.1",
  "bot_id",
  "genai_telemetry",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rox_user_id",
  "schemars 1.2.1",
  "serde",
@@ -3074,7 +3074,7 @@ dependencies = [
  "ai_usage_core",
  "anyhow",
  "chrono",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rootcause",
  "rox_db_migrator",
  "rox_env_var",
@@ -4934,9 +4934,9 @@ dependencies = [
 
 [[package]]
 name = "aws-smithy-json"
-version = "0.62.6"
+version = "0.62.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "517089205f18ab4adc5a3e02888cb139bbbbb2e168eac9f396216925d1fbeaf5"
+checksum = "701a947f4797e52a911e114a898667c746c39feea467bbd1abd7b3721f702ffa"
 dependencies = [
  "aws-smithy-runtime-api",
  "aws-smithy-schema",
@@ -4990,9 +4990,9 @@ dependencies = [
 
 [[package]]
 name = "aws-smithy-runtime-api"
-version = "1.12.1"
+version = "1.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc117c179ecf39a62a0a3f49f600e9ac26a7ad7dd172177999f83933af776c32"
+checksum = "9db177daa6ba8afb9ee1aefcf548c907abcf52065e394ee11a92780057fe0e8c"
 dependencies = [
  "aws-smithy-async",
  "aws-smithy-runtime-api-macros",
@@ -5030,9 +5030,9 @@ dependencies = [
 
 [[package]]
 name = "aws-smithy-types"
-version = "1.4.8"
+version = "1.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "056b66dbce2f81cc0c1e2b05bb402eb58f8a3530479d650efadd5bbae9a4050b"
+checksum = "55752025c39c0e094962fd73f1c57014b191f678612e517f219468e575af9822"
 dependencies = [
  "base64-simd",
  "bytes",
@@ -5046,7 +5046,6 @@ dependencies = [
  "itoa",
  "num-integer",
  "pin-project-lite",
- "pin-utils",
  "ryu",
  "serde",
  "time",
@@ -6255,8 +6254,8 @@ dependencies = [
  "futures",
  "model_notifications",
  "notification_core",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "reqwest 0.13.4",
  "rootcause",
  "rox_db_migrator",
@@ -6379,8 +6378,8 @@ dependencies = [
  "email_types",
  "email_utils",
  "google_token",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "redis",
  "reqwest 0.13.4",
  "rootcause",
@@ -6441,7 +6440,7 @@ dependencies = [
  "messages_core",
  "mockall",
  "notification_core",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "pagination_types",
  "permissions_types",
  "rootcause",
@@ -7238,7 +7237,7 @@ dependencies = [
  "code_mode_assets",
  "futures",
  "nom 8.0.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "reqwest 0.13.4",
  "rootcause",
  "rox_tower_layers",
@@ -7844,7 +7843,7 @@ dependencies = [
  "last_online_tracker_core",
  "last_online_tracker_inbound",
  "last_online_tracker_outbound",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "postcard",
  "redis",
  "rox_auth",
@@ -7890,8 +7889,8 @@ dependencies = [
  "connection_gateway_models",
  "entity_kind",
  "futures",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "reqwest 0.13.4",
  "rox_tower_layers",
  "serde",
@@ -8197,8 +8196,8 @@ dependencies = [
  "contacts_core",
  "http-body-util",
  "kafka_util",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pagination_types",
  "rate_limit_core",
  "rate_limit_inbound",
@@ -8238,8 +8237,8 @@ dependencies = [
  "entity_kind",
  "futures",
  "non_empty",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rootcause",
  "rox_db_client",
  "rox_db_migrator",
@@ -8342,8 +8341,8 @@ dependencies = [
  "lambda_client",
  "model_owner",
  "nix 0.29.0",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pptx_native_engine",
  "rox_auth",
  "rox_authorization_core",
@@ -8638,7 +8637,7 @@ dependencies = [
  "model_notifications",
  "notification_core",
  "notification_outbound",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "permissions_types",
  "phone_number",
  "properties_core",
@@ -10035,7 +10034,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -10312,8 +10311,8 @@ dependencies = [
  "notification_inbox_outbound",
  "notification_outbound",
  "opensearch_client",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pagination_types",
  "password_events",
  "password_realtime_core",
@@ -10553,7 +10552,7 @@ dependencies = [
  "anyhow",
  "document_sync_router_core",
  "futures",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rustls",
  "tokio",
  "tokio-tungstenite 0.28.0",
@@ -10896,7 +10895,7 @@ dependencies = [
  "lambda_client",
  "lambda_runtime",
  "model_owner",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "redis",
  "rox_aws_config",
  "rox_db_client",
@@ -11301,8 +11300,8 @@ dependencies = [
  "imap_engine_core",
  "item_filters",
  "lol_html",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pagination_types",
  "rand 0.9.4",
  "rootcause",
@@ -11437,7 +11436,7 @@ dependencies = [
  "kafka_util",
  "memory_core",
  "memory_outbound",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rdkafka",
  "reqwest 0.13.4",
  "rootcause",
@@ -11567,8 +11566,8 @@ dependencies = [
  "imap_engine_core",
  "item_filters",
  "lexical_client",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "outlook_emulator",
  "pagination_types",
  "recursion",
@@ -11768,8 +11767,8 @@ dependencies = [
  "nom 8.0.0",
  "notification_core",
  "notification_outbound",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pagination_types",
  "properties_types",
  "rand 0.9.4",
@@ -12373,7 +12372,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -12460,8 +12459,8 @@ dependencies = [
  "messages_core",
  "model_owner",
  "notification_core",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "password_events",
  "project_core",
  "properties_core",
@@ -12793,7 +12792,7 @@ dependencies = [
  "entity_access_db_utils",
  "entity_kind",
  "external_chat_core",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "permissions_types",
  "rootcause",
  "rox_user_id",
@@ -13118,7 +13117,7 @@ dependencies = [
  "hyper 1.9.0",
  "hyper-util",
  "memchr",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "pinned_tls",
  "reqwest 0.13.4",
  "rootcause",
@@ -13909,8 +13908,8 @@ dependencies = [
 name = "genai_telemetry"
 version = "0.1.0"
 dependencies = [
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rox_env_var",
  "serde_json",
  "strum 0.27.2",
@@ -15738,8 +15737,8 @@ dependencies = [
  "harness_id",
  "hex",
  "nom 8.0.0",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pairing_id",
  "proptest",
  "rand 0.9.4",
@@ -15808,8 +15807,8 @@ dependencies = [
  "hex",
  "hosted_runtimes_core",
  "nom 8.0.0",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rootcause",
  "rox_aws_config",
  "rox_db_migrator",
@@ -16131,7 +16130,7 @@ dependencies = [
  "libc",
  "percent-encoding",
  "pin-project-lite",
- "socket2 0.6.3",
+ "socket2 0.5.10",
  "system-configuration",
  "tokio",
  "tower-service",
@@ -17351,7 +17350,7 @@ checksum = "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46"
 dependencies = [
  "hermit-abi",
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -17710,8 +17709,8 @@ dependencies = [
  "aws-types",
  "either",
  "nom 8.0.0",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rdkafka",
  "rox_env",
  "rox_env_var",
@@ -18809,8 +18808,8 @@ dependencies = [
  "anyhow",
  "futures",
  "genai_telemetry",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "regex",
  "rmcp",
  "rox_user_id",
@@ -19753,8 +19752,8 @@ dependencies = [
  "itertools 0.14.0",
  "model_user",
  "notification_state",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pagination_types",
  "rate_limit_core",
  "rootcause",
@@ -19894,8 +19893,8 @@ dependencies = [
  "notification_core",
  "notification_inbound",
  "notification_state",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pagination_types",
  "rate_limit_outbound",
  "redis",
@@ -20119,7 +20118,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -20777,12 +20776,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "opentelemetry"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0142c63252a9e054e68a4c61a5778f7b14f576274d593f8ce883d191a099682"
+dependencies = [
+ "futures-core",
+ "futures-sink",
+ "js-sys",
+ "pin-project-lite",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
 name = "opentelemetry-appender-tracing"
 version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ef6a1ac5ca3accf562b8c306fa8483c85f4390f768185ab775f242f7fe8fdcc2"
 dependencies = [
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "tracing",
  "tracing-core",
  "tracing-subscriber",
@@ -20797,7 +20810,7 @@ dependencies = [
  "async-trait",
  "bytes",
  "http 1.4.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "reqwest 0.12.28",
 ]
 
@@ -20808,10 +20821,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f69cd6acbb9af919df949cd1ec9e5e7fdc2ef15d234b6b795aaa525cc02f71f"
 dependencies = [
  "http 1.4.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-http",
  "opentelemetry-proto",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.31.0",
  "prost 0.14.3",
  "reqwest 0.12.28",
  "thiserror 2.0.18",
@@ -20828,8 +20841,8 @@ checksum = "a7175df06de5eaee9909d4805a3d07e28bb752c34cab57fa9cff549da596b30f"
 dependencies = [
  "base64 0.22.1",
  "const-hex",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.31.0",
  "prost 0.14.3",
  "serde",
  "serde_json",
@@ -20846,8 +20859,24 @@ dependencies = [
  "futures-channel",
  "futures-executor",
  "futures-util",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "percent-encoding",
+ "rand 0.9.4",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "opentelemetry_sdk"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b59f80e1ac4d5ff7a2db8fb6c80badb7f0f3f858211fba08dd9aaec750894f9"
+dependencies = [
+ "futures-channel",
+ "futures-executor",
+ "futures-util",
+ "opentelemetry 0.32.0",
+ "percent-encoding",
+ "portable-atomic",
  "rand 0.9.4",
  "thiserror 2.0.18",
  "tokio",
@@ -20937,7 +20966,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.45.0",
 ]
 
 [[package]]
@@ -21067,9 +21096,9 @@ dependencies = [
 
 [[package]]
 name = "pageant"
-version = "0.2.3"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d8eab09a361a4afe0b1668be978cd97e4f052e927a92b0b608cf902965d49ce"
+checksum = "e0bc922d9aa8cfcf598de27b3c6122cb2eeda9d6fe71527a22ebcb7f633540ff"
 dependencies = [
  "base16ct 1.0.0",
  "byteorder",
@@ -21201,7 +21230,7 @@ name = "password_realtime_core"
 version = "0.1.0"
 dependencies = [
  "broadcast",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "password_events",
  "rootcause",
  "tokio",
@@ -21216,7 +21245,7 @@ name = "password_realtime_inbound"
 version = "0.1.0"
 dependencies = [
  "kafka_util",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "password_events",
  "password_realtime_core",
  "rdkafka",
@@ -21237,7 +21266,7 @@ dependencies = [
  "chrono",
  "futures",
  "lazy-regex",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "password_import",
  "rox_user_id",
  "serde",
@@ -21304,9 +21333,9 @@ dependencies = [
  "log",
  "lru 0.16.4",
  "openbao_client",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-otlp",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "p256 0.13.2",
  "password_import",
  "passwords_core",
@@ -22590,7 +22619,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "22505a5c94da8e3b7c2996394d1c933236c4d743e81a410bcca4e6989fc066a4"
 dependencies = [
  "bytes",
- "heck 0.5.0",
+ "heck 0.4.1",
  "itertools 0.12.1",
  "log",
  "multimap",
@@ -22610,7 +22639,7 @@ version = "0.14.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "343d3bd7056eda839b03204e68deff7d1b13aba7af2b2fd16890697274262ee7"
 dependencies = [
- "heck 0.5.0",
+ "heck 0.4.1",
  "itertools 0.14.0",
  "log",
  "multimap",
@@ -22810,7 +22839,7 @@ dependencies = [
  "quinn-udp",
  "rustc-hash 2.1.2",
  "rustls",
- "socket2 0.6.3",
+ "socket2 0.5.10",
  "thiserror 2.0.18",
  "tokio",
  "tracing",
@@ -22819,15 +22848,16 @@ dependencies = [
 
 [[package]]
 name = "quinn-proto"
-version = "0.11.14"
+version = "0.11.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "434b42fec591c96ef50e21e886936e66d3cc3f737104fdb9b737c40ffb94c098"
+checksum = "0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe"
 dependencies = [
  "aws-lc-rs",
  "bytes",
- "getrandom 0.3.4",
+ "getrandom 0.4.2",
  "lru-slab",
- "rand 0.9.4",
+ "rand 0.10.1",
+ "rand_pcg 0.10.3",
  "ring",
  "rustc-hash 2.1.2",
  "rustls",
@@ -22848,7 +22878,7 @@ dependencies = [
  "cfg_aliases",
  "libc",
  "once_cell",
- "socket2 0.6.3",
+ "socket2 0.5.10",
  "tracing",
  "windows-sys 0.59.0",
 ]
@@ -23010,6 +23040,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "59cad018caf63deb318e5a4586d99a24424a364f40f1e5778c29aca23f4fc73e"
 dependencies = [
  "rand_core 0.6.4",
+]
+
+[[package]]
+name = "rand_pcg"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb95882a1e14462c69aea9984bb261293ccfe6022ef8de0eda18bd5afb0052df"
+dependencies = [
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -24006,8 +24045,8 @@ dependencies = [
  "http-body-util",
  "model_error_response",
  "model_user",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rootcause",
  "rox_auth",
  "rox_authorization_core",
@@ -24172,10 +24211,10 @@ name = "rox_entrypoint"
 version = "0.1.0"
 dependencies = [
  "dotenvy",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-appender-tracing",
  "opentelemetry-otlp",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "regex",
  "rootcause",
  "rootcause-tracing",
@@ -24223,8 +24262,8 @@ version = "0.1.0"
 dependencies = [
  "agent_attribution",
  "event_access",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "rootcause",
  "rox_event_topics",
  "serde",
@@ -24368,8 +24407,8 @@ dependencies = [
  "hyper 1.9.0",
  "hyper-util",
  "nom 8.0.0",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pinned_tls",
  "pretty_assertions",
  "prost-types 0.14.3",
@@ -24437,9 +24476,9 @@ dependencies = [
  "axum",
  "http 1.4.0",
  "nom 8.0.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-http",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "tokio",
  "tower 0.5.3",
  "tower-http",
@@ -24506,9 +24545,9 @@ dependencies = [
  "messages_core",
  "mimalloc",
  "nom 8.0.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-otlp",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "pairing_id",
  "rand 0.9.4",
  "ratatui",
@@ -24784,7 +24823,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -24843,7 +24882,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -25020,8 +25059,8 @@ dependencies = [
  "jev_classifier_core",
  "messages_core",
  "model_owner",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "properties_core",
  "properties_types",
  "rootcause",
@@ -25286,8 +25325,8 @@ dependencies = [
  "futures",
  "item_filters",
  "messages_core",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "permissions_types",
  "properties_types",
  "rand 0.9.4",
@@ -25356,8 +25395,8 @@ dependencies = [
  "model_owner",
  "nom 8.0.0",
  "opensearch_client",
- "opentelemetry",
- "opentelemetry_sdk",
+ "opentelemetry 0.31.0",
+ "opentelemetry_sdk 0.32.1",
  "pdfium-render",
  "properties_core",
  "properties_outbound",
@@ -26336,7 +26375,7 @@ dependencies = [
  "owo-colors",
  "rand 0.8.6",
  "rand_core 0.6.4",
- "rand_pcg",
+ "rand_pcg 0.3.1",
  "scoped-tls",
  "smallvec",
  "tracing",
@@ -27444,7 +27483,7 @@ dependencies = [
  "chrono",
  "email_types",
  "futures",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "s3_key",
  "serde",
  "serde_json",
@@ -27823,7 +27862,7 @@ dependencies = [
  "async-stripe",
  "chrono",
  "futures",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rand 0.9.4",
  "rootcause",
  "rox_user_id",
@@ -28793,7 +28832,7 @@ dependencies = [
  "hosted_runtimes_core",
  "isocountry",
  "nom 8.0.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rootcause",
  "rox_kms",
  "rox_user_id",
@@ -28926,7 +28965,7 @@ dependencies = [
  "agent_wake",
  "chrono",
  "futures",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "rootcause",
  "rox_user_id",
  "serde",
@@ -29087,10 +29126,10 @@ dependencies = [
  "http 1.4.0",
  "libc",
  "nom 8.0.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-http",
  "opentelemetry-otlp",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "rand 0.9.4",
  "reqwest 0.13.4",
  "rootcause",
@@ -29323,7 +29362,7 @@ dependencies = [
  "getrandom 0.4.2",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -30103,7 +30142,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ac28f2d093c6c477eaa76b23525478f38de514fa9aeb1285738d4b97a9552fc"
 dependencies = [
  "js-sys",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "smallvec",
  "tracing",
  "tracing-core",
@@ -32036,7 +32075,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
@@ -32642,9 +32681,9 @@ version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
  "http 1.4.0",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-proto",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "serde_json",
  "tracing",
  "tracing-subscriber",
@@ -32789,10 +32828,10 @@ dependencies = [
  "objc2-foundation",
  "once_cell",
  "openssl-sys",
- "opentelemetry",
+ "opentelemetry 0.31.0",
  "opentelemetry-http",
  "opentelemetry-otlp",
- "opentelemetry_sdk",
+ "opentelemetry_sdk 0.32.1",
  "p256 0.13.2",
  "percent-encoding",
  "petgraph 0.8.3",
@@ -33229,9 +33268,9 @@ dependencies = [
 
 [[package]]
 name = "xxhash-rust"
-version = "0.8.15"
+version = "0.8.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fdd20c5420375476fbd4394763288da7eb0cc0b8c11deed431a91562af7335d3"
+checksum = "4d93c89cdc2d3a63c3ec48ffe926931bdc069eafa8e4402fe6d8f790c9d1e576"
 
 [[package]]
 name = "y4m"
