@@ -33,3 +33,7 @@ pub mod sqs_dispatch_queue;
 
 #[cfg(test)]
 mod test_spans;
+
+/// Dedicated iCloud CalDAV credential store; not composed into production yet.
+#[cfg(feature = "icloud")]
+pub mod icloud_connection;

@@ -1,0 +1,43 @@
+# Independent iCloud Calendar connections (AC-01)
+ 
+iCloud is not an email integration: no fake `email_links` row, no
+`CalendarAccessTokenProvider` bearer token containing an app password, no
+implicit sharing through email inboxes. Independent connection identity is
+tagged separately from existing email-backed calendar identities. The first
+migration adds an owner-only connection table and dedicated encrypted app
+password store, independent of legacy calendar tables. The adapter is behind
+the compile feature `icloud`, not wired into the production composition or
+a public route. No Apple traffic is sent in AC-01.
+ 
+Existing calendars retain their original semantics. Actual current readers
+and effects are still email-link bound: `calendar_events/outbound/src/pg.rs`,
+`pg/{calendar_color,changes,invitations,outlook,source_access,sync_health,export,guest_policy}.rs`,
+`pg_sharing.rs`, `pg_team.rs` and `pg_team/ooo.rs`, calendar service outbox
+and its tests, core provider targets/mutations, and email/calendar integration.
+`calendar_accounts.email_link_id` is a mandatory unique email link FK;
+`calendar_events.source_link_id` and source composite identities also rely on
+the existing link lane. This change intentionally leaves those columns, joins,
+constraints, outbox records and Google/Outlook/Rox readers untouched.
+ 
+Before an independent source appears in the calendar view, add a separate
+provider-neutral projection lane (or migrate every reader with a compatible
+dual-read rollout), explicit owner authorization at source lookup, occurrence
+projections and calendar list/query/availability paths. Do not write iCloud
+rows into the legacy lane until all its consumers support the new identity.
+ 
+The server owns a dedicated app-password KMS key, and authenticates a real
+person before creating a connection. PostgreSQL independently checks the
+canonical actor and stable owner mapping; all credentials and future sync
+effects are fenced by connection generation. Reconnect verifies the same
+Apple Account; mismatch does not replace existing identity. Local disconnect
+or terminal authorization rejection immediately increments generation and
+erases ciphertext; no provider-side event modification is performed. The
+CalDAV worker must fence every snapshot commit after network I/O; no
+long-lived plaintext or token caching.
+ 
+Follow-up gates: AC-02 bounded, fixed-origin iCloud discovery and read-only
+CalDAV snapshot transport plus durable cursors/leases; AC-03 owner-only
+calendar selection, projection and UI, status/disconnect/reconnect; AC-04
+conditional write support preserving unknown ICS and recurrence/invite behavior.
+Keep runtime enrollment and write flags off until the corresponding full
+flow is tested. Never use live Apple credentials in tests or repository.
