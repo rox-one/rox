@@ -640,9 +640,40 @@ export function useAddInboxFlow() {
   ): Promise<void> => {
     const viewer = currentQueryAccount();
     const scopes = options?.scopes ?? 'gmail';
+    let requestedProvider = options?.provider;
+    // The catalog owns the authentication mode. IMAP is still the persisted
+    // provider for both credential types, so settings/empty-state reconnects
+    // must not open a password form for an OAuth mailbox. Do not infer this
+    // from an address or from a caller's requested provider.
+    if (
+      options?.reconnectLinkId &&
+      (requestedProvider === 'IMAP' || requestedProvider === 'YANDEX')
+    ) {
+      if (!isCurrentQueryAccount(viewer)) return;
+      const refreshed = await query.refetch().catch(() => undefined);
+      if (!isCurrentQueryAccount(viewer)) return;
+      const link = refreshed?.isSuccess
+        ? refreshed.data?.links.find((candidate) =>
+            candidate.id === options?.reconnectLinkId)
+        : undefined;
+      const mode = link && 'imap_auth_mode' in link
+        ? link.imap_auth_mode
+        : undefined;
+      if (
+        !link || link.removing || link.provider !== 'IMAP' ||
+        link.rox_id !== viewer.userId ||
+        (mode !== undefined && mode !== 'PASSWORD' && mode !== 'YANDEX_OAUTH') ||
+        (requestedProvider === 'YANDEX' && mode !== 'YANDEX_OAUTH')
+      ) {
+        toast.failure(INBOX_CHANGED_MESSAGE);
+        return;
+      }
+      requestedProvider = mode === 'YANDEX_OAUTH' ? 'YANDEX' : 'IMAP';
+      options = { ...options, emailAddress: link.email_address };
+    }
     let connectingImap: Promise<void> | undefined;
     const provider =
-      options?.provider ??
+      requestedProvider ??
       (await selectEmailProvider(
         owner,
         scopes === 'gmail',
