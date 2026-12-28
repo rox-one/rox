@@ -188,6 +188,9 @@ async fn run_server() -> anyhow::Result<()> {
     let microsoft_credentials = config
         .microsoft_credentials()
         .context("invalid Microsoft OAuth configuration")?;
+    let yandex_mail_config = config
+        .yandex_mail_oauth()
+        .context("invalid Yandex Mail OAuth configuration")?;
     let microsoft_token_cipher = microsoft_credentials.as_ref().map(|credentials| {
         Arc::new(EnvelopeMicrosoftTokenCipher::new(
             rox_kms::AwsKms::new(&aws_config),
@@ -327,6 +330,18 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .map_err(|error| anyhow!("invalid feature flag configuration: {error}"))?;
     let flag_refresh = flag_settings.refresh();
+    let yandex_mail = yandex_mail_config
+        .map(|mail| {
+            crate::yandex_mail::host::YandexMailboxService::new(
+                db.clone(),
+                mail,
+                account_link_state_key.clone(),
+                rox_kms::AwsKms::new(&aws_config),
+            )
+            .map(Arc::new)
+        })
+        .transpose()
+        .context("unable to configure Yandex Mail OAuth")?;
     let microsoft_auth = microsoft_token_cipher.map(|cipher| {
         use crate::{
             domain::microsoft::{MicrosoftAuth, MicrosoftAuthService},
@@ -1041,6 +1056,7 @@ async fn run_server() -> anyhow::Result<()> {
 
     // Cleanup continues while new connections are disabled or OAuth is unconfigured.
     let grant_repository = crate::outbound::microsoft::PgMicrosoftGrants::new(db.clone());
+    let yandex_grant_cleanup = yandex_mail.clone();
     let grant_cleanup = tokio::spawn(async move {
         let mut interval = tokio::time::interval(MICROSOFT_GRANT_CLEANUP_INTERVAL);
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -1050,6 +1066,11 @@ async fn run_server() -> anyhow::Result<()> {
                 crate::domain::microsoft::collect_expired_grants(&grant_repository).await
             {
                 tracing::error!(?error, "Microsoft grant expiry cleanup failed");
+            }
+            if let Some(yandex) = yandex_grant_cleanup.as_ref() {
+                if let Err(error) = yandex.collect_expired().await {
+                    tracing::warn!(%error, "Yandex grant expiry cleanup failed");
+                }
             }
         }
     });
@@ -1227,6 +1248,7 @@ async fn run_server() -> anyhow::Result<()> {
         github_link_service,
         auth_client,
         microsoft_auth,
+        yandex_mail,
         cursor_api_key_cipher,
         agent_api_keys,
         bots,
