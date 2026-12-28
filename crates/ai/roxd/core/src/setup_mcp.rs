@@ -35,7 +35,7 @@ pub const MARKDOWN_MANAGED_MARKER: &str = "<!-- managed-by: macrod; do not edit 
 /// (Gemini CLI) installed by `roxd setup-mcp`.
 pub const TOML_MANAGED_MARKER: &str = "# managed-by: macrod; do not edit";
 
-/// Current schema version of `~/.macrod/mcp-installs.json`.
+/// Current schema version of `~/.roxd/mcp-installs.json`.
 pub const MANIFEST_VERSION: u32 = 1;
 
 /// MCP server key written inside each harness's MCP servers object/table.
@@ -131,7 +131,7 @@ impl McpHarness {
         }
     }
 
-    /// Key path recorded in `~/.macrod/mcp-installs.json`.
+    /// Key path recorded in `~/.roxd/mcp-installs.json`.
     #[must_use]
     pub const fn config_key_path(self) -> &'static str {
         match self {
@@ -871,7 +871,7 @@ fn inspect_codex_toml_config(raw: &str) -> McpConfigState {
     }
 }
 
-/// State manifest stored at `~/.macrod/mcp-installs.json` recording every file
+/// State manifest stored at `~/.roxd/mcp-installs.json` recording every file
 /// and config key modified by `roxd setup-mcp`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpInstallManifest {

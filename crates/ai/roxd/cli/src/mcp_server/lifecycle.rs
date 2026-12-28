@@ -104,7 +104,7 @@ pub(crate) enum ProfileResolution {
     Invalid(String),
 }
 
-/// Execute one validated MCP `tools/call` against this user's `~/.macrod`.
+/// Execute one validated MCP `tools/call` against this user's `~/.roxd`.
 pub(crate) async fn execute_tool_call(
     call: McpToolCall,
     cli_profile: Option<&str>,
@@ -115,7 +115,7 @@ pub(crate) async fn execute_tool_call(
         Err(error) => {
             return tool_result_response(
                 call.id,
-                &format!("Could not locate ~/.macrod directory: {error}"),
+                &format!("Could not locate ~/.roxd directory: {error}"),
                 None,
                 true,
             );
@@ -257,8 +257,8 @@ fn build_default_target(home: &MacrodHome) -> ProfileResolution {
 }
 
 fn build_explicit_profile(home: &MacrodHome, requested: &str) -> ProfileResolution {
-    // Prefer a named profile `~/.macrod/profiles/default.toml` only when it
-    // actually exists on disk; otherwise `"default"` selects `~/.macrod/macrod.toml`.
+    // Prefer a named profile `~/.roxd/profiles/default.toml` only when it
+    // actually exists on disk; otherwise `"default"` selects `~/.roxd/roxd.toml`.
     if requested == DEFAULT_PROFILE_NAME {
         if let Ok(named) = requested.parse::<ProfileName>() {
             let named_path = home.profile_config(&named);

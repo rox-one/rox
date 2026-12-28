@@ -149,9 +149,8 @@ SAVED_VALUE_RE = re.compile(
 THEME_NAME_RE = re.compile(r"(\bname: ')Macro(-Gruvbox')")
 
 # The agent program on a person's computer is built as `roxd`, so every command
-# line, path to the executable and sentence about it has to say so. Its config
-# folder, service, log and release file names stay `macrod`: installed copies
-# look for them.
+# line, path to the executable and sentence about it has to say so. Its log and
+# release file names stay `macrod`: installed copies look for them.
 PROGRAM_SCOPES: tuple[str, ...] = (
     "crates/ai/roxd/",
     "apps/web/scripts/",

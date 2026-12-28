@@ -116,12 +116,12 @@ Use these steps for a server or a computer without the Rox desktop app. You need
    }
    ```
 
-   Pairing credentials never enter `/nix/store`. Home Manager merges declarative settings into `~/.macrod/macrod.toml` (`0600`) during activation while preserving `[credentials]` (reformatting the file and removing hand-written comments), and runs `roxd setup-mcp --quiet` when `autoConfigureMcp = true`. NixOS runs a hardened `systemd` unit (`ProtectSystem = "strict"`, `PrivateTmp = true`, `NoNewPrivileges = true`, `UMask = "0077"`) with credentials stored on disk at `/var/lib/macrod/macrod.toml`.
+   Pairing credentials never enter `/nix/store`. Home Manager merges declarative settings into `~/.roxd/roxd.toml` (`0600`) during activation while preserving `[credentials]` (reformatting the file and removing hand-written comments), and runs `roxd setup-mcp --quiet` when `autoConfigureMcp = true`. NixOS runs a hardened `systemd` unit (`ProtectSystem = "strict"`, `PrivateTmp = true`, `NoNewPrivileges = true`, `UMask = "0077"`) with credentials stored on disk at `/var/lib/macrod/macrod.toml`.
 
    Skip `roxd service-unit install` when Nix manages your background service. Pair interactively before running the daemon in the background:
 
    - **Home Manager on Linux:** the user service waits until `[credentials]` is present, so run `roxd` (or `roxd --profile <name>`) to pair, then run `systemctl --user start macrod`.
-   - **Home Manager on macOS:** switch once with `enableService = false` (or unload the LaunchAgent so `macrod.toml.lock` is free), run `roxd` to pair, then set `enableService = true` and switch again.
+   - **Home Manager on macOS:** switch once with `enableService = false` (or unload the LaunchAgent so `roxd.toml.lock` is free), run `roxd` to pair, then set `enableService = true` and switch again.
    - **NixOS:** the service waits for `/var/lib/macrod/macrod.toml` when `agent` is unset. Pair as the `macrod` user (`sudo -u macrod roxd --config /var/lib/macrod/macrod.toml`), then start it with `sudo systemctl start macrod`.
 
    </Accordion>
@@ -138,13 +138,13 @@ Use a dedicated workspace folder. Review sharing before you [let agents act with
 
 You can hook any already-running local coding agent session up to Rox and view or steer it from web, desktop, or mobile.
 
-When you install or pair RoxD, it registers a local stdio MCP server (`roxd mcp`) and installs `/macro-rc` for every detected agent on your computer: **Claude Code**, **Codex**, **Cursor**, **Windsurf**, **OpenCode**, **Antigravity**, and **Gemini CLI**. `roxd mcp` talks to the local daemon over an owner-only Unix socket (`~/.macrod/run/<profile>.sock`) or Windows named pipe, so no bearer tokens are written into your agent configs.
+When you install or pair RoxD, it registers a local stdio MCP server (`roxd mcp`) and installs `/macro-rc` for every detected agent on your computer: **Claude Code**, **Codex**, **Cursor**, **Windsurf**, **OpenCode**, **Antigravity**, and **Gemini CLI**. `roxd mcp` talks to the local daemon over an owner-only Unix socket (`~/.roxd/run/<profile>.sock`) or Windows named pipe, so no bearer tokens are written into your agent configs.
 
 1. Start or open a session in any configured agent.
 2. Run `/macro-rc` (in Codex, use `/prompts:macro-rc` or `$macro-rc`), or ask in plain language — for example, *"hook this up to roxd"*.
 3. Open the clickable Rox session link the agent returns (`https://rox.one/app/agent/<id>`).
 
-If RoxD is paired but not running, `roxd mcp` starts the background service automatically. Set `[mcp] auto_start = false` in `macrod.toml` or export `MACROD_NO_AUTO_START=1` to disable auto-start.
+If RoxD is paired but not running, `roxd mcp` starts the background service automatically. Set `[mcp] auto_start = false` in `roxd.toml` or export `MACROD_NO_AUTO_START=1` to disable auto-start.
 
 ### Steering capabilities by environment
 
@@ -207,7 +207,7 @@ If you return to the terminal overview, press <kbd>p</kbd> to open pairing and <
   ![The RoxD terminal with a device code and an approval link](/images/roxd-pairing-example.png)
 </Frame>
 
-RoxD saves its configuration and credential in `~/.macrod/macrod.toml` (`%USERPROFILE%\.macrod\macrod.toml` on Windows). Keep this file private and out of source control.
+RoxD saves its configuration and credential in `~/.roxd/roxd.toml` (`%USERPROFILE%\.roxd\roxd.toml` on Windows). Keep this file private and out of source control.
 
 Claude Code and Codex use ACP adapters. Their presets require the agent command and `npm` in the same shell as `roxd`. RoxD installs the adapter the first time you select the agent. On Windows, Claude Code works with its native installer or `npm install -g @anthropic-ai/claude-code`.
 
@@ -215,13 +215,13 @@ Claude Code and Codex use ACP adapters. Their presets require the agent command 
 
 <Accordion title="Run more than one machine on a computer">
 
-Each machine has its own configuration. The first one uses `~/.macrod/macrod.toml`. Give every other machine a profile name:
+Each machine has its own configuration. The first one uses `~/.roxd/roxd.toml`. Give every other machine a profile name:
 
 ```bash
 roxd --profile work
 ```
 
-A profile keeps its configuration in `~/.macrod/profiles/work.toml` and pairs as a new machine named after your computer and the profile, such as `my-laptop · work`. Rename it in **Settings → Machines**. Run `roxd --profile work` again to reconnect it.
+A profile keeps its configuration in `~/.roxd/profiles/work.toml` and pairs as a new machine named after your computer and the profile, such as `my-laptop · work`. Rename it in **Settings → Machines**. Run `roxd --profile work` again to reconnect it.
 
 If you start `roxd` while another `roxd` already runs the default configuration, it offers to create a profile and suggests a name. Press <kbd>Enter</kbd> to accept it or type another name, then set up the new machine in **Quickstart**.
 
@@ -233,26 +233,26 @@ roxd profiles
 
 It lists each profile with its configuration file, the machine it is paired to, and whether a `roxd` is running it now. Profile names use lowercase letters, digits, `-`, and `_`.
 
-**Configurations in project folders**
+**Settings from earlier versions**
 
-Older versions of `roxd` read `macrod.toml` from the folder you started them in. When you run `roxd` in a folder that still has one, `roxd` moves it into `~/.macrod` and keeps running that machine. It becomes `~/.macrod/macrod.toml` if you have no default configuration yet. Otherwise it becomes a profile named after the folder. `roxd` prints where the file went and the command to use from now on, such as `roxd --profile my-project`.
+Earlier versions of RoxD kept their settings in `~/.macrod/macrod.toml`. RoxD copies them to `~/.roxd` when it first starts, so your machine stays paired. It leaves the old folder as it is, because another program uses it too. If an earlier RoxD is still running, quit it first.
 
 </Accordion>
 
 <Accordion title="Updates and release versions">
 
-`roxd` updates itself. While it runs, it checks for a new release every hour, downloads it, and verifies its checksum and that it starts. Your `macrod.toml` and pairing are kept. If an update fails, `roxd` keeps running the current version and shows the error in its **Logs** tab.
+`roxd` updates itself. While it runs, it checks for a new release every hour, downloads it, and verifies its checksum and that it starts. Your `roxd.toml` and pairing are kept. If an update fails, `roxd` keeps running the current version and shows the error in its **Logs** tab.
 
 - **macOS and Linux:** `roxd` replaces itself in place as soon as no agent turn is running. Your agent keeps running through the update, so its sessions and anything it started stay alive.
 - **Windows:** the new version is installed next to the running one, and the footer shows **Update … ready — restart roxd to use it**. Quit `roxd` and start it again to use it. The `roxd` command always starts the newest installed version and removes older ones.
 
-To see what the updater did, read `~/.macrod/logs/update.log` (`%USERPROFILE%\.macrod\logs\update.log` on Windows). Each line is one JSON event: a `check` with the version found, a `download` with its size and whether the checksum matched, an `apply` with the versions and how the new one was started, and a `startup` line each time `roxd` starts, including after an update. The log never holds tokens or prompts. At about 1 MB it moves to `update.log.1`.
+To see what the updater did, read `~/.roxd/logs/update.log` (`%USERPROFILE%\.roxd\logs\update.log` on Windows). Each line is one JSON event: a `check` with the version found, a `download` with its size and whether the checksum matched, an `apply` with the versions and how the new one was started, and a `startup` line each time `roxd` starts, including after an update. The log never holds tokens or prompts. At about 1 MB it moves to `update.log.1`.
 
 To update right away, run the install command again and restart `roxd`.
 
 To install a specific release, set the `MACROD_VERSION` environment variable to its tag, such as `v2026.10.18.0`, before running the install command. A running `roxd` still updates itself to the latest release.
 
-To turn automatic updates off, add this to `macrod.toml`:
+To turn automatic updates off, add this to `roxd.toml`:
 
 ```toml
 [update]
@@ -269,12 +269,12 @@ Check **Settings → Machines** for the machine’s status and **Logs** in the R
 
 - **Your agent is missing from Quickstart:** check that it is installed and its command is available in the terminal where you launch `roxd`. For a different ACP agent, use **Custom command**.
 - **Your code is invalid or expired:** start a new pairing from the terminal and enter the new code. The code in the screenshot is only an example.
-- **Your machine is offline:** check that your computer is awake, `roxd` is running, and it can reach Rox. Check the terminal's **Logs** tab for errors. The same logs are saved to `~/.macrod/logs/macrod.log` (`%USERPROFILE%\.macrod\logs\macrod.log` on Windows); a profile started with `--profile <name>` saves to `~/.macrod/profiles/logs/<name>.log`), so they are still there after `roxd` stops or restarts. Each run starts with a `macrod started` line and, unless the process was killed, ends with why it stopped. At about 10 MB the log moves to `macrod.log.1`.
-- **`roxd` says your config sets `[identity]` or a `scope` in `[credentials]`:** delete those lines from `~/.macrod/macrod.toml`. The machine's name, access, and permission bypass are set in **Settings → Machines**.
-- **`roxd` says a file is not a Rox settings file:** another program keeps its settings in `~/.macrod` too. RoxD does not start with them and does not change them. Run `roxd --profile rox` to set up Rox beside it. If you wrote the file for Rox yourself, add `api_url = "https://app.rox.one/agent-harness"` and `storage_url = "https://app.rox.one/dss"` under `[macro]`.
-- **`roxd` asks you to pair again after an update:** run `roxd` from the project folder you used to start it in. It moves that folder's `macrod.toml` into `~/.macrod` and tells you the command to use from now on. Run `roxd profiles` to see every machine on your computer.
+- **Your machine is offline:** check that your computer is awake, `roxd` is running, and it can reach Rox. Check the terminal's **Logs** tab for errors. The same logs are saved to `~/.roxd/logs/roxd.log` (`%USERPROFILE%\.roxd\logs\roxd.log` on Windows); a profile started with `--profile <name>` saves to `~/.roxd/profiles/logs/<name>.log`), so they are still there after `roxd` stops or restarts. Each run starts with a `macrod started` line and, unless the process was killed, ends with why it stopped. At about 10 MB the log moves to `roxd.log.1`.
+- **`roxd` says your config sets `[identity]` or a `scope` in `[credentials]`:** delete those lines from `~/.roxd/roxd.toml`. The machine's name, access, and permission bypass are set in **Settings → Machines**.
+- **`roxd` says a file is not a Rox settings file:** the file connects to the servers of another program, or lies in that program's folder `~/.macrod`. RoxD does not start with it and does not change it. Run `roxd` without `--config` to use its own settings.
+- **`roxd` says an earlier RoxD is still running:** quit it, or restart your computer, then start RoxD again. It copies your settings once nothing else uses them.
 - **Your agent keeps asking for permission after you turned on Don't ask before acting:** set the agent's **Permission requests** to **Always bypass**. See [Let an agent act without asking](#let-an-agent-act-without-asking).
-- **You had `allow_permission_bypass = false` in `macrod.toml`:** that setting is gone, and your computer no longer has a local veto. The machine's owner now decides whether agents on it may skip permission requests. They turn on **Don't ask before acting** in the machine's **Options** in **Settings → Machines**.
+- **You had `allow_permission_bypass = false` in `roxd.toml`:** that setting is gone, and your computer no longer has a local veto. The machine's owner now decides whether agents on it may skip permission requests. They turn on **Don't ask before acting** in the machine's **Options** in **Settings → Machines**.
 
 </Accordion>
 

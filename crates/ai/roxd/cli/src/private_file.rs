@@ -23,10 +23,26 @@ pub(crate) fn write(path: &Path, contents: &[u8]) -> std::io::Result<()> {
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    // `tempfile` creates the file 0600 on Unix and removes it if this fails.
+    let pending = pending(directory, contents)?;
+    pending.persist(&destination).map_err(|error| error.error)?;
+    Ok(())
+}
+
+/// Like [`write`], but fails with `AlreadyExists` when `path` is there.
+pub(crate) fn write_new(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+    let directory = path.parent().unwrap_or(Path::new("."));
+    let pending = pending(directory, contents)?;
+    pending
+        .persist_noclobber(path)
+        .map_err(|error| error.error)?;
+    Ok(())
+}
+
+/// The contents, complete, in a temporary file in `directory`: 0600 on Unix,
+/// removed unless it is persisted.
+fn pending(directory: &Path, contents: &[u8]) -> std::io::Result<tempfile::NamedTempFile> {
     let mut pending = tempfile::NamedTempFile::new_in(directory)?;
     pending.write_all(contents)?;
     pending.as_file().sync_all()?;
-    pending.persist(&destination).map_err(|error| error.error)?;
-    Ok(())
+    Ok(pending)
 }

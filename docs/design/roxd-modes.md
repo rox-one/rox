@@ -54,7 +54,7 @@ receives the text it is given, so the session screen has to say so.
 
 `storage-mode.json` sits beside the data file, in the account's own folder inside
 the RoxD folder, so two accounts on one computer have two records. It is not part of
-`macrod.toml`: that file rejects unknown keys
+`roxd.toml`: that file rejects unknown keys
 (`crates/ai/roxd/cli/src/config.rs`), so an older RoxD would stop reading its
 settings after a rollback.
 

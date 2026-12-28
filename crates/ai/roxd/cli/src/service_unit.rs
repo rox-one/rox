@@ -1,7 +1,7 @@
 //! Cross-platform OS background service unit manager (`roxd service-unit`):
-//! - macOS: `launchd` LaunchAgent (`~/Library/LaunchAgents/com.macro.macrod[.profile].plist`)
-//! - Linux: `systemd --user` (`~/.config/systemd/user/macrod[-profile].service`)
-//! - Windows: Scheduled Task (`Macrod[-profile]`) via `schtasks` + Task Scheduler XML.
+//! - macOS: `launchd` LaunchAgent (`~/Library/LaunchAgents/one.rox.roxd[.profile].plist`)
+//! - Linux: `systemd --user` (`~/.config/systemd/user/roxd[-profile].service`)
+//! - Windows: Scheduled Task (`Roxd[-profile]`) via `schtasks` + Task Scheduler XML.
 //!
 //! All unit rendering, XML/systemd escaping, profile validation, UTF-16LE BOM
 //! encoding, and argument construction live in [`roxd_core::service_unit`].
@@ -22,19 +22,19 @@ mod test;
 pub(crate) enum ServiceUnitAction {
     /// Install and enable the OS background service unit for `macrod`.
     Install {
-        /// Named profile, `~/.macrod/profiles/<name>.toml`.
+        /// Named profile, `~/.roxd/profiles/<name>.toml`.
         #[arg(long)]
         profile: Option<ProfileName>,
     },
     /// Stop, disable, and remove the OS background service unit for `macrod`.
     Uninstall {
-        /// Named profile, `~/.macrod/profiles/<name>.toml`.
+        /// Named profile, `~/.roxd/profiles/<name>.toml`.
         #[arg(long)]
         profile: Option<ProfileName>,
     },
     /// Report whether the OS background service unit is installed and active.
     Status {
-        /// Named profile, `~/.macrod/profiles/<name>.toml`.
+        /// Named profile, `~/.roxd/profiles/<name>.toml`.
         #[arg(long)]
         profile: Option<ProfileName>,
     },
@@ -154,7 +154,7 @@ fn run_platform(kind: ActionKind, profile: Option<&ServiceProfile>) -> rootcause
                     log_dir
                 };
                 mcp_setup::fs::ensure_dir_no_symlinks_under(root, log_dir, true)
-                    .context("could not create ~/.macrod directory")?;
+                    .context("could not create ~/.roxd directory")?;
             }
             let spec = build_spec(profile, Some(log_path), None);
             let plist =
