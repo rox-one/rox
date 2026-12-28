@@ -6,7 +6,11 @@ import {
   within,
 } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PRODUCT_GROUPS, RESOURCE_LINKS } from '../core/site-links';
+import {
+  HEADER_ITEMS,
+  type HeaderMenu,
+  PRODUCT_GROUPS,
+} from '../core/site-links';
 import { SiteHeader } from './SiteHeader';
 
 vi.mock('./DemoBookingDialog', () => ({ DemoBookingDialog: () => null }));
@@ -24,16 +28,19 @@ afterEach(() => {
 });
 
 const menuButton = (name: string) => screen.getByRole('button', { name });
+const menus = HEADER_ITEMS.filter(
+  (item): item is HeaderMenu => 'groups' in item
+);
 
 it('opens one menu at a time and returns focus on Escape', () => {
   render(() => <SiteHeader />);
-  const products = menuButton('Продукт');
-  const resources = menuButton('Ресурсы');
+  const products = menuButton('Единое приложение');
+  const extensions = menuButton('Расширения');
   expect(products.getAttribute('aria-expanded')).toBe('false');
   expect(screen.queryByRole('link', { name: /^Почта/ })).toBeNull();
 
   fireEvent.click(products);
-  const links = PRODUCT_GROUPS.flatMap((group) => group.items);
+  const links = menus[0]!.groups.flatMap((group) => group.items);
   for (const item of links)
     if (item.href)
       expect(
@@ -43,19 +50,21 @@ it('opens one menu at a time and returns focus on Escape', () => {
       ).toBe(item.href);
     else expect(screen.getByText(item.title).closest('a')).toBeNull();
 
-  fireEvent.click(resources);
+  fireEvent.click(extensions);
   expect(products.getAttribute('aria-expanded')).toBe('false');
-  expect(resources.getAttribute('aria-expanded')).toBe('true');
+  expect(extensions.getAttribute('aria-expanded')).toBe('true');
 
-  fireEvent.keyDown(resources, { key: 'Escape' });
-  expect(resources.getAttribute('aria-expanded')).toBe('false');
-  expect(document.activeElement).toBe(resources);
+  fireEvent.keyDown(extensions, { key: 'Escape' });
+  expect(extensions.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(extensions);
 });
 
 it('shows an entry without an address as coming soon, not as a link', () => {
   render(() => <SiteHeader />);
-  fireEvent.click(menuButton('Ресурсы'));
-  const planned = RESOURCE_LINKS.filter((link) => !link.href);
+  fireEvent.click(menuButton('ИИ'));
+  const planned = PRODUCT_GROUPS.flatMap((group) => group.items).filter(
+    (link) => !link.href
+  );
   expect(planned.length).toBeGreaterThan(0);
   for (const link of planned) {
     expect(screen.getByText(link.title).closest('a')).toBeNull();
@@ -65,11 +74,28 @@ it('shows an entry without an address as coming soon, not as a link', () => {
   }
 });
 
+it('keeps the order of the sections and marks the changelog as new', () => {
+  render(() => <SiteHeader />);
+  const titles = HEADER_ITEMS.map((item) => item.title);
+  expect(titles).toEqual([
+    'Единое приложение',
+    'ИИ',
+    'Документация',
+    'Расширения',
+    'Changelog',
+  ]);
+  expect(
+    screen.getByRole('link', { name: 'Changelog New' }).getAttribute('href')
+  ).toBe('/changelog');
+});
+
 it('closes an open menu on a press outside the header', () => {
   render(() => <SiteHeader />);
-  fireEvent.click(menuButton('Продукт'));
+  fireEvent.click(menuButton('Единое приложение'));
   fireEvent.pointerDown(document.body);
-  expect(menuButton('Продукт').getAttribute('aria-expanded')).toBe('false');
+  expect(menuButton('Единое приложение').getAttribute('aria-expanded')).toBe(
+    'false'
+  );
 });
 
 it('closes an open menu when keyboard focus leaves the header', () => {
@@ -79,10 +105,10 @@ it('closes an open menu when keyboard focus leaves the header', () => {
       <button type="button">Дальше по странице</button>
     </>
   ));
-  const products = menuButton('Продукт');
+  const products = menuButton('Единое приложение');
   fireEvent.click(products);
   products.focus();
-  menuButton('Ресурсы').focus();
+  menuButton('Расширения').focus();
   expect(products.getAttribute('aria-expanded')).toBe('true');
   menuButton('Дальше по странице').focus();
   expect(products.getAttribute('aria-expanded')).toBe('false');
@@ -109,7 +135,7 @@ it.each(['metaKey', 'ctrlKey'])(
   'opens search with %s and K, and walks its results',
   async (modifier) => {
     render(() => <SiteHeader />);
-    const opener = menuButton('Ресурсы');
+    const opener = menuButton('Расширения');
     opener.focus();
     const press = {
       key: 'k',
