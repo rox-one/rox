@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachFavicon } from './favicon';
-import { isMaterial, lightPosition, materials } from './finish';
+import { finishes, isMaterial, lightPosition, materials } from './finish';
 import {
   durationOf,
   flowFrame,
@@ -210,7 +210,7 @@ describe('shared mark clock', () => {
     const letter = shape;
     expect(ink).toBe('#4F91BC');
     expect(letter).not.toBe(initial);
-    tab.setMaterial('prism');
+    tab.setFinish(finishes.prism);
     expect(shape).toBe(letter);
     expect(ink).toBe('#434D92');
     expect(fill).toBe('#abcdef');

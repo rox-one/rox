@@ -14,7 +14,7 @@ const checks = [
 		"Activity and motion", web, "bun", "run", "test", "--",
 		"src/lib/core/identity/favicon.test.ts",
 		"src/features/auth/views/auth-view.test.tsx",
-		"src/features/theme/signals/rox-mark.test.ts",
+		"src/lib/core/identity/theme-mark.test.ts",
 		"src/lib/tauri/navigation.test.ts",
 		"src/lib/tauri/desktop-activity.test.ts",
 		"src/lib/core/agent-session/session-turn.test.ts",

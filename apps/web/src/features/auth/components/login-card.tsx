@@ -55,7 +55,7 @@ export function LoginCard(props: {
             aria-hidden="true"
             class="size-20 drop-shadow-[0_5px_10px_rgba(74,125,160,0.12)]"
           >
-            <RoxMark cover state="intro" class="size-full" />
+            <RoxMark material="clear" cover state="intro" class="size-full" />
           </div>
           <h1
             ref={titleRef}

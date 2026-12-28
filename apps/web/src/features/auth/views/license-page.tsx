@@ -18,7 +18,7 @@ export function LicenseView() {
           aria-hidden="true"
           class="size-16 overflow-hidden rounded-[18px] bg-surface shadow-[0_8px_24px_-12px_rgba(35,43,53,0.22)]"
         >
-          <RoxMark cover class="size-full" />
+          <RoxMark material="clear" cover class="size-full" />
         </div>
         <h1 class="font-['Inter',sans-serif] text-[26px] font-light not-italic leading-[1.2] tracking-[-0.02em] text-ink">
           <Show when={isEnglish()} fallback="Лицензия и правовая информация">
