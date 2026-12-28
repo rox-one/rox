@@ -10,7 +10,7 @@ paths:
   - "crates/integrations/github/core/src/service/sync.rs"
   - "crates/integrations/github/outbound/src/github_sync_client.rs"
   - "crates/integrations/github/outbound/src/pg_github_sync_repo.rs"
-severity: internal
+severity: user-facing
 source: written
 ---
 
