@@ -30,7 +30,9 @@ describe('mail source plan', () => {
     const plan = mailSourcePlan(settings(), target);
     if (typeof plan === 'string') throw new Error(plan);
     const [first, snapshot, , importPlan, apply] = plan.commands;
-    expect(first).toBe('set -e');
+    // Pasted into an open terminal, a failure must not close it.
+    expect(first).toBe('(set -e');
+    expect(plan.commands.at(-1)).toBe(')');
     expect(snapshot).toContain('--provider gmail');
     expect(snapshot).toContain('--all-labels');
     expect(snapshot).not.toContain('--host');

@@ -131,8 +131,10 @@ export function mailSourcePlan(
         : { username: settings.username.trim(), password: PASSWORD_PLACEHOLDER }
     ),
     commands: [
-      // Stop at the first failure instead of importing a stale plan.
-      'set -e',
+      // Stop at the first failure instead of importing a stale plan. In a
+      // subshell, because the lines are pasted into an open terminal: there
+      // `set -e` alone closes the window along with the reason.
+      '(set -e',
       // A saved file is final: rerunning after an interruption reuses it.
       ...(target.catchUp
         ? [
@@ -163,6 +165,7 @@ export function mailSourcePlan(
         `--mapping ${snapshot}/.source.json`,
       ].join(' '),
       `python3 tooling/mail_archive/rox_import.py apply ${archive} ${plan} --credentials ${WORK_DIR}/session.json`,
+      ')',
     ],
   };
 }
