@@ -85,6 +85,36 @@ impl<S> ShownAddresses<S> {
         ))
     }
 
+    /// Gives each notification, a sender with its metadata, the ids of the
+    /// addresses people show. The `reader`'s own id stays.
+    pub async fn show_ids(
+        &self,
+        mut notifications: Vec<(&mut Option<RoxUserIdStr<'static>>, &mut serde_json::Value)>,
+        reader: Option<&str>,
+    ) -> Result<(), Report> {
+        let mut profiles = Vec::new();
+        for (sender, metadata) in &mut notifications {
+            profiles.extend(sender.as_ref().map(|id| id.to_string()));
+            each_text(metadata, &mut |text| {
+                if RoxUserIdStr::parse_from_str(text).is_ok() {
+                    profiles.push(text.to_lowercase());
+                }
+            });
+        }
+        let shown = self.read_profiles(profiles).await?.except(reader);
+        for (sender, metadata) in notifications {
+            if let Some(id) = sender.as_ref().and_then(|id| shown.write_id(id.as_ref())) {
+                *sender = Some(RoxUserIdStr::parse_from_str(&id)?.into_owned());
+            }
+            each_text(metadata, &mut |text| {
+                if let Some(id) = shown.write_id(text) {
+                    *text = id;
+                }
+            });
+        }
+        Ok(())
+    }
+
     /// The login address of the person a device belongs to.
     async fn device_owner(&self, endpoint_arn: &str) -> Result<Option<String>, Report> {
         let owner = sqlx::query_scalar::<_, String>(
@@ -288,31 +318,12 @@ impl<D: DigestBatcher> DigestBatcher for ShownAddresses<D> {
             .map(|notification| notification.map(TaggedContent::into_content))
             .collect();
 
-        let mut profiles = Vec::new();
-        for notification in &mut notifications {
-            profiles.extend(notification.sender_id.as_ref().map(|id| id.to_string()));
-            each_text(&mut notification.notification_metadata, &mut |text| {
-                if RoxUserIdStr::parse_from_str(text).is_ok() {
-                    profiles.push(text.to_lowercase());
-                }
-            });
-        }
-        let shown = self
-            .read_profiles(profiles)
-            .await?
-            .except(Some(batch.user_id.email_part().email_str()));
-
-        for notification in &mut notifications {
-            let sender = notification.sender_id.as_ref();
-            if let Some(id) = sender.and_then(|id| shown.write_id(id.as_ref())) {
-                notification.sender_id = Some(RoxUserIdStr::parse_from_str(&id)?.into_owned());
-            }
-            each_text(&mut notification.notification_metadata, &mut |text| {
-                if let Some(id) = shown.write_id(text) {
-                    *text = id;
-                }
-            });
-        }
+        let people = notifications
+            .iter_mut()
+            .map(|row| (&mut row.sender_id, &mut row.notification_metadata))
+            .collect();
+        self.show_ids(people, Some(batch.user_id.email_part().email_str()))
+            .await?;
         Ok(ClaimResult::Ready(DigestBatch {
             user_id: batch.user_id,
             notifications: notifications

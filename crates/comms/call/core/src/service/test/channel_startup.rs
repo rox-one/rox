@@ -144,6 +144,10 @@ async fn channel_token_does_not_wait_for_media_or_recipient_notifications() {
         .expect_get_user_display_name()
         .times(1)
         .returning(|_| Box::pin(async { Ok(None) }));
+    background_repo
+        .expect_get_user_shown_address()
+        .times(1)
+        .returning(|_| Box::pin(async { Ok(None) }));
     let service = CallServiceImpl::<_, _, _, _, _, _, NoopCallSummarizer>::new(
         repo,
         rtc,
@@ -295,4 +299,30 @@ async fn ended_call_does_not_ring_recipients() {
         .await
         .unwrap();
     assert!(connection.messages().is_empty());
+}
+
+#[tokio::test]
+async fn a_ringing_phone_never_names_a_hidden_address() {
+    for (name, shown, expected) in [
+        (Some("Lin"), Ok(Some("lin@rox.one")), "Lin"),
+        (None, Ok(Some("lin@rox.one")), "lin@rox.one"),
+        (None, Ok(None), "lin.private@example.com"),
+        (None, Err(()), "Someone"),
+    ] {
+        let mut repo = MockCallRepository::new();
+        repo.expect_get_user_display_name()
+            .returning(move |_| Box::pin(async move { Ok(name.map(str::to_owned)) }));
+        repo.expect_get_user_shown_address().returning(move |_| {
+            Box::pin(async move {
+                shown
+                    .map(|address| address.map(str::to_owned))
+                    .map_err(|()| anyhow::anyhow!("unavailable"))
+            })
+        });
+
+        let caller =
+            super::super::channel_startup::caller_name(&repo, user("lin.private@example.com"));
+
+        assert_eq!(caller.await, expected);
+    }
 }
