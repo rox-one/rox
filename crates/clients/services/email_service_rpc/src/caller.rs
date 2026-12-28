@@ -65,6 +65,7 @@ pub fn allows(rpc: Rpc, caller: CallerService) -> bool {
         // The Focus worker, which ships in the email service's stack and
         // shares its certificate.
         Rpc::DraftRepliesDraftAhead => &[EmailService],
+        Rpc::YandexMailConsentVerify => &[AuthenticationService],
     };
     callers.contains(&caller)
 }

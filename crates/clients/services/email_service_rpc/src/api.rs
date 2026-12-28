@@ -414,3 +414,35 @@ pub enum DraftSkipReason {
     /// The thread has an unsent draft.
     ThreadHasDraft,
 }
+
+/// Trusted callback-only, exact provider identity and candidate binding.
+pub struct YandexMailConsentRequest {
+    /// Canonical ROX owner.
+    pub owner_user_id: RoxUserIdStr<'static>,
+    /// Candidate link, not yet activated.
+    pub link_id: Uuid,
+    /// Expected candidate synchronization generation.
+    pub sync_generation: i64,
+    /// Expected candidate grant generation.
+    pub grant_generation: i64,
+    /// Provider-verified subject.
+    pub provider_subject: String,
+    /// Provider-verified mailbox address.
+    pub provider_email: String,
+    /// Short-lived callback access token; never logged.
+    pub access_token: zeroize::Zeroizing<String>,
+    /// Provider-reported bearer expiry.
+    pub expires_at: DateTime<Utc>,
+}
+impl std::fmt::Debug for YandexMailConsentRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("YandexMailConsentRequest([REDACTED])")
+    }
+}
+/// Non-secret reference-only engine verification receipt.
+pub struct YandexMailConsentReceipt {
+    /// Engine verification identifier.
+    pub verification_id: Uuid,
+    /// When the verification expires.
+    pub expires_at: DateTime<Utc>,
+}

@@ -11,6 +11,8 @@ pub(crate) struct YandexMailboxService {
     store: PgYandexStore<rox_kms::AwsKms>,
     cipher: Arc<YandexGrantCipher<rox_kms::AwsKms>>,
     db: PgPool,
+    email_rpc: email_service_rpc::client::EmailRpcClient,
+    enrollment_enabled: bool,
 }
 impl YandexMailboxService {
     pub(crate) fn new(
@@ -18,6 +20,8 @@ impl YandexMailboxService {
         config: YandexMailConfig,
         key: AccountLinkStateKey,
         kms: rox_kms::AwsKms,
+        email_rpc: email_service_rpc::client::EmailRpcClient,
+        enrollment_enabled: bool,
     ) -> Result<Self, YandexMailError> {
         let cipher = Arc::new(YandexGrantCipher::new(kms, config.token_kms_key_id.clone()));
         let flow = YandexMailFlow::with_state_key(config, key)?;
@@ -26,12 +30,13 @@ impl YandexMailboxService {
             store: PgYandexStore::new(db.clone(), cipher.clone()),
             cipher,
             db,
+            email_rpc,
+            enrollment_enabled,
         })
     }
-    /// Deliberate rollout fence. Replace with a configured, working email
-    /// activation port, not merely a flag or client credentials.
+    /// Configured mailbox credentials, actual email RPC client and explicit rollout fence.
     pub(crate) fn activation_ready(&self) -> bool {
-        false
+        self.enrollment_enabled
     }
 
     pub(crate) async fn begin(
@@ -58,13 +63,15 @@ impl YandexMailboxService {
     pub(crate) async fn cancel(&self, info: &AttemptInfo) -> Result<(), YandexMailError> {
         self.store.cancel_attempt(info.id, info.owner_uuid).await
     }
-    /// Only stage. Without completed IMAP verification and the owner
-    /// activation port, no completion token is returned or success reported.
+    /// Verify both fixed mail protocols over the auth-only mTLS RPC, stage
+    /// the sealed grant and hand only an opaque completion proof to the
+    /// consenting browser. The browser must still finish as the owner.
     pub(crate) async fn stage_callback(
         &self,
         state: &str,
         code: &str,
-    ) -> Result<AttemptInfo, YandexMailError> {
+    ) -> Result<LinkCompletionToken, YandexMailError> {
+        use email_service_rpc::service::YandexMailConsent;
         if !self.activation_ready() {
             return Err(YandexMailError::ActivationNotReady);
         }
@@ -72,10 +79,38 @@ impl YandexMailboxService {
             .flow
             .complete_callback(&self.store, state, code, Utc::now())
             .await?;
+        let info = self
+            .store
+            .attempt_info(grant.attempt_id, grant.owner)
+            .await?;
+        let owner = email_service_rpc::api::RoxUserIdStr::try_from(info.owner_user_id.clone())
+            .map_err(|_| YandexMailError::InvalidAttempt)?;
+        let receipt = self
+            .email_rpc
+            .verify_yandex_consent(email_service_rpc::api::YandexMailConsentRequest {
+                owner_user_id: owner,
+                link_id: info.candidate_link_id,
+                sync_generation: info.candidate_sync_generation,
+                grant_generation: info.candidate_grant_generation,
+                provider_subject: grant.identity.subject.clone(),
+                provider_email: grant.identity.email.clone(),
+                access_token: zeroize::Zeroizing::new(
+                    grant.tokens.access_token().expose().to_owned(),
+                ),
+                expires_at: grant.tokens.expires_at,
+            })
+            .await
+            .map_err(|_| YandexMailError::Unavailable)?;
         let completion = LinkCompletionToken::generate();
         self.store
-            .stage_verified(&grant, &completion.digest())
-            .await
+            .stage_verified(
+                &grant,
+                &completion.digest(),
+                receipt.verification_id,
+                receipt.expires_at,
+            )
+            .await?;
+        Ok(completion)
     }
     // Called only by the authenticated email-service mTLS RPC; canonical
     // owner mapping and both generations must match live rows.
@@ -106,6 +141,8 @@ impl YandexMailboxService {
             .await
     }
     pub(crate) async fn collect_expired(&self) -> Result<u64, YandexMailError> {
-        self.store.collect_expired(256).await
+        let expired = self.store.collect_expired(256).await?;
+        let released = self.store.erase_released(256).await?;
+        Ok(expired.saturating_add(released))
     }
 }

@@ -182,6 +182,59 @@ impl email_service_rpc::DraftReplies for EmailRpc {
     }
 }
 
+/// Only authentication-service's mTLS identity may probe Yandex consent.
+pub(crate) struct YandexConsentRpc {
+    pub(crate) imap: Arc<crate::api::context::ImapConnectionSvc>,
+    pub(crate) enabled: bool,
+}
+impl email_service_rpc::service::YandexMailConsent for YandexConsentRpc {
+    type Error = ErrorResponse;
+    #[tracing::instrument(skip_all)]
+    async fn verify_yandex_consent(
+        &self,
+        mut request: email_service_rpc::api::YandexMailConsentRequest,
+    ) -> Result<email_service_rpc::api::YandexMailConsentReceipt, ErrorResponse> {
+        use imap_engine_core::{
+            models::{Binding, GrantGeneration, Secret, SyncGeneration},
+            oauth_credentials::{OAuthGrantReference, OAuthProvider},
+        };
+        if !self.enabled {
+            return Err(ErrorResponse::new(
+                ErrorCode::Forbidden,
+                "Yandex enrollment disabled",
+            ));
+        }
+        let reference = OAuthGrantReference {
+            owner_user_id: request.owner_user_id.to_string(),
+            binding: Binding {
+                link_id: request.link_id,
+                sync_generation: SyncGeneration::new(request.sync_generation),
+                grant_generation: GrantGeneration::new(request.grant_generation),
+            },
+            provider: OAuthProvider::Yandex,
+            provider_subject: request.provider_subject,
+            provider_email: request.provider_email,
+        };
+        let access = Secret(std::mem::take(&mut *request.access_token));
+        let verification = self
+            .imap
+            .verify_yandex(
+                &request.owner_user_id,
+                reference,
+                &access,
+                request.expires_at,
+            )
+            .await
+            .map_err(|_| {
+                ErrorResponse::new(ErrorCode::Unavailable, "Yandex verification unavailable")
+            })?;
+        Ok(email_service_rpc::api::YandexMailConsentReceipt {
+            verification_id: verification.id,
+            expires_at: verification.expires_at,
+        })
+    }
+}
+
 /// The internal gRPC API, served on its own port until [`Self::stop`].
 pub(crate) struct InternalRpcServer {
     tasks: TaskTracker,
@@ -197,6 +250,7 @@ impl InternalRpcServer {
         email: Arc<EmailRpc>,
         agent_mailboxes: Arc<AgentMailboxSvc>,
         mail_admin: Arc<MailAdminSvc>,
+        yandex: Arc<YandexConsentRpc>,
         port: u16,
     ) -> anyhow::Result<Self> {
         let tls = rox_rpc::tls::server_config(
@@ -210,14 +264,17 @@ impl InternalRpcServer {
             max_connection_age_grace: INTERNAL_RPC_MAX_CONNECTION_AGE_GRACE,
             ..Default::default()
         };
-        let server = email_service_rpc::server::add_services(
-            rox_rpc::server::ServerBuilder::new(settings),
-            Arc::clone(&email),
-            Arc::new(agent_mailbox_inbound::rpc::AgentMailboxRpc {
-                service: agent_mailboxes,
-            }),
-            Arc::new(agent_mailbox_inbound::rpc::MailAdminRpc { admin: mail_admin }),
-            email,
+        let server = email_service_rpc::server::add_yandex_mail_consent(
+            email_service_rpc::server::add_services(
+                rox_rpc::server::ServerBuilder::new(settings),
+                Arc::clone(&email),
+                Arc::new(agent_mailbox_inbound::rpc::AgentMailboxRpc {
+                    service: agent_mailboxes,
+                }),
+                Arc::new(agent_mailbox_inbound::rpc::MailAdminRpc { admin: mail_admin }),
+                email,
+            ),
+            yandex,
         )
         .build()
         .await

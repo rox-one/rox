@@ -104,8 +104,14 @@ async fn pending_stage_does_not_create_email_link_or_get_runtime_access(db: PgPo
         tokens: token,
     };
     let completion = LinkCompletionToken::generate();
+    let verification = Uuid::now_v7();
     store
-        .stage_verified(&grant, &completion.digest())
+        .stage_verified(
+            &grant,
+            &completion.digest(),
+            verification,
+            Utc::now() + chrono::Duration::minutes(10),
+        )
         .await
         .unwrap();
     let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM email_links WHERE id=$1)")
@@ -126,7 +132,7 @@ async fn pending_stage_does_not_create_email_link_or_get_runtime_access(db: PgPo
         .await
         .unwrap();
     assert_eq!(pending.link_id, id);
-    assert!(pending.verification_id.is_none());
+    assert_eq!(pending.verification_id, Some(verification));
     // Replay cancellation cannot destroy the already staged grant.
     store.cancel_attempt(id, owner).await.unwrap();
     assert!(

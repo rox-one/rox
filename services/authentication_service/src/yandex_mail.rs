@@ -1,9 +1,8 @@
 //! Server-side Yandex Mail OAuth grant building blocks, separate from ROX SSO.
 //!
-//! The browser sees only an authorization URL and signed state. A future
-//! enrollment adapter must claim the pending attempt atomically, verify the
-//! mailbox via the IMAP transport, and commit a fenced link and sealed grant.
-//! Until that wiring exists, no HTTP route or provider offer uses this module.
+//! The browser sees an authorization URL, signed state and opaque completion proof.
+//! The host claims the attempt atomically, uses the trusted IMAP verification RPC,
+//! then the email service commits a fenced link and sealed grant after owner proof.
 
 use crate::account_link_state::{
     AccountLinkStateKey, YandexMailState, sign_yandex_mail_state, verify_yandex_mail_state,
