@@ -12,8 +12,8 @@ workflows they call and `PR Privacy Check` run on GitHub-hosted ones:
 Namespace cache steps. They start cold on smaller machines, so they take longer.
 They enter the flake's `ci` dev shell: `default` without the tools no check runs.
 A check that needs one of those takes it off the list in `nix/cloud-storage.nix`.
-Everything else, including the end-to-end suites, still asks for Namespace and
-waits in the queue.
+[Stand check](#stand-check) runs on one too. Everything else, including the
+other end-to-end suites, still asks for Namespace and waits in the queue.
 
 Run CI deliberately: at a checkpoint, a coherent locally tested chunk you want
 real CI on before building further, or when you think the PR is done. Never
@@ -411,6 +411,29 @@ last pass.
 Run the fix on its branch by hand, as above, before merging it. The next push
 or sweep that passes records the workflow passing; nothing is posted to Macro
 Alerts (the connectors channel still gets a recovery post).
+
+## Stand check
+
+`Stand check` (`stand_check.yml`) builds every backend service from the commit,
+starts the whole local stack on one GitHub machine, adds made-up people, runs
+`just local-e2e-rust` through the stack's gateway and removes the stack. The
+machine is discarded afterwards, so there is no stand to pay for or to clean up,
+and nobody can open it: the logs and the job summary (minutes taken, least
+memory and disk left) are all it leaves.
+
+It runs on a pull request that changes the stack or its tests (`docker/`, the
+seed, `xtask_local`, `crates/testing/local_e2e*`). A change to a service does
+not start it, because the build has no cache and is long; start it by hand on
+your branch before merging anything that spans services:
+
+```bash
+gh workflow run stand_check.yml --ref <branch>
+```
+
+`CI gate` does not wait for it. It needs no label and gets no secret, which is
+what lets it run a fork's code: keep it that way (`stand_check/test.rs`). The
+stack's login server answers with the sign-in code and its keys are published in
+this repository, so never open such a stack to a network.
 
 ## CodeQL
 
