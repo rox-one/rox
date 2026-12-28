@@ -39,6 +39,10 @@ pub struct Config {
     /// Separate safe simple-event write rollout; requires the read and sync gates too.
     #[rox_config_default(false)]
     pub icloud_calendar_write_enabled: bool,
+    /// Comma-separated canonical personal owner UUIDs; missing/empty denies all.
+    pub icloud_calendar_read_pilot_owner_ids: Option<String>,
+    /// Explicit write pilot, must be a subset of the read pilot.
+    pub icloud_calendar_write_pilot_owner_ids: Option<String>,
     /// Dedicated app-password envelope KMS key; required only when iCloud is enabled.
     pub icloud_calendar_kms_key_id: Option<String>,
     /// Outlook sync can be paused without stopping Google Calendar.

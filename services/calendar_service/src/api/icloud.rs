@@ -36,6 +36,8 @@ use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 use zeroize::Zeroize;
+mod pilot;
+pub use pilot::ICloudPilotGate;
 
 /// Configured read-only iCloud host. Only built under the explicit default-off
 /// rollout gate with a dedicated encryption key.
@@ -46,7 +48,7 @@ pub struct ICloudHost {
     projection: PgICloudProjection,
     transport: ICloudCalDav,
     discovery_slots: Semaphore,
-    writes_enabled: bool,
+    gate: ICloudPilotGate,
     writes: PgICloudWrites,
     write_slots: Semaphore,
 }
@@ -56,15 +58,15 @@ impl ICloudHost {
         db: PgPool,
         kms: AwsKms,
         key: KmsKeyId,
-        writes_enabled: bool,
+        gate: ICloudPilotGate,
     ) -> Result<Self, CalDavError> {
         Ok(Self {
             db: db.clone(),
             store: PgICloudConnections::new(db.clone(), kms, key),
             sync: PgICloudSync(db.clone()),
             projection: PgICloudProjection(db.clone()),
-            writes: PgICloudWrites::new(db, writes_enabled),
-            writes_enabled,
+            writes: PgICloudWrites::new(db, gate.any_writes()),
+            gate,
             write_slots: Semaphore::new(8),
             transport: ICloudCalDav::new()?,
             discovery_slots: Semaphore::new(8),
@@ -77,17 +79,20 @@ impl ICloudHost {
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
             tokio::select! {_ = cancel.cancelled()=>return,_ = interval.tick()=>{}}
-            let work = match self.sync.due(12).await {
+            let work = match self.sync.due(self.gate.read_owner_ids(), 12).await {
                 Ok(work) => work,
                 Err(_) => {
                     tracing::warn!("iCloud calendar due query unavailable");
                     continue;
                 }
             };
-            if self.writes_enabled && self.writes.expire_receipts().await.is_err() {
+            if self.gate.any_writes() && self.writes.expire_receipts().await.is_err() {
                 tracing::warn!("iCloud receipt maintenance temporarily unavailable");
             }
             for job in work {
+                if !self.gate.can_read(job.scope.owner) {
+                    continue;
+                }
                 let now = Utc::now();
                 tokio::select! {
                    _ = cancel.cancelled()=>return,
@@ -146,7 +151,7 @@ impl ICloudHost {
                 .list(scope)
                 .await?
                 .into_iter()
-                .map(|v| CollectionDto::from_summary(v, self.writes_enabled))
+                .map(|v| CollectionDto::from_summary(v, self.gate.can_write(scope.owner)))
                 .collect(),
         })
     }
@@ -196,8 +201,11 @@ impl Owner {
     }
 }
 impl RouteState {
-    fn host(&self) -> Result<&ICloudHost, ApiError> {
-        self.host.as_deref().ok_or(ApiError::Disabled)
+    fn host(&self, owner: &Owner) -> Result<&ICloudHost, ApiError> {
+        self.host
+            .as_deref()
+            .filter(|host| host.gate.can_read(owner.id))
+            .ok_or(ApiError::Disabled)
     }
 }
 #[derive(Debug)]
@@ -520,10 +528,16 @@ async fn availability(
     auth: Auth,
     headers: HeaderMap,
 ) -> Result<Json<Availability>, ApiError> {
-    Owner::from_auth(&auth, &headers)?;
+    let owner = Owner::from_auth(&auth, &headers)?;
     Ok(Json(Availability {
-        enabled: state.host.is_some(),
-        writes_enabled: state.host.as_ref().is_some_and(|host| host.writes_enabled),
+        enabled: state
+            .host
+            .as_ref()
+            .is_some_and(|host| host.gate.can_read(owner.id)),
+        writes_enabled: state
+            .host
+            .as_ref()
+            .is_some_and(|host| host.gate.can_write(owner.id)),
     }))
 }
 #[tracing::instrument(skip_all)]
@@ -533,7 +547,7 @@ async fn connections(
     headers: HeaderMap,
 ) -> Result<Json<ConnectionsResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     Ok(Json(ConnectionsResponse {
         connections: host
             .store
@@ -552,7 +566,7 @@ async fn connect(
     Json(mut input): Json<ConnectInput>,
 ) -> Result<Json<ConnectedResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let creds = ICloudCredentials::for_discovery(
         std::mem::take(&mut input.login),
         SecretString::new(std::mem::take(&mut input.app_password)),
@@ -579,7 +593,7 @@ async fn reconnect(
     Json(mut input): Json<ReconnectInput>,
 ) -> Result<Json<ConnectedResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let scope = owner.scope(id, input.generation)?;
     host.ensure(&scope, false).await?;
     let creds = ICloudCredentials::for_discovery(
@@ -608,7 +622,7 @@ async fn disconnect(
     Json(input): Json<GenerationInput>,
 ) -> Result<Json<GenerationResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let scope = owner.scope(id, input.generation)?;
     host.ensure(&scope, false).await?;
     let next = host.store.disconnect(&scope).await?;
@@ -625,7 +639,7 @@ async fn discover(
     Json(input): Json<GenerationInput>,
 ) -> Result<Json<ConnectedResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let scope = owner.scope(id, input.generation)?;
     host.ensure(&scope, true).await?;
     let _slot = host
@@ -654,7 +668,7 @@ async fn calendars(
     Query(input): Query<GenerationInput>,
 ) -> Result<Json<CollectionsResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let scope = owner.scope(id, input.generation)?;
     host.ensure(&scope, true).await?;
     Ok(Json(CollectionsResponse {
@@ -663,7 +677,7 @@ async fn calendars(
             .list(&scope)
             .await?
             .into_iter()
-            .map(|v| CollectionDto::from_summary(v, host.writes_enabled))
+            .map(|v| CollectionDto::from_summary(v, host.gate.can_write(owner.id)))
             .collect(),
     }))
 }
@@ -676,7 +690,7 @@ async fn selection(
     Json(input): Json<SelectionInput>,
 ) -> Result<StatusCode, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let scope = owner.scope(id, input.generation)?;
     host.sync
         .set_selected(&scope, collection, input.selected)
@@ -692,7 +706,7 @@ async fn sync(
     Json(input): Json<SyncInput>,
 ) -> Result<StatusCode, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     if input.ends_at <= input.starts_at || input.ends_at - input.starts_at > Duration::days(366) {
         return Err(ApiError::Invalid);
     }
@@ -718,7 +732,7 @@ async fn events(
     Json(input): Json<EventInput>,
 ) -> Result<Json<EventsResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
+    let host = state.host(&owner)?;
     let scope = owner.scope(id, input.generation)?;
     let zone = input
         .floating_zone
@@ -745,7 +759,7 @@ async fn events(
     });
     let mut events = Vec::new();
     for resource in page.resources {
-        let write_ref = if host.writes_enabled && resource.writable_simple {
+        let write_ref = if host.gate.can_write(owner.id) && resource.writable_simple {
             calendars
                 .iter()
                 .find(|c| {
@@ -901,8 +915,8 @@ async fn write_event(
     Json(input): Json<WriteInput>,
 ) -> Result<Json<WriteResponse>, ApiError> {
     let owner = Owner::from_auth(&auth, &headers)?;
-    let host = state.host()?;
-    if !host.writes_enabled {
+    let host = state.host(&owner)?;
+    if !host.gate.can_write(owner.id) {
         return Err(ApiError::WriteDisabled);
     }
     let scope = owner.scope(id, input.generation)?;

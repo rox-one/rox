@@ -394,22 +394,32 @@ async fn main() -> anyhow::Result<()> {
         ));
     }
     let icloud = if config.calendar_sync_enabled && config.icloud_calendar_read_enabled {
-        let key = config
-            .icloud_calendar_kms_key_id
-            .as_deref()
-            .filter(|v| !v.trim().is_empty())
-            .ok_or_else(|| anyhow::anyhow!("iCloud calendar requires a dedicated KMS key"))?
-            .parse::<rox_kms::KmsKeyId>()
-            .map_err(|_| anyhow::anyhow!("invalid iCloud calendar KMS key"))?;
-        Some(Arc::new(
-            calendar_service::api::icloud::ICloudHost::new(
-                db.clone(),
-                rox_kms::AwsKms::new(&aws_config),
-                key,
-                config.icloud_calendar_write_enabled,
-            )
-            .context("could not initialize iCloud calendar")?,
-        ))
+        let gate = calendar_service::api::icloud::ICloudPilotGate::parse(
+            config.icloud_calendar_read_pilot_owner_ids.as_deref(),
+            config.icloud_calendar_write_pilot_owner_ids.as_deref(),
+            config.icloud_calendar_write_enabled,
+        )
+        .map_err(anyhow::Error::msg)?;
+        if gate.is_empty() {
+            None
+        } else {
+            let key = config
+                .icloud_calendar_kms_key_id
+                .as_deref()
+                .filter(|v| !v.trim().is_empty())
+                .ok_or_else(|| anyhow::anyhow!("iCloud calendar requires a dedicated KMS key"))?
+                .parse::<rox_kms::KmsKeyId>()
+                .map_err(|_| anyhow::anyhow!("invalid iCloud calendar KMS key"))?;
+            Some(Arc::new(
+                calendar_service::api::icloud::ICloudHost::new(
+                    db.clone(),
+                    rox_kms::AwsKms::new(&aws_config),
+                    key,
+                    gate,
+                )
+                .context("could not initialize iCloud calendar")?,
+            ))
+        }
     } else {
         None
     };
