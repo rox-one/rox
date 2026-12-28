@@ -154,8 +154,11 @@ export function GraphPanel(props: ComponentProps) {
             <Card variant="outlined" class="overflow-y-auto md:col-span-6">
               <Card.Body class="flex p-2">
                 <svg
-                  width={svgWidth()}
-                  height={svgHeight()}
+                  style={{
+                    // The rows are sized in rem, so the drawing is too.
+                    width: `${svgWidth() / 16}rem`,
+                    height: `${svgHeight() / 16}rem`,
+                  }}
                   viewBox={`0 0 ${svgWidth()} ${svgHeight()}`}
                   role="img"
                   aria-label={t('label_graph_aria')}
