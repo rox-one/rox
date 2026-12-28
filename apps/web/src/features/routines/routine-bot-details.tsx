@@ -71,7 +71,7 @@ export function RoutineMixedBotNotice(props: { agentIds: readonly string[] }) {
       {(own) => (
         <section
           aria-label={t('routinesList.dryRunNone')}
-          class="grid min-w-0 gap-1 rounded-xl border border-edge-muted px-4 py-3"
+          class="grid min-w-0 gap-1 rounded-xl border border-card-line bg-card-fill px-4 py-3"
         >
           <span class="text-sm font-medium text-ink">
             {t('routinesList.dryRunNone')}

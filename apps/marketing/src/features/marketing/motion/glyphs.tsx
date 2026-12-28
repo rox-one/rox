@@ -829,6 +829,7 @@ export const GLYPHS: Record<SiteIconName, Glyph> = {
   search: SEARCH,
   skill: SKILL,
   start: START,
+  stats: TABLE,
   table: TABLE,
   task: TASK,
   team: TEAM,

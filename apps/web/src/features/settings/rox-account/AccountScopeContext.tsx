@@ -57,7 +57,7 @@ export type AccountScopeContextValue = {
 const AccountScopeContext = createContext<AccountScopeContextValue>();
 
 const SCOPE_TAB_CLASS =
-  'flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent touch:min-h-11';
+  'flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-segment px-2 py-1.5 text-xs mercury:rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent touch:min-h-11';
 
 type TeamWithOptionalRole = Team & {
   role?: unknown;
@@ -562,7 +562,7 @@ export function ScopeSwitcher(props: {
         aria-label={t('roxAccount.scopeSwitcherLabel')}
         title={t('roxAccount.scopeSwitcherHint')}
         data-lens-group
-        class="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-0.5 mercury:relative mercury:bg-(--segment-track)"
+        class="relative grid grid-cols-2 gap-1 rounded-control bg-(--segment-track) p-0.5 mercury:rounded-lg"
         onKeyDown={handleTabKeyDown}
       >
         <SelectionLens />

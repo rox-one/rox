@@ -481,7 +481,6 @@ async fn main() -> ExitCode {
             };
         }
         Some(Command::ServiceUnit { action, profile }) => {
-            carry_over::from_shared_folder_or_warn();
             return match service_unit::run(action, profile) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(error) => {

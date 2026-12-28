@@ -93,6 +93,26 @@ export function SheetScene() {
           </tr>
         </tbody>
       </table>
+      <div class="rs-chart">
+        <For each={MONTHS}>
+          {(month) => (
+            <div
+              ref={hint(() => ({
+                title: `${month.title} ${month.seats * price()}`,
+                note: 'Столбец диаграммы растёт вместе с ценой',
+              }))}
+            >
+              <b>{month.seats * price()}</b>
+              <i
+                style={{
+                  height: `calc((100% - 44px) * ${(month.seats * price()) / TOP})`,
+                }}
+              />
+              <small>{month.title}</small>
+            </div>
+          )}
+        </For>
+      </div>
       <label class="rs-range">
         Цена места
         <input
