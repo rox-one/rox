@@ -3,7 +3,7 @@
  * production adapters live in `../extension-host.tsx`, tests pass fakes.
  */
 
-import type { SettingValue } from '@rox-one/extension-sdk';
+import type { ObjectRef, SettingValue } from '@rox-one/extension-sdk';
 import type { Accessor } from 'solid-js';
 import type { Disposer } from '../core/disposal-scope';
 import type {
@@ -95,7 +95,8 @@ export type StoredSettings = {
 /** Opens a `panel` contribution of a package, used by `Host.ui.open`. */
 export type PanelOpener = (
   packageId: PackageId,
-  contributionId: string
+  contributionId: string,
+  target?: ObjectRef
 ) => void;
 
 export type ExtensionHostServices = {
@@ -136,6 +137,11 @@ export type ExtensionHostServices = {
    */
   protectedSurface?: () => boolean;
   toast?: (text: string) => void;
+  /**
+   * A command or object action a person ran did not finish. `code` is set when
+   * a host call was refused; without it the handler threw or timed out.
+   */
+  actionFailed?: (namespace: string, code: string | undefined) => void;
   /** Error report for telemetry. Codes and ids only. */
   reportError?: (error: unknown, tags: Record<string, string>) => void;
   now?: () => number;

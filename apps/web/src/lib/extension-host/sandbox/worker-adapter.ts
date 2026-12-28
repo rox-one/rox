@@ -568,10 +568,11 @@ async function executeHostCall(
           if (typeof contributionId !== 'string') {
             throw new HostCallError('invalid_input');
           }
-          await packageHost.ui.open(
-            contributionId,
-            targetRef as ObjectRef | undefined
-          );
+          const target = asObjectRef(targetRef);
+          if (targetRef != null && !target) {
+            throw new HostCallError('invalid_input');
+          }
+          await packageHost.ui.open(contributionId, target);
           return undefined;
         }
         if (method === 'openBeside') {
@@ -610,10 +611,7 @@ async function executeHostCall(
   }
 }
 
-function extractTargetFromSlotProps(
-  slotProps: Readonly<Record<string, unknown>>
-): ObjectRef | undefined {
-  const candidate = slotProps.target;
+function asObjectRef(candidate: unknown): ObjectRef | undefined {
   if (
     typeof candidate === 'object' &&
     candidate !== null &&
@@ -1093,8 +1091,7 @@ export function createWorkerExtensionEntry(
           const slotPropsRecord = (props.props ?? {}) as Readonly<
             Record<string, unknown>
           >;
-          const target =
-            props.target ?? extractTargetFromSlotProps(slotPropsRecord);
+          const target = props.target ?? asObjectRef(slotPropsRecord.target);
           return SandboxRemoteView({
             packageId: options.id,
             request: (): SandboxRenderViewRequest => ({
