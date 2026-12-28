@@ -88,6 +88,19 @@ async fn a_sign_in_outage_while_starting_a_link_is_service_unavailable() {
     );
 }
 
+#[tokio::test]
+async fn too_many_in_progress_links_returns_429_with_retry_at() {
+    let retry_at = chrono::DateTime::parse_from_rfc3339("2026-12-29T12:00:00Z")
+        .unwrap()
+        .with_timezone(&chrono::Utc);
+    let response = InitGithubLinkError::TooManyInProgressLinks { retry_at }.into_response();
+
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    let body = json_body(response).await;
+    assert_eq!(body["message"], "too many in progress links");
+    assert_eq!(body["retry_at"], "2026-12-29T12:00:00Z");
+}
+
 #[test]
 fn a_github_outage_while_deleting_a_link_is_service_unavailable() {
     let response =
@@ -139,5 +152,11 @@ fn github_link_routes_document_upstream_failures() {
         openapi["components"]["schemas"]
             .get("UpstreamErrorResponse")
             .is_some()
+    );
+    assert_eq!(
+        openapi["paths"]["/link/github"]["post"]["responses"]["429"]["content"]["application/json"]
+            ["schema"]["$ref"]
+            .as_str(),
+        Some("#/components/schemas/TooManyPendingLinksResponse")
     );
 }

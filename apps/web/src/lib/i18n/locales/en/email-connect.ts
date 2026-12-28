@@ -11,6 +11,7 @@ export default {
   gmail: 'Gmail',
   outlook: 'Outlook / Microsoft 365',
   otherProvider: 'Other',
+  otherProviderExamples: 'Yandex Mail, Mail.ru',
   connectSuggestedAddress: 'Connect {{email}}',
   connectYourEmail: 'Connect your email',
   suggestedInboxDescription:

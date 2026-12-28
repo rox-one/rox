@@ -20,6 +20,9 @@ pub mod app_metadata;
 /// The audit sinks: one structured event per call.
 #[doc(hidden)]
 pub mod audit;
+/// Read-only provider transport for personal cloud files.
+#[doc(hidden)]
+pub mod cloud_files;
 /// Address-guarded HTTP clients for user-chosen servers.
 #[doc(hidden)]
 pub mod guarded_http;

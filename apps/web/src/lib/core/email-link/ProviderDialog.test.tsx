@@ -73,7 +73,9 @@ it('opens immediately and retries provider discovery without silently choosing G
   );
   expect(selected).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Other/ }));
+  const imap = await screen.findByRole('button', { name: /^Other/ });
+  expect(imap.textContent).toContain('Yandex Mail, Mail.ru');
+  fireEvent.click(imap);
   expect(selected).toHaveBeenCalledExactlyOnceWith('IMAP');
   expect(providers).toHaveBeenCalledTimes(2);
 });

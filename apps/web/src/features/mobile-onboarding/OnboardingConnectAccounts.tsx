@@ -1,10 +1,13 @@
-import { authorizeGithub } from '@core/auth/authorize-github';
+import {
+  authorizeGithub,
+  describeGithubConnectError,
+} from '@core/auth/authorize-github';
 import { toast } from '@core/component/Toast/Toast';
 import { useIsAuthenticated } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { fireAndForget } from '@core/util/fireAndForget';
-import IconGoogle from '@icon/rox-google.svg';
 import GithubIcon from '@icon/mcp-github.svg';
+import IconGoogle from '@icon/rox-google.svg';
 import {
   useGithubLinkStatusQuery,
   useInitGithubLinkMutation,
@@ -65,7 +68,9 @@ export function OnboardingConnectAccounts() {
       if (linked) toast.success('GitHub connected');
     } catch (error) {
       console.error('connect github failed', error);
-      toast.failure('Failed to connect GitHub');
+      toast.failure(
+        describeGithubConnectError(error, 'Failed to connect GitHub')
+      );
     }
   };
 
