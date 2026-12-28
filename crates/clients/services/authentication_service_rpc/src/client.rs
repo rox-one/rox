@@ -17,7 +17,8 @@ use crate::api::{
     AgentEnrollment, CompletedMicrosoftGrant, ComputerId, EnrollmentGeneration, FusionAuthUserId,
     GithubLink, GoogleAccessToken, IdentityProviderName, InboxGrantRelocation, LinkedEmail,
     MicrosoftAccessToken, MicrosoftGrantBinding, ReleasedMicrosoftGrant, RoxUserIdStr,
-    StripeCustomerId, SubscriptionPeriod, SubscriptionScope,
+    StripeCustomerId, SubscriptionPeriod, SubscriptionScope, YandexMailAccessToken,
+    YandexMailGrantBinding,
 };
 use crate::convert;
 use crate::errors::{AuthErrors, AuthRpcError};
@@ -174,6 +175,23 @@ impl ProviderTokens for AuthRpcClient {
             )
             .await?;
         Ok(convert::microsoft_token(answer.token)?)
+    }
+
+    async fn yandex_mail_access_token(
+        &self,
+        binding: YandexMailGrantBinding,
+    ) -> Result<YandexMailAccessToken, AuthRpcError> {
+        let answer = self
+            .tokens
+            .yandex_mail_access_token::<AuthErrors>(
+                Idempotency::Once,
+                MICROSOFT_TOKEN_TIMEOUT,
+                proto::YandexMailAccessTokenRequest {
+                    binding: Some(binding.into()),
+                },
+            )
+            .await?;
+        Ok(answer.try_into()?)
     }
 
     async fn github_link(&self, user: RoxUserIdStr<'static>) -> Result<GithubLink, AuthRpcError> {

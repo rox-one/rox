@@ -40,6 +40,8 @@ pub(crate) struct AuthRpc<Github, Billing, Payments> {
     pub(crate) auth_client: Arc<FusionAuthClient>,
     /// Outlook grants; `None` where Microsoft OAuth is not configured.
     pub(crate) microsoft_auth: Option<Arc<dyn MicrosoftAuth>>,
+    /// Yandex IMAP grants; unavailable when the provider is not configured.
+    pub(crate) yandex_mail: Option<Arc<crate::yandex_mail::host::YandexMailboxService>>,
     /// Users' GitHub account links.
     pub(crate) github: Arc<Github>,
     /// AI usage settlement.
