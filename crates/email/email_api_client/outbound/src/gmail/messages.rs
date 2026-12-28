@@ -96,8 +96,9 @@ async fn convert<T: Send + 'static>(
 ) -> Result<T, EmailApiError> {
     off_async_workers(messages, conversion)
         .await
-        // The same mail would stop the parser again.
-        .map_err(|error| EmailApiError::Permanent {
+        // The queues drop a permanent failure. Redelivered, the mail ends on
+        // the dead-letter queue, where its loss is seen.
+        .map_err(|error| EmailApiError::Transient {
             message: error.to_string(),
         })?
 }
@@ -302,3 +303,6 @@ impl MailboxMessageClient for GmailApiClientRepository {
             .map_err(map_gmail_error)
     }
 }
+
+#[cfg(test)]
+mod test;

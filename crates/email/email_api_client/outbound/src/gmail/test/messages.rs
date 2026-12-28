@@ -328,6 +328,8 @@ fn messages_convert_off_the_async_worker() {
         let wait = std::time::Duration::from_millis(300);
         assert!(tokio::time::timeout(wait, &mut thread).await.is_err());
         assert!(tokio::time::timeout(wait, &mut message).await.is_err());
+        // Both were waiting to convert, not for the provider.
+        assert_eq!(server.received_requests().await.unwrap().len(), 2);
 
         drop(release);
         assert!(holder.await.unwrap().is_err());
