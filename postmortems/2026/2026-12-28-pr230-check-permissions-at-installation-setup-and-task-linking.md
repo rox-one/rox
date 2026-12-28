@@ -1,5 +1,5 @@
 ---
-pr: 228
+pr: 230
 title: "fix(github): check permissions at installation setup and task linking"
 date: 2026-12-28
 area: github
@@ -16,7 +16,7 @@ source: written
 
 # fix(github): check permissions at installation setup and task linking
 
-[#228](https://github.com/rox-one/rox/pull/228).
+[#230](https://github.com/rox-one/rox/pull/230).
 
 ## Symptom
 
