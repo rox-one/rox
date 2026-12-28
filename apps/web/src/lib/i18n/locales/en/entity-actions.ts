@@ -118,6 +118,9 @@ export default {
   },
   copyLinkCommand: 'Copy link',
   copyBranchNameCommand: 'Copy branch name',
+  githubTeamShare: 'Share with the team to link pull requests',
+  githubTeamHint:
+    'If GitHub is connected for a team, pull requests link only to tasks the team can edit. After you share the task, it links the next time the pull request changes.',
   copyId: 'Copy ID',
   share: 'Share',
   shareCommand: {

@@ -18,8 +18,8 @@ harness wires this crate in `services/agent_harness_service/src/code_mode/`.
 ## Gotchas
 
 - Credentials carry the session bot for attribution but the selected
-  `acting_as` account's permissions. ExecuteCode requires the prompt's
-  `turn_id`, and saved retries must match both actor and turn.
+  `acting_as` account's permissions. ExecuteCode requires the `turn_id`
+  (`turn_code_tools` fills it in); saved retries match both actor and turn.
 - Programs (`source` or `revise`; user runs kept 1 day in Redis via
   `UserPrograms`) are type-checked (`check_program`) before credentials.
 - New reviews record `ReviewRecord::turn_id` (`ReviewSession::active_turn`,

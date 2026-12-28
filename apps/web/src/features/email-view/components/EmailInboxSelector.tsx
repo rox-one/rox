@@ -281,7 +281,7 @@ function InboxAccountGroup(props: {
       aria-label={t('emailAccounts.emailAccounts')}
       pinned
       class={cn(
-        'shrink-0 rounded-xl border border-edge-button bg-control not-touch:elevated p-1',
+        'shrink-0 rounded-xl border border-card-line bg-(--card-fill,var(--color-control)) p-1 mercury:not-touch:elevated',
         props.class
       )}
     >

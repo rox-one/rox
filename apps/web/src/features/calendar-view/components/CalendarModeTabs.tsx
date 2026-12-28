@@ -65,8 +65,7 @@ export function CalendarModeTabs(props: CalendarModeTabsProps) {
       data-testid="calendar-mode-tabs"
       data-lens-group
       class={cn(
-        'mercury:relative mercury:border-transparent mercury:bg-(--segment-track)',
-        'flex h-8 max-w-full shrink-0 items-stretch gap-0.5 overflow-x-auto rounded-lg border border-edge bg-surface p-0.5 touch:h-11',
+        'relative flex h-8 max-w-full shrink-0 items-stretch gap-0.5 overflow-x-auto rounded-control border border-transparent bg-(--segment-track) p-0.5 touch:h-11 mercury:rounded-lg',
         props.class
       )}
     >
@@ -85,9 +84,9 @@ export function CalendarModeTabs(props: CalendarModeTabsProps) {
               onClick={() => props.onChange(mode)}
               onKeyDown={(event) => moveByKey(event, mode)}
               class={cn(
-                'relative shrink-0 whitespace-nowrap rounded-md px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-edge-focus',
+                'relative shrink-0 whitespace-nowrap rounded-segment mercury:rounded-md px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-edge-focus',
                 isActive()
-                  ? 'bg-active font-semibold text-ink after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-accent after:content-[""] mercury:after:hidden'
+                  ? 'font-semibold text-ink'
                   : 'font-medium text-ink-muted hover:bg-hover hover:text-ink'
               )}
             >

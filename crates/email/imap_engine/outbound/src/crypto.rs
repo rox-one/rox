@@ -1,5 +1,5 @@
 //! KMS encryption with context binding and zeroized plaintext buffers.
-use imap_engine_core::{models::*, ports::CredentialCipher};
+use imap_engine_core::{models::*, oauth_credentials::StoredCredentials, ports::CredentialCipher};
 use rox_kms::{
     CipherError, ContextError, DirectCipher, EmptyKmsKeyId, EncryptionContext, Kms, KmsCiphertext,
     KmsKeyArn, KmsKeyId, Plaintext, Purpose, SchemeVersion, SealedDirect,
@@ -11,7 +11,6 @@ use std::{
 };
 mod health;
 use uuid::Uuid;
-use zeroize::Zeroizing;
 
 /// The purpose IMAP credential documents have always been bound to.
 const IMAP_CREDENTIALS: Purpose = Purpose::new("imap-credentials-v1");
@@ -67,7 +66,10 @@ fn context(id: Uuid, owner: &str) -> Result<EncryptionContext, ContextError> {
 #[async_trait::async_trait]
 impl<K: Kms> CredentialCipher for KmsCipher<K> {
     async fn encrypt(&self, id: Uuid, owner: &str, value: &Credentials) -> Result<Vec<u8>, Error> {
-        let bytes = Zeroizing::new(serde_json::to_vec(value).map_err(|_| Error::Invalid)?);
+        if value.oauth_grant.is_some() && value.user_id != owner {
+            return Err(Error::Forbidden);
+        }
+        let bytes = StoredCredentials::encode_runtime(value)?;
         if bytes.len() > 4096 {
             return Err(Error::Invalid);
         }
@@ -182,6 +184,8 @@ impl<K: Kms> KmsCipher<K> {
                 _ => DecryptFailure::Unavailable,
             })?;
         // A valid decrypt with a newer document schema may be an ordinary rollback.
-        serde_json::from_slice(plaintext.expose()).map_err(|_| DecryptFailure::Unavailable)
+        StoredCredentials::decode(plaintext.expose())
+            .and_then(StoredCredentials::into_runtime)
+            .map_err(|_| DecryptFailure::Unavailable)
     }
 }

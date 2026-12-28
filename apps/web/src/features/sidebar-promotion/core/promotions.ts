@@ -2,7 +2,6 @@ import { interfaceLanguage, t } from '@app/lib/i18n';
 import IconOpenAI from '@core/component/AI/assets/openai.svg';
 import IconClaude from '@icon/claude-color.svg';
 import IconGoogleCalendar from '@icon/import/google-calendar.svg';
-import IconGithub from '@icon/mcp-github.svg';
 import IconOutlook from '@icon/outlook-color.svg';
 import type { PromotionLogo } from '../components/logo-stack';
 
@@ -129,28 +128,3 @@ export const CALENDAR_ACCOUNTS_PROMOTION = {
   dismissLabel: string;
   accountCases: Record<'enable' | 'stopped' | 'reconnect', AccountCaseCopy>;
 };
-
-export const PULL_REQUEST_REPOSITORIES_PROMOTION = {
-  id: 'pull-request-repositories',
-  logos: [logo('GitHub', IconGithub)],
-  get headline() {
-    return tr('Добавьте больше репозиториев', 'Bring in more repositories');
-  },
-  get pitch() {
-    return tr(
-      'Подключите организации и репозитории GitHub, чтобы проверять их pull request прямо здесь.',
-      'Add more GitHub orgs and repositories to review their pull requests right here.'
-    );
-  },
-  get action() {
-    return tr('Добавить репозитории', 'Add repositories');
-  },
-  /** Shown instead while no GitHub account is linked. */
-  get connectAction() {
-    return tr('Подключить GitHub', 'Connect GitHub');
-  },
-  /** Shown instead while the GitHub link has expired. */
-  get reconnectAction() {
-    return tr('Переподключить GitHub', 'Reconnect GitHub');
-  },
-} satisfies PromotionCopy & { connectAction: string; reconnectAction: string };

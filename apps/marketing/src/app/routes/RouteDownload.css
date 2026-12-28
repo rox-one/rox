@@ -32,11 +32,6 @@
 }
 
 /* ---- The files ---- */
-.rx-needs {
-  flex-basis: 100%;
-  color: var(--rx-muted);
-  font-size: 14px;
-}
 .rx-warning {
   max-width: 760px;
   margin-inline: auto;

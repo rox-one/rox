@@ -17,7 +17,10 @@ and test fixtures are in the
 ## Boundaries
 
 - Scope every operation by the link and both generations. Passwords stay KMS
-  ciphertext outside one provider connection; no bearer access to mail servers.
+  ciphertext outside one provider connection. An explicit provider-bound OAuth
+  probe can use a short-lived access token over pinned TLS; never send a token
+  to a user-chosen endpoint, accept it from a public mailbox request, or log it.
+  Persistent OAuth grants, refresh and enrollment are separate work.
 - Keep the inbound ports typed: no JSON erasure, and the closed `Error` reaches
   the host unchanged. Ids are the `core/src/ids.rs` newtypes; read raw values only
   at the IMAP wire and PostgreSQL. `ToSchema` only on public API models.

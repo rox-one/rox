@@ -77,6 +77,10 @@ impl InboxDirectory for PgEmailLinks {
         reads::fetch_search_inboxes_for_rox_id(&self.pool, rox_id).await
     }
 
+    async fn has_google_mail(&self, rox_id: &str) -> Result<bool, EmailLinksError> {
+        reads::has_google_mail(&self.pool, rox_id).await
+    }
+
     async fn inbox_details(
         &self,
         rox_id: &RoxUserIdStr<'_>,

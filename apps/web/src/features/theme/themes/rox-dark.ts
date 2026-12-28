@@ -1,27 +1,26 @@
 import type { ThemeV3 } from '../types/themeTypes';
 
-/** Neutral outer background and inset content surfaces with a muted blue accent. */
+/** The public site's dark palette: black around a near-black page, cool gray cards, and white text. */
 export const macroDarkTheme = {
   id: 'Macro Dark',
   name: 'Rox Dark',
   version: 3,
   mode: 'dark',
   colorTokens: {
-    'surface-0': '#0e0e0e',
-    'surface-1': '#121212',
-    'surface-2':
-      'color-mix(in oklch, var(--color-surface-0) 95%, var(--color-content-0))',
-    'surface-3':
-      'color-mix(in oklch, var(--color-surface-0) 93%, var(--color-content-0))',
-    'surface-4':
-      'color-mix(in oklch, var(--color-surface-0) 91%, var(--color-content-0))',
-    'content-0': 'oklch(1 0 21deg)',
-    'content-1': 'oklch(0.83 0 21deg)',
-    'content-2': 'oklch(0.71 0 21deg)',
-    'content-3': 'oklch(0.59 0 21deg)',
-    'content-4': 'oklch(0.55 0 21deg)',
-    edge: 'var(--color-surface-4)',
-    'edge-muted': 'var(--color-surface-2)',
+    'surface-0': '#000000',
+    'surface-1': '#0a0d10',
+    'surface-2': '#11171d',
+    'surface-3': '#161d24',
+    'surface-4': '#1c252d',
+    // The hue of the surfaces: a mix of one with plain white turns red.
+    'content-0': 'oklch(1 0 250deg)',
+    'content-1': '#c5ced6',
+    'content-2': '#a9b4bf',
+    'content-3': '#7f8b96',
+    'content-4': '#73808b',
+    card: '#11171d',
+    edge: '#232c35',
+    'edge-muted': '#1a2129',
     accent: 'oklch(0.7 0.12 250deg)',
     red: 'oklch(0.75 0.2 25.331deg)',
     orange: 'oklch(0.75 0.2 47.604deg)',
@@ -61,6 +60,6 @@ export const macroDarkTheme = {
     warning: 'var(--color-amber)',
     failure: 'var(--color-red)',
     // Keep mobile glass at its original lightness, independent of the page base.
-    chrome: 'oklch(0.2 0 0deg)',
+    chrome: 'oklch(0.2 0.012 250deg)',
   },
 } satisfies ThemeV3;

@@ -183,8 +183,8 @@ place of Show navigation. Chat and Notifications use it.
 Use `not-touch:elevated` for existing desktop control surfaces other than Button
 and ButtonGroup. Button applies its raised desktop recipe and the shared touch
 glass utility automatically; ButtonGroup applies the same material once to its
-frame. Explicit segments remain flat. Inputs and unselected tab pills retain
-their existing surfaces.
+frame. Explicit segments remain flat. Inputs retain their existing surface;
+unselected tab pills lie flat.
 In dark mode, compact controls use thinner, lower-opacity edges than composers
 and floating panels. Keep desktop shadows close and faint, with only a slight top
 highlight, and define the border with subtle edge contrast.
@@ -193,9 +193,9 @@ fill in dark mode and a faint neutral tint in light mode. Keep the container's
 base fill and border treatment; nested controls separate by fill rather than
 stronger outlines or shadows.
 In light mode a fine outline vanishes against near-white content, so controls
-draw a full 1px frame edge, menus keep the glass cast shadow, and
-`ComposerSurface` (composers and settings cards) keeps the wide `composer-shadow`
-halo. Touch surfaces retain their existing shadows.
+draw a full 1px frame edge, menus keep the glass cast shadow, and a
+`ComposerSurface` that floats keeps the wide `composer-shadow` halo; a `resting`
+one, as a settings card, is a borderless tint in themes without a finish. Touch surfaces retain their existing shadows.
 
 Kanban boards advance one relative `Layer`: lanes use `bg-inset` and cards use
 `bg-surface`. Light themes add a subtle `border-edge-frame` and medium shadow;

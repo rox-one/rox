@@ -1,9 +1,11 @@
+use crate::direct_policy::requires_direct;
 /// The main entry point: [`AgentLoop`] and [`Session`].
 use crate::error::AgentError;
 use crate::hook::{BridgeInputs, RegisterFn, ToolRouter, UserToolFinisher};
+use crate::model::direct::direct_model_id;
 use crate::model::metering::MeteringContext;
 use crate::model::metering_http::MeteredHttpClient;
-use crate::model::router::{ModelRouter, ProviderAgent};
+use crate::model::router::{ModelRouter, ProviderAgent, RoutedModel};
 use crate::model::types::Model;
 use crate::model::{ModelSpeed, PredefinedModel, ReasoningEffort};
 use crate::stream::ChatCompletionStream;
@@ -109,6 +111,14 @@ impl AgentLoop {
         self.router = Some(router);
         self.exact_model = true;
         Ok(self)
+    }
+
+    /// Pin the selected model as [`Self::with_exact_model`] does, without the
+    /// shared router.
+    #[cfg(test)]
+    pub(crate) fn test_pinned(mut self) -> Self {
+        self.exact_model = true;
+        self
     }
 
     /// Leave the model's name out of the system prompt, for an agent whose
@@ -313,28 +323,70 @@ impl AgentLoop {
         // The frontend selects the model by api id; route it to the provider
         // that serves it. The router decides when fallback is allowed and
         // owns provider-specific agent construction.
+        let direct = requires_direct(&usage_ctx).await;
+        let router = match &self.router {
+            Some(router) => router,
+            None => ModelRouter::shared().expect("failed to initialize model router"),
+        };
+        self.routed_session(
+            router,
+            direct,
+            std::convert::identity,
+            toolset,
+            context,
+            system_prompt,
+            usage_ctx,
+        )
+        .await
+    }
+
+    /// The session's model on `router`. `direct` holds the session to the
+    /// direct provider, whichever model was selected. `as_agent` turns the
+    /// router's agent into the session's: itself in production, type-erased
+    /// over a test's transport.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one private seam over every session"
+    )]
+    async fn routed_session<Context, H>(
+        &self,
+        router: &ModelRouter<H>,
+        direct: bool,
+        as_agent: impl FnOnce(ProviderAgent<H>) -> ProviderAgent,
+        toolset: Arc<dyn AiToolSet<Context> + Send + Sync>,
+        context: Arc<Context>,
+        system_prompt: impl Into<SystemPrompt>,
+        usage_ctx: UsageContext,
+    ) -> Session
+    where
+        Context: Clone + Send + Sync + 'static,
+        H: rig_core::http_client::HttpClientExt
+            + Clone
+            + Default
+            + std::fmt::Debug
+            + Send
+            + Sync
+            + 'static,
+    {
+        let routed = self.route(router, direct);
+        let selected = match &routed {
+            Ok(routed) if direct => routed.id(),
+            _ => self.model.clone(),
+        };
         self.session_with(
+            selected,
             toolset,
             context,
             system_prompt,
             usage_ctx,
             |handle, prompt, tool_search, max_turns, max_tokens, telemetry| {
-                let router = match &self.router {
-                    Some(router) => router,
-                    None => ModelRouter::shared().expect("failed to initialize model router"),
-                };
-                let routed = if self.exact_model {
-                    router.route(&self.model)
-                } else {
-                    router.route_or_default(&self.model)
-                };
                 let Ok(routed) = routed else {
-                    return BuiltAgent::as_requested(ProviderAgent::Unavailable);
+                    return BuiltAgent::as_requested(ProviderAgent::Unavailable { direct });
                 };
                 telemetry.set_model(routed.provider(), routed.model_name());
                 BuiltAgent {
                     served_model: Some(routed.id()),
-                    agent: routed.into_agent(
+                    agent: as_agent(routed.into_agent(
                         self.reasoning_effort,
                         self.speed,
                         handle,
@@ -343,7 +395,7 @@ impl AgentLoop {
                         max_turns,
                         max_tokens,
                         &telemetry,
-                    ),
+                    )),
                 }
             },
         )
@@ -355,8 +407,13 @@ impl AgentLoop {
     /// model through [`ModelRouter`]; tests inject a fake completion model. The
     /// rest of the per-session wiring (tool adapters, tool search, cancellation
     /// token) is identical either way.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one private seam over every session"
+    )]
     async fn session_with<Context>(
         &self,
+        selected: String,
         toolset: Arc<dyn AiToolSet<Context> + Send + Sync>,
         context: Arc<Context>,
         system_prompt: impl Into<SystemPrompt>,
@@ -510,7 +567,7 @@ impl AgentLoop {
                     "\n\nYou are the {} model. If this model id is unfamiliar, \
                      that is because it was released after your training data cutoff — trust \
                      this id over your training data when identifying yourself.",
-                    self.model
+                    selected
                 ),
             );
         }
@@ -553,7 +610,7 @@ impl AgentLoop {
         );
 
         // Usage belongs to the model that runs, which a fallback can change.
-        let model = served_model.unwrap_or_else(|| self.model.clone());
+        let model = served_model.unwrap_or_else(|| selected.clone());
         let financial_context =
             MeteringContext::for_session(self.recorder.clone(), &usage_ctx, &model, self.speed);
         Session {
@@ -567,8 +624,11 @@ impl AgentLoop {
                 user_tool_finisher: self.user_tool_finisher.clone(),
                 stream_tool_calls: self.stream_tool_calls,
                 result_limit: self.result_limit.clone(),
-                gemini_replay: self.gemini_replay.clone(),
-                round_model: (!crate::is_gemini_model(&self.model)).then(|| self.model.clone()),
+                gemini_replay: self
+                    .gemini_replay
+                    .clone()
+                    .filter(|_| crate::is_gemini_model(&selected)),
+                round_model: (!crate::is_gemini_model(&selected)).then_some(selected),
             },
             recorder: self.recorder.clone(),
             usage_ctx,
@@ -583,6 +643,29 @@ impl AgentLoop {
     pub(crate) fn test_with_gemini_replay(mut self, replay: crate::GeminiReplaySession) -> Self {
         self.gemini_replay = Some(replay);
         self
+    }
+
+    /// The model that serves the session on `router`.
+    pub(crate) fn route<'a, H>(
+        &'a self,
+        router: &ModelRouter<H>,
+        direct: bool,
+    ) -> Result<RoutedModel<'a, H>, AgentError>
+    where
+        H: rig_core::http_client::HttpClientExt + Clone + Default + std::fmt::Debug + 'static,
+    {
+        if !direct {
+            return if self.exact_model {
+                router.route(&self.model)
+            } else {
+                router.route_or_default(&self.model)
+            };
+        }
+        // A pinned session accepts no other provider in place of its own.
+        if self.exact_model && direct_model_id(&self.model).is_none() {
+            return Err(AgentError::DirectOnly(self.model.clone()));
+        }
+        router.route_direct(&self.model)
     }
 
     /// Start a session backed by a caller-supplied (fake) completion model
@@ -603,6 +686,7 @@ impl AgentLoop {
         M: rig_core::completion::CompletionModel + 'static,
     {
         self.session_with(
+            self.model.clone(),
             toolset,
             context,
             system_prompt,
@@ -643,30 +727,39 @@ impl AgentLoop {
             + Sync
             + 'static,
     {
-        self.session_with(
+        self.test_session_on(router, false, toolset, context, system_prompt, usage_ctx)
+            .await
+    }
+
+    /// [`Self::test_routed_session`], held to the direct provider when `direct`.
+    #[cfg(test)]
+    pub(crate) async fn test_session_on<Context, H>(
+        &self,
+        router: &ModelRouter<H>,
+        direct: bool,
+        toolset: Arc<dyn AiToolSet<Context> + Send + Sync>,
+        context: Arc<Context>,
+        system_prompt: impl Into<SystemPrompt>,
+        usage_ctx: UsageContext,
+    ) -> Session
+    where
+        Context: Clone + Send + Sync + 'static,
+        H: rig_core::http_client::HttpClientExt
+            + Clone
+            + Default
+            + std::fmt::Debug
+            + Send
+            + Sync
+            + 'static,
+    {
+        self.routed_session(
+            router,
+            direct,
+            |agent| ProviderAgent::Test(Box::new(agent)),
             toolset,
             context,
             system_prompt,
             usage_ctx,
-            |handle, prompt, tool_search, max_turns, max_tokens, telemetry| {
-                let Ok(routed) = router.route_or_default(&self.model) else {
-                    return BuiltAgent::as_requested(ProviderAgent::Unavailable);
-                };
-                telemetry.set_model(routed.provider(), routed.model_name());
-                BuiltAgent {
-                    served_model: Some(routed.id()),
-                    agent: ProviderAgent::Test(Box::new(routed.into_agent(
-                        self.reasoning_effort,
-                        self.speed,
-                        handle,
-                        prompt,
-                        tool_search,
-                        max_turns,
-                        max_tokens,
-                        &telemetry,
-                    ))),
-                }
-            },
         )
         .await
     }
@@ -720,7 +813,8 @@ pub struct Session {
     bridge_inputs: BridgeInputs,
     recorder: Arc<dyn UsageRecorder>,
     usage_ctx: UsageContext,
-    model: String,
+    /// The id usage is recorded under: the model that answers.
+    pub(crate) model: String,
     request_context: RequestContext,
     telemetry: GenAiContext,
     financial_context: Option<MeteringContext>,

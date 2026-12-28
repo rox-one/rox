@@ -1,6 +1,7 @@
 import Skill from '@icon/system/regular/blueprint.svg';
 import Crm from '@icon/system/regular/buildings.svg';
 import Calendar from '@icon/system/regular/calendar-blank.svg';
+import Stats from '@icon/system/regular/chart-bar.svg';
 import Chat from '@icon/system/regular/chats-circle.svg';
 import Form from '@icon/system/regular/clipboard-text.svg';
 import Routine from '@icon/system/regular/clock-clockwise.svg';
@@ -55,6 +56,7 @@ const ICONS: Record<
   search: Search,
   skill: Skill,
   start: Start,
+  stats: Stats,
   table: Table,
   task: Task,
   team: Team,

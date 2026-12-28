@@ -12,6 +12,7 @@ import {
 import { useEmail, useUserId } from '@core/context/user';
 import { useAddInboxFlow, useEmailLinks } from '@core/email-link';
 import { BetaBadge } from '@core/email-link/BetaBadge';
+import type { EmailConnectProvider } from '@core/email-link/ProviderDialog';
 import {
   calendarConsentScopes,
   reconnectScopes,
@@ -26,6 +27,7 @@ import {
   fetchEmailConnectionProviders,
   useImapAvailable,
   useOutlookAvailable,
+  useYandexAvailable,
 } from '@queries/auth/outlook-link';
 import {
   type BackfillProgress,
@@ -59,12 +61,12 @@ import { clearSignatureState } from './SignatureSection';
  * Outlook checks that new connections are open first. Repeated clicks while a
  * connection is starting are ignored.
  */
-export function useConnectInbox(): (provider?: UserProvider) => void {
+export function useConnectInbox(): (provider?: EmailConnectProvider) => void {
   const startAddInbox = useAddInboxFlow();
   // Not a disabled state: disabling the opener drops focus to <body>, which
   // is where closing the provider chooser would then return it.
   let addingInbox = false;
-  const connectEmail = (provider?: UserProvider) =>
+  const connectEmail = (provider?: EmailConnectProvider) =>
     Telemetry.span('email.link.connect', async (span) => {
       span.setAttr('email.link.provider', provider ?? 'choose');
       try {
@@ -131,6 +133,7 @@ export function EmailCard(props: { class?: string } = {}) {
 
   const onConnectEmail = useConnectInbox();
   const outlookOffered = useOutlookAvailable();
+  const yandexOffered = useYandexAvailable();
   const imapOffered = useImapAvailable();
   const listed = () =>
     Boolean(inboxes().primary) || inboxes().others.length > 0;
@@ -307,6 +310,21 @@ export function EmailCard(props: { class?: string } = {}) {
                 label={t('settingsMail.connect')}
                 ariaLabel={t('settingsMail.connectOutlook')}
                 onClick={() => onConnectEmail('OUTLOOK')}
+              />
+            </IntegrationRow>
+          </SettingsSurface>
+        </Show>
+        <Show when={yandexOffered()}>
+          <SettingsSurface>
+            <IntegrationRow
+              icon={<EnvelopeIcon />}
+              title={t('emailConnect.yandexConnect')}
+              description={t('emailConnect.yandexDescription')}
+            >
+              <ConnectAction
+                label={t('settingsMail.connect')}
+                ariaLabel={t('emailConnect.yandexConnect')}
+                onClick={() => onConnectEmail('YANDEX')}
               />
             </IntegrationRow>
           </SettingsSurface>

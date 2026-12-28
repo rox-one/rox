@@ -104,7 +104,7 @@ Pairing credentials never enter `/nix/store`:
 ### 3. OS background service and headless CLI
 
 - `macrod` — interactive TUI control panel (Quickstart, pairing, live sessions, config, logs).
-- `roxd service-unit install [--profile <name>]` — install and enable the OS background service (`launchd` on macOS, `systemd --user` on Linux, Scheduled Task on Windows).
+- `roxd service-unit install [--profile <name>]` — install and enable the OS background service (`launchd` on macOS, `systemd --user` on Linux, Scheduled Task on Windows). Replaces the service of RoxD 2.6.0 and earlier, which had the name `macrod`.
 - `roxd service-unit status [--profile <name>]` — inspect OS background service status.
 - `roxd service-unit uninstall [--profile <name>]` — stop and remove the OS background service.
 - `roxd setup-mcp [--status | --uninstall | --only <harnesses>]` — idempotently register, inspect, or remove the `macrod` MCP server and `/macro-rc` command across detected coding harnesses.

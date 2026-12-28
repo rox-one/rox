@@ -167,7 +167,7 @@ export function CallScene() {
       </div>
       <div class="rs-call-text">
         <p>
-          Расшифровка идёт
+          Расшифровка идёт{' '}
           <Show when={!OPEN.callNotes}>
             <span class="rx-soon">Скоро</span>
           </Show>

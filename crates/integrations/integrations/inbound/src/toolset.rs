@@ -10,6 +10,7 @@ use ai_toolset::{
     ToolCallError, ToolResult,
 };
 use async_trait::async_trait;
+use integrations_core::built_in::{self, BuiltInApp};
 use integrations_core::discovery::ConnectorCatalogService;
 use integrations_core::models::{AddedBy, ConnectorId, ConnectorsError, ServerUrl};
 use integrations_core::service::ConnectionManagementService;
@@ -167,7 +168,7 @@ fn app_tool_error(
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(
     title = "DiscoverConnectors",
-    description = "Find an integration when an external app is missing or a workflow requires an unconnected account, including native import tools that need a connector. Use SearchTools for available actions. Search by app name, then inspect a returned app_slug to see its actual tools and connection status. Only recommend connecting if an advertised tool supports the task; an app's name alone is not evidence. Inspection does not load or execute tools. If suitable and unconnected, include the returned connect_markup in your reply and explain what connecting enables. After connection, use SearchTools again in the same agent session to load and call the new tools."
+    description = "Find an integration when an external app is missing or a workflow requires an unconnected account, including native import tools that need a connector. Mail and calendars are not external apps: Rox syncs the user's Gmail, Outlook and Google Calendar itself, so read them as Rox's own email and calendar, and follow `built_in` when a result has it. Use SearchTools for available actions. Search by app name, then inspect a returned app_slug to see its actual tools and connection status. Only recommend connecting if an advertised tool supports the task; an app's name alone is not evidence. Inspection does not load or execute tools. If suitable and unconnected, include the returned connect_markup in your reply and explain what connecting enables. After connection, use SearchTools again in the same agent session to load and call the new tools."
 )]
 pub struct DiscoverConnectors {
     /// Search for an app, or inspect a catalog result's actual capabilities.
@@ -186,7 +187,8 @@ fn unknown_app() -> ConnectorToolError {
 }
 
 impl DiscoverConnectors {
-    /// Search or inspect the catalog for `user`.
+    /// Search or inspect the catalog for `user`. An app Rox serves itself is
+    /// answered whatever the catalog holds, or without one.
     pub async fn run<S, C>(
         &self,
         context: &ConnectorToolContext<S, C>,
@@ -195,8 +197,79 @@ impl DiscoverConnectors {
     where
         C: ConnectorCatalogService,
     {
+        let built_in = match &self.request {
+            DiscoveryRequest::Search { query } => built_in::matching(query),
+            DiscoveryRequest::Inspect { app_slug } => {
+                built_in::by_slug(app_slug).into_iter().collect()
+            }
+        };
+        let result = match self.ask_catalog(context, user).await {
+            Ok(result) => result,
+            Err(error) => match self.without_catalog(&built_in) {
+                Some(result) => {
+                    tracing::info!(error = ?error, "the catalog did not answer for a built-in app");
+                    result
+                }
+                None => return Err(error),
+            },
+        };
+
+        // A search such as "Google" finds apps Rox serves among others: say
+        // where to read them rather than drop them unsaid.
+        let mut built_in = built_in;
+        let result = match result {
+            DiscoveryResult::Search { apps, more_results } => {
+                let mut offered = Vec::with_capacity(apps.len());
+                for app in apps {
+                    match built_in::by_slug(&app.app_slug) {
+                        Some(native) if !built_in.contains(&native) => built_in.push(native),
+                        Some(_) => {}
+                        None => offered.push(app),
+                    }
+                }
+                DiscoveryResult::Search {
+                    apps: offered,
+                    more_results,
+                }
+            }
+            inspected @ DiscoveryResult::Inspect { .. } => inspected,
+        };
+
+        Ok(DiscoverConnectorsResponse::with_built_in(result, built_in))
+    }
+
+    /// The answer when only `built_in` is known; `None` when nothing is.
+    fn without_catalog(&self, built_in: &[BuiltInApp]) -> Option<DiscoveryResult> {
+        let app = built_in.first()?;
+        Some(match &self.request {
+            DiscoveryRequest::Search { .. } => DiscoveryResult::Search {
+                apps: Vec::new(),
+                more_results: false,
+            },
+            DiscoveryRequest::Inspect { .. } => DiscoveryResult::Inspect {
+                app: DiscoveredApp {
+                    app_slug: app.app_slug.clone(),
+                    name: app.name.clone(),
+                    description: None,
+                },
+                connected: false,
+                tools: Vec::new(),
+                tools_truncated: false,
+            },
+        })
+    }
+
+    /// What the catalog says.
+    async fn ask_catalog<S, C>(
+        &self,
+        context: &ConnectorToolContext<S, C>,
+        user: &RoxUserIdStr<'static>,
+    ) -> Result<DiscoveryResult, ConnectorToolError>
+    where
+        C: ConnectorCatalogService,
+    {
         let catalog = context.catalog()?;
-        let result = match &self.request {
+        match &self.request {
             DiscoveryRequest::Search { query } => {
                 if query.trim().is_empty() {
                     return Err(ConnectorToolError::Refused(
@@ -209,7 +282,7 @@ impl DiscoverConnectors {
                     .map_err(|error| tool_error(error, "Could not search the catalog."))?;
                 // An app that cannot be connected now is no answer to an
                 // agent looking for one.
-                DiscoveryResult::Search {
+                Ok(DiscoveryResult::Search {
                     apps: page
                         .apps
                         .into_iter()
@@ -217,22 +290,20 @@ impl DiscoverConnectors {
                         .map(DiscoveredApp::from)
                         .collect(),
                     more_results: page.next_cursor.is_some(),
-                }
+                })
             }
             DiscoveryRequest::Inspect { app_slug } => {
                 let app = ConnectorId::from_legacy(app_slug).map_err(|_| unknown_app())?;
-                catalog
+                Ok(catalog
                     .inspect(user, &app)
                     .await
                     .map_err(|error| {
                         app_tool_error(error, "Could not inspect the app.", Some(&app))
                     })?
                     .ok_or_else(unknown_app)?
-                    .into()
+                    .into())
             }
-        };
-
-        Ok(DiscoverConnectorsResponse::from(result))
+        }
     }
 }
 

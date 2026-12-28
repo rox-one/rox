@@ -296,6 +296,10 @@ fn event_type_from_known_headers() {
 #[test]
 fn event_type_unknown() {
     assert_eq!(
+        GithubWebhookEventType::from_event_header("installation_repositories"),
+        GithubWebhookEventType::InstallationRepositories
+    );
+    assert_eq!(
         GithubWebhookEventType::from_event_header("ping"),
         GithubWebhookEventType::Unknown("ping".to_string())
     );

@@ -17,6 +17,7 @@
 //! can implement them; only those crates name a source, nothing here
 //! matches on one, and the proof handles have no public constructor.
 
+pub mod built_in;
 pub mod catalog_admin;
 pub mod discovery;
 pub mod mcp_runtime;

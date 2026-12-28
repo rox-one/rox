@@ -46,6 +46,7 @@ use documents_inbound::axum_router::DocumentRouterState;
 use documents_outbound::pg_document_repo::PgDocumentRepo;
 use documents_outbound::s3_upload_url::S3UploadUrlAdapter;
 use dynamodb_client::DynamodbClient;
+use email_links_core::ports::InboxDirectory as _;
 use embedding::embedding_provider::openai::TextEmbedding3Small;
 use entity_registry_core::OwnerGrantPolicy;
 use entity_registry_db_utils::OwnedEntityRegistrar;
@@ -423,6 +424,15 @@ async fn run_server() -> anyhow::Result<()> {
         max_connections = primary_limits.max_connections,
         "initialized db connection"
     );
+
+    // With the switch on, agent_loop asks this before every model call.
+    let email_links = email_links_outbound::PgEmailLinks::new(db.clone());
+    agent_loop::install_direct_ai_policy(Arc::new(
+        move |user: rox_user_id::user_id::RoxUserIdStr<'static>| {
+            let email_links = email_links.clone();
+            async move { Ok(email_links.has_google_mail(user.as_ref()).await?) }
+        },
+    ));
 
     let readonly_limits = db_pools::readonly_limits(config.environment);
 

@@ -45,6 +45,7 @@ rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 messages_core = { workspace = true, features = ["broker"] }
 model_owner = { workspace = true }
+nom = { workspace = true }
 opentelemetry = { workspace = true, features = ["trace"] }
 opentelemetry_sdk = { workspace = true, optional = true, features = ["trace", "testing"] }
 properties_core = { workspace = true }

@@ -332,7 +332,7 @@ function Nav(props: JSX.HTMLAttributes<HTMLElement>) {
       {...rest}
       data-lens-group
       class={cn(
-        'flex min-w-0 shrink-0 flex-col gap-(--sidebar-row-gap) mercury:relative',
+        'flex min-w-0 shrink-0 flex-col gap-(--sidebar-row-gap) relative',
         local.class
       )}
     >

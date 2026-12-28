@@ -12,6 +12,9 @@ const DEALS: readonly {
   who: Person;
   tone: string;
   last: string;
+  /** The latest contact and the next step, for the hint. */
+  said: string;
+  next: string;
   icon: 'mail' | 'call' | 'chat';
 }[] = [
   {
@@ -20,6 +23,8 @@ const DEALS: readonly {
     who: 'mark',
     tone: 'blue',
     last: 'письмо сегодня',
+    said: 'Письмо сегодня: «нужен расчёт на двадцать человек»',
+    next: 'Отправить расчёт до 15 января',
     icon: 'mail',
   },
   {
@@ -28,6 +33,8 @@ const DEALS: readonly {
     who: 'lena',
     tone: 'orange',
     last: 'звонок вчера',
+    said: 'Звонок вчера, 12 минут: обсудили сроки',
+    next: 'Показать Rox команде в четверг',
     icon: 'call',
   },
   {
@@ -36,6 +43,8 @@ const DEALS: readonly {
     who: 'anna',
     tone: 'violet',
     last: 'звонок сегодня',
+    said: 'Звонок сегодня, 24 минуты: согласны на условия',
+    next: 'Подготовить договор',
     icon: 'call',
   },
   {
@@ -44,6 +53,8 @@ const DEALS: readonly {
     who: 'oleg',
     tone: 'green',
     last: 'сообщение',
+    said: 'Сообщение: «подписали, спасибо!»',
+    next: 'Назначить встречу для запуска',
     icon: 'chat',
   },
 ];
@@ -113,7 +124,8 @@ export function CrmScene() {
                 note: `${deal.sum} тыс., этап «${STAGES[board.lane(deal.id)]}»`,
                 rows: [
                   ['Ведёт', PEOPLE[deal.who].name],
-                  ['Последнее', deal.last],
+                  ['Последнее', deal.said],
+                  ['Дальше', deal.next],
                 ],
               }))}
             >

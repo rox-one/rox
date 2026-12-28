@@ -205,7 +205,7 @@ export function RoutineBotCard(props: {
   return (
     <section
       aria-label={t('routinesList.about')}
-      class="grid min-w-0 gap-4 rounded-xl border border-edge-muted px-4 py-3"
+      class="grid min-w-0 gap-4 rounded-xl border border-card-line bg-card-fill px-4 py-3"
     >
       <For each={props.overlaps}>
         {(overlap) => (

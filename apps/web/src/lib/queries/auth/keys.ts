@@ -1,4 +1,5 @@
 import { createQueryKeys } from '@lukemorales/query-key-factory';
+import type { SearchGithubIssuesRequest } from '@service-auth/generated/schemas';
 
 export const authKeys = createQueryKeys('auth', {
   aiBillingPlans: null,
@@ -11,6 +12,9 @@ export const authKeys = createQueryKeys('auth', {
   cursorApiKeyStatus: null,
   cursorModels: null,
   githubLinkStatus: null,
+  githubIssues: (search: Omit<SearchGithubIssuesRequest, 'page'>) => ({
+    queryKey: [search],
+  }),
   emailConnectionProviders: (viewerId?: string, session?: number) => [
     viewerId,
     session,

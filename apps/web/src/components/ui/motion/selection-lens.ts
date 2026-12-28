@@ -70,8 +70,9 @@ const isSameBox = (a: Box, b: Box) =>
 /**
  * Keeps `lens` behind the chosen option of the group it stands in. A click
  * sends it there from wherever it is, also in the middle of another trip; a
- * key, a resize, and reduced motion place it at once. `glint` is the light
- * that runs over it after a trip.
+ * key and a resize place it at once. Reduced motion does too in Mercury, and
+ * leaves the other themes a short slide in place. `glint` is the light that
+ * runs over it after a trip.
  *
  * Sizes are only read when the browser reports them, after layout and before
  * paint, so a group costs no layout of its own as it mounts.
@@ -81,6 +82,8 @@ export function attachSelectionLens(
   lens: HTMLElement,
   glint: HTMLElement
 ): void {
+  // jsdom has none, and without sizes there is nothing to place.
+  if (typeof ResizeObserver === 'undefined') return;
   let option: HTMLElement | null = null;
   let goal: Box | undefined;
   let isChosenAnew = false;
@@ -133,8 +136,11 @@ export function attachSelectionLens(
     goal = next;
     lens.style.opacity = '1';
     lens.style.borderRadius = getComputedStyle(option).borderRadius;
-    if (isTrip && canMove() && !isModality('keyboard')) return travel(next);
+    const isPointerTrip = isTrip && !isModality('keyboard');
+    if (isPointerTrip && canMove()) return travel(next);
     stop();
+    // Themes without Mercury's motion move it by a CSS transition.
+    lens.toggleAttribute('data-gliding', isPointerTrip);
     place(next);
     if (canMove()) warmUpMotion();
   };

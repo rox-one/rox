@@ -325,7 +325,14 @@ pub fn permissions(answer: &Answer) -> String {
                 for code in &used.code {
                     page.line(format!("  - runs {code}"));
                 }
-                if !used.effects.is_empty() {
+                if !used.effect_paths.is_empty() {
+                    for path in &used.effect_paths {
+                        page.line(format!("  - reaches {}", path.effect));
+                        for step in &path.why {
+                            page.line(format!("    {step}"));
+                        }
+                    }
+                } else if !used.effects.is_empty() {
                     page.line(format!("  - reaches {}", used.effects.join(", ")));
                 }
             }

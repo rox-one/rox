@@ -58,3 +58,24 @@ export function inboxAuthorizationUrl(
   authorizationUrl.searchParams.set('login_hint', emailAddress);
   return authorizationUrl.toString();
 }
+
+/** Only Yandex's OAuth authorization endpoint may receive a Yandex connect. */
+export function yandexAuthorizationUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  try {
+    const url = new URL(value);
+    if (
+      !['https://oauth.yandex.com', 'https://oauth.yandex.ru'].includes(
+        url.origin
+      ) ||
+      url.username ||
+      url.password ||
+      url.pathname !== '/authorize'
+    ) {
+      return undefined;
+    }
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}

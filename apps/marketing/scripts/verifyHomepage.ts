@@ -4,8 +4,8 @@ import availability from '../seo/availability.json';
 import { MODULES } from '../src/features/marketing/core/modules';
 import { verifyProductPages } from './verifyProductPages';
 
-const WHITE = 'rgb(255, 255, 255)';
-const BLACK = 'rgb(0, 0, 0)';
+const PAPER = 'rgb(250, 250, 248)';
+const BLACK = 'rgb(12, 13, 14)';
 
 /** Verify the prerendered homepage keeps its first paint while becoming interactive. */
 export async function verifyHomepage(
@@ -63,21 +63,25 @@ export async function verifyHomepage(
         const before = await heading.boundingBox();
         const initialText = await heading.textContent();
         await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-        await expect(page.locator('body')).toHaveCSS('background-color', WHITE);
+        await expect(page.locator('body')).toHaveCSS('background-color', PAPER);
         await expect(page.locator('.rx-home')).toHaveCSS(
           'background-color',
-          WHITE
+          PAPER
         );
         await expect(headingLocator).toHaveCSS('font-family', /Inter Variable/);
         // Section styles must also be linked before hydration.
-        await expect(page.locator('.rx-bento .rx-tile')).toHaveCount(
+        await expect(page.locator('.rx-home .rx-tile')).toHaveCount(
           MODULES.length
         );
-        await expect(page.locator('.rx-bento')).toHaveCSS('display', 'grid');
+        await expect(page.locator('.rx-bento').first()).toHaveCSS(
+          'display',
+          'grid'
+        );
         if (isPhone) {
           // A page rule for wide screens once squeezed the cards on a phone.
           const narrow = await page
             .locator('.rx-bento')
+            .first()
             .evaluate((grid) =>
               [...grid.children]
                 .filter((card) => card.clientWidth < grid.clientWidth)
@@ -247,7 +251,7 @@ async function verifyStoredDarkPalette(
     });
     await expect(home).toHaveCSS('background-color', BLACK);
     await page.getByRole('button', { name: 'Светлая тема' }).click();
-    await expect(home).toHaveCSS('background-color', WHITE);
+    await expect(home).toHaveCSS('background-color', PAPER);
     expect(
       await page.evaluate(() => localStorage.getItem('macro-site-palette'))
     ).toBe('cream');
@@ -297,9 +301,9 @@ async function verifyDocumentation(
       state: 'attached',
     });
     await page.getByRole('button', { name: 'Настроить с помощью' }).click();
-    await expect(page.getByRole('status')).toContainText(
-      'Промпт успешно скопирован в буфер обмена'
-    );
+    await expect(
+      page.getByRole('status').filter({ hasText: 'буфер обмена' })
+    ).toContainText('Промпт успешно скопирован в буфер обмена');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
       '@rox-one/sdk'
     );

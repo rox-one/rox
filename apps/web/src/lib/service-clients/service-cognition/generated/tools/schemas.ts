@@ -6454,6 +6454,15 @@ export const DiscoverConnectorsResponse = z.object({
     }
   }),
   connect_markup: z.union([z.string(), z.null()]).optional(),
+  built_in: z
+    .array(
+      z.object({
+        app_slug: z.string(),
+        name: z.string(),
+        use_instead: z.string(),
+      })
+    )
+    .optional(),
 });
 
 export const DispatchCodingAgent = z
