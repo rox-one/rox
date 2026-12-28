@@ -4,7 +4,7 @@
 //! All pure merge, marker, detection, and stable-launcher logic lives in
 //! [`roxd_core::setup_mcp`]. This module handles filesystem probing, atomic
 //! permission-preserving writes (refusing symlinks on target config files),
-//! `~/.macrod/mcp-installs.json` manifest persistence, CLI rendering, and
+//! `~/.roxd/mcp-installs.json` manifest persistence, CLI rendering, and
 //! pairing-completion auto-configuration.
 
 use std::collections::BTreeSet;
@@ -33,7 +33,7 @@ use fs::{
     remove_regular_file_under, write_preserving_permissions_under,
 };
 
-/// Manifest file inside `~/.macrod` tracking installed harness configs and `/macro-rc` files.
+/// Manifest file inside `~/.roxd` tracking installed harness configs and `/macro-rc` files.
 pub(crate) const MANIFEST_FILENAME: &str = "mcp-installs.json";
 
 mod environment {

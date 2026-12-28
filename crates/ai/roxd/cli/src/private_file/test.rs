@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn replaces_the_contents_whole() {
     let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
     std::fs::write(&path, "old = true\n").unwrap();
 
     write(&path, b"new = true\n").unwrap();
@@ -13,14 +13,14 @@ fn replaces_the_contents_whole() {
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
         .collect();
-    assert_eq!(names, ["macrod.toml"]);
+    assert_eq!(names, ["roxd.toml"]);
 }
 
 #[test]
 fn a_failed_write_leaves_the_destination_and_no_temporary_file() {
     let directory = tempfile::tempdir().unwrap();
     // A non-empty directory where the file should go: the rename fails.
-    let destination = directory.path().join("macrod.toml");
+    let destination = directory.path().join("roxd.toml");
     std::fs::create_dir(&destination).unwrap();
     std::fs::write(destination.join("child"), "kept").unwrap();
 
@@ -34,7 +34,7 @@ fn a_failed_write_leaves_the_destination_and_no_temporary_file() {
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
         .collect();
-    assert_eq!(names, ["macrod.toml"]);
+    assert_eq!(names, ["roxd.toml"]);
 }
 
 #[cfg(unix)]
@@ -43,7 +43,7 @@ fn only_the_owner_can_read_it() {
     use std::os::unix::fs::PermissionsExt as _;
 
     let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
     std::fs::write(&path, "").unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
 
@@ -58,7 +58,7 @@ fn only_the_owner_can_read_it() {
 fn a_symlinked_file_is_written_through() {
     let directory = tempfile::tempdir().unwrap();
     let target = directory.path().join("real.toml");
-    let link = directory.path().join("macrod.toml");
+    let link = directory.path().join("roxd.toml");
     std::fs::write(&target, "old = true\n").unwrap();
     std::os::unix::fs::symlink(&target, &link).unwrap();
 

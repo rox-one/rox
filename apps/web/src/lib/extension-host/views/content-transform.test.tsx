@@ -4,7 +4,7 @@
 
 import type { ObjectRef } from '@rox-one/extension-sdk';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { createSignal, For } from 'solid-js';
+import { createSignal, For, Suspense } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExtensionHostContextProvider } from '../context/extension-host-context';
 import type { ExtensionHost, SidebarGroupResult } from '../primitives/host';
@@ -194,5 +194,49 @@ describe('ExtensionSidebarGroups', () => {
 
     fireEvent.click(screen.getByText('Archive'));
     expect(run).toHaveBeenCalledWith(['c2', 'missing']);
+  });
+
+  it('keeps the list and the last groups on the page while the next groups load', async () => {
+    const answers: ((result: SidebarGroupResult) => void)[] = [];
+    const answer = (label: string) =>
+      answers.shift()?.({
+        groups: [{ id: 'pinned', label, itemIds: ['c1'] }],
+        bulkActions: [{ id: 'archive', label: 'Archive', run: vi.fn() }],
+      });
+    const [items, setItems] = createSignal(refs());
+    render(() => (
+      <ExtensionHostContextProvider
+        host={fakeHost({
+          groups: () => new Promise((resolve) => answers.push(resolve)),
+        })}
+      >
+        <Suspense fallback={<p>Loading</p>}>
+          <ul aria-label="Conversations">
+            <ExtensionSidebarGroups
+              target="conversations"
+              refs={items}
+              rowOf={(id) => rows.get(id)}
+              renderRows={(found) => <For each={found}>{(row) => row}</For>}
+            />
+          </ul>
+        </Suspense>
+      </ExtensionHostContextProvider>
+    ));
+    const list = screen.getByRole('list', { name: 'Conversations' });
+    expect(screen.queryByText('Loading')).toBeNull();
+    answer('Pinned');
+    await screen.findByText('Pinned');
+
+    setItems(refs());
+    expect(screen.queryByText('Loading')).toBeNull();
+    expect(list.isConnected).toBe(true);
+    expect(screen.queryByText('Pinned')).not.toBeNull();
+    const archive = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Archive' });
+    expect(archive().disabled).toBe(true);
+    answer('Pinned again');
+    await screen.findByText('Pinned again');
+    expect(archive().disabled).toBe(false);
+    expect(screen.queryByText('Pinned')).toBeNull();
   });
 });

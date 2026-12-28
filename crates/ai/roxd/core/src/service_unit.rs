@@ -1,8 +1,8 @@
 //! Pure, zero-I/O cross-platform OS background service unit renderers and
 //! argument builders (`roxd service-unit`):
-//! - macOS: `launchd` LaunchAgent (`~/Library/LaunchAgents/com.macro.macrod[.profile].plist`)
-//! - Linux: `systemd --user` (`~/.config/systemd/user/macrod[-profile].service`)
-//! - Windows: Scheduled Task XML (`Macrod[-profile]`, `AtLogOn`, hidden, restart on failure,
+//! - macOS: `launchd` LaunchAgent (`~/Library/LaunchAgents/one.rox.roxd[.profile].plist`)
+//! - Linux: `systemd --user` (`~/.config/systemd/user/roxd[-profile].service`)
+//! - Windows: Scheduled Task XML (`Roxd[-profile]`, `AtLogOn`, hidden, restart on failure,
 //!   no battery restriction) + typed `schtasks` argument builders.
 //!
 //! All profile names and paths are strictly validated against control-character,
@@ -83,9 +83,9 @@ pub struct ServiceUnitSpec {
     /// Absolute stable launcher binary path (e.g. `~/.local/bin/roxd` or
     /// `%LOCALAPPDATA%\Programs\roxd\roxd.exe`).
     pub macrod_bin: String,
-    /// Optional named profile (`None` for the default `~/.macrod/macrod.toml`).
+    /// Optional named profile (`None` for the default `~/.roxd/roxd.toml`).
     pub profile: Option<ServiceProfile>,
-    /// Log file path for macOS LaunchAgent stdout/stderr (`~/.macrod/macrod.log`).
+    /// Log file path for macOS LaunchAgent stdout/stderr (`~/.roxd/macrod.log`).
     pub log_path: Option<String>,
     /// Windows user identity (`DOMAIN\User` or `User`) required for a per-user
     /// non-admin `<LogonTrigger>` and `<Principal>` in Windows Task Scheduler XML.
@@ -144,12 +144,12 @@ pub fn xml_escape(raw: &str) -> String {
 // macOS: launchd LaunchAgent
 // ---------------------------------------------------------------------------
 
-/// `launchd` LaunchAgent label (`com.macro.macrod` or `com.macro.macrod.<profile>`).
+/// `launchd` LaunchAgent label (`one.rox.roxd` or `one.rox.roxd.<profile>`).
 #[must_use]
 pub fn launchd_label(profile: Option<&ServiceProfile>) -> String {
     match profile {
-        Some(profile) => format!("com.macro.macrod.{profile}"),
-        None => "com.macro.macrod".to_owned(),
+        Some(profile) => format!("one.rox.roxd.{profile}"),
+        None => "one.rox.roxd".to_owned(),
     }
 }
 
@@ -243,12 +243,12 @@ pub fn launchctl_print_args(uid: u32, profile: Option<&ServiceProfile>) -> Vec<S
 // Linux: systemd --user
 // ---------------------------------------------------------------------------
 
-/// `systemd --user` unit name (`macrod.service` or `macrod-<profile>.service`).
+/// `systemd --user` unit name (`roxd.service` or `roxd-<profile>.service`).
 #[must_use]
 pub fn systemd_unit_name(profile: Option<&ServiceProfile>) -> String {
     match profile {
-        Some(profile) => format!("macrod-{profile}.service"),
-        None => "macrod.service".to_owned(),
+        Some(profile) => format!("roxd-{profile}.service"),
+        None => "roxd.service".to_owned(),
     }
 }
 
@@ -285,12 +285,12 @@ pub fn render_systemd_unit(spec: &ServiceUnitSpec) -> Result<String, ServiceUnit
     spec.validate_common()?;
 
     let description = match &spec.profile {
-        Some(profile) => format!("Rox agent daemon (macrod, profile {profile})"),
-        None => "Rox agent daemon (macrod)".to_owned(),
+        Some(profile) => format!("Rox agent daemon (roxd, profile {profile})"),
+        None => "Rox agent daemon (roxd)".to_owned(),
     };
     let condition_config = match &spec.profile {
-        Some(profile) => format!("%h/.macrod/profiles/{profile}.toml"),
-        None => "%h/.macrod/macrod.toml".to_owned(),
+        Some(profile) => format!("%h/.roxd/profiles/{profile}.toml"),
+        None => "%h/.roxd/roxd.toml".to_owned(),
     };
 
     let mut exec_parts = Vec::new();
@@ -391,12 +391,12 @@ pub fn is_systemd_bus_unavailable(stderr: &str) -> bool {
 // Windows: Scheduled Task (AtLogOn, hidden, restart on failure, battery OK)
 // ---------------------------------------------------------------------------
 
-/// Windows Scheduled Task name (`Macrod` or `Macrod-<profile>`).
+/// Windows Scheduled Task name (`Roxd` or `Roxd-<profile>`).
 #[must_use]
 pub fn windows_task_name(profile: Option<&ServiceProfile>) -> String {
     match profile {
-        Some(profile) => format!("Macrod-{profile}"),
-        None => "Macrod".to_owned(),
+        Some(profile) => format!("Roxd-{profile}"),
+        None => "Roxd".to_owned(),
     }
 }
 
@@ -437,8 +437,8 @@ pub fn render_windows_task_xml(spec: &ServiceUnitSpec) -> Result<String, Service
         .ok_or(ServiceUnitError::MissingWindowsUserId)?;
 
     let description = match &spec.profile {
-        Some(profile) => format!("Rox agent daemon (macrod, profile {profile})"),
-        None => "Rox agent daemon (macrod)".to_owned(),
+        Some(profile) => format!("Rox agent daemon (roxd, profile {profile})"),
+        None => "Rox agent daemon (roxd)".to_owned(),
     };
     let args = service_args(spec.profile.as_ref()).join(" ");
     let escaped_description = xml_escape(&description);

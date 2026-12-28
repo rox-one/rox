@@ -47,7 +47,7 @@ function Requests-For($name) {
 }
 # The update log's events in order, timestamps dropped.
 function Update-Log {
-    Get-Content (Join-Path $env:HOME '.macrod\logs\update.log') | ForEach-Object { $_ | ConvertFrom-Json }
+    Get-Content (Join-Path $env:HOME '.roxd\logs\update.log') | ForEach-Object { $_ | ConvertFrom-Json }
 }
 # Each expected event appears in this order, with these fields.
 function Check-Log-In-Order($expected) {
@@ -102,10 +102,10 @@ try {
     $launcher = Join-Path $installDir 'roxd.exe'
     Check ((& $launcher --version) -eq "roxd $V1") "install.ps1 installed $V1 from the HTTP mirror"
 
-    # macrod keeps ~/.macrod (its config and update log) under HOME when it
+    # macrod keeps ~/.roxd (its config and update log) under HOME when it
     # is set.
     $env:HOME = Join-Path $work 'home'
-    $config = Join-Path $env:HOME '.macrod\macrod.toml'
+    $config = Join-Path $env:HOME '.roxd\roxd.toml'
     New-Item -ItemType Directory -Force (Split-Path $config) | Out-Null
     # A paired-looking config against an unreachable deployment: the panel
     # serves nothing, but it runs, and its update check runs.
@@ -178,7 +178,7 @@ token = "mhns_windows_update_test"
         @{ event = 'startup'; version = $V2; from_handoff = $false }
     )
     Write-Host '--- update log ---'
-    Get-Content (Join-Path $env:HOME '.macrod\logs\update.log') | ForEach-Object { Write-Host $_ }
+    Get-Content (Join-Path $env:HOME '.roxd\logs\update.log') | ForEach-Object { Write-Host $_ }
     Write-Host "self-update $V1 -> $V2 passed"
 } catch {
     Write-Host "error: $_"

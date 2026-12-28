@@ -156,9 +156,9 @@ impl AdoptedSessionManager {
 
     /// Build a manager using the harness's persistent store under
     /// `<macrod_root>/adopted/<harness_id>` derived from `config_path` when
-    /// absolute (keeping `~/.macrod/macrod.toml` and `~/.macrod/profiles/*.toml`
-    /// under `~/.macrod/adopted/<harness_id>` while isolating custom `--config`
-    /// paths and tests), falling back to `~/.macrod/adopted/<harness_id>` for
+    /// absolute (keeping `~/.roxd/roxd.toml` and `~/.roxd/profiles/*.toml`
+    /// under `~/.roxd/adopted/<harness_id>` while isolating custom `--config`
+    /// paths and tests), falling back to `~/.roxd/adopted/<harness_id>` for
     /// relative paths.
     pub(crate) fn for_daemon(harness_id: harness_id::HarnessId, config_path: &Path) -> Arc<Self> {
         let store = if config_path.is_absolute()

@@ -10,10 +10,10 @@
 use std::path::{Path, PathBuf};
 
 #[cfg(test)]
-mod test;
+pub(crate) mod test;
 
-/// The folder both programs keep their settings in.
-const SHARED_DIRECTORY: &str = ".macrod";
+/// The folder of the other program. Earlier versions of roxd used it too.
+pub(super) const SHARED_DIRECTORY: &str = ".macrod";
 /// The addresses a file may set under `[macro]`.
 const ADDRESSES: [&str; 4] = ["api_url", "storage_url", "web_url", "egress_url"];
 /// The two addresses the credential is sent to.
@@ -48,28 +48,14 @@ pub enum ForeignReason {
     Unproven,
 }
 
-/// When a file without a foreign address still has to show it is Rox's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Proof {
-    /// In the shared folder. Elsewhere somebody named the file to roxd.
-    WhereShared,
-    /// Always: roxd came across the file by itself.
-    Always,
-}
-
 /// Refuse the settings file at `path`, whose text is `raw` and which parsed to
 /// `table`, unless it is Rox's.
 ///
-/// Anywhere, a file with an address of the other program's is refused. Where `proof` is
-/// needed, a file also has to show it is Rox's: it names the servers its
+/// Anywhere, a file with an address of the other program's is refused. In the
+/// shared folder a file also has to show it is Rox's: it names the servers its
 /// credential goes to, or carries a Rox address and none of the other's. The
 /// template roxd creates files from has such an address in its comments.
-pub(super) fn check(
-    path: &Path,
-    raw: &str,
-    table: &toml::Table,
-    proof: Proof,
-) -> Result<(), ForeignConfig> {
+pub(super) fn check(path: &Path, raw: &str, table: &toml::Table) -> Result<(), ForeignConfig> {
     let foreign = |reason| {
         Err(ForeignConfig {
             path: path.to_owned(),
@@ -88,7 +74,7 @@ pub(super) fn check(
         .into_iter()
         .all(|key| address(key).is_some());
     let shows_its_owner = says_where_it_connects || (names_rox(raw) && !names_other_servers(raw));
-    if shows_its_owner || proof == Proof::WhereShared && !in_shared_directory(path) {
+    if shows_its_owner || !in_shared_directory(path) {
         return Ok(());
     }
     foreign(ForeignReason::Unproven)
