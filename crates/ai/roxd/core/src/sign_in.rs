@@ -11,8 +11,8 @@
 use std::collections::{HashMap, HashSet};
 
 use agent_client_protocol::schema::v1::{
-    AuthenticateRequest, InitializeRequest, LoadSessionRequest, NewSessionRequest, RequestId,
-    Response as RpcResponse, ResumeSessionRequest,
+    AuthMethodId, AuthenticateRequest, InitializeRequest, LoadSessionRequest, NewSessionRequest,
+    RequestId, Response as RpcResponse, ResumeSessionRequest,
 };
 use agent_client_protocol::{ErrorCode, JsonRpcMessage as _, RawJsonRpcMessage};
 use serde_json::Value;
@@ -70,9 +70,11 @@ struct Waiting {
 pub struct SignIn {
     initializing: HashSet<RequestId>,
     /// The method to sign in with, from the `initialize` answer.
-    method: Option<String>,
+    method: Option<AuthMethodId>,
     opening: HashMap<RequestId, Opening>,
     waiting: Option<Waiting>,
+    /// Whether the last sign-in the agent answered succeeded.
+    signed_in: bool,
     requests: u64,
 }
 
@@ -152,6 +154,12 @@ impl SignIn {
         self.waiting.is_some()
     }
 
+    /// Whether the last sign-in the agent answered succeeded.
+    #[must_use]
+    pub fn is_signed_in(&self) -> bool {
+        self.signed_in
+    }
+
     /// Whether a refusal is held until the agent has signed in.
     #[must_use]
     pub fn is_holding(&self) -> bool {
@@ -189,7 +197,8 @@ impl SignIn {
         {
             return Deliver::default();
         }
-        if matches!(response, RpcResponse::Error { .. }) {
+        self.signed_in = matches!(response, RpcResponse::Result { .. });
+        if !self.signed_in {
             return Deliver {
                 to_service: self.give_up(),
                 to_agent: Vec::new(),
@@ -218,7 +227,7 @@ impl SignIn {
 /// The other types need the client's help (a terminal, an API key), and a
 /// `terminal` one must never be passed to `authenticate`.
 #[must_use]
-pub fn sign_in_method(initialize: &Value) -> Option<String> {
+pub fn sign_in_method(initialize: &Value) -> Option<AuthMethodId> {
     initialize
         .get("authMethods")?
         .as_array()?
@@ -230,14 +239,14 @@ pub fn sign_in_method(initialize: &Value) -> Option<String> {
         })?
         .get("id")?
         .as_str()
-        .map(str::to_owned)
+        .map(AuthMethodId::new)
 }
 
 fn authenticate_request(
-    method: &str,
+    method: &AuthMethodId,
     id: RequestId,
 ) -> Result<RawJsonRpcMessage, agent_client_protocol::Error> {
-    let (method, params) = AuthenticateRequest::new(method.to_owned())
+    let (method, params) = AuthenticateRequest::new(method.clone())
         .to_untyped_message()?
         .into_parts();
     RawJsonRpcMessage::request(method, params, id)

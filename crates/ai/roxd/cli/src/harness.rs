@@ -361,6 +361,17 @@ async fn relay(
                         return Ok(Relayed::Closed);
                     }
                 }
+                match signing_in_since {
+                    None if sign_in.is_waiting() => {
+                        tracing::info!("the agent asked for a sign-in; it runs on this computer");
+                    }
+                    Some(since) if !sign_in.is_waiting() => tracing::info!(
+                        signed_in = sign_in.is_signed_in(),
+                        elapsed_ms = since.elapsed().as_millis() as u64,
+                        "the agent's sign-in ended"
+                    ),
+                    _ => {}
+                }
                 signing_in_since = sign_in
                     .is_waiting()
                     .then(|| signing_in_since.unwrap_or_else(tokio::time::Instant::now));
