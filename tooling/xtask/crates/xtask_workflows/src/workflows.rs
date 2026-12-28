@@ -57,6 +57,7 @@ mod code_check_infra;
 mod code_check_proto;
 mod code_check_repository;
 mod code_check_transcription;
+mod codeql;
 pub mod composite;
 mod connectors_e2e;
 mod dependabot_auto_merge;
@@ -238,6 +239,11 @@ pub(crate) const WORKFLOWS: &[WorkflowFile] = &[
         slug: "agent_language_nightly",
         file_name: "agent_language_nightly.yml",
         render_yaml: || render_gh_workflow(agent_language_nightly::agent_language_nightly)(),
+    },
+    WorkflowFile {
+        slug: "codeql",
+        file_name: "codeql.yml",
+        render_yaml: || render_gh_workflow(codeql::codeql)(),
     },
     WorkflowFile {
         slug: "captcha_vision_lab",

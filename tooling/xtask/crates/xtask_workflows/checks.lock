@@ -87,6 +87,10 @@ check	code_check_infra.yml	check	check
 check	code_check_proto.yml	proto	Proto format, lint & schema
 check	code_check_repository.yml	checks	Python checks
 check	code_check_transcription.yml	test	Test
+check	codeql.yml	web	Analyze JavaScript and TypeScript
+check	codeql.yml	python	Analyze Python
+check	codeql.yml	workflows	Analyze GitHub Actions workflows
+check	codeql.yml	rust	Analyze Rust
 check	connectors_e2e.yml	suite	Connectors end-to-end
 check	connectors_e2e.yml	email-e2e-alert	Tell the connectors channel
 check	dependabot-auto-merge.yml	auto-merge	Enable auto-merge for safe Dependabot updates
