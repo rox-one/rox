@@ -78,9 +78,14 @@ impl SupportClient {
         }
     }
 
-    /// Name of the support channel.
+    /// Name of the support channel: a workspace goes by its name, a person by
+    /// their handle.
     pub fn channel_name(&self) -> String {
-        format!("Служба поддержки x {}", self.handle())
+        let client = match self.owner {
+            SupportOwner::Team(_) => &self.name,
+            SupportOwner::Person(_) => &self.slug,
+        };
+        format!("Служба поддержки x {client}")
             .chars()
             .take(MAX_CHANNEL_NAME_CHARS)
             .collect()

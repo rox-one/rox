@@ -262,7 +262,7 @@ async fn provisioning_makes_the_account_passes_a_broken_client_and_follows_renam
     );
     assert_eq!(
         *desk.repo.created.lock().unwrap(),
-        ["Служба поддержки x ACME", "Служба поддержки x sam"]
+        ["Служба поддержки x Acme", "Служба поддержки x sam"]
     );
     assert_eq!(
         *desk.repo.accounts.lock().unwrap(),
@@ -270,7 +270,7 @@ async fn provisioning_makes_the_account_passes_a_broken_client_and_follows_renam
     );
     assert_eq!(
         *desk.repo.renamed.lock().unwrap(),
-        ["Служба поддержки x NEW"]
+        ["Служба поддержки x Renamed"]
     );
 }
 

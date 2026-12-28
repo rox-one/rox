@@ -27,7 +27,7 @@ export function createCrmExport(
     userEmail(id: string): string;
   }
 ) {
-  const { definitions, userEmail: idToEmail } = dependencies;
+  const { definitions, userEmail: idToShownEmail } = dependencies;
   const baseColumns = dependencies.baseColumns;
   const [scope, setScope] = createSignal<'current' | 'all'>('current');
   const [selected, setSelected] = createSignal(
@@ -79,7 +79,7 @@ export function createCrmExport(
       return value.value
         .map((ref) =>
           ref.entity_id.startsWith('macro|')
-            ? idToEmail(ref.entity_id)
+            ? idToShownEmail(ref.entity_id)
             : ref.entity_id
         )
         .join('; ');
