@@ -59,7 +59,7 @@ import {
   type RouterProps,
   type RouteSectionProps,
 } from '@solidjs/router';
-import { DEFAULT_DARK_THEME, NEUTRAL_LIGHT_THEME } from '@theme/constants';
+import { NEUTRAL_DARK_THEME, NEUTRAL_LIGHT_THEME } from '@theme/constants';
 import {
   applyTheme,
   ensureMinimalThemeContrast,
@@ -139,7 +139,7 @@ const ROUTES: RouteDefinition[] = [
 function embeddedSiteTheme() {
   const scheme = document.documentElement.dataset.siteColorScheme;
   if (scheme === 'light') return NEUTRAL_LIGHT_THEME;
-  if (scheme === 'dark') return DEFAULT_DARK_THEME;
+  if (scheme === 'dark') return NEUTRAL_DARK_THEME;
 }
 
 /** Syncs the signed-in user to observability, analytics, and the login cookie. */

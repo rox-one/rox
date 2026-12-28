@@ -1,9 +1,27 @@
+import { z } from 'zod';
 import {
   inputColorTokens,
+  type ThemeFinish,
   type ThemeV2,
   type ThemeV2Tokens,
   type ThemeV3,
+  themeDensities,
 } from '../types/themeTypes';
+
+/** The roundest corner a stored or imported theme may ask for, in pixels. */
+const MAX_THEME_RADIUS = 28;
+
+const themeFinishSchema = z.object({
+  material: z.literal('mercury'),
+  radius: z.number().min(0).max(MAX_THEME_RADIUS),
+  density: z.enum(themeDensities),
+}) satisfies z.ZodType<ThemeFinish>;
+
+/** The finish of a stored or imported theme, or none when this version of the
+ *  app cannot show it: the theme's colors still work without it. */
+export function parseThemeFinish(value: unknown): ThemeFinish | undefined {
+  return themeFinishSchema.safeParse(value).data;
+}
 
 const THEME_V2_TOKEN_KEYS: ReadonlyArray<keyof ThemeV2Tokens> = [
   'a0',

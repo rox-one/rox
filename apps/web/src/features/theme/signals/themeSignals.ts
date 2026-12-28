@@ -5,11 +5,13 @@ import {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
   DEFAULT_THEMES,
+  NEUTRAL_DARK_THEME,
   NEUTRAL_LIGHT_THEME,
   ROX_EXTENDED_THEMES,
 } from '../constants';
 import type {
   ThemeColorTokens,
+  ThemeFinish,
   ThemeV0,
   ThemeV1,
   ThemeV3,
@@ -22,7 +24,12 @@ import {
   convertThemev1v2,
   convertThemev2v3,
 } from '../utils/themeMigrations';
-import { isThemeV2, isThemeV3 } from '../utils/themeValidation';
+import {
+  isThemeV2,
+  isThemeV3,
+  parseThemeFinish,
+} from '../utils/themeValidation';
+import { tunedMercuryThemes } from './mercurySignals';
 
 // Read before the signals below: creating and applying them writes these keys.
 const firstVisit = hasNoThemeSettings(
@@ -42,6 +49,8 @@ export const [htmlColor, setHtmlColor] = makePersisted(
     /** CSS colors of the theme's backdrop gradient, when it has one. */
     backdropTop?: string;
     backdropBottom?: string;
+    /** The card radius of a theme with a finish, in pixels. */
+    radius?: ThemeFinish['radius'];
   }>({ color: '' }),
   { name: 'html-color-theme' }
 );
@@ -56,6 +65,7 @@ setUserThemes(
       return [
         {
           ...theme,
+          finish: parseThemeFinish(theme.finish),
           colorTokens: normalizeThemeColorTokens(theme.colorTokens, theme.mode),
         },
       ];
@@ -77,13 +87,22 @@ setUserThemes(
 );
 
 export const [currentThemeId, setCurrentThemeId] = makePersisted(
-  createSignal<string>(DEFAULT_DARK_THEME),
+  createSignal<string>(NEUTRAL_DARK_THEME),
   { name: 'macro-selected-theme' }
+);
+
+/** The built-in themes, with Mercury the way this person tuned it. */
+export const builtInThemes = createRoot(() =>
+  createMemo<ThemeV3[]>(() =>
+    DEFAULT_THEMES.map(
+      (theme) => tunedMercuryThemes().find(({ id }) => id === theme.id) ?? theme
+    )
+  )
 );
 
 export const themes = createRoot(() =>
   createMemo<ThemeV3[]>(() => [
-    ...DEFAULT_THEMES,
+    ...builtInThemes(),
     ...ROX_EXTENDED_THEMES,
     ...userThemes(),
   ])
@@ -97,6 +116,11 @@ export const [themeColorTokens, setThemeColorTokens] =
 export const [liveThemeMode, setLiveThemeMode] = createSignal<'light' | 'dark'>(
   'dark'
 );
+
+/** What the currently rendered theme changes besides color. */
+export const [liveThemeFinish, setLiveThemeFinish] = createSignal<
+  ThemeFinish | undefined
+>();
 
 /** Shared concrete colors for integrations which cannot inherit CSS tokens. */
 export const resolvedThemeColors = createRoot(() =>
@@ -124,11 +148,15 @@ const [ownDarkTheme, setDarkModeTheme] = makePersisted(
 
 export { setDarkModeTheme, setLightModeTheme };
 
-/** The built-in light theme this browser started with. Apart from the person's
- *  own pick, so the platform owner's theme still reaches people who made none. */
+/** The built-in themes this browser started with. Apart from the person's own
+ *  picks, so the platform owner's theme still reaches people who made none. */
 const [builtInLightTheme, setBuiltInLightTheme] = makePersisted(
   createSignal<string>(NEUTRAL_LIGHT_THEME),
   { name: 'rox-built-in-light-theme' }
+);
+const [builtInDarkTheme, setBuiltInDarkTheme] = makePersisted(
+  createSignal<string>(NEUTRAL_DARK_THEME),
+  { name: 'rox-built-in-dark-theme' }
 );
 
 const startingTheme = (
@@ -145,7 +173,7 @@ export const lightModeTheme = () =>
 
 export const darkModeTheme = () =>
   ownDarkTheme() ??
-  startingTheme('dark', globalDefaults().darkTheme, DEFAULT_DARK_THEME);
+  startingTheme('dark', globalDefaults().darkTheme, builtInDarkTheme());
 
 /** The "Active theme" mode: pin a fixed light or dark theme, or follow the OS
  *  ('system'). Drives which per-mode theme (lightModeTheme/darkModeTheme) is
@@ -183,6 +211,7 @@ export const [themeMode, setThemeMode] = makePersisted(
 // Stored at once, because the next visit no longer counts as the first.
 if (firstVisit) {
   setBuiltInLightTheme(DEFAULT_LIGHT_THEME);
+  setBuiltInDarkTheme(DEFAULT_DARK_THEME);
 }
 
 const supportsMatchMedia =

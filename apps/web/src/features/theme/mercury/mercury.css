@@ -1,0 +1,162 @@
+/* The finish of the Mercury theme: its corners, heights, shadows, and glass.
+   Its colors are theme tokens from `create-mercury-theme.ts`. `themeUtils.ts`
+   marks <html> with the finish, the density, and `--theme-radius`; no other
+   theme has them, so nothing here reaches another theme.
+
+   Every selector names the mode, because index.css sets its own values on
+   `[data-theme-light]` further down the cascade. */
+
+html[data-theme-finish='mercury'][data-theme-light] {
+  /* Every corner follows the one the person chose, which is a card's. Small
+     shapes stop growing before they turn round. */
+  --radius-xs: min(3px, calc(var(--theme-radius) * 0.2));
+  --radius-sm: min(5px, calc(var(--theme-radius) * 0.4));
+  --radius-md: min(8px, calc(var(--theme-radius) * 0.55));
+  --radius-lg: min(12px, calc(var(--theme-radius) * 0.7));
+  --radius-xl: var(--theme-radius);
+  --radius-2xl: var(--theme-radius);
+  --radius-3xl: calc(var(--theme-radius) + 4px);
+  --radius-4xl: calc(var(--theme-radius) + 8px);
+  --radius-window: calc(var(--theme-radius) + 2px);
+  --radius-menu: calc(var(--theme-radius) + 1px);
+  --radius-composer: calc(var(--theme-radius) + 2px);
+  --radius-dialog: calc(var(--theme-radius) + 6px);
+
+  /* One light, from behind the top left corner of the window. */
+  --theme-backdrop: radial-gradient(
+    75% 95% at 18% 0,
+    var(--color-backdrop-top, transparent),
+    transparent
+  );
+
+  /* Glass is for what floats over content: menus, toasts, the message box,
+     and the phone's floating controls. */
+  --float-backdrop: blur(20px) saturate(1.6);
+  --color-menu-glass: var(--color-float);
+  --color-composer: var(--color-float);
+
+  /* A label keeps 4.5:1 on the darkest of these, black or white. */
+  --button-primary-hover: color-mix(in srgb, var(--button-primary-bg) 90%, black);
+  --button-primary-pressed: color-mix(in srgb, var(--button-primary-bg) 80%, black);
+  --button-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.22);
+
+  --selection-thumb-edge: transparent;
+  --selection-thumb-shadow: 0 0.5px 1px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.14);
+  --slider-thumb-fill: var(--selection-thumb-fill);
+
+  --window-edge: transparent;
+
+  &:not([data-touch-device='true']) {
+    --app-border-width: 0.5px;
+    --radius-control: max(3px, calc(var(--theme-radius) * 0.7));
+    --radius-segment: max(2px, calc(var(--theme-radius) * 0.7 - 2px));
+    --elevated-control-scale: 0.5;
+  }
+
+  &[data-theme-density='compact']:not([data-touch-device='true']) {
+    --control-height-sm: 1.625rem;
+    --control-height-md: 1.75rem;
+    --control-height-lg: 2.25rem;
+    --sidebar-row-height: 1.8125rem;
+    --sidebar-row-gap: 0.0625rem;
+    --sidebar-section-gap: 1.125rem;
+    --card-padding: 0.8125rem;
+    --card-gap: 0.625rem;
+  }
+}
+
+html[data-theme-finish='mercury'][data-theme-light='true'] {
+  --segment-track: rgb(20 28 40 / 0.055);
+  --segment-thumb: white;
+  --segment-thumb-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.04), 0 0.5px 2px rgb(20 28 40 / 0.18);
+
+  --window-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.13), 0 1px 2px rgb(20 28 40 / 0.05), 0 10px 30px -12px rgb(20 28 40 / 0.2);
+  --card-shadow: 0 0.5px 1px rgb(20 28 40 / 0.05), 0 1px 3px rgb(20 28 40 / 0.04);
+  --shadow-control: 0 0.5px 1.5px rgb(20 28 40 / 0.1);
+  --shadow-menu: 0 2px 5px rgb(20 28 40 / 0.06), 0 12px 32px -8px rgb(20 28 40 / 0.22);
+  --float-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.14), var(--shadow-menu), inset 0 0.5px 0 rgb(255 255 255 / 0.9);
+  --island-shadow: 0 1px 2px rgb(20 28 40 / 0.06), 0 6px 18px -4px rgb(20 28 40 / 0.16);
+
+  --glass-desktop-outline: rgb(20 28 40 / 0.26);
+  --glass-desktop-top-edge: white;
+  --glass-desktop-inner-edge: transparent;
+  --glass-desktop-cast-alpha: 0;
+}
+
+html[data-theme-finish='mercury'][data-theme-light='false'] {
+  --segment-track: rgb(255 255 255 / 0.07);
+  --segment-thumb: rgb(255 255 255 / 0.17);
+  --segment-thumb-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.12), 0 0.5px 2px rgb(0 0 0 / 0.3);
+
+  --window-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 34px -12px rgb(0 0 0 / 0.6);
+  --card-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.2);
+  --shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.3);
+  --shadow-menu: 0 14px 36px -8px rgb(0 0 0 / 0.6);
+  --float-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.16), var(--shadow-menu);
+
+  --glass-desktop-outline: rgb(0 0 0 / 0.9);
+  --glass-desktop-top-edge: transparent;
+  --glass-desktop-inner-edge: rgb(255 255 255 / 0.26);
+}
+
+html[data-theme-finish='mercury'][data-theme-light] {
+  /* `menu-surface` names its fill after its layer, which is opaque. What sits
+     inside keeps that surface, so a sticky header still covers the rows. A
+     row is 6px inside the menu, and its corner is that much tighter. */
+  .menu-surface {
+    --color-menu-glass: var(--color-float);
+    --radius-xl: var(--radius-menu);
+    --radius-lg: max(3px, calc(var(--theme-radius) - 5px));
+    --radius-md: max(3px, calc(var(--theme-radius) - 5px));
+  }
+
+  /* A dialog covers the page instead of showing it. */
+  .elevated-surface {
+    --glass-backdrop: none;
+  }
+
+  /* A resting surface lies on the page; only its color and edge set it apart. */
+  [data-resting] {
+    --color-composer: var(--color-card);
+    --glass-backdrop: none;
+    --glass-shadow: 0 0 0 0.5px var(--color-edge-muted), var(--card-shadow);
+    --float-shadow: var(--glass-shadow);
+  }
+
+  /* The icon of the page a person is on carries the accent; its row stays
+     neutral. */
+  [data-view-sidebar-item][aria-current] [data-view-sidebar-icon] {
+    color: var(--color-accent);
+  }
+
+  /* The navigation column is a step away from the content beside it. */
+  &:not([data-touch-device='true']) [data-view-shell-aside] {
+    --color-panel: var(--color-view-sidebar);
+  }
+
+  &:not([data-touch-device='true']) .split-panel-inactive [data-view-shell-aside] {
+    --color-panel: oklab(from var(--color-view-sidebar) calc(l - 0.025) a b);
+  }
+}
+
+html[data-theme-finish='mercury'][data-theme-light][data-touch-device='true'] {
+  /* A phone shows one pane, so content fades into it and not into the window
+     background around it. */
+  :is([data-mobile-top-edge-fade], [data-mobile-top-edge-fade-column], [data-mobile-bottom-edge-fade]) {
+    --color-surface: var(--color-panel);
+  }
+
+  /* A phone's sheets and menus are the only glass that covers rows of text. */
+  .menu-surface {
+    --glass-blur: 20px;
+    --glass-saturate: 1.6;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme-finish='mercury'][data-theme-light] {
+    --float-backdrop: none;
+    /* The theme writes its colors inline on <html>. */
+    --color-float: var(--color-surface-2) !important;
+  }
+}

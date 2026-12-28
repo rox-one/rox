@@ -16,7 +16,7 @@ import {
   cellPlainText,
   encodeCellMention,
 } from '@rox-one/spreadsheet/cell-mentions';
-import { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME } from '@theme/constants';
+import { NEUTRAL_DARK_THEME, NEUTRAL_LIGHT_THEME } from '@theme/constants';
 import { applyTheme } from '@theme/utils/themeUtils';
 import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { render } from 'solid-js/web';
@@ -72,10 +72,10 @@ function Fixture() {
   const params = new URLSearchParams(location.search);
   const themeParam = params.get('theme');
   if (themeParam === 'light') {
-    applyTheme(DEFAULT_LIGHT_THEME);
+    applyTheme(NEUTRAL_LIGHT_THEME);
     document.documentElement.classList.remove('dark');
   } else if (themeParam === 'dark') {
-    applyTheme(DEFAULT_DARK_THEME);
+    applyTheme(NEUTRAL_DARK_THEME);
     document.documentElement.classList.add('dark');
   } else if (themeParam) {
     applyTheme(themeParam);

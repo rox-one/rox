@@ -1,0 +1,23 @@
+export default {
+  title: 'Mercury',
+  description: 'Applies to its light and dark theme.',
+  color: 'Color',
+  colorDescription: 'Buttons, links, and a light tint of the window.',
+  blue: 'Blue',
+  purple: 'Purple',
+  pink: 'Pink',
+  orange: 'Orange',
+  green: 'Green',
+  graphite: 'Graphite',
+  customColor: 'Custom color',
+  strength: 'Color strength',
+  strengthDescription: 'How much of the color the window background takes.',
+  transparency: 'Transparency',
+  transparencyDescription:
+    'How much of the background shows through panes and menus.',
+  radius: 'Rounding',
+  density: 'Density',
+  compact: 'Compact',
+  loose: 'Loose',
+  reset: 'Reset',
+};
