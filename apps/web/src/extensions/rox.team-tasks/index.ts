@@ -25,7 +25,7 @@ let lastTask: ObjectRef<'task'> | undefined;
 async function tellLater(host: Host, run: Promise<unknown>, done: () => void) {
   try {
     await run;
-    done();
+    if (!host.context.signal.aborted) done();
   } catch (error) {
     // Switched off while waiting: the person asked for no more of it.
     if (host.context.signal.aborted) return;

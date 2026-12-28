@@ -493,6 +493,30 @@ describe('rox.team-tasks', () => {
       await expect(run('panel:3')).rejects.toThrow('not_found');
       await run('panel:4');
       expect(lastKey()).toMatch(/panel:4$/);
+
+      // A person who may not change the task still gets a new run each time.
+      setTask.mockRejectedValueOnce(
+        Object.assign(new Error('forbidden'), { code: 'forbidden' })
+      );
+      await expect(run('panel:5')).rejects.toThrow('forbidden');
+      await run('panel:6');
+      expect(lastKey()).toMatch(/panel:6$/);
+
+      // Another preset has a record of its own, and an old record is ignored.
+      await saveStoredPresets(host, [PRESET, { ...PRESET, name: 'Second' }]);
+      start.mockRejectedValueOnce(unavailable());
+      await expect(run('panel:7')).rejects.toThrow('agent_not_ready');
+      await startRun(host, task, 'Second', 'panel:8');
+      expect(lastKey()).toMatch(/panel:8$/);
+      await run('panel:9');
+      expect(lastKey()).toMatch(/panel:7$/);
+      start.mockRejectedValueOnce(unavailable());
+      await expect(run('panel:10')).rejects.toThrow('agent_not_ready');
+      const later = Date.now() + 2 * 60 * 60 * 1_000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+      await run('panel:11');
+      clock.mockRestore();
+      expect(lastKey()).toMatch(/panel:11$/);
     });
 
     it('a menu action ends before the host stops it and tells the outcome later', async () => {
