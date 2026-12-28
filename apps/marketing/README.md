@@ -56,18 +56,18 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the app window that takes one letter to a
-task, a contract and a reply (`components/home/HeroWindow.tsx`), a card for every module, how the records
+in order: one headline with one action, a card for every module, how the records
 link to each other, the code sample, and the closing action. The modules, their
-order, names and texts are in `core/modules.ts`. Each card shows a small working
+order, names and texts are in `core/modules.ts`; the widths and tints of the cards in
+`views/home-page.css`. A card may add a second, quiet part to its heading (`aside`). Each card shows a small working
 scene from `components/scenes/`, drawn in HTML with invented data; do not replace
 it with a screenshot. Never add customer logos, quotes or numbers without a
 source. Something planned but not available is shown with a «Скоро» label and no
 link.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
-waits while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion. After three rounds its steps stop on
+waits while a pointer or focus is on it. A panel keeps the height of its tallest step
+(`min-height` in `scenes.css`), so a step never moves the page below it. After three rounds its steps stop on
 that one by themselves, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
@@ -98,6 +98,18 @@ above Changelog is always shown. The one action of the header is `SignupButton`,
 and the footer has none; there is no public installer yet, so nothing offers a
 download. Page actions use
 `.rx-button`.
+
+The header is a bar of glass that floats over the page (`site-header.css`). One pill
+slides to the item under the pointer, else to the open menu or the current page. The
+line at its lower edge shows how far the page is read.
+
+Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
+them after the first paint, so a page must read and work without them, and every helper
+returns a function that stops it. Small movement in its place (the mark, a scene's
+steps, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
+tilting, following the pointer) stops with reduced motion: check `isCalm` in code, or
+use `prefers-reduced-motion: no-preference` in CSS. What the home page adds is in
+`components/home/animateHome.ts`.
 
 ### Product pages
 
