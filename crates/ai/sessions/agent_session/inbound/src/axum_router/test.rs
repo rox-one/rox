@@ -620,6 +620,10 @@ struct RecordingControls {
     refuse: bool,
     /// The computer the agent runs on is not connected.
     offline: bool,
+    /// Prompts taken out of the queue.
+    removed: Mutex<Vec<AgentActionId>>,
+    /// The queue no longer has the prompt.
+    dispatched: bool,
 }
 
 impl AgentSessionNotificationRecipient for RecordingControls {
@@ -662,10 +666,14 @@ impl AgentSessionNotificationRecipient for RecordingControls {
     async fn remove_queued_control(
         &self,
         _: AgentSessionId,
-        _: AgentActionId,
+        action_id: AgentActionId,
         _: Option<RoxUserIdStr<'static>>,
     ) -> agent_session_core::error::Result<()> {
-        unreachable!()
+        if self.dispatched {
+            return Err(AgentSessionError::QueuedControlNotFound);
+        }
+        self.removed.lock().unwrap().push(action_id);
+        Ok(())
     }
     async fn steer_queued_control(
         &self,

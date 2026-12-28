@@ -85,8 +85,11 @@ impl OpenExtensionSession {
 pub enum FirstPromptPlace {
     /// Neither sent nor waiting.
     Nowhere,
-    /// In the session's queue, which goes out when the agent's computer connects.
+    /// In the session's queue after a send that failed before the agent could get it. Nothing
+    /// sends it again by itself.
     Waiting,
+    /// In the queue after a send that failed half way, so the agent may have got it.
+    Unsure,
     /// Sent to the agent.
     Sent,
 }
@@ -129,12 +132,12 @@ impl<Sessions: AgentSessionRepo + AgentSessionLogRepo> EarlierStarts for Session
             // The queue is read first: a prompt is logged before it is sent, and one that could
             // not be sent waits in the queue again.
             let queue = self.list_queued_actions(id).await?;
-            let prompt = if queue.iter().any(|waiting| waiting.action_id == prompt) {
-                FirstPromptPlace::Waiting
-            } else if self.holds_prompt(id, prompt).await? {
-                FirstPromptPlace::Sent
-            } else {
-                FirstPromptPlace::Nowhere
+            let queued = queue.iter().any(|waiting| waiting.action_id == prompt);
+            let prompt = match (queued, self.holds_prompt(id, prompt).await?) {
+                (false, false) => FirstPromptPlace::Nowhere,
+                (true, false) => FirstPromptPlace::Waiting,
+                (true, true) => FirstPromptPlace::Unsure,
+                (false, true) => FirstPromptPlace::Sent,
             };
             Ok(Some(EarlierStart {
                 owner: session.owner_id,

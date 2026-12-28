@@ -253,24 +253,34 @@ fn prompt_id() -> AgentActionId {
         .prompt_id()
 }
 
+/// Finds `first`, then `then`.
+fn moves(first: FirstPromptPlace, then: FirstPromptPlace) -> Earlier {
+    Earlier {
+        then: Some(left(then)),
+        ..earlier(first)
+    }
+}
+
 #[tokio::test]
 async fn a_repeat_hands_over_a_prompt_that_did_not_go_out() {
-    for place in [FirstPromptPlace::Nowhere, FirstPromptPlace::Waiting] {
-        let route = route_after(
-            earlier(place),
-            RecordingOpener::default(),
-            OneBotDirectory::external_agent(),
-        );
+    use FirstPromptPlace::{Nowhere, Sent, Waiting};
+    for (place, bots, taken_back) in [
+        (Nowhere, OneBotDirectory::external_agent(), 0),
+        (Waiting, OneBotDirectory::external_agent(), 1),
+        (Waiting, OneBotDirectory::managed_agent(), 1),
+    ] {
+        let route = route_after(moves(place, Sent), RecordingOpener::default(), bots);
         let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
         assert_eq!(status, StatusCode::CREATED);
         assert!(route.opener.managed.lock().unwrap().is_empty());
+        // A copy left in the queue would be taken for the prompt itself and never sent.
+        assert_eq!(route.controls.removed.lock().unwrap().len(), taken_back);
 
         let events = route.controls.events.lock().unwrap();
         let [(session, event)] = events.as_slice() else {
             panic!("one prompt is sent: {}", events.len());
         };
         assert_eq!(*session, AgentSessionId::TEST_A);
-        // The same id every time, so the session drops a copy it already holds.
         assert_eq!(event.action_id, Some(prompt_id()));
         assert_eq!(event.prompter, PrompterKind::Program);
         assert_eq!(
@@ -283,65 +293,82 @@ async fn a_repeat_hands_over_a_prompt_that_did_not_go_out() {
 }
 
 #[tokio::test]
-async fn a_repeat_never_reports_a_sandbox_without_its_prompt_as_started() {
-    for place in [FirstPromptPlace::Nowhere, FirstPromptPlace::Waiting] {
-        let route = route_after(
-            earlier(place),
-            RecordingOpener::default(),
-            OneBotDirectory::managed_agent(),
-        );
-        let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
-        assert_eq!(status, StatusCode::BAD_GATEWAY);
-        // The first copy may still bring the prompt, so a second one is never sent.
-        assert!(route.controls.events.lock().unwrap().is_empty());
-        assert!(route.tasks.calls.lock().unwrap().is_empty());
-
-        // A session asked for without a prompt is complete as it stands.
-        let mut idle = command();
-        idle.as_object_mut().unwrap().remove("prompt");
-        let (status, _) = ask(&route, Some("test-internal-key"), idle.to_string()).await;
-        assert_eq!(status, StatusCode::CREATED);
-    }
-}
-
-#[tokio::test]
-async fn work_that_waits_for_the_persons_computer_is_started() {
-    // The computer is offline both times; only the first time does the session keep the prompt.
-    for (place, status, tasks) in [
-        (FirstPromptPlace::Waiting, StatusCode::CREATED, 1),
-        (FirstPromptPlace::Nowhere, StatusCode::CONFLICT, 0),
+async fn a_repeat_leaves_a_prompt_another_copy_may_have_sent() {
+    use FirstPromptPlace::{Nowhere, Sent, Unsure, Waiting};
+    for (places, dispatched, expected) in [
+        // The sandbox may still be starting under the first copy.
+        (moves(Nowhere, Nowhere), false, StatusCode::BAD_GATEWAY),
+        (moves(Unsure, Unsure), false, StatusCode::BAD_GATEWAY),
+        // It left the queue between the look and the removal.
+        (moves(Waiting, Nowhere), true, StatusCode::BAD_GATEWAY),
+        (moves(Waiting, Sent), true, StatusCode::CREATED),
     ] {
         let route = route_with(
-            Earlier {
-                then: Some(left(place)),
-                ..Earlier::default()
-            },
+            places,
             RecordingOpener::default(),
-            OneBotDirectory::external_agent(),
+            OneBotDirectory::managed_agent(),
             RecordingControls {
-                offline: true,
+                dispatched,
                 ..RecordingControls::default()
             },
         );
-        let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
-        assert_eq!(answer.0, status);
-        assert_eq!(route.tasks.calls.lock().unwrap().len(), tasks);
+        let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+        assert_eq!(status, expected);
+        assert!(route.controls.events.lock().unwrap().is_empty());
+        let linked = usize::from(expected == StatusCode::CREATED);
+        assert_eq!(route.tasks.calls.lock().unwrap().len(), linked);
     }
 }
 
 #[tokio::test]
-async fn a_refused_repeat_is_not_reported_as_started() {
+async fn a_session_asked_for_without_a_prompt_is_complete_as_it_stands() {
+    let route = route_after(
+        earlier(FirstPromptPlace::Nowhere),
+        RecordingOpener::default(),
+        OneBotDirectory::external_agent(),
+    );
+    let mut idle = command();
+    idle.as_object_mut().unwrap().remove("prompt");
+    let (status, _) = ask(&route, Some("test-internal-key"), idle.to_string()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert!(route.controls.events.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_prompt_the_session_only_queued_is_not_a_start() {
+    let route = route_after(
+        Earlier {
+            then: Some(left(FirstPromptPlace::Waiting)),
+            ..Earlier::default()
+        },
+        RecordingOpener::default(),
+        OneBotDirectory::external_agent(),
+    );
+    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    assert!(route.tasks.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_start_refused_for_an_offline_computer_does_not_run_later() {
     let route = route_with(
-        earlier(FirstPromptPlace::Waiting),
+        Earlier::default(),
         RecordingOpener::default(),
         OneBotDirectory::external_agent(),
         RecordingControls {
-            refuse: true,
+            offline: true,
             ..RecordingControls::default()
         },
     );
-    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
+    let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(
+        answer,
+        (
+            StatusCode::CONFLICT,
+            r#"{"code":"runtime_unavailable"}"#.to_owned()
+        )
+    );
+    assert_eq!(*route.controls.removed.lock().unwrap(), [prompt_id()]);
     assert!(route.tasks.calls.lock().unwrap().is_empty());
 }
 

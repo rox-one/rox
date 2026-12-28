@@ -204,19 +204,13 @@ where
 {
     let earlier = earlier_start(&state, &command).await?;
     let has_task = earlier.as_ref().is_some_and(|earlier| earlier.has_task);
-    let started = match earlier {
-        None => open_new(&state, &command).await,
-        Some(earlier) if earlier.prompt == FirstPromptPlace::Sent || command.prompt.is_none() => {
-            Ok(())
+    match earlier {
+        None => {
+            let opened = open_new(&state, &command).await;
+            settle(&state, &command, opened).await?;
         }
-        // The same id again, so the session drops a copy it already holds.
-        Some(_) if waits_for_computer(&state, &command).await => hand_over(&state, &command).await,
-        // The first copy may still be starting the sandbox and bring the prompt itself. One that
-        // failed left a session nothing sends the prompt to, so it is never reported as started.
-        Some(_) => return Err(ExtensionSessionError::OutcomeUnknown),
-    };
-    if let Err(error) = started {
-        settle(&state, &command, error).await?;
+        Some(_) if command.prompt.is_none() => {}
+        Some(earlier) => repeat(&state, &command, earlier.prompt).await?,
     }
     if let Some(task) = command.task_id.as_deref().filter(|_| !has_task) {
         let id = AgentSessionId::new_from_uuid(command.session_id);
@@ -250,9 +244,57 @@ async fn earlier_start<Opener, Bots, Requests, Controls, Auth>(
     }
 }
 
-/// Whether the agent runs on a person's computer. A prompt it could not get waits in the session
-/// and goes out when the computer connects; nothing sends a sandbox's prompt again by itself.
-async fn waits_for_computer<Opener, Bots, Requests, Controls, Auth>(
+/// Bring a start whose session is there to its end, without ever sending the prompt twice.
+async fn repeat<Opener, Bots, Requests, Controls, Auth>(
+    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
+    command: &OpenExtensionSession,
+    prompt: FirstPromptPlace,
+) -> Result<(), ExtensionSessionError>
+where
+    Bots: BotDirectory,
+    Controls: AgentSessionNotificationRecipient,
+{
+    let hand_over_again = match prompt {
+        FirstPromptPlace::Sent => return Ok(()),
+        FirstPromptPlace::Unsure => false,
+        // Only one copy can take the prompt out of the queue, and that copy sends it.
+        FirstPromptPlace::Waiting => withdraw(state, command).await,
+        // A sandbox may still be starting under the first copy, which brings the prompt itself.
+        FirstPromptPlace::Nowhere => runs_on_a_computer(state, command).await,
+    };
+    if !hand_over_again {
+        return only_if_sent(state, command).await;
+    }
+    let handed = hand_over(state, command).await;
+    settle(state, command, handed).await
+}
+
+/// Take the waiting prompt back out of the session's queue. `false` when it is no longer there.
+async fn withdraw<Opener, Bots, Requests, Controls, Auth>(
+    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
+    command: &OpenExtensionSession,
+) -> bool
+where
+    Controls: AgentSessionNotificationRecipient,
+{
+    let session_id = AgentSessionId::new_from_uuid(command.session_id);
+    state
+        .create
+        .controls
+        .remove_queued_control(
+            session_id,
+            command.prompt_id(),
+            Some(command.user_id.clone()),
+        )
+        .await
+        .inspect_err(|error| {
+            tracing::info!(%session_id, reason = %error, "a waiting first prompt was not taken back");
+        })
+        .is_ok()
+}
+
+/// Whether the agent runs on a person's computer, whose session is made without the prompt.
+async fn runs_on_a_computer<Opener, Bots, Requests, Controls, Auth>(
     state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
     command: &OpenExtensionSession,
 ) -> bool
@@ -268,40 +310,52 @@ where
     matches!(persona, Ok(SelectedPersona::External { .. }))
 }
 
-/// Decide what a failed open or hand-over left. Work that waits for the person's computer is
-/// started: reporting a failure would make the package start it a second time.
+/// Another copy of the start has the prompt: it is started only once the prompt went out.
+async fn only_if_sent<Opener, Bots, Requests, Controls, Auth>(
+    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
+    command: &OpenExtensionSession,
+) -> Result<(), ExtensionSessionError> {
+    match earlier_start(state, command).await? {
+        Some(left) if left.prompt == FirstPromptPlace::Sent || command.prompt.is_none() => Ok(()),
+        _ => Err(ExtensionSessionError::OutcomeUnknown),
+    }
+}
+
+/// Answer for an open or a hand-over. The session accepts a prompt it only queues, so an accepted
+/// one is looked up before the start is called started.
 async fn settle<Opener, Bots, Requests, Controls, Auth>(
     state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
     command: &OpenExtensionSession,
-    error: CreateSessionApiError,
+    outcome: Result<(), CreateSessionApiError>,
 ) -> Result<(), ExtensionSessionError>
 where
     Bots: BotDirectory,
+    Controls: AgentSessionNotificationRecipient,
 {
-    // The other copy of a start sent twice at once is opening the session.
-    let raced = matches!(
-        &error,
-        CreateSessionApiError::Domain(AgentSessionError::SessionIdTaken(_))
-    );
-    let offline = matches!(
-        &error,
-        CreateSessionApiError::Domain(AgentSessionError::Disconnected(_))
-    );
-    if !raced && !offline {
-        return Err(refusal(error));
-    }
-    let left = earlier_start(state, command).await?;
-    let started = match left.map(|left| left.prompt) {
-        Some(FirstPromptPlace::Sent) => true,
-        Some(FirstPromptPlace::Waiting) => waits_for_computer(state, command).await,
-        Some(FirstPromptPlace::Nowhere) => command.prompt.is_none(),
-        None => false,
-    };
-    match started {
-        true => Ok(()),
-        // Only the other copy's own answer can tell.
-        false if raced => Err(ExtensionSessionError::OutcomeUnknown),
-        false => Err(refusal(error)),
+    match outcome {
+        Ok(()) if command.prompt.is_none() => Ok(()),
+        Ok(()) => match earlier_start(state, command).await?.map(|left| left.prompt) {
+            Some(FirstPromptPlace::Waiting | FirstPromptPlace::Unsure) => {
+                Err(ExtensionSessionError::OutcomeUnknown)
+            }
+            // The session took it, and the history may be a moment behind.
+            _ => Ok(()),
+        },
+        // The same start sent twice at once: the other copy is opening the session.
+        Err(CreateSessionApiError::Domain(AgentSessionError::SessionIdTaken(_))) => {
+            only_if_sent(state, command).await
+        }
+        Err(error) => {
+            // Reported as failed, so the prompt must not go out later when the computer connects.
+            if matches!(
+                &error,
+                CreateSessionApiError::Domain(AgentSessionError::Disconnected(_))
+            ) && runs_on_a_computer(state, command).await
+            {
+                withdraw(state, command).await;
+            }
+            Err(refusal(error))
+        }
     }
 }
 
