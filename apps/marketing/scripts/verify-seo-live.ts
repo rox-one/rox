@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
+import availability from '../seo/availability.json';
 import baseline from '../seo/migration-baseline.json';
+import redirects from '../seo/page-redirects.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 
 // Run against the candidate CDN before cutover, then the public origin after it.
 // No JS, cookies or authentication: this tests the response a crawler receives.
@@ -16,7 +19,10 @@ const canonicalOrigin = (
 const window = new Window();
 const failures: string[] = [];
 const indexedRoutes = baseline.routes.filter(
-  ({ path }) => !baseline.retiredPaths.includes(path)
+  ({ path }) =>
+    !baseline.retiredPaths.includes(path) &&
+    !Object.hasOwn(redirects, path) &&
+    (availability.legal || !LEGAL_PAGES.includes(path))
 );
 async function check(
   route: string,
