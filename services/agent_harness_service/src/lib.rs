@@ -1351,11 +1351,6 @@ pub async fn run() -> anyhow::Result<()> {
         // compositions (tests) without it.
         Some(public_code_mode),
         mcp_microsoft_sign_in,
-        // Without a PostHog key every known agent teammate is served.
-        anthropic_gateway::brain::BrainRollout::with_provider(
-            agent_credentials::rollout::PgAgentCreators::new(pool.clone()),
-            feature_flags.clone(),
-        ),
         public_mcp::EventFilterModels {
             admission: admission.clone(),
             recorder: recorder.clone(),

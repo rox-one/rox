@@ -3,21 +3,42 @@ use mcp_auth_proxy::domain::redirect_uri::{RedirectTrust, RedirectUriPolicy};
 use super::*;
 
 #[test]
-fn default_redirect_hosts_trust_cursor_web_agent_callbacks() {
+fn default_redirect_hosts_trust_vetted_https_and_loopback_and_consent_native_schemes() {
     let policy = RedirectUriPolicy::new(DEFAULT_MCP_ALLOWED_REDIRECT_HOSTS);
 
-    assert_eq!(
-        policy.trust("https://cursor.com/agents/mcp/oauth/callback"),
-        Some(RedirectTrust::Trusted)
-    );
-    assert_eq!(
-        policy.trust("https://www.cursor.com/agents/mcp/oauth/callback"),
-        Some(RedirectTrust::Trusted)
-    );
+    for trusted in [
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://chat.openai.com/aip/oauth/callback",
+        "https://cursor.com/agents/mcp/oauth/callback",
+        "https://www.cursor.com/agents/mcp/oauth/callback",
+        "http://127.0.0.1:43123/oauth/callback",
+        "http://localhost:8123/oauth/callback",
+    ] {
+        assert_eq!(
+            policy.trust(trusted),
+            Some(RedirectTrust::Trusted),
+            "{trusted}"
+        );
+    }
+
+    for native in [
+        "cursor://anysphere.cursor-mcp/oauth/callback",
+        "vscode://vscode.mcp/oauth/callback",
+        "windsurf://codeium.windsurf/oauth/callback",
+        "claude://claude.ai/oauth/callback",
+    ] {
+        assert_eq!(
+            policy.trust(native),
+            Some(RedirectTrust::RequiresConsent),
+            "{native}"
+        );
+    }
 }
 
 #[tokio::test]
-async fn configured_service_host_can_initialize_but_other_hosts_are_rejected() {
+async fn configured_hosts_can_initialize_and_other_hosts_are_rejected() {
     use axum::{
         Router,
         body::Body,
@@ -34,7 +55,15 @@ async fn configured_service_host_can_initialize_but_other_hosts_are_rejected() {
     );
     let app = Router::new().nest_service("/mcp", service);
     for (host, expected) in [
+        ("mcp.example.test", StatusCode::OK),
         ("agent-harness-service:8080", StatusCode::OK),
+        ("app.rox.one", StatusCode::OK),
+        ("rox.one", StatusCode::OK),
+        ("mcp.rox.one", StatusCode::OK),
+        ("gateway.rox.one", StatusCode::OK),
+        ("dev-gateway.rox.one", StatusCode::OK),
+        ("localhost:8101", StatusCode::OK),
+        ("127.0.0.1:8101", StatusCode::OK),
         ("unconfigured.test", StatusCode::FORBIDDEN),
     ] {
         let response = app.clone().oneshot(Request::post("/mcp")
@@ -42,6 +71,6 @@ async fn configured_service_host_can_initialize_but_other_hosts_are_rejected() {
             .header("content-type", "application/json")
             .header("accept", "application/json, text/event-stream")
             .body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#)).unwrap()).await.unwrap();
-        assert_eq!(response.status(), expected);
+        assert_eq!(response.status(), expected, "host={host}");
     }
 }
