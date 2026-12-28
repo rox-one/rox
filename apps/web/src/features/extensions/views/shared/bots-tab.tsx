@@ -46,7 +46,7 @@ function TemplateTile(props: {
   const name = () => pickText(props.template.name, props.language);
   return (
     <article
-      class="flex min-w-0 flex-col gap-2 rounded-lg border border-edge-muted p-3"
+      class="flex min-w-0 flex-col gap-2 rounded-lg border border-card-line bg-card-fill p-3"
       data-testid="bot-template"
       data-package={props.template.id}
     >
@@ -103,7 +103,7 @@ function FromCatalog(props: { screen: ExtensionsScreen }) {
         <h2 id={headingId} class="text-sm font-semibold text-ink">
           {t('extensions.bots_yours')}
         </h2>
-        <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-edge-muted">
+        <ul class="flex flex-col divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill">
           <For each={bots()}>
             {(bot) => (
               <li

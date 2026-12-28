@@ -30,6 +30,7 @@ function lettersOf(word: HTMLElement): readonly HTMLElement[] {
 function rippleHeading(heading: HTMLElement): Stop {
   if (!window.matchMedia('(hover: hover)').matches) return () => {};
   return withAnime(({ animate, stagger }) => {
+    const vivid = getComputedStyle(heading).getPropertyValue('--rx-vivid');
     const waves = new Map<HTMLElement, ReturnType<typeof animate>>();
     const enter = (event: PointerEvent) => {
       const word =
@@ -45,7 +46,7 @@ function rippleHeading(heading: HTMLElement): Stop {
         word,
         animate([...letters], {
           y: [0, '-0.09em', 0],
-          color: ['#4f91bc', '#4f91bc', getComputedStyle(heading).color],
+          color: [vivid, vivid, getComputedStyle(heading).color],
           duration: 720,
           delay: stagger(34, {
             from: Math.max(0, Math.min(letters.length - 1, from)),
@@ -62,56 +63,6 @@ function rippleHeading(heading: HTMLElement): Stop {
     return () => {
       heading.removeEventListener('pointerover', enter);
       for (const wave of waves.values()) wave.revert();
-    };
-  });
-}
-
-/** The four objects light up as a dot carries the work from one to the next. */
-function followLinks(board: HTMLElement): Stop {
-  return withAnime(({ createTimeline, svg }) => {
-    const lines = all<SVGPathElement>(board, '.rx-linked-way');
-    const dot = board.querySelector<HTMLElement>('.rx-linked-dot');
-    const items = all<HTMLElement>(board, '.rx-linked-item');
-    if (!dot || lines.length !== items.length - 1) return;
-    const light = (index: number) => () => {
-      for (const [place, item] of items.entries())
-        item.dataset.lit = String(place === index);
-    };
-    const timeline = createTimeline({
-      loop: true,
-      loopDelay: 1600,
-      autoplay: false,
-    }).call(light(0), 0);
-    const drawn = svg.createDrawable(lines);
-    for (const [index, line] of lines.entries()) {
-      const at = 700 + index * 1700;
-      timeline
-        .add(dot, { opacity: [0, 1], duration: 160 }, at)
-        .add(
-          dot,
-          {
-            ...svg.createMotionPath(line),
-            duration: 1000,
-            ease: 'inOutCubic',
-          },
-          at
-        )
-        .add(
-          drawn[index]!,
-          { draw: ['0 0', '0 1'], duration: 1000, ease: 'inOutCubic' },
-          at
-        )
-        .add(dot, { opacity: 0, duration: 200 }, at + 940)
-        .call(light(index + 1), at + 960);
-    }
-    timeline.add(lines, { opacity: [1, 0], duration: 500 }, 700 + 3 * 1700);
-    const stopSeen = whenSeen(board, () => timeline.play(), {
-      leave: () => timeline.pause(),
-    });
-    return () => {
-      stopSeen();
-      timeline.revert();
-      for (const item of items) delete item.dataset.lit;
     };
   });
 }
@@ -174,12 +125,10 @@ export function animateHome(page: HTMLElement): Stop {
   const hero = page.querySelector<HTMLElement>('.rx-hero');
   const heading = page.querySelector<HTMLElement>('h1');
   const icon = page.querySelector<HTMLElement>('.rx-hero-icon');
-  const board = page.querySelector<HTMLElement>('.rx-linked-board');
   const code = page.querySelector<HTMLElement>('.rx-code');
   return stopAll(
     ...(hero && icon ? [lean(icon, hero)] : []),
     ...(heading ? [rippleHeading(heading)] : []),
-    ...(board ? [followLinks(board)] : []),
     ...(code ? [writeCode(code)] : []),
     ...all<HTMLElement>(page, '.rx-button-big').map((button) => magnet(button)),
     ...all<HTMLElement>(page, '.rx-tile').map(drawCardIcon),

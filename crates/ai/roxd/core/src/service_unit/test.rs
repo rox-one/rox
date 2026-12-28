@@ -41,41 +41,41 @@ fn launchd_plist_renders_default_and_named_profile_and_escapes_xml() {
     let default_spec = ServiceUnitSpec {
         macrod_bin: "/Users/demo/.local/bin/macrod".to_owned(),
         profile: None,
-        log_path: Some("/Users/demo/.macrod/macrod.log".to_owned()),
+        log_path: Some("/Users/demo/.roxd/macrod.log".to_owned()),
         windows_user_id: None,
     };
     let plist = render_launchd_plist(&default_spec).expect("plist ok");
     assert_eq!(
         launchd_plist_relative_path(None),
-        PathBuf::from("Library/LaunchAgents/com.macro.macrod.plist")
+        PathBuf::from("Library/LaunchAgents/one.rox.roxd.plist")
     );
-    assert!(plist.contains("<string>com.macro.macrod</string>"));
+    assert!(plist.contains("<string>one.rox.roxd</string>"));
     assert!(plist.contains("<string>/Users/demo/.local/bin/macrod</string>"));
     assert!(plist.contains("<string>service</string>"));
     assert!(plist.contains("<string>--ignore-stdin-eof</string>"));
     assert!(!plist.contains("--profile"));
     assert!(plist.contains("<key>RunAtLoad</key>\n    <true/>"));
     assert!(plist.contains("<key>SuccessfulExit</key>\n        <false/>"));
-    assert!(plist.contains("<string>/Users/demo/.macrod/macrod.log</string>"));
+    assert!(plist.contains("<string>/Users/demo/.roxd/macrod.log</string>"));
 
     // XML special characters in binary or log path MUST be escaped.
     let special_spec = ServiceUnitSpec {
         macrod_bin: "/Users/a&b <c>/bin/macrod".to_owned(),
         profile: Some(ServiceProfile::try_new("work").unwrap()),
-        log_path: Some("/Users/a&b \"quote\"/.macrod/macrod-work.log".to_owned()),
+        log_path: Some("/Users/a&b \"quote\"/.roxd/macrod-work.log".to_owned()),
         windows_user_id: None,
     };
     let special_plist = render_launchd_plist(&special_spec).expect("escaped plist ok");
     assert_eq!(
         launchd_plist_relative_path(special_spec.profile.as_ref()),
-        PathBuf::from("Library/LaunchAgents/com.macro.macrod.work.plist")
+        PathBuf::from("Library/LaunchAgents/one.rox.roxd.work.plist")
     );
-    assert!(special_plist.contains("<string>com.macro.macrod.work</string>"));
+    assert!(special_plist.contains("<string>one.rox.roxd.work</string>"));
     assert!(special_plist.contains("<string>--profile</string>\n        <string>work</string>"));
     assert!(special_plist.contains("<string>/Users/a&amp;b &lt;c&gt;/bin/macrod</string>"));
     assert!(
         special_plist
-            .contains("<string>/Users/a&amp;b &quot;quote&quot;/.macrod/macrod-work.log</string>")
+            .contains("<string>/Users/a&amp;b &quot;quote&quot;/.roxd/macrod-work.log</string>")
     );
 
     // Control characters (newline injection) rejected.
@@ -88,19 +88,16 @@ fn launchd_plist_renders_default_and_named_profile_and_escapes_xml() {
     assert!(render_launchd_plist(&bad).is_err());
 
     assert_eq!(
-        launchctl_bootstrap_args(
-            501,
-            "/Users/demo/Library/LaunchAgents/com.macro.macrod.plist"
-        ),
+        launchctl_bootstrap_args(501, "/Users/demo/Library/LaunchAgents/one.rox.roxd.plist"),
         vec![
             "bootstrap",
             "gui/501",
-            "/Users/demo/Library/LaunchAgents/com.macro.macrod.plist",
+            "/Users/demo/Library/LaunchAgents/one.rox.roxd.plist",
         ]
     );
     assert_eq!(
         launchctl_bootout_args(501, special_spec.profile.as_ref()),
-        vec!["bootout", "gui/501/com.macro.macrod.work"]
+        vec!["bootout", "gui/501/one.rox.roxd.work"]
     );
 }
 
@@ -115,9 +112,9 @@ fn systemd_unit_renders_and_escapes_specifiers_quotes_and_spaces() {
     let unit = render_systemd_unit(&default_spec).expect("systemd unit ok");
     assert_eq!(
         systemd_unit_relative_path(None),
-        PathBuf::from("systemd/user/macrod.service")
+        PathBuf::from("systemd/user/roxd.service")
     );
-    assert!(unit.contains("ConditionPathExists=%h/.macrod/macrod.toml\n"));
+    assert!(unit.contains("ConditionPathExists=%h/.roxd/roxd.toml\n"));
     assert!(
         unit.contains("ExecStart=\"/home/demo/.local/bin/macrod\" service --ignore-stdin-eof\n")
     );
@@ -134,9 +131,9 @@ fn systemd_unit_renders_and_escapes_specifiers_quotes_and_spaces() {
     let tricky = render_systemd_unit(&tricky_spec).expect("escaped unit ok");
     assert_eq!(
         systemd_unit_relative_path(tricky_spec.profile.as_ref()),
-        PathBuf::from("systemd/user/macrod-work-1.service")
+        PathBuf::from("systemd/user/roxd-work-1.service")
     );
-    assert!(tricky.contains("ConditionPathExists=%h/.macrod/profiles/work-1.toml\n"));
+    assert!(tricky.contains("ConditionPathExists=%h/.roxd/profiles/work-1.toml\n"));
     assert!(tricky.contains(
         r#"ExecStart="/home/my user/100%% $$HOME \"dir\"\\bin/macrod" service --ignore-stdin-eof --profile work-1"#
     ));
@@ -157,7 +154,7 @@ fn systemd_unit_renders_and_escapes_specifiers_quotes_and_spaces() {
         "System has not been booted with systemd as init system (PID 1). Can't operate."
     ));
     assert!(!is_systemd_bus_unavailable(
-        "Unit macrod.service could not be found."
+        "Unit roxd.service could not be found."
     ));
 }
 
@@ -191,8 +188,8 @@ fn windows_task_xml_uses_utf16_user_id_and_schtasks_args_safely() {
         windows_user_id: Some(r"CORP&CO\demo<1>".to_owned()),
     };
     let xml = render_windows_task_xml(&spec).expect("windows xml ok");
-    assert_eq!(windows_task_name(None), "Macrod");
-    assert_eq!(windows_task_name(spec.profile.as_ref()), "Macrod-laptop");
+    assert_eq!(windows_task_name(None), "Roxd");
+    assert_eq!(windows_task_name(spec.profile.as_ref()), "Roxd-laptop");
     assert!(xml.starts_with("<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n"));
     assert!(xml.contains(
         "<LogonTrigger>\n      <Enabled>true</Enabled>\n      <UserId>CORP&amp;CO\\demo&lt;1&gt;</UserId>\n    </LogonTrigger>"
@@ -228,18 +225,18 @@ fn windows_task_xml_uses_utf16_user_id_and_schtasks_args_safely() {
             "/Create",
             "/F",
             "/TN",
-            "Macrod-laptop",
+            "Roxd-laptop",
             "/XML",
             r"C:\Temp\macrod.xml",
         ]
     );
     assert_eq!(
         schtasks_delete_args(None),
-        vec!["/Delete", "/F", "/TN", "Macrod"]
+        vec!["/Delete", "/F", "/TN", "Roxd"]
     );
     assert_eq!(
         schtasks_query_args(spec.profile.as_ref()),
-        vec!["/Query", "/TN", "Macrod-laptop", "/FO", "LIST"]
+        vec!["/Query", "/TN", "Roxd-laptop", "/FO", "LIST"]
     );
     assert!(schtasks_create_args(None, "C:\\Temp\\bad\n.xml").is_err());
 }

@@ -1,10 +1,7 @@
-import { RoxAppIcon } from './RoxAppIcon';
-
-/** The animated app icon and the name, linking home. */
+/** The name alone, linking home: the moving icon opens the home page. */
 export function SiteLogo() {
   return (
     <a class="rx-logo" href="/" aria-label="Rox, главная">
-      <RoxAppIcon size={26} />
       Rox
     </a>
   );

@@ -1,0 +1,247 @@
+/* The look of the public site, for every theme without a finish of its own:
+   its corners, soft floating shadows, borderless cards, and small motion. Colors
+   come only from the theme's tokens, so a theme a person chose keeps its
+   palette. A theme with a finish (see `mercury.css`) gets nothing from here.
+
+   Every selector names the mode, because index.css sets its own values on
+   `[data-theme-light]` further down the cascade. */
+
+html:not([data-theme-finish])[data-theme-light] {
+  /* In rem, so that they shrink with the interface scale. */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.5rem;
+  --radius-window: 1rem;
+  --radius-menu: 1rem;
+  --radius-dialog: 1.75rem;
+  --radius-composer: 1.75rem;
+
+  --card-padding: 1.125rem;
+
+  /* A card is a quiet step away from the page and has no line around it, unless
+     the theme's card is too near its pane and names a `card-edge`. */
+  --card-line: var(--color-card-edge, transparent);
+  /* A tint and not a color, so a card shows on a page, in a dialog, and in
+     another card. */
+  --card-fill: color-mix(in oklab, var(--color-ink) 4%, transparent);
+  --card-hover: color-mix(in oklab, var(--color-ink) 7%, transparent);
+  --site-card: var(--color-card, color-mix(in oklab, var(--color-ink) 3.5%, var(--color-panel)));
+  --site-card-hover: color-mix(in oklab, var(--color-ink) 6%, var(--color-panel));
+
+  --site-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A soft spring: about four per cent past the goal, then home. */
+  --site-spring: linear(
+    0, 0.047 4%, 0.166 8.2%, 0.51 17.6%, 0.713 23.9%, 0.862 30.4%, 0.96 37.4%,
+    1.01 44%, 1.034 51.5%, 1.038 58%, 1.012 76%, 1
+  );
+
+  --segment-track: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  --segment-thumb-shadow: var(--site-float);
+  --shadow-menu: var(--site-float-shade);
+  --glass-desktop-outline: var(--site-float-line);
+  --glass-desktop-top-edge: transparent;
+  --glass-desktop-inner-edge: transparent;
+  --glass-desktop-cast-alpha: 0;
+}
+
+html:not([data-theme-finish])[data-theme-light='true'] {
+  --site-float-line: rgb(20 22 25 / 0.08);
+  --site-float-shade: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.14);
+  --site-float: 0 0 0 1px rgb(20 22 25 / 0.05), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px -4px rgb(0 0 0 / 0.08);
+  --segment-thumb: var(--color-surface-2);
+}
+
+html:not([data-theme-finish])[data-theme-light='false'] {
+  --site-card: var(--color-card, color-mix(in oklab, var(--color-ink) 5.5%, var(--color-panel)));
+  --site-card-hover: color-mix(in oklab, var(--color-ink) 8.5%, var(--color-panel));
+  --card-fill: color-mix(in oklab, var(--color-ink) 5.5%, transparent);
+  --card-hover: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  --site-float-line: rgb(255 255 255 / 0.14);
+  --site-float-shade: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  --site-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  --segment-track: color-mix(in oklab, var(--color-ink) 7%, transparent);
+  --segment-thumb: color-mix(in oklab, var(--color-ink) 14%, var(--color-panel));
+}
+
+/* Cards. */
+html:not([data-theme-finish])[data-theme-light] {
+  [data-plane],
+  [data-quick-tile]:not([aria-pressed='true']) {
+    border-color: var(--card-line);
+    background-color: var(--site-card);
+  }
+
+  /* A card that lies on the page; one that floats keeps its shadow. */
+  [data-resting] {
+    --color-composer: var(--site-card);
+    --glass-shadow: none;
+    --float-shadow: none;
+    border-color: var(--card-line);
+  }
+
+  [data-resting='band'] {
+    --color-composer: transparent;
+    border-color: transparent;
+  }
+
+  [data-plane-title] h2 {
+    font-size: 0.9375rem;
+    letter-spacing: -0.015em;
+  }
+
+  [data-quick-tile] {
+    transition:
+      background-color 240ms var(--site-ease),
+      box-shadow 240ms var(--site-ease);
+
+    svg {
+      transition: scale 420ms var(--site-spring);
+    }
+  }
+}
+
+html:not([data-theme-finish])[data-theme-light]:not([data-touch-device='true']) {
+  [data-quick-tile]:hover:not([aria-pressed='true']) {
+    background-color: var(--site-card-hover);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 7%, transparent);
+  }
+
+  [data-quick-tile]:hover svg {
+    scale: 1.1;
+  }
+}
+
+/* A phone shows one pane, so content fades into it and not into the window
+   background around it, and the plain layer in it is the pane itself. */
+html:not([data-theme-finish])[data-theme-light][data-touch-device='true'] {
+  :is([data-mobile-top-edge-fade], [data-mobile-top-edge-fade-column], [data-mobile-bottom-edge-fade]) {
+    --color-surface: var(--color-panel);
+  }
+
+  [data-split-id] [data-depth='0'] {
+    --layer-surface: var(--color-panel);
+  }
+}
+
+/* Headings: large, light, and tight; never lighter than the text around them,
+   which some scripts and higher contrast make heavier. */
+html:not([data-theme-finish])[data-theme-light] {
+  :is(h1, h2):is(.text-xl, .text-2xl, .text-3xl, .text-4xl) {
+    font-weight: max(350, var(--font-weight-normal));
+    letter-spacing: -0.035em;
+  }
+
+  [data-empty-title]:not(.text-sm) {
+    font-size: 1.375rem;
+    font-weight: max(350, var(--font-weight-normal));
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+  }
+
+  &:is(:lang(ja), :lang(ko), :lang(zh), :lang(hi), :lang(th)) {
+    :is(h1, h2):is(.text-xl, .text-2xl, .text-3xl, .text-4xl),
+    [data-empty-title]:not(.text-sm) {
+      letter-spacing: normal;
+    }
+  }
+}
+
+/* The app navigation keeps the corners it was drawn with. */
+html:not([data-theme-finish])[data-theme-light] :is([data-ui='sidebar-rail'], [data-ui='top-nav-bar']) {
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+/* A button answers the hand: it rises a pixel and gives under a press. The
+   navigation has motion of its own, and a button joined to others stays put. */
+html:not([data-theme-finish])[data-theme-light]:not([data-touch-device='true']) {
+  [data-button]:is(
+      [data-variant='primary'],
+      [data-variant='accent'],
+      [data-variant='secondary'],
+      [data-variant='outline']
+    ):not([data-disabled], [data-button-group-button], [data-ui='sidebar-rail'] *, [data-ui='top-nav-bar'] *) {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      box-shadow 240ms var(--site-ease),
+      translate 240ms var(--site-ease),
+      scale 240ms var(--site-ease);
+
+    &:hover {
+      translate: 0 -1px;
+    }
+
+    /* Holds the pixel it left, so a pointer on the lower edge stays on it. */
+    &:hover::after {
+      position: absolute;
+      inset: 100% 0 -1px;
+      content: '';
+    }
+
+    &:active {
+      translate: none;
+      scale: 0.97;
+    }
+  }
+}
+
+/* One pill travels behind the chosen option; the option drops the backing it
+   would have alone. The navigation keeps its own. */
+html:not([data-theme-finish])[data-theme-light] {
+  [data-lens-group]:not([data-ui='sidebar-rail'], [data-ui='top-nav-bar'], [data-ui='sidebar-rail'] *, [data-ui='top-nav-bar'] *) {
+    isolation: isolate;
+
+    :is([data-checked], [data-active], [data-view-sidebar-item][aria-current]),
+    > :is([role='tab'], [data-layer] > [role='tab'])[aria-selected='true'] {
+      background: none;
+
+      &:not(:focus-visible, :has(:focus-visible)) {
+        border-color: transparent;
+        box-shadow: none;
+      }
+    }
+  }
+
+  :is([data-ui='sidebar-rail'], [data-ui='top-nav-bar']) [data-selection-lens] {
+    /* Still laid out, so it stands in place when Mercury is switched on. */
+    visibility: hidden;
+  }
+
+  [data-selection-lens] {
+    background: var(--segment-thumb);
+    box-shadow: var(--segment-thumb-shadow);
+  }
+
+  [data-lens-glint] {
+    display: none;
+  }
+
+  /* A row of a list is marked by the page's own gray, not by a raised pill. */
+  [data-view-sidebar] [data-selection-lens]:has(~ [data-view-sidebar-item], ~ * [data-view-sidebar-item]) {
+    background: var(--segment-track);
+    box-shadow: none;
+  }
+
+  [data-selection-lens][data-gliding] {
+    transition:
+      transform 420ms var(--site-spring),
+      width 420ms var(--site-ease),
+      height 420ms var(--site-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* A short slide in place stays, without the spring. */
+  html:not([data-theme-finish])[data-theme-light] {
+    --site-spring: ease-out;
+
+    [data-selection-lens][data-gliding] {
+      transition-duration: 160ms;
+    }
+  }
+}

@@ -51,6 +51,12 @@
 .rx-footer nav a:hover {
   color: var(--rx-ink);
 }
+/* The button that leads to the top stands in this corner. */
+@media (max-width: 1399px) {
+  .rx-footer-note {
+    padding-right: 44px;
+  }
+}
 @media (max-width: 767px) {
   .rx-footer-top {
     padding: 28px 0 12px;
@@ -67,7 +73,9 @@
     padding: 12px 0;
   }
   .rx-footer-note {
+    box-sizing: border-box;
     justify-content: space-between;
     width: 100%;
+    padding-right: 56px;
   }
 }

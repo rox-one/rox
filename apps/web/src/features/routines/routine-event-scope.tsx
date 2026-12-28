@@ -53,7 +53,7 @@ export function RoutineEntityPicker(props: {
         <RoutinePickerSkeleton label={t('routinesUi.loadingItems')} search />
       }
     >
-      <div class="overflow-hidden rounded-lg border border-edge-muted">
+      <div class="overflow-hidden rounded-lg border border-card-line bg-card-fill">
         <PropertyEntitySelector
           config={{
             isMultiSelect: true,

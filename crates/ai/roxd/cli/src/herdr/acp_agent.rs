@@ -217,7 +217,7 @@ pub async fn run(options: AdapterOptions) -> rootcause::Result<()> {
         .clone()
         .or_else(|| {
             home.as_ref()
-                .map(|home| home.join(".macrod/herdr/standalone"))
+                .map(|home| home.join(".roxd/herdr/standalone"))
         })
         .ok_or_else(|| rootcause::report!("HOME or --state-dir is required"))?;
     let shutdown = CancellationToken::new();

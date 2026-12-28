@@ -31,7 +31,7 @@
   white-space: pre;
 }
 .rs-diff [data-kind="add"] {
-  background: color-mix(in srgb, #2f8a60 13%, transparent);
+  background: color-mix(in srgb, var(--rx-good) 13%, transparent);
 }
 .rs-diff [data-kind="del"] {
   background: color-mix(in srgb, #c2524f 11%, transparent);
@@ -85,7 +85,7 @@
   color: var(--rx-ink);
 }
 .rs-review li .rs-tick {
-  color: #2f8a60;
+  color: var(--rx-good);
 }
 .rs-review-talk {
   display: flex;

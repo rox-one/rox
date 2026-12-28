@@ -39,6 +39,9 @@ const OPERATING_SYSTEMS = [
   ...(availability.installers.some((path) => /mac/.test(path))
     ? ['macOS']
     : []),
+  ...(availability.installers.some((path) => /windows/.test(path))
+    ? ['Windows']
+    : []),
   ...(availability.installers.some((path) => /linux/.test(path))
     ? ['Linux']
     : []),

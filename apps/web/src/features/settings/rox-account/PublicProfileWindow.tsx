@@ -97,7 +97,7 @@ function PageContent(props: { profile: PublicProfile }) {
           <ul class="flex flex-col gap-2">
             <For each={props.profile.channels}>
               {(channel) => (
-                <li class="flex flex-col gap-0.5 rounded-xl border border-edge-muted px-4 py-3">
+                <li class="flex flex-col gap-0.5 rounded-xl border border-card-line bg-card-fill px-4 py-3">
                   <span class="text-base text-ink">{channel.title}</span>
                   <Show when={channel.description}>
                     {(description) => (

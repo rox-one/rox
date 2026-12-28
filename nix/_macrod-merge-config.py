@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge declarative Nix macrod settings into macrod.toml without touching [credentials].
+"""Merge declarative Nix macrod settings into roxd.toml without touching [credentials].
 
 Everything rendered by Nix lives in the world-readable /nix/store, so pairing
 credentials must stay strictly outside Nix and on disk with 0600 permissions.
@@ -146,7 +146,7 @@ def deep_merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
 def private_dirs_for_target(target_path: Path) -> list[Path]:
     """Return the macrod private directories to create/harden for `target_path`."""
     parent = target_path.parent
-    if parent.name == "profiles" and parent.parent.name == ".macrod":
+    if parent.name == "profiles" and parent.parent.name == ".roxd":
         return [parent.parent, parent]
     return [parent]
 
