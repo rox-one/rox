@@ -121,7 +121,7 @@ export function navButton(frame: NavFrame, state: NavButtonState = {}) {
   } as const;
 }
 
-/** A shortcut as plain keys, such as `G → F`, small enough for a nav button. */
+/** A shortcut as plain keys, such as `R → F`, small enough for a nav button. */
 export function NavShortcut(props: {
   tokens: readonly HotkeyToken[];
   class?: string;

@@ -9,13 +9,13 @@ import { activateClosestDOMScope } from '@core/hotkey/utils';
 import { debounce } from '@solid-primitives/scheduled';
 import { createSignal, onCleanup } from 'solid-js';
 
-/** Whether the "g" leader key is currently awaiting a destination key. */
+/** Whether the "r" leader key is currently awaiting a destination key. */
 const [goToHotkeyVisible, setGoToHotkeyVisible] = createSignal(false);
 
 /**
- * True while the "g" leader awaits a destination, so nav buttons can show
+ * True while the "r" leader awaits a destination, so nav buttons can show
  * their destination key. Any key in the GoTo scope leaves it, including a
- * view's own GoTo command (a list's g g), so the hints clear with it.
+ * view's own GoTo command (a list's r g), so the hints clear with it.
  */
 export const isGoToLeaderActive = () =>
   goToHotkeyVisible() && activeScope() === GO_TO_COMMAND_SCOPE;
@@ -30,11 +30,11 @@ const resetGoToHotkeysState = () => {
 
 let leaveLeader: (() => void) | undefined;
 
-/** Ends the "g" sequence; a destination calls it once it fires. */
+/** Ends the "r" sequence; a destination calls it once it fires. */
 export const leaveGoToLeader = () => leaveLeader?.();
 
 /**
- * Registers "g" as the leader that activates the global GoTo command scope.
+ * Registers "r" as the leader that activates the global GoTo command scope.
  */
 export function useGoToLeader() {
   // Any key already left the GoTo scope, and the destination it reached may
@@ -54,8 +54,8 @@ export function useGoToLeader() {
     hotkeyToken: TOKENS.sidebar.goToLeader,
     description: () => t('nav.goToPage'),
     keyDownHandler: () => {
-      // We debounce the time till the hot keys are visible to allow other commands
-      // like g+g to fire
+      // We debounce the time till the hot keys are visible to allow quick
+      // sequences like r+r (Calendar) or r+g (top of list) to fire without flashing
       debounceSetHotkeyVisible();
       debounceResetHotkeysState();
       return true;
@@ -75,7 +75,7 @@ export function useGoToLeader() {
   });
 
   // When the go to command scope is active, we want to prevent
-  // other default hotkeys from running. So doing "g" + some key
+  // other default hotkeys from running. So doing "r" + some key
   // not part of the sidebar hotkeys, won't fire the command
   // for the key
   useHotkeyInterceptor((context) => {
@@ -91,7 +91,7 @@ export function useGoToLeader() {
 
     if (
       context.activeScopeId !== GO_TO_COMMAND_SCOPE ||
-      // The sidebar's letters and those a focused view adds (a list's g g).
+      // The sidebar's letters and those a focused view adds (a list's r g).
       getRunnableHotkeys(GO_TO_COMMAND_SCOPE).has(context.pressedKeysString)
     ) {
       return false;

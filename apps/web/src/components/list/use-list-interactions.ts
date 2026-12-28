@@ -1,4 +1,4 @@
-import { GO_TO_COMMAND_SCOPE, GO_TO_LEADER_KEY } from '@app/constants/hotkeys';
+import { GO_TO_COMMAND_SCOPE } from '@app/constants/hotkeys';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
 import { HOTKEY_PRIORITY_HIGH } from '@core/hotkey/types';
@@ -368,7 +368,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   }).withGroup(group);
 
   registerHotkey({
-    hotkey: GO_TO_LEADER_KEY,
+    hotkey: 'g',
     scopeId: GO_TO_COMMAND_SCOPE,
     description: 'Go to first item',
     condition: () =>

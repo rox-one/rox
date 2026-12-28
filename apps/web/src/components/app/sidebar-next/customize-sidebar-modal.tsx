@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { TOKENS } from '@core/hotkey/tokens';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CaretUpIcon from '@icon/system/regular/caret-up.svg';
@@ -18,6 +19,7 @@ import {
 } from '@thisbeyond/solid-dnd';
 import { Button, Checkbox, cn, Dialog, Panel, Tooltip } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
+import { NavShortcut } from './nav-button';
 import { NavGlyph } from './nav-glyph';
 import {
   customizableNavItems,
@@ -163,7 +165,10 @@ function CustomizeNavRow(props: {
         </Checkbox.Control>
         <Checkbox.Label class="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink">
           <NavItemGlyph item={props.item} />
-          <span class="min-w-0 truncate">{props.item.label}</span>
+          <span class="min-w-0 flex-1 truncate">{props.item.label}</span>
+          <NavShortcut
+            tokens={[TOKENS.sidebar.goToLeader, props.item.hotkeyToken]}
+          />
         </Checkbox.Label>
       </Checkbox>
     </div>

@@ -547,7 +547,7 @@ describe('ListNav', () => {
     expectSelection();
   });
 
-  it('shows each destination key while the g leader awaits one', () => {
+  it('shows each destination key while the r leader awaits one', () => {
     const [leaderActive, setLeaderActive] = createSignal(false);
     mocks.goToLeaderActive = leaderActive;
     setup('/home', undefined, () => (
@@ -590,7 +590,7 @@ describe('ListNav', () => {
     for (const button of screen.getAllByRole('button'))
       expect(button.querySelector('[data-nav-shortcut]')).not.toBeNull();
 
-    // The key is on the button already, so `g` adds no second one.
+    // The key is on the button already, so `r` adds no second one.
     setLeaderActive(true);
     expect(document.querySelector('[data-sidebar-goto-hint]')).toBeNull();
     localStorage.removeItem('macro:sidebar:prefs');

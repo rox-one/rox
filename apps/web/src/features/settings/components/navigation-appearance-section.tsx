@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { globalTabManager } from '@app/signal/tabLayout';
+import { NavShortcut } from '@components/app/sidebar-next/nav-button';
 import { NavGlyph } from '@components/app/sidebar-next/nav-glyph';
 import {
   customizableNavItems,
@@ -12,6 +13,7 @@ import {
   type SidebarStyle,
   useSidebarPrefsOrFallback,
 } from '@components/app/sidebar-next/use-sidebar-prefs';
+import { TOKENS } from '@core/hotkey/tokens';
 import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
@@ -409,6 +411,10 @@ function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
                 </div>
 
                 <div class="flex shrink-0 items-center gap-1">
+                  <NavShortcut
+                    tokens={[TOKENS.sidebar.goToLeader, item.hotkeyToken]}
+                    class="mr-1.5"
+                  />
                   <Button
                     variant="ghost"
                     size="icon-sm"

@@ -56,7 +56,7 @@ export type ListNavProps = {
  * frame says, plus the behaviour behind it: active detection, navigation,
  * shift-click into a new split, the open-in-split context menu.
  *
- * After `g` is pressed, a small badge in the corner shows the destination key,
+ * After `r` is pressed, a small badge in the corner shows the destination key,
  * as the legacy sidebar did.
  */
 export const ListNav = (props: ListNavProps) => {
