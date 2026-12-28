@@ -39,7 +39,8 @@ use rox_authorization_core::models::RoxUserAuthentication;
 
 pub use bot::{
     BOT_FOR_FUSIONAUTH_USER_ID_HEADER, BOT_FOR_MACRO_USER_ID_HEADER,
-    BOT_FOR_ORGANIZATION_ID_HEADER, BOT_SCOPE_HEADER, BOT_TOKEN_HEADER,
+    BOT_FOR_ORGANIZATION_ID_HEADER, BOT_SCOPE_HEADER, BOT_TOKEN_HEADER, BOT_TOKEN_HEADERS,
+    LEGACY_BOT_SCOPE_HEADER,
 };
 pub use harness::{HARNESS_FOR_MACRO_USER_ID_HEADER, HARNESS_TOKEN_HEADER};
 #[allow(deprecated)]
@@ -67,6 +68,7 @@ pub use route_guard::{RequireInternalLayer, require_internal};
 pub use rox_authorization::RoxAuthorizationExtractor;
 pub use user_api_key::{
     ACCOUNT_MANAGER_GRANT_HEADER, ACCOUNT_MANAGER_SCOPE_REFUSED_ATTRIBUTE, USER_API_KEY_HEADER,
+    USER_API_KEY_HEADERS,
 };
 
 /// What a manager's credential hears on a route no grant reaches: anything

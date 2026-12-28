@@ -8,7 +8,7 @@
 //! - One-time secret reveal (`claim_key_once`) requiring fresh user verification (`reauth_verified`),
 //!   with `Zeroizing<String>` storage and redacted `Debug` formatting.
 //! - Revoked default keys remain revoked across re-login and replayed activation events.
-//! - Strict domain separation between Rox application API keys (`x-macro-user-api-key`) and
+//! - Strict domain separation between Rox application API keys (`x-rox-user-api-key`) and
 //!   OmniRoute inference Bearer keys (`https://api.rox.one/v1`).
 
 use std::fmt;
@@ -571,7 +571,7 @@ pub fn validate_bearer_for_inference(presented: &str) -> Result<(), InferenceKey
         .map_err(InferenceKeyError::CrossDomainKeyRejected)
 }
 
-/// Validate that a credential presented in `x-macro-user-api-key` is not an OmniRoute inference key.
+/// Validate that a credential presented in `x-rox-user-api-key` is not an OmniRoute inference key.
 pub fn validate_app_header_not_inference_key(presented: &str) -> Result<(), InferenceKeyError> {
     user_api_key_core::validate_app_api_key_not_inference_key(presented)
         .map_err(InferenceKeyError::CrossDomainKeyRejected)

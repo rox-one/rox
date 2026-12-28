@@ -558,7 +558,7 @@ const SETTINGS: Setting[] = [
     title: 'Create and revoke API keys',
     label: () => t('settingsSearch.createAndRevokeApiKeys'),
     keywords:
-      'token secret developer authentication x-macro-user-api-key доступ к приложению',
+      'token secret developer authentication x-rox-user-api-key x-macro-user-api-key доступ к приложению',
   },
   {
     tab: 'Rox Overview',

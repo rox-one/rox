@@ -580,3 +580,24 @@ fn a_cookie_header_beyond_visible_ascii_is_still_read() {
         carried.kind
     );
 }
+
+#[test]
+fn a_renamed_credential_header_is_read_under_either_name() {
+    for (names, expected) in [
+        (USER_API_KEY_HEADERS, CredentialKind::UserApiKey),
+        (BOT_TOKEN_HEADERS, CredentialKind::Bot),
+    ] {
+        let [current, legacy] = names;
+        assert_eq!(kind("/x", &[(current, "one")]), Ok(expected.clone()));
+        assert_eq!(kind("/x", &[(legacy, "one")]), Ok(expected.clone()));
+        assert_eq!(
+            kind("/x", &[(current, "one"), (legacy, "one")]),
+            Ok(expected)
+        );
+        assert_eq!(
+            kind("/x", &[(current, "one"), (legacy, "two")]),
+            Err(CredentialError::Conflicting),
+            "{current} and {legacy} name two credentials"
+        );
+    }
+}

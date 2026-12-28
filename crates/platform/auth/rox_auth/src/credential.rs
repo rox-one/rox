@@ -20,7 +20,7 @@
 #[cfg(test)]
 mod test;
 
-use axum::http::{HeaderMap, header, request::Parts};
+use axum::http::{HeaderMap, HeaderValue, header, request::Parts};
 use rox_env::Environment;
 
 use crate::constant::{
@@ -33,17 +33,36 @@ pub use crate::constant::INTERNAL_API_KEY_HEADER;
 /// The query parameter a user token may travel in.
 pub const USER_TOKEN_QUERY_KEY: &str = "macro-api-token";
 /// The header a user's API key travels in.
-pub const USER_API_KEY_HEADER: &str = "x-macro-user-api-key";
+pub const USER_API_KEY_HEADER: &str = "x-rox-user-api-key";
+/// The older name of [`USER_API_KEY_HEADER`]: existing scripts, the SDK and
+/// running agents send it, so it stays accepted.
+pub const LEGACY_USER_API_KEY_HEADER: &str = "x-macro-user-api-key";
+/// Every name a user's API key may travel under.
+pub const USER_API_KEY_HEADERS: [&str; 2] = [USER_API_KEY_HEADER, LEGACY_USER_API_KEY_HEADER];
 /// The header naming the account manager grant a user API key acts through:
 /// the key's account (the agent) acts for the grant's managed account. Valid
-/// only beside [`USER_API_KEY_HEADER`].
+/// only beside [`USER_API_KEY_HEADER`]. It has this one name: agents' relays
+/// drop it from their scripts' requests by name, and a second name would pass
+/// the relays already running.
 pub const ACCOUNT_MANAGER_GRANT_HEADER: &str = "x-macro-account-manager-grant";
 /// The header a bot token travels in.
-pub const BOT_TOKEN_HEADER: &str = "x-macro-bot-token";
+pub const BOT_TOKEN_HEADER: &str = "x-rox-bot-token";
+/// The older name of [`BOT_TOKEN_HEADER`], still accepted.
+pub const LEGACY_BOT_TOKEN_HEADER: &str = "x-macro-bot-token";
+/// Every name a bot token may travel under.
+pub const BOT_TOKEN_HEADERS: [&str; 2] = [BOT_TOKEN_HEADER, LEGACY_BOT_TOKEN_HEADER];
 /// The header a harness token travels in.
 pub const HARNESS_TOKEN_HEADER: &str = "x-macro-harness-token";
 /// The document storage service's older header for the internal API key.
 pub const LEGACY_DSS_INTERNAL_API_KEY_HEADER: &str = "x-document-storage-service-auth-key";
+
+/// The first value `headers` carries under any of `names`, in their order.
+///
+/// Different values under two names of one credential are refused by
+/// [`request_credential`], so past it the first is the only one.
+pub fn first_header<'h>(headers: &'h HeaderMap, names: &[&str]) -> Option<&'h HeaderValue> {
+    names.iter().find_map(|name| headers.get(*name))
+}
 
 /// The access-token cookie's name in this environment and configured cookie scope.
 pub fn access_token_cookie_name() -> &'static str {
@@ -401,8 +420,8 @@ fn credential(
 
     let mut kinds = Vec::new();
     for (names, kind) in [
-        (&[USER_API_KEY_HEADER][..], CredentialKind::UserApiKey),
-        (&[BOT_TOKEN_HEADER][..], CredentialKind::Bot),
+        (&USER_API_KEY_HEADERS[..], CredentialKind::UserApiKey),
+        (&BOT_TOKEN_HEADERS[..], CredentialKind::Bot),
         (&[HARNESS_TOKEN_HEADER][..], CredentialKind::Harness),
         (
             &[INTERNAL_API_KEY_HEADER, LEGACY_DSS_INTERNAL_API_KEY_HEADER][..],

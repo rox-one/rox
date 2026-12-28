@@ -18,12 +18,19 @@ pub mod standard;
 type HmacSha256 = Hmac<Sha256>;
 
 /// Header carrying the signature on a delivery.
-pub const SIGNATURE_HEADER: &str = "x-macro-signature";
+pub const SIGNATURE_HEADER: &str = "x-rox-signature";
+
+/// The older name of [`SIGNATURE_HEADER`]; deliveries carry both, with one
+/// value, so receivers written against either keep working.
+pub const LEGACY_SIGNATURE_HEADER: &str = "x-macro-signature";
 
 /// Header carrying the timestamp the signature covers.
-pub const TIMESTAMP_HEADER: &str = "x-macro-timestamp";
+pub const TIMESTAMP_HEADER: &str = "x-rox-timestamp";
 
-/// Sign a delivery: the `x-macro-signature` header value.
+/// The older name of [`TIMESTAMP_HEADER`], sent beside it.
+pub const LEGACY_TIMESTAMP_HEADER: &str = "x-macro-timestamp";
+
+/// Sign a delivery: the `x-rox-signature` header value.
 ///
 /// `None` only when the secret cannot key an HMAC, which for HMAC-SHA256
 /// cannot happen for any length - kept fallible so a future algorithm
@@ -37,7 +44,7 @@ pub fn sign(secret: &str, timestamp: &str, raw_body: &[u8]) -> Option<String> {
     Some(format!("v1={}", hex::encode(mac.finalize().into_bytes())))
 }
 
-/// Verify a delivery's `x-macro-signature` value in constant time.
+/// Verify a delivery's `x-rox-signature` value in constant time.
 ///
 /// An empty secret can never verify: HMAC accepts a zero-length key, so a
 /// caller that has not yet learned its real secret would otherwise accept

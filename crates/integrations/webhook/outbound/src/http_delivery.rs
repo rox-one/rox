@@ -21,9 +21,14 @@ use webhook_core::{
     ports::WebhookDeliveryClient,
 };
 
-const EVENT_HEADER: &str = "x-macro-event";
-const EVENT_ID_HEADER: &str = "x-macro-event-id";
-use webhook_signature::{SIGNATURE_HEADER, TIMESTAMP_HEADER};
+use webhook_signature::{
+    LEGACY_SIGNATURE_HEADER, LEGACY_TIMESTAMP_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER,
+};
+
+pub(super) const EVENT_HEADERS: [&str; 2] = ["x-rox-event", "x-macro-event"];
+pub(super) const EVENT_ID_HEADERS: [&str; 2] = ["x-rox-event-id", "x-macro-event-id"];
+pub(super) const TIMESTAMP_HEADERS: [&str; 2] = [TIMESTAMP_HEADER, LEGACY_TIMESTAMP_HEADER];
+pub(super) const SIGNATURE_HEADERS: [&str; 2] = [SIGNATURE_HEADER, LEGACY_SIGNATURE_HEADER];
 const REDACTED_HEADER_VALUE: &str = "[REDACTED]";
 const RESPONSE_PREVIEW_MAX_BYTES: usize = 4096;
 
@@ -120,10 +125,16 @@ fn delivery_headers(
     }
 
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    insert_header(&mut headers, EVENT_HEADER, &event.event_name, false)?;
-    insert_header(&mut headers, EVENT_ID_HEADER, &event.event_id, false)?;
-    insert_header(&mut headers, TIMESTAMP_HEADER, timestamp, false)?;
-    insert_header(&mut headers, SIGNATURE_HEADER, signature, true)?;
+    for (names, value, sensitive) in [
+        (EVENT_HEADERS, event.event_name.as_str(), false),
+        (EVENT_ID_HEADERS, event.event_id.as_str(), false),
+        (TIMESTAMP_HEADERS, timestamp, false),
+        (SIGNATURE_HEADERS, signature, true),
+    ] {
+        for name in names {
+            insert_header(&mut headers, name, value, sensitive)?;
+        }
+    }
 
     Ok(headers)
 }

@@ -29,7 +29,8 @@ use rox_authorization_core::{
     ports::RoxAuthorizationService,
 };
 use rox_authorization_inbound::{
-    RoxAuthorizationExtractor, RoxAuthorizationState, USER_API_KEY_HEADER, UserOnly, is_program_run,
+    RoxAuthorizationExtractor, RoxAuthorizationState, USER_API_KEY_HEADERS, UserOnly,
+    is_program_run,
 };
 use serde::{Deserialize, Deserializer, Serialize};
 use sqlx::PgPool;
@@ -413,14 +414,14 @@ pub struct InferenceKeyHttpResponse {
     pub key: InferenceKeyMetadata,
 }
 
-/// Middleware rejecting OmniRoute inference keys presented in `x-macro-user-api-key`
+/// Middleware rejecting OmniRoute inference keys presented in `x-rox-user-api-key`
 /// before any authorization lookup hits PostgreSQL or cache (T18).
 async fn reject_inference_key_in_app_api_key_header(request: Request, next: Next) -> Response {
-    if let Some(presented) = request
-        .headers()
-        .get(USER_API_KEY_HEADER)
-        .and_then(|value| value.to_str().ok())
-        && let Err(err) = validate_app_header_not_inference_key(presented)
+    if let Some(err) = USER_API_KEY_HEADERS
+        .iter()
+        .flat_map(|name| request.headers().get_all(*name))
+        .filter_map(|value| value.to_str().ok())
+        .find_map(|presented| validate_app_header_not_inference_key(presented).err())
     {
         return error_response(err);
     }
@@ -974,6 +975,7 @@ mod tests {
         AuthorizedUserApiKey, InternalIdentityClaims, RoxAuthorizationError, ValidatedCredential,
         ValidatedIdentity,
     };
+    use rox_authorization_inbound::USER_API_KEY_HEADER;
     use serde_json::json;
     use shared_types::user::UserContext;
     use tower::ServiceExt;
@@ -1270,7 +1272,7 @@ mod tests {
             .expect("alice default key");
         let key_a_id = op.key_id.expect("alice key id");
 
-        // 1. Model inference key presented in `x-macro-user-api-key` MUST be rejected BEFORE DB/authorizer lookup.
+        // 1. Model inference key presented in `x-rox-user-api-key` MUST be rejected BEFORE DB/authorizer lookup.
         for inference_key in [
             "sk-rox-0123456789abcdef",
             "ROX_secret_default_1_abcdef123456",

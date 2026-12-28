@@ -10221,7 +10221,7 @@
             }
           },
           {
-            "name": "x-macro-bot-token",
+            "name": "x-rox-bot-token",
             "in": "header",
             "description": "Preferred bot authentication token",
             "required": false,
@@ -10233,7 +10233,7 @@
             }
           },
           {
-            "name": "x-macro-channel-bot-token",
+            "name": "x-rox-channel-bot-token",
             "in": "header",
             "description": "Legacy channel-scoped bot authentication token",
             "required": false,
