@@ -50,3 +50,13 @@ fn policy_rejects_missing_and_unknown_identities() {
         }
     }
 }
+
+#[test]
+fn yandex_mail_tokens_are_email_service_only() {
+    for &caller in CallerService::ALL {
+        assert_eq!(
+            allows(Rpc::ProviderTokensYandexMailAccessToken, caller),
+            caller == CallerService::EmailService,
+        );
+    }
+}

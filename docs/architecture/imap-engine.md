@@ -118,12 +118,20 @@ Refresh verifies that the provider subject and address are unchanged; the
 refresh token is sealed using a dedicated envelope key with owner, link,
 grant generation, device and hashed account identity in its context.
 
-No HTTP callback route or UI provider is exposed by this layer. The production
-host still needs a durable encrypted attempt and grant repository, completion
-token/owner confirmation, entitlement checks, generation-fenced refresh
-serialization (commit a rotated encrypted grant before handing out access),
-RPC to the email engine, protocol verification and durable OAuth credential
-binding. Disconnect must fence the existing generation and delete locally even
+Host staging persists a KMS-encrypted PKCE verifier with one-use claims and
+pending encrypted Yandex grants behind the shared pending-inbox cap. The
+separate account-link callback is mounted, but enrollment stays **unavailable**
+until an actual email activation port is installed; credentials or a flag
+alone cannot reveal the Yandex button. A staged grant is never active and no
+email link is created before the email domain verifies and adopts the exact
+candidate UUID and generations with authenticated owner completion. Runtime
+refresh claims join the current canonical owner and active IMAP row, and
+validate both sync and grant generations with an exclusive durable lease;
+rotated token commit repeats those checks before access is returned.
+
+No user-visible success is emitted by this staging layer. The production host still needs the actual activation RPC, protocol verification,
+authenticated completion and durable OAuth credential binding in the email
+engine before exposing the UI. Recheck entitlement at activation. Disconnect must fence the existing generation and delete locally even
 if provider revocation fails; never treat an OAuth error as a password prompt.
 Do not start a consent screen until enrollment can commit successfully. Existing
 password credentials and Gmail/Outlook flows are not changed.

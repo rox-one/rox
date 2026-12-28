@@ -333,6 +333,7 @@ pub(crate) fn rpc(auth_client: FusionAuthClient, microsoft: bool) -> (FakeRpc, F
     let rpc = AuthRpc {
         auth_client: Arc::new(auth_client),
         microsoft_auth,
+        yandex_mail: None,
         github: Arc::clone(&fakes.github),
         billing: Arc::clone(&fakes.billing),
         payments: Arc::clone(&fakes.payments),

@@ -195,6 +195,8 @@ fn map_domain_error(error: MicrosoftAuthError) -> InitOutlookLinkError {
 #[derive(serde::Serialize, utoipa::ToSchema)]
 pub struct EmailConnectionProviders {
     pub gmail: bool,
+    /// Whether a configured and fully wired Yandex OAuth mailbox can be enrolled.
+    pub yandex: bool,
     /// Whether the user may connect a mailbox with IMAP and SMTP.
     pub imap: bool,
     /// Whether this user may start a new Outlook connection: the deployment
@@ -239,17 +241,21 @@ pub async fn email_connection_providers(
     {
         return Err(InitOutlookLinkError::InvalidReturnUrl);
     }
-    Ok(Json(
-        connection_providers(
-            ctx.microsoft_auth.as_deref(),
-            &authorization.authorization.user.rox_user_id,
-            original_url,
-            ctx.calendar_scope_enabled,
-            ctx.email_connection_flags.as_ref(),
-            &ctx.imap_enrollment_policy,
-        )
-        .await,
-    ))
+    let mut providers = connection_providers(
+        ctx.microsoft_auth.as_deref(),
+        &authorization.authorization.user.rox_user_id,
+        original_url,
+        ctx.calendar_scope_enabled,
+        ctx.email_connection_flags.as_ref(),
+        &ctx.imap_enrollment_policy,
+    )
+    .await;
+    providers.yandex = providers.imap
+        && ctx
+            .yandex_mail
+            .as_ref()
+            .is_some_and(|service| service.activation_ready());
+    Ok(Json(providers))
 }
 
 async fn connection_providers(
@@ -287,6 +293,7 @@ async fn connection_providers(
     );
     EmailConnectionProviders {
         gmail: true,
+        yandex: false,
         outlook,
         imap,
         outlook_admin_consent_url,

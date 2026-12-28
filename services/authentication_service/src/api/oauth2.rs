@@ -13,12 +13,15 @@ mod account_link;
 mod github;
 mod google;
 mod microsoft;
+mod yandex;
 
 #[cfg(test)]
 mod test;
 
 pub fn router() -> Router<ApiContext> {
-    Router::new().route("/{provider}/callback", get(handler))
+    Router::new()
+        .route("/yandex/callback", get(yandex::handler))
+        .route("/{provider}/callback", get(handler))
 }
 
 use crate::api::context::ApiContext;
