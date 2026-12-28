@@ -38,6 +38,7 @@ export type CallMediaControlsState = Pick<
       | 'microphonePermission'
       | 'cameraPermission'
       | 'cancelMediaPermissionRecovery'
+      | 'captions'
       | 'room'
       | 'trackVersion'
     >

@@ -34,6 +34,7 @@ export default {
   systemAudioOutput:
     'Чтобы изменить устройство вывода звука, используйте настройки звука на вашем устройстве.',
   reactions: 'Реакции',
+  captions: 'Субтитры',
   fullscreen: 'Полноэкранный режим',
   exitFullscreen: 'Выйти из полноэкранного режима',
   keyboardShortcuts: 'Сочетания клавиш',
