@@ -16,6 +16,7 @@ export function DropOverlay(props: DropOverlayProps) {
       <div
         class={cn(
           'absolute inset-0 z-20 bg-modal-overlay flex items-center justify-center',
+          'mercury:bg-composer/85 mercury:outline-2 mercury:-outline-offset-2 mercury:outline-accent/60',
           local.class
         )}
         data-input-drop-overlay
