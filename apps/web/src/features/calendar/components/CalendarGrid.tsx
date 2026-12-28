@@ -99,6 +99,7 @@ import {
   DEFAULT_WORKING_DAYS,
   DEFAULT_WORKING_HOURS_END,
   DEFAULT_WORKING_HOURS_START,
+  workingHoursSpan,
 } from '../utils/working-hours';
 import { mergeWorkingLocationEvents } from '../utils/working-location-events';
 import { DayDraftContent } from './DayDraftContent';
@@ -642,7 +643,12 @@ export function CalendarGrid(props: CalendarGridProps) {
   );
   const views = createMemo(() => ({
     dayGridMonth: { dayMaxEvents: true },
-    timeGrid: { dayMaxEventRows: ALL_DAY_ROW_MAX_LANES },
+    timeGrid: {
+      dayMaxEventRows: ALL_DAY_ROW_MAX_LANES,
+      // A night shift must not mark the next day in the all-day row. Only
+      // working hours reach that row with a time: its events are whole days.
+      nextDayThreshold: '24:00',
+    },
     timeGridThreeDay: {
       type: 'timeGrid',
       duration: { days: 3 },
@@ -656,16 +662,22 @@ export function CalendarGrid(props: CalendarGridProps) {
       ? undefined
       : { days: props.settings.dayCount }
   );
-  const businessHours = createMemo<CalendarOptions['businessHours']>(() =>
-    props.settings.showWorkingHours
-      ? {
-          daysOfWeek: [...(props.settings.workingDays ?? DEFAULT_WORKING_DAYS)],
-          startTime:
-            props.settings.workingHoursStart ?? DEFAULT_WORKING_HOURS_START,
-          endTime: props.settings.workingHoursEnd ?? DEFAULT_WORKING_HOURS_END,
-        }
-      : false
-  );
+  const businessHours = createMemo<CalendarOptions['businessHours']>(() => {
+    if (!props.settings.showWorkingHours) return false;
+    const daysOfWeek = [
+      ...(props.settings.workingDays ?? DEFAULT_WORKING_DAYS),
+    ];
+    // Month cells mark whole days: with hours, a night shift would mark the
+    // next day too. A grid keeps the view it was made with.
+    if (initialView === 'dayGridMonth') return { daysOfWeek };
+    return {
+      daysOfWeek,
+      ...workingHoursSpan(
+        props.settings.workingHoursStart ?? DEFAULT_WORKING_HOURS_START,
+        props.settings.workingHoursEnd ?? DEFAULT_WORKING_HOURS_END
+      ),
+    };
+  });
   const dayHeaderFormat = createMemo(() => ({
     weekday: props.settings.useNarrowDayHeaders
       ? ('narrow' as const)
