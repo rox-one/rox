@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { toReleaseNames, withoutClassAlias } from '../scripts/release-names';
+import {
+  toReleaseNames,
+  withFileImports,
+  withoutClassAlias,
+} from '../scripts/release-names';
 
 describe('names in the published package', () => {
   test.each([
@@ -39,5 +43,24 @@ describe('names in the published package', () => {
     expect(() => withoutClassAlias('dist/src/macro.js', 'var X;')).toThrow(
       'expected one',
     );
+  });
+
+  test('declaration imports name the file they mean', () => {
+    const files = new Set([
+      'dist/src/config.d.ts',
+      'dist/src/utils/index.d.ts',
+    ]);
+    const fix = (text: string) =>
+      withFileImports('dist/src/macro.d.ts', text, (path) => files.has(path));
+    expect(fix(`import { A } from './config';`)).toBe(
+      `import { A } from './config.js';`,
+    );
+    expect(fix(`type U = import("./utils").U;`)).toBe(
+      `type U = import("./utils/index.js").U;`,
+    );
+    expect(fix(`export * from './config.js';`)).toBe(
+      `export * from './config.js';`,
+    );
+    expect(() => fix(`import './missing';`)).toThrow('./missing');
   });
 });

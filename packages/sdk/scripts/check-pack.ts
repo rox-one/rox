@@ -167,14 +167,15 @@ try {
     );
 
     if (runtime === 'core') {
-      // Node16/NodeNext consumers resolve the generated subpaths' types
-      // strictly: every re-export there must name a file. A link that does
+      // Node16/NodeNext consumers resolve types strictly: every relative
+      // import in a declaration must name a file. A link that does
       // not resolve still imports, as `any`, so each name must keep its type:
       // a field it does not have is an error.
       const strict = join(consumer, 'generated-types.ts');
       await Bun.write(
         strict,
-        `import type {
+        `import { Rox, type Task } from '@rox-one/sdk';
+         import type {
            CrmReport,
            HubspotReport,
            NotionImportReport,
@@ -184,6 +185,14 @@ try {
            CrmReport as ReviewCrmReport,
            HubspotReport as ReviewHubspotReport,
          } from '@rox-one/sdk/generated/agent-reviews';
+         export async function client(rox: Rox, task: Task) {
+           // @ts-expect-error A typed client has no such namespace.
+           rox.notANamespace;
+           // @ts-expect-error A typed namespace has no such method.
+           rox.documents.notAMethod();
+           // @ts-expect-error A typed entity has no such method.
+           task.notAMethod();
+         }
          export function typed(
            notion: NotionImportReport,
            sdk: Sdk,

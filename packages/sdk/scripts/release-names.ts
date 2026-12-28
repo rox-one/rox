@@ -1,3 +1,5 @@
+import { posix } from 'node:path';
+
 /**
  * The published package says Rox everywhere a person or a program reads a
  * name. The source keeps its older class and variable names, because code
@@ -73,4 +75,27 @@ export function withoutClassAlias(path: string, text: string): string {
     }
     return parts.join('');
   }, text);
+}
+
+const RELATIVE_IMPORT =
+  /\b((?:from|import)\s*\(?\s*)(['"])(\.\.?(?:\/[^'"]*)?)\2/g;
+
+/**
+ * Name the file in every relative import of a declaration. TypeScript's
+ * `nodenext` resolution finds nothing without it and types the import `any`.
+ */
+export function withFileImports(
+  path: string,
+  text: string,
+  exists: (file: string) => boolean,
+): string {
+  return text.replace(RELATIVE_IMPORT, (match, lead, quote, target) => {
+    if (target.endsWith('.js')) return match;
+    const from = posix.join(posix.dirname(path), target);
+    const file = [`${target}.js`, `${target}/index.js`].find((_, index) =>
+      exists(index === 0 ? `${from}.d.ts` : `${from}/index.d.ts`),
+    );
+    if (!file) throw new Error(`${path}: ${target} is not in the release`);
+    return `${lead}${quote}${file}${quote}`;
+  });
 }

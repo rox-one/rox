@@ -6,7 +6,11 @@
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Glob } from 'bun';
-import { toReleaseNames, withoutClassAlias } from './release-names';
+import {
+  toReleaseNames,
+  withFileImports,
+  withoutClassAlias,
+} from './release-names';
 
 const sdk = resolve(import.meta.dir, '..');
 const release = join(sdk, 'release');
@@ -24,10 +28,14 @@ if (files.filter((file) => ENTRY.test(file)).length !== 2) {
   throw new Error('dist/ has no built entry; run `bun run build`');
 }
 
+const built = new Set(files);
 const written = new Set<string>();
 for (const file of files) {
   const source = await Bun.file(join(sdk, file)).text();
-  const text = ENTRY.test(file) ? withoutClassAlias(file, source) : source;
+  const entry = ENTRY.test(file) ? withoutClassAlias(file, source) : source;
+  const text = file.endsWith('.d.ts')
+    ? withFileImports(file, entry, (path) => built.has(path))
+    : entry;
   const target = toReleaseNames(file);
   if (written.has(target)) throw new Error(`Two files become ${target}`);
   written.add(target);
