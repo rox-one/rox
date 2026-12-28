@@ -156,8 +156,7 @@ export function giveWay(
 
 /** Buttons lean a little towards the pointer and spring back. */
 export function pullToPointer(root: HTMLElement, { animate }: SpringEngine) {
-  if (isCalm() || !window.matchMedia('(hover: hover)').matches)
-    return () => {};
+  if (isCalm() || !window.matchMedia('(hover: hover)').matches) return () => {};
   const buttons = [
     ...root.querySelectorAll<HTMLElement>(
       '.rx-hero-actions a, .rx-end .rx-button'
