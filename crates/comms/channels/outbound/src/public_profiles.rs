@@ -139,6 +139,50 @@ fn row_to_subscription(row: &PgRow) -> Result<ChannelSubscriptionRecord, PublicP
     })
 }
 
+fn row_to_published_page(row: &PgRow) -> Result<PublishedPageRecord, PublicProfileError> {
+    let owner_kind_str: String = row.try_get("owner_kind").map_err(map_sqlx_err)?;
+    let owner_id: Uuid = row.try_get("owner_id").map_err(map_sqlx_err)?;
+    Ok(PublishedPageRecord {
+        id: row.try_get("id").map_err(map_sqlx_err)?,
+        owner: ProfileOwner {
+            kind: ProfileOwnerKind::parse(&owner_kind_str)?,
+            id: owner_id,
+        },
+        entity_id: row.try_get("entity_id").map_err(map_sqlx_err)?,
+        entity_kind: row.try_get("entity_kind").map_err(map_sqlx_err)?,
+        slug: row.try_get("slug").map_err(map_sqlx_err)?,
+        custom_title: row.try_get("custom_title").map_err(map_sqlx_err)?,
+        description: row.try_get("description").map_err(map_sqlx_err)?,
+        content_snapshot: row.try_get("content_snapshot").map_err(map_sqlx_err)?,
+        show_on_profile: row.try_get("show_on_profile").map_err(map_sqlx_err)?,
+        custom_domain_id: row.try_get("custom_domain_id").map_err(map_sqlx_err)?,
+        published_at: row.try_get("published_at").map_err(map_sqlx_err)?,
+        unpublished_at: row.try_get("unpublished_at").map_err(map_sqlx_err)?,
+        created_at: row.try_get("created_at").map_err(map_sqlx_err)?,
+        updated_at: row.try_get("updated_at").map_err(map_sqlx_err)?,
+    })
+}
+
+fn row_to_custom_domain(row: &PgRow) -> Result<CustomDomainRecord, PublicProfileError> {
+    let owner_kind_str: String = row.try_get("owner_kind").map_err(map_sqlx_err)?;
+    let owner_id: Uuid = row.try_get("owner_id").map_err(map_sqlx_err)?;
+    let status_str: String = row.try_get("status").map_err(map_sqlx_err)?;
+    Ok(CustomDomainRecord {
+        id: row.try_get("id").map_err(map_sqlx_err)?,
+        owner: ProfileOwner {
+            kind: ProfileOwnerKind::parse(&owner_kind_str)?,
+            id: owner_id,
+        },
+        hostname: row.try_get("hostname").map_err(map_sqlx_err)?,
+        verification_token: row.try_get("verification_token").map_err(map_sqlx_err)?,
+        status: CustomDomainStatus::parse(&status_str)?,
+        root_page_slug: row.try_get("root_page_slug").map_err(map_sqlx_err)?,
+        verified_at: row.try_get("verified_at").map_err(map_sqlx_err)?,
+        created_at: row.try_get("created_at").map_err(map_sqlx_err)?,
+        updated_at: row.try_get("updated_at").map_err(map_sqlx_err)?,
+    })
+}
+
 impl PublicProfileStore for PgPublicProfileStore {
     fn resolve_active_handle<'a>(
         &'a self,
@@ -734,6 +778,642 @@ impl PublicProfileStore for PgPublicProfileStore {
             .await
             .map_err(map_sqlx_err)?;
             Ok(blocked)
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn list_profile_published_pages<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            sqlx::query("SET LOCAL statement_timeout = '5s'")
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?;
+            let rows = sqlx::query(
+                "SELECT id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                        description, content_snapshot, show_on_profile, custom_domain_id, \
+                        published_at, unpublished_at, created_at, updated_at \
+                 FROM published_pages \
+                 WHERE owner_kind = $1 \
+                   AND owner_id = $2 \
+                   AND published_at IS NOT NULL \
+                   AND published_at <= $3 \
+                   AND unpublished_at IS NULL \
+                   AND show_on_profile = TRUE \
+                 ORDER BY published_at DESC, slug ASC \
+                 LIMIT 100",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(now)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            tx.commit().await.map_err(map_sqlx_err)?;
+            rows.iter().map(row_to_published_page).collect()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn list_active_pages_by_domain<'a>(
+        &'a self,
+        domain_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            sqlx::query("SET LOCAL statement_timeout = '5s'")
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?;
+            let rows = sqlx::query(
+                "SELECT id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                        description, content_snapshot, show_on_profile, custom_domain_id, \
+                        published_at, unpublished_at, created_at, updated_at \
+                 FROM published_pages \
+                 WHERE custom_domain_id = $1 \
+                   AND published_at IS NOT NULL \
+                   AND published_at <= $2 \
+                   AND unpublished_at IS NULL \
+                 ORDER BY slug ASC \
+                 LIMIT 100",
+            )
+            .bind(domain_id)
+            .bind(now)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            tx.commit().await.map_err(map_sqlx_err)?;
+            rows.iter().map(row_to_published_page).collect()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn list_owner_pages<'a>(
+        &'a self,
+        owner: ProfileOwner,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            sqlx::query("SET LOCAL statement_timeout = '5s'")
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?;
+            let rows = sqlx::query(
+                "SELECT id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                        description, content_snapshot, show_on_profile, custom_domain_id, \
+                        published_at, unpublished_at, created_at, updated_at \
+                 FROM published_pages \
+                 WHERE owner_kind = $1 \
+                   AND owner_id = $2 \
+                 ORDER BY slug ASC \
+                 LIMIT 200",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            tx.commit().await.map_err(map_sqlx_err)?;
+            rows.iter().map(row_to_published_page).collect()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn get_owner_page_by_entity<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        entity_id: Uuid,
+    ) -> StoreFuture<'a, Option<PublishedPageRecord>> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "SELECT id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                        description, content_snapshot, show_on_profile, custom_domain_id, \
+                        published_at, unpublished_at, created_at, updated_at \
+                 FROM published_pages \
+                 WHERE owner_kind = $1 \
+                   AND owner_id = $2 \
+                   AND entity_id = $3 \
+                 LIMIT 1",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(entity_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            row.as_ref().map(row_to_published_page).transpose()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn get_active_published_page_by_slug<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        slug: &'a str,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Option<PublishedPageRecord>> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "SELECT id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                        description, content_snapshot, show_on_profile, custom_domain_id, \
+                        published_at, unpublished_at, created_at, updated_at \
+                 FROM published_pages \
+                 WHERE owner_kind = $1 \
+                   AND owner_id = $2 \
+                   AND slug = $3 \
+                   AND published_at IS NOT NULL \
+                   AND published_at <= $4 \
+                   AND unpublished_at IS NULL \
+                 LIMIT 1",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(slug)
+            .bind(now)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            row.as_ref().map(row_to_published_page).transpose()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn publish_page<'a>(
+        &'a self,
+        record: PublishedPageRecord,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, PagePublicationOutcome> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+
+            let existing_by_slug = sqlx::query(
+                "SELECT id, entity_id FROM published_pages \
+                 WHERE owner_kind = $1 AND owner_id = $2 AND slug = $3 \
+                 LIMIT 1",
+            )
+            .bind(record.owner.kind.as_str())
+            .bind(record.owner.id)
+            .bind(&record.slug)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+
+            let existing_by_entity = if let Some(eid) = record.entity_id {
+                sqlx::query(
+                    "SELECT id FROM published_pages \
+                     WHERE owner_kind = $1 AND owner_id = $2 AND entity_id = $3 \
+                     LIMIT 1",
+                )
+                .bind(record.owner.kind.as_str())
+                .bind(record.owner.id)
+                .bind(eid)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?
+            } else {
+                None
+            };
+
+            let slug_row_id: Option<Uuid> = existing_by_slug
+                .as_ref()
+                .map(|r| r.try_get("id"))
+                .transpose()
+                .map_err(map_sqlx_err)?;
+            let slug_entity_id: Option<Uuid> = existing_by_slug
+                .as_ref()
+                .map(|r| r.try_get("entity_id"))
+                .transpose()
+                .map_err(map_sqlx_err)?;
+            let entity_row_id: Option<Uuid> = existing_by_entity
+                .as_ref()
+                .map(|r| r.try_get("id"))
+                .transpose()
+                .map_err(map_sqlx_err)?;
+
+            if let (Some(sid), Some(eid)) = (slug_row_id, entity_row_id)
+                && sid != eid
+            {
+                tx.rollback().await.map_err(map_sqlx_err)?;
+                return Err(PublicProfileError::VersionConflict {
+                    expected: 0,
+                    actual: 1,
+                });
+            }
+            if record.entity_id.is_some()
+                && slug_entity_id.is_some()
+                && slug_entity_id != record.entity_id
+            {
+                tx.rollback().await.map_err(map_sqlx_err)?;
+                return Err(PublicProfileError::VersionConflict {
+                    expected: 0,
+                    actual: 1,
+                });
+            }
+
+            let page_row = if let Some(existing_id) = entity_row_id {
+                sqlx::query(
+                    "UPDATE published_pages \
+                     SET entity_kind = $2, \
+                         slug = $3, \
+                         custom_title = $4, \
+                         description = $5, \
+                         content_snapshot = $6, \
+                         show_on_profile = $7, \
+                         custom_domain_id = $8, \
+                         published_at = $9, \
+                         unpublished_at = NULL, \
+                         updated_at = $9 \
+                     WHERE id = $1 \
+                     RETURNING id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                               description, content_snapshot, show_on_profile, custom_domain_id, \
+                               published_at, unpublished_at, created_at, updated_at",
+                )
+                .bind(existing_id)
+                .bind(&record.entity_kind)
+                .bind(&record.slug)
+                .bind(&record.custom_title)
+                .bind(&record.description)
+                .bind(&record.content_snapshot)
+                .bind(record.show_on_profile)
+                .bind(record.custom_domain_id)
+                .bind(now)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?
+            } else {
+                sqlx::query(
+                    "INSERT INTO published_pages ( \
+                         id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                         description, content_snapshot, show_on_profile, custom_domain_id, \
+                         published_at, unpublished_at, created_at, updated_at \
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $12, $12) \
+                     ON CONFLICT (owner_kind, owner_id, slug) DO UPDATE \
+                     SET entity_id = EXCLUDED.entity_id, \
+                         entity_kind = EXCLUDED.entity_kind, \
+                         custom_title = EXCLUDED.custom_title, \
+                         description = EXCLUDED.description, \
+                         content_snapshot = EXCLUDED.content_snapshot, \
+                         show_on_profile = EXCLUDED.show_on_profile, \
+                         custom_domain_id = EXCLUDED.custom_domain_id, \
+                         published_at = EXCLUDED.published_at, \
+                         unpublished_at = NULL, \
+                         updated_at = EXCLUDED.updated_at \
+                     RETURNING id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                               description, content_snapshot, show_on_profile, custom_domain_id, \
+                               published_at, unpublished_at, created_at, updated_at",
+                )
+                .bind(record.id)
+                .bind(record.owner.kind.as_str())
+                .bind(record.owner.id)
+                .bind(record.entity_id)
+                .bind(&record.entity_kind)
+                .bind(&record.slug)
+                .bind(&record.custom_title)
+                .bind(&record.description)
+                .bind(&record.content_snapshot)
+                .bind(record.show_on_profile)
+                .bind(record.custom_domain_id)
+                .bind(now)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?
+            };
+
+            let page = row_to_published_page(&page_row)?;
+            let version_row = sqlx::query(
+                "INSERT INTO public_profiles (owner_kind, owner_id, version, updated_at) \
+                 VALUES ($1, $2, 1, $3) \
+                 ON CONFLICT (owner_kind, owner_id) DO UPDATE \
+                 SET version = public_profiles.version + 1, \
+                     updated_at = EXCLUDED.updated_at \
+                 RETURNING version",
+            )
+            .bind(record.owner.kind.as_str())
+            .bind(record.owner.id)
+            .bind(now)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            let profile_version: i64 = version_row.try_get("version").map_err(map_sqlx_err)?;
+
+            tx.commit().await.map_err(map_sqlx_err)?;
+            Ok(PagePublicationOutcome {
+                page,
+                profile_version,
+            })
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive published_pages table"
+    )]
+    fn unpublish_page<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        slug: &'a str,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, PagePublicationOutcome> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            let page_row = sqlx::query(
+                "UPDATE published_pages \
+                 SET unpublished_at = $4, updated_at = $4 \
+                 WHERE owner_kind = $1 \
+                   AND owner_id = $2 \
+                   AND slug = $3 \
+                   AND published_at IS NOT NULL \
+                   AND unpublished_at IS NULL \
+                 RETURNING id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
+                           description, content_snapshot, show_on_profile, custom_domain_id, \
+                           published_at, unpublished_at, created_at, updated_at",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(slug)
+            .bind(now)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+
+            let Some(page_row) = page_row else {
+                tx.rollback().await.map_err(map_sqlx_err)?;
+                return Err(PublicProfileError::NotFound);
+            };
+            let page = row_to_published_page(&page_row)?;
+            let version_row = sqlx::query(
+                "INSERT INTO public_profiles (owner_kind, owner_id, version, updated_at) \
+                 VALUES ($1, $2, 1, $3) \
+                 ON CONFLICT (owner_kind, owner_id) DO UPDATE \
+                 SET version = public_profiles.version + 1, \
+                     updated_at = EXCLUDED.updated_at \
+                 RETURNING version",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(now)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            let profile_version: i64 = version_row.try_get("version").map_err(map_sqlx_err)?;
+
+            tx.commit().await.map_err(map_sqlx_err)?;
+            Ok(PagePublicationOutcome {
+                page,
+                profile_version,
+            })
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn list_owner_custom_domains<'a>(
+        &'a self,
+        owner: ProfileOwner,
+    ) -> StoreFuture<'a, Vec<CustomDomainRecord>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            sqlx::query("SET LOCAL statement_timeout = '5s'")
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?;
+            let rows = sqlx::query(
+                "SELECT id, owner_kind, owner_id, hostname, verification_token, status, \
+                        root_page_slug, verified_at, created_at, updated_at \
+                 FROM custom_publication_domains \
+                 WHERE owner_kind = $1 AND owner_id = $2 \
+                 ORDER BY created_at DESC \
+                 LIMIT 20",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            tx.commit().await.map_err(map_sqlx_err)?;
+            rows.iter().map(row_to_custom_domain).collect()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn get_custom_domain_by_id<'a>(
+        &'a self,
+        domain_id: Uuid,
+    ) -> StoreFuture<'a, Option<CustomDomainRecord>> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "SELECT id, owner_kind, owner_id, hostname, verification_token, status, \
+                        root_page_slug, verified_at, created_at, updated_at \
+                 FROM custom_publication_domains \
+                 WHERE id = $1 \
+                 LIMIT 1",
+            )
+            .bind(domain_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            row.as_ref().map(row_to_custom_domain).transpose()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn get_custom_domain_by_hostname<'a>(
+        &'a self,
+        hostname: &'a str,
+    ) -> StoreFuture<'a, Option<CustomDomainRecord>> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "SELECT id, owner_kind, owner_id, hostname, verification_token, status, \
+                        root_page_slug, verified_at, created_at, updated_at \
+                 FROM custom_publication_domains \
+                 WHERE hostname = $1 \
+                 LIMIT 1",
+            )
+            .bind(hostname)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            row.as_ref().map(row_to_custom_domain).transpose()
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn create_custom_domain<'a>(
+        &'a self,
+        record: CustomDomainRecord,
+    ) -> StoreFuture<'a, CustomDomainRecord> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "INSERT INTO custom_publication_domains ( \
+                     id, owner_kind, owner_id, hostname, verification_token, status, \
+                     root_page_slug, verified_at, created_at, updated_at \
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9) \
+                 ON CONFLICT (hostname) DO NOTHING \
+                 RETURNING id, owner_kind, owner_id, hostname, verification_token, status, \
+                           root_page_slug, verified_at, created_at, updated_at",
+            )
+            .bind(record.id)
+            .bind(record.owner.kind.as_str())
+            .bind(record.owner.id)
+            .bind(&record.hostname)
+            .bind(&record.verification_token)
+            .bind(record.status.as_str())
+            .bind(&record.root_page_slug)
+            .bind(record.verified_at)
+            .bind(record.created_at)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            let Some(row) = row else {
+                return Err(PublicProfileError::VersionConflict {
+                    expected: 0,
+                    actual: 1,
+                });
+            };
+            row_to_custom_domain(&row)
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn update_custom_domain_root_slug<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        root_page_slug: Option<String>,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, CustomDomainRecord> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "UPDATE custom_publication_domains \
+                 SET root_page_slug = $4, updated_at = $5 \
+                 WHERE owner_kind = $1 AND owner_id = $2 AND id = $3 \
+                 RETURNING id, owner_kind, owner_id, hostname, verification_token, status, \
+                           root_page_slug, verified_at, created_at, updated_at",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(domain_id)
+            .bind(root_page_slug)
+            .bind(now)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            let row = row.ok_or(PublicProfileError::NotFound)?;
+            row_to_custom_domain(&row)
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn set_custom_domain_status<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        status: CustomDomainStatus,
+        verified_at: Option<DateTime<Utc>>,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, CustomDomainRecord> {
+        Box::pin(async move {
+            let row = sqlx::query(
+                "UPDATE custom_publication_domains \
+                 SET status = $4, verified_at = $5, updated_at = $6 \
+                 WHERE owner_kind = $1 AND owner_id = $2 AND id = $3 \
+                 RETURNING id, owner_kind, owner_id, hostname, verification_token, status, \
+                           root_page_slug, verified_at, created_at, updated_at",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(domain_id)
+            .bind(status.as_str())
+            .bind(verified_at)
+            .bind(now)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_sqlx_err)?;
+            let row = row.ok_or(PublicProfileError::NotFound)?;
+            row_to_custom_domain(&row)
+        })
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "runtime query for additive custom_publication_domains table"
+    )]
+    fn delete_custom_domain<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, bool> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            let result = sqlx::query(
+                "DELETE FROM custom_publication_domains \
+                 WHERE owner_kind = $1 AND owner_id = $2 AND id = $3",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(domain_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            if result.rows_affected() == 0 {
+                tx.rollback().await.map_err(map_sqlx_err)?;
+                return Ok(false);
+            }
+            sqlx::query(
+                "UPDATE published_pages \
+                 SET custom_domain_id = NULL, updated_at = $4 \
+                 WHERE owner_kind = $1 AND owner_id = $2 AND custom_domain_id = $3",
+            )
+            .bind(owner.kind.as_str())
+            .bind(owner.id)
+            .bind(domain_id)
+            .bind(now)
+            .execute(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
+            tx.commit().await.map_err(map_sqlx_err)?;
+            Ok(true)
         })
     }
 }

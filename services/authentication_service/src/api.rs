@@ -214,6 +214,129 @@ fn gate_public_profiles_router(inner: Router, flags_override: Option<RoxAccountF
     ))
 }
 
+const FORBIDDEN_DELEGATION_HEADERS: &[&str] = &[
+    "x-rox-target-account-id",
+    "x-rox-acting-as-account-id",
+    "x-rox-team-delegation",
+    "x-rox-team-owner-view",
+];
+
+struct CabinetPublicProfileAuthResolver {
+    authorization_state:
+        rox_authorization_inbound::RoxAuthorizationState<crate::api::context::AuthorizationService>,
+    account_resolver: Arc<dyn crate::api::inference_keys::AccountIdResolver>,
+}
+
+impl channels_inbound::public_profiles::PublicProfileAuthResolver
+    for CabinetPublicProfileAuthResolver
+{
+    fn resolve_actor<'a>(
+        &'a self,
+        headers: &'a axum::http::HeaderMap,
+    ) -> channels_core::public_profiles::StoreFuture<'a, channels_core::public_profiles::ProfileActor>
+    {
+        use axum::extract::FromRequestParts as _;
+        use channels_core::public_profiles::{ProfileActor, PublicProfileError};
+        use rox_authorization_core::models::CredentialOrigin;
+        use rox_authorization_inbound::{RoxAuthorizationExtractor, UserOnly, is_program_run};
+
+        Box::pin(async move {
+            let mut request = axum::http::Request::builder()
+                .method("GET")
+                .uri("/account/pages")
+                .body(())
+                .map_err(|_| PublicProfileError::Unauthorized)?;
+            *request.headers_mut() = headers.clone();
+            let (mut parts, _) = request.into_parts();
+            let extractor = RoxAuthorizationExtractor::<
+                crate::api::context::AuthorizationService,
+                UserOnly,
+            >::from_request_parts(&mut parts, &self.authorization_state)
+            .await
+            .map_err(|_| PublicProfileError::Unauthorized)?;
+            let user = &extractor.authorization;
+            if matches!(
+                user.origin,
+                CredentialOrigin::AccountManager(_)
+                    | CredentialOrigin::ScopedMacroApiJwt
+                    | CredentialOrigin::Bot
+                    | CredentialOrigin::Harness
+                    | CredentialOrigin::Internal
+            ) || is_program_run(user.attribution(), headers)
+                || FORBIDDEN_DELEGATION_HEADERS
+                    .iter()
+                    .any(|header| headers.contains_key(*header))
+            {
+                return Err(PublicProfileError::Forbidden);
+            }
+            let account_id = self
+                .account_resolver
+                .resolve_account_id(user)
+                .await
+                .map_err(|err| PublicProfileError::Storage(format!("{err:?}")))?
+                .ok_or(PublicProfileError::Unauthorized)?;
+            Ok(ProfileActor::account(account_id))
+        })
+    }
+}
+
+struct DohDnsTxtVerifier {
+    client: Option<reqwest::Client>,
+}
+
+impl DohDnsTxtVerifier {
+    fn new() -> Self {
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .ok();
+        Self { client }
+    }
+}
+
+impl channels_core::public_profiles::DnsTxtVerifier for DohDnsTxtVerifier {
+    fn verify_txt_record<'a>(
+        &'a self,
+        hostname: &'a str,
+        expected_value: &'a str,
+    ) -> channels_core::public_profiles::StoreFuture<'a, bool> {
+        Box::pin(async move {
+            let Some(client) = &self.client else {
+                return Ok(false);
+            };
+            let lookup_name = format!("_rox-verify.{hostname}");
+            let response = match client
+                .get("https://cloudflare-dns.com/dns-query")
+                .header("accept", "application/dns-json")
+                .query(&[("name", lookup_name.as_str()), ("type", "TXT")])
+                .send()
+                .await
+            {
+                Ok(resp) if resp.status().is_success() => resp,
+                _ => return Ok(false),
+            };
+            let Ok(text) = response.text().await else {
+                return Ok(false);
+            };
+            let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else {
+                return Ok(false);
+            };
+            let matched = json
+                .get("Answer")
+                .and_then(|v| v.as_array())
+                .into_iter()
+                .flatten()
+                .filter(|entry| entry.get("type").and_then(|v| v.as_u64()) == Some(16))
+                .filter_map(|entry| entry.get("data").and_then(|v| v.as_str()))
+                .any(|raw| {
+                    let unquoted = raw.trim().trim_matches('"').replace("\" \"", "");
+                    unquoted == expected_value
+                });
+            Ok(matched)
+        })
+    }
+}
+
 fn api_router(state: ApiContext) -> Router {
     let correlation = agent_correlation_inbound::CorrelationState::new(
         agent_correlation_outbound::PgCorrelationRepository(state.db.clone()),
@@ -256,14 +379,28 @@ fn api_router(state: ApiContext) -> Router {
         }
     };
 
+    let public_profiles_service = Arc::new(
+        channels_core::public_profiles::PublicProfileService::new(Arc::new(
+            channels_outbound::public_profiles::PgPublicProfileStore::new(state.db.clone()),
+        )),
+    );
     let public_profiles_router: Router = gate_public_profiles_router(
-        channels_inbound::public_profiles::public_profiles_router(Arc::new(
-            channels_core::public_profiles::PublicProfileService::new(Arc::new(
-                channels_outbound::public_profiles::PgPublicProfileStore::new(state.db.clone()),
-            )),
+        channels_inbound::public_profiles::public_profiles_router(Arc::clone(
+            &public_profiles_service,
         )),
         None,
     );
+    let public_pages_router: Router =
+        channels_inbound::public_profiles::public_pages_management_router_with_verifier(
+            public_profiles_service,
+            Arc::new(CabinetPublicProfileAuthResolver {
+                authorization_state: state.authorization_state.clone(),
+                account_resolver: Arc::new(crate::api::inference_keys::PgAccountIdResolver::new(
+                    state.db.clone(),
+                )),
+            }),
+            Arc::new(DohDnsTxtVerifier::new()),
+        );
 
     let inference_keys_state = inference_keys::InferenceKeysRouterState::from_env(
         state.db.clone(),
@@ -488,6 +625,7 @@ fn api_router(state: ApiContext) -> Router {
     app.merge(enterprise_router)
         .merge(public_invites_router)
         .merge(public_profiles_router)
+        .merge(public_pages_router)
         .merge(inference_keys_router)
         .merge(inference_usage_router)
         .layer(axum::middleware::from_fn_with_state(

@@ -14,7 +14,7 @@ import {
   updatePipelineTeamShare,
 } from '@app/features/crm/sharing-adapter';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
-import { interfaceLanguage, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import { useChannelParticipants } from '@channel/use-channel-participants';
 import { HeaderActionButton } from '@components/app/HeaderActionButton';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
@@ -145,12 +145,12 @@ import {
   capPublicLinkLevel,
   getLinkShareScope,
   getLinkShareScopeCopy,
+  getLinkShareScopeOptions,
   getShareItemNoun,
   getShareStatus,
   getTeamShareScope,
   getTeamShareScopeCopy,
   isTeamShareSupportedForItem,
-  LINK_SHARE_SCOPE_OPTIONS,
   type LinkSharePayload,
   type LinkShareScope,
   linkShareLevelsForScope,
@@ -159,6 +159,7 @@ import {
   type TeamShareScope,
   teamShareScopeOptionsForItem,
 } from './linkShare';
+import { PublishPageSection } from './PublishPageSection';
 import { ShareDialogFrame, ShareDialogTitle } from './ShareDialogFrame';
 import { getShareDrawerRecipientInput } from './ShareDrawer';
 import { ShareStatusBadge } from './ShareStatusBadge';
@@ -220,28 +221,30 @@ export function shareLevelsFor(
   return undefined;
 }
 
+const isPublishableItem = (itemType: ShareItemType): boolean =>
+  itemType === 'document' || itemType === 'database';
+
 // Only these items' owners (a pipeline's editors) can grant access, so only
 // they may forward. Their links don't grant access to recipients either.
-const RESTRICTED_SHARE_DESCRIPTIONS: Partial<Record<ShareItemType, string>> = {
-  external_chat:
-    'Only the owner can share access to this chat. Sending always requires your own connected account.',
-  crm_pipeline:
-    'Only editors can share this pipeline. You can copy a link for people who already have access.',
-  agent_session:
-    'Only the owner can share access to this session. You can copy a link for people who already have access.',
-  initiative:
-    'Only the owner can share access to this project. You can copy a link for people who already have access.',
+const getRestrictedShareDescription = (
+  itemType: ShareItemType
+): string | undefined => {
+  switch (itemType) {
+    case 'external_chat':
+      return t('roxAccount.shareRestrictedExternalChat');
+    case 'crm_pipeline':
+      return t('roxAccount.shareRestrictedPipeline');
+    case 'agent_session':
+      return t('roxAccount.shareRestrictedAgentSession');
+    case 'initiative':
+      return t('roxAccount.shareRestrictedInitiative');
+    default:
+      return undefined;
+  }
 };
 
 /** Copies a share link; false means nothing reached the clipboard. */
 type CopyLinkHandler = () => void | boolean | Promise<void | boolean>;
-
-/**
- * What copying an entity's own link does for its recipients, shown in the
- * header copy button's tooltip on desktop (the button confirms in place).
- */
-const SHARE_LINK_SUBTEXT =
-  'Sending this link in a Rox message will automatically update permissions to include recipients.';
 
 type ChannelPermissionSetter = (
   channelId: string,
@@ -306,27 +309,25 @@ createBlockEffect(() => {
   });
 });
 
-const accessLevelText = (accessLevel?: AccessLevel | null) => {
+const accessLevelOptionLabel = (accessLevel?: AccessLevel | null) => {
   const blockName = isInBlock() ? useBlockName() : undefined;
   switch (accessLevel) {
     case 'comment':
       if (blockName === 'md' && !ENABLE_MARKDOWN_COMMENTS) {
-        return 'View';
+        return t('roxAccount.shareCanView');
       }
-      // An artifact stores "Can use" (change data through the page) as the
-      // Comment level.
       if (blockName === 'artifact') {
-        return 'Use';
+        return t('roxAccount.shareCanUse');
       }
-      return 'Comment';
+      return t('roxAccount.shareCanComment');
     case 'view':
-      return 'View';
+      return t('roxAccount.shareCanView');
     case 'edit':
-      return 'Edit';
+      return t('roxAccount.shareCanEdit');
     case 'owner':
-      return 'Owner';
+      return t('roxAccount.shareLevelOwner');
     default:
-      return 'Remove Access';
+      return t('roxAccount.shareRemoveAccess');
   }
 };
 
@@ -419,7 +420,7 @@ function GroupChannelLabel(props: { channelId: string; fallbackName: string }) {
     const remaining = rest.length - names.length;
     const base = names.join(', ');
     if (remaining === 0) return base;
-    return `${base} +${remaining} ${remaining === 1 ? 'other' : 'others'}`;
+    return `${base} +${remaining} ${remaining === 1 ? t('roxAccount.shareOthersOne') : t('roxAccount.shareOthersOther')}`;
   });
 
   const tooltipContent = createMemo(() =>
@@ -491,15 +492,17 @@ function TeamAccessSection(props: { teamShare: TeamShareControls }) {
   return (
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <span class="font-medium">Team access</span>
+        <span class="font-medium">{t('roxAccount.shareTeamAccess')}</span>
         <p class="text-sm text-ink-muted">
-          Share this {props.teamShare.itemNoun} directly with the owner's team.
+          {t('roxAccount.shareTeamAccessDesc', {
+            item: props.teamShare.itemNoun,
+          })}
         </p>
       </div>
       <Dropdown>
         <Dropdown.Trigger
           variant="secondary"
-          aria-label="Team access"
+          aria-label={t('roxAccount.shareTeamAccess')}
           class="min-w-16.75 py-1 pl-2 pr-1 flex items-center gap-1"
         >
           {getTeamShareScopeCopy(teamShareScope())}
@@ -507,7 +510,7 @@ function TeamAccessSection(props: { teamShare: TeamShareControls }) {
         </Dropdown.Trigger>
         <Dropdown.Content portalScope="local">
           <Dropdown.RadioGroup
-            aria-label="Team access level"
+            aria-label={t('roxAccount.shareTeamAccessLevel')}
             value={teamShareScope()}
             onChange={(value) =>
               props.teamShare.setAccessLevel(value as TeamShareScope)
@@ -533,9 +536,7 @@ function TeamAccessSection(props: { teamShare: TeamShareControls }) {
 function CallChannelAccessNote() {
   return (
     <p class="px-4 pb-3 text-sm text-ink-muted">
-      Deleting a shared message does not remove channel access. Remove the
-      channel here to revoke access for its members. Other shares and link
-      access still apply.
+      {t('roxAccount.shareCallNote')}
     </p>
   );
 }
@@ -551,11 +552,11 @@ function SharePermissionsError(props: {
     >
       <span>
         {props.cached
-          ? 'Could not refresh sharing permissions. Showing the last loaded settings.'
-          : 'Could not load sharing permissions.'}
+          ? t('roxAccount.sharePermissionsRefreshError')
+          : t('roxAccount.sharePermissionsLoadError')}
       </span>
       <Button variant="secondary" onClick={props.retry}>
-        Retry
+        {t('roxAccount.shareRetry')}
       </Button>
     </div>
   );
@@ -587,21 +588,23 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
               <ShareStatusBadge
                 label={shareStatus().label}
                 tooltip={shareStatus().tooltip}
-                private={shareStatus().label === 'Just me'}
+                private={
+                  shareStatus().label === t('roxAccount.shareStatusJustMe')
+                }
               />
             </div>
             <Tabs
               touch="segmented"
               wrap={isMobile()}
-              aria-label="Link sharing scope"
+              aria-label={t('roxAccount.shareLinkScopeLabel')}
               size="sm"
               value={scope()}
               options={
                 props.allowPublicLink === false
-                  ? LINK_SHARE_SCOPE_OPTIONS.filter(
+                  ? getLinkShareScopeOptions().filter(
                       (option) => option.value !== 'PUBLIC'
                     )
-                  : LINK_SHARE_SCOPE_OPTIONS
+                  : getLinkShareScopeOptions()
               }
               onChange={props.setLinkShareScope}
             />
@@ -613,7 +616,7 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
           <Show when={scope() !== 'NONE'}>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2 text-ink-muted">
-                <span>Access level</span>
+                <span>{t('roxAccount.shareAccessLevelLabel')}</span>
                 <ShareOptions
                   editPermissionEnabled={props.editPermissionEnabled}
                   allowedAccessLevels={linkShareLevelsForScope(
@@ -631,7 +634,7 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
                 onClick={() => props.copyLink()}
                 icon={<CopyIcon class="size-4" />}
               >
-                <span>Copy Link</span>
+                <span>{t('roxAccount.shareCopyLink')}</span>
               </CopyButton>
             </div>
           </Show>
@@ -650,7 +653,7 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
 
 function LinkSharingSkeleton() {
   return (
-    <Skeleton.Root label="Loading link sharing" class="p-4">
+    <Skeleton.Root label={t('roxAccount.shareLoadingLink')} class="p-4">
       <div class="flex flex-col gap-3">
         <div class="flex items-center justify-between gap-3">
           <Skeleton.Line size="sm" width={128} />
@@ -690,7 +693,7 @@ function AfterFirstPaint(props: ParentProps<{ fallback: JSX.Element }>) {
 
 function ShareFormSkeleton() {
   return (
-    <Skeleton.Root label="Loading share form" class="p-4">
+    <Skeleton.Root label={t('roxAccount.shareLoadingForm')} class="p-4">
       <div class="flex flex-col gap-3">
         <Skeleton.Box radius="full" class="h-8 w-full" />
         <Skeleton.Line size="xs" width={160} />
@@ -703,7 +706,7 @@ function ShareFormSkeleton() {
 /** Placeholder rows for the channels an item is shared with. */
 function RecipientsSkeleton() {
   return (
-    <Skeleton.Root label="Loading people with access">
+    <Skeleton.Root label={t('roxAccount.shareLoadingPeople')}>
       <div class="grid gap-3">
         <For each={[0, 1]}>
           {() => (
@@ -758,6 +761,7 @@ interface MobileShareDrawerProps {
   setLinkShareAccessLevel: (accessLevel: AccessLevel | null) => void;
   publicLinkViewOnlyReason?: string;
   copyLink: CopyLinkHandler;
+  publishSection?: () => JSX.Element;
   initialRecipients?: WithCustomUserInput<'user' | 'contact' | 'channel'>[];
   onDelivered?: (userIds: readonly string[], span: Span) => void;
 }
@@ -773,20 +777,25 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
   };
 
   const mobileTabs = createMemo((): UnderlineTabItem[] => {
-    const tabs: UnderlineTabItem[] = [{ value: 'share', label: 'Share' }];
+    const tabs: UnderlineTabItem[] = [
+      { value: 'share', label: t('roxAccount.shareTabShare') },
+    ];
     if ((props.recipients?.length ?? 0) > 0 || props.owner)
       tabs.push({
         value: 'people',
-        label: props.ownerOnlyRoster ? 'Owner' : 'People',
+        label: props.ownerOnlyRoster
+          ? t('roxAccount.shareOwner')
+          : t('roxAccount.shareTabPeople'),
       });
     if (
       props.linkSharing ||
+      props.publishSection ||
       (props.userPermissions === Permissions.OWNER &&
         !isLinkSharingDisabledForItem(props.itemType))
     )
-      tabs.push({ value: 'link', label: 'Link' });
+      tabs.push({ value: 'link', label: t('roxAccount.shareTabLink') });
     if (teamShareOnOwnCard(props.itemType, props.teamShare))
-      tabs.push({ value: 'team', label: 'Team' });
+      tabs.push({ value: 'team', label: t('roxAccount.shareTabTeam') });
     return tabs;
   });
 
@@ -816,7 +825,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
       <MobileDrawer.Portal>
         <MobileDrawer.Overlay />
         <MobileDrawer.Content
-          aria-label="Share"
+          aria-label={t('roxAccount.shareTabShare')}
           class="h-[80vh] overflow-y-auto"
         >
           <div class="flex justify-center pt-3 pb-1 shrink-0">
@@ -839,7 +848,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
                 disabled={!forwardRef()?.canSubmit()}
                 onClick={() => forwardRef()?.handleSubmit()}
               >
-                Share
+                {t('roxAccount.shareButton')}
               </Button>
             </Show>
           </div>
@@ -865,14 +874,14 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
               fallback={
                 <Show when={!props.canForward}>
                   <p class="px-4 py-3 text-sm text-ink-muted">
-                    {RESTRICTED_SHARE_DESCRIPTIONS[props.itemType]}
+                    {getRestrictedShareDescription(props.itemType)}
                   </p>
                 </Show>
               }
             >
               <DirectAccessInvite
                 source={props.requests}
-                description="Invite someone to read this conversation. Sending requires their own connected account."
+                description={t('roxAccount.shareDirectInviteDesc')}
               />
             </Show>
             <Show when={props.canForward}>
@@ -913,7 +922,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
                   onClick={() => props.copyLink()}
                   icon={<CopyIcon class="size-4" />}
                 >
-                  <span>Copy Link</span>
+                  <span>{t('roxAccount.shareCopyLink')}</span>
                 </CopyButton>
               </div>
             </Show>
@@ -944,10 +953,15 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
               <Show when={props.owner}>
                 <div class="flex justify-between">
                   <div class="flex items-center gap-2 overflow-hidden font-medium">
-                    <OwnerLabel ownerId={props.owner} viewerLabel="Me" />
+                    <OwnerLabel
+                      ownerId={props.owner}
+                      viewerLabel={t('roxAccount.shareMe')}
+                    />
                   </div>
                   <div class="flex items-center">
-                    <div class="font-medium text-ink-muted text-xs">Owner</div>
+                    <div class="font-medium text-ink-muted text-xs">
+                      {t('roxAccount.shareOwner')}
+                    </div>
                   </div>
                 </div>
               </Show>
@@ -1004,21 +1018,21 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
                           }
                           fallback={
                             props.channelNameMap.get(recipient.channel_id)
-                              ?.name || 'Conversation'
+                              ?.name || t('roxAccount.shareConversation')
                           }
                         >
                           <GroupChannelLabel
                             channelId={recipient.channel_id}
                             fallbackName={
                               props.channelNameMap.get(recipient.channel_id)
-                                ?.name || 'Conversation'
+                                ?.name || t('roxAccount.shareConversation')
                             }
                           />
                         </Show>
                       </div>
                       <Show when={props.itemType === 'form'}>
                         <span class="shrink-0 text-xs text-ink-muted">
-                          Can respond (channel)
+                          {t('roxAccount.shareFormCanRespond')}
                         </span>
                       </Show>
                     </div>
@@ -1055,34 +1069,46 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
             <Show
               when={props.linkSharing}
               fallback={
-                <LinkSharingControls
-                  allowedAccessLevels={linkShareLevelsFor(
-                    props.itemType,
-                    props.blockAlias
-                  )}
-                  allowPublicLink={props.blockAlias !== 'artifact'}
-                  publicLinkViewOnlyReason={props.publicLinkViewOnlyReason}
-                  loading={props.permissionsLoading}
-                  unavailable={props.permissionsUnavailable}
-                  error={props.permissionsError}
-                  retry={props.refetch}
-                  editPermissionEnabled={props.editPermissionEnabled}
-                  linkShare={props.linkShare}
-                  linkShareAccessLevel={props.linkShareAccessLevel}
-                  hasExplicitShares={
-                    (props.recipients?.length ?? 0) > 0 ||
-                    !!props.hasDirectShares
+                <Show
+                  when={
+                    props.userPermissions === Permissions.OWNER &&
+                    !isLinkSharingDisabledForItem(props.itemType)
                   }
-                  setLinkShareScope={props.setLinkShareScope}
-                  setLinkShareAccessLevel={props.setLinkShareAccessLevel}
-                  copyLink={props.copyLink}
-                  teamShare={props.teamShare}
-                />
+                >
+                  <LinkSharingControls
+                    allowedAccessLevels={linkShareLevelsFor(
+                      props.itemType,
+                      props.blockAlias
+                    )}
+                    allowPublicLink={props.blockAlias !== 'artifact'}
+                    publicLinkViewOnlyReason={props.publicLinkViewOnlyReason}
+                    loading={props.permissionsLoading}
+                    unavailable={props.permissionsUnavailable}
+                    error={props.permissionsError}
+                    retry={props.refetch}
+                    editPermissionEnabled={props.editPermissionEnabled}
+                    linkShare={props.linkShare}
+                    linkShareAccessLevel={props.linkShareAccessLevel}
+                    hasExplicitShares={
+                      (props.recipients?.length ?? 0) > 0 ||
+                      !!props.hasDirectShares
+                    }
+                    setLinkShareScope={props.setLinkShareScope}
+                    setLinkShareAccessLevel={props.setLinkShareAccessLevel}
+                    copyLink={props.copyLink}
+                    teamShare={props.teamShare}
+                  />
+                </Show>
               }
             >
               <div class="p-4">
                 <Dynamic component={props.linkSharing} />
               </div>
+            </Show>
+            <Show when={props.publishSection}>
+              {(render) => (
+                <div class="border-t border-edge-muted">{render()()}</div>
+              )}
             </Show>
           </Show>
           <Show
@@ -1200,7 +1226,7 @@ export function ShareModal(props: ShareModalProps) {
       ? false
       : props.itemType === 'crm_pipeline'
         ? canSharePipeline()
-        : !RESTRICTED_SHARE_DESCRIPTIONS[props.itemType] ||
+        : !getRestrictedShareDescription(props.itemType) ||
           (Boolean(userId()) && props.owner === userId());
   const userPermissions = () =>
     props.itemType === 'agent_session' && !canForward()
@@ -1316,8 +1342,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
       }
     } else if (usesGraphqlSharePolicy(props.itemType)) {
@@ -1327,8 +1353,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
       }
     } else if (props.itemType === 'crm_pipeline') {
@@ -1338,8 +1364,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
       }
     } else if (props.itemType === 'agent_session') {
@@ -1349,8 +1375,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
       }
     } else if (props.itemType === 'initiative') {
@@ -1360,8 +1386,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
         console.error(result);
       }
@@ -1373,8 +1399,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         await refetch();
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
       }
     } else if (props.itemType === 'form') {
@@ -1385,8 +1411,8 @@ export function ShareModal(props: ShareModalProps) {
       if (result.isOk()) {
         await refetch();
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedRemoveChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
       }
     }
@@ -1455,8 +1481,8 @@ export function ShareModal(props: ShareModalProps) {
         });
         return true;
       } else {
-        toast.alert('Failed to change channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedChangeChannel'), {
+          subtext: t('common.pleaseTryAgain'),
         });
         console.error(result);
         return false;
@@ -1523,8 +1549,8 @@ export function ShareModal(props: ShareModalProps) {
         return;
       }
       if (result.isErr()) {
-        toast.alert('Failed to change team access', {
-          subtext: 'Please try again',
+        toast.alert(t('roxAccount.shareFailedChangeTeam'), {
+          subtext: t('common.pleaseTryAgain'),
         });
         console.error(result);
         return;
@@ -1568,7 +1594,7 @@ export function ShareModal(props: ShareModalProps) {
           setAccessLevel: setTeamShareAccessLevel,
           itemNoun:
             props.blockAlias === 'snippet'
-              ? 'snippet'
+              ? t('roxAccount.shareNounSnippet')
               : getShareItemNoun(props.itemType),
           scopeOptions: teamShareScopeOptionsForItem(props.itemType),
         }
@@ -1602,9 +1628,12 @@ export function ShareModal(props: ShareModalProps) {
 
       const entityLabel = getShareItemNoun(props.itemType);
       if (!result || result.isErr()) {
-        toast.alert(`Failed to change ${entityLabel} access`, {
-          subtext: 'Please try again',
-        });
+        toast.alert(
+          t('roxAccount.shareFailedChangeAccess', { item: entityLabel }),
+          {
+            subtext: t('common.pleaseTryAgain'),
+          }
+        );
         console.error(result);
         return;
       }
@@ -1647,6 +1676,35 @@ export function ShareModal(props: ShareModalProps) {
         buildLinkSharePayload(scope, accessLevel)
       );
     }
+  );
+
+  const canPublish = () =>
+    userPermissions() === Permissions.OWNER &&
+    isPublishableItem(props.itemType);
+
+  const renderPublishSection = () => (
+    <PublishPageSection
+      entityId={props.id}
+      entityKind={
+        props.itemType === 'database'
+          ? 'database'
+          : props.blockAlias || 'document'
+      }
+      defaultTitle={props.name}
+      open={props.open}
+      onEnablePublicLink={() => {
+        if (
+          props.itemType === 'document' &&
+          props.blockAlias !== 'artifact' &&
+          linkShare() !== 'PUBLIC'
+        ) {
+          fireAndForget(
+            setLinkShareScope('PUBLIC'),
+            'publish-page.public-link'
+          );
+        }
+      }}
+    />
   );
 
   return (
@@ -1692,6 +1750,7 @@ export function ShareModal(props: ShareModalProps) {
           setLinkShareAccessLevel={setLinkShareAccessLevel}
           publicLinkViewOnlyReason={props.publicLinkViewOnlyReason}
           copyLink={copyLink}
+          publishSection={canPublish() ? renderPublishSection : undefined}
         />
       }
     >
@@ -1717,13 +1776,13 @@ export function ShareModal(props: ShareModalProps) {
           <Panel.Body>
             <Show when={!canForward() && !directSharingOwner()}>
               <p class="px-4 py-3 text-sm text-ink-muted">
-                {RESTRICTED_SHARE_DESCRIPTIONS[props.itemType]}
+                {getRestrictedShareDescription(props.itemType)}
               </p>
             </Show>
             <Show when={directSharingOwner()}>
               <DirectAccessInvite
                 source={requests}
-                description="Invite someone to read this conversation. Sending requires their own connected account."
+                description={t('roxAccount.shareDirectInviteDesc')}
               />
             </Show>
             <Show when={canForward()}>
@@ -1764,7 +1823,7 @@ export function ShareModal(props: ShareModalProps) {
                   onClick={() => copyLink()}
                   icon={<CopyIcon class="size-4" />}
                 >
-                  <span>Copy Link</span>
+                  <span>{t('roxAccount.shareCopyLink')}</span>
                 </CopyButton>
               </div>
             </Show>
@@ -1812,8 +1871,13 @@ export function ShareModal(props: ShareModalProps) {
           >
             <Panel.Header class="px-4">
               <span class="text-sm font-medium">
-                <Show when={!ownerOnlyRoster()} fallback="Owner">
-                  People with access to this {getShareItemNoun(props.itemType)}
+                <Show
+                  when={!ownerOnlyRoster()}
+                  fallback={t('roxAccount.shareOwner')}
+                >
+                  {t('roxAccount.sharePeopleWithAccess', {
+                    item: getShareItemNoun(props.itemType),
+                  })}
                 </Show>
               </span>
             </Panel.Header>
@@ -1848,12 +1912,12 @@ export function ShareModal(props: ShareModalProps) {
                               requests.state()?.owner ??
                               undefined
                             }
-                            viewerLabel="Me"
+                            viewerLabel={t('roxAccount.shareMe')}
                           />
                         </div>
                         <div class="flex items-center">
                           <div class="font-medium text-ink-muted text-xs">
-                            Owner
+                            {t('roxAccount.shareOwner')}
                           </div>
                         </div>
                       </div>
@@ -1918,21 +1982,22 @@ export function ShareModal(props: ShareModalProps) {
                                 }
                                 fallback={
                                   channelNameMap().get(recipient.channel_id)
-                                    ?.name || 'Conversation'
+                                    ?.name || t('roxAccount.shareConversation')
                                 }
                               >
                                 <GroupChannelLabel
                                   channelId={recipient.channel_id}
                                   fallbackName={
                                     channelNameMap().get(recipient.channel_id)
-                                      ?.name || 'Conversation'
+                                      ?.name ||
+                                    t('roxAccount.shareConversation')
                                   }
                                 />
                               </Show>
                             </div>
                             <Show when={props.itemType === 'form'}>
                               <span class="shrink-0 text-xs text-ink-muted">
-                                Can respond (channel)
+                                {t('roxAccount.shareFormCanRespond')}
                               </span>
                             </Show>
                           </div>
@@ -2026,6 +2091,15 @@ export function ShareModal(props: ShareModalProps) {
             </Panel.Body>
           </Panel>
         </Show>
+        <Show when={canPublish()}>
+          <Panel
+            depth={2}
+            hideBorder
+            class="elevated-surface rounded-dialog bg-dialog"
+          >
+            <Panel.Body>{renderPublishSection()}</Panel.Body>
+          </Panel>
+        </Show>
         <Show when={teamShareOnOwnCard(props.itemType, teamShareControls())}>
           {(teamShare) => (
             <Panel
@@ -2048,8 +2122,8 @@ export function ShareModal(props: ShareModalProps) {
 
 function pendingRequestsLabel(count: number) {
   return count === 1
-    ? '1 pending permission request'
-    : `${count} pending permission requests`;
+    ? t('roxAccount.sharePendingRequestOne')
+    : t('roxAccount.sharePendingRequestOther', { count });
 }
 
 export function ShareTrigger(props: {
@@ -2156,7 +2230,7 @@ export function ShareTrigger(props: {
       hotkeyToken: TOKENS.block.share,
       runWithInputFocused: true,
       scopeId,
-      description: 'Share',
+      description: t('common.share'),
       hotkey: 'cmd+s',
     });
     onCleanup(() => registration.dispose());
@@ -2197,14 +2271,13 @@ export function ShareTrigger(props: {
   // The entity's own link updates recipients' access when sent in a message;
   // say so where the old toast did, on desktop only. Restricted items' links
   // grant no access, so they skip the note.
-  const isRu = () => interfaceLanguage() === 'ru';
   const copyLinkTooltip = () => {
-    const title = isRu() ? 'Копировать ссылку' : 'Copy Share Link';
+    const title = t('roxAccount.shareCopyShareLink');
     if (
       isTouchDevice() ||
       props.copyLink ||
       blockType() === 'agent' ||
-      RESTRICTED_SHARE_DESCRIPTIONS[itemType()] !== undefined
+      getRestrictedShareDescription(itemType()) !== undefined
     ) {
       return title;
     }
@@ -2213,9 +2286,7 @@ export function ShareTrigger(props: {
         <div class="flex max-w-64 flex-col gap-0.5">
           <span>{title}</span>
           <span class="text-ink-muted">
-            {isRu()
-              ? 'Получатели, которым вы отправите эту ссылку, получат доступ к просмотру.'
-              : SHARE_LINK_SUBTEXT}
+            {t('roxAccount.shareCopyLinkSubtext')}
           </span>
         </div>
       ),
@@ -2223,32 +2294,26 @@ export function ShareTrigger(props: {
   };
 
   const tooltip = () => {
-    const fallbackShare = isRu()
-      ? blockType() === 'agent'
-        ? 'Поделиться сессией агента'
+    const fallbackShare =
+      blockType() === 'agent'
+        ? t('roxAccount.shareFallbackAgentSession')
         : blockType() === 'initiative'
-          ? 'Поделиться проектом'
+          ? t('roxAccount.shareFallbackProject')
           : inBlock
-            ? 'Этим объектом поделились с вами.'
+            ? t('roxAccount.shareFallbackSharedWithYou')
             : blockType() === 'project'
-              ? 'Поделиться папкой'
-              : 'Поделиться'
-      : blockType() === 'agent'
-        ? 'Share agent session'
-        : blockType() === 'initiative'
-          ? 'Share project'
-          : inBlock
-            ? 'This item has been shared with you.'
-            : blockType() === 'project'
-              ? 'Share folder'
-              : `Share ${blockType()}`;
+              ? t('roxAccount.shareFallbackFolder')
+              : t('roxAccount.shareFallbackShareItem', { item: blockType() });
     const share = shareStatus()?.tooltip ?? fallbackShare;
     if (requests.count() === 0) return share;
     return `${share} · ${pendingRequestsLabel(requests.count())}`;
   };
 
   return (
-    <HeaderActionGroup label={isRu() ? 'Доступ' : 'Sharing'} size={props.size}>
+    <HeaderActionGroup
+      label={t('roxAccount.shareActionGroupLabel')}
+      size={props.size}
+    >
       <div
         ref={requests.ref}
         class="flex items-stretch touch:items-center touch:gap-1"
@@ -2279,7 +2344,7 @@ export function ShareTrigger(props: {
           <CopyButton
             as={ButtonGroup.Button}
             variant="ghost"
-            aria-label={isRu() ? 'Копировать ссылку' : 'Copy Share Link'}
+            aria-label={t('roxAccount.shareCopyShareLink')}
             disabled={props.disabled}
             tooltip={copyLinkTooltip()}
             size={iconSize()}
@@ -2321,31 +2386,30 @@ export function ShareOptions(props: {
   const options = createMemo(() => {
     const optionsList: { value: string; label: string }[] = [];
 
-    // Always add view option
     optionsList.push({
       value: 'view',
-      label: `Can ${accessLevelText('view').toLowerCase()}`,
+      label: accessLevelOptionLabel('view'),
     });
 
-    // Add comment option if applicable
     if (blockName !== 'md' || ENABLE_MARKDOWN_COMMENTS) {
       optionsList.push({
         value: 'comment',
-        label: `Can ${accessLevelText('comment').toLowerCase()}`,
+        label: accessLevelOptionLabel('comment'),
       });
     }
 
-    // Add edit option if enabled
     if (editPermissionEnabled()) {
       optionsList.push({
         value: 'edit',
-        label: `Can ${accessLevelText('edit').toLowerCase()}`,
+        label: accessLevelOptionLabel('edit'),
       });
     }
 
-    // Add no access option if not hidden
     if (!props.hideNoAccess) {
-      optionsList.push({ value: 'none', label: accessLevelText(null) });
+      optionsList.push({
+        value: 'none',
+        label: accessLevelOptionLabel(null),
+      });
     }
 
     const allowed = props.allowedAccessLevels;
@@ -2365,10 +2429,10 @@ export function ShareOptions(props: {
 
   const currentValueText = createMemo(() => {
     const value = currentValue();
-    if (value === 'none') return accessLevelText(null);
+    if (value === 'none') return accessLevelOptionLabel(null);
     return (
       options().find((option) => option.value === value)?.label ??
-      accessLevelText(value as AccessLevel)
+      accessLevelOptionLabel(value as AccessLevel)
     );
   });
 
@@ -2436,7 +2500,9 @@ export function ShareOptions(props: {
                 <div class="size-4 shrink-0">
                   <IconX class="size-full" />
                 </div>
-                <span class="flex-1 truncate">{accessLevelText(null)}</span>
+                <span class="flex-1 truncate">
+                  {accessLevelOptionLabel(null)}
+                </span>
                 <Dropdown.ItemIndicator>
                   <CheckIcon class="size-3.5 text-accent" />
                 </Dropdown.ItemIndicator>

@@ -58,6 +58,16 @@ const PROFILE = {
     { label: 'Плохая', url: 'javascript:alert(1)' },
   ],
   channels: [{ slug: 'maps', title: 'Карты недели', posts: [] }],
+  pages: [
+    {
+      slug: 'atlas',
+      title: 'Атлас 2027',
+      description: 'Публичная заметка',
+      entityKind: 'document',
+      publishedAt: '2026-12-28T10:00:00Z',
+      customDomainHostname: 'notes.alice.example',
+    },
+  ],
   allowIndexing: false,
 };
 
@@ -103,6 +113,11 @@ it('shows the page a signed-out visitor gets, asked for without the session', as
   expect(await screen.findByText('Пишу о картах')).toBeTruthy();
   expect(screen.getByText('rox.one/@alice')).toBeTruthy();
   expect(screen.getByText('Карты недели')).toBeTruthy();
+  expect(screen.getByText('Атлас 2027')).toBeTruthy();
+  fireEvent.click(screen.getByText('Атлас 2027'));
+  expect(mocks.openExternalUrl).toHaveBeenLastCalledWith(
+    'https://notes.alice.example/atlas'
+  );
   expect(screen.getByText('Адрес @rox.one скрыт от гостей.')).toBeTruthy();
   expect(document.body.textContent).not.toContain('login@example.com');
 
