@@ -77,6 +77,19 @@ pub struct ICloudCredentials {
     password: SecretString,
 }
 impl ICloudCredentials {
+    /// Ephemeral credentials for a trusted owner-authorized discovery request.
+    /// No persistence or account activation happens until discovery succeeds.
+    pub fn for_discovery(login: String, password: SecretString) -> Result<Self, Error> {
+        validate_icloud_login(&login)?;
+        let value = password.expose();
+        if value.is_empty()
+            || value.len() > 256
+            || value.chars().any(|c| c.is_control() || c.is_whitespace())
+        {
+            return Err(Error::Invalid);
+        }
+        Ok(Self { login, password })
+    }
     /// Apple Account login, not a CalDAV endpoint.
     pub fn login(&self) -> &str {
         &self.login

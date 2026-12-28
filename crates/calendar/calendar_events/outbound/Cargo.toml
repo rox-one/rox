@@ -5,7 +5,7 @@ publish = false
 version = "0.1.0"
 
 [features]
-icloud = ["postgres", "dep:rox_kms"]
+icloud = ["postgres", "dep:rox_kms", "dep:reqwest", "dep:quick-xml", "dep:url"]
 outlook = ["dep:tokio", "calendar_events_core/outlook"]
 dispatch = ["dep:tokio", "dep:tokio-util", "calendar_events_core/dispatch"]
 dispatch-sqs = ["dep:aws-sdk-sqs", "dispatch", "calendar_events_core/dispatch-sqs"]
@@ -40,6 +40,8 @@ rox_user_id = { workspace = true, optional = true }
 rox_kms = { workspace = true, optional = true }
 model_notifications = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }
+quick-xml = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
 rootcause = { workspace = true }
 rrule = { workspace = true, optional = true }
 serde = { workspace = true }
