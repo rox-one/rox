@@ -51,3 +51,9 @@ alwaysApply: false
   `rust-connectors-composed-in-catalog-only`,
   `rust-integrations-plumbing-in-catalog-only` and
   `rust-integrations-plumbing-not-reexported`, error.
+- **CS-77** Parsing that grows with user content (mail, HTML, PDF) never runs on
+  an async worker: use `spawn_blocking` behind one process-wide limit, taken
+  first. Mail goes through `email_utils::off_async_workers`.
+- **CS-78** A faster rewrite of a pure function keeps the plain version in its
+  tests, and a `proptest` compares the two on generated input, as
+  `email_utils` does for the reply header.
