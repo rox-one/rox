@@ -654,14 +654,15 @@ impl ApiContext {
             self.db.clone(),
             self.document_storage_rpc_client.clone(),
             self.channel_service.clone(),
+            self.default_bots.clone(),
             self.event_broker.clone(),
         )
     }
 
     /// Spawns an immediate scoped provisioning worker tick for `owner_id` so newly
     /// activated accounts (Passkey or SSO) get their `@rox.one` mailbox, personal
-    /// calendar, personal folder, and starter docs/tasks without waiting for the
-    /// 5-second background poll interval.
+    /// calendar, personal folder, default personal bot, and starter docs/tasks
+    /// without waiting for the 5-second background poll interval.
     pub(crate) fn spawn_provisioning_tick_for_owner(&self, owner_id: uuid::Uuid) {
         let db = self.db.clone();
         let deps = self.provisioning_dependencies();
@@ -711,10 +712,18 @@ impl ApiContext {
         .await;
     }
 
-    /// Spawns one-time post-activation human effects (team domain auto-join, active
-    /// experiments enrollment, and Loops registration notice) once an account passes
-    /// the unified activation gate.
+    /// Spawns one-time post-activation human effects (default personal bot,
+    /// team domain auto-join, active experiments enrollment, and Loops
+    /// registration notice) once an account passes the unified activation gate.
     pub(crate) fn spawn_post_activation_human_effects(&self, user_profile_id: &str, email: &str) {
+        tokio::spawn({
+            let default_bots = self.default_bots.clone();
+            let user_id = user_profile_id.to_owned();
+            async move {
+                crate::service::default_bot::give_default_bot(default_bots.as_ref(), user_id).await;
+            }
+        });
+
         crate::api::webhooks::user::create_user_webhook::spawn_domain_team_join(
             self,
             user_profile_id,
