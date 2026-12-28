@@ -98,6 +98,23 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.documentation-body a.doc-surface-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  vertical-align: baseline;
+}
+.documentation-body a.doc-surface-link .docs-icon {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.documentation-body a.doc-surface-link:hover {
+  text-decoration: none;
+}
+.documentation-body a.doc-surface-link:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .documentation-body :is(ul,ol):not(.guide-graphic *, .tutorial-video-embed *) { padding-left: 22px; margin: 12px 0; }
 .documentation-body li:not(.guide-graphic *, .tutorial-video-embed *) { padding-left: 3px; margin: 4px 0; }
 .documentation-body :is(img,video,iframe):not(.guide-graphic *, .tutorial-video-embed *) { display: block; width: 100%; max-width: 100%; border-radius: 10px; border: 0; }

@@ -2,8 +2,8 @@
 	"installers": ["/download/mac", "/download/windows"],
 	"appInstallers": [],
 	"phoneApps": [],
-	"mcp": false,
-	"roxd": false,
+	"mcp": true,
+	"roxd": true,
 	"trustCenter": false,
 	"legal": false,
 	"outlook": false,
@@ -11,6 +11,6 @@
 	"github": false,
 	"billing": false,
 	"roxMail": true,
-	"callNotes": false,
+	"callNotes": true,
 	"routineRuns": false
 }
