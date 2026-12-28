@@ -102,6 +102,7 @@ const [bot] = bots;
 
 await bot.actionModes(); // what it does on its own
 await bot.memory(); // what it noted for itself
+await bot.initiative(); // when it looks on its own, and what it may bring
 await bot.pause();
 ```
 
@@ -112,8 +113,9 @@ browser's list. Anything that gives it more waits for the user:
 - `agent.update(...)`, `agent.setSkill(skill, true)` and turning on one of its
   routines throw `RoxForbiddenError`. Nothing changed, and the message says that
   a proposal waits in the bot's chat. Tell the user; do not retry.
-- `agent.resume()`, a freer action mode and higher caps are refused and leave no
-  proposal: the user does them in the bot's profile.
+- `agent.resume()`, a freer action mode, higher caps and any `setInitiative`
+  but turning it off are refused and leave no proposal: the user does them in
+  the bot's profile.
 
 An API key is held to the same: it may be in a program's hands, so only you,
 signed in to the app, are the owner of your bots.

@@ -16,6 +16,7 @@ import type {
   WorkSession,
   WorkStep,
 } from '../core/activity';
+import type { Initiative, InitiativePlan } from '../core/initiative';
 import type { BotMemory } from '../core/memory';
 import type {
   ActionMode,
@@ -115,10 +116,13 @@ export type ApiKeySource = {
   remove(): Promise<Outcome>;
 };
 
-/** Whether the bot looks for things to suggest on its own. */
+/** Whether the bot looks for things to suggest on its own, when and which. */
 export type InitiativeSource = {
-  initiative: Read<{ enabled: boolean }>;
-  setEnabled(enabled: boolean): Promise<Outcome>;
+  initiative: Read<Initiative>;
+  /** What is left out stays as it is. */
+  change(
+    change: Partial<InitiativePlan> & { enabled: boolean }
+  ): Promise<Outcome>;
 };
 
 export type AutomationsSource = {

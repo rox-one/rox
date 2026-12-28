@@ -21,6 +21,7 @@ import '../../styles/body-headings.css';
 import '../../features/setup/cream-preview.css';
 import '../../styles/site-tokens.css';
 import '../../features/marketing/components/site-cta.css';
+import { BackToTop } from '../../features/marketing/components/BackToTop';
 import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
 import { OPEN } from '../../features/marketing/core/availability';
@@ -272,6 +273,7 @@ const RootLayout: ParentComponent = (props) => {
         </Show>
         <Show when={hasChrome()}>
           <SiteFooter />
+          <BackToTop root={() => scrollRef} />
         </Show>
       </div>
     </>

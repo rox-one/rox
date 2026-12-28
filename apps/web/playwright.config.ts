@@ -62,8 +62,9 @@ function localE2EWebServerCommand(): string {
     'VITE_LOCAL_SERVERS=ALL',
     `VITE_LOCAL_BACKEND_ORIGIN=${shellQuote(localE2EBackendOrigin)}`,
     'VITE_ENABLE_BEARER_TOKEN_AUTH=true',
-    `LOCAL_JWT=${shellQuote(localE2EToken())}`,
-    'bun run dev',
+    // The local JWT is embedded in the development bundle, so serve it on
+    // loopback only; do not put the token in Playwright's printed command.
+    'bun run dev --host localhost',
   ].join(' ');
 }
 
@@ -205,6 +206,7 @@ export default defineConfig({
         ? ciPreviewWebServerCommand()
         : 'bun run dev',
     url: `http://localhost:${localE2EPort}/app`,
+    env: isLocalE2E ? { LOCAL_JWT: localE2EToken() } : undefined,
     reuseExistingServer: !process.env.CI && !isLocalE2E,
     timeout: isLocalE2E ? 60_000 : 15000,
   },

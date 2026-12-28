@@ -10,17 +10,18 @@ monochrome templates remain stable.
 
 ## Shared mark
 
-The default logo loops R → play → up → square → oval → O → plus → X without
-hover. `identity/signature.ts` is that sequence: each step has its own rest,
-speed, easing and gesture, and its own color at each end. The letters rest
-longest. Boot, sign-in, onboarding, the workspace, the live mark, browser tab,
-running desktop icons and website artwork share the same 6.64 s sequence. The
-stroke has round ends and is 9.2 units wide in a 100-unit tile. It is one flat
-color at a time, from the four card colors of the website (`Finish.tones`), and
-changes hue through Oklch while the shape changes. Still artwork, loaders and
-statuses use the single `ink`, #4F91BC in Clear. Only the background catches
-light. The tile itself draws its continuous 26-unit radius. Avoid wrapping it in
-a second rounded clip, outline or inset shadow.
+The default logo loops R → play → up → square → O → plus → X without hover.
+Every symbol spins while it turns into the next. `identity/signature.ts` is
+that sequence: each step has its own rest, speed, easing and gesture, and its
+own color at each end. The letters rest longest. Boot, sign-in, onboarding, the
+workspace, the live mark, browser tab, running desktop icons and website
+artwork share the same 6.68 s sequence. The stroke has round ends and is 9.2
+units wide in a 100-unit tile. It is one flat color at a time, from the four
+card colors of the website (`Finish.tones`), and changes hue through Oklch
+while the shape changes. Still artwork, loaders and statuses use the single
+`ink`, #4F91BC in Clear. Only the background catches light. The tile itself
+draws its continuous 26-unit radius. Avoid wrapping it in a second rounded
+clip, outline or inset shadow.
 
 `features/theme/utils/mark-finish.ts` turns a theme into a finish: sky, base,
 ink and the four tones. A blue or gray accent keeps the website's colors; any
@@ -34,12 +35,11 @@ corner and no badge when idle.
 
 Browser components share a clock and sleep during holds and while hidden. The
 favicon advances separately, throttled in the background. Unread and transfer
-signals sit beside the letters. With the system's reduced motion the symbols
-keep changing on the same clock: each one fades out in place and the next fades
-in with its own color, and nothing bends or moves. An explicit pause, editor
-scrubbing and snapshot-only surfaces can show a single pose. Browsers can
-throttle tab updates or cache the first frame. Installed app icons, pinned
-shortcuts, push icons and widget snapshots use the same geometry.
+signals sit beside the letters. The mark spins and morphs for everyone, also
+with the system's reduced motion. An explicit pause, editor scrubbing and
+snapshot-only surfaces can show a single pose. Browsers can throttle tab
+updates or cache the first frame. Installed app icons, pinned shortcuts, push
+icons and widget snapshots use the same geometry.
 
 ## Edit a sequence
 
@@ -76,8 +76,8 @@ export the current sequence as SVG.
   applies on import. The runtime uses its own stroke and palette.
   Markup, URLs and per-step colors are excluded from the player.
 - Import affects the loading loop only. The intro, status, errors, approvals
-  and transfers keep their own paths and durations. Reduced motion fades
-  between letters and keeps transfer arrows still. The status menu pause applies to native motion.
+  and transfers keep their own paths and durations. Reduced motion
+  does not change them. The status menu pause applies to native motion.
 - On supported desktop builds the status menu opens the current waiting
   or failed session. The same commands are exposed in the Dock menu when
   the runtime's application delegate has no existing Dock menu. They do

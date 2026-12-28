@@ -195,7 +195,7 @@ export function RoutineEmailLabels(props: {
         </Button>
       </div>
       <Show when={choosing()}>
-        <div class="grid gap-1 rounded-lg border border-edge-muted p-1.5">
+        <div class="grid gap-1 rounded-lg border border-card-line bg-card-fill p-1.5">
           <Input
             size="sm"
             aria-label={t('routineFilters.searchLabels')}

@@ -186,7 +186,7 @@ function CommitmentEditor() {
       </Show>
       <For each={layout().fields}>
         {(field, index) => (
-          <section class="grid min-w-0 gap-2 rounded-xl border border-edge-muted p-3">
+          <section class="grid min-w-0 gap-2 rounded-xl border border-card-line bg-card-fill p-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="font-medium">{t(FIELD_LABELS[field])}</h4>
               <div class="flex gap-1">
@@ -460,7 +460,7 @@ export function ClientCommitments() {
   const [open, setOpen] = createSignal(false);
   const id = createUniqueId();
   return (
-    <div class="grid min-w-0 gap-3 rounded-xl border border-edge-muted p-3 text-sm text-ink ph-no-capture ph-mask">
+    <div class="grid min-w-0 gap-3 rounded-xl border border-card-line bg-card-fill p-3 text-sm text-ink ph-no-capture ph-mask">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="font-semibold">{t('routinesUi.commitmentTitle')}</h3>
         <Button

@@ -14,6 +14,7 @@ use roxd_core::service_unit::{ServiceProfile, ServiceUnitSpec};
 use crate::mcp_setup;
 use crate::profiles::ProfileName;
 
+mod earlier;
 #[cfg(test)]
 mod test;
 
@@ -56,8 +57,24 @@ pub(crate) fn run(
         .transpose()
         .context("invalid profile name for service unit")?;
 
+    // Before the settings are copied: they are not while an earlier RoxD serves them.
+    if kind != ActionKind::Status
+        && let Some(name) = earlier::remove(profile.as_ref())?
+    {
+        println!("Removed the background service of an earlier RoxD ({name}).");
+    }
+    crate::carry_over::from_shared_folder_or_warn();
+
     let output = run_platform(kind, profile.as_ref())?;
     print!("{output}");
+    if kind == ActionKind::Status
+        && let Some(name) = earlier::installed(profile.as_ref())
+    {
+        println!(
+            "An earlier RoxD left its own background service ({name}). \
+             `roxd service-unit install` replaces it."
+        );
+    }
     Ok(())
 }
 
@@ -256,6 +273,13 @@ mod linux_env {
 }
 
 #[cfg(target_os = "linux")]
+fn linux_config_root() -> Option<PathBuf> {
+    let xdg = linux_env::XdgConfigHome::new().and_then(|var| var.value().map(str::to_owned));
+    let home = crate::mcp_server::ipc::user_home_dir();
+    resolve_linux_config_root(xdg.as_deref(), home.as_deref())
+}
+
+#[cfg(target_os = "linux")]
 fn run_platform(kind: ActionKind, profile: Option<&ServiceProfile>) -> rootcause::Result<String> {
     use roxd_core::service_unit::{
         render_systemd_unit, systemctl_daemon_reload_args, systemctl_disable_now_args,
@@ -263,11 +287,7 @@ fn run_platform(kind: ActionKind, profile: Option<&ServiceProfile>) -> rootcause
         systemd_unit_name, systemd_unit_relative_path,
     };
 
-    use crate::mcp_server::ipc::user_home_dir;
-
-    let xdg_val = linux_env::XdgConfigHome::new().and_then(|var| var.value().map(str::to_owned));
-    let home = user_home_dir();
-    let config_root = resolve_linux_config_root(xdg_val.as_deref(), home.as_deref())
+    let config_root = linux_config_root()
         .ok_or_else(|| rootcause::report!("no config directory: set HOME or XDG_CONFIG_HOME"))?;
 
     let unit_name = systemd_unit_name(profile);

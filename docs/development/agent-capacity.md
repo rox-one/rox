@@ -102,3 +102,51 @@ Checked by regular tests, not by the measurement:
 - Several harness instances, or many teammates with work waiting at once.
 - Memory isolation while runs are active.
 - Production hardware and the production Postgres version.
+
+## Concurrent PostgreSQL fan-out measurement
+
+The original run grew the count of **registered** teammates but queued work
+for only one. The additional ignored `multi_teammate_fanout_capacity` test
+queues work for multiple teammates at once and uses distinct PostgreSQL
+connection pools/adapters pointed at the same SQLx-created scratch database.
+Claims for each teammate can contend across the adapters; each session is
+owned by one adapter and the sweep sees their shared queue. The original
+measurement remains available for comparison.
+
+Only run this on a disposable development PostgreSQL instance; never point
+`DATABASE_URL` at a hosted or production database. Use the same hardware,
+PostgreSQL version, Rust build profile, pool size and workload for baseline
+and candidate:
+
+```sh
+ROX_CAPACITY_REVISION="$(git rev-parse HEAD)" \
+  ROX_CAPACITY_TEAMMATES=4 ROX_CAPACITY_SESSIONS=6 ROX_CAPACITY_REPLICAS=2 \
+  just rust-test --release -p agent_harness_outbound --lib \
+  multi_teammate_fanout_capacity -- --ignored --nocapture
+```
+
+All three dimensions are optional (defaults above), bounded respectively to
+1–16 teammates, 1–12 delegated sessions per teammate and 1–4 adapter pools
+with four connections each. There is a 120-second deadline for dispatching
+and draining the measured workload. There is no model request, sandbox,
+network service other than scratch PostgreSQL, or paid API usage.
+
+The test prints one `ROX_CAPACITY_RESULT` line followed by JSON
+(`schema_version: 1`). Record the JSON for the baseline and candidate at
+matching scenario settings, preferably at least five runs each. Compare
+median run throughput and median of each run's p95 queue-to-claim latency
+alongside p50/max and aggregate/per-teammate peak held slots. Fixture creation
+and migrations are excluded from the wall-clock measurement; queue-to-claim
+latency includes waiting for the sweep and database claims. The benchmark fails
+on duplicate starts, incomplete work, cap violations, timeout or leftover slots.
+Do not declare a regression from a single noisy run or use these advisory
+measurements to skip required CI. No performance threshold has been calibrated.
+
+Reported environment metadata includes architecture, OS, available logical
+parallelism, PostgreSQL version, debug assertions and pool size; process CPU and
+RSS are not measured. Record them separately with suitable local profiling on
+the same release build, excluding Cargo compilation. This is still a sleep
+stand-in that measures the real PostgreSQL adapter path, **not** distinct
+harness processes, model or sandbox latency, real token costs, or production
+capacity. Those require representative traces or a separate authorized
+isolated workload; do not infer them from these numbers.

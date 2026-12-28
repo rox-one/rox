@@ -235,7 +235,7 @@ It lists each profile with its configuration file, the machine it is paired to, 
 
 **Settings from earlier versions**
 
-Earlier versions of RoxD kept their settings in `~/.macrod/macrod.toml`. RoxD copies them to `~/.roxd` when it first starts, so your machine stays paired. It leaves the old folder as it is, because another program uses it too. If an earlier RoxD is still running, quit it first.
+Earlier versions of RoxD kept their settings in `~/.macrod/macrod.toml`. RoxD copies them to `~/.roxd` when it first starts, so your machine stays paired. It leaves the old folder as it is, because another program uses it too. If an earlier RoxD is still running, quit it first. If it runs as a background service, run `roxd service-unit install`: it replaces the earlier service and leaves the other program's alone.
 
 </Accordion>
 

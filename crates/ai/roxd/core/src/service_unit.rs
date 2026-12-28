@@ -12,6 +12,8 @@ use std::fmt;
 use std::path::PathBuf;
 use std::str::FromStr;
 
+pub mod earlier;
+
 #[cfg(test)]
 mod test;
 

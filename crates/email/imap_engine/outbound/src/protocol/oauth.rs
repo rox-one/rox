@@ -28,6 +28,12 @@ impl Auth<'_> {
     }
 }
 
+/// The async-imap log facade is globally restricted by the email host. Do
+/// not send bearer tokens if a caller raises that global logging ceiling.
+pub(super) fn protocol_logging_safe(level: log::LevelFilter) -> bool {
+    level <= log::LevelFilter::Warn
+}
+
 /// Permit only SASL values without delimiters, newlines or embedded controls.
 pub(super) fn payload(username: &str, token: &Secret) -> Result<Zeroizing<Vec<u8>>, Error> {
     if !super::wire::address(username)
@@ -107,6 +113,15 @@ mod test {
     use async_imap::Authenticator;
     use base64::{Engine, engine::general_purpose::STANDARD};
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+    #[test]
+    fn raw_protocol_logging_disallows_bearer_authentication() {
+        assert!(protocol_logging_safe(log::LevelFilter::Off));
+        assert!(protocol_logging_safe(log::LevelFilter::Warn));
+        assert!(!protocol_logging_safe(log::LevelFilter::Info));
+        assert!(!protocol_logging_safe(log::LevelFilter::Debug));
+        assert!(!protocol_logging_safe(log::LevelFilter::Trace));
+    }
 
     #[test]
     fn sasl_payload_is_one_shot_and_rejects_control_injection() {

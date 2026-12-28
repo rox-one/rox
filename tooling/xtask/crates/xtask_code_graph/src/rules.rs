@@ -57,6 +57,10 @@ pub struct Rule {
     pub label: String,
     #[serde(default)]
     calls: Vec<String>,
+    /// Optional dotted receiver suffixes for the matched call, unlike the
+    /// other names which merely co-occur in the symbol.
+    #[serde(default)]
+    receivers: Vec<String>,
     #[serde(default)]
     beside: Vec<String>,
     #[serde(default)]
@@ -120,24 +124,33 @@ impl Rule {
     }
 
     fn line(&self, symbol: &Symbol) -> Option<u32> {
-        let find = |wanted: &[String]| {
+        let find = |wanted: &[String], receivers: &[String]| {
             symbol
                 .calls
                 .iter()
                 .find(|c| {
                     let last = c.name.rsplit("::").next().unwrap_or(&c.name);
                     wanted.iter().any(|w| w == last)
+                        && (receivers.is_empty()
+                            || c.receiver.as_ref().is_some_and(|receiver| {
+                                receivers.iter().any(|suffix| {
+                                    receiver == suffix
+                                        || receiver
+                                            .strip_suffix(suffix.as_str())
+                                            .is_some_and(|prefix| prefix.ends_with('.'))
+                                })
+                            }))
                 })
                 .map(|c| c.line)
         };
 
-        if find(&self.without).is_some()
-            || (!self.beside.is_empty() && find(&self.beside).is_none())
+        if find(&self.without, &[]).is_some()
+            || (!self.beside.is_empty() && find(&self.beside, &[]).is_none())
         {
             return None;
         }
 
-        let call = find(&self.calls);
+        let call = find(&self.calls, &self.receivers);
         let url = symbol
             .url_texts
             .iter()

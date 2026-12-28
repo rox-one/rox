@@ -18,11 +18,13 @@ use github_core::{
         GithubPullRequestMergeability, GithubPullRequestMergeabilityEntry, GithubPullRequestNumber,
         GithubPullRequestState, GithubPullRequestUpdateRejection, GithubRepositoryMergeSettings,
         GithubStateOutcome, GithubUserInfo, ReadGithubPullRequestMergeStatus,
+        SearchGithubIssuesRequest, SearchGithubIssuesResponse,
     },
     ports::{GithubAutoMergeOperation, GithubOauth},
 };
 
 mod async_merge;
+mod issues;
 mod merge_options;
 #[cfg(test)]
 mod test;
@@ -735,5 +737,14 @@ impl GithubOauth for GithubOauthImpl {
                 })
             })
             .collect())
+    }
+
+    #[tracing::instrument(skip_all, err)]
+    async fn search_issues(
+        &self,
+        access_token: &str,
+        request: &SearchGithubIssuesRequest,
+    ) -> Result<SearchGithubIssuesResponse, Self::Err> {
+        self.read_issues(access_token, request).await
     }
 }

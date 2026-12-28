@@ -63,7 +63,11 @@ pub fn looks_like_sql(text: &str) -> bool {
 
     match first.to_ascii_uppercase().as_str() {
         "SELECT" => contains_word(text, "FROM"),
-        "WITH" => contains_word(text, "SELECT") || contains_word(text, "UPDATE"),
+        "WITH" => {
+            contains_word(text, "SELECT")
+                || contains_word(text, "UPDATE")
+                || contains_word(text, "DELETE")
+        }
         "INSERT" => contains_word(text, "INTO"),
         "UPDATE" => contains_word(text, "SET"),
         "DELETE" => contains_word(text, "FROM"),
@@ -196,22 +200,101 @@ pub fn is_catalog(table: &str) -> bool {
 
 /// `UPDATE t SET deleted_at = now()`; clearing the mark is an ordinary write.
 fn marks_deleted(tokens: &[Token], update_at: usize) -> bool {
-    let assignments = tokens
+    let Some(set_rel) = tokens
         .iter()
         .skip(update_at)
-        .skip_while(|t| !t.text.eq_ignore_ascii_case("SET"))
-        .take_while(|t| !t.text.eq_ignore_ascii_case("WHERE"));
-    let words: Vec<String> = assignments
-        .map(|t| t.text.replace('_', "").to_ascii_lowercase())
+        .position(|t| !t.quoted && t.text.eq_ignore_ascii_case("SET"))
+    else {
+        return false;
+    };
+    // A subquery or function expression may contain FROM or WHERE. Only
+    // top-level clauses end this UPDATE's assignment list; a closing paren
+    // at this depth ends an UPDATE inside a CTE.
+    let mut clause_depth = 0usize;
+    let assignments: Vec<&Token> = tokens
+        .iter()
+        .skip(update_at + set_rel)
+        .take_while(|t| {
+            if t.quoted {
+                return true;
+            }
+            if t.text == "(" {
+                clause_depth += 1;
+            } else if t.text == ")" {
+                if clause_depth == 0 {
+                    return false;
+                }
+                clause_depth -= 1;
+            } else if clause_depth == 0
+                && (t.text.eq_ignore_ascii_case("WHERE")
+                    || t.text.eq_ignore_ascii_case("FROM")
+                    || t.text.eq_ignore_ascii_case("RETURNING")
+                    || t.text == ";")
+            {
+                return false;
+            }
+            true
+        })
         .collect();
 
-    words.windows(2).any(|pair| {
-        let [column, value] = pair else {
-            return false;
+    let mut depth: usize = 0;
+    for (i, token) in assignments.iter().enumerate() {
+        if !token.quoted {
+            if token.text == "(" {
+                depth += 1;
+                continue;
+            }
+            if token.text == ")" {
+                depth = depth.saturating_sub(1);
+                continue;
+            }
+        }
+        if depth != 0 || i == 0 {
+            continue;
+        }
+        let column = token.text.replace('_', "").to_ascii_lowercase();
+        if !matches!(
+            column.as_str(),
+            "deletedat" | "isdeleted" | "deleted" | "trashedat" | "archivedat" | "purgedat"
+        ) {
+            continue;
+        }
+        let is_lhs = match assignments.get(i - 1) {
+            Some(prev)
+                if !prev.quoted && (prev.text.eq_ignore_ascii_case("SET") || prev.text == ",") =>
+            {
+                true
+            }
+            Some(prev) if !prev.quoted && prev.text == "." => {
+                i >= 3
+                    && assignments.get(i - 3).is_some_and(|p| {
+                        !p.quoted && (p.text.eq_ignore_ascii_case("SET") || p.text == ",")
+                    })
+            }
+            _ => false,
         };
-        matches!(column.as_str(), "deletedat" | "isdeleted" | "deleted")
-            && !matches!(value.as_str(), "null" | "false" | ",")
-    })
+        if !is_lhs {
+            continue;
+        }
+        let assigned_eq = assignments
+            .get(i + 1)
+            .is_some_and(|t| !t.quoted && t.text == "=");
+        if !assigned_eq {
+            continue;
+        }
+        let Some(value) = assignments.get(i + 2) else {
+            continue;
+        };
+        if value.quoted
+            || !matches!(
+                value.text.to_ascii_lowercase().as_str(),
+                "null" | "false" | ","
+            )
+        {
+            return true;
+        }
+    }
+    false
 }
 
 fn is_skipped_before_name(word: &str) -> bool {
@@ -332,6 +415,13 @@ fn tokenize(sql: &str, first_line: u32) -> Vec<Token> {
                 }
             }
             '\'' => {
+                // Keep an opaque value so a literal assignment is still a
+                // write, while its contents cannot name tables or clauses.
+                tokens.push(Token {
+                    text: String::new(),
+                    quoted: true,
+                    line,
+                });
                 for skipped in chars.by_ref() {
                     if skipped == '\n' {
                         line += 1;
@@ -370,7 +460,7 @@ fn tokenize(sql: &str, first_line: u32) -> Vec<Token> {
                     line,
                 });
             }
-            '(' | ')' | '.' | ',' | ';' => tokens.push(Token {
+            '(' | ')' | '.' | ',' | ';' | '=' => tokens.push(Token {
                 text: c.to_string(),
                 quoted: false,
                 line,

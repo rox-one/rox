@@ -1047,7 +1047,7 @@ async fn drive_turn(
         gemini,
         rounds,
         history_generation,
-        action_id: _,
+        action_id,
         purpose,
         delivery,
         session_id,
@@ -1569,13 +1569,13 @@ async fn drive_turn(
     let remote = mcp_tools.clone();
     let toolset: Arc<dyn AiToolSet<_> + Send + Sync> = match mcp_tools {
         Some(mcp) if unseen => Arc::new(
-            mcp_toolset::CombinedToolSet::new(toolset, unseen::CodeModeOnly::new(mcp))
+            mcp_toolset::CombinedToolSet::new(toolset, unseen::CodeModeOnly::new(mcp, action_id))
                 .with_eager_mcp_tools(agent_inmem_core::mcp::CODE_MODE_MCP_TOOLS),
         ),
         Some(mcp) => Arc::new(
             mcp_toolset::CombinedToolSet::new(
                 toolset,
-                turn_code_tools::TurnCodeTools::new(mcp, code_mode_kind),
+                turn_code_tools::TurnCodeTools::new(mcp, code_mode_kind, action_id),
             )
             .with_eager_mcp_tools(eager_internal_tools(code_mode_kind)),
         ),

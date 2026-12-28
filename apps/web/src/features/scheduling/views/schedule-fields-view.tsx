@@ -296,7 +296,7 @@ export function ScheduleFields(props: {
                       {(draft) => (
                         <div
                           data-rule-editor
-                          class="mt-4 rounded-xl border border-edge-muted bg-surface-1 p-4"
+                          class="mt-4 rounded-xl border border-card-line bg-(--card-fill,var(--color-surface-1)) p-4"
                         >
                           <AvailabilityHoursEditor
                             ranges={draft().ranges}
@@ -377,7 +377,7 @@ export function ScheduleFields(props: {
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-xl border border-edge-muted"
+              class="overflow-hidden rounded-xl border border-card-line bg-card-fill"
               data-availability-calendar-frame
             >
               <AvailabilityCalendar

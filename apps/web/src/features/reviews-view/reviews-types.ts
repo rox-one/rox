@@ -4,6 +4,8 @@ export type ReviewsScope =
   | 'assigned'
   | 'involving'
   | 'review_requests';
+/** What the sidebar opens: a scope of pull requests, or GitHub issues. */
+export type ReviewsTab = ReviewsScope | 'issues';
 /** How the Reviews list lays out pull requests. */
 export type ReviewsLayout = 'list' | 'board';
 export type ReviewsSortId =
@@ -57,6 +59,11 @@ export const REVIEWS_SCOPES: readonly ReviewsScope[] = [
   'assigned',
   'involving',
   'review_requests',
+];
+
+export const REVIEWS_TABS: readonly ReviewsTab[] = [
+  ...REVIEWS_SCOPES,
+  'issues',
 ];
 
 /**
