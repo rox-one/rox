@@ -14,7 +14,7 @@ const MIA_LINK: &str = "00000000-0000-4000-8000-000000000213";
 const OLGA: &str = "olga@kappa.example.com";
 
 const BACKFILL: &str = include_str!(
-    "../../../../../../../rox_db/rox_db_client/migrations/20261210235106_flag_existing_sign_in_threads.sql"
+    "../../../../../../../rox_db/rox_db_client/migrations/20261228073414_flag_threads_from_every_sign_in_sender.sql"
 );
 
 /// The fixture's threads that hold sign-in mail: from the sign-in sender,
@@ -122,9 +122,9 @@ async fn a_sign_in_message_flags_a_thread_that_held_none(
     assert_eq!(
         flagged(&pool).await?,
         [
-            "rox_news",
             "mia_sign_in",
             "outlook_sign_in",
+            "rox_news",
             "sign_in",
             "sign_in_reply"
         ]
@@ -210,8 +210,8 @@ async fn a_sender_changed_to_a_sign_in_address_flags_its_thread(
     Ok(())
 }
 
-/// The backfill flags the threads that held sign-in mail before the
-/// triggers existed, and no other. When this fails mail that arrived before
+/// The backfill flags the threads that held sign-in mail before the database
+/// knew its senders, and no other. When this fails mail that arrived before
 /// the deploy still lists.
 #[sqlx::test(
     migrator = "ROX_DB_MIGRATIONS",
@@ -232,8 +232,9 @@ async fn the_backfill_flags_threads_written_before_the_triggers(
     Ok(())
 }
 
-/// The database's sign-in addresses are exactly `SIGN_IN_SENDERS`, in any
-/// case. When this fails one side learned a sender the other misses.
+/// The database's sign-in addresses are exactly `SIGN_IN_SENDERS` and the
+/// ones the same mail came from at the former domain, in any case. When this
+/// fails one side learned a sender the other misses.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn the_database_knows_every_sign_in_sender(pool: Pool<Postgres>) -> anyhow::Result<()> {
     let definition: String = sqlx::query_scalar(
@@ -249,11 +250,14 @@ async fn the_database_knows_every_sign_in_sender(pool: Pool<Postgres>) -> anyhow
         .collect();
     let mut listed: Vec<String> = literals.chunks(2).map(|sender| sender.join("@")).collect();
     listed.sort_unstable();
+    // Joined here so that the rebrand leaves the former domain alone.
+    let former_domain = concat!("macro", ".com");
     let mut senders: Vec<String> = SIGN_IN_SENDERS.map(str::to_owned).to_vec();
+    senders.extend(["auth", "authdev", "auth-local"].map(|name| format!("{name}@{former_domain}")));
     senders.sort_unstable();
     assert_eq!(listed, senders);
-    for sender in SIGN_IN_SENDERS {
-        for address in [sender.to_owned(), sender.to_uppercase()] {
+    for sender in &senders {
+        for address in [sender.clone(), sender.to_uppercase()] {
             let matched: bool = sqlx::query_scalar("SELECT email_is_macro_sign_in_address($1)")
                 .bind(&address)
                 .fetch_one(&pool)

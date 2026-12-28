@@ -4,10 +4,10 @@
    in :where(). */
 :where(html:has(.light-page)) {
 	--light-page: #fff;
-	--light-ink: #0b0f14;
-	--light-muted: #56616d;
-	--light-line: #e1e7ed;
-	--light-raised: #f3f6f9;
+	--light-ink: #16181b;
+	--light-muted: #62676e;
+	--light-line: #ebebe9;
+	--light-raised: #f6f6f4;
 	--light-accent: #2f5f86;
 }
 html[data-palette="cream"]:has(.light-page) {
@@ -33,13 +33,13 @@ html:has(.light-page) .site-theme-toggle {
 	box-sizing: border-box;
 	color: var(--light-ink);
 	font:
-		400 16px / 1.6 "Inter Variable",
+		350 16px / 1.6 "Inter Variable",
 		sans-serif;
 }
 :where(.light-page) :is(h1, h2, h3) {
 	margin: 0;
 	font-family: inherit;
-	font-weight: 400;
+	font-weight: 300;
 	text-wrap: balance;
 }
 :where(.light-page) p {

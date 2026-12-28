@@ -111,7 +111,7 @@ CODE=$(curl -s http://localhost:24208/api/v1/message/latest \
 echo "$CODE"
 ```
 
-Тема письма — «Код для входа в Rox», отправитель `noreply@rox.one`.
+Тема письма начинается с «Ваш код для входа в Rox», отправитель `welcome@rox.one`.
 
 3. Обменять код на сессию. `disable_redirect=true` возвращает токены телом, а
    не редиректом:
