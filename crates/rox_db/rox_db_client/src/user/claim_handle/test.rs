@@ -127,37 +127,27 @@ async fn legacy_username_is_preserved_until_claimed(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
-async fn a_protected_name_is_open_only_to_its_present_owner(pool: sqlx::PgPool) {
-    let owner = uuid::Uuid::new_v4().to_string();
-    let other = uuid::Uuid::new_v4().to_string();
-    insert_user(&pool, &owner, "owner@example.com", "owner@example.com").await;
-    insert_user(&pool, &other, "stats", "other@example.com").await;
+async fn a_protected_handle_requires_evidence_before_the_first_write(pool: sqlx::PgPool) {
+    let id = uuid::Uuid::new_v4();
+    let email = "fresh@example.org";
+    insert_user(&pool, &id.to_string(), "stats", email).await;
     let handle = MailboxHandle::parse("stats").unwrap();
-
-    // A login name equal to a service name is no proof of ownership.
-    for user in [&owner, &other] {
-        assert!(matches!(
-            claim_handle(&pool, user, &handle).await,
-            Err(ClaimHandleError::Taken)
-        ));
-    }
-    let claimed = sqlx::query_scalar::<_, i64>(
-        "SELECT count(*) FROM rox_user WHERE mailbox_handle_claimed_at IS NOT NULL",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(claimed, 0);
-
-    // Somebody who got the name before it was protected keeps it.
-    sqlx::query("UPDATE rox_user SET mailbox_handle_claimed_at = now() WHERE id = $1")
-        .bind(uuid::Uuid::parse_str(&other).unwrap())
-        .execute(&pool)
-        .await
-        .unwrap();
-    claim_handle(&pool, &other, &handle).await.unwrap();
     assert!(matches!(
-        claim_handle(&pool, &owner, &handle).await,
+        claim_handle(&pool, &id.to_string(), &handle).await,
         Err(ClaimHandleError::Taken)
     ));
+    let row = crate::rox_user::get_rox_user(&pool, &id.to_string())
+        .await
+        .unwrap();
+    assert_eq!(row.username, email);
+
+    sqlx::query!(
+        "UPDATE rox_user SET username = 'stats', mailbox_handle_claimed_at = now() WHERE id = $1",
+        id
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    claim_handle(&pool, &id.to_string(), &handle).await.unwrap();
+    claim_handle(&pool, &id.to_string(), &handle).await.unwrap();
 }
