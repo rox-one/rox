@@ -8,6 +8,9 @@ export type BotsToday = {
   timeZone: string;
 };
 
+/** At this share of the daily limit ordinary automations stop. */
+export const BOTS_NEAR_LIMIT_PERCENT = 80;
+
 /** The server counts AI cost in micro-dollars, whole numbers throughout. */
 const MICROS = 1_000_000;
 

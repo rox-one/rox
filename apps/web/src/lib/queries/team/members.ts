@@ -1,7 +1,7 @@
 import { isUpgrade, PLAN_BY_TIER } from '@app/features/paywall/plans';
 import { toast } from '@core/component/Toast/Toast';
 import type { IUser } from '@core/user';
-import { idToDisplayName, idToEmail } from '@core/user/util';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import type { PaidPlan } from '@service-auth/ai-billing-types';
@@ -37,7 +37,7 @@ export function useTeamMembers(enabled: Accessor<boolean>) {
 
     return (query.data?.members ?? []).map(({ user_id }) => ({
       id: user_id,
-      email: idToEmail(user_id),
+      email: idToShownEmail(user_id),
       name: idToDisplayName(user_id),
     }));
   });

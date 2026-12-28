@@ -172,7 +172,7 @@ pub async fn ensure_rox_mailbox(
     use email_types::email::service::link::{Link, UserProvider};
 
     let user = rox_db_client::rox_user::get_rox_user(db, fusionauth_user_id).await?;
-    let Ok(handle) = rox_user_id::handle::MailboxHandle::parse(&user.username) else {
+    let Ok(handle) = rox_user_id::handle::MailboxHandle::parse_issued(&user.username) else {
         return Ok(None);
     };
     let address = handle.email_address();
@@ -207,6 +207,14 @@ pub async fn ensure_rox_mailbox(
     )
     .fetch_one(&mut *tx)
     .await?;
+    // A stored username alone cannot authorize issuing a protected address.
+    // The existing-link path above already verifies both owner identifiers.
+    if handle.reserved_for_claim()
+        && !rox_db_client::user::handles::owns_protected_handle_in_tx(&mut tx, user.id, &handle)
+            .await?
+    {
+        return Ok(None);
+    }
     let raced_existing = sqlx::query_scalar!(
         r#"SELECT EXISTS (
             SELECT 1 FROM email_links WHERE lower(email_address) = lower($1) AND provider = 'ROX'

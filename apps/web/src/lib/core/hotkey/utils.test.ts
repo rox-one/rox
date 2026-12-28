@@ -108,3 +108,26 @@ describe('shift+tab on WebKitGTK', () => {
     expect(getKeyString(new Set(['tab', 'shift']))).toBe('shift+tab');
   });
 });
+
+// Shortcuts are named by Latin keys, and a Russian layout types 'п' where a
+// Latin one types 'g'.
+describe('layouts without Latin letters', () => {
+  test.each([
+    ['п', 'KeyG', 'g'],
+    ['П', 'KeyG', 'g'],
+    ['х', 'BracketLeft', '['],
+    ['ж', 'Semicolon', ';'],
+    ['γ', 'KeyG', 'g'],
+    ['ע', 'KeyG', 'g'],
+  ])('%s on %s resolves to the Latin key there', (key, code, expected) => {
+    const event = new KeyboardEvent('keydown', { key, code });
+
+    expect(normalizeEventKeyPress(event)).toBe(expected);
+  });
+
+  test('a Latin layout keeps the letter it types, wherever the key is', () => {
+    const azertyA = new KeyboardEvent('keydown', { key: 'a', code: 'KeyQ' });
+
+    expect(normalizeEventKeyPress(azertyA)).toBe('a');
+  });
+});

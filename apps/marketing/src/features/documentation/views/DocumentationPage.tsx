@@ -51,7 +51,7 @@ function DocsTabs(props: { search: boolean }) {
             Документация
           </a>
           <a href="/sdk">Разработчикам</a>
-          <a href={CHANGELOG_PATH}>Что нового</a>
+          <a href={CHANGELOG_PATH}>Changelog</a>
         </nav>
         <Show when={props.search}>
           <button

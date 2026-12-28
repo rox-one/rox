@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { type Browser, chromium, expect, type Page } from '@playwright/test';
 import availability from '../seo/availability.json';
+import { MODULES } from '../src/features/marketing/core/modules';
 import { verifyDemo } from './verifyDemo';
 import { verifyProductPages } from './verifyProductPages';
 
@@ -71,7 +72,9 @@ export async function verifyHomepage(
         );
         await expect(headingLocator).toHaveCSS('font-family', /Inter Variable/);
         // Section styles must also be linked before hydration.
-        await expect(page.locator('.rx-bento .rx-tile')).toHaveCount(5);
+        await expect(page.locator('.rx-bento .rx-tile')).toHaveCount(
+          MODULES.length
+        );
         await expect(page.locator('.rx-bento')).toHaveCSS('display', 'grid');
 
         releaseScripts();
@@ -116,12 +119,26 @@ export async function verifyHomepage(
           await page.getByRole('button', { name: 'MCP', exact: true }).click();
           await expect(page.getByText('claude mcp add')).toBeVisible();
         }
+        // A still scene gives way to the working one before it is reached.
+        const chat = page.locator('[data-kind="chat"]');
+        await expect(chat.locator('.rs-message')).toHaveCount(3);
+        await chat.scrollIntoViewIfNeeded();
+        await expect(chat.locator('.rs-host')).toHaveAttribute(
+          'data-live',
+          'true'
+        );
+        const reaction = chat.locator('.rs-like').last();
+        await reaction.click();
+        await expect(reaction).toHaveAttribute('aria-pressed', 'true');
+
         const navigation = page.getByRole('navigation', {
           name: 'Основная навигация',
         });
         if (isPhone)
           await page.getByRole('button', { name: 'Открыть меню' }).click();
-        await navigation.getByRole('button', { name: 'Продукт' }).click();
+        await navigation
+          .getByRole('button', { name: 'Единое приложение' })
+          .click();
         const mail = navigation.getByRole('link', { name: /^Почта/ });
         await expect(mail).toBeVisible();
         const overflow = await page
@@ -282,7 +299,7 @@ async function verifySignupNavigation(
     })
   );
   const signupUrl = `${origin}/app/signup`;
-  for (const selector of ['[data-cta="hero"]', '.rx-header-start']) {
+  for (const selector of ['[data-cta="hero"]', '[data-cta="header"]']) {
     await page.goBack();
     const [response] = await Promise.all([
       page.waitForResponse(

@@ -9,6 +9,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import {
   catchToResult,
   type ResultType,
+  ThrownResultError,
   thrownResultErrorHasCode,
   throwOnErr,
 } from '@core/util/result';
@@ -41,8 +42,35 @@ type UseUserInfoQueryOptions = {
   enabled?: boolean | (() => boolean);
 };
 
-function fetchLegacyUserPermissions() {
-  return throwOnErr(() => authServiceClient.getLegacyUserPermissions());
+// Every refetch joins the request already under way, so one that never settles
+// would hold the account gate for good. A native request can do that. Longer
+// than the session refresh a 401 waits on, which has its own 12 s deadline.
+const USER_INFO_TIMEOUT_MS = 20_000;
+
+async function fetchLegacyUserPermissions() {
+  const request = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Rejects on the deadline itself: the native request may ignore the abort.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new ThrownResultError([
+          { code: 'NETWORK_ERROR', message: 'Loading the account timed out' },
+        ])
+      );
+      request.abort();
+    }, USER_INFO_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([
+      throwOnErr(() =>
+        authServiceClient.getLegacyUserPermissions({ signal: request.signal })
+      ),
+      deadline,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function identityRefreshIsTerminal(): boolean {

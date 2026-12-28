@@ -4,6 +4,8 @@ import { Popover } from '@kobalte/core/popover';
 import { Button } from '@ui';
 import { createSignal } from 'solid-js';
 import type { AppUpdate } from './app-update';
+import { navMenuPlacement } from './nav-button';
+import { useNavFrame } from './nav-frame';
 
 const DISMISSED_KEY = 'macro:app-update-dismissed';
 
@@ -39,6 +41,7 @@ function dismissUpdate(id: string): void {
  * dismissed; mount one per update id so a new update opens it again.
  */
 export function UpdateButton(props: { update: () => AppUpdate }) {
+  const frame = useNavFrame();
   const [open, setOpen] = createSignal(dismissedUpdate() !== props.update().id);
 
   const onOpenChange = (next: boolean) => {
@@ -51,7 +54,7 @@ export function UpdateButton(props: { update: () => AppUpdate }) {
     <Popover
       open={open()}
       onOpenChange={onOpenChange}
-      placement="right-end"
+      placement={navMenuPlacement(frame, 'end')}
       gutter={8}
     >
       <Popover.Trigger
@@ -60,7 +63,7 @@ export function UpdateButton(props: { update: () => AppUpdate }) {
         as={Button}
         variant="ghost"
         size="icon-md"
-        class="size-10 cursor-default rounded-xl"
+        class="size-8 cursor-default rounded-xl"
         draggable={false}
         data-sidebar-next-item="app-update"
       >

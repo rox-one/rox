@@ -20,6 +20,7 @@ cowlike = { workspace = true }
 futures = { workspace = true }
 model_user = { workspace = true, features = ["sqlx"] }
 hmac = { workspace = true }
+lazy-regex = { workspace = true }
 rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 entity_kind = { workspace = true }

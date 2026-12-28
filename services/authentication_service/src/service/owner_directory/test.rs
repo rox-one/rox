@@ -151,7 +151,10 @@ async fn only_verified_registration_can_claim_a_delivered_external_invitation(db
     let email = "person@example.org";
     let command = invite(email);
     for bad in [
-        json!({"email":"person@RoX.One"}),
+        json!({"email":"person+alias@RoX.One"}),
+        json!({"email":"support@rox.one"}),
+        json!({"team_role":"admin"}),
+        json!({"team_role":"owner"}),
         json!({"email":"a@b.c\r\nBcc: x@y.z"}),
         json!({"display_name":" "}),
         json!({"plan_tier":"custom"}),
@@ -181,6 +184,7 @@ async fn only_verified_registration_can_claim_a_delivered_external_invitation(db
     assert_eq!(mail.email, email);
     assert!(mail.html().contains("&lt;Directory &amp; Co&gt;"));
     assert!(!mail.html().contains(email));
+    assert!(!mail.html().contains("rox_pilot"));
     assert!(delivery::claim(&mut tx).await.unwrap().is_none());
     delivery::finish(&mut tx, &mail, true).await.unwrap();
     let subject = account(&mut tx, email).await;
@@ -945,5 +949,123 @@ async fn activity_counts_signins_and_hides_device_identifiers(db: PgPool) {
     assert!(matches!(
         read(&mut tx, json!({"view": "activity"})).await,
         Err(ChangeError::Invalid)
+    ));
+}
+
+#[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+async fn an_invited_admin_gets_the_team_role_and_console_access_only_on_joining(db: PgPool) {
+    use crate::service::owner_membership;
+    let mut tx = db.begin().await.unwrap();
+    let owner = account(&mut tx, "owner@example.org").await;
+    let team = owner_membership::execute(
+        &mut tx,
+        owner,
+        Uuid::now_v7(),
+        &json!({
+            "action":"create_team", "account_id":owner, "name":"Studio", "handle":"invitedadmins"
+        }),
+    )
+    .await
+    .unwrap()["team_id"]
+        .take();
+    let email = "lead@example.org";
+    let mut command = invite(email);
+    command["team_id"] = team;
+    command["team_role"] = json!("admin");
+    command["platform_admin"] = json!(true);
+    execute(&mut tx, owner, Uuid::now_v7(), &command)
+        .await
+        .unwrap();
+    let mail = delivery::claim(&mut tx).await.unwrap().unwrap();
+    assert!(mail.html().contains("администратор"));
+    delivery::finish(&mut tx, &mail, true).await.unwrap();
+    assert_eq!(admins(&mut tx).await, Vec::<(String, Uuid)>::new());
+
+    let subject = account(&mut tx, email).await;
+    sqlx::query(
+        "INSERT INTO webauthn_credentials(id,account_id,credential_id,public_key_cose,sign_count)
+         VALUES ($1,$2,$3,$3,0)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(subject)
+    .bind(subject.as_bytes().as_slice())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    accept_invitation(&mut tx, subject, email).await.unwrap();
+
+    let role: String = sqlx::query_scalar(
+        "SELECT team_role::text FROM team_user WHERE user_id='macro|lead@example.org'",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(role, "admin");
+    let event_role: String = sqlx::query_scalar(
+        "SELECT payload#>>'{metadata,role}' FROM owner_team_event_outbox
+         WHERE payload->>'event_type'='team.member_joined'",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(event_role, "admin");
+    assert_eq!(admins(&mut tx).await, vec![(email.to_owned(), subject)]);
+}
+
+/// People with console access, by address.
+async fn admins(conn: &mut PgConnection) -> Vec<(String, Uuid)> {
+    sqlx::query_as(
+        "SELECT email, account_id FROM owner_platform_admins
+         WHERE revoked_at IS NULL AND account_id IS NOT NULL ORDER BY email",
+    )
+    .fetch_all(conn)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+async fn a_rox_address_registers_only_while_it_is_invited(db: PgPool) {
+    use crate::service::signup_policy::SignupPolicy;
+    let policy = SignupPolicy::allow_all();
+    let allowed = async |email: &str| authorize_signup(&db, &policy, email).await.is_ok();
+    assert!(!allowed("jo@rox.one").await, "nobody invited the address");
+
+    let mut conn = db.acquire().await.unwrap();
+    let owner = account(&mut conn, "owner@example.org").await;
+    let command = invite("jo@rox.one");
+    execute(&mut conn, owner, Uuid::now_v7(), &command)
+        .await
+        .unwrap();
+
+    assert!(allowed(" Jo@Rox.One ").await);
+    assert!(!allowed("jo+alias@rox.one").await);
+    assert!(!allowed("other@rox.one").await);
+    assert!(allowed("someone@example.org").await);
+    execute(
+        &mut conn,
+        owner,
+        Uuid::now_v7(),
+        &json!({"action":"cancel", "invitation_id":command["invitation_id"]}),
+    )
+    .await
+    .unwrap();
+    assert!(!allowed("jo@rox.one").await, "the invitation was cancelled");
+}
+
+#[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+async fn a_rox_address_someone_already_uses_is_not_invited(db: PgPool) {
+    let mut conn = db.acquire().await.unwrap();
+    let holder = account(&mut conn, "holder@example.org").await;
+    sqlx::query(
+        "INSERT INTO handles(normalized,owner_kind,account_id,state) VALUES ('jo','account',$1,'active')",
+    )
+    .bind(holder)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+
+    assert!(matches!(
+        preview(&mut conn, &invite("jo@rox.one")).await,
+        Err(ChangeError::Conflict)
     ));
 }

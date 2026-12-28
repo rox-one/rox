@@ -108,7 +108,7 @@ export default {
   // Customize sidebar
   customizeSidebar: 'Customize sidebar',
   customizeSidebarDescription:
-    'Choose which apps appear in the sidebar and drag to reorder them. Rox opens to the top app.',
+    'Choose which sections appear in the navigation and drag to reorder. The first one opens when Rox starts.',
   moveItemUp: 'Move {{label}} up',
   moveItemDown: 'Move {{label}} down',
   dragToReorder: 'Drag to reorder',

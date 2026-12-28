@@ -20,6 +20,7 @@ import {
 } from 'solid-js';
 import { Virtualizer } from 'virtua/solid';
 
+/** Heights in px at 100% interface scale; the list draws them in rem. */
 const CONTACT_ROW_HEIGHT = 32;
 const MAX_CONTACT_LIST_HEIGHT = 240;
 
@@ -222,10 +223,12 @@ export function CalendarPeopleFilterSubmenu(props: {
                 ref={(element) => (listViewport = element)}
                 class="overflow-y-auto p-1"
                 style={{
-                  height: `${Math.min(
-                    matches().length * CONTACT_ROW_HEIGHT + 8,
-                    MAX_CONTACT_LIST_HEIGHT
-                  )}px`,
+                  height: `${
+                    Math.min(
+                      matches().length * CONTACT_ROW_HEIGHT + 8,
+                      MAX_CONTACT_LIST_HEIGHT
+                    ) / 16
+                  }rem`,
                 }}
               >
                 <Virtualizer data={matches()} itemSize={CONTACT_ROW_HEIGHT}>

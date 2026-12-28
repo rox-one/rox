@@ -1320,7 +1320,7 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
         raw_handle: &str,
         now: DateTime<Utc>,
     ) -> Result<PublicProfileProjection, PublicProfileError> {
-        let handle = MailboxHandle::parse_normalized(raw_handle)
+        let handle = MailboxHandle::parse_issued_normalized(raw_handle)
             .map_err(|_| PublicProfileError::NotFound)?;
         let binding = self
             .store
@@ -1377,7 +1377,7 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
         raw_slug: &str,
         now: DateTime<Utc>,
     ) -> Result<PublicChannelPageProjection, PublicProfileError> {
-        let handle = MailboxHandle::parse_normalized(raw_handle)
+        let handle = MailboxHandle::parse_issued_normalized(raw_handle)
             .map_err(|_| PublicProfileError::NotFound)?;
         let slug = parse_channel_slug(raw_slug).map_err(|_| PublicProfileError::NotFound)?;
 
@@ -1718,7 +1718,7 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
         raw_slug: &str,
     ) -> Result<ChannelSubscriptionRecord, PublicProfileError> {
         let now = Utc::now();
-        let handle = MailboxHandle::parse_normalized(raw_handle)
+        let handle = MailboxHandle::parse_issued_normalized(raw_handle)
             .map_err(|_| PublicProfileError::NotFound)?;
         let slug = parse_channel_slug(raw_slug).map_err(|_| PublicProfileError::NotFound)?;
 
@@ -1919,7 +1919,7 @@ impl InMemoryPublicProfileStore {
         raw_handle: &str,
         owner: ProfileOwner,
     ) -> Result<String, PublicProfileError> {
-        let handle = MailboxHandle::parse_normalized(raw_handle).map_err(|_| {
+        let handle = MailboxHandle::parse_issued_normalized(raw_handle).map_err(|_| {
             PublicProfileError::InvalidInput("invalid or reserved handle".to_owned())
         })?;
         let normalized = handle.as_str().to_owned();

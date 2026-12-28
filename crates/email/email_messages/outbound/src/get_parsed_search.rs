@@ -1,3 +1,4 @@
+use crate::off_async_workers::off_async_workers;
 use email_labels_core::statements::LabelStatements;
 use email_labels_outbound::PgLabelState;
 use email_messages_core::pages::{ThreadMessageKey, ThreadMessagesPage};
@@ -6,7 +7,6 @@ use email_types::parse::db_to_service;
 use email_types::db;
 use email_types::service::message;
 use email_types::service::message::{MessageWithBodyReplyless, ParsedSearchMessage};
-use futures::future::join_all;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
 use std::collections::HashSet;
@@ -141,15 +141,12 @@ pub async fn get_parsed_search_messages_by_thread_ids(
         .await?;
     let excluded = fetch_excluded_from_search(&mut *conn, &message_ids).await?;
 
-    let tasks: Vec<_> = db_messages
-        .into_iter()
-        .map(|message| {
-            let senders_map = &senders_map;
-            let recipients_map = &recipients_map;
-            let labels_map = &labels_map;
-            let excluded = &excluded;
-
-            async move {
+    // The bodies need no database, so the connection goes back first.
+    drop(conn);
+    off_async_workers(db_messages.len(), move || {
+        db_messages
+            .into_iter()
+            .map(|message| {
                 let sender = message
                     .from_contact_id
                     .and_then(|id| senders_map.get(&id).cloned());
@@ -162,15 +159,12 @@ pub async fn get_parsed_search_messages_by_thread_ids(
 
                 with_search_exclusion(
                     ParsedSearchMessage::from(MessageWithBodyReplyless::from(service_message)),
-                    excluded,
+                    &excluded,
                 )
-            }
-        })
-        .collect();
-
-    let result = join_all(tasks).await;
-
-    Ok(result)
+            })
+            .collect()
+    })
+    .await
 }
 
 /// Up to `limit` messages of a thread, newest first, after `after` (from the
@@ -267,15 +261,10 @@ pub async fn get_parsed_search_messages_page_by_thread_id(
     let excluded = fetch_excluded_from_search(&mut *tx, &message_ids).await?;
     tx.commit().await?;
 
-    let tasks: Vec<_> = db_messages
-        .into_iter()
-        .map(|message| {
-            let senders_map = &senders_map;
-            let recipients_map = &recipients_map;
-            let labels_map = &labels_map;
-            let excluded = &excluded;
-
-            async move {
+    let messages = off_async_workers(db_messages.len(), move || {
+        db_messages
+            .into_iter()
+            .map(|message| {
                 let sender = message
                     .from_contact_id
                     .and_then(|id| senders_map.get(&id).cloned());
@@ -288,16 +277,14 @@ pub async fn get_parsed_search_messages_page_by_thread_id(
 
                 with_search_exclusion(
                     ParsedSearchMessage::from(MessageWithBodyReplyless::from(service_message)),
-                    excluded,
+                    &excluded,
                 )
-            }
-        })
-        .collect();
-
-    Ok(ThreadMessagesPage {
-        messages: join_all(tasks).await,
-        last,
+            })
+            .collect()
     })
+    .await?;
+
+    Ok(ThreadMessagesPage { messages, last })
 }
 
 /// Message ids search leaves out, by their mailbox facts: in Trash or Junk, or

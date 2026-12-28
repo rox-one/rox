@@ -20,7 +20,7 @@ use std::pin::Pin;
 use std::str::FromStr;
 use std::sync::Mutex;
 
-use rox_user_id::handle::{MailboxHandle, RESERVED_HANDLES, ROX_MAIL_DOMAIN};
+use rox_user_id::handle::{MailboxHandle, ROX_MAIL_DOMAIN};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 use zeroize::Zeroizing;
@@ -342,7 +342,7 @@ impl InMemoryRoxMailboxStore {
 
     /// Synchronously inspects a mailbox status by normalized handle in tests.
     pub fn snapshot_by_handle(&self, handle: &str) -> Option<RoxMailboxStatus> {
-        let parsed = MailboxHandle::parse_normalized(handle).ok()?;
+        let parsed = MailboxHandle::parse_issued_normalized(handle).ok()?;
         let guard = self.inner.lock().expect("in-memory mailbox store poisoned");
         let account_id = guard.by_handle.get(parsed.as_str())?;
         guard.by_account.get(account_id).cloned()
@@ -410,7 +410,7 @@ impl RoxMailboxStore for InMemoryRoxMailboxStore {
         handle: &'a str,
     ) -> BoxFuture<'a, Result<Option<RoxMailboxStatus>, RoxProvisioningError>> {
         let result = (|| {
-            let Ok(parsed) = MailboxHandle::parse_normalized(handle) else {
+            let Ok(parsed) = MailboxHandle::parse_issued_normalized(handle) else {
                 return Ok(None);
             };
             let guard = self
@@ -512,7 +512,7 @@ pub async fn get_mailbox_by_handle(
     db: &PgPool,
     handle: &str,
 ) -> Result<Option<RoxMailboxStatus>, RoxProvisioningError> {
-    let Ok(parsed) = MailboxHandle::parse_normalized(handle) else {
+    let Ok(parsed) = MailboxHandle::parse_issued_normalized(handle) else {
         return Ok(None);
     };
 
@@ -641,7 +641,7 @@ fn parse_rox_sender_handle_strict(address: &str) -> Option<MailboxHandle> {
     {
         return None;
     }
-    MailboxHandle::parse(&local_lower).ok()
+    MailboxHandle::parse_issued(&local_lower).ok()
 }
 
 fn decode_directory_row(
@@ -674,7 +674,7 @@ pub async fn get_directory_entry_by_handle(
     db: &PgPool,
     handle: &str,
 ) -> Result<Option<RoxDirectoryEntry>, RoxProvisioningError> {
-    let Ok(parsed) = MailboxHandle::parse_normalized(handle) else {
+    let Ok(parsed) = MailboxHandle::parse_issued_normalized(handle) else {
         return Ok(None);
     };
 
@@ -1013,16 +1013,14 @@ impl RoxMailboxProvisioner {
         if access_token.trim().is_empty() {
             return Err(RoxProvisioningError::Unauthorized);
         }
-        if RESERVED_HANDLES.contains(&handle.as_str()) {
-            return Err(RoxProvisioningError::ForeignMailboxConflict);
-        }
 
         // Local ownership check before contacting the mail host.
         if let Some(existing) = store.get_by_handle(handle.as_str()).await?
             && existing.account_id != account_id
         {
             if let Some(caller_row) = store.get_by_account(account_id).await?
-                && let Ok(caller_handle) = MailboxHandle::parse_normalized(&caller_row.handle)
+                && let Ok(caller_handle) =
+                    MailboxHandle::parse_issued_normalized(&caller_row.handle)
             {
                 let _ = store
                     .upsert_state(

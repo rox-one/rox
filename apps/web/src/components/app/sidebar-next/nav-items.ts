@@ -52,8 +52,8 @@ import type { SidebarPrefs } from './use-sidebar-prefs';
  * unlike `SidebarItem['icon']` — a rail button is nothing but its glyph.
  */
 export type SidebarNextNavItem = Omit<SidebarItem, 'hotkeyToken'> & {
-  /** Only destinations with a registered GoTo shortcut expose a key hint. */
-  hotkeyToken?: SidebarItem['hotkeyToken'];
+  /** The GoTo shortcut `buildSidebarLinks` registers for this destination. */
+  hotkeyToken: SidebarItem['hotkeyToken'];
   icon: NavIcon;
   /** Shorter label for the rail, where a long one would be cut. */
   railLabel?: string;
@@ -97,6 +97,8 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     href: '/for-you',
     icon: LightbulbIcon,
     iconActive: LightbulbFillIcon,
+    hotkey: 'u',
+    hotkeyToken: TOKENS.sidebar.goTo.forYou,
   },
   {
     id: 'notifications',
@@ -131,6 +133,8 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     href: '/kb',
     icon: BooksIcon,
     iconActive: BooksFillIcon,
+    hotkey: 'w',
+    hotkeyToken: TOKENS.sidebar.goTo.knowledgeBase,
   },
   {
     id: 'mail',
@@ -184,6 +188,8 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     href: '/passwords',
     icon: PasswordIcon,
     iconActive: LockFillIcon,
+    hotkey: 'q',
+    hotkeyToken: TOKENS.sidebar.goTo.passwords,
   },
   {
     // Ungated: every signed-in person can browse and manage extensions.
@@ -289,6 +295,8 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     href: '/scheduling',
     icon: CalendarCheckIcon,
     iconActive: CalendarCheckIcon,
+    hotkey: 'm',
+    hotkeyToken: TOKENS.sidebar.goTo.bookingLinks,
   },
   {
     id: 'external',
@@ -309,6 +317,8 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     href: '/examples',
     icon: ShapesIcon,
     iconActive: ShapesFillIcon,
+    hotkey: 'z',
+    hotkeyToken: TOKENS.sidebar.goTo.examples,
   },
 ] satisfies SidebarNextNavItem[];
 
