@@ -18,7 +18,7 @@ import {
 } from '@thisbeyond/solid-dnd';
 import { Button, Checkbox, cn, Dialog, Panel, Tooltip } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { NavGlyph } from './nav-glyph';
 import {
   customizableNavItems,
   type NavItemGates,
@@ -30,6 +30,18 @@ function useNavReorderMode(): 'drag' | 'buttons' {
   const canDrag =
     useDragDropContext() !== null && useSortableContext() !== null;
   return canDrag && !isTouchDevice() ? 'drag' : 'buttons';
+}
+
+function NavItemGlyph(props: { item: SidebarNextNavItem }) {
+  const { prefs } = useSidebarPrefs();
+  return (
+    <NavGlyph
+      icon={props.item.icon}
+      itemId={props.item.id}
+      iconSet={prefs().iconSet}
+      class="size-4 text-ink-muted"
+    />
+  );
 }
 
 function CustomizeNavList(props: {
@@ -54,10 +66,7 @@ function CustomizeNavList(props: {
             {(item) => (
               <div class="flex items-center gap-2 rounded-lg bg-surface px-2 py-1.5 text-sm text-ink shadow-md">
                 <DotsSixVerticalIcon class="size-7 p-1.5 text-ink-muted" />
-                <Dynamic
-                  component={item().icon}
-                  class="size-4 text-ink-muted"
-                />
+                <NavItemGlyph item={item()} />
                 <span>{item().label}</span>
               </div>
             )}
@@ -153,10 +162,7 @@ function CustomizeNavRow(props: {
           <Checkbox.Indicator />
         </Checkbox.Control>
         <Checkbox.Label class="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink">
-          <Dynamic
-            component={props.item.icon}
-            class="size-4 shrink-0 text-ink-muted"
-          />
+          <NavItemGlyph item={props.item} />
           <span class="min-w-0 truncate">{props.item.label}</span>
         </Checkbox.Label>
       </Checkbox>

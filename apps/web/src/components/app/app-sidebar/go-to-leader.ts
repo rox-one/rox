@@ -28,9 +28,13 @@ const resetGoToHotkeysState = () => {
   activateClosestDOMScope();
 };
 
+let leaveLeader: (() => void) | undefined;
+
+/** Ends the "g" sequence; a destination calls it once it fires. */
+export const leaveGoToLeader = () => leaveLeader?.();
+
 /**
  * Registers "g" as the leader that activates the global GoTo command scope.
- * Returns `leave`, which a destination calls once it fires.
  */
 export function useGoToLeader() {
   // Any key already left the GoTo scope, and the destination it reached may
@@ -105,5 +109,8 @@ export function useGoToLeader() {
     if (goToHotkeyVisible()) resetGoToHotkeysState();
   };
 
-  return { leave };
+  leaveLeader = leave;
+  onCleanup(() => {
+    if (leaveLeader === leave) leaveLeader = undefined;
+  });
 }

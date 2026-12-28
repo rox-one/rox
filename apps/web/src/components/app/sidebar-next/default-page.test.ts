@@ -4,14 +4,12 @@ import {
 } from '@core/constant/featureFlags';
 import { describe, expect, it } from 'vitest';
 import { resolveDefaultPage } from './default-page';
-import { DEFAULT_HIDDEN_IDS, type SidebarPrefs } from './use-sidebar-prefs';
+import { DEFAULT_SIDEBAR_STYLE, type SidebarPrefs } from './use-sidebar-prefs';
 
 const prefs = (order: string[]): SidebarPrefs => ({
-  hidden: new Set<string>(DEFAULT_HIDDEN_IDS),
+  ...DEFAULT_SIDEBAR_STYLE,
+  hidden: new Set<string>(),
   order,
-  position: 'left',
-  density: 'C',
-  iconSet: 'phosphor',
 });
 
 describe('resolveDefaultPage', () => {

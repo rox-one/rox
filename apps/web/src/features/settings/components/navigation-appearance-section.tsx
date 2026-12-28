@@ -1,187 +1,340 @@
 import { t } from '@app/lib/i18n';
-import {
-  LEFT_DENS,
-  TOP_DENS,
-} from '@components/app/sidebar-next/density-config';
+import { globalTabManager } from '@app/signal/tabLayout';
 import { NavGlyph } from '@components/app/sidebar-next/nav-glyph';
-import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
+import {
+  customizableNavItems,
+  SIDEBAR_NEXT_NAV_ITEMS,
+} from '@components/app/sidebar-next/nav-items';
+import { useNavItemGates } from '@components/app/sidebar-next/use-nav-item-gates';
 import {
   type SidebarDensity,
-  type SidebarIconSet,
-  type SidebarPosition,
+  type SidebarPrefsContextValue,
+  type SidebarStyle,
   useSidebarPrefsOrFallback,
 } from '@components/app/sidebar-next/use-sidebar-prefs';
+import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
-import { Button, cn, Tabs, ToggleSwitch } from '@ui';
+import {
+  canZoomInterface,
+  interfaceZoom,
+  setInterfaceZoom,
+  zoomChoices,
+} from '@macro/tauri/zoom';
+import { Button, cn, OptionSelect, Tabs, ToggleSwitch } from '@ui';
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
-import { match } from 'ts-pattern';
+import { SettingsCard, SettingsRow } from '../primitives';
+import { NavigationPreview } from './navigation-preview';
 
-const DENSITY_OPTIONS: readonly SidebarDensity[] = ['A', 'B', 'C', 'D', 'E'];
+type Preset = {
+  id: string;
+  label: () => string;
+  style: Pick<SidebarStyle, 'position' | 'labels' | 'density' | 'look'> &
+    Partial<Pick<SidebarStyle, 'align'>>;
+};
 
-const densityLabel = (density: SidebarDensity): string =>
-  match(density)
-    .with('A', () => t('settingsNavigation.densityA'))
-    .with('B', () => t('settingsNavigation.densityB'))
-    .with('C', () => t('settingsNavigation.densityC'))
-    .with('D', () => t('settingsNavigation.densityD'))
-    .with('E', () => t('settingsNavigation.densityE'))
-    .exhaustive();
+/** Ready looks to start from; every part of them can be changed below. */
+const PRESETS: readonly Preset[] = [
+  {
+    id: 'narrow',
+    label: () => t('settingsNavigation.presetNarrow'),
+    style: { position: 'left', labels: 'none', density: 'C', look: 'free' },
+  },
+  {
+    id: 'list',
+    label: () => t('settingsNavigation.presetList'),
+    style: { position: 'left', labels: 'beside', density: 'C', look: 'free' },
+  },
+  {
+    id: 'captions',
+    label: () => t('settingsNavigation.presetCaptions'),
+    style: { position: 'left', labels: 'below', density: 'C', look: 'free' },
+  },
+  {
+    id: 'top-free',
+    label: () => t('settingsNavigation.presetTopFree'),
+    style: {
+      position: 'top',
+      labels: 'beside',
+      density: 'C',
+      look: 'free',
+      align: 'center',
+    },
+  },
+  {
+    id: 'top-pills',
+    label: () => t('settingsNavigation.presetTopPills'),
+    style: {
+      position: 'top',
+      labels: 'beside',
+      density: 'C',
+      look: 'pills',
+      align: 'center',
+    },
+  },
+  {
+    id: 'top-icons',
+    label: () => t('settingsNavigation.presetTopIcons'),
+    style: {
+      position: 'top',
+      labels: 'none',
+      density: 'C',
+      look: 'capsule',
+      align: 'center',
+    },
+  },
+];
+
+const matches = (style: SidebarStyle, preset: Preset): boolean =>
+  Object.entries(preset.style).every(
+    ([key, value]) => style[key as keyof SidebarStyle] === value
+  );
+
+const DENSITIES: readonly SidebarDensity[] = ['A', 'B', 'C', 'D'];
 
 /** Sections whose glyphs show what each icon set looks like. */
 const SAMPLE_ITEMS = SIDEBAR_NEXT_NAV_ITEMS.filter((item) =>
   ['home', 'mail', 'tasks', 'calendar'].includes(item.id)
 );
 
-/**
- * The real density numbers drawn at their own size: a slice of the rail (or of
- * the top bar) with the same icon, label, and spacing.
- */
-function DensityExample(props: {
-  density: SidebarDensity;
-  position: SidebarPosition;
-  iconSet: SidebarIconSet;
-}) {
-  const items = () => SAMPLE_ITEMS.slice(0, props.position === 'top' ? 2 : 3);
-  const left = () => LEFT_DENS[props.density];
-  const top = () => TOP_DENS[props.density];
+function PresetPicker(props: { sidebar: SidebarPrefsContextValue }) {
+  const { prefs, setSidebarStyle } = props.sidebar;
+  const name = createUniqueId();
   return (
-    <span
-      aria-hidden="true"
-      class="flex h-36 w-full items-center justify-center overflow-hidden rounded-md border border-edge-muted bg-[var(--color-rail-bg)] text-[var(--color-rail-ink)]"
-    >
-      <Show
-        when={props.position === 'top'}
-        fallback={
-          <span
-            class="flex flex-col items-center"
-            style={{ width: `${left().width}px`, gap: `${left().gap}px` }}
-          >
-            <For each={items()}>
-              {(item) => (
-                <span
-                  class="flex w-full flex-col items-center justify-center overflow-hidden"
-                  style={{ height: `${left().itemSize}px` }}
-                >
-                  <NavGlyph
-                    icon={item.icon}
-                    itemId={item.id}
-                    iconSet={props.iconSet}
-                    size={left().icon}
-                    class=""
-                  />
-                  <Show when={left().showLabel}>
-                    <span
-                      class="max-w-full truncate leading-tight"
-                      style={{ 'font-size': `${left().labelSize}px` }}
-                    >
-                      {item.label}
-                    </span>
-                  </Show>
-                </span>
+    <fieldset class="min-w-0">
+      <legend class="mb-2 text-base text-ink">
+        {t('settingsNavigation.presets')}
+      </legend>
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
+        <For each={PRESETS}>
+          {(preset) => (
+            <label class="relative flex min-w-0 flex-col gap-2 rounded-xl border border-edge-muted p-2 text-ink-muted transition-colors hover:bg-hover hover:text-ink has-checked:border-accent/50 has-checked:bg-selected has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent motion-reduce:transition-none">
+              <input
+                type="radio"
+                name={name}
+                value={preset.id}
+                checked={matches(prefs(), preset)}
+                data-nav-preset={preset.id}
+                class="sr-only"
+                onChange={() => setSidebarStyle(preset.style)}
+              />
+              <NavigationPreview style={{ ...prefs(), ...preset.style }} />
+              <span class="text-center text-xs">{preset.label()}</span>
+            </label>
+          )}
+        </For>
+      </div>
+    </fieldset>
+  );
+}
+
+function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
+  const { prefs, setSidebarStyle } = props.sidebar;
+  const isTop = () => prefs().position === 'top';
+  const densityLabel = (density: SidebarDensity) =>
+    t(`settingsNavigation.density${density}`);
+  const percent = (zoom: number) => `${Math.round(zoom * 100)}%`;
+
+  return (
+    <SettingsCard>
+      <SettingsRow label={t('settingsNavigation.position')}>
+        <Tabs
+          aria-label={t('settingsNavigation.positionLabel')}
+          options={[
+            { value: 'left', label: t('settingsNavigation.left') },
+            { value: 'top', label: t('settingsNavigation.top') },
+          ]}
+          value={prefs().position}
+          onChange={(position) => setSidebarStyle({ position })}
+        />
+      </SettingsRow>
+      <SettingsRow label={t('settingsNavigation.labels')}>
+        <Tabs
+          aria-label={t('settingsNavigation.labels')}
+          options={[
+            { value: 'none', label: t('settingsNavigation.labelsNone') },
+            { value: 'beside', label: t('settingsNavigation.labelsBeside') },
+            { value: 'below', label: t('settingsNavigation.labelsBelow') },
+          ]}
+          value={prefs().labels}
+          onChange={(labels) => setSidebarStyle({ labels })}
+        />
+      </SettingsRow>
+      <SettingsRow label={t('settingsNavigation.density')}>
+        <OptionSelect
+          label={t('settingsNavigation.density')}
+          size="row"
+          options={DENSITIES.map((density) => ({
+            value: density,
+            label: densityLabel(density),
+          }))}
+          value={prefs().density}
+          onChange={(density) => setSidebarStyle({ density })}
+          testId="nav-density"
+        />
+      </SettingsRow>
+      <SettingsRow label={t('settingsNavigation.look')}>
+        <Tabs
+          aria-label={t('settingsNavigation.look')}
+          options={[
+            { value: 'free', label: t('settingsNavigation.lookFree') },
+            { value: 'pills', label: t('settingsNavigation.lookPills') },
+            { value: 'capsule', label: t('settingsNavigation.lookCapsule') },
+          ]}
+          value={prefs().look}
+          onChange={(look) => setSidebarStyle({ look })}
+        />
+      </SettingsRow>
+      <Show when={isTop()}>
+        <SettingsRow label={t('settingsNavigation.align')}>
+          <Tabs
+            aria-label={t('settingsNavigation.align')}
+            options={[
+              { value: 'start', label: t('settingsNavigation.alignStart') },
+              { value: 'center', label: t('settingsNavigation.alignCenter') },
+            ]}
+            value={prefs().align}
+            onChange={(align) => setSidebarStyle({ align })}
+          />
+        </SettingsRow>
+      </Show>
+      <SettingsRow
+        label={t('settingsNavigation.utilities')}
+        description={t('settingsNavigation.utilitiesHint')}
+      >
+        <Tabs
+          aria-label={t('settingsNavigation.utilities')}
+          options={[
+            { value: 'edge', label: t('settingsNavigation.utilitiesEdge') },
+            {
+              value: 'sections',
+              label: t('settingsNavigation.utilitiesSections'),
+            },
+          ]}
+          value={prefs().utilities}
+          onChange={(utilities) => setSidebarStyle({ utilities })}
+        />
+      </SettingsRow>
+      <Show when={isTop() && globalTabManager()}>
+        <SettingsRow
+          label={t('settingsNavigation.windowTabs')}
+          description={t('settingsNavigation.windowTabsHint')}
+        >
+          <Tabs
+            aria-label={t('settingsNavigation.windowTabs')}
+            options={[
+              {
+                value: 'above',
+                label: t('settingsNavigation.windowTabsAbove'),
+              },
+              {
+                value: 'below',
+                label: t('settingsNavigation.windowTabsBelow'),
+              },
+            ]}
+            value={prefs().windowTabs}
+            onChange={(windowTabs) => setSidebarStyle({ windowTabs })}
+          />
+        </SettingsRow>
+      </Show>
+      <SettingsRow
+        label={t('settingsNavigation.showShortcuts')}
+        description={t('settingsNavigation.showShortcutsHint')}
+      >
+        <ToggleSwitch
+          checked={prefs().showShortcuts}
+          aria-label={t('settingsNavigation.showShortcuts')}
+          onChange={(showShortcuts) => setSidebarStyle({ showShortcuts })}
+        />
+      </SettingsRow>
+      <SettingsRow
+        label={t('settingsNavigation.icons')}
+        description={
+          <span class="flex flex-wrap gap-3 pt-1 text-ink-muted">
+            <For each={SAMPLE_ITEMS}>
+              {(item, index) => (
+                <NavGlyph
+                  icon={item.icon}
+                  iconActive={item.iconActive}
+                  active={index() === 0}
+                  activeStyle={prefs().activeGlyph}
+                  itemId={item.id}
+                  iconSet={prefs().iconSet}
+                  class="size-5"
+                />
               )}
             </For>
           </span>
         }
       >
-        <span class="flex items-center" style={{ height: `${top().height}px` }}>
-          <For each={items()}>
-            {(item) => (
-              <span
-                class={cn(
-                  'flex items-center justify-center',
-                  top().layout === 'stack' && 'flex-col'
-                )}
-                style={{
-                  padding: `0 ${top().paddingX / 2}px`,
-                  gap: `${top().gap}px`,
-                }}
-              >
-                <NavGlyph
-                  icon={item.icon}
-                  itemId={item.id}
-                  iconSet={props.iconSet}
-                  size={top().icon}
-                  class=""
-                />
-                <Show when={top().showLabel}>
-                  <span
-                    class="whitespace-nowrap leading-tight"
-                    style={{ 'font-size': `${top().labelSize}px` }}
-                  >
-                    {item.label}
-                  </span>
-                </Show>
-              </span>
-            )}
-          </For>
-        </span>
+        <Tabs
+          aria-label={t('settingsNavigation.iconsLabel')}
+          options={[
+            { value: 'phosphor', label: t('settingsNavigation.iconsRox') },
+            { value: 'rune', label: t('settingsNavigation.iconsRune') },
+          ]}
+          value={prefs().iconSet}
+          onChange={(iconSet) => setSidebarStyle({ iconSet })}
+        />
+      </SettingsRow>
+      <SettingsRow label={t('settingsNavigation.activeGlyph')}>
+        <Tabs
+          aria-label={t('settingsNavigation.activeGlyph')}
+          options={[
+            { value: 'soft', label: t('settingsNavigation.activeGlyphSoft') },
+            {
+              value: 'outline',
+              label: t('settingsNavigation.activeGlyphOutline'),
+            },
+            {
+              value: 'filled',
+              label: t('settingsNavigation.activeGlyphFilled'),
+            },
+          ]}
+          value={prefs().activeGlyph}
+          onChange={(activeGlyph) => setSidebarStyle({ activeGlyph })}
+        />
+      </SettingsRow>
+      <Show when={canZoomInterface()}>
+        <SettingsRow
+          label={t('settingsNavigation.zoom')}
+          description={t('settingsNavigation.zoomHint')}
+        >
+          <OptionSelect
+            label={t('settingsNavigation.zoom')}
+            size="row"
+            options={zoomChoices().map((zoom) => ({
+              value: String(zoom),
+              label: percent(zoom),
+            }))}
+            value={String(interfaceZoom())}
+            placeholder={percent(interfaceZoom())}
+            onChange={(zoom) => setInterfaceZoom(Number(zoom))}
+            testId="interface-zoom"
+          />
+        </SettingsRow>
       </Show>
-    </span>
+    </SettingsCard>
   );
 }
 
-/**
- * Settings section for Rox navigation overhaul: placement (Left/Top),
- * 5 density presets (A–E), icon library (Phosphor / Rune Icons),
- * visibility toggles, and drag-and-drop / arrow button reordering.
- */
-export const NavigationAppearanceSection = () => {
-  const {
-    prefs,
-    setSidebarPosition,
-    setSidebarDensity,
-    setSidebarIconSet,
-    setSidebarItemVisible,
-    reorderSidebarItems,
-  } = useSidebarPrefsOrFallback();
-
+function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
+  const { prefs, setSidebarItemVisible, reorderSidebarItems } = props.sidebar;
+  const gates = useNavItemGates(prefs);
   const [dragIndex, setDragIndex] = createSignal<number | null>(null);
-
-  const orderedItems = createMemo(() => {
-    const order = prefs().order;
-    const byId = new Map<string, (typeof SIDEBAR_NEXT_NAV_ITEMS)[number]>(
-      SIDEBAR_NEXT_NAV_ITEMS.map((item) => [item.id, item])
-    );
-    const result = [];
-    const seen = new Set<string>();
-
-    const home = byId.get('home');
-    if (home) {
-      result.push(home);
-      seen.add('home');
-    }
-
-    for (const id of order) {
-      if (seen.has(id)) continue;
-      const item = byId.get(id);
-      if (item) {
-        result.push(item);
-        seen.add(id);
-      }
-    }
-
-    for (const item of SIDEBAR_NEXT_NAV_ITEMS) {
-      if (!seen.has(item.id)) {
-        result.push(item);
-        seen.add(item.id);
-      }
-    }
-
-    return result;
-  });
-
-  const orderIds = createMemo(() => orderedItems().map((item) => item.id));
-
-  const densityName = createUniqueId();
+  const items = createMemo(() => customizableNavItems(gates()));
   const [announcement, setAnnouncement] = createSignal('');
   let list: HTMLUListElement | undefined;
 
   const moveItem = (from: number, to: number) => {
-    const count = orderedItems().length;
-    if (from <= 0 || to <= 0 || to >= count) return;
-    const item = orderedItems()[from];
-    reorderSidebarItems(from, to, orderIds());
+    const count = items().length;
+    if (from < 0 || to < 0 || to >= count) return;
+    const item = items()[from];
+    reorderSidebarItems(
+      from,
+      to,
+      items().map(({ id }) => id)
+    );
     setAnnouncement(
       t('settingsNavigation.moved', {
         section: item.label,
@@ -212,200 +365,136 @@ export const NavigationAppearanceSection = () => {
   };
 
   return (
+    <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-0.5">
+        <span class="text-base text-ink">{t('settingsNavigation.order')}</span>
+        <span class="text-sm text-ink-muted">
+          {t('settingsNavigation.orderHint')}
+        </span>
+      </div>
+      <ul
+        ref={list}
+        aria-label={t('settingsNavigation.order')}
+        class="flex flex-col divide-y divide-edge-muted rounded-xl border border-edge-muted"
+      >
+        <For each={items()}>
+          {(item, index) => {
+            const isVisible = () => !prefs().hidden.has(item.id);
+            return (
+              <li
+                draggable
+                data-nav-order-item={item.id}
+                class={cn(
+                  'flex cursor-grab items-center justify-between gap-2 px-3 py-1.5 text-sm',
+                  dragIndex() === index() && 'opacity-50'
+                )}
+                onDragStart={() => setDragIndex(index())}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => {
+                  const from = dragIndex();
+                  setDragIndex(null);
+                  if (from !== null && from !== index()) {
+                    moveItem(from, index());
+                  }
+                }}
+                onDragEnd={() => setDragIndex(null)}
+              >
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <span class="w-5 shrink-0 text-right text-xs text-ink-muted tabular-nums">
+                    {index() + 1}
+                  </span>
+                  <NavGlyph
+                    icon={item.icon}
+                    itemId={item.id}
+                    iconSet={prefs().iconSet}
+                    class={cn(
+                      'size-4 text-ink-muted',
+                      !isVisible() && 'opacity-50'
+                    )}
+                  />
+                  <span
+                    class={cn(
+                      'min-w-0 break-words',
+                      isVisible() ? 'text-ink' : 'text-ink-muted'
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    data-nav-move="-1"
+                    aria-label={t('settingsNavigation.moveUp', {
+                      section: item.label,
+                    })}
+                    disabled={index() === 0}
+                    onClick={() => moveFromButton(item.id, index(), -1)}
+                  >
+                    <ArrowUpIcon class="size-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    data-nav-move="1"
+                    aria-label={t('settingsNavigation.moveDown', {
+                      section: item.label,
+                    })}
+                    disabled={index() >= items().length - 1}
+                    onClick={() => moveFromButton(item.id, index(), 1)}
+                  >
+                    <ArrowDownIcon class="size-3.5" />
+                  </Button>
+                  <ToggleSwitch
+                    checked={isVisible()}
+                    aria-label={t('settingsNavigation.showSection', {
+                      section: item.label,
+                    })}
+                    onChange={(visible) =>
+                      setSidebarItemVisible(item.id, visible)
+                    }
+                  />
+                </div>
+              </li>
+            );
+          }}
+        </For>
+      </ul>
+      <span class="sr-only" aria-live="assertive">
+        {announcement()}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * How the app navigation looks and what it holds: ready looks to start from,
+ * each part of a look on its own, the interface scale, and the sections with
+ * a switch and an order.
+ */
+export const NavigationAppearanceSection = () => {
+  // One store for the whole section: outside the sidebar's provider each call
+  // makes its own, and their saves would undo each other.
+  const sidebar = useSidebarPrefsOrFallback();
+  return (
     <div
       data-settings-section="navigation-appearance"
       class="flex flex-col gap-6"
     >
-      <div class="flex flex-col items-start gap-2">
-        <span class="text-sm text-ink">{t('settingsNavigation.position')}</span>
-        <Tabs
-          aria-label={t('settingsNavigation.positionLabel')}
-          options={[
-            { value: 'left' as const, label: t('settingsNavigation.left') },
-            { value: 'top' as const, label: t('settingsNavigation.top') },
-          ]}
-          value={prefs().position}
-          onChange={setSidebarPosition}
-        />
-      </div>
-
-      <fieldset class="flex min-w-0 flex-col gap-2">
-        <legend class="mb-2 text-sm text-ink">
-          {t('settingsNavigation.density')}
-        </legend>
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
-          <For each={DENSITY_OPTIONS}>
-            {(option) => (
-              <label class="relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-lg border border-edge-muted p-2 text-ink-muted transition-colors hover:bg-hover hover:text-ink has-checked:border-accent/50 has-checked:bg-selected has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-                <input
-                  type="radio"
-                  name={densityName}
-                  value={option}
-                  checked={prefs().density === option}
-                  data-nav-density-option={option}
-                  class="sr-only"
-                  onChange={() => setSidebarDensity(option)}
-                />
-                <DensityExample
-                  density={option}
-                  position={prefs().position}
-                  iconSet={prefs().iconSet}
-                />
-                <span class="text-center text-xs">{densityLabel(option)}</span>
-              </label>
-            )}
-          </For>
-        </div>
-      </fieldset>
-
-      <div class="flex flex-col items-start gap-2">
-        <span class="text-sm text-ink">{t('settingsNavigation.icons')}</span>
-        <Tabs
-          aria-label={t('settingsNavigation.iconsLabel')}
-          options={[
-            {
-              value: 'phosphor' as const,
-              label: t('settingsNavigation.iconsRox'),
-            },
-            {
-              value: 'rune' as const,
-              label: t('settingsNavigation.iconsRune'),
-            },
-          ]}
-          value={prefs().iconSet}
-          onChange={setSidebarIconSet}
-        />
-        <ul class="flex flex-wrap gap-4 pt-1 text-xs text-ink-muted">
-          <For each={SAMPLE_ITEMS}>
-            {(item) => (
-              <li class="flex items-center gap-1.5">
-                <NavGlyph
-                  icon={item.icon}
-                  itemId={item.id}
-                  iconSet={prefs().iconSet}
-                  class="size-4"
-                />
-                {item.label}
-              </li>
-            )}
-          </For>
-        </ul>
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-col gap-0.5">
-          <span class="text-sm text-ink">{t('settingsNavigation.order')}</span>
-          <span class="text-xs text-ink-muted">
-            {t('settingsNavigation.orderHint')}
-          </span>
-        </div>
-        <ul
-          ref={list}
-          aria-label={t('settingsNavigation.order')}
-          class="flex flex-col divide-y divide-edge-muted rounded-lg border border-edge-muted"
-        >
-          <For each={orderedItems()}>
-            {(item, index) => {
-              const isHome = () => item.id === 'home';
-              const isVisible = () => isHome() || !prefs().hidden.has(item.id);
-              return (
-                <li
-                  draggable={!isHome()}
-                  data-nav-order-item={item.id}
-                  class={cn(
-                    'flex items-center justify-between gap-2 px-3 py-1.5 text-sm',
-                    !isHome() && 'cursor-grab',
-                    dragIndex() === index() && 'opacity-50'
-                  )}
-                  onDragStart={() => {
-                    if (!isHome()) setDragIndex(index());
-                  }}
-                  onDragOver={(event) => {
-                    if (!isHome()) event.preventDefault();
-                  }}
-                  onDrop={() => {
-                    const from = dragIndex();
-                    setDragIndex(null);
-                    if (from !== null && from !== index() && !isHome()) {
-                      moveItem(from, index());
-                    }
-                  }}
-                  onDragEnd={() => setDragIndex(null)}
-                >
-                  <div class="flex min-w-0 items-center gap-2.5">
-                    <span class="w-5 shrink-0 text-right text-xs text-ink-muted tabular-nums">
-                      {index() + 1}
-                    </span>
-                    <NavGlyph
-                      icon={item.icon}
-                      iconActive={item.iconActive}
-                      filled={isVisible()}
-                      itemId={item.id}
-                      iconSet={prefs().iconSet}
-                      class="size-4 text-ink-muted"
-                    />
-                    <span
-                      class={cn(
-                        'min-w-0 break-words',
-                        isVisible() ? 'text-ink' : 'text-ink-muted'
-                      )}
-                    >
-                      {item.label}
-                    </span>
-                    <Show when={isHome()}>
-                      <span class="text-xs text-ink-muted">
-                        {t('settingsNavigation.pinned')}
-                      </span>
-                    </Show>
-                  </div>
-
-                  <div class="flex shrink-0 items-center gap-1">
-                    <Show when={!isHome()}>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        data-nav-move="-1"
-                        aria-label={t('settingsNavigation.moveUp', {
-                          section: item.label,
-                        })}
-                        disabled={index() <= 1}
-                        onClick={() => moveFromButton(item.id, index(), -1)}
-                      >
-                        <ArrowUpIcon class="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        data-nav-move="1"
-                        aria-label={t('settingsNavigation.moveDown', {
-                          section: item.label,
-                        })}
-                        disabled={index() >= orderedItems().length - 1}
-                        onClick={() => moveFromButton(item.id, index(), 1)}
-                      >
-                        <ArrowDownIcon class="size-3.5" />
-                      </Button>
-                    </Show>
-                    <ToggleSwitch
-                      checked={isVisible()}
-                      disabled={isHome()}
-                      aria-label={t('settingsNavigation.showSection', {
-                        section: item.label,
-                      })}
-                      onChange={(visible) =>
-                        setSidebarItemVisible(item.id, visible)
-                      }
-                    />
-                  </div>
-                </li>
-              );
-            }}
-          </For>
-        </ul>
-        <span class="sr-only" aria-live="assertive">
-          {announcement()}
-        </span>
-      </div>
+      <PresetPicker sidebar={sidebar} />
+      <StyleRows sidebar={sidebar} />
+      <Button
+        variant="secondary"
+        size="sm"
+        class="self-start"
+        onClick={sidebar.resetSidebarStyle}
+      >
+        <ArrowCounterClockwiseIcon class="size-3.5" />
+        {t('settingsNavigation.resetStyle')}
+      </Button>
+      <SectionOrder sidebar={sidebar} />
     </div>
   );
 };

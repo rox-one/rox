@@ -1,71 +1,184 @@
+import { makePersistedState } from '@app/lib/persistence';
 import { createAssertedContextProvider } from '@core/context/createContext';
-import { createSignal, onMount } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
+import { z } from 'zod';
 
 const STORAGE_KEY = 'macro:sidebar:prefs';
 const LEGACY_PINNED_KEY = 'macro:sidebar:pinned-items';
 
-/** Items hidden from the rail by default (reachable via the More menu). */
-export const DEFAULT_HIDDEN_IDS = [
+/**
+ * Sections that started in the More menu before version 5. Saves from then
+ * list them although nobody chose to hide them, so they are shown again.
+ */
+const FORMER_DEFAULT_HIDDEN_IDS: readonly string[] = [
   'calls',
   'reviews',
   'booking-links',
   'activity',
   'examples',
-] as const;
+];
 
-export type SidebarPosition = 'left' | 'top';
-export type SidebarDensity = 'A' | 'B' | 'C' | 'D' | 'E';
-export type SidebarIconSet = 'phosphor' | 'rune';
+const positionSchema = z.enum(['left', 'top']);
+const labelsSchema = z.enum(['none', 'below', 'beside']);
+const densitySchema = z.enum(['A', 'B', 'C', 'D']);
+const iconSetSchema = z.enum(['phosphor', 'rune']);
+const lookSchema = z.enum(['free', 'pills', 'capsule']);
+const alignSchema = z.enum(['start', 'center']);
+const activeGlyphSchema = z.enum(['soft', 'outline', 'filled']);
+const utilitiesSchema = z.enum(['edge', 'sections']);
+const windowTabsSchema = z.enum(['above', 'below']);
 
-export type SidebarPrefs = {
+export type SidebarPosition = z.infer<typeof positionSchema>;
+/** Where a section's name stands: in the tooltip only, under or beside its icon. */
+export type SidebarLabels = z.infer<typeof labelsSchema>;
+/** Size preset, from A (spacious) to D (narrowest). */
+export type SidebarDensity = z.infer<typeof densitySchema>;
+export type SidebarIconSet = z.infer<typeof iconSetSchema>;
+/** Bare buttons, a pill around each, or one capsule around all of them. */
+export type SidebarLook = z.infer<typeof lookSchema>;
+export type SidebarAlign = z.infer<typeof alignSchema>;
+/** How the open section's icon differs from the others. */
+export type SidebarActiveGlyph = z.infer<typeof activeGlyphSchema>;
+/** Help, Settings and the account: at the far edge, or right after the sections. */
+export type SidebarUtilities = z.infer<typeof utilitiesSchema>;
+/** The desktop app's window tabs, relative to a navigation bar at the top. */
+export type SidebarWindowTabs = z.infer<typeof windowTabsSchema>;
+
+/** How the navigation looks, apart from which sections it holds. */
+export type SidebarStyle = {
+  position: SidebarPosition;
+  labels: SidebarLabels;
+  density: SidebarDensity;
+  iconSet: SidebarIconSet;
+  look: SidebarLook;
+  /** Placement of the sections along a navigation bar at the top. */
+  align: SidebarAlign;
+  activeGlyph: SidebarActiveGlyph;
+  /** Whether every button always shows its shortcut, not only its tooltip. */
+  showShortcuts: boolean;
+  utilities: SidebarUtilities;
+  windowTabs: SidebarWindowTabs;
+};
+
+export type SidebarPrefs = SidebarStyle & {
   /** Item ids hidden from the outer rail. */
   hidden: Set<string>;
   /** Custom rail order. Missing ids fall back to the default catalog order. */
   order: string[];
-  /** Rail placement: left vertical rail or top horizontal navigation bar. */
-  position: SidebarPosition;
-  /** Compactness density preset (A comfort -> E icon-only). */
-  density: SidebarDensity;
-  /** Navigation glyph library. */
-  iconSet: SidebarIconSet;
 };
 
-type StoredPrefs = {
-  version?: 1 | 2 | 3 | 4;
-  hidden?: string[];
-  order?: string[];
-  position?: SidebarPosition;
-  density?: SidebarDensity;
-  iconSet?: SidebarIconSet;
+/** A narrow column of icons, for everyone who has not chosen another look. */
+export const DEFAULT_SIDEBAR_STYLE: Readonly<SidebarStyle> = {
+  position: 'left',
+  labels: 'none',
+  density: 'C',
+  iconSet: 'phosphor',
+  look: 'free',
+  align: 'center',
+  activeGlyph: 'soft',
+  showShortcuts: false,
+  utilities: 'edge',
+  windowTabs: 'above',
 };
 
-const VALID_POSITIONS = new Set<SidebarPosition>(['left', 'top']);
-const VALID_DENSITIES = new Set<SidebarDensity>(['A', 'B', 'C', 'D', 'E']);
-const VALID_ICON_SETS = new Set<SidebarIconSet>(['phosphor', 'rune']);
+/**
+ * What the person chose. Only chosen values are saved, so a later change of a
+ * default reaches everyone who never touched that setting. A value this build
+ * does not know reads as not chosen.
+ */
+const chosenPrefsSchema = z.object({
+  hidden: z.array(z.string()).optional().catch(undefined),
+  order: z.array(z.string()).optional().catch(undefined),
+  position: positionSchema.optional().catch(undefined),
+  labels: labelsSchema.optional().catch(undefined),
+  density: densitySchema.optional().catch(undefined),
+  iconSet: iconSetSchema.optional().catch(undefined),
+  look: lookSchema.optional().catch(undefined),
+  align: alignSchema.optional().catch(undefined),
+  activeGlyph: activeGlyphSchema.optional().catch(undefined),
+  showShortcuts: z.boolean().optional().catch(undefined),
+  utilities: utilitiesSchema.optional().catch(undefined),
+  windowTabs: windowTabsSchema.optional().catch(undefined),
+});
 
-function defaultPrefs(): SidebarPrefs {
+type ChosenPrefs = z.infer<typeof chosenPrefsSchema>;
+
+/** Versions 1 to 4 saved every value, chosen or not, and had a fifth density. */
+const formerPrefsSchema = z.object({
+  hidden: z.array(z.string()).catch([]),
+  order: z.array(z.string()).catch([]),
+  position: positionSchema.catch('left'),
+  density: z.enum(['A', 'B', 'C', 'D', 'E']).catch('C'),
+  iconSet: iconSetSchema.catch('phosphor'),
+});
+
+type FormerPrefs = z.infer<typeof formerPrefsSchema>;
+
+/** The former density as today's labels and size, looking as it did. */
+function formerLook(
+  former: FormerPrefs
+): Pick<ChosenPrefs, 'labels' | 'density' | 'align'> {
+  const { position, density } = former;
+  // The former default, so not a choice: it takes the new one.
+  if (position === 'left' && density === 'C') return {};
+  const align = position === 'top' ? { align: 'start' as const } : {};
+  if (density === 'E') return { ...align, labels: 'none', density: 'C' };
+  // The top bar's two smaller sizes had the name beside the icon.
+  const beside = position === 'top' && (density === 'C' || density === 'D');
+  return { ...align, labels: beside ? 'beside' : 'below', density };
+}
+
+function chosenFromFormer(former: FormerPrefs): ChosenPrefs {
+  const hidden = former.hidden.filter(
+    (id) => !FORMER_DEFAULT_HIDDEN_IDS.includes(id)
+  );
   return {
-    hidden: new Set(DEFAULT_HIDDEN_IDS),
-    order: [],
-    position: 'left',
-    density: 'C',
-    iconSet: 'phosphor',
+    ...formerLook(former),
+    ...(hidden.length > 0 && { hidden }),
+    ...(former.order.length > 0 && { order: former.order }),
+    ...(former.position === 'top' && { position: former.position }),
+    ...(former.iconSet === 'rune' && { iconSet: former.iconSet }),
   };
 }
 
-/** The saved hidden items, plus those added since that version that start in More. */
-function savedHidden(saved: StoredPrefs): string[] {
-  const hidden = new Set(saved.hidden ?? []);
-  const version = saved.version ?? 0;
+function readChosenPrefs(): ChosenPrefs {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return {};
+    const saved: unknown = JSON.parse(stored);
+    const { version } = z.object({ version: z.number().catch(0) }).parse(saved);
+    return version >= 5
+      ? chosenPrefsSchema.parse(saved)
+      : chosenFromFormer(formerPrefsSchema.parse(saved));
+  } catch {
+    // Unreadable or blocked storage: nothing counts as chosen.
+    return {};
+  }
+}
 
-  // Scheduling was previously More-only, before it became customizable.
-  if (saved.version === undefined) hidden.add('booking-links');
-  // Activity joined the rail after version 1.
-  if (version < 2) hidden.add('activity');
-  // Examples came with version 4.
-  if (version < 4) hidden.add('examples');
+function saveChosenPrefs(chosen: ChosenPrefs): void {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 5, ...chosen })
+    );
+    localStorage.removeItem(LEGACY_PINNED_KEY);
+  } catch {
+    // Storage may be blocked or full. The choice still holds this session.
+  }
+}
 
-  return [...hidden];
+function withDefaults(chosen: ChosenPrefs): SidebarPrefs {
+  const { hidden, order, ...style } = chosen;
+  const picked = Object.fromEntries(
+    Object.entries(style).filter(([, value]) => value !== undefined)
+  );
+  return {
+    ...DEFAULT_SIDEBAR_STYLE,
+    ...picked,
+    hidden: new Set(hidden),
+    order: order ?? [],
+  };
 }
 
 /**
@@ -73,103 +186,31 @@ function savedHidden(saved: StoredPrefs): string[] {
  * outside the sidebar too, to find the default page.
  */
 export function loadSidebarPrefs(): SidebarPrefs {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored) as StoredPrefs;
-      return {
-        hidden: new Set(savedHidden(parsed)),
-        order: Array.isArray(parsed.order) ? parsed.order : [],
-        position:
-          parsed.position && VALID_POSITIONS.has(parsed.position)
-            ? parsed.position
-            : 'left',
-        density:
-          parsed.density && VALID_DENSITIES.has(parsed.density)
-            ? parsed.density
-            : 'C',
-        iconSet:
-          parsed.iconSet && VALID_ICON_SETS.has(parsed.iconSet)
-            ? parsed.iconSet
-            : 'phosphor',
-      };
-    }
-
-    // Migrate the short-lived pinned-items key (calls/reviews only).
-    const legacy = localStorage.getItem(LEGACY_PINNED_KEY);
-    if (legacy) {
-      const pinned = JSON.parse(legacy);
-      if (Array.isArray(pinned)) {
-        const pinnedSet = new Set(pinned as string[]);
-        const hidden = DEFAULT_HIDDEN_IDS.filter((id) => !pinnedSet.has(id));
-        localStorage.removeItem(LEGACY_PINNED_KEY);
-        const prefs: SidebarPrefs = {
-          hidden: new Set(hidden),
-          order: [] as string[],
-          position: 'left',
-          density: 'C',
-          iconSet: 'phosphor',
-        };
-        savePrefs(prefs);
-        return prefs;
-      }
-    }
-  } catch {
-    // Ignore parse errors
-  }
-  return defaultPrefs();
-}
-
-function savePrefs(prefs: SidebarPrefs): void {
-  try {
-    const payload: StoredPrefs = {
-      version: 4,
-      hidden: [...prefs.hidden],
-      order: prefs.order,
-      position: prefs.position,
-      density: prefs.density,
-      iconSet: prefs.iconSet,
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage errors
-  }
+  return withDefaults(readChosenPrefs());
 }
 
 function createSidebarPrefsStore() {
-  const [prefs, setPrefs] = createSignal<SidebarPrefs>(defaultPrefs());
-  onMount(() => setPrefs(loadSidebarPrefs()));
+  // Read before the first paint, so the navigation never shows the default
+  // look and then jumps to the chosen one.
+  const [chosen, setChosen] = makePersistedState(
+    createSignal<ChosenPrefs>({}),
+    { storages: { restore: readChosenPrefs, write: saveChosenPrefs } }
+  );
+  const prefs = createMemo(() => withDefaults(chosen()));
 
-  function updatePrefs(mutator: (current: SidebarPrefs) => SidebarPrefs): void {
-    setPrefs((current) => {
-      const next = mutator(current);
-      savePrefs(next);
-      return next;
-    });
+  const choose = (change: ChosenPrefs) => setChosen({ ...chosen(), ...change });
+
+  /** Toggle whether an item is visible on the outer rail. */
+  function setSidebarItemVisible(itemId: string, visible: boolean): void {
+    const hidden = new Set(prefs().hidden);
+    if (visible) hidden.delete(itemId);
+    else hidden.add(itemId);
+    choose({ hidden: [...hidden] });
   }
 
   /** Hide an item from the outer rail. */
   function hideSidebarItem(itemId: string): void {
-    updatePrefs((current) => {
-      const hidden = new Set(current.hidden);
-      hidden.add(itemId);
-      return { ...current, hidden };
-    });
-  }
-
-  /** Show an item on the outer rail. */
-  function showSidebarItem(itemId: string): void {
-    updatePrefs((current) => {
-      const hidden = new Set(current.hidden);
-      hidden.delete(itemId);
-      return { ...current, hidden };
-    });
-  }
-
-  /** Toggle whether an item is visible on the outer rail. */
-  function setSidebarItemVisible(itemId: string, visible: boolean): void {
-    if (visible) showSidebarItem(itemId);
-    else hideSidebarItem(itemId);
+    setSidebarItemVisible(itemId, false);
   }
 
   /** Reorder items by moving the item at `fromIndex` to `toIndex`. */
@@ -186,19 +227,18 @@ function createSidebarPrefsStore() {
     const [removed] = nextOrder.splice(fromIndex, 1);
     nextOrder.splice(toIndex, 0, removed);
 
-    updatePrefs((current) => ({ ...current, order: nextOrder }));
+    choose({ order: nextOrder });
   }
 
-  function setSidebarPosition(position: SidebarPosition): void {
-    updatePrefs((current) => ({ ...current, position }));
+  /** Change one or more looks of the navigation, keeping the rest. */
+  function setSidebarStyle(change: Partial<SidebarStyle>): void {
+    choose(change);
   }
 
-  function setSidebarDensity(density: SidebarDensity): void {
-    updatePrefs((current) => ({ ...current, density }));
-  }
-
-  function setSidebarIconSet(iconSet: SidebarIconSet): void {
-    updatePrefs((current) => ({ ...current, iconSet }));
+  /** Back to the default look. Hidden sections and their order stay. */
+  function resetSidebarStyle(): void {
+    const { hidden, order } = chosen();
+    setChosen({ ...(hidden && { hidden }), ...(order && { order }) });
   }
 
   return {
@@ -206,9 +246,8 @@ function createSidebarPrefsStore() {
     hideSidebarItem,
     setSidebarItemVisible,
     reorderSidebarItems,
-    setSidebarPosition,
-    setSidebarDensity,
-    setSidebarIconSet,
+    setSidebarStyle,
+    resetSidebarStyle,
   };
 }
 

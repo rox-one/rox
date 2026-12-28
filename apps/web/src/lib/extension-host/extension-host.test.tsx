@@ -103,23 +103,25 @@ vi.mock('@components/app/sidebar-next/use-nav-item-gates', () => ({
     isHidden: () => false,
   }),
 }));
-vi.mock('@components/app/sidebar-next/use-sidebar-prefs', () => ({
-  useSidebarPrefs: () => ({
-    prefs: () => ({
-      position: 'left',
-      density: 'C',
-      iconSet: 'phosphor',
-      order: [],
-      hidden: new Set(),
-    }),
-    setPosition: vi.fn(),
-    setDensity: vi.fn(),
-    setIconSet: vi.fn(),
-    setOrder: vi.fn(),
-    toggleHidden: vi.fn(),
-    reset: vi.fn(),
-  }),
-}));
+vi.mock(
+  '@components/app/sidebar-next/use-sidebar-prefs',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('@components/app/sidebar-next/use-sidebar-prefs')
+      >();
+    return {
+      ...actual,
+      useSidebarPrefs: () => ({
+        prefs: () => ({
+          ...actual.DEFAULT_SIDEBAR_STYLE,
+          order: [],
+          hidden: new Set<string>(),
+        }),
+      }),
+    };
+  }
+);
 vi.mock('@components/app/sidebar-next/nav-items', () => ({
   visibleNavItems: () => [],
 }));
@@ -626,7 +628,7 @@ describe('ExtensionViewPane', () => {
 });
 
 describe('SidebarRail extension panels', () => {
-  it('renders enabled rail panels as 40px buttons and opens them on click', async () => {
+  it('renders enabled rail panels as buttons and opens them on click', async () => {
     const { SidebarRail } = await import(
       '@components/app/sidebar-next/sidebar-rail'
     );
