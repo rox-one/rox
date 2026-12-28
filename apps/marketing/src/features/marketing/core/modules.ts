@@ -1,12 +1,25 @@
 import { OPEN } from './availability';
 import type { SiteIconName } from './site-links';
 
+export type Module = {
+  id: string;
+  icon: SiteIconName;
+  /** The name of the part, the same as in the menu. */
+  title: string;
+  /** What the card of the home page says instead of the name. */
+  heading?: string;
+  /** Follows the heading in quiet type, as one sentence with it. */
+  aside?: string;
+  text: string;
+  href: string;
+};
+
 /** The parts of Rox that the home page shows as working cards, in order. */
 export const MODULES = [
   {
     id: 'agent',
     icon: 'agent',
-    title: 'ИИ',
+    title: 'Агенты',
     text: 'Поручите работу словами. Агент покажет каждый шаг и вернёт готовый документ, задачу или запись.',
     href: '/agents',
   },
@@ -14,17 +27,18 @@ export const MODULES = [
     id: 'mail',
     icon: 'mail',
     title: 'Почта',
-    text: OPEN.roxMail
-      ? 'Личный адрес имя@rox.one каждому, бесплатно навсегда. Ящики Gmail в том же окне.'
-      : 'Ящики Gmail в одном окне. Скоро у каждого будет адрес имя@rox.one, бесплатно навсегда.',
+    heading: 'Почта с адресом',
+    aside: 'с вашим именем на домене rox.one',
+    text: 'Личный, рабочий и командный ящик в одном списке. Письма общего ящика можно назначать людям.',
     href: '/email',
   },
   {
-    id: 'task',
-    icon: 'task',
-    title: 'Задачи',
-    text: 'Список, проекты и открытая карточка рядом. Исполнителем может быть человек или агент.',
-    href: '/tasks',
+    id: 'chat',
+    icon: 'chat',
+    title: 'Чаты',
+    heading: 'Чаты и каналы',
+    text: 'Каналы, личные сообщения и ветки обсуждений. Агент отвечает в них рядом с людьми.',
+    href: '/channels',
   },
   {
     id: 'call',
@@ -36,11 +50,19 @@ export const MODULES = [
     href: '/calls',
   },
   {
-    id: 'chat',
-    icon: 'chat',
-    title: 'Чаты',
-    text: 'Каналы и личные сообщения, где агент отвечает рядом с людьми.',
-    href: '/channels',
+    id: 'drive',
+    icon: 'drive',
+    title: 'Диск',
+    aside: 'на 1 терабайт навсегда',
+    text: 'Место есть у каждого, бесплатно. Файлы и папки команды с одним поиском.',
+    href: '/drive',
+  },
+  {
+    id: 'task',
+    icon: 'task',
+    title: 'Задачи',
+    text: 'Список, проекты и открытая карточка рядом. Исполнителем может быть человек или агент.',
+    href: '/tasks',
   },
   {
     id: 'doc',
@@ -85,11 +107,11 @@ export const MODULES = [
     href: '/canvas',
   },
   {
-    id: 'drive',
-    icon: 'drive',
-    title: 'Диск',
-    text: '1 ТБ каждому, бесплатно навсегда. Файлы и папки команды с одним поиском.',
-    href: '/drive',
+    id: 'calendar',
+    icon: 'calendar',
+    title: 'Календарь',
+    text: 'Участники, метки и звонок внутри встречи. Агента можно позвать на неё заранее.',
+    href: '/calendar',
   },
   {
     id: 'routine',
@@ -101,18 +123,12 @@ export const MODULES = [
     href: '/routines',
   },
   {
-    id: 'calendar',
-    icon: 'calendar',
-    title: 'Календарь',
-    text: 'Гость выбирает свободное время, встреча появляется у вас.',
-    href: '/calendar',
+    id: 'form',
+    icon: 'form',
+    title: 'Формы',
+    text: 'Ответ на форму сразу становится записью в базе.',
+    href: '/forms',
   },
-] as const satisfies readonly {
-  id: string;
-  icon: SiteIconName;
-  title: string;
-  text: string;
-  href: string;
-}[];
+] as const satisfies readonly Module[];
 
 export type ModuleId = (typeof MODULES)[number]['id'];
