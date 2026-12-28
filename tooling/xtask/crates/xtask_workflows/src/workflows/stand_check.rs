@@ -78,6 +78,9 @@ fn stand() -> Job {
         .timeout_minutes(JOB_MINUTES)
         .runs_on(runners::GITHUB_LINUX)
         .map(code_check_cloud_storage::with_test_compile_env)
+        // Warnings are for the Rust checks: this job answers whether the servers
+        // work, and unused code in the launcher must not keep them from starting.
+        .add_env(("RUSTFLAGS", "-C link-arg=-fuse-ld=mold"))
         .add_env(("SQLX_OFFLINE", "true"))
         // The two largest services do not link beside each other in the 16 GB of
         // GitHub's machine when four crates compile at once.
