@@ -1,9 +1,9 @@
 import { formatLocale, t } from '@app/lib/i18n';
 import { beginInteraction } from '@app/observability/flow';
+import RoxGlyph from '@core/component/RoxGlyph';
 import { writeClipboardData } from '@core/util/dataTransfer';
 import { openExternalUrl } from '@core/util/url';
 import googleMeetLogo from '@icon/google-meet-color.svg?url';
-import RoxLogo from '@icon/rox-logo.svg';
 import microsoftTeamsLogo from '@icon/microsoft-teams-color.svg?url';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import CameraIcon from '@icon/system/regular/video-camera.svg';
@@ -144,7 +144,7 @@ export function CallMark(props: { kind?: CalendarCallChoice }) {
     >
       <Switch fallback={<CameraIcon class="size-4.5" />}>
         <Match when={props.kind === 'macro'}>
-          <RoxLogo class="size-4.5" />
+          <RoxGlyph class="size-4.5" />
         </Match>
         <Match when={props.kind === 'google_meet'}>
           <img src={googleMeetLogo} alt="" class="size-4.5" />

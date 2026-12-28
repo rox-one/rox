@@ -1,5 +1,5 @@
 import { t } from '@app/lib/i18n';
-import RoxLogo from '@icon/rox-logo.svg';
+import RoxGlyph from '@core/component/RoxGlyph';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import { Avatar, Dropdown, Tabs } from '@ui';
@@ -158,7 +158,7 @@ function ChoiceAvatar(props: { agent: AgentChoice; size: 'sm' | 'lg' }) {
               when={props.agent.macro}
               fallback={<AgentIcon class={iconSize(props.size)} />}
             >
-              <RoxLogo class={iconSize(props.size)} />
+              <RoxGlyph class={iconSize(props.size)} />
             </Show>
           </Avatar.Fallback>
         }
