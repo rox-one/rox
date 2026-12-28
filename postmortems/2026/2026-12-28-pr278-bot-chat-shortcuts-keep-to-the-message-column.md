@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 278
 title: "fix(channels): keep a bot's shortcuts in the message column"
 date: 2026-12-28
 area: "channels"
@@ -16,7 +16,7 @@ source: written
 
 # fix(channels): keep a bot's shortcuts in the message column
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#278](https://github.com/rox-one/rox/pull/278).
 
 ## Symptom
 
