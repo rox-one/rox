@@ -1,5 +1,11 @@
-import { MemoryRouter, Route } from '@solidjs/router';
-import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
+import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ChangelogPage from './ChangelogPage';
 
@@ -28,12 +34,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = () =>
-  render(() => (
-    <MemoryRouter>
+const show = (address = '/changelog') => {
+  const history = createMemoryHistory();
+  history.set({ value: address });
+  return render(() => (
+    <MemoryRouter history={history}>
       <Route path="*" component={ChangelogPage} />
     </MemoryRouter>
   ));
+};
 const dates = () =>
   [...document.querySelectorAll('time')].map((time) => time.dateTime);
 
@@ -55,9 +64,27 @@ it('goes on to the first date while the end stays in view', async () => {
   expect(new Set(dates()).size).toBe(dates().length);
 });
 
-it('has no link to a separate page of earlier changes', () => {
-  show();
-  expect(screen.queryByText('Более ранние изменения')).toBeNull();
+it('loads the months up to the date in the link', async () => {
+  const scrollIntoView = vi.fn();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  show('/changelog#2026-05-28');
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalledOnce());
+  expect(scrollIntoView.mock.contexts[0]).toHaveProperty('id', '2026-05-28');
+  expect(dates().at(-1)?.slice(0, 7)).toBe('2026-05');
+});
+
+it('shows only the chosen area and says when nothing is left', async () => {
+  isNearEnd = true;
+  show('/changelog?area=Календарь');
+  await waitFor(() => expect(dates().at(-1)).toBe('2026-04-24'));
+  const areas = [...document.querySelectorAll('h3')];
+  expect(new Set(areas.map((area) => area.textContent))).toEqual(
+    new Set(['Календарь'])
+  );
+  fireEvent.change(screen.getByLabelText('Вид изменения'), {
+    target: { value: 'fixed' },
+  });
+  await screen.findByText('Таких изменений пока нет');
 });
 
 it('lists a date by area first and by kind inside it', () => {
