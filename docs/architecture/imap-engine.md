@@ -84,6 +84,8 @@ uses fixed verified TLS Yandex IMAP/SMTP endpoints, and verifies both transports
 without creating a link or persisting an access token. XOAUTH2 sends the token
 only once and never falls back to password authentication. Callers must keep
 async-imap raw protocol logging disabled as the email service does today.
+The OAuth IMAP path additionally refuses authentication if the log facade's
+global maximum is above Warn; an arbitrary tracing filter is not sufficient.
 
 This is not yet a connectable OAuth provider. A later host-side flow must
 register its own OAuth application, verify the authenticated ROX owner and
@@ -93,6 +95,38 @@ authentication, handle expiry/revocation/reconnect and preserve generation
 fencing. Only after these steps can the UI expose OAuth enrollment. Never
 accept access tokens from a public password request or send them to
 autodiscovered/custom hosts.
+
+## Yandex mailbox OAuth grant layer
+
+The authentication service now defines a server-side provider client for the
+registered mailbox-only Yandex app. It requires the pair
+`YANDEX_MAIL_CLIENT_ID` / `YANDEX_MAIL_CLIENT_SECRET` and a dedicated
+`YANDEX_MAIL_TOKEN_KMS_KEY_ID` for refresh envelopes. The callback URL is
+`https://app.rox.one/auth/oauth2/yandex/callback`. This client is separate
+from ROX SSO. Authorization requests require `login:email`, `mail:imap_full`
+and `mail:smtp`; if Yandex reports fewer permissions, the grant is rejected.
+
+Signed Yandex-only state names an authenticated ROX owner and attempt, expires
+in ten minutes, carries no verifier or provider token, and cannot be consumed
+as Gmail/Outlook state. PKCE S256 verifier stays with the attempt repository.
+The repository port requires an atomic owner-bound one-use claim before
+exchanging the code. Yandex userinfo must identify our client ID and a valid
+mailbox/address and subject; the browser cannot select the linked address.
+A stable per-connection device ID allows provider token revocation. The
+provider client never follows redirects and errors expose no provider bodies.
+Refresh verifies that the provider subject and address are unchanged; the
+refresh token is sealed using a dedicated envelope key with owner, link,
+grant generation, device and hashed account identity in its context.
+
+No HTTP callback route or UI provider is exposed by this layer. The production
+host still needs a durable encrypted attempt and grant repository, completion
+token/owner confirmation, entitlement checks, generation-fenced refresh
+serialization (commit a rotated encrypted grant before handing out access),
+RPC to the email engine, protocol verification and durable OAuth credential
+binding. Disconnect must fence the existing generation and delete locally even
+if provider revocation fails; never treat an OAuth error as a password prompt.
+Do not start a consent screen until enrollment can commit successfully. Existing
+password credentials and Gmail/Outlook flows are not changed.
 
 ## Move identity
 

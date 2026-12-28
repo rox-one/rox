@@ -103,6 +103,15 @@ impl ProtocolTransport {
         budget: Option<std::sync::Arc<TransferBudget>>,
     ) -> Result<Session<Stream>, Error> {
         auth.validate_endpoint(endpoint, true)?;
+        // async-imap may log the entire base64 SASL response at trace. The
+        // host sets log max Warn; refuse OAuth rather than relying on a
+        // caller's tracing filter alone. Do not change password behavior.
+        if matches!(auth, Auth::Xoauth2(_)) && !oauth::protocol_logging_safe(log::max_level()) {
+            tracing::warn!(
+                "OAuth IMAP authentication refused because raw protocol logging is enabled"
+            );
+            return Err(Error::Forbidden);
+        }
         Connector::validate(endpoint, true)?;
         let mut socket = connector.tcp(endpoint).await?;
         if let Some(budget) = budget {
