@@ -17,7 +17,8 @@ use github_core::{
     models::{
         AppJwt, EnrichedGithubPullRequest, GithubAuthenticatedUser, GithubError,
         GithubInstallationAccessToken, GithubPullRequestDetails, GithubRepository,
-        GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationsPage,
+        GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationRepositoriesPage,
+        GithubUserInstallationRepository, GithubUserInstallationsPage,
     },
     ports::GithubSyncClient,
 };
@@ -25,6 +26,7 @@ use github_core::{
 const GITHUB_API_BASE_URL: &str = "https://api.github.com";
 const GITHUB_OAUTH_BASE_URL: &str = "https://github.com";
 const USER_INSTALLATIONS_PAGE_SIZE: u64 = 100;
+const INSTALLATION_REPOSITORIES_PAGE_SIZE: u64 = 100;
 const BRANCH_PAGE_SIZE: u64 = 100;
 /// GitHub's listing maxes at 100 names per page. Five pages is enough for a
 /// picker and bounds how long we hold an installation token against a
@@ -102,6 +104,44 @@ struct ScopedTokenRequest<'a> {
 }
 
 impl GithubSyncClientImpl {
+    /// One page of an installation's repositories from `path`, which either
+    /// the user's or the installation's token may read.
+    async fn installation_repositories_page(
+        &self,
+        access_token: &str,
+        path: &str,
+        page: u64,
+        per_page: u64,
+    ) -> Result<GithubUserInstallationRepositoriesPage, GithubError> {
+        let response = self
+            .client
+            .get(format!(
+                "{}{path}?per_page={per_page}&page={page}",
+                self.api_base_url()
+            ))
+            .header("Authorization", format!("Bearer {access_token}"))
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "Macro-Auth-Service")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .send()
+            .await
+            .map_err(crate::throttling::transport_error)?;
+
+        if !response.status().is_success() {
+            return Err(crate::throttling::unexpected_response(
+                response,
+                "failed to list an installation's repositories",
+            )
+            .await);
+        }
+
+        response.json().await.map_err(|_| {
+            GithubError::Internal(anyhow::anyhow!(
+                "GitHub installation repository list returned a malformed response"
+            ))
+        })
+    }
+
     async fn mint_access_token(
         &self,
         jwt: &AppJwt,
@@ -275,6 +315,47 @@ impl GithubSyncClient for GithubSyncClientImpl {
                 ))
             })?;
         }
+    }
+
+    #[tracing::instrument(skip(self, access_token), err)]
+    async fn list_user_installation_repositories(
+        &self,
+        access_token: &str,
+        installation_id: u64,
+    ) -> Result<Vec<GithubUserInstallationRepository>, GithubError> {
+        let path = format!("/user/installations/{installation_id}/repositories");
+        let mut repositories = Vec::new();
+        for page in 1_u64.. {
+            let listed = self
+                .installation_repositories_page(
+                    access_token,
+                    &path,
+                    page,
+                    INSTALLATION_REPOSITORIES_PAGE_SIZE,
+                )
+                .await?;
+            let page_is_empty = listed.repositories.is_empty();
+            repositories.extend(listed.repositories);
+            if repositories.len() as u64 >= listed.total_count {
+                break;
+            }
+            if page_is_empty {
+                return Err(GithubError::Internal(anyhow::anyhow!(
+                    "GitHub installation repository pagination ended before total_count"
+                )));
+            }
+        }
+        Ok(repositories)
+    }
+
+    #[tracing::instrument(skip(self, access_token), err)]
+    async fn count_installation_repositories(
+        &self,
+        access_token: &str,
+    ) -> Result<u64, GithubError> {
+        self.installation_repositories_page(access_token, "/installation/repositories", 1, 1)
+            .await
+            .map(|listed| listed.total_count)
     }
 
     #[tracing::instrument(skip(self, access_token), err)]

@@ -7,9 +7,9 @@ use rox_user_id::user_id::RoxUserIdStr;
 use crate::models::{
     AppJwt, EnrichedGithubPullRequest, GithubAppInstallationSource, GithubAuthenticatedUser,
     GithubError, GithubInstallationAccessToken, GithubKey, GithubPullRequestDetails,
-    GithubRepository, GithubSetupAccessToken, GithubUserInstallation, PullRequestIndexPage,
-    PullRequestIndexRequest, ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference,
-    ValidatedGithubWebhookEvent,
+    GithubRepository, GithubSetupAccessToken, GithubUserInstallation,
+    GithubUserInstallationRepository, PullRequestIndexPage, PullRequestIndexRequest,
+    ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference, ValidatedGithubWebhookEvent,
 };
 
 /// Repository for accessing github sync data from the database.
@@ -56,6 +56,18 @@ pub trait GithubSyncRepo: Send + Sync + 'static {
         installation_id: &str,
         references: &[TeamTaskReference],
     ) -> impl Future<Output = Result<Vec<ResolvedTeamTaskReference>, Self::Err>> + Send;
+
+    /// Returns the tasks among `task_ids` that the installation's sources may edit.
+    ///
+    /// A team source covers the team's own tasks and tasks shared with the
+    /// team for editing. A user source covers tasks the user owns, tasks
+    /// shared with them for editing, and the same for every team they are on.
+    /// An installation without sources covers none.
+    fn filter_installation_tasks(
+        &self,
+        installation_id: &str,
+        task_ids: &[RoxTaskId],
+    ) -> impl Future<Output = Result<Vec<RoxTaskId>, Self::Err>> + Send;
 
     /// Maps GitHub user IDs to the Macro user IDs linked to them via the `github_links` table.
     ///
@@ -169,6 +181,21 @@ pub trait GithubSyncClient: Send + Sync + 'static {
         &self,
         access_token: &str,
     ) -> impl Future<Output = Result<Vec<GithubUserInstallation>, GithubError>> + Send;
+
+    /// Lists every repository of an installation the user has a role in,
+    /// with that role.
+    fn list_user_installation_repositories(
+        &self,
+        access_token: &str,
+        installation_id: u64,
+    ) -> impl Future<Output = Result<Vec<GithubUserInstallationRepository>, GithubError>> + Send;
+
+    /// Counts the repositories an installation covers, read with the
+    /// installation's own token.
+    fn count_installation_repositories(
+        &self,
+        access_token: &str,
+    ) -> impl Future<Output = Result<u64, GithubError>> + Send;
 
     /// Fetches the GitHub user behind a user access token.
     fn get_authenticated_user(

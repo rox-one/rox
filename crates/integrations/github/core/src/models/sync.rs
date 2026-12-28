@@ -59,6 +59,33 @@ pub struct GithubUserInstallation {
     pub id: u64,
 }
 
+/// A repository of an installation, as one GitHub user sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct GithubUserInstallationRepository {
+    /// GitHub's numeric repository identifier.
+    pub id: u64,
+    /// What the user may do in the repository. Absent grants nothing.
+    #[serde(default)]
+    pub permissions: GithubUserRepositoryPermissions,
+}
+
+/// A GitHub user's own role in a repository.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct GithubUserRepositoryPermissions {
+    /// Whether the user administers the repository.
+    #[serde(default)]
+    pub admin: bool,
+}
+
+/// One page of an installation's repositories.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GithubUserInstallationRepositoriesPage {
+    /// Number of repositories across every page.
+    pub total_count: u64,
+    /// Repositories returned on this page.
+    pub repositories: Vec<GithubUserInstallationRepository>,
+}
+
 /// The GitHub user behind an OAuth user access token.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct GithubAuthenticatedUser {

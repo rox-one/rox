@@ -183,6 +183,60 @@ async fn finds_installation_on_a_later_page() {
 }
 
 #[tokio::test]
+async fn lists_a_users_role_in_every_repository_of_an_installation() {
+    let server = MockServer::start(vec![
+        MockResponse::json(serde_json::json!({
+            "total_count": 3,
+            "repositories": [
+                { "id": 1, "permissions": { "admin": true, "push": true, "pull": true } },
+                { "id": 2, "permissions": { "admin": false, "push": false, "pull": true } }
+            ]
+        })),
+        MockResponse::json(serde_json::json!({
+            "total_count": 3,
+            "repositories": [{ "id": 3 }]
+        })),
+    ]);
+    let client = GithubSyncClientImpl::with_api_base_url(server.base_url.clone());
+
+    let repositories = client
+        .list_user_installation_repositories("user-access-token", 7)
+        .await
+        .unwrap();
+
+    let roles: Vec<_> = repositories
+        .iter()
+        .map(|repository| (repository.id, repository.permissions.admin))
+        .collect();
+    // A repository without a role in the answer grants nothing.
+    assert_eq!(roles, vec![(1, true), (2, false), (3, false)]);
+    let requests = server.finish();
+    assert!(
+        requests[0]
+            .starts_with("GET /user/installations/7/repositories?per_page=100&page=1 HTTP/1.1")
+    );
+    assert!(requests[1].contains("page=2"));
+}
+
+#[tokio::test]
+async fn counts_the_repositories_an_installation_covers() {
+    let server = MockServer::start(vec![MockResponse::json(serde_json::json!({
+        "total_count": 214,
+        "repositories": [{ "id": 1 }]
+    }))]);
+    let client = GithubSyncClientImpl::with_api_base_url(server.base_url.clone());
+
+    let covered = client
+        .count_installation_repositories("installation-token")
+        .await
+        .unwrap();
+
+    assert_eq!(covered, 214);
+    let requests = server.finish();
+    assert!(requests[0].starts_with("GET /installation/repositories?per_page=1&page=1 HTTP/1.1"));
+}
+
+#[tokio::test]
 async fn rejects_unsuccessful_installation_list_without_leaking_token() {
     let server = MockServer::start(vec![MockResponse {
         status: "403 Forbidden",

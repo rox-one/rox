@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH source_team AS (\n                SELECT gai.source_id AS team_id\n                FROM github_app_installation gai\n                WHERE gai.id = $1\n                  AND gai.source_type = 'team'::github_app_installation_source_type\n                UNION\n                SELECT tu.team_id::text\n                FROM github_app_installation gai\n                JOIN team_user tu ON tu.user_id = gai.source_id\n                WHERE gai.id = $1\n                  AND gai.source_type = 'user'::github_app_installation_source_type\n            ),\n            source_user AS (\n                SELECT gai.source_id AS user_id\n                FROM github_app_installation gai\n                WHERE gai.id = $1\n                  AND gai.source_type = 'user'::github_app_installation_source_type\n            ),\n            candidate AS (\n                SELECT id FROM UNNEST($2::uuid[]) AS named(id)\n            )\n            SELECT candidate.id AS \"id!\"\n            FROM candidate\n            JOIN team_task tt ON tt.document_id = candidate.id::text\n            WHERE tt.team_id::text IN (SELECT team_id FROM source_team)\n            UNION\n            SELECT candidate.id\n            FROM candidate\n            JOIN \"Document\" d ON d.id = candidate.id::text\n            WHERE d.owner IN (SELECT user_id FROM source_user)\n            UNION\n            SELECT candidate.id\n            FROM candidate\n            JOIN entity_access ea\n              ON ea.entity_id = candidate.id AND ea.entity_type = 'document'\n            WHERE ea.access_level IN ('edit', 'owner')\n              AND (\n                (ea.source_type = 'team' AND ea.source_id IN (SELECT team_id FROM source_team))\n                OR (ea.source_type = 'user' AND ea.source_id IN (SELECT user_id FROM source_user))\n              )\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e9edb83efd1e3cdcea9f4a156355ff80b9a7dbd1e834e0f77fc7d4b2c1a46c39"
+}

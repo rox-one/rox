@@ -44,9 +44,10 @@ pub use repository::{GithubRepository, PullRequestIndexPage, PullRequestIndexReq
 pub use sync::{
     GithubAppInstallationSource, GithubAuthenticatedUser, GithubInstallationAccessToken,
     GithubInstallationSetupAction, GithubSetupAccessToken, GithubUserInstallation,
-    GithubUserInstallationsPage, GithubWebhookEventType, ResolvedTeamTaskReference, RoxTaskId,
-    TeamTaskReference, ValidatedGithubWebhookEvent, extract_github_mentions,
-    pull_request_task_reference, strip_markdown_code,
+    GithubUserInstallationRepositoriesPage, GithubUserInstallationRepository,
+    GithubUserInstallationsPage, GithubUserRepositoryPermissions, GithubWebhookEventType,
+    ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference, ValidatedGithubWebhookEvent,
+    extract_github_mentions, pull_request_task_reference, strip_markdown_code,
 };
 use upstream_error::UpstreamError;
 pub use webhook_delivery::{
