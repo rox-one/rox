@@ -1,8 +1,6 @@
 import { flowFrame, presets } from './flow';
 import { contour, type Glyph } from './geometry';
 import {
-  beatStarts,
-  signature,
   signatureAt,
   signatureMs,
   signaturePath,
@@ -114,59 +112,6 @@ export function frame(state: MarkState, ms: number) {
  * or a status keeps the one color that carries its meaning. */
 export function toneAt(state: MarkState, ms: number): Tone | undefined {
   if (state === 'idle' || state === 'intro') return signatureTone(ms);
-}
-/** The mark under the system's reduced-motion setting. Nothing moves or bends:
- * a symbol fades out in place and the next one fades in, on the same clock and
- * in its own color. `delay` is the time until the opacity changes. */
-export function calmFrame(state: MarkState, ms: number) {
-  if (
-    state === 'upload' ||
-    state === 'download' ||
-    state === 'success' ||
-    state === 'error'
-  )
-    return { path: still(state), opacity: 1, delay: Infinity };
-  if (state === 'idle' || state === 'intro') {
-    const { beat, next, rest, phase } = signatureAt(ms);
-    const shown = phase < 0.5 ? beat : next;
-    return {
-      path: shown.path(0),
-      tone: { from: shown.tone, to: shown.tone, mix: 0 },
-      opacity: Math.abs(1 - 2 * phase),
-      delay: Math.max(0, rest),
-    };
-  }
-  const slot = beatAt(thinking, ms);
-  if (!slot) return { path: initial, opacity: 1, delay: 0 };
-  const [from, to, , hold, move] = slot.beat;
-  const phase = Math.max(0, slot.t - hold) / move;
-  const symbol = phase < 0.5 ? from : to;
-  return {
-    path: contour(symbol, symbol, 0, 1),
-    opacity: Math.abs(1 - 2 * phase),
-    delay: Math.max(0, hold - slot.t),
-  };
-}
-
-/** `calmFrame('idle')` as SVG paths for files that play without the app. */
-export function calmLetters(tones: readonly string[]) {
-  return signature
-    .map((beat, i) => {
-      const start = beatStarts[i];
-      const leave = start + beat.hold;
-      const before = signature[(i || signature.length) - 1].move / 2;
-      const gone = leave + beat.move / 2;
-      // The first letter fades in again at the end of the loop.
-      const times = i
-        ? [0, start - before, start, leave, gone, signatureMs]
-        : [0, leave, gone, signatureMs - before, signatureMs];
-      const values = i ? [0, 0, 1, 1, 0, 0] : [1, 1, 0, 0, 1];
-      const keys = times.map(
-        (ms) => Math.round((ms / signatureMs) * 1e5) / 1e5
-      );
-      return `<path stroke="${tones[beat.tone]}" d="${beat.path(0)}" opacity="${values[0]}"><animate attributeName="opacity" dur="${signatureMs}ms" keyTimes="${keys.join(';')}" values="${values.join(';')}" repeatCount="indefinite"/></path>`;
-    })
-    .join('');
 }
 // Slot IDs stay independent of the user's choice of resting glyph set.
 type Section = readonly [Glyph, Glyph, number, number];
