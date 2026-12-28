@@ -56,6 +56,8 @@ import type {
   PatchUserTutorialRequest,
   PutCursorDefaultModelRequest,
   ReadGithubPullRequestMergeStatus,
+  SearchGithubIssuesRequest,
+  SearchGithubIssuesResponse,
   SendMobileWelcomeEmailResponse,
   SetGithubPullRequestAutoMergeRequest,
   SetGithubPullRequestDraftRequest,
@@ -871,6 +873,21 @@ export const authServiceClient = {
         method: 'POST',
         body: JSON.stringify(args),
         errorResponseHandler: githubErrorResponseHandler,
+      })
+    ).map((result) => result);
+  },
+  async searchGithubIssues(args: SearchGithubIssuesRequest) {
+    return (
+      await fetchWithAuth<
+        SearchGithubIssuesResponse,
+        GithubReauthenticationErrorCode
+      >(`${authHost}/github_issues/search`, {
+        method: 'POST',
+        body: JSON.stringify(args),
+        errorResponseHandler: githubErrorResponseHandler,
+        // No link (404), no readable repository (403) and an expired token
+        // (428) are answers, not failures.
+        trace: { expectedStatusCodes: [403, ...GITHUB_LINK_STATUS_ANSWERS] },
       })
     ).map((result) => result);
   },
