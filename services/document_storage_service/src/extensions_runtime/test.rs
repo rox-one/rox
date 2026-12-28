@@ -313,10 +313,10 @@ async fn search_returns_only_the_sessions_the_grant_covers(pool: PgPool) {
 async fn two_people_start_a_session_with_the_same_key(pool: PgPool) {
     team_install(&pool).await;
     sqlx::query(
-        "INSERT INTO bots (id, kind, name, handle, has_agent, owner_user_id)
+        "INSERT INTO bots (id, kind, name, handle, has_agent, team_id)
          VALUES ('00000000-0000-0000-0000-00000000b001', 'owned', 'Bot', 'bot', true, $1)",
     )
-    .bind(MEMBER)
+    .bind(Uuid::from_u128(0xa1))
     .execute(&pool)
     .await
     .unwrap();
@@ -479,4 +479,214 @@ async fn a_catalog_grant_opens_the_persons_own_sessions_only(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(read(MEMBER).await, Ok(()));
+}
+
+async fn owned_bot(pool: &PgPool) {
+    sqlx::query(
+        "INSERT INTO bots (id, kind, name, handle, has_agent, owner_user_id)
+         VALUES ('00000000-0000-0000-0000-00000000b001', 'owned', 'Bot', 'bot', true, $1)",
+    )
+    .bind(MEMBER)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn make_profile_personal(pool: &PgPool) {
+    sqlx::query("UPDATE extension_profiles SET team_id = NULL, user_id = $1, is_default = true")
+        .bind(MEMBER)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+/// Who holds a grant on the session, read the way the product opens it.
+async fn grants(pool: &PgPool, session: &str) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "SELECT ea.source_id, ea.access_level::text
+         FROM entity_access ea JOIN entity e ON e.id = ea.entity_id
+         WHERE ea.entity_id::text = $1 AND ea.entity_type = 'agent_session'
+           AND e.entity_type = 'agent_session' AND e.owner_id = ea.source_id",
+    )
+    .bind(session)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_started_or_forked_session_belongs_to_its_person(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    for capability in ["sessions.start", "sessions.read"] {
+        let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+        grant(&pool, MEMBER, capability, scope).await;
+    }
+    let backends = HostCallBackends {
+        platform: Arc::new(Platform::postgres(
+            pool.clone(),
+            BuiltinCatalog::new(1, Vec::new()),
+            Arc::new(PgCallerRights::new(pool.clone())),
+        )),
+        ..backends(&pool, Arc::default())
+    };
+    let ask = async |method: &str, request: Value| {
+        handle_broker_extension(
+            &pool,
+            &backends,
+            PROFILE,
+            "rox.agent-traces",
+            INSTALL,
+            MEMBER,
+            method,
+            &[request],
+        )
+        .await
+        .map(Option::unwrap)
+        .map_err(|err| err.code)
+    };
+    let start_with = async |agent: &str, key: &str, team: Value| {
+        ask(
+            "sessions.start",
+            json!({
+                "agentId": agent,
+                "idempotencyKey": key,
+                "teamId": team,
+            }),
+        )
+        .await
+        .map(|started| started["ref"]["id"].as_str().unwrap().to_owned())
+    };
+    let start = async |key: &str, team: Value| {
+        start_with("00000000-0000-0000-0000-00000000b001", key, team).await
+    };
+    let owner = [(MEMBER.to_owned(), "owner".to_owned())];
+
+    let started = start("team", Value::Null).await.unwrap();
+    assert_eq!(grants(&pool, &started).await, owner);
+
+    // One started before sessions were registered is repaired by the same call.
+    sqlx::raw_sql("DELETE FROM entity_access WHERE entity_type = 'agent_session'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(start("team", Value::Null).await, Ok(started.clone()));
+    assert_eq!(grants(&pool, &started).await, owner);
+
+    let fork = ask(
+        "sessions.fork",
+        json!({ "sourceSessionId": started, "teamId": "00000000-0000-0000-0000-0000000000a1" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        grants(&pool, fork["sessionId"].as_str().unwrap()).await,
+        owner
+    );
+
+    // Somebody else's own agent looks unknown, to a start and to a fork.
+    assert!(start_with("coder", "built-in", Value::Null).await.is_ok());
+    sqlx::query("UPDATE bots SET owner_user_id = $1")
+        .bind(ADMIN)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(start("private", Value::Null).await, Err("not_found"));
+    let refused = ask(
+        "sessions.fork",
+        json!({ "sourceSessionId": started, "teamId": "00000000-0000-0000-0000-0000000000a1" }),
+    );
+    assert_eq!(refused.await, Err("not_found"));
+    sqlx::query("UPDATE bots SET owner_user_id = NULL, team_id = $1")
+        .bind(Uuid::from_u128(0xa1))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    // A personal profile has no team, and the session is the person's own there too.
+    make_profile_personal(&pool).await;
+    let personal = start("personal", Value::Null).await.unwrap();
+    assert_eq!(grants(&pool, &personal).await, owner);
+    assert_eq!(
+        start("foreign", json!(Uuid::from_u128(0xa9))).await,
+        Err("forbidden")
+    );
+    assert_eq!(start("broken", json!("mine")).await, Err("invalid_input"));
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_task_list_holds_the_tasks_a_person_can_open(pool: PgPool) {
+    team_install(&pool).await;
+    // Tasks are Markdown documents of the `task` subtype.
+    let (own, shared, foreign, note, deleted) = (
+        Uuid::from_u128(1),
+        Uuid::from_u128(2),
+        Uuid::from_u128(3),
+        Uuid::from_u128(4),
+        Uuid::from_u128(5),
+    );
+    for (id, owner, is_task, minutes) in [
+        (own, MEMBER, true, 1),
+        (shared, ADMIN, true, 2),
+        (foreign, ADMIN, true, 3),
+        (note, MEMBER, false, 4),
+        (deleted, MEMBER, true, 5),
+    ] {
+        sqlx::query(
+            r#"INSERT INTO "Document" (id, name, owner, "fileType", "updatedAt", "deletedAt")
+               VALUES ($1, 'Plan', $2, 'md', now() - make_interval(mins => $3),
+                       CASE WHEN $4 THEN now()::timestamp END)"#,
+        )
+        .bind(id.to_string())
+        .bind(owner)
+        .bind(minutes)
+        .bind(id == deleted)
+        .execute(&pool)
+        .await
+        .unwrap();
+        if is_task {
+            sqlx::query(
+                "INSERT INTO document_sub_type (document_id, sub_type) VALUES ($1, 'task')",
+            )
+            .bind(id.to_string())
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    }
+    // The person's own grant beside ownership must not list a task twice.
+    for (id, source, kind, level) in [
+        (own, MEMBER, "user", "owner"),
+        (
+            shared,
+            "00000000-0000-0000-0000-0000000000a1",
+            "team",
+            "view",
+        ),
+        (foreign, ADMIN, "user", "owner"),
+    ] {
+        sqlx::query(
+            r#"INSERT INTO entity_access (entity_id, entity_type, source_id, source_type, access_level)
+               VALUES ($1, 'document', $2, $3::text::entity_access_source_type, $4::text::"AccessLevel")
+               ON CONFLICT DO NOTHING"#,
+        )
+        .bind(id)
+        .bind(source)
+        .bind(kind)
+        .bind(level)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let list = async |limit: i64| {
+        load_visible_tasks_json(&pool, MEMBER, limit)
+            .await
+            .unwrap()
+            .iter()
+            .map(|task| task["ref"]["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(list(50).await, [own.to_string(), shared.to_string()]);
+    assert_eq!(list(1).await, [own.to_string()]);
 }
