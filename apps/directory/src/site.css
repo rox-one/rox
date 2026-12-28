@@ -168,10 +168,13 @@ a {
 .menu a[aria-current] {
   box-shadow: inset 0 -2px var(--accent);
 }
+.visitor {
+  min-width: 44px;
+  font-size: 15px;
+}
 .phone-menu {
   display: none;
   position: relative;
-  margin-left: auto;
 }
 .phone-menu summary {
   display: flex;
@@ -742,6 +745,9 @@ footer a:hover {
   .one {
     display: none;
   }
+  .visitor {
+    margin-left: auto;
+  }
   .phone-menu {
     display: block;
   }
@@ -749,6 +755,12 @@ footer a:hover {
 @media (max-width: 767px) {
   :root {
     --space: 56px;
+  }
+  .top > div {
+    gap: 12px;
+  }
+  .visitor {
+    min-width: 0;
   }
   .wide {
     padding: 0 16px;

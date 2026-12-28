@@ -3348,6 +3348,72 @@ export type SetupProgress = {
  */
 export type SetupStep = 'creating' | 'booting' | 'connecting' | 'ready';
 
+/**
+ * The Rox sites that may ask. Adding one here is what lets it in.
+ */
+export type Site = 'stats' | 'status' | 'computer' | 'media' | 'directory' | 'ventures';
+
+export type SiteSignInCode = {
+    /**
+     * One-time code for the site that owns the secret.
+     */
+    code: string;
+};
+
+export type SiteSignInReady = {
+    /**
+     * Whether the browser sent a session with this request. `false` also when
+     * it withholds cookies from another site's page.
+     */
+    signed_in: boolean;
+};
+
+export type SiteSignInRequest = {
+    client: Site;
+    /**
+     * Base64url SHA-256 of the secret the site keeps (PKCE `S256`).
+     */
+    code_challenge: string;
+};
+
+/**
+ * Sent as a form, so the browser needs no preflight.
+ */
+export type SiteSignInTokenRequest = {
+    client: Site;
+    /**
+     * The one-time code the visitor came back with.
+     */
+    code: string;
+    /**
+     * The secret whose hash started this sign-in.
+     */
+    code_verifier: string;
+};
+
+/**
+ * Who a site's visitor is.
+ */
+export type SiteVisitor = {
+    /**
+     * The address the person chose to show, for sites whose forms ask for one.
+     * Absent when they chose none: the one they sign in with stays private.
+     */
+    email?: string | null;
+    /**
+     * The account's id for this site alone.
+     */
+    id: string;
+    /**
+     * The display name.
+     */
+    name: string;
+    /**
+     * The unique name, without `@`. Absent when the account has none yet.
+     */
+    username?: string | null;
+};
+
 export type SsoRequiredResponse = {
     /**
      * The idp_id you need to perform sso login with.
@@ -6687,6 +6753,83 @@ export type SessionLoginResponses = {
 };
 
 export type SessionLoginResponse = SessionLoginResponses[keyof SessionLoginResponses];
+
+export type SiteSignInAuthorizeData = {
+    body: SiteSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/session/site/authorize';
+};
+
+export type SiteSignInAuthorizeErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SiteSignInAuthorizeError = SiteSignInAuthorizeErrors[keyof SiteSignInAuthorizeErrors];
+
+export type SiteSignInAuthorizeResponses = {
+    200: SiteSignInCode;
+};
+
+export type SiteSignInAuthorizeResponse = SiteSignInAuthorizeResponses[keyof SiteSignInAuthorizeResponses];
+
+export type SiteSignInReadyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/site/ready';
+};
+
+export type SiteSignInReadyResponses = {
+    200: SiteSignInReady;
+};
+
+export type SiteSignInReadyResponse = SiteSignInReadyResponses[keyof SiteSignInReadyResponses];
+
+export type SiteSignInStartData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The site that sends the visitor. The page's script reads the rest:
+         * `state`, `code_challenge` and `prompt`.
+         */
+        client: Site;
+    };
+    url: '/session/site/start';
+};
+
+export type SiteSignInStartErrors = {
+    400: unknown;
+};
+
+export type SiteSignInStartResponses = {
+    200: unknown;
+};
+
+export type SiteSignInTokenData = {
+    body: SiteSignInTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/session/site/token';
+};
+
+export type SiteSignInTokenErrors = {
+    400: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SiteSignInTokenError = SiteSignInTokenErrors[keyof SiteSignInTokenErrors];
+
+export type SiteSignInTokenResponses = {
+    200: SiteVisitor;
+};
+
+export type SiteSignInTokenResponse = SiteSignInTokenResponses[keyof SiteSignInTokenResponses];
 
 export type GetSystemStatusData = {
     body?: never;
