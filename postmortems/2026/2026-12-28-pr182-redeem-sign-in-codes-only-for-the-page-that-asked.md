@@ -13,6 +13,7 @@ paths:
   - "services/authentication_service/src/api/session.rs"
   - "services/authentication_service/src/api/session/session_login.rs"
   - "apps/web/src/lib/service-clients/service-auth/openapi.json"
+  - "apps/web/src/lib/service-clients/service-auth/generated/client.ts"
   - "packages/sdk/specs/auth.json"
   - "packages/sdk/generated/auth/types.gen.ts"
 severity: internal
