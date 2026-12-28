@@ -8,6 +8,7 @@ use crate::outbound::inbox_source::inbox_source;
 use crate::outbound::resend_transport::{
     ResendAttachment, ResendEmailPayload, ResendMailTransport,
 };
+use crate::outbound::send_limits::count_outside_recipients;
 use crate::util::gmail::send::{
     attachment_snapshot::prepare_delivery_attachments, cleanup_draft_attachments,
     generate_email_threading_headers, threading_headers,
@@ -943,6 +944,19 @@ where
             ));
         }
 
+        if has_external {
+            let sender = parse_rox_recipient_handle(&rox.from.email)
+                .map_err(|_| SubmissionError::Rejected(EmailApiError::Forbidden.into()))?;
+            count_outside_recipients(
+                &self.db,
+                rox.message_db_id,
+                &sender,
+                external_to.len() + external_cc.len() + external_bcc.len(),
+            )
+            .await
+            .map_err(|error| SubmissionError::Rejected(EmailApiError::from(error).into()))?;
+        }
+
         let global_id = bracket_message_id(&rox.message_id_header);
         let mut resend_id: Option<String> = None;
         if has_external {
@@ -1042,7 +1056,8 @@ where
 
         let raw_mime_text = String::from_utf8_lossy(&rox.raw_eml).into_owned();
         if !internal_recipients.is_empty() {
-            let internal_raw_mime = strip_bcc_headers_from_raw_mime(&raw_mime_text);
+            let internal_raw_mime =
+                bytes::Bytes::from(strip_bcc_headers_from_raw_mime(&raw_mime_text));
             let from_header = format_contact(&rox.from);
             let to_headers: Vec<String> = rox.to.iter().map(format_contact).collect();
             let in_reply_to = rox.parent_message_id.as_deref().map(bracket_message_id);
@@ -1071,6 +1086,7 @@ where
                     to_headers: to_headers.clone(),
                     attachments: Vec::new(),
                     received_at_unix: now_unix,
+                    is_spam: false,
                 };
                 if let Err(error) = self.rox_inbound_store.deliver_idempotent(draft).await {
                     let wrapped = EmailApiError::Transient {

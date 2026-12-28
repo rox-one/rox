@@ -18,7 +18,7 @@
 //! - Verifies outbound sender ownership (`verify_outbound_sender`) so account A
 //!   can never send mail from account B's `@rox.one` address.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use axum::{
@@ -33,7 +33,6 @@ use mailparse::{DispositionType, MailHeaderMap, ParsedMail, body::Body};
 use rox_authorization_inbound::INTERNAL_API_KEY_HEADER;
 use rox_user_id::handle::{MailboxHandle, ROX_MAIL_DOMAIN};
 use sha2::{Digest, Sha256};
-use shared_types::response::ErrorResponse;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -46,10 +45,13 @@ pub use crate::inbound_mail::{
     InboundMailboxRecord, InboundMessageDraft, InboundMessageStore, StoredInboundMessage,
 };
 use crate::inbound_mail::{
-    header_decoding_is_cheap, mime_is_cheap_to_parse, remove_nul, strip_single_angle_brackets,
+    header_decoding_is_cheap, mime_is_cheap_to_parse, remove_nul, remove_nul_bytes,
+    strip_single_angle_brackets,
 };
 #[cfg(test)]
 use axum::http::StatusCode;
+
+pub(crate) mod raw;
 
 #[cfg(test)]
 mod test;
@@ -63,10 +65,18 @@ pub const ROX_INBOUND_TIMESTAMP_HEADER: &str = "x-rox-inbound-timestamp";
 /// Anti-replay window in seconds (5 minutes).
 pub const DEFAULT_REPLAY_WINDOW_SECS: i64 = 300;
 
-const MAX_RAW_MIME_BYTES: usize = 2 * 1024 * 1024;
-const MAX_MIME_DEPTH: usize = 4;
-const MAX_MIME_PARTS: usize = 64;
+/// The largest message the mail edge accepts, 25 MiB, and the headers it adds.
+const MAX_RAW_MIME_BYTES: usize = 26 * 1024 * 1024;
+/// How much of a body is kept as text; the source is stored whole.
+const MAX_BODY_TEXT_BYTES: usize = 2 * 1024 * 1024;
+const MAX_MIME_DEPTH: usize = 16;
+const MAX_MIME_PARTS: usize = 1000;
+/// Stands for the sender of a bounce that names none, and can't be answered.
+const NO_SENDER_ADDRESS: &str = "mailer-daemon@no-sender.invalid";
 const MAX_MESSAGE_ID_LEN: usize = 998;
+/// How many `References` of a letter are read, from the nearest parent up.
+const MAX_REFERENCES: usize = 50;
+const MAX_HEADER_TEXT_CHARS: usize = 2000;
 const MAX_FILENAME_LEN: usize = 200;
 
 /// Authentication method accepted for an inbound request.
@@ -116,16 +126,21 @@ pub struct InboundEmailResponse {
     pub stored_message_id: Uuid,
 }
 
+/// JSON body of a refusal.
+#[derive(serde::Serialize)]
+struct InboundErrorResponse {
+    message: String,
+    /// Tells a refusal of ours apart from an error page of a gateway.
+    code: &'static str,
+}
+
 impl IntoResponse for InboundEmailError {
     fn into_response(self) -> Response {
-        let status = self.status_code();
-        (
-            status,
-            Json(ErrorResponse {
-                message: self.to_string().into(),
-            }),
-        )
-            .into_response()
+        let body = InboundErrorResponse {
+            message: self.to_string(),
+            code: (&self).into(),
+        };
+        (self.status_code(), Json(body)).into_response()
     }
 }
 
@@ -144,6 +159,7 @@ struct InMemoryInboundState {
     messages_by_account: HashMap<Uuid, Vec<StoredInboundMessage>>,
     dedup_index: HashMap<(Uuid, String), StoredInboundMessage>,
     thread_index: HashMap<(Uuid, String), Uuid>,
+    sign_in_handles: HashSet<String>,
 }
 
 impl InMemoryInboundStore {
@@ -166,6 +182,12 @@ impl InMemoryInboundStore {
             .mailboxes_by_handle
             .insert(record.handle.clone(), record.clone());
         state.mailboxes_by_account.insert(record.account_id, record);
+    }
+
+    /// Records that somebody signs in with the address of `handle`.
+    pub fn register_sign_in_address(&self, handle: &MailboxHandle) {
+        let mut guard = self.state.lock().expect("in-memory inbound store poisoned");
+        guard.sign_in_handles.insert(handle.as_str().to_owned());
     }
 
     /// Registers an identity link from `user_profile_id` / optional `rox_user_id`
@@ -220,6 +242,18 @@ impl InboundMailboxLookup for InMemoryInboundStore {
         Box::pin(async move { result })
     }
 
+    fn receives_sign_in_mail<'a>(
+        &'a self,
+        handle: &'a MailboxHandle,
+    ) -> BoxFuture<'a, Result<bool, InboundEmailError>> {
+        let result = self
+            .state
+            .lock()
+            .map(|guard| guard.sign_in_handles.contains(handle.as_str()))
+            .map_err(|_| InboundEmailError::StorageUnavailable);
+        Box::pin(async move { result })
+    }
+
     fn lookup_by_account(
         &self,
         account_id: Uuid,
@@ -270,6 +304,7 @@ impl InboundMessageStore for InMemoryInboundStore {
                 return Ok(DeliveryRecord {
                     message: existing.clone(),
                     deduplicated: true,
+                    in_mailbox: true,
                 });
             }
 
@@ -322,6 +357,7 @@ impl InboundMessageStore for InMemoryInboundStore {
             Ok(DeliveryRecord {
                 message: stored,
                 deduplicated: false,
+                in_mailbox: true,
             })
         })();
         Box::pin(async move { result })
@@ -450,8 +486,28 @@ impl InboundEmailProcessor {
         mut payload: InboundEmailPayload,
         now_unix_secs: i64,
     ) -> Result<InboundEmailResponse, InboundEmailError> {
-        payload.raw_mime = payload.raw_mime.map(remove_nul);
+        let source = payload.raw_mime.take().map(Bytes::from);
+        self.accept(payload, source, false, now_unix_secs).await
+    }
+
+    /// `from_edge` is a letter straight from the outside, whose sender may have
+    /// left out or garbled anything; it is taken with what can be read of it.
+    async fn accept(
+        &self,
+        payload: InboundEmailPayload,
+        source: Option<Bytes>,
+        from_edge: bool,
+        now_unix_secs: i64,
+    ) -> Result<InboundEmailResponse, InboundEmailError> {
         let recipient_handle = parse_rox_recipient_handle(&payload.envelope_to)?;
+        if recipient_handle.reserved_for_claim()
+            || self
+                .directory
+                .receives_sign_in_mail(&recipient_handle)
+                .await?
+        {
+            return Err(InboundEmailError::AddressKeepsRoute);
+        }
         let expected_address = recipient_handle.email_address();
 
         let mailbox = self
@@ -472,27 +528,53 @@ impl InboundEmailProcessor {
             return Err(InboundEmailError::CatchAllForbidden);
         }
 
-        let envelope_from = validate_envelope_from(&payload.envelope_from)?;
-        let parsed_mime = match payload.raw_mime.as_deref() {
-            Some(raw) => Some(parse_safe_mime(raw)?),
+        let source = source.map(remove_nul_bytes);
+        let parsed_mime = match source.clone() {
+            Some(source) => {
+                let parsed = email_utils::off_async_workers::off_async_workers(1, move || {
+                    let mut parsed = parse_safe_mime(&source)?;
+                    if from_edge
+                        && parsed
+                            .message_id
+                            .as_deref()
+                            .and_then(normalize_message_id)
+                            .is_none()
+                    {
+                        parsed.message_id = Some(raw::letter_id(&source));
+                    }
+                    Ok::<_, InboundEmailError>(parsed)
+                })
+                .await
+                .map_err(|_| InboundEmailError::StorageUnavailable)?;
+                Some(parsed?)
+            }
             None => None,
         };
-
-        let raw_message_id = if !payload.message_id.trim().is_empty() {
-            payload.message_id.as_str()
-        } else if let Some(mime_id) = parsed_mime
+        let header_sender = parsed_mime
             .as_ref()
-            .and_then(|mime| mime.message_id.as_deref())
-        {
-            mime_id
-        } else {
-            return Err(InboundEmailError::InvalidPayload(
-                "message_id is required".to_owned(),
-            ));
+            .and_then(|mime| mime.from_address.as_deref());
+        let envelope_from = match validate_envelope_from(&payload.envelope_from) {
+            Err(_) if from_edge => header_sender
+                .and_then(|address| validate_envelope_from(address).ok())
+                .unwrap_or_else(|| NO_SENDER_ADDRESS.to_owned()),
+            checked => checked?,
         };
-        let message_id = normalize_message_id(raw_message_id).ok_or_else(|| {
-            InboundEmailError::InvalidPayload("invalid Message-ID header".to_owned())
-        })?;
+        let is_spam = from_edge
+            && parsed_mime
+                .as_ref()
+                .is_some_and(|mime| mime.is_unproven_sender);
+
+        let header_message_id = parsed_mime
+            .as_ref()
+            .and_then(|mime| mime.message_id.as_deref());
+        let raw_message_id = Some(payload.message_id.as_str())
+            .filter(|id| !id.trim().is_empty())
+            .or(header_message_id);
+        let message_id = raw_message_id
+            .and_then(normalize_message_id)
+            .ok_or_else(|| {
+                InboundEmailError::InvalidPayload("a valid Message-ID is required".to_owned())
+            })?;
 
         let raw_in_reply_to = payload.in_reply_to.as_deref().or_else(|| {
             parsed_mime
@@ -547,13 +629,17 @@ impl InboundEmailProcessor {
                 subject,
                 text_body,
                 html_body,
-                raw_mime: payload.raw_mime,
+                raw_mime: source,
                 from_header: payload.from_header.map(remove_nul),
                 to_headers: payload.to_headers.into_iter().map(remove_nul).collect(),
                 attachments,
                 received_at_unix,
+                is_spam,
             })
             .await?;
+        if from_edge && !delivery.in_mailbox {
+            return Err(InboundEmailError::RecipientNotReady);
+        }
 
         Ok(InboundEmailResponse {
             accepted: true,
@@ -866,16 +952,21 @@ fn extract_thread_links(
     let normalized_reply =
         in_reply_to.and_then(|raw| raw.split_whitespace().find_map(normalize_message_id));
 
-    let mut normalized_refs = Vec::new();
-    for entry in references {
-        for token in entry.split_whitespace() {
-            if let Some(id) = normalize_message_id(token)
-                && !normalized_refs.contains(&id)
-            {
-                normalized_refs.push(id);
-            }
+    // The nearest parents come last, and a header can hold millions of ids.
+    let mut normalized_refs: Vec<String> = Vec::new();
+    for token in references
+        .iter()
+        .rev()
+        .flat_map(|entry| entry.split_whitespace().rev())
+        .take(MAX_REFERENCES)
+    {
+        if let Some(id) = normalize_message_id(token)
+            && !normalized_refs.contains(&id)
+        {
+            normalized_refs.push(id);
         }
     }
+    normalized_refs.reverse();
     if let Some(reply) = &normalized_reply
         && !normalized_refs.contains(reply)
     {
@@ -888,6 +979,7 @@ fn extract_thread_links(
 fn sanitize_header_text(raw: &str) -> String {
     raw.chars()
         .map(|c| if c.is_control() { ' ' } else { c })
+        .take(MAX_HEADER_TEXT_CHARS)
         .collect::<String>()
         .trim()
         .to_owned()
@@ -933,22 +1025,26 @@ struct ParsedMime {
     text_body: Option<String>,
     html_body: Option<String>,
     attachments: Vec<InboundAttachmentMetadata>,
+    from_address: Option<String>,
+    is_unproven_sender: bool,
 }
 
 /// Reads the message with every transfer encoding, charset and encoded header
 /// undone, as mail clients write anything but plain English with one of them.
-fn parse_safe_mime(raw_mime: &str) -> Result<ParsedMime, InboundEmailError> {
+/// Parts beyond the limits stay only in the stored source.
+fn parse_safe_mime(raw_mime: &[u8]) -> Result<ParsedMime, InboundEmailError> {
     if raw_mime.len() > MAX_RAW_MIME_BYTES {
-        return Err(InboundEmailError::InvalidPayload(
-            "MIME payload exceeds maximum size".to_owned(),
-        ));
+        return Err(InboundEmailError::MessageTooLarge);
     }
-    let parsed =
-        mime_is_cheap_to_parse(raw_mime).then(|| mailparse::parse_mail(raw_mime.as_bytes()));
+    let parsed = mime_is_cheap_to_parse(raw_mime).then(|| mailparse::parse_mail(raw_mime));
     let Some(Ok(mail)) = parsed else {
         // The letter must not be lost: its source is still readable.
         return Ok(ParsedMime {
-            text_body: Some(raw_mime.to_owned()),
+            text_body: Some(within_text_limit(
+                String::from_utf8_lossy(raw_mime).into_owned(),
+            )),
+            // Its sender was not read, so it is not proven either.
+            is_unproven_sender: true,
             ..ParsedMime::default()
         });
     };
@@ -962,21 +1058,24 @@ fn parse_safe_mime(raw_mime: &str) -> Result<ParsedMime, InboundEmailError> {
             .into_iter()
             .collect(),
         subject: mail.headers.get_first_value("Subject"),
+        from_address: mail
+            .headers
+            .get_first_header("From")
+            .and_then(|from| mailparse::addrparse_header(from).ok())
+            .and_then(|from| from.extract_single_info())
+            .map(|from| from.addr),
+        is_unproven_sender: raw::is_unproven_sender(&mail),
         ..ParsedMime::default()
     };
     let mut part_count = 0;
     let mut stack = vec![(&mail, 0)];
     while let Some((part, depth)) = stack.pop() {
         if depth > MAX_MIME_DEPTH {
-            return Err(InboundEmailError::InvalidPayload(
-                "MIME nesting exceeds safe depth".to_owned(),
-            ));
+            continue;
         }
         part_count += 1;
         if part_count > MAX_MIME_PARTS {
-            return Err(InboundEmailError::InvalidPayload(
-                "MIME part count exceeds safe limit".to_owned(),
-            ));
+            break;
         }
         read_part(part, &mut parsed);
         stack.extend(part.subparts.iter().rev().map(|child| (child, depth + 1)));
@@ -1026,14 +1125,20 @@ fn read_part(part: &ParsedMail<'_>, out: &mut ParsedMime) {
         _ => return,
     };
     if body.is_none() {
-        let text = decode_text(part);
+        let text = within_text_limit(decode_text(part));
         *body = Some(text.replace("\r\n", "\n").trim_end_matches('\n').to_owned());
     }
 }
 
-/// The text of a part. The message reached us as a string, so whatever is not
-/// ASCII in it is UTF-8 already, whichever charset the part names. A body whose
-/// encoding is broken is kept as it was sent.
+fn within_text_limit(mut text: String) -> String {
+    text.truncate(text.floor_char_boundary(MAX_BODY_TEXT_BYTES));
+    text
+}
+
+/// The text of a part. A body sent without a transfer encoding is read as UTF-8
+/// whenever it is that, whichever charset the part names: a message that came
+/// as a string is UTF-8 already. A body whose encoding is broken is kept as it
+/// was sent.
 fn decode_text(part: &ParsedMail<'_>) -> String {
     let utf8 = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     let names_charset = part
@@ -1049,11 +1154,19 @@ fn decode_text(part: &ParsedMail<'_>) -> String {
             Ok(bytes) => utf8(&bytes),
             Err(_) => utf8(body.get_raw()),
         },
-        Body::SevenBit(body) | Body::EightBit(body) if body.get_raw().is_ascii() => body
-            .get_as_string()
-            .unwrap_or_else(|_| utf8(body.get_raw())),
-        Body::SevenBit(body) | Body::EightBit(body) => utf8(body.get_raw()),
-        Body::Binary(body) => utf8(body.get_raw()),
+        Body::SevenBit(body) | Body::EightBit(body) => {
+            let raw = body.get_raw();
+            match std::str::from_utf8(raw) {
+                Ok(text) if !raw.is_ascii() => text.to_owned(),
+                _ => body.get_as_string().unwrap_or_else(|_| utf8(raw)),
+            }
+        }
+        Body::Binary(body) => match std::str::from_utf8(body.get_raw()) {
+            Ok(text) => text.to_owned(),
+            Err(_) => body
+                .get_as_string()
+                .unwrap_or_else(|_| utf8(body.get_raw())),
+        },
     }
 }
 
@@ -1061,7 +1174,7 @@ fn decode_text(part: &ParsedMail<'_>) -> String {
 /// undone.
 fn decode_header_value(raw: &str) -> String {
     let line = raw.replace(['\r', '\n'], " ");
-    if !header_decoding_is_cheap(&line) {
+    if !header_decoding_is_cheap(line.as_bytes()) {
         return line;
     }
     let header = format!("Value: {line}");

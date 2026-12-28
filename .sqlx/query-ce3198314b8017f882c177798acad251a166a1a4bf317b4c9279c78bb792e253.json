@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO rox_outbound_sends (message_id, sender_handle, recipients)\n        VALUES ($1, $2, $3)\n        ON CONFLICT (message_id) DO UPDATE SET recipients = EXCLUDED.recipients, created_at = now()\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce3198314b8017f882c177798acad251a166a1a4bf317b4c9279c78bb792e253"
+}
