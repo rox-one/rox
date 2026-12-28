@@ -7,6 +7,7 @@ use fusionauth::error::FusionAuthClientError;
 use fusionauth::identity_provider::{IdentityProviderLink, Link, LinkUserRequest};
 use std::borrow::Cow;
 use std::sync::Arc;
+use std::time::Duration;
 use uuid::Uuid;
 
 #[cfg(test)]
@@ -14,6 +15,12 @@ mod test;
 
 /// The identity provider a Gmail connect links the mailbox's Google identity under.
 pub const GMAIL_IDP_NAME: &str = "google_gmail";
+
+/// Waits between attempts to revoke a grant at Google: three attempts in total.
+const REVOKE_RETRY_DELAYS: [Duration; 2] = [Duration::from_millis(200), Duration::from_millis(400)];
+
+/// How long all attempts to revoke one grant may take together.
+const REVOKE_LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, thiserror::Error)]
 pub enum RemoveIdentityLinkError {
@@ -62,14 +69,108 @@ impl Removed {
     }
 }
 
+/// What became of a grant at Google.
+#[derive(Debug, Clone, Copy)]
+enum Revocation {
+    /// The link held no grant.
+    NoGrant,
+    /// Google ended the grant, or had ended it already.
+    Revoked,
+    /// Google did not answer, or refused: the grant may still be live there.
+    Failed,
+}
+
+impl Revocation {
+    fn as_str(self) -> &'static str {
+        match self {
+            Revocation::NoGrant => "no_grant",
+            Revocation::Revoked => "revoked",
+            Revocation::Failed => "failed",
+        }
+    }
+}
+
+/// Ends `link`'s grant at Google. Best effort: forgetting the grant here
+/// matters more than Google's answer, so a failure is only recorded.
+async fn revoke_grant(auth_client: &FusionAuthClient, link: &Link) -> Revocation {
+    if link.token.is_empty() {
+        return Revocation::NoGrant;
+    }
+    let attempts = async {
+        let mut delays = REVOKE_RETRY_DELAYS.iter();
+        loop {
+            match auth_client.revoke_google_grant(&link.token).await {
+                Ok(()) => return Revocation::Revoked,
+                Err(error) => match delays.next() {
+                    Some(delay) => tokio::time::sleep(*delay).await,
+                    None => {
+                        tracing::warn!(error = ?error, "unable to revoke the Google grant");
+                        return Revocation::Failed;
+                    }
+                },
+            }
+        }
+    };
+    tokio::time::timeout(REVOKE_LIMIT, attempts)
+        .await
+        .unwrap_or_else(|_| {
+            tracing::warn!("Google did not answer the grant revocation in time");
+            Revocation::Failed
+        })
+}
+
+/// Ends every Gmail grant `fusionauth_user_id` holds. Call it right before
+/// deleting that user: FusionAuth drops the tokens with the user, and without
+/// them the grants can no longer be ended from here. Best effort.
+#[tracing::instrument(skip_all, fields(fusionauth_user_id = %fusionauth_user_id, grants = tracing::field::Empty, failed = tracing::field::Empty))]
+pub(crate) async fn revoke_google_grants(auth_client: &FusionAuthClient, fusionauth_user_id: &str) {
+    let links = async {
+        let idp_id = auth_client
+            .get_identity_provider_id_by_name(GMAIL_IDP_NAME)
+            .await?;
+        auth_client
+            .get_links(fusionauth_user_id, Some(idp_id))
+            .await
+    };
+    let links = match links.await {
+        Ok(links) => links,
+        Err(
+            FusionAuthClientError::UserDoesNotExist
+            | FusionAuthClientError::NoIdentityProviderFound,
+        ) => Vec::new(),
+        Err(error) => {
+            tracing::warn!(error = ?error, "unable to read the Google grants to revoke");
+            return;
+        }
+    };
+    let (mut grants, mut failed) = (0u32, 0u32);
+    for link in &links {
+        match revoke_grant(auth_client, link).await {
+            Revocation::NoGrant => {}
+            Revocation::Revoked => grants += 1,
+            Revocation::Failed => {
+                grants += 1;
+                failed += 1;
+            }
+        }
+    }
+    let span = tracing::Span::current();
+    span.record("grants", grants);
+    span.record("failed", failed);
+}
+
 /// Removes `fusionauth_user_id`'s link to `idp_name` for `linked_email`. A link
 /// or user already gone is a success, so retries don't wedge.
+///
+/// A Gmail link's grant is ended at Google first, because its token goes with
+/// the link. Google ends the whole authorization of that Google account, so its
+/// next connect or sign-in shows the consent screen again.
 ///
 /// The link of an active user's own address is also how that user signs in, so
 /// it stays and loses only its grant: FusionAuth links an identity by email only
 /// while the user holds no other link to the provider, so once another inbox is
 /// connected a removed sign-in link never comes back.
-#[tracing::instrument(skip_all, fields(fusionauth_user_id = %fusionauth_user_id, idp_name = %idp_name, link.outcome = tracing::field::Empty))]
+#[tracing::instrument(skip_all, fields(fusionauth_user_id = %fusionauth_user_id, idp_name = %idp_name, link.outcome = tracing::field::Empty, grant.outcome = tracing::field::Empty))]
 pub(crate) async fn remove_identity_link(
     auth_client: &FusionAuthClient,
     fusionauth_user_id: &str,
@@ -141,6 +242,10 @@ async fn remove(
             return Err(RemoveIdentityLinkError::ReadUser(e));
         }
     };
+    if idp_name == GMAIL_IDP_NAME {
+        let revocation = revoke_grant(auth_client, &link).await;
+        tracing::Span::current().record("grant.outcome", revocation.as_str());
+    }
     if user.is_some_and(|user| user.active && user.email.eq_ignore_ascii_case(linked_email)) {
         return drop_grant(auth_client, &idp_id, fusionauth_user_id, link).await;
     }
