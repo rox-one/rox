@@ -197,3 +197,59 @@ async fn an_address_with_an_account_is_emailed_a_code_it_can_redeem() {
         .unwrap();
     assert!(matches!(check, PasswordlessCodeCheck::Matches), "{check:?}");
 }
+
+fn asks_to_return_to(redirect_uri: &str, existing_account_only: bool) -> PasswordlessRequest {
+    PasswordlessRequest {
+        email: address(),
+        redirect_uri: redirect_uri.to_owned(),
+        handle: None,
+        referral_code: None,
+        is_agent: false,
+        existing_account_only,
+    }
+}
+
+#[test]
+fn a_code_returns_to_the_apps_own_pages() {
+    for own in [
+        "https://app.rox.one/app",
+        "https://rox.one/app",
+        "https://dev.rox.one/app",
+        "http://localhost:3000/app",
+        "tauri://localhost/app",
+        "http://tauri.localhost/app",
+        "rox:///login",
+        "rox://login",
+        "macro:///login",
+        "macro://login",
+    ] {
+        for existing_account_only in [false, true] {
+            let page = requested_return_page(&asks_to_return_to(own, existing_account_only));
+            assert_eq!(page.unwrap().as_str(), own);
+        }
+    }
+}
+
+/// A server that redeems the code itself names its own address and never sends
+/// a browser there, so its request still works, without that address.
+#[test]
+fn a_foreign_return_page_is_refused_or_dropped() {
+    for foreign in [
+        REDIRECT_URI,
+        "https://example.com/app",
+        "https://app.rox.one.example.com/app",
+        "https://app.rox.one@example.com/app",
+        "http://app.rox.one/app",
+        "http://127.0.0.1:3000/app",
+        "rox.evil://login",
+        "javascript:alert(1)",
+        "/app",
+        "",
+    ] {
+        let refused = requested_return_page(&asks_to_return_to(foreign, false));
+        assert_eq!(refused.unwrap_err().0, StatusCode::BAD_REQUEST, "{foreign}");
+
+        let sign_in_only = requested_return_page(&asks_to_return_to(foreign, true));
+        assert_eq!(sign_in_only.unwrap(), default_redirect_url(), "{foreign}");
+    }
+}

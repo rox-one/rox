@@ -10,6 +10,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
+use fusionauth::{FusionAuthClient, error::FusionAuthClientError};
 use shared_types::response::EmptyResponse;
 use sqlx::PgPool;
 use tower_cookies::Cookies;
@@ -119,7 +120,6 @@ pub(in crate::api) async fn handler(
     Json(request): Json<PasskeySignInRequest>,
 ) -> Result<Json<EmptyResponse>, Response> {
     let span = tracing::Span::current();
-    note_signin(&ctx.db, SOURCE, SIGNIN_ATTEMPT, None, None);
 
     let challenge = ctx
         .rox_cache_client
@@ -133,27 +133,42 @@ pub(in crate::api) async fn handler(
                 "unable to look up challenge",
             )
                 .into_response()
+        })?
+        .ok_or_else(|| {
+            // Anyone can post here, so only an attempt this server started
+            // reaches the owner's report.
+            span.record("outcome", "unknown_attempt");
+            map_webauthn_error(WebAuthnError::ChallengeNotFoundOrExpired)
+        })?;
+    note_signin(&ctx.db, SOURCE, SIGNIN_ATTEMPT, None, None);
+
+    let owner = verified_owner(&ctx.db, &WebAuthnConfig::from_env(), &challenge, &request)
+        .await
+        .map_err(|error| {
+            span.record("outcome", "refused");
+            note_signin(&ctx.db, SOURCE, SIGNIN_REFUSED, None, Some(reason(&error)));
+            map_webauthn_error(error)
         })?;
 
-    let owner = verified_owner(
-        &ctx.db,
-        &WebAuthnConfig::from_env(),
-        challenge.as_deref(),
-        &request,
-    )
-    .await
-    .map_err(|error| {
-        span.record("outcome", "refused");
-        note_signin(&ctx.db, SOURCE, SIGNIN_REFUSED, None, Some(reason(&error)));
-        map_webauthn_error(error)
-    })?;
-
     let account_id = Some(owner.credential.account_id);
+    refuse_managed_address(&ctx.auth_client, &owner.email)
+        .await
+        .map_err(|refusal| {
+            span.record("outcome", refusal.reason());
+            note_signin(
+                &ctx.db,
+                SOURCE,
+                SIGNIN_REFUSED,
+                account_id,
+                Some(refusal.reason()),
+            );
+            refusal.into_response()
+        })?;
     let tokens = start_session(&ctx.db, &ctx.auth_client, &owner.email)
         .await
         .map_err(|error| {
             span.record("outcome", "session_failed");
-            let reason = Some("session_not_started");
+            let reason = Some(error.refusal_reason());
             note_signin(&ctx.db, SOURCE, SIGNIN_REFUSED, account_id, reason);
             error.into_response()
         })?;
@@ -171,6 +186,58 @@ pub(in crate::api) async fn handler(
     Ok(Json(EmptyResponse::default()))
 }
 
+/// Why an address cannot sign in here, whatever proof it brings.
+#[derive(Debug, thiserror::Error)]
+enum ManagedAddress {
+    #[error("the address signs in through its organization")]
+    SsoRequired,
+    #[error("unable to look up identity providers")]
+    Lookup(#[source] FusionAuthClientError),
+}
+
+impl ManagedAddress {
+    fn reason(&self) -> &'static str {
+        match self {
+            ManagedAddress::SsoRequired => "sso_required",
+            ManagedAddress::Lookup(_) => "upstream_unavailable",
+        }
+    }
+}
+
+impl IntoResponse for ManagedAddress {
+    fn into_response(self) -> Response {
+        match self {
+            ManagedAddress::SsoRequired => {
+                (StatusCode::FORBIDDEN, "sign in through your organization")
+            }
+            ManagedAddress::Lookup(_) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "unable to lookup identity providers",
+            ),
+        }
+        .into_response()
+    }
+}
+
+/// An organization that runs its own sign-in decides who gets in, so a passkey
+/// does not go around it, as an emailed code does not.
+async fn refuse_managed_address(
+    auth_client: &FusionAuthClient,
+    email: &str,
+) -> Result<(), ManagedAddress> {
+    match auth_client
+        .lookup_identity_provider(&email.to_lowercase())
+        .await
+    {
+        Ok(None) => Ok(()),
+        Ok(Some(_)) => Err(ManagedAddress::SsoRequired),
+        Err(error) => {
+            tracing::error!("unable to look up identity providers");
+            Err(ManagedAddress::Lookup(error))
+        }
+    }
+}
+
 fn reason(error: &WebAuthnError) -> &'static str {
     match error {
         WebAuthnError::ChallengeNotFoundOrExpired => "challenge_expired",
@@ -186,10 +253,9 @@ fn reason(error: &WebAuthnError) -> &'static str {
 async fn verified_owner(
     db: &PgPool,
     config: &WebAuthnConfig,
-    challenge: Option<&str>,
+    challenge: &str,
     request: &PasskeySignInRequest,
 ) -> Result<PasskeyOwner, WebAuthnError> {
-    let challenge = challenge.ok_or(WebAuthnError::ChallengeNotFoundOrExpired)?;
     let credential_id = decode_b64_bytes(&request.credential_id)?;
     let owner = find_passkey_owner(db, &credential_id)
         .await?

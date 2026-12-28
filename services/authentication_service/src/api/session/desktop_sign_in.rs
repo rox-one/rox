@@ -69,6 +69,9 @@ fn code_hash(code: &str) -> String {
 pub(in crate::api) struct DesktopSignInRequest {
     /// Base64url SHA-256 of the secret the desktop app keeps (PKCE `S256`).
     code_challenge: String,
+    /// The account the page named when the person agreed. Another tab may have
+    /// changed the browser's account since.
+    user_id: String,
 }
 
 #[derive(serde::Serialize, utoipa::ToSchema)]
@@ -110,6 +113,7 @@ fn refusal(status: StatusCode, message: &'static str) -> Response {
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
         (status = 403, body = ErrorResponse),
+        (status = 409, body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     )
 )]
@@ -127,6 +131,12 @@ pub(in crate::api) async fn authorize(
         return Err(refusal(
             StatusCode::FORBIDDEN,
             "only you can sign the desktop app in, not a program",
+        ));
+    }
+    if !names_account(&request.user_id, user.rox_user_id.as_ref()) {
+        return Err(refusal(
+            StatusCode::CONFLICT,
+            "the browser is signed in to another account now",
         ));
     }
     if CodeChallenge::parse(&request.code_challenge).is_none() {
@@ -147,6 +157,11 @@ pub(in crate::api) async fn authorize(
     })?;
 
     Ok(Json(DesktopSignInCode { code }))
+}
+
+/// User ids hold an email address, and some keep its capitals.
+fn names_account(shown: &str, signed_in: &str) -> bool {
+    shown.eq_ignore_ascii_case(signed_in)
 }
 
 async fn issue_code(cache: &RoxCache, grant: &Grant) -> anyhow::Result<String> {

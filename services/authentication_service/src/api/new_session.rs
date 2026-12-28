@@ -2,6 +2,8 @@
 //! passkey, or a session of theirs in the browser. Each caller gets its own
 //! FusionAuth session, so ending one leaves the others signed in.
 
+use std::borrow::Cow;
+
 use axum::{
     Json,
     http::StatusCode,
@@ -31,20 +33,40 @@ mod test;
 pub(in crate::api) enum NewSessionError {
     #[error("the account is suspended or closed")]
     AccountInactive,
+    #[error("the email address is blocked")]
+    EmailBlocked,
+    #[error("unable to look up blocked email addresses")]
+    BlockedEmails(#[source] anyhow::Error),
     #[error("unable to read the account's status")]
     AccountStatus(#[source] WebAuthnError),
     #[error("unable to start the session")]
     SignIn(#[source] FusionAuthClientError),
 }
 
+impl NewSessionError {
+    /// How the owner's sign-in report names this refusal.
+    pub(in crate::api) fn refusal_reason(&self) -> &'static str {
+        match self {
+            NewSessionError::AccountInactive => "account_inactive",
+            NewSessionError::EmailBlocked => "email_blocked",
+            NewSessionError::BlockedEmails(_)
+            | NewSessionError::AccountStatus(_)
+            | NewSessionError::SignIn(_) => "upstream_unavailable",
+        }
+    }
+}
+
 impl IntoResponse for NewSessionError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
             NewSessionError::AccountInactive => (StatusCode::FORBIDDEN, "account is inactive"),
+            NewSessionError::EmailBlocked => (StatusCode::FORBIDDEN, "unable to login"),
             NewSessionError::SignIn(FusionAuthClientError::Upstream { .. }) => {
                 (StatusCode::BAD_GATEWAY, "unable to start session")
             }
-            NewSessionError::AccountStatus(_) | NewSessionError::SignIn(_) => {
+            NewSessionError::BlockedEmails(_)
+            | NewSessionError::AccountStatus(_)
+            | NewSessionError::SignIn(_) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, "unable to start session")
             }
         };
@@ -58,7 +80,19 @@ impl IntoResponse for NewSessionError {
     }
 }
 
-/// Starts a session for `email`, unless its account is suspended or closed.
+/// Whether sign-in is closed to `email`, itself or without its `+alias`.
+pub(in crate::api) async fn is_email_blocked(db: &PgPool, email: &str) -> anyhow::Result<bool> {
+    let email = email.to_lowercase();
+    let without_alias = email_validator::remove_email_alias(&email)
+        .unwrap_or(Cow::Borrowed(email.as_str()))
+        .to_string();
+    let blocked =
+        rox_db_client::blocked_email::get_blocked_emails(db, &[&email, &without_alias]).await?;
+    Ok(!blocked.is_empty())
+}
+
+/// Starts a session for `email`, unless the address is blocked or its account
+/// is suspended or closed.
 ///
 /// The span records the outcome only: the email is personal data, and errors
 /// from the sign-in provider can quote it.
@@ -69,6 +103,16 @@ pub(in crate::api) async fn start_session(
     email: &str,
 ) -> Result<UserTokensResponse, NewSessionError> {
     let span = tracing::Span::current();
+
+    let blocked = is_email_blocked(db, email).await.map_err(|error| {
+        span.record("outcome", "blocked_emails_failed");
+        tracing::error!(error = ?error, "unable to look up blocked email for a new session");
+        NewSessionError::BlockedEmails(error)
+    })?;
+    if blocked {
+        span.record("outcome", "email_blocked");
+        return Err(NewSessionError::EmailBlocked);
+    }
 
     let status = get_account_passkey_state_for_email(db, email)
         .await

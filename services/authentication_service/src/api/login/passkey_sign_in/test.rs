@@ -2,6 +2,12 @@ use super::*;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use p256::ecdsa::{Signature, SigningKey, signature::Signer};
 use sha2::{Digest, Sha256};
+use wiremock::{
+    Mock, MockServer, ResponseTemplate,
+    matchers::{method, path},
+};
+
+use crate::rpc::fusionauth_fixture;
 
 const ORIGIN: &str = "https://app.rox.one";
 const RP_ID: &str = "app.rox.one";
@@ -94,7 +100,7 @@ fn answer(key: &SigningKey, challenge: &str, flags: u8, sign_count: u32) -> Pass
 
 async fn verify(
     db: &PgPool,
-    challenge: Option<&str>,
+    challenge: &str,
     request: &PasskeySignInRequest,
 ) -> Result<PasskeyOwner, WebAuthnError> {
     verified_owner(db, &config(), challenge, request).await
@@ -106,12 +112,12 @@ async fn a_passkey_alone_names_its_owner(db: PgPool) {
     let challenge = generate_challenge_b64();
     let request = answer(&signing_key(7), &challenge, PRESENT_AND_VERIFIED, 2);
 
-    let owner = verify(&db, Some(&challenge), &request).await.unwrap();
+    let owner = verify(&db, &challenge, &request).await.unwrap();
     assert_eq!(owner.credential.account_id, account);
     assert_eq!(owner.email, EMAIL, "signs in as the primary profile");
 
     // The counter was stored, so the same answer cannot serve again.
-    let replayed = verify(&db, Some(&challenge), &request).await;
+    let replayed = verify(&db, &challenge, &request).await;
     assert!(matches!(
         replayed,
         Err(WebAuthnError::SignCountRegression { .. })
@@ -124,18 +130,13 @@ async fn only_the_issued_challenge_and_the_right_key_pass(db: PgPool) {
     let challenge = generate_challenge_b64();
     let request = answer(&signing_key(7), &challenge, PRESENT_AND_VERIFIED, 2);
 
-    let spent = verify(&db, None, &request).await;
-    assert!(matches!(
-        spent,
-        Err(WebAuthnError::ChallengeNotFoundOrExpired)
-    ));
-    let other_challenge = verify(&db, Some(&generate_challenge_b64()), &request).await;
+    let other_challenge = verify(&db, &generate_challenge_b64(), &request).await;
     assert!(matches!(
         other_challenge,
         Err(WebAuthnError::ChallengeMismatch)
     ));
     let forged = answer(&signing_key(42), &challenge, PRESENT_AND_VERIFIED, 2);
-    let forged = verify(&db, Some(&challenge), &forged).await;
+    let forged = verify(&db, &challenge, &forged).await;
     assert!(matches!(forged, Err(WebAuthnError::InvalidSignature)));
 }
 
@@ -145,7 +146,7 @@ async fn holding_the_device_is_not_enough(db: PgPool) {
     let challenge = generate_challenge_b64();
     let request = answer(&signing_key(7), &challenge, PRESENT, 2);
 
-    let refused = verify(&db, Some(&challenge), &request).await;
+    let refused = verify(&db, &challenge, &request).await;
     assert!(matches!(
         refused,
         Err(WebAuthnError::UserVerificationRequired)
@@ -156,7 +157,7 @@ async fn holding_the_device_is_not_enough(db: PgPool) {
 async fn a_revoked_or_unknown_passkey_is_refused(db: PgPool) {
     let challenge = generate_challenge_b64();
     let request = answer(&signing_key(7), &challenge, PRESENT_AND_VERIFIED, 2);
-    let unknown = verify(&db, Some(&challenge), &request).await;
+    let unknown = verify(&db, &challenge, &request).await;
     assert!(matches!(unknown, Err(WebAuthnError::CredentialNotFound)));
 
     owner_with_passkey(&db).await;
@@ -164,6 +165,50 @@ async fn a_revoked_or_unknown_passkey_is_refused(db: PgPool) {
         .execute(&db)
         .await
         .unwrap();
-    let revoked = verify(&db, Some(&challenge), &request).await;
+    let revoked = verify(&db, &challenge, &request).await;
     assert!(matches!(revoked, Err(WebAuthnError::CredentialNotFound)));
+}
+
+async fn identity_providers(response: ResponseTemplate) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/identity-provider/lookup"))
+        .respond_with(response)
+        .mount(&server)
+        .await;
+    server
+}
+
+/// An organization that closed an address must not find its passkey still open.
+#[tokio::test]
+async fn an_address_its_organization_manages_is_refused() {
+    let managed = ResponseTemplate::new(200).set_body_json(serde_json::json!({
+        "identityProvider": {
+            "id": "fake-idp",
+            "name": "fake-organization",
+            "oauth2": {
+                "authorization_endpoint": "https://idp.example.com/authorize",
+                "token_endpoint": "https://idp.example.com/token",
+            },
+        },
+    }));
+    for (response, reason, status) in [
+        (managed, "sso_required", StatusCode::FORBIDDEN),
+        (
+            ResponseTemplate::new(500),
+            "upstream_unavailable",
+            StatusCode::INTERNAL_SERVER_ERROR,
+        ),
+    ] {
+        let server = identity_providers(response).await;
+        let refused = refuse_managed_address(&fusionauth_fixture::client(&server), EMAIL)
+            .await
+            .unwrap_err();
+        assert_eq!(refused.reason(), reason);
+        assert_eq!(refused.into_response().status(), status);
+    }
+
+    let server = identity_providers(ResponseTemplate::new(404)).await;
+    let open = refuse_managed_address(&fusionauth_fixture::client(&server), EMAIL).await;
+    assert!(open.is_ok(), "{open:?}");
 }

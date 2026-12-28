@@ -97,3 +97,38 @@ async fn a_provider_outage_is_a_bad_gateway(db: PgPool) {
         .unwrap();
     assert_eq!(failed.into_response().status(), StatusCode::BAD_GATEWAY);
 }
+
+#[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+async fn a_blocked_address_never_reaches_the_provider(db: PgPool) {
+    account(&db, "active").await;
+    let provider = sign_in_provider().await;
+    sqlx::query(r#"INSERT INTO "BlockedEmail" (email) VALUES ($1)"#)
+        .bind(EMAIL)
+        .execute(&db)
+        .await
+        .unwrap();
+
+    for email in [EMAIL, "Owner@Example.com", "owner+other@example.com"] {
+        let refused = start_session(&db, &fusionauth_fixture::client(&provider), email)
+            .await
+            .err()
+            .unwrap();
+        assert_eq!(refused.refusal_reason(), "email_blocked", "{email}");
+        assert_eq!(refused.into_response().status(), StatusCode::FORBIDDEN);
+    }
+    assert!(provider.received_requests().await.unwrap().is_empty());
+}
+
+/// Some older ids keep their capitals; their accounts can be suspended too.
+#[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+async fn an_id_with_capitals_is_still_found(db: PgPool) {
+    account(&db, "suspended").await;
+    sqlx::query("UPDATE account_user_links SET user_profile_id = 'macro|Owner@example.com'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let provider = sign_in_provider().await;
+
+    let refused = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL).await;
+    assert!(matches!(refused, Err(NewSessionError::AccountInactive)));
+}

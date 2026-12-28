@@ -197,3 +197,16 @@ async fn telemetry_carries_no_code_secret_token_or_email() {
         assert!(!text.contains(secret), "{secret} reached telemetry: {text}");
     }
 }
+
+#[test]
+fn a_code_is_issued_only_for_the_account_the_page_named() {
+    assert!(names_account(
+        "macro|owner@example.com",
+        "macro|Owner@example.com"
+    ));
+    assert!(!names_account(
+        "macro|other@example.com",
+        "macro|owner@example.com"
+    ));
+    assert!(!names_account("", "macro|owner@example.com"));
+}
