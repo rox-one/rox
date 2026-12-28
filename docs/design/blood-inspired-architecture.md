@@ -314,3 +314,25 @@ These are the overnight implementation boundaries. Each PR must record what
 was actually tested, what is synthetic, and what remains an integration or
 rollout gate. No production modification, external data, or paid build is
 required for the source changes.
+
+
+### Overnight implementation receipt (2026-12-29)
+
+These are open, review-ready pull requests as of the checkpoint. They are
+not merged, released, or production acceptance evidence.
+
+| Goal | Implementation | Evidence obtained | Remaining acceptance gate |
+| --- | --- | --- | --- |
+| BL-02 | [#333](https://github.com/rox-one/rox/pull/333): local Preview admission preflight, synthetic setup, human acceptance and cleanup runbook | 8 focused Python tests; Darwin correctly rejected by Linux admission; syntax checked | Run seeded, authenticated frontend/backend browser acceptance and cleanup on a suitable disposable Linux stack. |
+| BL-09.3 | [#334](https://github.com/rox-one/rox/pull/334): private per-worktree machine-readable impact and overlap checkpoints before/after changes, revision binding, agent review/audit guidance | 3 CLI tests using small Git repositories and fixture graph CLI | Run the actual analyzer against this repository, measure candidate-test recall; normal CI unchanged. |
+| BL-07.1 | [#335](https://github.com/rox-one/rox/pull/335) immutable owner recipe storage and activation, [#336](https://github.com/rox-one/rox/pull/336) gated next-turn discovery/execution, [#339](https://github.com/rox-one/rox/pull/339) human exact-version review and revoke UI | 10 isolated PostgreSQL-compatible SQL assertions; 9 isolated client assertions; scoped Rust and TypeScript metadata/type checks | Full repository builds, real PostgreSQL integration, browser/user E2E and authorization review. Runtime pilot defaults off; no ambient effects. |
+| BL-06.1 | [#337](https://github.com/rox-one/rox/pull/337): exact-version, read-only Activity Board argument representation repair and single handler attempt with normal authorization | 6 isolated extracted Rust helper/entrypoint tests with real JSON Schema and fake adapters; formatting | Full crate/workspace regression and security review. No arbitrary repair, effects, scope, recipient, or intent changes. |
+| BL-10 / RV-07–08 | [#338](https://github.com/rox-one/rox/pull/338): reproducible isolated PostgreSQL fan-out resource fixture and sanitized ranking | Six local PG16.13 trials, 144/144 sessions, no leftover slots, 4 ranking tests. 5-second vs 1-second sweep gave median 3.985 vs 7.916 sessions/s (~1.99× in this fixture). | Representative application/LLM/sandbox/external workloads, CPU/memory profiling and real top-resource rankings; do not extrapolate fixture speedup to production. |
+
+Review the independent PRs against main; for recipes first land #335, then
+retarget/rebase #336 onto main, then land it and retarget/rebase #339 onto
+main. Review any conflicts with concurrent extension changes. Ordinary
+required checks, full builds and gated product acceptance remain required.
+No production configuration, release, merge, or paid CI was initiated by
+this work. Use the existing RV acceptance criteria rather than treating an
+isolated test or synthetic benchmark as full verification.
