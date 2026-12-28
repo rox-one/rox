@@ -149,7 +149,7 @@ export default {
   // The row for pairing the user's computer to run coding agents
   localAgentsName: 'Coding agents on your computer',
   localAgentsDescription:
-    'Pair your computer so Rox agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into Rox.',
+    'Pair your computer so Rox agents run on Claude Code, Codex, OpenCode, or any other ACP agent there, with each session streamed into Rox.',
   localAgentsSetUpNamed: 'Set up local agents',
   // Any other app: agents use it, and what Rox can import from it
   // ({{items}} is what comes over, such as "Pages and wikis")

@@ -130,7 +130,7 @@ export default {
   macroMcpSetUpNamed: 'Настроить Rox в ИИ-приложениях',
   localAgentsName: 'Агенты для кода на вашем компьютере',
   localAgentsDescription:
-    'Свяжите компьютер с Rox, чтобы агенты работали на нём в Claude Code, Codex, OpenCode, OpenClaw или Hermes, а каждая сессия передавалась в Rox.',
+    'Свяжите компьютер с Rox, чтобы агенты работали на нём в Claude Code, Codex, OpenCode или любом другом агенте с ACP, а каждая сессия передавалась в Rox.',
   localAgentsSetUpNamed: 'Настроить агентов на компьютере',
   agentAppDescription:
     'Агенты могут использовать {{name}}, когда вы их попросите. В Rox ничего не копируется.',

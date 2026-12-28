@@ -107,7 +107,9 @@ export function LocalRuntimeSetupPanel(props: {
       disposed = true;
     });
     fireAndForget(
-      props.capabilities.supportsAgentCommand().then(setTakesCommand),
+      (async () => {
+        setTakesCommand(await props.capabilities.supportsAgentCommand());
+      })(),
       'local-runtime-setup'
     );
     fireAndForget(
