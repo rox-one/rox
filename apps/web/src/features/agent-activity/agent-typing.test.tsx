@@ -18,7 +18,9 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   issue: vi.fn(),
   failure: vi.fn(),
+  openWithSplit: vi.fn(),
   canEdit: true,
+  ownerId: 'macro|ada@example.com',
   ownedByUser: false,
   liveSessions: 0,
   cards: 0,
@@ -45,9 +47,18 @@ vi.mock('@queries/agent-session/session', () => ({
     data: {
       canEdit: mocks.canEdit,
       harness: 'macro-inmem',
-      ownerId: 'macro|ada@example.com',
+      ownerId: mocks.ownerId,
     },
   }),
+}));
+vi.mock('@components/app/split-layout/layout', () => ({
+  useSplitLayout: () => ({
+    openWithSplit: mocks.openWithSplit,
+  }),
+}));
+vi.mock('@core/user', () => ({
+  idToDisplayName: (id: string) =>
+    id === 'macro|ada@example.com' ? 'Ada' : id,
 }));
 vi.mock('@queries/bots/profiles', () => ({
   useBotProfile: () => ({
@@ -190,6 +201,7 @@ function asking(requestId: string): SessionMetadata {
 beforeEach(() => {
   clearTypingIndicators();
   mocks.canEdit = true;
+  mocks.ownerId = 'macro|ada@example.com';
   mocks.ownedByUser = false;
   mocks.liveSessions = 0;
   mocks.cards = 0;
@@ -473,4 +485,61 @@ it("never names a program's unnamed failure, keeping the step before it", () => 
     ])
   );
   expect(view.getByRole('status').textContent).toBe('Working');
+});
+
+it('says it is waiting for the owner and opens the session when a tool approval is held', async () => {
+  mocks.ownerId = 'macro|me@example.com';
+  typing('working');
+  setMessages([writing('')]);
+  setMetadata({
+    turn: 'blocked',
+    pendingInteractions: [
+      {
+        kind: 'tool_approval',
+        turn: 1,
+        approvalId: 'req-1',
+        serverSlug: 'rox-api',
+        serverName: 'Rox',
+        toolName: 'channels.get_or_create_dm',
+        requestedBy: null,
+      },
+    ],
+  } as unknown as SessionMetadata);
+
+  const view = show(() => <AgentTyping parent={parent} threadId={null} />);
+  expect(view.getByRole('status').textContent).toBe(
+    'Waiting for your approval'
+  );
+  const review = view.getByRole('button', { name: 'Review request' });
+  await fireEvent.click(review);
+  expect(mocks.openWithSplit).toHaveBeenCalledWith(
+    { type: 'agent', id: 'session' },
+    { activate: true, preferNewSplit: true }
+  );
+});
+
+it('names the session owner when another viewer sees a held tool approval', () => {
+  mocks.ownerId = 'macro|ada@example.com';
+  typing('working');
+  setMessages([writing('')]);
+  setMetadata({
+    turn: 'blocked',
+    pendingInteractions: [
+      {
+        kind: 'tool_approval',
+        turn: 1,
+        approvalId: 'req-2',
+        serverSlug: 'rox-api',
+        serverName: 'Rox',
+        toolName: 'channels.get_or_create_dm',
+        requestedBy: null,
+      },
+    ],
+  } as unknown as SessionMetadata);
+
+  const view = show(() => <AgentTyping parent={parent} threadId={null} />);
+  expect(view.getByRole('status').textContent).toBe(
+    'Waiting for Ada to approve'
+  );
+  expect(view.getByRole('button', { name: 'Review request' })).toBeTruthy();
 });

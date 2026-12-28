@@ -4,6 +4,7 @@ import type { AgentInteraction } from '@app/features/agent-interactions/context/
 import { createInteractionController } from '@app/features/agent-interactions/primitives/create-interaction-controller';
 import { isPersonalBotSession } from '@app/features/agents-view/core/agent-kind';
 import { t } from '@app/lib/i18n';
+import { useSplitLayout } from '@components/app/split-layout/layout';
 import {
   isWorkingTurn,
   sessionTurn,
@@ -11,6 +12,7 @@ import {
 } from '@core/agent-session/session-turn';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
+import { idToDisplayName } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useAgentSessionQuery } from '@queries/agent-session/session';
 import { firstPartyBotName } from '@queries/bots/first-party-bot-name';
@@ -20,6 +22,7 @@ import { getTypingAgents, type TypingAgent } from '@queries/messages/typing';
 import type { MessagePart } from '@service-agent-fold/generated/types';
 import type { MessageParent } from '@service-storage/messages';
 import { Key } from '@solid-primitives/keyed';
+import { Button } from '@ui';
 import {
   createMemo,
   createSignal,
@@ -30,7 +33,13 @@ import {
 } from 'solid-js';
 import { LiveTail } from './components/live-tail';
 import { TypingRow } from './components/typing-row';
-import { openReply, openRun, phaseRow } from './core/live-reply';
+import {
+  openReply,
+  openRun,
+  pendingToolApprovals,
+  phaseRow,
+  waitingApprovalRow,
+} from './core/live-reply';
 import { createCodeActivityRows } from './queries/code-activity';
 import { createLiveSession } from './queries/live-session';
 
@@ -111,9 +120,17 @@ function AgentTypingEntry(props: {
 
   const live = createLiveSession(() => props.sessionId);
   const sessionQuery = useAgentSessionQuery(() => props.sessionId);
+  const layout = useSplitLayout();
   const canEdit = () =>
     queryReadyGate(sessionQuery) ? sessionQuery.data?.canEdit : undefined;
   const userId = useUserId();
+  const ownerId = () =>
+    queryReadyGate(sessionQuery) ? sessionQuery.data?.ownerId : undefined;
+  const isOwner = () => Boolean(ownerId() && ownerId() === userId());
+  const ownerLabel = () => {
+    const owner = ownerId();
+    return owner ? idToDisplayName(owner) : undefined;
+  };
   // Another person's personal bot hears only them; the viewer may stop it.
   const canAnswer = () => {
     const session = queryReadyGate(sessionQuery)
@@ -125,19 +142,25 @@ function AgentTypingEntry(props: {
   };
   const reply = () => (live.loaded() ? openReply(live.messages()) : undefined);
   const run = () => openRun(reply());
+  const heldApprovals = () =>
+    pendingToolApprovals(live.metadata(), reply()?.turn);
   const rows = createCodeActivityRows(
     () => props.sessionId,
     reply,
     () => run()?.index,
     () => run()?.rows ?? [phaseRow(props.phase)]
   );
-  // A run whose only step was left out still says what the turn is doing.
+  // A held tool approval takes priority over the working step so the DM says
+  // the bot is waiting for its owner instead of only "Working".
   const shownRows = () => {
+    if (heldApprovals().length > 0) {
+      return [waitingApprovalRow(ownerLabel(), isOwner())];
+    }
     const current = rows();
     return current.length > 0 ? current : [phaseRow(props.phase)];
   };
-  // A held tool call is answered from the session, not here: a turn the
-  // owner prompts, as every DM turn is, is never held for them.
+  // A held tool call is answered on the session page (or the bot's profile);
+  // the DM links directly to it via the row's action button.
   const pending = () =>
     (live.metadata()?.pendingInteractions ?? []).filter(
       (request): request is AgentInteraction =>
@@ -156,6 +179,16 @@ function AgentTypingEntry(props: {
         candidate.kind === 'tool_use' && candidate.id === toolCall
     );
     return part;
+  };
+  const openHeldRequest = () => {
+    if (layout) {
+      layout.openWithSplit(
+        { type: 'agent', id: props.sessionId },
+        { activate: true, preferNewSplit: true }
+      );
+      return;
+    }
+    window.location.assign(`/agents/${encodeURIComponent(props.sessionId)}`);
   };
   const [stopping, setStopping] = createSignal(false);
   const stop = async () => {
@@ -181,6 +214,13 @@ function AgentTypingEntry(props: {
         />
       }
       rows={shownRows()}
+      action={
+        <Show when={heldApprovals().length > 0}>
+          <Button size="xs" variant="secondary" onClick={openHeldRequest}>
+            {t('agentSession.reviewRequest')}
+          </Button>
+        </Show>
+      }
       onStop={
         canEdit() && reply()
           ? () => fireAndForget(stop(), 'agent-activity')
