@@ -98,6 +98,7 @@ export function preloadProductRoute(pathname: string) {
   ]);
   // Every package has a page of its own.
   if (pathname.startsWith('/plugins/')) return RoutePlugins.preload();
+  if (/^\/download(?:\/|$)/.test(pathname)) return RouteDownload.preload();
   if (/^\/docs(?:\/|$)/.test(pathname)) return DocumentationPage.preload();
   const path = pathname.replace(/\/$/, '');
   if (path in PRODUCT_PAGES) return ProductPage.preload();

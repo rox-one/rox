@@ -56,17 +56,23 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
-        time = createTimeline({ defaults: { ease: 'outQuint' } })
-          .add(card.querySelectorAll('.rx-plan-ai .full'), {
-            scaleY: [0.15, 1],
-            duration: 700,
-            ease: 'outBack(2)',
-            delay: stagger(55),
-          })
-          .add(
-            svg.createDrawable(card.querySelectorAll('li path')),
-            { draw: ['0 0', '0 1'], duration: 420, delay: stagger(80) },
-            160
+        time = createTimeline({ defaults: { ease: 'outQuint' } }).add(
+          svg.createDrawable(card.querySelectorAll('li path')),
+          { draw: ['0 0', '0 1'], duration: 420, delay: stagger(80) },
+          160
+        );
+        // The free plan fills less than one bar.
+        const bars = card.querySelectorAll('.rx-plan-ai .full');
+        if (bars.length)
+          time.add(
+            bars,
+            {
+              scaleY: [0.15, 1],
+              duration: 700,
+              ease: 'outBack(2)',
+              delay: stagger(55),
+            },
+            0
           );
       },
       { threshold: 0.3 }
