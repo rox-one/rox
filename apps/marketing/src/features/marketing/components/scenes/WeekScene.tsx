@@ -1,6 +1,7 @@
 import { For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { AgentAvatar, Avatar, Fold, Pills } from './parts';
 
 const DAYS = ['Пн 11', 'Вт 12', 'Ср 13', 'Чт 14', 'Пт 15'] as const;
@@ -20,10 +21,16 @@ const EVENTS: readonly {
   { title: 'Обзор', day: 4, at: 14, long: 1.5, tone: 'violet' },
 ];
 const VIEWS = [
-  { id: 'week', title: 'Встречи' },
-  { id: 'task', title: 'Задача' },
-  { id: 'free', title: 'Общее время' },
+  { id: 'week', title: 'Встречи', about: 'Неделя команды' },
+  { id: 'task', title: 'Задача', about: 'Задача занимает час в календаре' },
+  {
+    id: 'free',
+    title: 'Общее время',
+    about: 'Агент ищет час, свободный у всех',
+  },
 ] as const;
+
+const clock = (hour: number) => `${Math.floor(hour)}:${hour % 1 ? '30' : '00'}`;
 
 /** A task takes an hour of the week, and an agent finds one for everybody. */
 export function WeekScene() {
@@ -56,6 +63,12 @@ export function WeekScene() {
             {(event) => (
               <p
                 data-tone={event.tone}
+                ref={hint({
+                  icon: 'calendar',
+                  title: event.title,
+                  note: `${DAYS[event.day]} января, ${clock(event.at)}–${clock(event.at + event.long)}`,
+                  rows: [['Участники', 'Анна, Марк, Лена']],
+                })}
                 style={place(event.day, event.at, event.long)}
               >
                 {event.title}
@@ -64,6 +77,12 @@ export function WeekScene() {
           </For>
           <p
             class="rs-week-task"
+            ref={hint({
+              icon: 'task',
+              title: 'Обновить цены в таблице',
+              note: 'Задача в календаре, Ср 13 января, 13:00–14:00',
+              rows: [['Исполнитель', 'Олег']],
+            })}
             data-tone="green"
             data-on={scene.step() > 0}
             style={place(scene.step() > 0 ? 2 : 3, 13, 1)}
@@ -72,6 +91,12 @@ export function WeekScene() {
           </p>
           <p
             class="rs-week-free"
+            ref={hint({
+              icon: 'calendar',
+              title: 'Все свободны',
+              note: 'Чт 14 января, 12:00–13:00',
+              rows: [['Кто', 'Анна, Марк, Лена']],
+            })}
             data-tone="blue"
             data-on={scene.step() === 2}
             style={place(3, 12, 1)}
@@ -82,12 +107,12 @@ export function WeekScene() {
       </div>
       <Fold open={scene.step() === 2}>
         <div class="rs-week-answer">
-          <AgentAvatar />
+          <AgentAvatar doing="Сверил три календаря" />
           <p>Четверг, 12:00: в это время свободны все трое</p>
           <span class="rs-stack">
-            <Avatar person="anna" />
-            <Avatar person="mark" />
-            <Avatar person="lena" />
+            <Avatar person="anna" doing="свободна в 12:00" />
+            <Avatar person="mark" doing="свободен в 12:00" />
+            <Avatar person="lena" doing="свободна в 12:00" />
           </span>
         </div>
       </Fold>

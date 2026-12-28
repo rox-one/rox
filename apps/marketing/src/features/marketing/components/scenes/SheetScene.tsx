@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, on } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 
 const MONTHS = [
   { title: 'Янв.', seats: 12 },
@@ -23,7 +24,16 @@ export function SheetScene() {
     <div class="rs-panel rs-sheet" ref={scene.ref}>
       <p class="rs-head">
         <SiteIcon name="table" size={14} />
-        <code>=SUM(C2:C5)</code>
+        <code
+          class="rs-text"
+          ref={hint({
+            icon: 'table',
+            title: 'Сумма ячеек C2–C5',
+            note: 'Пересчитывается сразу после каждой правки',
+          })}
+        >
+          =SUM(C2:C5)
+        </code>
       </p>
       <table class="rs-table">
         <thead>
@@ -35,11 +45,30 @@ export function SheetScene() {
         </thead>
         <tbody>
           <For each={MONTHS}>
-            {(month) => (
+            {(month, row) => (
               <tr>
-                <td>{month.title}</td>
-                <td>{month.seats}</td>
-                <td>
+                <td
+                  ref={hint({
+                    title: month.title,
+                    note: `Ячейка A${row() + 2}`,
+                  })}
+                >
+                  {month.title}
+                </td>
+                <td
+                  ref={hint({
+                    title: `Мест: ${month.seats}`,
+                    note: `Ячейка B${row() + 2}, изменил Олег вчера`,
+                  })}
+                >
+                  {month.seats}
+                </td>
+                <td
+                  ref={hint(() => ({
+                    title: `=B${row() + 2}*${price()}`,
+                    note: `${month.seats} × ${price()} = ${month.seats * price()}`,
+                  }))}
+                >
                   <span
                     class="rs-bar"
                     style={{
@@ -53,11 +82,24 @@ export function SheetScene() {
           </For>
           <tr class="rs-sheet-sum">
             <td colSpan={2}>Всего</td>
-            <td>{total()}</td>
+            <td
+              ref={hint(() => ({
+                title: '=SUM(C2:C5)',
+                note: `Сумма четырёх месяцев: ${total()}`,
+              }))}
+            >
+              {total()}
+            </td>
           </tr>
         </tbody>
       </table>
-      <label class="rs-range">
+      <label
+        class="rs-range"
+        ref={hint(() => ({
+          title: `Цена места: ${price()}`,
+          note: 'Двигайте, и таблица пересчитается',
+        }))}
+      >
         Цена места
         <input
           type="range"

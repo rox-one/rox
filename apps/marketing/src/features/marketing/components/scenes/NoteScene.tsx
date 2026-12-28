@@ -2,12 +2,17 @@ import Caret from '@icon/system/regular/caret-right.svg';
 import { createSignal, For, type JSX } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { type Hint, hint } from './hint';
 import { Fold, Pills } from './parts';
 
 const VIEWS = [
-  { id: 'outline', title: 'Структура' },
-  { id: 'table', title: 'Таблица' },
-  { id: 'graph', title: 'Граф связей' },
+  { id: 'outline', title: 'Структура', about: 'Пункты с вложенностью' },
+  { id: 'table', title: 'Таблица', about: 'Те же пункты строками таблицы' },
+  {
+    id: 'graph',
+    title: 'Граф связей',
+    about: 'Какие записи ссылаются друг на друга',
+  },
 ] as const;
 type View = (typeof VIEWS)[number]['id'];
 
@@ -41,6 +46,12 @@ const EDGES: readonly (readonly [string, string])[] = [
 ];
 const node = (id: string) => NODES.find((item) => item.id === id)!;
 
+const WRITTEN: Hint = {
+  who: 'anna',
+  title: 'Анна',
+  note: 'Записала вчера в 15:20',
+};
+
 function QuestionTable() {
   return (
     <table class="rs-table">
@@ -55,9 +66,25 @@ function QuestionTable() {
         <For each={ROWS}>
           {(row) => (
             <tr>
-              <td>{row.what}</td>
-              <td>{row.who}</td>
-              <td>{row.when}</td>
+              <td
+                ref={hint({
+                  title: row.what,
+                  note: 'Создан на встрече 12 января',
+                })}
+              >
+                {row.what}
+              </td>
+              <td ref={hint({ title: row.who, note: 'Отвечает за вопрос' })}>
+                {row.who}
+              </td>
+              <td
+                ref={hint({
+                  title: `Срок: ${row.when}`,
+                  note: 'Вопрос открыт',
+                })}
+              >
+                {row.when}
+              </td>
             </tr>
           )}
         </For>
@@ -81,6 +108,16 @@ function Node(props: {
         aria-expanded={props.open}
         aria-label={props.name}
         onClick={props.onToggle}
+        ref={hint(() => ({
+          title: props.name,
+          note: props.open
+            ? 'Нажмите, чтобы свернуть'
+            : 'Нажмите, чтобы раскрыть',
+          rows: [
+            ['Вложено', 'два пункта'],
+            ['Изменено', 'сегодня в 10:20'],
+          ],
+        }))}
       >
         <Caret width="11" height="11" aria-hidden="true" />
         <span class="rs-dot" />
@@ -130,13 +167,13 @@ export function NoteScene() {
             onToggle={() => setMeeting(!meeting())}
           >
             <li>
-              <span class="rs-node">
+              <span class="rs-node" ref={hint(WRITTEN)}>
                 <span class="rs-dot" />
                 Запуск переносим на 14 января
               </span>
             </li>
             <li>
-              <span class="rs-node">
+              <span class="rs-node" ref={hint(WRITTEN)}>
                 <span class="rs-dot" />
                 Что решить до запуска
               </span>
@@ -157,13 +194,13 @@ export function NoteScene() {
             onToggle={() => setIdeas(!ideas())}
           >
             <li>
-              <span class="rs-node">
+              <span class="rs-node" ref={hint(WRITTEN)}>
                 <span class="rs-dot" />
                 Показать запуск на примере команды
               </span>
             </li>
             <li>
-              <span class="rs-node">
+              <span class="rs-node" ref={hint(WRITTEN)}>
                 <span class="rs-dot" />
                 Собрать вопросы в одну страницу
               </span>
@@ -172,7 +209,16 @@ export function NoteScene() {
           <li>
             <span class="rs-node">
               <span class="rs-dot" />
-              <span class="rs-link">Договор, версия 3</span>
+              <span
+                class="rs-link"
+                ref={hint({
+                  icon: 'doc',
+                  title: 'Договор, версия 3',
+                  note: 'Документ, изменил Марк сегодня',
+                })}
+              >
+                Договор, версия 3
+              </span>
             </span>
           </li>
         </ul>
@@ -210,6 +256,23 @@ export function NoteScene() {
                   EDGES.some((edge) => linked(edge) && edge.includes(item.id))
                 }
                 style={{ left: `${item.x}%`, top: `${item.y}%` }}
+                ref={hint({
+                  title: item.title,
+                  note: `Связей: ${EDGES.filter((edge) => edge.includes(item.id)).length}`,
+                  rows: [
+                    [
+                      'Рядом',
+                      EDGES.filter((edge) => edge.includes(item.id))
+                        .map(
+                          (edge) =>
+                            node(edge[0] === item.id ? edge[1] : edge[0]).title
+                        )
+                        .join(', '),
+                    ],
+                  ],
+                })}
+                onFocusIn={() => setNear(item.id)}
+                onFocusOut={() => setNear(undefined)}
                 onPointerEnter={() => setNear(item.id)}
                 onPointerLeave={() => setNear(undefined)}
               >

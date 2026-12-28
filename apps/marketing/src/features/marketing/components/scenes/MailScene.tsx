@@ -2,6 +2,7 @@ import GmailLogo from '@assets/icons/logo-gmail.svg';
 import { createSignal, For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { Fold, Pills } from './parts';
 
 /** The two mailboxes a free account connects, both of them Gmail. */
@@ -13,6 +14,8 @@ const MAILS: readonly {
   title: string;
   text: string;
   time: string;
+  /** Date and time as the open letter shows them. */
+  at: string;
   unread?: boolean;
 }[] = [
   {
@@ -21,6 +24,7 @@ const MAILS: readonly {
     title: 'Правки к договору',
     text: 'отметил два пункта, посмотрите',
     time: 'сейчас',
+    at: '13 января, 9:58',
     unread: true,
   },
   {
@@ -29,6 +33,7 @@ const MAILS: readonly {
     title: 'Созвон в 15:00',
     text: 'прислала ссылку и повестку',
     time: '9:42',
+    at: '13 января, 9:42',
     unread: true,
   },
   {
@@ -37,6 +42,7 @@ const MAILS: readonly {
     title: 'Счёт за декабрь',
     text: 'оплата до пятницы',
     time: '9:10',
+    at: '13 января, 9:10',
   },
   {
     box: 'personal',
@@ -44,6 +50,7 @@ const MAILS: readonly {
     title: 'Материалы для сайта',
     text: 'фотографии и тексты в папке',
     time: '8:55',
+    at: '13 января, 8:55',
   },
   {
     box: 'work',
@@ -51,14 +58,17 @@ const MAILS: readonly {
     title: 'Итоги недели',
     text: 'коротко о трёх задачах',
     time: 'вчера',
+    at: '12 января, 18:05',
   },
 ];
 
+const BOXES: Record<Box, string> = { work: 'Рабочий', personal: 'Личный' };
+
 type Filter = 'all' | Box;
-const FILTERS: readonly { id: Filter; title: string }[] = [
-  { id: 'all', title: 'Все ящики' },
-  { id: 'work', title: 'Рабочий' },
-  { id: 'personal', title: 'Личный' },
+const FILTERS: readonly { id: Filter; title: string; about: string }[] = [
+  { id: 'all', title: 'Все ящики', about: 'Письма всех ящиков в одном списке' },
+  { id: 'work', title: 'Рабочий', about: 'Только рабочий Gmail' },
+  { id: 'personal', title: 'Личный', about: 'Только личный Gmail' },
 ];
 /** Before the new letter, with it, then one box after another. */
 const STEPS: readonly Filter[] = ['all', 'all', 'work', 'personal'];
@@ -86,8 +96,26 @@ export function MailScene() {
             return (
               <li>
                 <Fold open={open()}>
-                  <div class="rs-mail-row" data-unread={mail.unread}>
-                    <span class="rs-box" data-box={mail.box}>
+                  <div
+                    class="rs-mail-row"
+                    data-unread={mail.unread}
+                    ref={hint({
+                      icon: 'mail',
+                      title: mail.title,
+                      note: mail.text,
+                      rows: [
+                        ['От', mail.from],
+                        ['Получено', mail.at],
+                        ['Ящик', BOXES[mail.box]],
+                        ['Статус', mail.unread ? 'не прочитано' : 'прочитано'],
+                      ],
+                    })}
+                  >
+                    <span
+                      class="rs-box"
+                      data-box={mail.box}
+                      ref={hint(`${BOXES[mail.box]} ящик, Gmail`)}
+                    >
                       <GmailLogo width="12" height="12" aria-hidden="true" />
                     </span>
                     <span class="rs-mail-text">
@@ -108,6 +136,11 @@ export function MailScene() {
                         );
                       }}
                       aria-pressed={done()}
+                      ref={hint(() =>
+                        done()
+                          ? 'Задача связана с письмом'
+                          : 'Завести задачу из письма'
+                      )}
                       aria-label={`${done() ? 'Задача создана' : 'В задачу'}: письмо «${mail.title}»`}
                     >
                       <SiteIcon name="task" size={13} />

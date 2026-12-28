@@ -1,5 +1,6 @@
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { AgentAvatar, Avatar, PEOPLE } from './parts';
 
 const TYPED = 'Запуск назначен на 14 января, после согласования договора.';
@@ -17,16 +18,37 @@ export function DocumentScene() {
   return (
     <div class="rs-panel rs-doc" ref={scene.ref}>
       <p class="rs-head">
-        <SiteIcon name="doc" size={14} />
-        План запуска
+        <span
+          class="rs-title rs-text"
+          ref={hint({
+            icon: 'doc',
+            title: 'План запуска',
+            rows: [
+              ['Создала', 'Лена'],
+              ['Создан', '8 января, 11:20'],
+              ['Изменён', 'только что'],
+            ],
+          })}
+        >
+          <SiteIcon name="doc" size={14} />
+          План запуска
+        </span>
         <span class="rs-stack">
-          <Avatar person="lena" />
-          <Avatar person="mark" />
-          <AgentAvatar />
+          <Avatar person="lena" doing="редактирует документ" />
+          <Avatar person="mark" doing="просматривает документ" />
+          <AgentAvatar doing="Читает документ" />
         </span>
       </p>
       <h4>План запуска</h4>
-      <p class="rs-doc-text">
+      <p
+        class="rs-doc-text rs-text"
+        ref={hint({
+          who: 'lena',
+          title: 'Лена',
+          online: true,
+          note: 'Пишет этот абзац прямо сейчас',
+        })}
+      >
         <span class="rx-sr-only">{TYPED}</span>
         <span aria-hidden="true">
           {written()}
@@ -37,30 +59,91 @@ export function DocumentScene() {
           <span class="rs-ghost">{TYPED.slice(scene.step())}</span>
         </span>
       </p>
-      <p class="rs-doc-text">
+      <p
+        class="rs-doc-text rs-text"
+        ref={hint({
+          who: 'mark',
+          title: 'Марк',
+          note: 'Изменил абзац сегодня в 10:15',
+        })}
+      >
         Правки ведёт{' '}
-        <span class="rs-mention">
-          <button type="button">
-            <SiteIcon name="task" size={12} />
-            Согласовать правки
-          </button>
-          <span class="rs-peek">
-            <span class="rs-status" data-status="doing" />
-            <b>Согласовать правки</b>
-            <small>В работе, Марк, сегодня</small>
-          </span>
+        <button
+          type="button"
+          class="rs-mention"
+          ref={hint({
+            icon: 'task',
+            title: 'Согласовать правки',
+            note: 'Задача T-41',
+            rows: [
+              ['Статус', 'В работе'],
+              ['Исполнитель', 'Марк'],
+              ['Срок', 'сегодня'],
+            ],
+          })}
+        >
+          <SiteIcon name="task" size={12} />
+          Согласовать правки
+        </button>
+        , детали в{' '}
+        <span
+          class="rs-text"
+          ref={hint({
+            icon: 'mail',
+            title: 'Правки к договору',
+            note: 'Письмо от Марка, сегодня в 9:58',
+          })}
+        >
+          письме от Марка
         </span>
-        , детали в письме от Марка.
+        .
       </p>
       <ul class="rs-doc-list">
-        <li>Тексты согласованы</li>
-        <li>
-          <mark>Снимки выбрать до пятницы</mark>
+        <li
+          class="rs-text"
+          ref={hint({
+            who: 'lena',
+            title: 'Лена',
+            note: 'Добавила вчера в 17:40',
+          })}
+        >
+          Тексты согласованы
         </li>
-        <li>Приглашения отправит агент</li>
+        <li>
+          <mark
+            ref={hint({
+              who: 'mark',
+              title: 'Один комментарий',
+              note: 'Марк, сегодня в 10:42',
+            })}
+          >
+            Снимки выбрать до пятницы
+          </mark>
+        </li>
+        <li
+          class="rs-text"
+          ref={hint({
+            who: 'agent',
+            title: 'Агент',
+            note: 'Добавил сегодня в 10:20 по просьбе Лены',
+          })}
+        >
+          Приглашения отправит агент
+        </li>
       </ul>
-      <p class="rs-comment">
-        <Avatar person="mark" />
+      <p
+        class="rs-comment"
+        ref={hint({
+          who: 'mark',
+          title: 'Комментарий Марка',
+          note: 'Сегодня, 13 января, 10:42',
+          rows: [
+            ['К тексту', 'Снимки выбрать до пятницы'],
+            ['Обсуждение', 'открыто, ответов нет'],
+          ],
+        })}
+      >
+        <Avatar person="mark" doing="просматривает документ" />
         <span>Лучше до четверга, чтобы успеть проверить.</span>
       </p>
     </div>

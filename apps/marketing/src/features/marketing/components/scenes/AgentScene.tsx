@@ -2,11 +2,13 @@ import { For, Show } from 'solid-js';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { AgentAvatar, Fold, Pills, Tick } from './parts';
 
 const JOBS: readonly {
   id: string;
   title: string;
+  about: string;
   ask: string;
   steps: readonly string[];
   result: { icon: SiteIconName; title: string; note: string };
@@ -14,6 +16,7 @@ const JOBS: readonly {
   {
     id: 'call',
     title: 'Подготовить созвон',
+    about: 'Показать, как агент готовит созвон',
     ask: 'Подготовь меня к созвону по запуску в 15:00',
     steps: [
       'Нашёл 4 письма и 2 задачи по запуску',
@@ -25,6 +28,7 @@ const JOBS: readonly {
   {
     id: 'mail',
     title: 'Разобрать почту',
+    about: 'Показать, как агент разбирает письма',
     ask: 'Что из писем за утро нельзя отложить?',
     steps: [
       'Просмотрел 27 новых писем',
@@ -40,6 +44,7 @@ const JOBS: readonly {
   {
     id: 'deal',
     title: 'Проверить сделку',
+    about: 'Показать, как агент сверяет обещания',
     ask: 'Что мы обещали «Северу» и что уже сделали?',
     steps: [
       'Открыл карточку в CRM и переписку',
@@ -49,6 +54,7 @@ const JOBS: readonly {
     result: { icon: 'crm', title: 'Север', note: '4 из 5 выполнено' },
   },
 ];
+const SECONDS = [4, 7, 5];
 /** The question, three steps, the result, and a pause to read it. */
 const PHASES = 6;
 
@@ -67,14 +73,36 @@ export function AgentScene() {
       <Show when={job()} keyed>
         {(current) => (
           <div class="rs-agent-talk">
-            <p class="rs-bubble">{current.ask}</p>
+            <p
+              class="rs-bubble"
+              ref={hint({
+                who: 'anna',
+                title: 'Ваш запрос',
+                note: 'Отправлен сегодня в 10:42',
+              })}
+            >
+              {current.ask}
+            </p>
             <div class="rs-agent-answer">
-              <AgentAvatar />
+              <AgentAvatar
+                doing={
+                  phase() < 4 ? 'Выполняет поручение' : 'Закончил поручение'
+                }
+              />
               <div>
                 <For each={current.steps}>
                   {(step, index) => (
                     <Fold open={phase() >= index()}>
-                      <span class="rs-agent-step">
+                      <span
+                        class="rs-agent-step rs-text"
+                        ref={hint(() => ({
+                          title: `Шаг ${index() + 1} из ${current.steps.length}`,
+                          note:
+                            phase() > index()
+                              ? `Готово за ${SECONDS[index()]} с`
+                              : 'Выполняется',
+                        }))}
+                      >
                         <Tick on={phase() > index()} />
                         {step}
                       </span>
@@ -82,7 +110,18 @@ export function AgentScene() {
                   )}
                 </For>
                 <Fold open={phase() >= 4}>
-                  <span class="rs-object">
+                  <span
+                    class="rs-object"
+                    ref={hint({
+                      icon: current.result.icon,
+                      title: current.result.title,
+                      note: `Результат: ${current.result.note}`,
+                      rows: [
+                        ['Подготовил', 'агент'],
+                        ['Изменено', 'сегодня в 10:43'],
+                      ],
+                    })}
+                  >
                     <SiteIcon name={current.result.icon} size={14} />
                     <b>{current.result.title}</b>
                     <small>{current.result.note}</small>

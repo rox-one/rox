@@ -2,7 +2,8 @@ import { createEffect, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createKanban, type Lanes } from './createKanban';
 import { createScene } from './createScene';
-import { Avatar, type Person } from './parts';
+import { hint } from './hint';
+import { Avatar, PEOPLE, type Person } from './parts';
 
 const STAGES = ['Новые', 'Переговоры', 'Договор'] as const;
 const DEALS: readonly {
@@ -80,7 +81,12 @@ export function CrmScene() {
       <div class="rs-crm-heads">
         <For each={STAGES}>
           {(title, stage) => (
-            <p>
+            <p
+              ref={hint(() => ({
+                title: `Этап «${title}»`,
+                note: `Сделок: ${DEALS.filter((deal) => board.lane(deal.id) === stage()).length}, на ${sum(stage())} тыс.`,
+              }))}
+            >
               {title}
               <small>{sum(stage())} тыс.</small>
             </p>
@@ -101,10 +107,19 @@ export function CrmScene() {
               style={board.place(deal.id)}
               aria-label={`${deal.id}, этап «${STAGES[board.lane(deal.id)]}». Стрелки двигают сделку`}
               {...board.handlers(deal.id)}
+              ref={hint(() => ({
+                icon: 'crm',
+                title: deal.id,
+                note: `${deal.sum} тыс., этап «${STAGES[board.lane(deal.id)]}»`,
+                rows: [
+                  ['Ведёт', PEOPLE[deal.who].name],
+                  ['Последнее', deal.last],
+                ],
+              }))}
             >
               <span>
                 <b>{deal.id}</b>
-                <Avatar person={deal.who} />
+                <Avatar person={deal.who} doing="ведёт эту сделку" />
               </span>
               <small>
                 <SiteIcon name={deal.icon} size={12} />

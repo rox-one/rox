@@ -72,6 +72,14 @@ that one by themselves, while small loops such as a caret go on; there is no swi
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
 
+Every part of a scene tells about itself: put `ref={hint(...)}` from
+`components/scenes/hint.tsx` on it, with what the app shows there. A person has a
+state (online, reading, editing), a message has its time, a task its assignee and
+due date, an icon button its name. Take the contents from the app when it has
+such a card. The same card opens on a pointer, on a tap and from the keyboard:
+a panel is one stop for Tab, and the left and right arrows walk through its parts.
+Hints are not in the prerendered HTML. Do not use `title` in a scene.
+
 The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
 floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
 an icon grows a little. Change these for all of them, not for one page.

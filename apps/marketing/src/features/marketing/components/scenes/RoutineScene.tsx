@@ -2,16 +2,19 @@ import { createSignal, For, Show } from 'solid-js';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { Pills, Tick } from './parts';
 
 const ROUTINES: readonly {
   id: string;
   title: string;
+  about: string;
   steps: readonly { icon: SiteIconName; title: string; text: string }[];
 }[] = [
   {
     id: 'morning',
     title: 'Каждое утро',
+    about: 'Запуск по расписанию',
     steps: [
       { icon: 'routine', title: 'Будни, 9:00', text: 'По расписанию' },
       { icon: 'mail', title: 'Прочитать почту', text: 'Новые письма' },
@@ -22,6 +25,7 @@ const ROUTINES: readonly {
   {
     id: 'mail',
     title: 'Новое письмо',
+    about: 'Запуск, когда приходит письмо',
     steps: [
       { icon: 'mail', title: 'Пришло письмо', text: 'По событию' },
       { icon: 'agent', title: 'Понять, о чём оно', text: 'Агент' },
@@ -32,6 +36,7 @@ const ROUTINES: readonly {
   {
     id: 'call',
     title: 'Конец звонка',
+    about: 'Запуск, когда завершён звонок',
     steps: [
       { icon: 'call', title: 'Звонок завершён', text: 'По событию' },
       { icon: 'agent', title: 'Прочитать запись', text: 'Агент' },
@@ -73,6 +78,11 @@ export function RoutineScene() {
           aria-checked={on()}
           aria-label="Сценарий включён"
           onClick={() => setOn(!on())}
+          ref={hint(() =>
+            on()
+              ? 'Сценарий включён. Нажмите, чтобы остановить'
+              : 'Сценарий остановлен. Нажмите, чтобы включить'
+          )}
         >
           <i />
         </button>
@@ -83,6 +93,26 @@ export function RoutineScene() {
             <For each={current.steps}>
               {(step, index) => (
                 <li
+                  ref={hint(() => ({
+                    icon: step.icon,
+                    title: step.title,
+                    note: !on()
+                      ? 'Сценарий остановлен'
+                      : phase() > index()
+                        ? 'Выполнено'
+                        : phase() === index()
+                          ? 'Выполняется сейчас'
+                          : 'Ждёт предыдущий шаг',
+                    rows: [
+                      [
+                        index() ? 'Шаг' : 'Запуск',
+                        index()
+                          ? `${index() + 1} из ${current.steps.length}`
+                          : step.text,
+                      ],
+                      ['Прошлый раз', 'вчера, без ошибок'],
+                    ],
+                  }))}
                   data-state={
                     phase() > index()
                       ? 'done'

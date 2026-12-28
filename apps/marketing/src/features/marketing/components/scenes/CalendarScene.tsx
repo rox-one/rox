@@ -1,12 +1,13 @@
 import { For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { Pills } from './parts';
 
 const SLOTS = [
-  { id: '12', title: '12:00' },
-  { id: '14', title: '14:00' },
-  { id: '15', title: '15:00' },
+  { id: '12', title: '12:00', about: 'Записаться на 12:00' },
+  { id: '14', title: '14:00', about: 'Записаться на 14:00' },
+  { id: '15', title: '15:00', about: 'Записаться на 15:00' },
 ] as const;
 const HOURS = [11, 12, 13, 14, 15, 16] as const;
 const FIRST_HOUR = HOURS[0];
@@ -15,9 +16,26 @@ const BUSY: readonly {
   at: number;
   long: number;
   tone: string;
+  rows: readonly (readonly [string, string])[];
 }[] = [
-  { title: 'Планёрка', at: 11, long: 1, tone: 'blue' },
-  { title: 'Обед', at: 13, long: 1, tone: 'gray' },
+  {
+    title: 'Планёрка',
+    at: 11,
+    long: 1,
+    tone: 'blue',
+    rows: [
+      ['Участники', 'Анна, Марк, Лена'],
+      ['Место', 'звонок в Rox'],
+      ['Повтор', 'по четвергам'],
+    ],
+  },
+  {
+    title: 'Обед',
+    at: 13,
+    long: 1,
+    tone: 'gray',
+    rows: [['Занятость', 'время закрыто для записи']],
+  },
 ];
 
 /** A guest picks a free time, and the meeting lands in the calendar. */
@@ -31,8 +49,17 @@ export function CalendarScene() {
   return (
     <div class="rs-panel rs-calendar" ref={scene.ref}>
       <p class="rs-head">
-        <SiteIcon name="calendar" size={14} />
-        Четверг, 14 января
+        <span
+          class="rs-title rs-text"
+          ref={hint({
+            icon: 'calendar',
+            title: 'Четверг, 14 января',
+            note: 'Три встречи, свободны два часа для записи',
+          })}
+        >
+          <SiteIcon name="calendar" size={14} />
+          Четверг, 14 января
+        </span>
       </p>
       <Pills
         label="Свободное время"
@@ -45,12 +72,34 @@ export function CalendarScene() {
         <div>
           <For each={BUSY}>
             {(event) => (
-              <p data-tone={event.tone} style={place(event.at, event.long)}>
+              <p
+                data-tone={event.tone}
+                style={place(event.at, event.long)}
+                ref={hint({
+                  icon: 'calendar',
+                  title: event.title,
+                  note: `${event.at}:00–${event.at + event.long}:00`,
+                  rows: event.rows,
+                })}
+              >
                 {event.title}
               </p>
             )}
           </For>
-          <p class="rs-booked" data-tone="green" style={place(+slot().id)}>
+          <p
+            class="rs-booked"
+            data-tone="green"
+            style={place(+slot().id)}
+            ref={hint(() => ({
+              icon: 'calendar',
+              title: 'Встреча с гостем',
+              note: `${slot().title}–${+slot().id + 1}:00`,
+              rows: [
+                ['Записался', 'гость по ссылке'],
+                ['Участники', 'вы и гость'],
+              ],
+            }))}
+          >
             Встреча с гостем
           </p>
         </div>

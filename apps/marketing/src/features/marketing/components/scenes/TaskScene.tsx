@@ -6,7 +6,8 @@ import Medium from '@icon/system/regular/priority-medium.svg';
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
-import { AgentAvatar, Avatar, type Person, Tick } from './parts';
+import { hint } from './hint';
+import { AgentAvatar, Avatar, PEOPLE, type Person, Tick } from './parts';
 
 type Status = 'doing' | 'todo' | 'done';
 const STATUSES: readonly { id: Status; title: string }[] = [
@@ -15,6 +16,11 @@ const STATUSES: readonly { id: Status; title: string }[] = [
   { id: 'done', title: 'Готово' },
 ];
 const PRIORITY = { high: High, medium: Medium, low: Low };
+const PRIORITY_NAMES = {
+  high: 'Высокий',
+  medium: 'Средний',
+  low: 'Низкий',
+};
 
 type Task = {
   id: string;
@@ -92,6 +98,9 @@ const FIRST: Readonly<Record<string, Status>> = {
   'T-35': 'done',
 };
 
+const nameOf = (task: Task) =>
+  task.who === 'agent' ? 'Агент' : PEOPLE[task.who].name;
+
 /** Navigation, a grouped list and an open task card side by side. */
 export function TaskScene() {
   const scene = createScene({ steps: 7, rest: 2, interval: 1700 });
@@ -149,24 +158,29 @@ export function TaskScene() {
   return (
     <div class="rs-panel rs-tasks" ref={scene.ref}>
       <div class="rs-tasks-side" aria-hidden="true">
-        <span>
+        <span
+          ref={hint({ title: 'Мои задачи', note: 'Одна задача на сегодня' })}
+        >
           <SiteIcon name="task" size={13} />
           Мои задачи
         </span>
-        <span data-on="true">
+        <span
+          data-on="true"
+          ref={hint({ title: 'Команда', note: 'Пять задач у трёх проектов' })}
+        >
           <SiteIcon name="team" size={13} />
           Команда
         </span>
         <small>Проекты</small>
-        <span>
+        <span ref={hint({ title: 'Запуск', note: 'Проект, три задачи' })}>
           <i data-tone="blue" />
           Запуск
         </span>
-        <span>
+        <span ref={hint({ title: 'Финансы', note: 'Проект, одна задача' })}>
           <i data-tone="orange" />
           Финансы
         </span>
-        <span>
+        <span ref={hint({ title: 'Договоры', note: 'Проект, одна задача' })}>
           <i data-tone="violet" />
           Договоры
         </span>
@@ -176,7 +190,12 @@ export function TaskScene() {
         <For each={STATUSES}>
           {(group) => (
             <section>
-              <p>
+              <p
+                ref={hint(() => ({
+                  title: group.title,
+                  note: `Задач с этим статусом: ${TASKS.filter((item) => status()[item.id] === group.id).length}`,
+                }))}
+              >
                 <span class="rs-status" data-status={group.id} />
                 {group.title}
                 <small>
@@ -201,6 +220,11 @@ export function TaskScene() {
                         aria-checked={isDone(item.id)}
                         aria-label={`Готово: ${item.title}`}
                         onClick={() => toggleTask(item.id)}
+                        ref={hint(() =>
+                          isDone(item.id)
+                            ? 'Вернуть в работу'
+                            : 'Отметить готовой'
+                        )}
                       >
                         <Tick on={isDone(item.id)} />
                       </button>
@@ -212,21 +236,47 @@ export function TaskScene() {
                           scene.take();
                           setPicked(item.id);
                         }}
+                        ref={hint(() => ({
+                          icon: 'task',
+                          title: item.title,
+                          note: `${item.id}, ${group.title.toLowerCase()}`,
+                          rows: [
+                            ['Исполнитель', nameOf(item)],
+                            ['Приоритет', PRIORITY_NAMES[item.priority]],
+                            ['Срок', item.due.toLowerCase()],
+                            ['Проект', item.tag],
+                          ],
+                        }))}
                       >
                         <small>{item.id}</small>
                         <span>{item.title}</span>
-                        {PRIORITY[item.priority]({
-                          width: 13,
-                          height: 13,
-                          'aria-hidden': 'true',
-                        })}
+                        <span
+                          class="rs-priority"
+                          ref={hint({
+                            title: `Приоритет: ${PRIORITY_NAMES[item.priority].toLowerCase()}`,
+                          })}
+                        >
+                          {PRIORITY[item.priority]({
+                            width: 13,
+                            height: 13,
+                            'aria-hidden': 'true',
+                          })}
+                        </span>
                         <Show
                           when={item.who !== 'agent' && item.who}
-                          fallback={<AgentAvatar />}
+                          fallback={<AgentAvatar doing="Исполнитель задачи" />}
                         >
-                          {(who) => <Avatar person={who()} />}
+                          {(who) => (
+                            <Avatar person={who()} doing="исполнитель задачи" />
+                          )}
                         </Show>
-                        <time>{item.due}</time>
+                        <time
+                          ref={hint({
+                            title: `Срок: ${item.due.toLowerCase()}`,
+                          })}
+                        >
+                          {item.due}
+                        </time>
                       </button>
                     </div>
                   </Show>
@@ -249,12 +299,36 @@ export function TaskScene() {
                 aria-checked={isDone(current.id)}
                 aria-label={`Готово: ${current.title}`}
                 onClick={() => toggleTask(current.id)}
+                ref={hint(() =>
+                  isDone(current.id) ? 'Вернуть в работу' : 'Отметить готовой'
+                )}
               >
                 <Tick on={isDone(current.id)} />
               </button>
-              <b>{current.title}</b>
+              <b
+                class="rs-text"
+                ref={hint({
+                  icon: 'task',
+                  title: current.id,
+                  note: 'Создана вчера в 16:10',
+                  rows: [
+                    ['Создала', 'Анна'],
+                    ['Изменена', 'сегодня в 10:15'],
+                  ],
+                })}
+              >
+                {current.title}
+              </b>
             </div>
-            <p>{current.note}</p>
+            <p
+              ref={hint({
+                who: 'anna',
+                title: 'Анна',
+                note: 'Написала описание вчера в 16:12',
+              })}
+            >
+              {current.note}
+            </p>
             <ul>
               <For each={current.parts}>
                 {(part) => (
@@ -264,6 +338,12 @@ export function TaskScene() {
                       role="checkbox"
                       aria-checked={parts().includes(part)}
                       onClick={() => togglePart(part)}
+                      ref={hint(() => ({
+                        title: part,
+                        note: parts().includes(part)
+                          ? 'Пункт выполнен'
+                          : 'Пункт открыт',
+                      }))}
                     >
                       <span class="rs-round">
                         <Tick on={parts().includes(part)} />
@@ -274,16 +354,31 @@ export function TaskScene() {
                 )}
               </For>
             </ul>
-            <span class="rs-object">
+            <span
+              class="rs-object"
+              ref={hint({
+                icon: 'link',
+                title: current.link,
+                note: 'Связано с этой задачей',
+              })}
+            >
               <SiteIcon name="link" size={13} />
               {current.link}
             </span>
             <div class="rs-card-foot">
-              <span data-tone="yellow">
+              <span
+                data-tone="yellow"
+                ref={hint({
+                  title: `Срок: ${current.due.toLowerCase()}`,
+                  note: `Приоритет: ${PRIORITY_NAMES[current.priority].toLowerCase()}`,
+                })}
+              >
                 <Calendar width="13" height="13" aria-hidden="true" />
                 {current.due}
               </span>
-              <span>
+              <span
+                ref={hint({ title: current.tag, note: 'Проект этой задачи' })}
+              >
                 <Folder width="13" height="13" aria-hidden="true" />
                 {current.tag}
               </span>

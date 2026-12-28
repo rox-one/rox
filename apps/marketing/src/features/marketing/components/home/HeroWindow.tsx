@@ -3,23 +3,35 @@ import type { SiteIconName } from '../../core/site-links';
 import { RoxAppIcon } from '../RoxAppIcon';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from '../scenes/createScene';
+import { hint } from '../scenes/hint';
 import { AgentAvatar, Avatar, Fold, Tick } from '../scenes/parts';
 import '../scenes/scenes.css';
 import './hero-window.css';
 
-const SECTIONS: readonly { icon: SiteIconName; title: string }[] = [
-  { icon: 'mail', title: 'Почта' },
-  { icon: 'chat', title: 'Чаты' },
-  { icon: 'call', title: 'Звонки' },
-  { icon: 'task', title: 'Задачи' },
-  { icon: 'doc', title: 'Документы' },
-  { icon: 'calendar', title: 'Календарь' },
-  { icon: 'crm', title: 'CRM' },
+const SECTIONS: readonly {
+  icon: SiteIconName;
+  title: string;
+  about: string;
+}[] = [
+  { icon: 'mail', title: 'Почта', about: 'Одно новое письмо' },
+  { icon: 'chat', title: 'Чаты', about: 'Каналы и личные сообщения' },
+  { icon: 'call', title: 'Звонки', about: 'Сегодня в 15:00, «Запуск»' },
+  { icon: 'task', title: 'Задачи', about: 'Одна задача на сегодня' },
+  { icon: 'doc', title: 'Документы', about: 'Изменён «Договор, версия 3»' },
+  { icon: 'calendar', title: 'Календарь', about: 'Сегодня две встречи' },
+  { icon: 'crm', title: 'CRM', about: 'Четыре сделки в работе' },
 ];
 
-function Linked(props: { icon: SiteIconName; title: string }) {
+function Linked(props: { icon: SiteIconName; title: string; note: string }) {
   return (
-    <span class="rs-object">
+    <span
+      class="rs-object"
+      ref={hint(() => ({
+        icon: props.icon,
+        title: props.title,
+        note: props.note,
+      }))}
+    >
       <SiteIcon name={props.icon} size={14} />
       {props.title}
     </span>
@@ -31,16 +43,31 @@ function Letter() {
     <>
       <h3>Правки к договору</h3>
       <div class="rx-window-from">
-        <Avatar person="mark" />
+        <Avatar person="mark" doing="ждёт ответа" />
         Марк
-        <time>сейчас</time>
+        <time ref={hint('Получено сегодня, 13 января, 9:58')}>сейчас</time>
       </div>
       <p>Привет! Посмотрел вторую версию, есть два пункта.</p>
       <p>
-        В 3.2 <mark>нужен точный срок</mark>, а в 5.1{' '}
-        <mark>порядок оплаты</mark>. Пришлёте новую версию сегодня?
+        В 3.2{' '}
+        <mark
+          ref={hint({ title: 'Пункт 3.2', note: 'Агент отметил как правку' })}
+        >
+          нужен точный срок
+        </mark>
+        , а в 5.1{' '}
+        <mark
+          ref={hint({ title: 'Пункт 5.1', note: 'Агент отметил как правку' })}
+        >
+          порядок оплаты
+        </mark>
+        . Пришлёте новую версию сегодня?
       </p>
-      <Linked icon="doc" title="Договор, версия 2" />
+      <Linked
+        icon="doc"
+        title="Договор, версия 2"
+        note="Вложение, 84 КБ, изменил Марк сегодня"
+      />
     </>
   );
 }
@@ -58,7 +85,13 @@ function Task() {
           ]}
         >
           {(part, index) => (
-            <li data-done={index() === 0}>
+            <li
+              data-done={index() === 0}
+              ref={hint({
+                title: part,
+                note: index() ? 'Пункт открыт' : 'Выполнил агент в 10:02',
+              })}
+            >
               <span class="rs-round">
                 <Tick on={index() === 0} />
               </span>
@@ -68,14 +101,29 @@ function Task() {
         </For>
       </ul>
       <div class="rx-window-row">
-        <span class="rs-tag" data-tone="yellow">
+        <span
+          class="rs-tag"
+          data-tone="yellow"
+          ref={hint({ title: 'Срок: сегодня', note: 'До конца дня' })}
+        >
           Сегодня
         </span>
-        <span class="rs-tag" data-tone="blue">
+        <span
+          class="rs-tag"
+          data-tone="blue"
+          ref={hint({
+            title: 'Исполнители',
+            note: 'Анна отвечает, агент помогает',
+          })}
+        >
           Анна и агент
         </span>
       </div>
-      <Linked icon="mail" title="Письмо Марка" />
+      <Linked
+        icon="mail"
+        title="Письмо Марка"
+        note="Из этого письма создана задача"
+      />
     </>
   );
 }
@@ -85,15 +133,46 @@ function Contract() {
     <>
       <h3>Договор, версия 3</h3>
       <p>
-        3.2. Работы завершаются <del>в разумный срок</del>{' '}
-        <ins>до 28 февраля</ins>.
+        3.2. Работы завершаются{' '}
+        <del
+          ref={hint({
+            who: 'agent',
+            title: 'Агент',
+            note: 'Удалил в версии 3',
+          })}
+        >
+          в разумный срок
+        </del>{' '}
+        <ins
+          ref={hint({
+            who: 'agent',
+            title: 'Агент',
+            note: 'Добавил по письму Марка',
+          })}
+        >
+          до 28 февраля
+        </ins>
+        .
       </p>
       <p>
         5.1. Оплата двумя частями:{' '}
-        <ins>половина при подписании, половина после приёмки</ins>.
+        <ins
+          ref={hint({
+            who: 'agent',
+            title: 'Агент',
+            note: 'Добавил по письму Марка',
+          })}
+        >
+          половина при подписании, половина после приёмки
+        </ins>
+        .
       </p>
       <p class="rx-window-quiet">6.1. Стороны хранят условия в тайне.</p>
-      <Linked icon="task" title="Согласовать правки" />
+      <Linked
+        icon="task"
+        title="Согласовать правки"
+        note="Задача в работе, срок сегодня"
+      />
     </>
   );
 }
@@ -104,7 +183,7 @@ function Reply(props: { onSend: () => void }) {
     <>
       <h3>Ответ Марку</h3>
       <div class="rx-window-from">
-        <Avatar person="anna" />
+        <Avatar person="anna" doing="пишет ответ" />
         Анна
         <small>{sent() ? 'отправлено' : 'черновик'}</small>
       </div>
@@ -112,7 +191,11 @@ function Reply(props: { onSend: () => void }) {
         Марк, спасибо! Внесли оба пункта: срок до 28 февраля, оплата двумя
         частями. Новая версия во вложении.
       </p>
-      <Linked icon="doc" title="Договор, версия 3" />
+      <Linked
+        icon="doc"
+        title="Договор, версия 3"
+        note="Вложение, 86 КБ, изменил агент только что"
+      />
       <button
         type="button"
         class="rx-window-send"
@@ -120,6 +203,11 @@ function Reply(props: { onSend: () => void }) {
           setSent((value) => !value);
           props.onSend();
         }}
+        ref={hint(() =>
+          sent()
+            ? 'Письмо отправлено'
+            : 'Письмо уйдёт только после вашего нажатия'
+        )}
       >
         {sent() ? 'Отправлено' : 'Отправить'}
       </button>
@@ -220,7 +308,14 @@ export function HeroWindow() {
           >
             <For each={SECTIONS}>
               {(section, index) => (
-                <span data-on={STAGES[scene.step()]?.section === index()}>
+                <span
+                  data-on={STAGES[scene.step()]?.section === index()}
+                  ref={hint({
+                    icon: section.icon,
+                    title: section.title,
+                    note: section.about,
+                  })}
+                >
                   <SiteIcon name={section.icon} />
                   <span>{section.title}</span>
                 </span>
@@ -239,15 +334,30 @@ export function HeroWindow() {
         </div>
         <div class="rx-window-agent">
           <div class="rx-window-from">
-            <AgentAvatar />
+            <AgentAvatar doing="Помогает с договором" />
             Агент
           </div>
-          <p class="rs-bubble">Разбери правки Марка и подготовь ответ</p>
+          <p
+            class="rs-bubble"
+            ref={hint({
+              who: 'anna',
+              title: 'Поручение Анны',
+              note: 'Отправлено сегодня в 10:01',
+            })}
+          >
+            Разбери правки Марка и подготовь ответ
+          </p>
           <div>
             <For each={STAGES}>
               {(stage, index) => (
                 <Fold open={scene.step() >= index()}>
-                  <span class="rs-agent-step">
+                  <span
+                    class="rs-agent-step rs-text"
+                    ref={hint({
+                      title: `Шаг ${index() + 1} из ${STAGES.length}`,
+                      note: `Готово сегодня в 10:0${index() + 2}`,
+                    })}
+                  >
                     <Tick on={scene.step() >= index()} />
                     {stage.done}
                   </span>

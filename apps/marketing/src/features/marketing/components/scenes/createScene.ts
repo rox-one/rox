@@ -6,6 +6,7 @@ import {
   onMount,
   untrack,
 } from 'solid-js';
+import { isHinted } from './hint';
 
 /** How long a scene waits after a visitor has pressed something in it. */
 const HOLD_MS = 7000;
@@ -18,7 +19,7 @@ const ROUNDS = 3;
  * The prerendered page, a page without scripts and a visitor who asked for
  * less motion all get `rest`, so that step has to show the finished picture.
  * Steps advance only while the scene is on screen, and they wait while someone
- * points at it or has the focus inside it. After a few rounds a scene stops on
+ * points at it, has the focus inside it or reads a hint. After a few rounds a scene stops on
  * `rest` by itself; pages have no switch for movement.
  */
 export function createScene(options: {
@@ -69,7 +70,7 @@ export function createScene(options: {
     ticks = 0;
     const timer = window.setInterval(() => {
       if (pointed || document.hidden || performance.now() < holdUntil) return;
-      if (element.querySelector(':focus-visible')) return;
+      if (element.querySelector(':focus-visible') || isHinted(element)) return;
       if (ticks >= ROUNDS * options.steps && untrack(step) === options.rest)
         return;
       ticks += 1;
