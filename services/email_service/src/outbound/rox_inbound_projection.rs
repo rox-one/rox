@@ -390,7 +390,7 @@ async fn ensure_recipient_rox_link(
             .split_once('@')
             .map(|(l, _)| l)
             .unwrap_or_default();
-        if let Ok(handle) = MailboxHandle::parse_normalized(local) {
+        if let Ok(handle) = MailboxHandle::parse_issued_normalized(local) {
             ensure_rox_mailbox_state(
                 tx.as_mut(),
                 existing.id,
@@ -433,7 +433,7 @@ async fn ensure_recipient_rox_link(
         .split_once('@')
         .map(|(l, _)| l)
         .unwrap_or_default();
-    let handle = MailboxHandle::parse_normalized(local)
+    let handle = MailboxHandle::parse_issued_normalized(local)
         .map_err(|_| anyhow::anyhow!("invalid Rox recipient handle"))?;
     let canonical_address = handle.email_address();
 

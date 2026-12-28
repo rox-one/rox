@@ -65,11 +65,13 @@ function display(
   id: RoxId,
   options?: DisplayNameOptions
 ): string {
-  const email = roxIdToEmail(id);
-  // An agent teammate's placeholder is never shown, even before its name
-  // arrives; the part before its `@` is its name as it was invited.
+  // Until the server names an address to show, only the part before the `@` of
+  // the ID's address stands in: for an agent teammate it is its name as it was
+  // invited, and a person's login address may not be theirs to show.
+  const shown = shownEmail(id, item);
+  const email = shown ?? roxIdToEmail(id);
   const fallback =
-    options?.emailFallback === 'local-part' || isPlaceholderAddress(email)
+    options?.emailFallback === 'local-part' || !shown
       ? email.split('@')[0] || email
       : email;
   if (item.loading) return fallback;
@@ -86,13 +88,11 @@ export function getDisplayName(
 ): string {
   return id ? display(getUserNameItem(id), id, options) : '';
 }
-/** Reactive `shownEmail`; it reads names only for agent teammates. */
+/** Reactive `shownEmail`. */
 export function getShownEmail(
   id: RoxId | undefined | null
 ): string | undefined {
-  if (!id) return undefined;
-  if (!isPlaceholderAddress(roxIdToEmail(id))) return roxIdToEmail(id);
-  return shownEmail(id, getUserNameItem(id));
+  return id ? shownEmail(id, getUserNameItem(id)) : undefined;
 }
 
 /**

@@ -24,12 +24,16 @@
   font-size: 14px;
   line-height: 20px;
 }
+.documentation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .docs-copy {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 40px;
-  margin-left: auto;
   padding: 0 14px;
   border: 1px solid var(--rx-line);
   border-radius: 999px;

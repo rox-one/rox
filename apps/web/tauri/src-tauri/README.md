@@ -978,7 +978,9 @@ The desktop window reopens at its last size, position, maximized, and
 fullscreen state (`src/window_state.rs`, backed by `tauri-plugin-window-state`).
 The `tauri.conf.json` window size only applies to the first launch. A saved
 position that no longer lands on a connected monitor is ignored and the OS
-places the window. State is written to `.window-state.json` in the app config
+places the window. A saved size below the config's `minWidth` and `minHeight`
+grows to them, since macOS applies a minimum only to resizing by hand; keep the
+two equal in every desktop config. State is written to `.window-state.json` in the app config
 directory on quit; delete that file to reset. Mobile is unaffected.
 
 Launching Macro while it is already running exits the new process in

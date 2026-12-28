@@ -20,6 +20,7 @@ use crate::{
         utils::default_redirect_url, webhooks::user::create_user_webhook::revert_unconfirmed_agent,
     },
     generate_password::generate_random_password,
+    service::owner_directory::authorize_signup,
     service::user::email_code_signup::email_code_signup_data,
     service::user::email_code_signup_ceiling::admit_new_address,
     service::user::signup_meta::SignupClickIds,
@@ -243,8 +244,8 @@ pub async fn handler(
         Err(e) => match e {
             FusionAuthClientError::UserDoesNotExist => {
                 tracing::trace!("user does not exist, we need to create user");
-                ctx.signup_policy
-                        .authorize_public_email(&lowercase_email)
+                authorize_signup(&ctx.db, &ctx.signup_policy, &lowercase_email)
+                        .await
                         .map_err(|denial| {
                             tracing::warn!(error=?denial, "signup policy denied passwordless user creation");
                             signup_forbidden_response()

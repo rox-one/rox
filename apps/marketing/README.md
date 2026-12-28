@@ -1239,8 +1239,12 @@ article. Add a guide by adding its page to `docs.json` with a `sidebarTitle`;
 the menu, the order of the previous and next links, and search follow.
 
 Every guide has exactly one address, `/docs/<slug>`. Product pages do not repeat
-it: they link to it. Menu titles and the page heading are in Russian
-(`sidebarTitle`), the text of the guides is in English and marked `lang="en"`.
+it: they link to it. Menu titles, the page heading (`sidebarTitle`) and the text
+are in Russian; the text comes from `apps/docs/ru`. "In English" next to the copy
+button opens the original on the same page with `?lang=en`, and the copy button
+takes the language that is open. A guide without a translation is shown in English
+and marked `lang="en"`. `bun run check:docs-translations` lists translations that
+are missing or older than their guide; see `apps/docs/README.md`, "Russian texts".
 
 Search (`components/SiteSearch.tsx`) is one component in the header dialog
 (Command/Control+K) and on `/docs`. It covers the website and the guides, loads

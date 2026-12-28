@@ -3775,6 +3775,13 @@ impl LocalSetupReqsWeb {
         self.with("playwright", value)
     }
 
+    /// Flake `devShells` attribute to enter.
+    ///
+    /// Default: `default`.
+    pub fn shell(self, value: impl ToString) -> Self {
+        self.with("shell", value)
+    }
+
     /// The step, to set its id, condition or env.
     pub fn step(self) -> Step<Use> {
         self.0

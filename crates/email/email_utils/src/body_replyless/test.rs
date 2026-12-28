@@ -19,6 +19,27 @@ fn a_body_nested_too_deep_is_kept_whole() {
 }
 
 #[test]
+fn a_header_is_searched_for_once_however_deep_the_body_nests() {
+    // Gathering each element's text took the text times the depth: 2 GB here.
+    let html = format!(
+        "{}{}{}",
+        "<div style=\"border:0\">".repeat(500),
+        "word ".repeat(800_000),
+        "</div>".repeat(500)
+    );
+    let started = std::time::Instant::now();
+
+    let kept = compute_body_replyless(None, Some(&html), None).expect("html");
+
+    assert_eq!(kept, html);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
 fn reply_html_preserves_attribute_order_across_thread_reads() {
     let html = r#"<div dir="ltr" class="reply" style="color: blue"><a href="https://example.com" title="A &amp; B" target="_blank">Reply</a></div><blockquote>Older message</blockquote>"#;
     let expected = r#"<div dir="ltr" class="reply" style="color: blue"><a href="https://example.com" title="A &amp; B" target="_blank">Reply</a></div>"#;

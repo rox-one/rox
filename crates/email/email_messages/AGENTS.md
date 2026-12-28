@@ -34,6 +34,8 @@ before treating a helper as a statement-only port. No inbound layer.
 - SQLx types a column read through a `LEFT JOIN` inside `LATERAL` as non-null:
   alias it `"name?"`, never `"name!"`.
 - Route new provider string columns through `email_types::parse::service_to_db`.
+- Parse a batch of bodies through `off_async_workers`, after giving the connection back:
+  `join_all` over futures that never await runs them one by one on the async worker. It also bounds how many parse at once.
 - Quote and alias camelCase columns; check the migrations for real spelling.
 - Undated provider drafts use creation time for All Mail; spam, junk and trash
   stay excluded. Keep ingestion (`ingest`) aligned with `email_threads`

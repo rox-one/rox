@@ -3,7 +3,10 @@ mod test;
 
 use std::{collections::HashSet, fmt};
 
-use rox_user_id::{email::Email, handle::ROX_MAIL_DOMAIN};
+use rox_user_id::{
+    email::Email,
+    handle::{MailboxHandle, ROX_MAIL_DOMAIN},
+};
 use serde_json::Value;
 
 /// The configured signup admission policy.
@@ -66,6 +69,21 @@ impl SignupPolicy {
                     Err(SignupPolicyDenial::PublicEmailNotAllowed)
                 }
             }
+        }
+    }
+
+    /// Authorize an address a platform owner invited by name.
+    ///
+    /// The invitation stands in for the `@rox.one` refusal only: the address
+    /// must still be a plain mailbox name, and an allowlist still applies.
+    pub fn authorize_invited_email(&self, email: &str) -> Result<(), SignupPolicyDenial> {
+        match self.authorize_public_email(email) {
+            Err(SignupPolicyDenial::IssuedDomainNotAllowed)
+                if issued_mailbox_handle(email).is_some() =>
+            {
+                Ok(())
+            }
+            decision => decision,
         }
     }
 
@@ -170,6 +188,16 @@ fn normalize_email(email: &str) -> Result<String, ()> {
     let lowercased_email = email.to_lowercase();
     Email::parse_from_str(&lowercased_email).map_err(|_| ())?;
     Ok(lowercased_email)
+}
+
+/// The handle `email` is the first-party address of, or `None` for any other
+/// address, a `+` alias and a reserved name.
+pub(crate) fn issued_mailbox_handle(email: &str) -> Option<MailboxHandle> {
+    let normalized = normalize_public_email(email).ok()?;
+    let (local, _) = normalized
+        .rsplit_once('@')
+        .filter(|_| is_issued_rox_mailbox_domain(&normalized))?;
+    MailboxHandle::parse_issued(local).ok()
 }
 
 fn is_issued_rox_mailbox_domain(normalized_email: &str) -> bool {

@@ -5,6 +5,8 @@
   background: var(--rx-bg);
   color: var(--rx-ink);
   font: 400 16px/24px var(--rx-font);
+  /* The glow behind a guide's picture is wider than a phone. */
+  overflow-x: clip;
 }
 .docs a {
   text-decoration: none;
@@ -314,6 +316,7 @@
     font-weight: 400;
   }
   .docs .page-outline-layout .page-outline a {
+    display: block;
     padding: 6px 0;
     border: 0;
     color: var(--rx-muted);

@@ -3,7 +3,11 @@ use crate::bounded_html::{self, MAX_HTML_DEPTH};
 use ego_tree::iter::Edge;
 use ego_tree::{NodeId, NodeRef};
 use scraper::{ElementRef, Html, Node};
-use std::ops::Deref;
+use std::collections::HashSet;
+use std::ops::{Deref, Range};
+
+#[cfg(test)]
+mod test;
 
 // --- Public API ---
 
@@ -119,20 +123,93 @@ fn find_outlook_splitter(document: &Html) -> Option<ElementRef<'_>> {
         return Some(outlook_reply_header_splitter(header));
     }
 
+    let with_header = elements_holding_header(document);
+    if with_header.is_empty() {
+        return None;
+    }
+
     // Check for a bordered element containing the header text.
-    for element in document.select(&ANY_ELEMENT_SELECTOR) {
-        if let Some(style) = element.value().attr("style")
-            && style.contains("border")
-            && FROM_SENT_RE.is_match(&element.text().collect::<String>())
-        {
-            return Some(element);
+    let bordered = document.select(&ANY_ELEMENT_SELECTOR).find(|element| {
+        with_header.contains(&element.id())
+            && element
+                .value()
+                .attr("style")
+                .is_some_and(|style| style.contains("border"))
+    });
+
+    // As a final fallback, find the deepest element containing the header text.
+    bordered.or_else(|| {
+        document
+            .select(&ANY_ELEMENT_SELECTOR)
+            .rfind(|element| with_header.contains(&element.id()))
+    })
+}
+
+/// Every element whose text holds a whole "From: … Sent: … To: … Subject:"
+/// header.
+///
+/// An element's text is one stretch of the document's text, so the text is
+/// gathered and searched once and each element compares positions. Gathering
+/// it per element cost the text times the nesting depth, both the sender's
+/// choice.
+fn elements_holding_header(document: &Html) -> HashSet<NodeId> {
+    let mut text = String::new();
+    let mut open_elements = Vec::new();
+    let mut elements = Vec::new();
+    for edge in document.tree.root().traverse() {
+        match edge {
+            Edge::Open(node) => match node.value() {
+                Node::Text(node_text) => text.push_str(node_text),
+                Node::Element(_) => open_elements.push(text.len()),
+                _ => {}
+            },
+            Edge::Close(node) => {
+                if node.value().is_element()
+                    && let Some(start) = open_elements.pop()
+                {
+                    elements.push((node.id(), start..text.len()));
+                }
+            }
         }
     }
 
-    // As a final fallback, find the deepest element matching the text pattern.
-    document
-        .select(&ANY_ELEMENT_SELECTOR)
-        .rfind(|el| FROM_SENT_RE.is_match(&el.text().collect::<String>()))
+    let headers = header_spans(&text);
+    elements
+        .into_iter()
+        .filter(|(_, held)| {
+            // Of the headers ending in the element, the last starts last.
+            let ended = headers.partition_point(|header| header.end <= held.end);
+            headers
+                .get(..ended)
+                .and_then(<[_]>::last)
+                .is_some_and(|header| header.start >= held.start)
+        })
+        .map(|(id, _)| id)
+        .collect()
+}
+
+/// The shortest stretches of text that hold a whole header, in text order.
+/// Labels are read as they come: a body can hold millions of them.
+fn header_spans(text: &str) -> Vec<Range<usize>> {
+    // The last "From:" so far, and the last one followed by each next label.
+    let (mut from, mut from_sent, mut from_sent_to) = (None, None, None);
+    let mut spans: Vec<Range<usize>> = Vec::new();
+    for label in HEADER_LABEL_RE.find_iter(text) {
+        let name = label.as_str();
+        if name.eq_ignore_ascii_case("From:") {
+            from = Some(label.start());
+        } else if name.eq_ignore_ascii_case("To:") {
+            from_sent_to = from_sent;
+        } else if name.len() < "Subject:".len() {
+            // "Sent:" or "Date:".
+            from_sent = from;
+        } else if let Some(start) = from_sent_to
+            && spans.last().is_none_or(|last| last.start < start)
+        {
+            spans.push(start..label.end());
+        }
+    }
+    spans
 }
 
 fn find_blockquote_splitter(document: &Html) -> Option<ElementRef<'_>> {

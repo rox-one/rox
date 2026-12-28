@@ -647,7 +647,7 @@ checksum = "unchanged-third-party-checksum"
             )
 
             run_engine(root)
-            self.assertEqual(worker.read_text(), "on:\n" + contract + "\n" + jobs)
+            self.assertEqual(worker.read_text(), "on:\n" + contract + jobs)
             events, release_jobs = release.read_text().split("jobs:\n")
             self.assertIn("workflow_dispatch:", events)
             self.assertIn("release_tag:", events)
@@ -675,8 +675,22 @@ checksum = "unchanged-third-party-checksum"
 
             run_engine(root)
 
-            self.assertEqual(wf.read_text(), "on:\n" + dispatch + "\n" + jobs)
+            self.assertEqual(wf.read_text(), "on:\n" + dispatch + jobs)
             self.assertEqual(sum(run_engine(root, check_only=True).values()), 0)
+
+    def test_disabled_workflow_keeps_the_spacing_after_its_triggers(self):
+        # Generated files have no blank line there, hand-written ones often do.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workflows = root / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            wf = workflows / "email_e2e.yml"
+            for gap in ("", "\n"):
+                wf.write_text("on:\n  schedule:\n    - cron: '0 1 * * *'\n" + gap + "jobs: {}\n")
+
+                run_engine(root)
+
+                self.assertEqual(wf.read_text(), "on:\n  workflow_dispatch: {}\n" + gap + "jobs: {}\n")
 
     def test_unreviewed_caller_cannot_automate_a_reusable_deploy(self):
         with tempfile.TemporaryDirectory() as tmp:

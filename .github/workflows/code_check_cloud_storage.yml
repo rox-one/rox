@@ -364,6 +364,8 @@ jobs:
           seed-cache: sccache-ci
       - name: Setup Nix dev shell
         uses: ./.github/actions/setup-nix-dev-shell
+        with:
+          shell: ci
         timeout-minutes: 15
       - name: Build code-mode assets
         run: |
@@ -630,6 +632,8 @@ jobs:
           seed-cache: sccache-ci
       - name: Setup Nix dev shell
         uses: ./.github/actions/setup-nix-dev-shell
+        with:
+          shell: ci
         timeout-minutes: 15
       - name: Build code-mode assets
         run: |
