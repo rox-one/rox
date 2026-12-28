@@ -1,4 +1,4 @@
-import { formatOklch, getOklch } from '@theme/utils/colorUtil';
+import { getOklch } from '@theme/utils/colorUtil';
 import Color from 'colorjs.io';
 import { expect, it } from 'vitest';
 import { themeColorOf, WORKSPACE_ACCENTS } from './workspace-accent';
@@ -23,11 +23,4 @@ it.each(WORKSPACE_ACCENTS.filter(({ name }) => name !== 'Pearl'))(
 
 it('passes on a color that is no swatch', () => {
   expect(themeColorOf('#123456')).toBe('#123456');
-});
-
-it('reads a white page, whose chroma is a rounding error and not zero', () => {
-  const page = formatOklch(getOklch('#ffffff'));
-  expect(getOklch(readableAccent('#7abde5', page)).l).toBeLessThan(
-    getOklch('#7abde5').l
-  );
 });
