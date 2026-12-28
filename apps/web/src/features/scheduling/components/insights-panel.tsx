@@ -601,7 +601,7 @@ export function InsightsPanel(props: {
         <Show when={props.error}>
           <div
             role="alert"
-            class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-edge-muted p-5"
+            class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-card-line bg-card-fill p-5"
           >
             <p class="text-sm">{props.error}</p>
             <Button variant="secondary" onClick={props.onRetry}>

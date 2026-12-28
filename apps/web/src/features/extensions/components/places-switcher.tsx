@@ -50,7 +50,7 @@ export function PlacesSwitcher(props: {
     <Show when={props.entries.length > 0}>
       <section
         aria-labelledby="places-switcher-title"
-        class="mt-4 flex flex-col gap-3 rounded-2xl border border-edge-muted bg-surface p-4"
+        class="mt-4 flex flex-col gap-3 rounded-2xl border border-card-line bg-(--card-fill,var(--color-surface)) p-4"
         data-section="places"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">

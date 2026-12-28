@@ -90,7 +90,7 @@ function StarredGridCard(props: ResolvedFavorite) {
 
   return (
     <div
-      class="group/star-card relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-edge-muted bg-panel transition-colors hover:border-edge has-[[data-open-item]:focus-visible]:outline-2 has-[[data-open-item]:focus-visible]:outline-offset-2 has-[[data-open-item]:focus-visible]:outline-accent/70"
+      class="group/star-card relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-panel)) transition-colors hover:border-edge has-[[data-open-item]:focus-visible]:outline-2 has-[[data-open-item]:focus-visible]:outline-offset-2 has-[[data-open-item]:focus-visible]:outline-accent/70"
       onClick={(event) =>
         actions.openFavorite(props.favorite, props.name(), event)
       }

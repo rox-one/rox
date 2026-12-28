@@ -968,6 +968,9 @@ body.tauri-ios {
   }
 }
 @theme inline {
+  /* The line and fill of a card that lies on a page; the site look sets them. */
+  --color-card-line: var(--card-line, var(--color-edge-muted));
+  --color-card-fill: var(--card-fill, transparent);
   --color-border-primary: var(--border-primary);
   --color-border-secondary: var(--border-secondary);
   --color-border-tertiary: var(--border-tertiary);

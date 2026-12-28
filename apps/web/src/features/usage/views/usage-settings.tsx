@@ -528,12 +528,12 @@ export function UsageSkeleton() {
       label={t('settingsUsage.loading')}
       class="flex flex-col gap-6"
     >
-      <span class="flex flex-col gap-3 rounded-xl border border-edge-muted p-6">
+      <span class="flex flex-col gap-3 rounded-xl border border-card-line bg-card-fill p-6">
         <Skeleton.Line size="title" width={120} />
         <Skeleton.Box radius="full" class="h-2 w-full" />
         <Skeleton.Line size="xs" width="1/3" />
       </span>
-      <span class="flex flex-col gap-3 rounded-xl border border-edge-muted p-6">
+      <span class="flex flex-col gap-3 rounded-xl border border-card-line bg-card-fill p-6">
         <Skeleton.Text lines={3} size="sm" widths={['1/2', '2/5', '1/3']} />
       </span>
     </Skeleton.Root>

@@ -268,7 +268,7 @@ export function PluginGuide() {
                   ];
                 return (
                   <article
-                    class="flex flex-col gap-2 rounded-lg border border-edge-muted p-3"
+                    class="flex flex-col gap-2 rounded-lg border border-card-line bg-card-fill p-3"
                     data-contribution-kind={item.kind}
                   >
                     <div class="flex flex-wrap items-center gap-2">
@@ -304,7 +304,7 @@ export function PluginGuide() {
                 const holder = () => report().slotHolders[slot.id];
                 return (
                   <article
-                    class="flex flex-col gap-1.5 rounded-lg border border-edge-muted p-3"
+                    class="flex flex-col gap-1.5 rounded-lg border border-card-line bg-card-fill p-3"
                     data-slot-id={slot.id}
                   >
                     <div class="flex flex-wrap items-center gap-2">
@@ -354,7 +354,7 @@ export function PluginGuide() {
             <For each={surfacesCatalog.capabilities}>
               {(cap) => (
                 <article
-                  class="flex flex-col gap-1 rounded-lg border border-edge-muted p-3"
+                  class="flex flex-col gap-1 rounded-lg border border-card-line bg-card-fill p-3"
                   data-guide-capability={cap.capability}
                 >
                   <div class="flex flex-wrap items-center gap-2">
@@ -384,7 +384,7 @@ export function PluginGuide() {
 
         <Match when={section() === 'transforms'}>
           <div class="flex flex-col gap-3" data-guide-panel="transforms">
-            <div class="rounded-lg border border-edge-muted p-3 text-sm">
+            <div class="rounded-lg border border-card-line bg-card-fill p-3 text-sm">
               <p class="text-ink">{surfacesCatalog.transforms.contractRule}</p>
               <p class="mt-1 font-mono text-xs text-ink-muted">
                 ops (max {surfacesCatalog.transforms.maxOpsPerContribution}):{' '}
@@ -394,7 +394,7 @@ export function PluginGuide() {
             <For each={surfacesCatalog.transforms.targets}>
               {(target) => (
                 <article
-                  class="flex flex-col gap-1.5 rounded-lg border border-edge-muted p-3"
+                  class="flex flex-col gap-1.5 rounded-lg border border-card-line bg-card-fill p-3"
                   data-transform-target={target.target}
                 >
                   <span class="font-mono text-sm font-semibold text-ink">
@@ -417,7 +417,7 @@ export function PluginGuide() {
           <div class="flex flex-col gap-3" data-guide-panel="events">
             <For each={surfacesCatalog.hooks.events}>
               {(event) => (
-                <article class="flex flex-col gap-1 rounded-lg border border-edge-muted p-3">
+                <article class="flex flex-col gap-1 rounded-lg border border-card-line bg-card-fill p-3">
                   <div class="flex items-center gap-2">
                     <span class="font-mono text-sm font-semibold text-ink">
                       {event.name}
@@ -434,7 +434,7 @@ export function PluginGuide() {
             </For>
             <For each={surfacesCatalog.hooks.composerRoles}>
               {(role) => (
-                <article class="flex flex-col gap-1 rounded-lg border border-edge-muted p-3">
+                <article class="flex flex-col gap-1 rounded-lg border border-card-line bg-card-fill p-3">
                   <div class="flex items-center gap-2">
                     <span class="font-mono text-sm font-semibold text-ink">
                       composerSource:{role.role}
@@ -449,7 +449,7 @@ export function PluginGuide() {
             </For>
             <For each={surfacesCatalog.hooks.styleSlots}>
               {(styleSlot) => (
-                <article class="flex flex-col gap-1 rounded-lg border border-edge-muted p-3">
+                <article class="flex flex-col gap-1 rounded-lg border border-card-line bg-card-fill p-3">
                   <span class="font-mono text-sm font-semibold text-ink">
                     styleSlot:{styleSlot.slot}
                   </span>
@@ -462,7 +462,7 @@ export function PluginGuide() {
             </For>
             <For each={surfacesCatalog.hooks.sidebarTargets}>
               {(sidebar) => (
-                <article class="flex flex-col gap-1 rounded-lg border border-edge-muted p-3">
+                <article class="flex flex-col gap-1 rounded-lg border border-card-line bg-card-fill p-3">
                   <span class="font-mono text-sm font-semibold text-ink">
                     sidebarGroup:{sidebar.target}
                   </span>
@@ -475,7 +475,7 @@ export function PluginGuide() {
 
         <Match when={section() === 'safe-mode'}>
           <div class="flex flex-col gap-3" data-guide-panel="safe-mode">
-            <article class="flex flex-col gap-2 rounded-lg border border-edge-muted p-3 text-sm">
+            <article class="flex flex-col gap-2 rounded-lg border border-card-line bg-card-fill p-3 text-sm">
               <p class="text-ink">{surfacesCatalog.safeMode.summary}</p>
               <ul class="flex flex-col gap-1 font-mono text-xs text-ink-muted">
                 <li>
@@ -496,7 +496,7 @@ export function PluginGuide() {
 
         <Match when={section() === 'holders'}>
           <div class="flex flex-col gap-3" data-guide-panel="holders">
-            <div class="rounded-lg border border-edge-muted p-3 text-sm">
+            <div class="rounded-lg border border-card-line bg-card-fill p-3 text-sm">
               <p class="font-medium text-ink">
                 {report().safeMode
                   ? t('extensions.guideSafeModeActive')
