@@ -3,6 +3,7 @@ mod directory;
 mod lists;
 mod page;
 mod people_search;
+mod shown_address;
 #[cfg(test)]
 mod test;
 

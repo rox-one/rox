@@ -12,6 +12,8 @@ import { match, P } from 'ts-pattern';
 export type RecipientOptionFields = {
   text: string;
   email: string | undefined;
+  /** The Rox address a person was found by; see `IUser.shownEmail`. */
+  shownEmail?: string;
   value: string;
 };
 
@@ -32,8 +34,11 @@ export function getRecipientOptionFields(
 ): RecipientOptionFields {
   return match(option)
     .with({ kind: 'user' }, ({ data }) => ({
-      text: personText(userName(data), data.email),
+      text: [personText(userName(data), data.email), data.shownEmail]
+        .filter(Boolean)
+        .join(' '),
       email: data.email,
+      shownEmail: data.shownEmail,
       value: `user-${data.id}`,
     }))
     .with({ kind: 'contact' }, ({ data }) => ({
@@ -65,6 +70,17 @@ export function getRecipientOptionFields(
       value: `current-user-input-${data.email}`,
     }))
     .exhaustive();
+}
+
+/** Every address that means this option, lowercase: a typed one of them is
+ * this recipient, not a new one. */
+export function recipientAddresses({
+  email,
+  shownEmail,
+}: Pick<RecipientOptionFields, 'email' | 'shownEmail'>): string[] {
+  return [email, shownEmail].flatMap((address) =>
+    address ? [address.toLowerCase()] : []
+  );
 }
 
 export function getRecipientOptionEmail(
@@ -157,8 +173,12 @@ export function recipientMatchTier<T extends CombinedRecipientItem>(
   if (!normalized) return () => 0;
   const prepared = nameQuery(normalized);
   return (option) => {
-    const { text, email } = fields(option);
-    return recipientMatchRank(text, email, prepared);
+    const { text, email, shownEmail } = fields(option);
+    return recipientMatchRank(
+      text,
+      shownEmail === normalized ? shownEmail : email,
+      prepared
+    );
   };
 }
 
