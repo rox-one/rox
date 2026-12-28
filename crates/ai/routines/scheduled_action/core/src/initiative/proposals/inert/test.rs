@@ -25,7 +25,7 @@ fn each_text_is_made_inert() {
 /// The database can't hold it.
 #[test]
 fn no_text_keeps_u0000() {
-    assert_eq!(inert("a\0b https:\0//x"), "ab https\\://x");
+    assert_eq!(inert("a\0b https:\0//x"), "ab https\\:/\\/x");
 }
 
 #[test]

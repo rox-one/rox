@@ -2,17 +2,17 @@
   {
     "name": "a picture",
     "text": "See ![x](https://a.example/?q=secret)",
-    "inert": "See !\\[x\\]\\(https\\://a\\.example/?q=secret)"
+    "inert": "See !\\[x\\]\\(https\\:/\\/a\\.example/?q=secret)"
   },
   {
     "name": "a picture behind two marks",
     "text": "See !![x](https://a.example/?q=secret)",
-    "inert": "See !!\\[x\\]\\(https\\://a\\.example/?q=secret)"
+    "inert": "See !!\\[x\\]\\(https\\:/\\/a\\.example/?q=secret)"
   },
   {
     "name": "a picture on a line of a list",
     "text": "- ![x](https://a.example/?q=secret)",
-    "inert": "- !\\[x\\]\\(https\\://a\\.example/?q=secret)"
+    "inert": "- !\\[x\\]\\(https\\:/\\/a\\.example/?q=secret)"
   },
   {
     "name": "the picture tag",
@@ -37,32 +37,32 @@
   {
     "name": "a tag inside a tag",
     "text": "<m-<m-video>x</m-video>video>{\"url\":\"https://a.example\"}</m-video>",
-    "inert": "‹m-video>{\"url\"\\:\"https\\://a\\.example\"}‹/m-video>"
+    "inert": "‹m-video>{\"url\"\\:\"https\\:/\\/a\\.example\"}‹/m-video>"
   },
   {
     "name": "HTML",
     "text": "<img src=x> <IMG src=y> <iframe src='https://a.example'></iframe>",
-    "inert": "‹img src=x> ‹IMG src=y> ‹iframe src='https\\://a\\.example'>‹/iframe>"
+    "inert": "‹img src=x> ‹IMG src=y> ‹iframe src='https\\:/\\/a\\.example'>‹/iframe>"
   },
   {
     "name": "a link that is a video",
     "text": "[clip](https://a.example/v.mp4?q=secret)",
-    "inert": "\\[clip\\]\\(https\\://a\\.example/v\\.mp4?q=secret)"
+    "inert": "\\[clip\\]\\(https\\:/\\/a\\.example/v\\.mp4?q=secret)"
   },
   {
     "name": "a picture that is a video",
     "text": "![clip](https://a.example/v.mp4?q=secret)",
-    "inert": "!\\[clip\\]\\(https\\://a\\.example/v\\.mp4?q=secret)"
+    "inert": "!\\[clip\\]\\(https\\:/\\/a\\.example/v\\.mp4?q=secret)"
   },
   {
     "name": "a link",
     "text": "See [the price](https://a.example/?q=secret).",
-    "inert": "See \\[the price\\]\\(https\\://a\\.example/?q=secret)."
+    "inert": "See \\[the price\\]\\(https\\:/\\/a\\.example/?q=secret)."
   },
   {
     "name": "a bare address",
     "text": "See https://a.example/?q=secret and HTTP://a.example",
-    "inert": "See https\\://a\\.example/?q=secret and HTTP\\://a\\.example"
+    "inert": "See https\\:/\\/a\\.example/?q=secret and HTTP\\:/\\/a\\.example"
   },
   {
     "name": "an address without a scheme",
@@ -72,32 +72,32 @@
   {
     "name": "an address in angle brackets",
     "text": "See <https://example.com/?q=secret>",
-    "inert": "See ‹https\\://example\\.com/?q=secret>"
+    "inert": "See ‹https\\:/\\/example\\.com/?q=secret>"
   },
   {
     "name": "an address with escapes of its own",
     "text": "See https\\://example\\.com and \\https://example.com/a\\_b",
-    "inert": "See https\\\\\\://example\\\\\\.com and \\\\https\\://example\\.com/a\\\\_b"
+    "inert": "See https\\\\\\:/\\/example\\\\\\.com and \\\\https\\:/\\/example\\.com/a\\\\_b"
   },
   {
     "name": "an address in emphasis",
     "text": "**https://example.com/?q=secret** _www.example.com_",
-    "inert": "**https\\://example\\.com/?q=secret** _www\\.example\\.com_"
+    "inert": "**https\\:/\\/example\\.com/?q=secret** _www\\.example\\.com_"
   },
   {
     "name": "an address in code",
     "text": "`https://example.com` and ```\nhttps://example.com\n```",
-    "inert": "\\`https\\://example\\.com\\` and \\`\\`\\`\nhttps\\://example\\.com\n\\`\\`\\`"
+    "inert": "\\`https\\:/\\/example\\.com\\` and \\`\\`\\`\nhttps\\:/\\/example\\.com\n\\`\\`\\`"
   },
   {
     "name": "an address in HTML codes",
     "text": "https&colon;//example&period;com &#104;ttps://example.com",
-    "inert": "https\\&colon;//example\\&period;com \\&#104;ttps\\://example\\.com"
+    "inert": "https\\&colon;/\\/example\\&period;com \\&#104;ttps\\:/\\/example\\.com"
   },
   {
     "name": "a numeric address",
     "text": "http://10.0.0.1/?q=secret",
-    "inert": "http\\://10.0.0.1/?q=secret"
+    "inert": "http\\:/\\/10.0.0.1/?q=secret"
   },
   {
     "name": "a fake item",
@@ -123,5 +123,45 @@
     "name": "prose",
     "text": "**Call** at 10:30, 1.5 hours. A < B, 5 > 3 & more (really).\n\n- one\n- two!\n\n1. first",
     "inert": "**Call** at 10:30, 1.5 hours. A < B, 5 > 3 & more (really).\n\n- one\n- two!\n\n1. first"
+  },
+  {
+    "name": "an address from a dropped tag's label",
+    "text": "example.<m-a>{\"label\":\"com/x\"}</m-a>",
+    "inert": "example\\.com/x"
+  },
+  {
+    "name": "an address from the labels of two dropped tags",
+    "text": "https:<m-a>{\"label\":\"//evil.\"}</m-a><m-a>{\"label\":\"com/x\"}</m-a>",
+    "inert": "https\\:/\\/evil\\.com/x"
+  },
+  {
+    "name": "a tag from pieces around dropped tags",
+    "text": "<<m-a></m-a>m-image>{\"url\":\"https://a.example/?q=s\",\"srcType\":\"url\",\"id\":\"\",\"width\":1,\"height\":1,\"alt\":\"\"}<<m-a></m-a>/m-image>",
+    "inert": "‹m-image>{\"url\"\\:\"https\\:/\\/a\\.example/?q=s\",\"srcType\"\\:\"url\",\"id\"\\:\"\",\"width\"\\:1,\"height\"\\:1,\"alt\"\\:\"\"}‹/m-image>"
+  },
+  {
+    "name": "a picture from pieces around dropped tags",
+    "text": "!<m-a></m-a>[x]<m-a></m-a>(https:<m-a></m-a>//a.<m-a></m-a>example/?q=secret)",
+    "inert": "!\\[x\\]\\(https\\:/\\/a\\.example/?q=secret)"
+  },
+  {
+    "name": "a numeric address without a scheme",
+    "text": "//1.2.3.4/?q=secret",
+    "inert": "/\\/1.2.3.4/?q=secret"
+  },
+  {
+    "name": "a one-word address without a scheme",
+    "text": "see //localhost/?q=secret",
+    "inert": "see /\\/localhost/?q=secret"
+  },
+  {
+    "name": "an address without a scheme from a dropped tag's label",
+    "text": "<m-a>{\"label\":\"//\"}</m-a>1.2.3.4/?q=secret",
+    "inert": "/\\/1.2.3.4/?q=secret"
+  },
+  {
+    "name": "a mail address with a numeric host",
+    "text": "write to me@1.2.3.4 or @name",
+    "inert": "write to me\\@1.2.3.4 or @name"
   }
 ]

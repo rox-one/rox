@@ -41,7 +41,7 @@ fn every_part_of_a_proposal_is_inert() {
         ..proposal(ProposalKind::Scenario, Some(LINK))
     };
     let found = allowed(vec![found], &InitiativePlan::default()).remove(0);
-    let inert = r"\[x\]\(https\://a\.example/?q=secret)";
+    let inert = r"\[x\]\(https\:/\/a\.example/?q=secret)";
     assert_eq!(found.title, inert);
     assert_eq!(found.text, inert);
     assert_eq!(found.offer.as_deref(), Some(inert));

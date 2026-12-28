@@ -27,16 +27,24 @@ const LONGEST_FIELD: usize = 200;
 /// `text` with item mentions and simple formatting, and all else inert.
 pub(super) fn inert(text: &str) -> String {
     let mut safe = String::with_capacity(text.len());
+    // Text and the labels of dropped items are escaped together: an address or
+    // a tag could be put together from pieces that are harmless alone.
+    let mut pending = String::new();
     let mut rest = text;
     while let Some((before, item, after)) = next_item(rest) {
-        plain(before, &mut safe);
+        pending.push_str(before);
         match mention(&item) {
-            Some(mention) => safe.push_str(&mention),
-            None => plain(&label(item.body), &mut safe),
+            Some(mention) => {
+                plain(&pending, &mut safe);
+                pending.clear();
+                safe.push_str(&mention);
+            }
+            None => pending.push_str(&label(item.body)),
         }
         rest = after;
     }
-    plain(rest, &mut safe);
+    pending.push_str(rest);
+    plain(&pending, &mut safe);
     safe
 }
 
@@ -165,6 +173,9 @@ fn plain(text: &str, safe: &mut String) {
             }
             '\\' | '[' | ']' | '`' => true,
             '(' => before == Some(']'),
+            // `//localhost` and `//1.2.3.4` are addresses without a colon or a name.
+            '/' => before == Some('/'),
+            '@' => joins && before.is_some_and(|before| !before.is_whitespace()),
             '&' => joins,
             // 1.5 and 10:30 stay as they are.
             '.' | ':' => joins && !(is_digit(before) && is_digit(next)),
