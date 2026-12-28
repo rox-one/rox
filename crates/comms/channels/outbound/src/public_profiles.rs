@@ -2,9 +2,13 @@
 
 use channels_core::public_profiles::*;
 use chrono::{DateTime, Utc};
+use serde::Deserialize;
 use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row as _};
 use uuid::Uuid;
+
+#[cfg(test)]
+mod test;
 
 /// PostgreSQL adapter backed by `handles`, `public_profiles`,
 /// `published_channels`, and `channel_subscriptions`.
@@ -27,6 +31,37 @@ fn map_sqlx_err(err: sqlx::Error) -> PublicProfileError {
     PublicProfileError::Storage(err.to_string())
 }
 
+/// A profile link as stored: account settings keep the bare URL, the profile
+/// API keeps a label beside it.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredLink {
+    Url(String),
+    Labeled(PublicProfileLink),
+}
+
+/// Reads a stored `public_profiles.links` array. A bare URL is labelled with
+/// its host. Unreadable JSON gives no links.
+fn parse_stored_links(json: &str) -> Vec<PublicProfileLink> {
+    let stored: Vec<StoredLink> = serde_json::from_str(json).unwrap_or_default();
+    stored
+        .into_iter()
+        .map(|link| match link {
+            StoredLink::Labeled(link) => link,
+            StoredLink::Url(url) => PublicProfileLink {
+                label: link_host(&url).to_owned(),
+                url,
+            },
+        })
+        .collect()
+}
+
+fn link_host(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    host.strip_prefix("www.").unwrap_or(host)
+}
+
 fn row_to_profile(row: &PgRow) -> Result<PublicProfileRecord, PublicProfileError> {
     let owner_kind_str: String = row.try_get("owner_kind").map_err(map_sqlx_err)?;
     let owner_id: Uuid = row.try_get("owner_id").map_err(map_sqlx_err)?;
@@ -36,7 +71,7 @@ fn row_to_profile(row: &PgRow) -> Result<PublicProfileRecord, PublicProfileError
     let avatar_public_url: Option<String> =
         row.try_get("avatar_public_url").map_err(map_sqlx_err)?;
     let links_json: String = row.try_get("links_json").map_err(map_sqlx_err)?;
-    let links: Vec<PublicProfileLink> = serde_json::from_str(&links_json).unwrap_or_default();
+    let links = parse_stored_links(&links_json);
     let show_rox_email: bool = row.try_get("show_rox_email").map_err(map_sqlx_err)?;
     let allow_indexing: bool = row.try_get("allow_indexing").map_err(map_sqlx_err)?;
     let dm_policy_str: String = row.try_get("dm_policy").map_err(map_sqlx_err)?;
