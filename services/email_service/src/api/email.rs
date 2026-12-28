@@ -56,5 +56,6 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             rox_middleware::connection_drop_prevention_handler,
         ))
         .route("/inbound", post(inbound::handler))
+        .route("/inbound/raw", post(inbound::raw::handler))
         .route("/init", post(init::handler))
 }

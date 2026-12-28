@@ -210,8 +210,9 @@ vi.mock('./components/ChannelDetailView', () => ({
 vi.mock('./components/PendingDirectMessageDetail', () => ({
   PendingDirectMessageDetail: () => null,
 }));
-vi.mock('./components/ChatContacts', () => ({
-  ChatListSwitch: () => null,
+vi.mock('./components/ChatListSwitch', () => ({
+  ChatListHeading: () => null,
+  ChatListTop: () => null,
 }));
 vi.mock('./components/ChatSupport', () => ({
   ChatListPane: (props: { chats: JSX.Element }) => props.chats,

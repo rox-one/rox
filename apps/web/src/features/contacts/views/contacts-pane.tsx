@@ -1,4 +1,5 @@
 import { ViewSidebar } from '@app/components/view-shell';
+import { SingleSelectDropdown } from '@app/components/view-shell/ListDropdowns';
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { UserIcon } from '@core/component/UserIcon';
@@ -8,8 +9,9 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import MoreIcon from '@icon/system/regular/dots-three.svg';
 import EmailIcon from '@icon/system/regular/envelope.svg';
+import FilterIcon from '@icon/system/regular/funnel-simple.svg';
 import AddIcon from '@icon/system/regular/user-plus.svg';
-import { Button, cn, Dropdown, Skeleton, Tabs } from '@ui';
+import { Button, cn, Dropdown, Skeleton } from '@ui';
 import {
   createMemo,
   createSignal,
@@ -69,7 +71,7 @@ export function ContactsPane(props: ContactsPaneProps) {
     <div class="flex min-h-0 flex-1 flex-col touch:pt-(--mobile-content-inset-top)">
       {props.top}
       <div
-        class="flex shrink-0 items-center gap-2 px-(--sidebar-gutter) pt-2 touch:px-(--mobile-chrome-gutter)"
+        class="flex shrink-0 items-center gap-1 px-(--sidebar-gutter) pt-2 touch:px-(--mobile-chrome-gutter)"
         style={{ '--view-search-height': 'var(--sidebar-row-height)' }}
       >
         <div class="min-w-0 flex-1">
@@ -81,6 +83,20 @@ export function ContactsPane(props: ContactsPaneProps) {
             hasResults={() => count() > 0}
           />
         </div>
+        <SingleSelectDropdown<ContactFilter>
+          label={t('contacts.filters')}
+          icon={
+            <FilterIcon
+              class={cn('size-4', list.filter() !== 'all' && 'text-accent')}
+            />
+          }
+          value={list.filter()}
+          options={CONTACT_FILTERS.map((id) => ({
+            id,
+            label: t(`contacts.filter_${id}`),
+          }))}
+          onChange={list.setFilter}
+        />
         <Button
           variant="ghost"
           size="icon-md"
@@ -91,29 +107,14 @@ export function ContactsPane(props: ContactsPaneProps) {
           <AddIcon class="size-4" />
         </Button>
       </div>
-      <div class="shrink-0 px-(--sidebar-gutter) pt-2 touch:px-(--mobile-chrome-gutter)">
-        <Tabs<ContactFilter>
-          aria-label={t('contacts.filters')}
-          variant="choices"
-          size="sm"
-          options={CONTACT_FILTERS.map((value) => ({
-            value,
-            label: t(`contacts.filter_${value}`),
-          }))}
-          value={list.filter()}
-          onChange={list.setFilter}
-        />
-      </div>
-      <Show when={!list.isLoading()}>
-        <p
-          role="status"
-          class="shrink-0 px-(--sidebar-gutter) pt-3 pb-1 pl-[calc(var(--sidebar-gutter)+var(--sidebar-item-inset))] text-xs text-ink-extra-muted"
-        >
+      {/* What changed after a search or a filter, for screen readers. */}
+      <p role="status" class="sr-only">
+        <Show when={!list.isLoading()}>
           {list.isSearching()
             ? t('contacts.searching')
             : `${t('contacts.count', { count: count() })} · ${t(`contacts.source_${list.filter()}`)}`}
-        </p>
-      </Show>
+        </Show>
+      </p>
       <Show when={list.loadFailed() || list.searchFailed()}>
         <div
           role="alert"
@@ -135,7 +136,7 @@ export function ContactsPane(props: ContactsPaneProps) {
       </Show>
       <div
         ref={setViewport}
-        class="scrollbar-hidden min-h-0 flex-1 overflow-y-auto px-(--sidebar-gutter) pb-3 touch:pb-(--mobile-content-inset-bottom)"
+        class="scrollbar-hidden min-h-0 flex-1 overflow-y-auto px-(--sidebar-gutter) pt-2 pb-3 touch:pb-(--mobile-content-inset-bottom)"
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
           const row = document.activeElement;

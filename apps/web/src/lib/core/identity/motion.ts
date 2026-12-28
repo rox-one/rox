@@ -103,6 +103,57 @@ export function frame(state: MarkState, ms: number) {
   }
   return still(state);
 }
+/** The letters under the system's reduced-motion setting. Nothing moves or
+ * bends: a letter fades out in place and the next one fades in, on the same
+ * clock. `delay` is the time until the opacity changes. */
+export function calmFrame(state: MarkState, ms: number) {
+  if (
+    state === 'upload' ||
+    state === 'download' ||
+    state === 'success' ||
+    state === 'error'
+  )
+    return { path: still(state), opacity: 1, delay: Infinity };
+  const slot = beatAt(state === 'thinking' ? thinking : signature, ms);
+  if (!slot) return { path: initial, opacity: 1, delay: 0 };
+  const [from, to, , hold, move] = slot.beat;
+  const phase = Math.max(0, slot.t - hold) / move;
+  const letter = phase < 0.5 ? from : to;
+  return {
+    path: contour(letter, letter, 0, 1),
+    opacity: Math.round(100 * Math.abs(1 - 2 * phase)) / 100,
+    delay: Math.max(0, hold - slot.t),
+  };
+}
+/** `calmFrame('idle')` as SVG paths for files that play without the app. */
+export function calmLetters() {
+  const beat = letterHoldMs + letterMoveMs;
+  const at = (ms: number) => ms / signatureMs;
+  return signature
+    .map(([letter], i) => {
+      const start = i * beat;
+      const fade = letterMoveMs / 2;
+      // The first letter fades in again at the end of the loop.
+      const [times, values] = i
+        ? [
+            [
+              0,
+              start - fade,
+              start,
+              start + letterHoldMs,
+              start + beat - fade,
+              signatureMs,
+            ],
+            [0, 0, 1, 1, 0, 0],
+          ]
+        : [
+            [0, letterHoldMs, beat - fade, signatureMs - fade, signatureMs],
+            [1, 1, 0, 0, 1],
+          ];
+      return `<path d="${contour(letter, letter, 0, 1)}" opacity="${values[0]}"><animate attributeName="opacity" dur="${signatureMs}ms" keyTimes="${times.map(at).join(';')}" values="${values.join(';')}" repeatCount="indefinite"/></path>`;
+    })
+    .join('');
+}
 // Slot IDs stay independent of the user's choice of resting glyph set.
 type Section = readonly [Glyph, Glyph, number, number];
 export const sections: Record<string, Section> = {

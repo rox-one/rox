@@ -3,6 +3,7 @@
 //! Wraps the `livekit-api` crate to provide room management, token generation,
 //! egress recording, and webhook validation.
 
+mod recording_upload;
 #[cfg(test)]
 mod test;
 
@@ -34,6 +35,10 @@ use call_core::models::{
 use call_core::ports::CallRtcClient;
 
 const VOIP_TOKEN_MINT_CONCURRENCY: usize = 16;
+
+/// Video bitrate of a call's recording, in kbit/s. With the sound an hour
+/// takes about 0.7 GB; LiveKit's default, 1080p at 4500, takes 2.1 GB.
+const RECORDING_VIDEO_BITRATE_KBPS: i32 = 1500;
 
 /// LiveKit implementation of [`CallRtcClient`].
 pub struct LivekitRtcClient {
@@ -125,7 +130,8 @@ fn build_room_composite_egress_request(
         encoding: encoding::EncodingOptions {
             audio_codec: AudioCodec::Aac,
             video_codec: VideoCodec::H264Main,
-            ..Default::default()
+            video_bitrate: RECORDING_VIDEO_BITRATE_KBPS,
+            ..encoding::H264_720P_30
         },
         ..Default::default()
     };
@@ -497,6 +503,9 @@ impl CallRtcClient for LivekitRtcClient {
         room_name: &str,
         s3_config: &EgressS3Config,
     ) -> anyhow::Result<String> {
+        if let Some(endpoint) = s3_config.cloud_upload_endpoint() {
+            recording_upload::check_recording_upload(s3_config, endpoint).await?;
+        }
         let request = build_room_composite_egress_request(room_name, s3_config);
 
         let info = self

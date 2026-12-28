@@ -1,0 +1,5 @@
+test:
+  mj --name mail-edge-test --cpus 2 --mem 4G --io 0 --placement any -- bun test
+
+check:
+  mj --name mail-edge-check --cpus 2 --mem 4G --io 0 --placement any -- bunx tsc --noEmit --project tsconfig.json

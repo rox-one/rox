@@ -28,8 +28,10 @@ tile’s corner and no badge when idle.
 
 Browser components share a clock and sleep during holds and while hidden.
 The favicon advances separately, throttled in the background. Unread and
-transfer signals sit beside the letters. System reduced motion, explicit
-pause, editor scrubbing and snapshot-only surfaces can show a single pose.
+transfer signals sit beside the letters. With the system's reduced motion the
+letters keep changing on the same clock: each one fades out in place and the
+next fades in, and nothing bends or moves. An explicit pause, editor scrubbing
+and snapshot-only surfaces can show a single pose.
 Browsers can throttle tab updates or cache the first frame. Installed app
 icons, pinned shortcuts, push icons and widget snapshots use the same geometry.
 
@@ -68,8 +70,8 @@ export the current sequence as SVG.
   applies on import. The runtime uses its own stroke and palette.
   Markup, URLs and per-step colors are excluded from the player.
 - Import affects the loading loop only. The intro, status, errors, approvals
-  and transfers keep their own paths and durations. Reduced motion uses
-  still frames. The status menu pause applies to native motion.
+  and transfers keep their own paths and durations. Reduced motion fades
+  between letters and keeps transfer arrows still. The status menu pause applies to native motion.
 - On supported desktop builds the status menu opens the current waiting
   or failed session. The same commands are exposed in the Dock menu when
   the runtime's application delegate has no existing Dock menu. They do

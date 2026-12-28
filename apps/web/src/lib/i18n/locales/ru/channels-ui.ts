@@ -19,7 +19,6 @@ export default {
   startDirectMessage: 'Начать личную переписку',
   searchConversations: 'Поиск бесед',
   searchChannelsAndDms: 'Поиск по каналам и личным сообщениям',
-  chat: 'Чаты',
   chatSidebarViews: 'Разделы чатов на боковой панели',
   labelName: 'Название метки',
   smartLabelName: 'Название умной метки',

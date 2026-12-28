@@ -8,6 +8,7 @@ import Keyboard from '@icon/system/regular/keyboard.svg';
 import Play from '@icon/system/regular/play.svg';
 import LayoutIcon from '@icon/system/regular/sidebar-simple.svg';
 import Stop from '@icon/system/regular/stop.svg';
+import Subtitles from '@icon/system/regular/subtitles.svg';
 import UsersSlash from '@icon/system/regular/users-slash.svg';
 import { Popover } from '@kobalte/core/popover';
 import { createElementSize } from '@solid-primitives/resize-observer';
@@ -341,6 +342,29 @@ function Participants(props: {
     </Show>
   );
 }
+function Captions(props: {
+  enabled: boolean;
+  onEnabledChange: (enabled: boolean) => void;
+}) {
+  return (
+    <Dropdown.CheckboxItem
+      class="flex-row-reverse"
+      checked={props.enabled}
+      closeOnSelect={false}
+      onChange={props.onEnabledChange}
+      indicator={
+        <span inert aria-hidden="true">
+          <ToggleSwitch checked={props.enabled} />
+        </span>
+      }
+    >
+      <span class="flex flex-1 items-center gap-1.5">
+        <Subtitles class="size-4" />
+        <span class="flex-1">{t('calls.captions')}</span>
+      </span>
+    </Dropdown.CheckboxItem>
+  );
+}
 function Fullscreen(props: {
   fullscreen: boolean;
   fullscreenAvailable: boolean;
@@ -406,6 +430,7 @@ export const CallMoreMenu = {
   Root,
   Layout,
   Participants,
+  Captions,
   Fullscreen,
   Shortcuts,
   Reactions,

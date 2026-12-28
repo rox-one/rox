@@ -33,6 +33,7 @@ export default {
   audioOutput: 'Audio output',
   systemAudioOutput: 'Use your device’s sound controls to change audio output.',
   reactions: 'Reactions',
+  captions: 'Live captions',
   fullscreen: 'Full screen',
   exitFullscreen: 'Exit full screen',
   keyboardShortcuts: 'Keyboard shortcuts',

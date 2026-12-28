@@ -11,7 +11,6 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { holdAutomaticReload } from '@core/util/reloadForNewerBuild';
 import type { KrispNoiseFilter } from '@livekit/krisp-noise-filter';
 import type { BackgroundProcessorWrapper } from '@livekit/track-processors';
-import type { Span } from '@rox-one/observability';
 import {
   fetchActiveCall,
   invalidateActiveCallQueries,
@@ -21,6 +20,7 @@ import {
   stopCallRecording,
   useLeaveCallMutation,
 } from '@queries/call/call';
+import type { Span } from '@rox-one/observability';
 import { makePersisted } from '@solid-primitives/storage';
 import type {
   AudioCaptureOptions,
@@ -71,6 +71,7 @@ import {
   useMaybeNativeCallState,
 } from './native-call-state';
 import { createCallMediaPermissions } from './primitives/call-media-permissions';
+import { createCallCaptions } from './primitives/create-call-captions';
 import { createCallPin } from './primitives/create-call-pin';
 import { createCallRecording } from './primitives/create-call-recording';
 import { createRecordingConsent } from './primitives/create-recording-consent';
@@ -510,6 +511,8 @@ export type CallState = {
   setSharedWithTeam: (value: boolean) => void;
   /** The active call's recording, and its owner's stop and resume. */
   recording: CallRecordingState;
+  /** What is being said in the active call, and whether to show it. */
+  captions: ReturnType<typeof createCallCaptions>;
 };
 
 type CallRecordingState = Pick<
@@ -1927,6 +1930,7 @@ function createCallState() {
     onResumed: askConsentAgainOnResume,
     onResumeFailed: () => toast.failure(t('calls.resumeRecordingFailed')),
   });
+  const captions = createCallCaptions(room);
   const callSession: CallSessionController = {
     ...mediaSession,
     connectWithToken: callRecording.connectWithToken,
@@ -2151,6 +2155,7 @@ function createCallState() {
       resume: callRecording.resume,
       markResumed: callRecording.markResumed,
     },
+    captions,
   };
 
   return state;

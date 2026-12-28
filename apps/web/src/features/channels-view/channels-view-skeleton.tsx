@@ -10,12 +10,14 @@ export function ChannelsViewSkeleton() {
         title={t('channelSections.chat')}
         createLabel={t('create.new')}
         search
+        heading={
+          <div class="flex gap-1">
+            <For each={[t('contacts.chats'), t('contacts.contacts')]}>
+              {(tab) => <ViewSkeleton.Control control={tab} />}
+            </For>
+          </div>
+        }
       >
-        <div class="flex gap-1.5 px-(--sidebar-gutter) pt-2 touch:hidden">
-          <For each={[t('contacts.chats'), t('contacts.contacts')]}>
-            {(tab) => <ViewSkeleton.Control control={tab} class="flex-1" />}
-          </For>
-        </div>
         <ViewSkeleton.Rows label={t('channelsUi.loadingChat')} class="mt-3" />
       </ViewSkeleton.Sidebar>
       <ViewSkeleton.Main title={t('channelSections.chat')}>

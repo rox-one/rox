@@ -97,6 +97,25 @@ gcloud builds submit --no-source --config tooling/cloudbuild/main-tests.yaml --s
 test of its suite, never only those a change affects, for up to six hours. It
 posts no alert, and `Main Tests` does not count its pass.
 
+### The Windows installer
+
+`tooling/cloudbuild/windows-desktop/` builds the desktop app's Windows installer
+on Linux with `cargo-xwin` and NSIS. Submit it from that directory:
+
+```bash
+gcloud builds submit . --config cloudbuild.yaml --substitutions=_COMMIT=<full commit> --project <project>
+```
+
+The build fetches the commit from GitHub, so push it first. The installer and
+`windows-SHA256SUMS` land in `gs://<project>_cloudbuild/windows-desktop/<build id>/`.
+The build's service account needs to write logs and, in that bucket, only to read
+and write `windows-desktop/`; pass `--gcs-source-staging-dir` with a folder under
+it then. A build takes about 35 minutes on a 32-core machine, which costs money.
+
+The app opens `https://app.rox.one`. The installer is unsigned, so Windows may
+warn about it, and app updates are off. The build never starts the app: try the
+installer on a Windows computer before handing it out.
+
 ## Main tests
 
 `Main Tests` (`main_tests.yml`) runs the suites that used to run on every pull
