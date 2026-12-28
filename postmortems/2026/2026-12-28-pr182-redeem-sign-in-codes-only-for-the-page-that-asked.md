@@ -12,7 +12,6 @@ paths:
   - "services/authentication_service/src/api/oauth.rs"
   - "services/authentication_service/src/api/session.rs"
   - "services/authentication_service/src/api/session/session_login.rs"
-  - "services/authentication_service/AGENTS.md"
   - "apps/web/src/lib/service-clients/service-auth/openapi.json"
   - "packages/sdk/specs/auth.json"
   - "packages/sdk/generated/auth/types.gen.ts"
