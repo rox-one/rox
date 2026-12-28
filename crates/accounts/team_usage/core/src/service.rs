@@ -1,10 +1,13 @@
 //! Team usage service implementation.
 
 mod consumption;
+mod recent;
 #[cfg(test)]
 mod test;
+mod turns;
 
 pub use consumption::TeamConsumptionServiceImpl;
+pub use recent::RecentConsumptionServiceImpl;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};

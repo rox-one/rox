@@ -3,9 +3,6 @@
 #[cfg(test)]
 mod test;
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
-
 use chrono::{DateTime, Utc};
 use entity_access_core::models::{EntityAccessReceipt, OwnerTeamRole};
 use tracing::Instrument;
@@ -14,6 +11,8 @@ use uuid::Uuid;
 use crate::ports::{ReadReportError, TeamConsumptionRepo, TeamConsumptionService};
 use crate::report::{ReportPeriod, TeamConsumption, TeamConsumptionError};
 
+use super::turns::Turns;
+
 /// Concrete team consumption service backed by a [`TeamConsumptionRepo`].
 ///
 /// One report per team is read at a time. A year of a large team takes seconds,
@@ -21,31 +20,32 @@ use crate::report::{ReportPeriod, TeamConsumption, TeamConsumptionError};
 #[derive(Debug)]
 pub struct TeamConsumptionServiceImpl<R> {
     repo: R,
-    reading: Mutex<HashMap<Uuid, Arc<Turn>>>,
+    reading: Turns<Uuid>,
 }
-
-/// Held while a team's report is read.
-type Turn = tokio::sync::Mutex<()>;
 
 impl<R: TeamConsumptionRepo> TeamConsumptionServiceImpl<R> {
     /// Create a team consumption service backed by the provided repository.
     pub fn new(repo: R) -> Self {
         Self {
             repo,
-            reading: Mutex::default(),
+            reading: Turns::default(),
         }
-    }
-
-    /// The team's turn. Drops the turns nobody holds or waits for.
-    fn turn(&self, team_id: Uuid) -> Arc<Turn> {
-        let mut reading = self.reading.lock().unwrap_or_else(PoisonError::into_inner);
-        reading.retain(|_, turn| Arc::strong_count(turn) > 1);
-        reading.entry(team_id).or_default().clone()
     }
 }
 
-fn internal(error: impl std::error::Error + Send + Sync + 'static) -> TeamConsumptionError {
+pub(super) fn internal(
+    error: impl std::error::Error + Send + Sync + 'static,
+) -> TeamConsumptionError {
     TeamConsumptionError::Internal(rootcause::Report::new(error).into_dynamic())
+}
+
+pub(super) fn unread<E: std::error::Error + Send + Sync + 'static>(
+    error: ReadReportError<E>,
+) -> TeamConsumptionError {
+    match error {
+        ReadReportError::TooSlow => TeamConsumptionError::TooSlow,
+        ReadReportError::Other(error) => internal(error),
+    }
 }
 
 impl<R: TeamConsumptionRepo> TeamConsumptionService for TeamConsumptionServiceImpl<R> {
@@ -64,19 +64,16 @@ impl<R: TeamConsumptionRepo> TeamConsumptionService for TeamConsumptionServiceIm
         now: DateTime<Utc>,
     ) -> Result<TeamConsumption, TeamConsumptionError> {
         let team_id = Uuid::parse_str(&team.entity().entity_id).map_err(internal)?;
-        let turn = self.turn(team_id);
-        let _reading = turn
-            .lock()
+        let _reading = self
+            .reading
+            .wait(team_id)
             .instrument(tracing::info_span!("team_usage.consumption.queue"))
             .await;
         let rows = self
             .repo
             .consumption(team_id, period)
             .await
-            .map_err(|error| match error {
-                ReadReportError::TooSlow => TeamConsumptionError::TooSlow,
-                ReadReportError::Other(error) => internal(error),
-            })?;
+            .map_err(unread)?;
         let report = TeamConsumption::new(period, now, rows);
 
         let span = tracing::Span::current();

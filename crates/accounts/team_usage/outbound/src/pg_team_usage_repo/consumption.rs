@@ -17,7 +17,7 @@ use super::{PgTeamUsageRepo, count, decode};
 
 const QUERY_CANCELED: &str = "57014";
 
-fn read_error(error: sqlx::Error) -> ReadReportError<sqlx::Error> {
+pub(super) fn read_error(error: sqlx::Error) -> ReadReportError<sqlx::Error> {
     let too_slow = error
         .as_database_error()
         .and_then(|it| it.code())
@@ -29,7 +29,7 @@ fn read_error(error: sqlx::Error) -> ReadReportError<sqlx::Error> {
     }
 }
 
-fn person(id: &str) -> Result<RoxUserIdStr<'static>, sqlx::Error> {
+pub(super) fn person(id: &str) -> Result<RoxUserIdStr<'static>, sqlx::Error> {
     Ok(RoxUserIdStr::parse_from_str(id)
         .map_err(decode)?
         .into_owned())
