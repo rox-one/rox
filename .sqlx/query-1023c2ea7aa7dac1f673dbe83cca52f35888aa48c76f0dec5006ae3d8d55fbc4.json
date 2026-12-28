@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT (\n            EXISTS (\n                SELECT 1 FROM email_links el\n                WHERE el.rox_id = $1 AND el.provider = 'GMAIL'\n            )\n            OR EXISTS (\n                SELECT 1 FROM rox_user_links mul\n                JOIN email_links el ON el.id = mul.link_id\n                WHERE mul.primary_rox_id = $1 AND el.provider = 'GMAIL'\n            )\n            OR EXISTS (\n                SELECT 1 FROM \"User\" u\n                JOIN email_links_history h ON h.fusionauth_user_id = u.rox_user_id::text\n                WHERE u.id = $1 AND h.provider = 'GMAIL'\n            )\n        ) AS \"found!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "found!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1023c2ea7aa7dac1f673dbe83cca52f35888aa48c76f0dec5006ae3d8d55fbc4"
+}

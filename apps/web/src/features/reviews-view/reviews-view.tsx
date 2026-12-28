@@ -47,15 +47,18 @@ import {
 import { GithubLabelPill } from '@entity/components/GithubLabelPill';
 import { useGithubLinkStatusQuery } from '@queries/auth/github-link';
 import { readCachedPullRequest } from '@queries/storage/pr-mention';
+import type { GithubIssueInvolvement } from '@service-auth/generated/schemas';
 import { makePersisted } from '@solid-primitives/storage';
 import { Button, EmptyStatePanel } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import {
+  createEffect,
   createMemo,
   createRenderEffect,
   createSignal,
   type JSX,
   Match,
+  on,
   onMount,
   Show,
   Suspense,
@@ -69,19 +72,33 @@ import {
 } from './components/ReviewsControls';
 import { ReviewsEmptyState } from './components/ReviewsEmptyState';
 import { ReviewsFilterSummary } from './components/ReviewsFilterSummary';
+import {
+  ReviewsIssueControls,
+  ReviewsIssueFilterDrawer,
+} from './components/ReviewsIssueControls';
+import { ReviewsIssues } from './components/ReviewsIssues';
 import { ReviewsList } from './components/ReviewsList';
 import { ReviewsSidebar } from './components/ReviewsSidebar';
 import {
   getReviewsStatusTabs,
   ReviewsStatusTabs,
 } from './components/ReviewsStatusTabs';
+import { repositoryFullName } from './core/connected-repositories';
+import { githubLinkStatusOf } from './core/github-link-error';
 import {
   reviewsStatusTab,
   reviewsStatusTabSelection,
   showReviewsStatusTabs,
 } from './core/reviews-status';
+import { createConnectRepositories } from './primitives/create-connect-repositories';
 import { createGithubConnect } from './primitives/create-github-connect';
+import { createRepositorySelection } from './primitives/create-repository-selection';
 import { createReviewsListController } from './primitives/create-reviews-list-controller';
+import { useConnectedRepositories } from './queries/use-connected-repositories';
+import {
+  MAX_ISSUE_REPOSITORIES,
+  useGithubIssuesQuery,
+} from './queries/use-github-issues-query';
 import { useReviewsFacetsQuery } from './queries/use-reviews-facets-query';
 import { useReviewsMergeabilityQuery } from './queries/use-reviews-mergeability-query';
 import { useReviewsQuery } from './queries/use-reviews-query';
@@ -94,35 +111,36 @@ import { reviewsHostedContent } from './reviews-hosted-content';
 import { reviewsTabSearch, reviewsTabSearchCodec } from './reviews-tab-search';
 import {
   DEFAULT_REVIEWS_FILTERS,
-  REVIEWS_SCOPES,
+  REVIEWS_TABS,
   type ReviewsFilterId,
   type ReviewsFilterSelection,
   type ReviewsLayout,
   type ReviewsScope,
   type ReviewsSortId,
   type ReviewsStatusTabId,
+  type ReviewsTab,
   scopeMatchesViewerGithubId,
 } from './reviews-types';
 import { ReviewsListHeader } from './views/ReviewsListHeader';
 import { ReviewsListTopBar } from './views/ReviewsListTopBar';
 
-const reviewScopeTitle = (scope: ReviewsScope): string =>
+const reviewTabTitle = (tab: ReviewsTab): string =>
   ({
     all: t('reviewsView.scopeAll'),
     authored: t('reviewsView.scopeAuthored'),
     assigned: t('reviewsView.scopeAssigned'),
     involving: t('reviewsView.scopeInvolving'),
     review_requests: t('reviewsView.scopeReviewRequests'),
-  })[scope];
-const reviewScopeTabs = (): PillTabItem<ReviewsScope>[] =>
-  REVIEWS_SCOPES.map((scope) => ({
-    value: scope,
-    label: reviewScopeTitle(scope),
-  }));
+    issues: t('reviewsView.issues'),
+  })[tab];
+const reviewTabs = (): PillTabItem<ReviewsTab>[] =>
+  REVIEWS_TABS.map((tab) => ({ value: tab, label: reviewTabTitle(tab) }));
 /** The board's status filter: open pull requests on their way, and merged ones. */
 const BOARD_STATUSES = ['open', 'merged'];
 /** How long typing pauses before the list asks the server for the search. */
 const REVIEWS_SEARCH_DEBOUNCE_MS = 150;
+/** Longer for issues: GitHub allows each person few searches a minute. */
+const ISSUES_SEARCH_DEBOUNCE_MS = 400;
 
 /** The status toggle above the list, for touch layouts and a hidden sidebar. */
 function ReviewsHeaderStatusTabs(props: { children: JSX.Element }) {
@@ -149,8 +167,14 @@ function ReviewsRoot() {
   const navigate = useNavigate();
   const params = useParams<{ foreignEntityId?: string }>();
   const [tabSearch] = createSearchParams(reviewsTabSearch);
-  const scope = (): ReviewsScope => tabSearch.tab;
-  const scopeTitle = () => reviewScopeTitle(scope());
+  const tab = (): ReviewsTab => tabSearch.tab;
+  const issuesTab = () => tab() === 'issues';
+  // Pull requests aren't read on the issues tab, so any scope serves there.
+  const scope = (): ReviewsScope => {
+    const current = tab();
+    return current === 'issues' ? 'all' : current;
+  };
+  const tabTitle = () => reviewTabTitle(tab());
   const [search, setSearch] = createSignal('');
   // The server searches, so the list and its empty state follow the text it
   // was last asked for rather than every keystroke.
@@ -158,11 +182,16 @@ function ReviewsRoot() {
     () => search().trim(),
     REVIEWS_SEARCH_DEBOUNCE_MS
   );
+  const searchLabel = () =>
+    issuesTab()
+      ? t('reviewsView.searchIssues')
+      : t('reviewsView.searchReviews');
   const [reviewsLayout, setReviewsLayout] = makePersisted(
     createSignal<ReviewsLayout>('list'),
     { name: 'reviews-layout' }
   );
-  const boardVisible = () => reviewsLayout() === 'board' && !isTouchDevice();
+  const boardVisible = () =>
+    reviewsLayout() === 'board' && !isTouchDevice() && !issuesTab();
   const [sort, setSort] = createSignal<ReviewsSortId>('recently_updated');
   const [filters, setFilters] = createSignal<ReviewsFilterSelection>(
     DEFAULT_REVIEWS_FILTERS
@@ -180,14 +209,32 @@ function ReviewsRoot() {
       },
     },
   });
-  const githubLink = useGithubLinkStatusQuery({ enabled: listVisible });
   const viewer = useUserContext();
+  // The sidebar connects repositories beside an open pull request too.
+  const githubLink = useGithubLinkStatusQuery();
   const authorLogin = () =>
     githubLink.isPending ? undefined : githubLink.data?.username;
   const authorId = () =>
     githubLink.isPending ? undefined : githubLink.data?.userId;
+  const facets = useReviewsFacetsQuery();
+  const connected = useConnectedRepositories(facets);
+  const repositories = createRepositorySelection(connected, viewer.userId);
+  const repositoryChosen = () => repositories.ids().length > 0;
+  /** The numeric ids the server filters pull requests by. */
+  const repositoryIds = createMemo(() =>
+    repositories
+      .repositories()
+      .flatMap((repository) => repository.repositoryIds)
+  );
+  // No filter would show every repository, so a choice without stored pull
+  // requests shows none instead of asking.
+  const withoutPullRequests = () =>
+    repositoryChosen() && repositoryIds().length === 0;
   const activeFilters = () => {
-    const effective = effectiveReviewsFilters(filters(), Boolean(authorId()));
+    const effective = {
+      ...effectiveReviewsFilters(filters(), Boolean(authorId())),
+      repository: repositoryIds(),
+    };
     // The board lays pull requests out by status itself.
     return boardVisible()
       ? { ...effective, status: BOARD_STATUSES }
@@ -195,8 +242,10 @@ function ReviewsRoot() {
   };
   const listEnabled = () =>
     listVisible() &&
+    !issuesTab() &&
+    !withoutPullRequests() &&
     (!scopeMatchesViewerGithubId(scope()) || Boolean(authorId()));
-  const source = useReviewsQuery(
+  const query = useReviewsQuery(
     sort,
     () => ({
       scope: scope(),
@@ -206,13 +255,28 @@ function ReviewsRoot() {
     }),
     listEnabled
   );
+  // While a choice has no known ids, the query still holds the last answer for
+  // every repository, which must not stand in for the chosen ones.
+  const source: typeof query = {
+    ...query,
+    reviews: () => (withoutPullRequests() ? [] : query.reviews()),
+    isLoading: () =>
+      withoutPullRequests() ? facets.query.isLoading : query.isLoading(),
+    error: () =>
+      withoutPullRequests() ? (facets.query.error ?? undefined) : query.error(),
+    pageError: () => (withoutPullRequests() ? null : query.pageError()),
+    hasMore: () => !withoutPullRequests() && query.hasMore(),
+  };
   usePending('reviews.items', source.isLoading);
-  const facets = useReviewsFacetsQuery();
   const changeFilter = (
     group: ReviewsFilterId,
     id: string,
     selected: boolean
-  ) =>
+  ) => {
+    if (group === 'repository') {
+      repositories.change(id, selected);
+      return;
+    }
     setFilters((current) => {
       const ids = current[group];
       if (selected === ids.includes(id)) return current;
@@ -221,31 +285,54 @@ function ReviewsRoot() {
         [group]: selected ? [...ids, id] : ids.filter((value) => value !== id),
       };
     });
-  const clearFilters = () => setFilters(DEFAULT_REVIEWS_FILTERS);
+  };
+  const [issueStatus, setIssueStatus] =
+    createSignal<ReviewsStatusTabId>('open');
+  const [involvement, setInvolvement] =
+    createSignal<GithubIssueInvolvement>('any');
+  const resetFilters = () => {
+    setFilters(DEFAULT_REVIEWS_FILTERS);
+    setInvolvement('any');
+  };
+  const clearFilters = () => {
+    resetFilters();
+    repositories.clear();
+  };
   const statusTab = () => reviewsStatusTab(filters().status);
   const selectStatusTab = (status: ReviewsStatusTabId) =>
     setFilters((current) => ({
       ...current,
       status: reviewsStatusTabSelection(status),
     }));
-  const statusToggle = () =>
-    !boardVisible() && showReviewsStatusTabs(filters().status)
-      ? { value: statusTab(), onChange: selectStatusTab }
+  const statusToggle = () => {
+    if (issuesTab())
+      return {
+        value: issueStatus(),
+        onChange: setIssueStatus,
+        subject: 'issues' as const,
+      };
+    return !boardVisible() && showReviewsStatusTabs(filters().status)
+      ? {
+          value: statusTab(),
+          onChange: selectStatusTab,
+          subject: 'pull_requests' as const,
+        }
       : undefined;
+  };
   const clearSearch = () => setSearch('');
-  const searchForTab = (tab: ReviewsScope) => ({
+  const searchForTab = (tab: ReviewsTab) => ({
     [reviewsTabSearch.namespace]: reviewsTabSearchCodec.serialize({ tab }),
   });
   const openList = (options?: Pick<SplitNavigateOptions, 'replace'>) => {
     fireAndForget(
       navigate(
         { route: reviewsSplitRoute, params: {} },
-        { search: searchForTab(scope()), ...options }
+        { search: searchForTab(tab()), ...options }
       ),
       'reviews-view'
     );
   };
-  const selectScope = (next: ReviewsScope) =>
+  const selectTab = (next: ReviewsTab) =>
     navigate(
       { route: reviewsSplitRoute, params: {} },
       { search: searchForTab(next) }
@@ -272,7 +359,7 @@ function ReviewsRoot() {
       }
     }
     if (newSplit) {
-      const tabSearchParams = reviewsTabSearchCodec.serialize({ tab: scope() });
+      const tabSearchParams = reviewsTabSearchCodec.serialize({ tab: tab() });
       const content = reviewsHostedContent(
         { type: 'pr', id: foreignEntityId },
         tabSearchParams
@@ -290,7 +377,7 @@ function ReviewsRoot() {
     fireAndForget(
       navigate(
         { route: reviewsPrRoute, params: { foreignEntityId } },
-        { search: searchForTab(scope()) }
+        { search: searchForTab(tab()) }
       ),
       'reviews-view'
     );
@@ -321,9 +408,13 @@ function ReviewsRoot() {
       (linkFilterFailed() && reviews().length === 0
         ? new Error(t('reviewsView.linksLoadError'))
         : undefined),
-    retry: () => {
+    retry: async () => {
+      if (withoutPullRequests()) {
+        await facets.query.refetch();
+        return;
+      }
       if (links.isError()) fireAndForget(links.retry(), 'reviews-view');
-      return source.retry();
+      await source.retry();
     },
   };
   const openLink = (content: SplitContent, newSplit: boolean) =>
@@ -363,10 +454,20 @@ function ReviewsRoot() {
     setFilters((current) => ({ ...current, label: labels }));
     if (!listVisible()) openList();
   };
+  const selectRepositories = (ids: string[]) => {
+    repositories.select(ids);
+    if (!listVisible()) openList();
+  };
+  const repositoryOptions = createMemo(() =>
+    connected.repositories().map((repository) => ({
+      id: repository.id,
+      label: repositoryFullName(repository),
+    }))
+  );
   const controls = () => ({
     sort: sort(),
     onSortChange: setSort,
-    repositories: facets.repositories(),
+    repositories: repositoryOptions(),
     authors: facets.authors(),
     assignees: facets.assignees(),
     labels: facets.labels().map((label) => ({
@@ -377,9 +478,11 @@ function ReviewsRoot() {
     hasGithubIdentity: Boolean(authorId()),
     // The board's columns are its status, so Status neither shows nor counts.
     hideStatus: boardVisible(),
-    selected: boardVisible()
-      ? { ...activeFilters(), status: [] }
-      : activeFilters(),
+    selected: {
+      ...activeFilters(),
+      repository: repositories.ids(),
+      ...(boardVisible() ? { status: [] } : {}),
+    },
     onFilterChange: changeFilter,
     onClearFilters: clearFilters,
   });
@@ -388,19 +491,76 @@ function ReviewsRoot() {
     if (githubLink.isError) return 'error' as const;
     return githubLink.isPending ? undefined : githubLink.data?.status;
   };
+  const connectRepositories = createConnectRepositories(githubAccountStatus);
+  // Issues come from the chosen repositories, or from all of them once the
+  // whole list is known, so a half-read list doesn't search twice.
+  const issueRepositories = () =>
+    repositoryChosen() ? repositories.repositories() : connected.repositories();
+  const issuesPreparing = () =>
+    githubLink.isPending ||
+    (connected.isLoading() &&
+      (!repositoryChosen() || issueRepositories().length === 0));
+  const issueText = debouncedDependent(
+    () => search().trim(),
+    ISSUES_SEARCH_DEBOUNCE_MS
+  );
+  const issues = useGithubIssuesQuery(
+    () => ({
+      repositories: issueRepositories()
+        .slice(0, MAX_ISSUE_REPOSITORIES)
+        .map(({ owner, name }) => ({ owner, repo: name })),
+      state: issueStatus(),
+      involvement: involvement(),
+      text: issueText() || undefined,
+    }),
+    () =>
+      listVisible() &&
+      issuesTab() &&
+      githubAccountStatus() === 'linked' &&
+      !issuesPreparing() &&
+      issueRepositories().length > 0
+  );
+  usePending('reviews.issues', issues.isLoading);
+  // A search GitHub refused for the account itself says so until it runs
+  // again, which nothing else asks for once the account is connected anew.
+  createEffect(
+    on(
+      () => githubLink.dataUpdatedAt,
+      () => {
+        if (
+          githubAccountStatus() === 'linked' &&
+          githubLinkStatusOf(issues.error())
+        )
+          fireAndForget(issues.retry(), 'reviews-view.issues');
+      },
+      { defer: true }
+    )
+  );
+  const issueControls = () => ({
+    repositories: repositoryOptions(),
+    selectedRepositories: repositories.ids(),
+    onRepositoryChange: repositories.change,
+    involvement: involvement(),
+    onInvolvementChange: setInvolvement,
+    onClearFilters: clearFilters,
+  });
   const missingIdentity = () =>
     scopeMatchesViewerGithubId(scope()) && !authorId();
   // Status is the board's columns and the list's own toggle; past those, the
   // filters the viewer chose.
   const extraFilterCount = () =>
-    activeReviewsFilterCount({ ...activeFilters(), status: [] }) +
-    (!boardVisible() && !showReviewsStatusTabs(filters().status) ? 1 : 0);
+    activeReviewsFilterCount({
+      ...activeFilters(),
+      status: [],
+      repository: [],
+    }) + (!boardVisible() && !showReviewsStatusTabs(filters().status) ? 1 : 0);
   const nothingToShow = () => missingIdentity() || reviews().length === 0;
   const hasFilters = () =>
-    boardVisible()
+    repositoryChosen() ||
+    (boardVisible()
       ? extraFilterCount() > 0
       : activeReviewsFilterCount(activeFilters()) >
-        (statusTab() === 'open' ? 1 : 0);
+        (statusTab() === 'open' ? 1 : 0));
   /**
    * The list itself asks to connect GitHub, so the sidebar needn't. An error,
    * a page left to load, and a search or filter in a scope that isn't the
@@ -408,6 +568,7 @@ function ReviewsRoot() {
    */
   const connectShown = () => {
     const status = githubAccountStatus();
+    if (issuesTab()) return status !== 'linked' && status !== undefined;
     return (
       (status === 'unlinked' || status === 'reauthentication_required') &&
       !listSource.isLoading() &&
@@ -431,11 +592,28 @@ function ReviewsRoot() {
   };
   let summary: HTMLDivElement | undefined;
   // A card promises one view, so filters left from before don't narrow it, and
-  // focus lands on the line that names what shows now.
+  // focus lands on the line that names what shows now. The repositories stay:
+  // they say where the viewer works, and the line names them.
   const openQuickView = async (next: ReviewsScope) => {
-    clearAll();
-    await selectScope(next);
+    resetFilters();
+    clearSearch();
+    await selectTab(next);
     summary?.focus();
+  };
+  const summaryRepositories = () => {
+    if (!repositoryChosen()) return t('reviewsView.allRepositories');
+    return (
+      repositories.singleName() ??
+      t('reviewsView.chosenRepositories', { count: repositories.ids().length })
+    );
+  };
+  const summaryStatus = () => {
+    if (boardVisible()) return t('reviewsView.summaryBoardStatus');
+    const status = statusToggle();
+    if (!status || status.value === 'all') return undefined;
+    return getReviewsStatusTabs(status.subject).find(
+      (option) => option.value === status.value
+    )?.label;
   };
   const list = () => (
     <>
@@ -450,14 +628,19 @@ function ReviewsRoot() {
             }
             status={statusToggle()}
           >
-            <ReviewsControls
-              {...controls()}
-              layout={reviewsLayout()}
-              onLayoutChange={setReviewsLayout}
-            />
+            <Show
+              when={!issuesTab()}
+              fallback={<ReviewsIssueControls {...issueControls()} />}
+            >
+              <ReviewsControls
+                {...controls()}
+                layout={reviewsLayout()}
+                onLayoutChange={setReviewsLayout}
+              />
+            </Show>
             <ViewCreateMenu presentation="toolbar" />
             <ListHeaderSearch
-              label={t('reviewsView.searchReviews')}
+              label={searchLabel()}
               value={search()}
               onValueChange={setSearch}
               focusResults={() => panel.panelRef()?.focus()}
@@ -475,17 +658,22 @@ function ReviewsRoot() {
                 leading={
                   <ViewSidebar.Toggle action="expand" presentation="pill" />
                 }
-                items={reviewScopeTabs()}
-                value={scope()}
-                onChange={selectScope}
+                items={reviewTabs()}
+                value={tab()}
+                onChange={selectTab}
               />
-              <ReviewsFilterDrawer {...controls()} />
+              <Show
+                when={!issuesTab()}
+                fallback={<ReviewsIssueFilterDrawer {...issueControls()} />}
+              >
+                <ReviewsFilterDrawer {...controls()} />
+              </Show>
             </div>
             <SearchBar
-              label={t('reviewsView.searchReviews')}
+              label={searchLabel()}
               value={search()}
               onValueChange={setSearch}
-              placeholder={t('reviewsView.searchReviews')}
+              placeholder={searchLabel()}
             />
           </div>
           {/* The sidebar holds the toggle; without one it sits above the list. */}
@@ -495,6 +683,7 @@ function ReviewsRoot() {
                 <ReviewsStatusTabs
                   value={status().value}
                   onChange={status().onChange}
+                  subject={status().subject}
                   class="h-auto max-w-sm"
                 />
               </ReviewsHeaderStatusTabs>
@@ -515,22 +704,17 @@ function ReviewsRoot() {
         />
         <ReviewsFilterSummary
           ref={(element) => (summary = element)}
-          scope={scopeTitle()}
-          status={
-            boardVisible()
-              ? t('reviewsView.summaryBoardStatus')
-              : statusToggle() && statusTab() !== 'all'
-                ? getReviewsStatusTabs().find(
-                    (tab) => tab.value === statusTab()
-                  )?.label
-                : undefined
+          scope={tabTitle()}
+          repositories={summaryRepositories()}
+          repositoriesChosen={repositoryChosen()}
+          status={summaryStatus()}
+          filterCount={
+            issuesTab() ? Number(involvement() !== 'any') : extraFilterCount()
           }
-          filterCount={extraFilterCount()}
           search={search()}
           onClear={clearAll}
         />
-        <Show
-          when={boardVisible()}
+        <Switch
           fallback={
             <ReviewsList
               list={listController}
@@ -555,87 +739,115 @@ function ReviewsRoot() {
             />
           }
         >
-          <Switch>
-            <Match
-              when={
-                listSource.isLoading() ||
-                (missingIdentity() && githubLink.isPending)
+          <Match when={issuesTab()}>
+            <ReviewsIssues
+              source={issues}
+              isPreparing={issuesPreparing()}
+              githubAccountStatus={githubAccountStatus()}
+              repositoryCount={issueRepositories().length}
+              repositoriesFailed={connected.isError()}
+              onRetryRepositories={connected.retry}
+              narrowed={
+                repositoryChosen() ||
+                involvement() !== 'any' ||
+                issueStatus() !== 'all' ||
+                Boolean(issueText())
               }
-            >
-              <Skeleton.Board
-                label={t('reviewsView.loadingPullRequests')}
-                class="size-full"
-              />
-            </Match>
-            <Match when={listSource.error()}>
-              <div
-                role="alert"
-                class="flex size-full flex-col items-center justify-center gap-3 text-sm text-ink-muted"
-              >
-                <span>{t('reviewsView.reviewsLoadError')}</span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    fireAndForget(listSource.retry(), 'reviews-view')
-                  }
-                >
-                  {t('reviewsView.tryAgain')}
-                </Button>
-              </div>
-            </Match>
-            <Match
-              when={nothingToShow() && !missingIdentity() && source.hasMore()}
-            >
-              <EmptyStatePanel
-                centered
-                title={t('reviewsView.boardNoneLoaded')}
-                description={
-                  source.pageError()
-                    ? t('reviewsView.boardLoadMoreError')
-                    : t('reviewsView.boardNoneLoadedDescription')
+              onClear={() => {
+                clearAll();
+                setIssueStatus('all');
+              }}
+              connect={{
+                label: connectRepositories.label(),
+                onClick: connectRepositories.run,
+              }}
+              onConnectGithub={emptyState.onConnectGithub}
+              onRetryGithub={emptyState.onRetryGithub}
+            />
+          </Match>
+          <Match when={boardVisible()}>
+            <Switch>
+              <Match
+                when={
+                  listSource.isLoading() ||
+                  (missingIdentity() && githubLink.isPending)
                 }
-                primaryAction={{
-                  label: source.isLoadingMore()
-                    ? t('reviewsView.searchingMorePullRequests')
-                    : t('reviewsView.loadMorePullRequests'),
-                  onClick: () => fireAndForget(loadMore(), 'reviews-view'),
-                }}
-              />
-            </Match>
-            <Match when={nothingToShow()}>
-              <ReviewsEmptyState
-                scope={scope()}
-                search={search()}
-                hasFilters={hasFilters()}
-                hasAuthorIdentity={Boolean(authorId())}
-                githubAccountStatus={githubAccountStatus()}
-                {...emptyState}
-              />
-            </Match>
-            <Match when={true}>
-              <ReviewsBoard
-                reviews={reviews()}
-                mergeability={mergeability.mergeability}
-                links={{
-                  linksFor,
-                  companyName: links.companyName,
-                  onOpen: openLink,
-                }}
-                scope={JSON.stringify([
-                  scope(),
-                  activeFilters(),
-                  searchedText(),
-                ])}
-                hasMore={source.hasMore()}
-                isLoadingMore={source.isLoadingMore()}
-                loadMoreFailed={Boolean(source.pageError())}
-                onLoadMore={() => fireAndForget(loadMore(), 'reviews-view')}
-                onOpen={openReview}
-              />
-            </Match>
-          </Switch>
-        </Show>
+              >
+                <Skeleton.Board
+                  label={t('reviewsView.loadingPullRequests')}
+                  class="size-full"
+                />
+              </Match>
+              <Match when={listSource.error()}>
+                <div
+                  role="alert"
+                  class="flex size-full flex-col items-center justify-center gap-3 text-sm text-ink-muted"
+                >
+                  <span>{t('reviewsView.reviewsLoadError')}</span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      fireAndForget(listSource.retry(), 'reviews-view')
+                    }
+                  >
+                    {t('reviewsView.tryAgain')}
+                  </Button>
+                </div>
+              </Match>
+              <Match
+                when={nothingToShow() && !missingIdentity() && source.hasMore()}
+              >
+                <EmptyStatePanel
+                  centered
+                  title={t('reviewsView.boardNoneLoaded')}
+                  description={
+                    source.pageError()
+                      ? t('reviewsView.boardLoadMoreError')
+                      : t('reviewsView.boardNoneLoadedDescription')
+                  }
+                  primaryAction={{
+                    label: source.isLoadingMore()
+                      ? t('reviewsView.searchingMorePullRequests')
+                      : t('reviewsView.loadMorePullRequests'),
+                    onClick: () => fireAndForget(loadMore(), 'reviews-view'),
+                  }}
+                />
+              </Match>
+              <Match when={nothingToShow()}>
+                <ReviewsEmptyState
+                  scope={scope()}
+                  search={search()}
+                  hasFilters={hasFilters()}
+                  hasAuthorIdentity={Boolean(authorId())}
+                  githubAccountStatus={githubAccountStatus()}
+                  {...emptyState}
+                />
+              </Match>
+              <Match when={true}>
+                <ReviewsBoard
+                  reviews={reviews()}
+                  mergeability={mergeability.mergeability}
+                  links={{
+                    linksFor,
+                    companyName: links.companyName,
+                    onOpen: openLink,
+                  }}
+                  scope={JSON.stringify([
+                    scope(),
+                    activeFilters(),
+                    searchedText(),
+                  ])}
+                  hasMore={source.hasMore()}
+                  isLoadingMore={source.isLoadingMore()}
+                  loadMoreFailed={Boolean(source.pageError())}
+                  onLoadMore={() => fireAndForget(loadMore(), 'reviews-view')}
+                  onOpen={openReview}
+                />
+              </Match>
+            </Switch>
+          </Match>
+        </Switch>
       </ViewShell.Content>
     </>
   );
@@ -660,16 +872,16 @@ function ReviewsRoot() {
             <ViewBreadcrumbs.ReturnButton
               isActive={item.isActive()}
               onClick={item.onSelect}
-              tooltip={scopeTitle()}
+              tooltip={tabTitle()}
             >
-              {scopeTitle()}
+              {tabTitle()}
             </ViewBreadcrumbs.ReturnButton>
           );
           // At the list itself the name switches views; deeper, it returns here.
           return (
             <Show when={item.isActive()} fallback={button()}>
               <ViewSwitchTrigger fallback={button()}>
-                {scopeTitle()}
+                {tabTitle()}
               </ViewSwitchTrigger>
             </Show>
           );
@@ -688,18 +900,33 @@ function ReviewsRoot() {
               <ReviewsSidebar
                 status={statusToggle()}
                 search={search()}
+                searchLabel={searchLabel()}
                 onSearchChange={setSearch}
-                scope={scope()}
-                onScopeChange={selectScope}
-                labels={facets.labels()}
+                tab={tab()}
+                onTabChange={selectTab}
+                repositories={{
+                  repositories: connected.repositories(),
+                  selected: repositories.ids(),
+                  onSelectedChange: selectRepositories,
+                  incomplete: connected.isError(),
+                  onRetry: connected.retry,
+                  connect:
+                    listVisible() && connectShown()
+                      ? undefined
+                      : {
+                          label: connectRepositories.label(),
+                          onClick: connectRepositories.run,
+                        },
+                }}
+                // Labels and agents belong to pull requests.
+                labels={issuesTab() ? [] : facets.labels()}
                 activeLabels={filters().label}
                 onActiveLabelsChange={selectLabels}
-                agents={agents()}
+                agents={issuesTab() ? [] : agents()}
                 activeAgents={filters().origin}
                 onActiveAgentsChange={selectAgents}
                 onOpenReview={openReview}
                 activeForeignEntityId={params.foreignEntityId}
-                connectShown={listVisible() && connectShown()}
               />
             </ViewShell.Aside>
             <CollectionPanes

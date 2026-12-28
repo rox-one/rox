@@ -9,7 +9,7 @@ mod tracks;
 mod test;
 
 use super::model::Signal;
-use tracks::{BEATS, PERIOD_MS, SAMPLES};
+use tracks::{PERIOD_MS, SAMPLES};
 
 pub(super) const TRAY_SIZE: u32 = tracks::TRAY_SIZE;
 pub(super) const INTRO_MS: u64 = PERIOD_MS;
@@ -36,58 +36,12 @@ fn badge(signal: Signal) -> Option<usize> {
     }
 }
 
-fn frame_index(ms: u64) -> usize {
+pub(super) fn frame_index(ms: u64) -> usize {
     SAMPLES[slot(ms)]
 }
 
 fn slot(ms: u64) -> usize {
     ((ms % PERIOD_MS) * SAMPLES.len() as u64 / PERIOD_MS) as usize
-}
-
-/// A drawn symbol and how strongly it shows, from 0 to 255.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(super) struct Pose {
-    index: usize,
-    opacity: u8,
-}
-
-/// With `fade` nothing bends: each symbol fades out in place and the next one
-/// fades in. Both ways change on the same slots, so `next_change` fits both.
-pub(super) fn pose(ms: u64, fade: bool) -> Pose {
-    if !fade {
-        return Pose {
-            index: frame_index(ms),
-            opacity: 255,
-        };
-    }
-    let at = slot(ms) as u64 * PERIOD_MS / SAMPLES.len() as u64;
-    let beat = BEATS.partition_point(|[start, ..]| *start <= at) - 1;
-    let [start, hold, change] = BEATS[beat];
-    // Twice the way through the change, in thousandths.
-    let phase = (at - start).saturating_sub(hold) * 2000 / change;
-    let shown = (beat + usize::from(phase >= 1000)) % BEATS.len();
-    Pose {
-        index: frame_index(BEATS[shown][0]),
-        opacity: (phase.abs_diff(1000) * 255 / 1000) as u8,
-    }
-}
-
-/// The template holds only the letter. Other masks hold black ink on a white
-/// plate, so they fade towards the plate and keep the tile solid.
-fn fade(pixels: &mut [u8], opacity: u8, template: bool) {
-    if opacity == 255 {
-        return;
-    }
-    let scale = |value: u8| ((u32::from(value) * u32::from(opacity) + 127) / 255) as u8;
-    for pixel in pixels.chunks_exact_mut(4) {
-        if template {
-            pixel[3] = scale(pixel[3]);
-        } else {
-            for channel in &mut pixel[..3] {
-                *channel = 255 - scale(255 - *channel);
-            }
-        }
-    }
 }
 
 /// Invert the sample lookup at the next distinct slot. Rounding each deadline
@@ -114,12 +68,11 @@ fn tray_frame(index: usize) -> &'static [u8] {
 }
 
 pub(super) fn tray(signal: Signal, ms: u64, surface: glass::Surface) -> Vec<u8> {
-    let pose = pose(ms, surface.fade);
-    let mut pixels = tray_frame(pose.index).to_vec();
+    let index = frame_index(ms);
+    let mut pixels = tray_frame(index).to_vec();
     let template = cfg!(target_os = "macos");
-    fade(&mut pixels, pose.opacity, template);
     if !template {
-        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms, pose.index);
+        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms, index);
     }
     if let Some(index) = badge(signal) {
         composite(&mut pixels, tray_frame(index), template);

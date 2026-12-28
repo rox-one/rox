@@ -6,7 +6,7 @@ export function RoxMarkIcon(props: {
 }) {
   return (
     <img
-      src="/rox-intro.svg?v=2ec0d1f74fd3"
+      src="/rox-intro.svg?v=3c92187e5597"
       alt=""
       class={props.class}
       style={props.style}

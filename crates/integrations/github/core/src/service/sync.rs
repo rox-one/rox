@@ -16,7 +16,7 @@ use crate::{
         GithubInstallationAccessToken, GithubInstallationSetupAction, GithubKey,
         GithubPullRequestDetails, GithubPullRequestLabel, GithubPullRequestReview,
         GithubPullRequestReviewState, GithubPullRequestStatus, GithubPullRequestUser,
-        GithubWebhookEventType, GithubWebhookReceived, InstallationState,
+        GithubRepositoryName, GithubWebhookEventType, GithubWebhookReceived, InstallationState,
         ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference, ValidatedGithubWebhookEvent,
         latest_reviews, sign_installation_state, verify_installation_state,
     },
@@ -558,12 +558,19 @@ impl<
         None
     }
 
-    /// Backfill foreign entity rows for open pull requests visible to a GitHub App installation.
-    #[tracing::instrument(skip(self, stored_for_sources), err)]
+    /// Backfill foreign entity rows for open pull requests visible to a GitHub App installation:
+    /// those of `repositories`, or of every repository it reaches when that is `None`.
+    #[tracing::instrument(
+        name = "github.pull_requests.backfill",
+        skip(self, stored_for_sources, repositories),
+        fields(repository_count = repositories.map(<[_]>::len)),
+        err
+    )]
     async fn backfill_open_pull_request_foreign_entities(
         &self,
         installation_id: u64,
         stored_for_sources: &[GithubAppInstallationSource],
+        repositories: Option<&[GithubRepositoryName]>,
     ) -> Result<(), GithubError> {
         if stored_for_sources.is_empty() {
             tracing::trace!(
@@ -576,7 +583,14 @@ impl<
         let token = self
             .generate_installation_access_token(installation_id)
             .await?;
-        let pull_requests = self.client.list_open_pull_requests(&token.token).await?;
+        let pull_requests = match repositories {
+            Some(repositories) => {
+                self.client
+                    .list_repositories_open_pull_requests(&token.token, repositories)
+                    .await?
+            }
+            None => self.client.list_open_pull_requests(&token.token).await?,
+        };
 
         tracing::info!(
             installation_id,
@@ -838,13 +852,28 @@ impl<
             tracing::debug!("webhook payload has no installation id, linking no tasks");
             return Vec::new();
         };
-        self.repo
+        let covered = match self
+            .repo
             .filter_installation_tasks(&installation_id.to_string(), task_ids)
             .await
-            .inspect_err(
-                |error| tracing::error!(error=?error, "failed to read the installation's tasks"),
-            )
-            .unwrap_or_default()
+        {
+            Ok(covered) => covered,
+            Err(error) => {
+                tracing::error!(error=?error, "failed to read the installation's tasks");
+                return Vec::new();
+            }
+        };
+        let skipped_task_count = task_ids.len().saturating_sub(covered.len());
+        if skipped_task_count > 0 {
+            // A count only: the installation has no access to these tasks.
+            tracing::info!(
+                installation_id,
+                skipped_task_count,
+                linked_task_count = covered.len(),
+                "skipped tasks the installation has no access to"
+            );
+        }
+        covered
     }
 
     /// Refuse a GitHub user who does not administer every repository the
@@ -1185,6 +1214,19 @@ impl<
                 Some("deleted") => self.handle_installation_deleted(webhook_event).await,
                 _ => {
                     tracing::debug!(action, "skipping unhandled installation action");
+                    Ok(())
+                }
+            },
+            GithubWebhookEventType::InstallationRepositories => match action {
+                Some("added") => {
+                    self.handle_installation_repositories_added(webhook_event)
+                        .await
+                }
+                _ => {
+                    tracing::debug!(
+                        action,
+                        "skipping unhandled installation_repositories action"
+                    );
                     Ok(())
                 }
             },

@@ -138,6 +138,7 @@ fn api_router(api_context: ApiContext) -> Router {
             skill_service.clone(),
         )),
         std::sync::Arc::new(bots_core::proposals::RoutineChangesUnavailable),
+        std::sync::Arc::new(bots_core::proposals::SiteChangesUnavailable),
     );
     let skill_state = skills_inbound::axum_router::SkillRouterState::new(
         skill_service,

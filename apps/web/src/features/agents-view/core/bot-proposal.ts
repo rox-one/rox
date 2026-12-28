@@ -32,7 +32,8 @@ export type ProposedBotChange =
       kind: 'set_routine_priority';
       routine_id: string;
       priority: 'normal' | 'important';
-    };
+    }
+  | { kind: 'allow_site'; site: string };
 
 /** A change to a personal bot that a program asked for and its owner answers. */
 export type BotProposal = {

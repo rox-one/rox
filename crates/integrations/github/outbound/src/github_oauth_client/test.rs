@@ -5,6 +5,10 @@ use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::*;
+use github_core::models::{
+    GithubIssueInvolvement, GithubIssueState, GithubIssueStateFilter, GithubRepositoryName,
+    SearchGithubIssuesRequest,
+};
 use upstream_error::UpstreamError;
 
 struct MockResponse {
@@ -1052,4 +1056,129 @@ async fn stack_auto_merge_enable_and_disable_send_explicit_scope() {
             true
         );
     }
+}
+
+fn issue_search(text: Option<&str>, page: Option<u32>) -> SearchGithubIssuesRequest {
+    let name = |repo: &str| GithubRepositoryName {
+        owner: "acme".to_string(),
+        repo: repo.to_string(),
+    };
+    SearchGithubIssuesRequest {
+        repositories: vec![name("app"), name("site")],
+        state: GithubIssueStateFilter::Open,
+        involvement: GithubIssueInvolvement::Assigned,
+        text: text.map(str::to_string),
+        page,
+    }
+}
+
+/// The `q` parameter of a captured search request.
+fn search_text(request: &str) -> String {
+    let target = request.split_whitespace().nth(1).unwrap();
+    reqwest::Url::parse(&format!("http://localhost{target}"))
+        .unwrap()
+        .query_pairs()
+        .find(|(name, _)| name == "q")
+        .unwrap()
+        .1
+        .into_owned()
+}
+
+#[tokio::test]
+async fn search_issues_reads_several_repositories_in_one_request() {
+    let server = MockServer::start(MockResponse {
+        status: "200 OK",
+        body: serde_json::json!({
+            "total_count": 120,
+            "incomplete_results": false,
+            "items": [{
+                "number": 7,
+                "title": "Export fails",
+                "state": "open",
+                "html_url": "https://github.com/acme/site/issues/7",
+                "repository_url": "https://api.github.com/repos/acme/site",
+                "user": { "login": "octocat" },
+                "assignees": [{ "login": "hubot" }],
+                "labels": [{ "name": "bug", "color": "d73a4a" }],
+                "comments": 2,
+                "created_at": "2026-12-01T10:00:00Z",
+                "updated_at": "2026-12-02T10:00:00Z"
+            }]
+        })
+        .to_string(),
+    });
+    let client = GithubOauthImpl::with_api_base_url(server.base_url.clone());
+
+    let found = client
+        .search_issues("token", &issue_search(None, Some(2)))
+        .await
+        .unwrap();
+
+    assert_eq!(found.total_count, 120);
+    assert_eq!(found.next_page, Some(3));
+    let issue = &found.issues[0];
+    assert_eq!(
+        (issue.owner.as_str(), issue.repo.as_str()),
+        ("acme", "site")
+    );
+    assert_eq!(issue.state, GithubIssueState::Open);
+    assert_eq!(issue.author_login.as_deref(), Some("octocat"));
+    assert_eq!(issue.assignee_logins, ["hubot"]);
+    assert_eq!(issue.labels[0].name, "bug");
+
+    let request = server.finish();
+    assert!(request.starts_with("GET /search/issues?"));
+    assert!(request.contains("advanced_search=true"));
+    assert!(request.contains("&page=2"));
+    assert_eq!(
+        search_text(&request),
+        "(repo:acme/app OR repo:acme/site) is:issue is:open assignee:@me"
+    );
+}
+
+#[tokio::test]
+async fn search_issues_never_reads_the_text_as_a_qualifier() {
+    let server = MockServer::start(MockResponse {
+        status: "200 OK",
+        body: serde_json::json!({ "total_count": 0, "items": [] }).to_string(),
+    });
+    let client = GithubOauthImpl::with_api_base_url(server.base_url.clone());
+
+    let found = client
+        .search_issues(
+            "token",
+            &issue_search(Some("crash\" OR repo:other/secret"), None),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(found.next_page, None);
+    assert_eq!(
+        search_text(&server.finish()),
+        "(repo:acme/app OR repo:acme/site) is:issue is:open assignee:@me \
+         \"crash\" \"OR\" \"repo:other/secret\""
+    );
+}
+
+#[tokio::test]
+async fn search_issues_tells_hidden_repositories_from_an_empty_answer() {
+    let server = MockServer::start(MockResponse {
+        status: "422 Unprocessable Entity",
+        body: serde_json::json!({
+            "message": "Validation Failed",
+            "errors": [{
+                "message": "The listed users and repositories cannot be searched either because the resources do not exist or you do not have permission to view them.",
+                "resource": "Search", "field": "q", "code": "invalid"
+            }]
+        })
+        .to_string(),
+    });
+    let client = GithubOauthImpl::with_api_base_url(server.base_url.clone());
+
+    let result = client
+        .search_issues("token", &issue_search(None, None))
+        .await;
+
+    assert!(matches!(result, Err(GithubError::RepositoryUnavailable)));
+    server.finish();
 }

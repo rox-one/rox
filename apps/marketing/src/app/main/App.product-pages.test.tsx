@@ -39,6 +39,14 @@ beforeEach(() => {
       disconnect() {}
     }
   );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('scrollTo', () => {});
 });

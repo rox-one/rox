@@ -115,6 +115,8 @@ dynamodb_client = { workspace = true }
 gmail_client = { workspace = true }
 authentication_service_rpc = { workspace = true }
 document_storage_rpc = { workspace = true }
+email_links_core = { workspace = true }
+email_links_outbound = { workspace = true }
 email_service_rpc = { workspace = true }
 embedding = { workspace = true }
 entity_access_outbound = { workspace = true, default-features = true }

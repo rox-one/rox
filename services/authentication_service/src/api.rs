@@ -33,6 +33,7 @@ mod merge;
 mod mobile_welcome_email;
 mod new_session;
 
+mod github_issues;
 mod github_pull_requests;
 mod global_defaults;
 mod health;
@@ -357,6 +358,7 @@ fn api_router(state: ApiContext) -> Router {
         .nest("/cursor-api-key", cursor_api_key::router())
         .nest("/agents", agent_api_keys::router())
         .nest("/codex", codex::router())
+        .nest("/github_issues", github_issues::router())
         .nest("/github_pull_requests", github_pull_requests::router())
         .nest(
             "/team",

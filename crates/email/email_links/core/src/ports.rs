@@ -90,6 +90,12 @@ pub trait InboxDirectory: Send + Sync {
         rox_id: &str,
     ) -> impl Future<Output = Result<Vec<SearchInbox>, Self::Err>> + Send;
 
+    /// Whether Google mail may be among what the user's AI calls read: they
+    /// own or are delegated a Gmail inbox, or once connected one, whose text
+    /// their chats and memory can still hold.
+    fn has_google_mail(&self, rox_id: &str)
+    -> impl Future<Output = Result<bool, Self::Err>> + Send;
+
     /// The accessible inboxes, newest first, each with its settings (defaults
     /// when it has none), newest backfill status and self-contact photo.
     fn inbox_details(

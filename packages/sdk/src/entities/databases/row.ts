@@ -32,7 +32,7 @@ export class DatabaseRow {
   }
 
   /**
-   * This row's URL in the Macro web app: the database opened on this table,
+   * This row's URL in the Rox web app: the database opened on this table,
    * revealing this row (highlighting it in table view or opening its record
    * panel). Hand it to users as the link to a row you created or changed.
    *

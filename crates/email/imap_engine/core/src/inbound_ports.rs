@@ -19,6 +19,16 @@ pub trait ImapAccounts: Send + Sync {
     -> Result<Discovery, Error>;
     /// Probe and encrypt credentials, bound to their owner and a short expiry.
     async fn verify(&self, input: VerifyRequest) -> Result<Verification, Error>;
+    /// Trusted server-side OAuth callback only: validate both mail protocols
+    /// and persist a short-lived reference-only verification.
+    async fn verify_oauth_grant(
+        &self,
+        _grant: super::oauth_credentials::OAuthGrantReference,
+        _access: &Secret,
+        _expires_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Verification, Error> {
+        Err(Error::CredentialsUnavailable)
+    }
     /// Promote the owner's verification into this link's credentials.
     async fn connect(&self, link: Uuid, input: ConnectRequest) -> Result<Binding, Error>;
     /// Remove this exact credential generation and its mailbox state.

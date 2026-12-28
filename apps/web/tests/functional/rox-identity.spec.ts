@@ -47,11 +47,12 @@ test('the app mark repeats all symbols and colors without hover or pointer refle
   // Every tone at rest, and mixes of two on the way.
   expect(moving.colors.size).toBeGreaterThan(8);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Reduced motion: whole symbols fade into each other, none of them bends.
+  // The mark spins and morphs for everyone, also under reduced motion.
   await page.clock.runFor(100);
   const calm = await watch();
-  expect([...calm.poses].sort()).toEqual([...symbols].sort());
-  expect(calm.colors.size).toBe(4);
+  for (const symbol of symbols) expect(calm.poses).toContain(symbol);
+  expect(calm.poses.size).toBeGreaterThan(60);
+  expect(calm.colors.size).toBeGreaterThan(8);
 });
 
 test('the pointer changes nothing on the tile and the letters go on', async ({

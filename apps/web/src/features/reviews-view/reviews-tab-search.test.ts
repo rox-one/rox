@@ -10,6 +10,7 @@ describe('Reviews tab URL', () => {
     'assigned',
     'involving',
     'review_requests',
+    'issues',
   ] as const)('round-trips the %s tab', (tab) => {
     const encoded = reviewsTabSearchCodec.serialize({ tab });
     expect(reviewsTabSearchCodec.parse(encoded)).toEqual({

@@ -15,8 +15,6 @@ pub(super) struct Finish {
 pub(in super::super) struct Surface {
     pub(in super::super) material: Material,
     pub(in super::super) reflections: bool,
-    /// Letters fade into each other instead of bending, for reduced motion.
-    pub(in super::super) fade: bool,
 }
 
 fn mix(a: f32, b: f32, t: f32) -> f32 {

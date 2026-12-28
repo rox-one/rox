@@ -33,8 +33,8 @@ to cover it. A change applies to browsers opened after it.
    that a run can wait for its owner at a browser, and ends it as stopped. With
    one setting missing or malformed document storage starts without browsers and
    logs `bots have no browsers`.
-3. As the owner of a personal bot, add a site to its list and ask the bot to
-   open it. `GET /bots/{bot_id}/browser` answers `available: true` and the open
+3. As the owner of a personal bot, ask the bot to open a site and press **Allow**
+   on the card in its chat, or add the site in its profile first. `GET /bots/{bot_id}/browser` answers `available: true` and the open
    session.
 
 ## Turning it off

@@ -16,6 +16,14 @@
   justify-content: center;
   gap: 10px;
 }
+/* Room for the line about the file, which comes once the visitor's computer is
+   known, so the page below stays where it is. */
+@media (hover: hover) and (pointer: fine) {
+  .rx-home-actions {
+    align-content: start;
+    min-height: 98px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .rx-home-actions {
     animation: rx-settle 900ms var(--rx-spring) backwards 120ms;

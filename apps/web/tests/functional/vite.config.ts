@@ -155,6 +155,10 @@ export default defineConfig(async (environment) => {
             directory,
             'preview-and-stage-controls/index.html'
           ),
+          reviewsRepositories: resolve(
+            directory,
+            'reviews-repositories/index.html'
+          ),
           routineTaskPlan: resolve(directory, 'routine-task-plan/index.html'),
           channelOpenLarge: resolve(directory, 'channel-open-large/index.html'),
           settingsNavigation: resolve(

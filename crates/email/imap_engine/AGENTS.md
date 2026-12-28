@@ -7,17 +7,18 @@ run in process. `core` owns binding checks, credential promotion, message
 identity, sync journals, draft versions and durable submission admission; the
 typed inbound ports (`core/src/inbound_ports.rs`) are the only way in, so there is no
 inbound layer. `outbound` owns Postgres, KMS and the pinned TLS mail transport.
-Layers: core/outbound. Main's `core/src/` maps to `core/src/` (`inbound.rs`
-is `inbound_ports.rs`), `outbound/src/` to `outbound/src/`; core's in-memory
-fakes reach outbound tests via `test-utils`. The full invariants, budgets
-and test fixtures are in the
+Core's in-memory fakes reach outbound tests via `test-utils`. The full
+invariants, budgets and test fixtures are in the
 [engine architecture](../../../docs/architecture/imap-engine.md#engine-invariants);
 [provenance](PROVENANCE.md) records the port source.
 
 ## Boundaries
 
 - Scope every operation by the link and both generations. Passwords stay KMS
-  ciphertext outside one provider connection; no bearer access to mail servers.
+  ciphertext outside one provider connection. An explicit provider-bound OAuth
+  probe can use a short-lived access token over pinned TLS; never send a token
+  to a user-chosen endpoint, accept it from a public mailbox request, or log it.
+  Persistent OAuth grants, refresh and enrollment are separate work.
 - Keep the inbound ports typed: no JSON erasure, and the closed `Error` reaches
   the host unchanged. Ids are the `core/src/ids.rs` newtypes; read raw values only
   at the IMAP wire and PostgreSQL. `ToSchema` only on public API models.

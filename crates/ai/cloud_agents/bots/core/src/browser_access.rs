@@ -169,10 +169,7 @@ impl<Repo: BrowserAccessRepo> BrowserAccess<Repo> {
         if caller.is_program {
             return Err(BrowserAccessError::PersonOnly);
         }
-        let site = Site::parse(host)?;
-        if self.rox.contain(&site) || self.rox.lie_under(&site) {
-            return Err(BrowserAccessError::RoxSite);
-        }
+        let site = self.addable(host)?;
         match self
             .repo
             .add_site(bot, &site, &caller.user, MAX_SITES)
@@ -182,6 +179,29 @@ impl<Repo: BrowserAccessRepo> BrowserAccess<Repo> {
             AddedSite::Full => Err(BrowserAccessError::TooManySites),
             AddedSite::NoBot => Err(BrowserAccessError::NotFound),
         }
+    }
+
+    /// `host` as a site an owner could add.
+    fn addable(&self, host: &str) -> Result<Site> {
+        let site = Site::parse(host)?;
+        if self.rox.contain(&site) || self.rox.lie_under(&site) {
+            return Err(BrowserAccessError::RoxSite);
+        }
+        Ok(site)
+    }
+
+    /// The site the owner has to allow before the bot can open `host`; `None`
+    /// when it is allowed, when no owner could allow it, or when the list is
+    /// full.
+    pub async fn site_to_allow(&self, bot: BotId, host: &str) -> Result<Option<Site>> {
+        let Ok(site) = self.addable(host) else {
+            return Ok(None);
+        };
+        let listed = self.live(bot).await?.sites;
+        if listed.len() >= usize::from(MAX_SITES) || most_specific(listed, &site).is_some() {
+            return Ok(None);
+        }
+        Ok(Some(site))
     }
 
     /// Take a site off the list and revoke its login. Browsers that are open
