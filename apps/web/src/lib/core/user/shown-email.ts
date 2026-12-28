@@ -7,17 +7,19 @@ export function isPlaceholderAddress(email: string): boolean {
 }
 
 /**
- * A person's address comes from their ID. An agent account only has an
- * address to show once the server supplies its mailbox address.
+ * The address the server says to show: an agent's mailbox, or a person's Rox
+ * address when they chose to be shown by it. The ID carries a person's login
+ * address, so it stands in only when the server said nothing (`undefined`);
+ * `null` means there is none to show, and a loading name shows none yet.
  */
 export function shownEmail(
   id: RoxId,
-  name?: Pick<UserNameItem, 'email'>
+  name?: Pick<UserNameItem, 'email'> & { loading?: boolean }
 ): string | undefined {
-  const fromId = roxIdToEmail(id);
-  if (!isPlaceholderAddress(fromId)) return fromId;
-
   const served = name?.email;
-  if (!served || isPlaceholderAddress(served)) return undefined;
-  return served;
+  if (served) return isPlaceholderAddress(served) ? undefined : served;
+  if (served === null || name?.loading) return undefined;
+
+  const fromId = roxIdToEmail(id);
+  return isPlaceholderAddress(fromId) ? undefined : fromId;
 }

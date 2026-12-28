@@ -12,6 +12,7 @@ pub(super) struct Mail {
     pub(super) email: String,
     display_name: String,
     team_name: Option<String>,
+    team_role: String,
     plan_tier: String,
     ends_at: DateTime<Utc>,
 }
@@ -21,9 +22,13 @@ impl Mail {
         // Email is informational, never an authentication or admission token.
         maud::html! {
             p { "Здравствуйте, " (self.display_name) "! Вас пригласили в Rox." }
-            p { "Тариф: " (self.plan_tier) ". Срок действия до " (self.ends_at.format("%d.%m.%Y %H:%M UTC")) "." }
+            @if self.plan_tier == "rox_pilot" {
+                p { "Приглашение действует до " (self.ends_at.format("%d.%m.%Y %H:%M UTC")) "." }
+            } @else {
+                p { "Тариф: " (self.plan_tier) ". Срок действия до " (self.ends_at.format("%d.%m.%Y %H:%M UTC")) "." }
+            }
             @if let Some(team) = &self.team_name {
-                p { "После регистрации вы войдёте в команду «" (team) "» как участник." }
+                p { "После регистрации вы войдёте в команду «" (team) "» как " (if self.team_role == "admin" { "администратор" } else { "участник" }) "." }
             }
             p { "Подтвердите адрес, на который пришло это письмо, и создайте ключ входа Passkey." }
             p { a href="https://app.rox.one/app/welcome" { "Зарегистрироваться в Rox" } }
@@ -47,7 +52,7 @@ pub(super) async fn claim(conn: &mut PgConnection) -> Result<Option<Mail>, sqlx:
            )
            UPDATE owner_invitations i SET delivery_state='sending', claimed_at=now()
            FROM next_mail m WHERE m.invitation_id=i.invitation_id
-           RETURNING i.delivery_id,i.email,i.display_name,i.plan_tier,i.ends_at,
+           RETURNING i.delivery_id,i.email,i.display_name,i.team_role,i.plan_tier,i.ends_at,
                      (SELECT t.name FROM team t WHERE t.id=i.team_id) AS "team_name?""#,
     ).fetch_optional(conn).await
 }
@@ -89,7 +94,7 @@ async fn deliver_one(
     let mail = claim(&mut claim_tx).await?;
     claim_tx.commit().await?;
     let Some(mail) = mail else { return Ok(false) };
-    let sent = if policy.authorize_public_email(&mail.email).is_ok() {
+    let sent = if policy.authorize_invited_email(&mail.email).is_ok() {
         let html = mail.html();
         // The shared SES adapter traces recipient fields. Keep PII out of
         // application spans, including during the provider's error path.

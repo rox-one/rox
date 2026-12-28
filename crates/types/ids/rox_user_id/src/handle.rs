@@ -84,6 +84,12 @@ pub const RESERVED_HANDLES: &[&str] = &[
     "replace-apps",
 ];
 
+/// The shortest handle anyone can claim for themselves or their team.
+const MIN_CLAIMED_LENGTH: usize = 3;
+/// The shortest handle a platform owner can issue.
+const MIN_ISSUED_LENGTH: usize = 2;
+const MAX_LENGTH: usize = 32;
+
 /// A validated, lowercase local part of a first-party mailbox address.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct MailboxHandle(String);
@@ -95,9 +101,27 @@ pub struct InvalidMailboxHandle;
 
 impl MailboxHandle {
     /// Validates `[a-z0-9._-]`, 3–32 bytes, no leading/trailing dot or `..`,
-    /// and rejects the reserved names shared with the Rox mail host.
+    /// and rejects the reserved names shared with the Rox mail host. What a
+    /// person or team may claim for themselves.
     pub fn parse(value: &str) -> Result<Self, InvalidMailboxHandle> {
-        let valid = (3..=32).contains(&value.len())
+        Self::parse_from(MIN_CLAIMED_LENGTH, value)
+    }
+
+    /// The grammar of [`Self::parse`] with two-character names allowed. Only a
+    /// platform owner can issue one, so use this to read a handle that is
+    /// already stored or addressed, never to accept a claim.
+    pub fn parse_issued(value: &str) -> Result<Self, InvalidMailboxHandle> {
+        Self::parse_from(MIN_ISSUED_LENGTH, value)
+    }
+
+    /// [`Self::parse_issued`] after trimming and lowercasing, as
+    /// [`Self::parse_normalized`] does for claims.
+    pub fn parse_issued_normalized(value: &str) -> Result<Self, InvalidMailboxHandle> {
+        Self::parse_issued(&value.trim().to_ascii_lowercase())
+    }
+
+    fn parse_from(min_length: usize, value: &str) -> Result<Self, InvalidMailboxHandle> {
+        let valid = (min_length..=MAX_LENGTH).contains(&value.len())
             && value.bytes().all(|byte| {
                 byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"._-".contains(&byte)
             })
