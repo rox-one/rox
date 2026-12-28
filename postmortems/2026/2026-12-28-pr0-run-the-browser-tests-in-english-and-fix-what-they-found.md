@@ -5,13 +5,13 @@ date: 2026-12-28
 area: web
 crates: []
 paths:
-  - apps/web/src/features/tasks-view/components/task-list/TaskGridLayout.tsx
-  - apps/web/src/features/routines/views/routine-detail.tsx
-  - apps/web/src/features/email-view/components/EmailLabelManager.tsx
-  - apps/web/src/lib/i18n/locales/ru/view-menus.ts
-  - apps/web/tests/
-severity: medium
-source: ci
+  - "apps/web/src/features/tasks-view/components/task-list/TaskGridLayout.tsx"
+  - "apps/web/src/features/routines/views/routine-detail.tsx"
+  - "apps/web/src/features/email-view/components/EmailLabelManager.tsx"
+  - "apps/web/src/lib/i18n/locales/ru/view-menus.ts"
+  - "apps/web/tests/"
+severity: user-facing
+source: written
 ---
 
 # [#0](https://github.com/rox-one/rox/pull/0) fix(web): run the browser tests in English and fix the task tree, canvas and label focus they found
