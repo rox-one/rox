@@ -180,4 +180,11 @@ export default {
   editNote:
     'Saving publishes a new version. Pinned agents and routines stay on theirs until you update the pin.',
   copyTitle: '{{title}} (copy)',
+  invokeCopyLabel: 'Copy ${{slug}}',
+  invokeHint: 'Type ${{slug}} in chat to invoke this skill.',
+  harnessFilterLabel: 'Filter by source',
+  harnessAll: 'All sources',
+  harnessOmp: 'OMP',
+  harnessAgy: 'AGY',
+  harnessCodex: 'Codex',
 };

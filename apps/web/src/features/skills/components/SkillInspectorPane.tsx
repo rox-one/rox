@@ -237,6 +237,16 @@ function InspectorBody(
     return current.kind === 'translated' ? current : undefined;
   };
 
+  const invokeToken = () => `$${props.detail.slug}`;
+  const copyInvoke = async () => {
+    try {
+      await navigator.clipboard.writeText(invokeToken());
+    } catch {
+      toast.failure(t('prPage.copyFailed'));
+      return false;
+    }
+  };
+
   const copyOriginal = async () => {
     try {
       await navigator.clipboard.writeText(originalBody());
@@ -285,6 +295,29 @@ function InspectorBody(
             <Show when={text().description}>
               <p class="text-sm text-ink-muted">{text().description}</p>
             </Show>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <span
+                class="inline-flex items-center gap-1 rounded-md bg-inset px-2 py-0.5 text-xs text-ink"
+                data-testid="skill-invoke-badge"
+              >
+                <code class="font-mono text-xs">{invokeToken()}</code>
+                <CopyButton
+                  variant="ghost"
+                  size="icon-xs"
+                  icon={<CopyIcon class="size-3.5" />}
+                  aria-label={t('skills.invokeCopyLabel', {
+                    slug: props.detail.slug,
+                  })}
+                  tooltip={t('skills.invokeCopyLabel', {
+                    slug: props.detail.slug,
+                  })}
+                  onClick={copyInvoke}
+                />
+              </span>
+              <span class="text-xs text-ink-muted">
+                {t('skills.invokeHint', { slug: props.detail.slug })}
+              </span>
+            </div>
             <p class="text-xs text-ink-muted">
               <ScopeLabel scopeKind={props.detail.scopeKind} />
               {' · '}

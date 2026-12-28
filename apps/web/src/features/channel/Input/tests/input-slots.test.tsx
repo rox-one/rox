@@ -308,6 +308,7 @@ vi.mock(
           return builder;
         },
         withEmojis: () => builder,
+        withSkills: () => builder,
         withActions: (options?: { ignoreActionIds?: string[] }) => {
           editorMocks.ignoredActions.push(...(options?.ignoreActionIds ?? []));
           return builder;
