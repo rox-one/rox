@@ -33,9 +33,6 @@
 .rx-sdk .rx-features {
   gap: 28px 32px;
 }
-.rx-sdk .rx-feature svg {
-  margin-bottom: 8px;
-}
 .rx-page.rx-sdk .rx-feature h2 {
   font-size: 15px;
   line-height: 22px;
