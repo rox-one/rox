@@ -60,5 +60,11 @@ it('includes features and standalone pages with unique destinations', () => {
     ])
   );
   expect(new Set(hrefs).size).toBe(hrefs.length);
+  // Retired addresses only redirect, so search must not offer them.
+  for (const retired of ['/demo', '/start', '/tour'])
+    expect(hrefs).not.toContain(retired);
+  expect(pages.find((p) => p.href === '/integrations')?.title).toBe(
+    'Интеграции'
+  );
   expect(pages.find((p) => p.href === '/tasks')?.text).toContain('Linear');
 });

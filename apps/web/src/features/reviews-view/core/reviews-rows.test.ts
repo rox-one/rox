@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { GithubPullRequestEntity } from '@entity';
 import { describe, expect, it } from 'vitest';
 import { buildReviewsRows } from './reviews-rows';

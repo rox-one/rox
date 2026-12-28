@@ -1,5 +1,6 @@
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
+import { Tooltip } from '@ui';
 import { Show } from 'solid-js';
 import { AuthButton, FormError } from './form-fields';
 import { OtpInput } from './otp-input';
@@ -17,6 +18,7 @@ export function VerifyForm(props: {
   onResend: () => void;
   onBack: () => void;
 }) {
+  let emailLine!: HTMLParagraphElement;
   return (
     <form
       class="flex flex-col gap-6"
@@ -30,13 +32,21 @@ export function VerifyForm(props: {
           Enter the 6-digit code sent to
         </p>
         <div class="mt-2 inline-flex max-w-full items-center justify-center rounded-full border border-edge/80 bg-surface/75 px-3.5 py-1 shadow-[0_1px_2px_rgba(35,43,53,0.04)]">
-          <p
-            translate="no"
-            title={props.email}
-            class="truncate text-[13.5px] font-normal tracking-[-0.01em] text-ink"
-          >
-            {props.email}
-          </p>
+          <Tooltip.Root measureTarget={() => emailLine}>
+            <Tooltip.Trigger
+              as="p"
+              ref={emailLine}
+              translate="no"
+              class="truncate text-[13.5px] font-normal tracking-[-0.01em] text-ink"
+            >
+              {props.email}
+            </Tooltip.Trigger>
+            <Tooltip.Portal>
+              <Tooltip.Content>
+                <span class="min-w-0 wrap-anywhere">{props.email}</span>
+              </Tooltip.Content>
+            </Tooltip.Portal>
+          </Tooltip.Root>
         </div>
       </div>
 

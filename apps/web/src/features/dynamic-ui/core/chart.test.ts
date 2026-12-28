@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { plotChart } from '@app/features/database-query/core/query-chart-plot';
 import { describe, expect, it } from 'vitest';
 import type { WidgetOf } from '../view';

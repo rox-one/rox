@@ -23,13 +23,13 @@ use agent_runtime_protocol_core::schema::executor::{
     ExecutorRequestPayload, ExecutorResponse, ExecutorResponsePayload, InstanceProof,
     LeaseChannelAddress, LeaseKey,
 };
-use roxd::executor::browser::InMemoryBrowserBackend;
-use roxd::executor::desktop_cua::InMemoryDesktopWindowBackend;
-use roxd::executor::provider_cli::{FakeCliProcessRunner, ProviderCliConfig};
-use roxd::executor::ssh_env::InMemorySshBackend;
-use roxd::executor::terminal::{InMemoryTerminalBackend, TerminalConfig};
-use roxd::executor::worktree::InMemoryGitWorktreeRunner;
-use roxd::executor::{Clock, DebugLeaseSnapshot, ExecutorEngine};
+use roxd_executor::browser::InMemoryBrowserBackend;
+use roxd_executor::desktop_cua::InMemoryDesktopWindowBackend;
+use roxd_executor::provider_cli::{FakeCliProcessRunner, ProviderCliConfig};
+use roxd_executor::ssh_env::InMemorySshBackend;
+use roxd_executor::terminal::{InMemoryTerminalBackend, TerminalConfig};
+use roxd_executor::worktree::InMemoryGitWorktreeRunner;
+use roxd_executor::{Clock, DebugLeaseSnapshot, ExecutorEngine};
 use sha2::{Digest, Sha256};
 use tokio::sync::Notify;
 

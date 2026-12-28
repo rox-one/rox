@@ -20,8 +20,13 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         .nest("/desktop", desktop_sign_in_router(state))
         .route(
             "/login/{session_code}",
-            get(session_login::handler)
-                .layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
+            get(session_login::handler).layer(
+                ServiceBuilder::new()
+                    .layer(axum::middleware::from_fn(
+                        middleware::refuse_foreign_page::handler,
+                    ))
+                    .layer(CookieManagerLayer::new()),
+            ),
         )
         .route(
             "/",

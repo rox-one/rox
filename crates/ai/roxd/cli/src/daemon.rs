@@ -386,7 +386,7 @@ impl Daemon {
         not(test),
         expect(dead_code, reason = "inspected by integration tests")
     )]
-    pub(crate) fn mcp_ipc_socket(&self) -> Option<&macrod_core::domain::SocketPath> {
+    pub(crate) fn mcp_ipc_socket(&self) -> Option<&roxd_core::domain::SocketPath> {
         self.mcp_ipc
             .as_ref()
             .map(crate::mcp_server::ipc::IpcServer::socket_path)

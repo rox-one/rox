@@ -6,7 +6,6 @@ Who receives a notification: `core/src/service/ingress.rs`; section mute and
 channel settings combine only in `channel_delivery`. Layers: [`core`](core/AGENTS.md), [`inbound`](inbound/AGENTS.md), [`outbound`](outbound/AGENTS.md).
 
 ## Checks
-
 - `just rust-test -p notification_core -p notification_inbound -p notification_outbound --all-features` (local RoxDB and Redis).
 - Test edits: `just rust-check -p notification_core -p notification_inbound -p notification_outbound --all-features
   --tests` (clippy skips test-only code; CI rejects its warnings).
@@ -15,11 +14,10 @@ channel settings combine only in `channel_delivery`. Layers: [`core`](core/AGENT
   `cargo doc -p notification_core --features docs --no-deps` (digest flow diagram).
 
 ## Gotchas
-
 - A new event type naming its recipient directly joins
   `item_preferences::is_direct_mention`, or mentions-only channels stay silent.
   A channel event users should control needs a `ChannelNotificationKind`
-  (channel invites deliberately aren't one).
+  (channel invites aren't one).
 - A `MobilePushPreference` type stays in `notification_service`'s
   `BLOCKABLE_NOTIFICATIONS` and the web `notification-event-catalog.ts`.
 - `user_notification` copies the item type, item id and event type; a
@@ -41,8 +39,7 @@ channel settings combine only in `channel_delivery`. Layers: [`core`](core/AGENT
   needs a migration.
 - `EmailContent` is queued JSON: keep `#[serde(default)]` on optional fields.
   An SES configuration set that doesn't exist fails every send.
-- `localized_titles` retitles a push per recipient at ingress.
+- `localized_titles` titles pushes per recipient at ingress.
 - Never record notification payloads on spans. Ingress carries the sender's
   trace context (`src/trace_context.rs`); never forward baggage.
-- iOS and Android push payloads gain fields optionally; keep older payloads
-  that omit them working.
+- New iOS and Android push payload fields are optional: older payloads omit them.

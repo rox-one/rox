@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { registerHotkey, useHotKeyRoot } from '@core/hotkey/hotkeys';
 import { setActiveScope, setPressedKeys } from '@core/hotkey/state';
 import { fireEvent, render, screen, within } from '@solidjs/testing-library';

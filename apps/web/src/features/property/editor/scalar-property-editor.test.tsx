@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { useListKeyBindings } from '@core/util/useListKeyBindings';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { CommandMenuShell, Dialog } from '@ui';

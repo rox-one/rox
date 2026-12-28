@@ -3,7 +3,7 @@ import MegaphoneIcon from '@phosphor/megaphone-simple.svg';
 import PlusIcon from '@phosphor/plus.svg';
 import UserIcon from '@phosphor/user.svg';
 import UsersThreeIcon from '@phosphor/users-three.svg';
-import { Button, cn, Tooltip } from '@ui';
+import { Button, cn, TruncatedText } from '@ui';
 import { createSignal, For, type JSX, Match, Show, Switch } from 'solid-js';
 import {
   cannotAddLabel,
@@ -51,11 +51,10 @@ function ChatRow(props: {
             </Match>
           </Switch>
         </span>
-        <Tooltip label={name()} as="span" class="flex min-w-0 shrink">
-          <span class="ph-no-capture min-w-0 truncate font-medium text-ink">
-            {name()}
-          </span>
-        </Tooltip>
+        <TruncatedText
+          text={name()}
+          class="ph-no-capture min-w-0 font-medium text-ink"
+        />
         <span
           class={cn(
             'min-w-0 shrink-[2] truncate text-xs text-ink-extra-muted',

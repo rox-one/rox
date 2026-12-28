@@ -11,8 +11,8 @@ use agent_runtime_protocol_core::connection::ServerChannel;
 use agent_runtime_protocol_core::schema::v0::{
     AcpMessage, ModelProbeResult, SystemEvent, ToRuntimeMessage, ToServerMessage,
 };
-use macrod_core::adopted::AdoptRegistration;
-use macrod_core::domain::{
+use roxd_core::adopted::AdoptRegistration;
+use roxd_core::domain::{
     AdoptedRequestId, HarnessKind, NativeSessionId, SteeringTarget, TerminalAddress,
 };
 use serde_json::{Value, json};
@@ -35,9 +35,9 @@ fn test_manager(dir: &std::path::Path) -> Arc<AdoptedSessionManager> {
     AdoptedSessionManager::new(FsAdoptedStore(dir.to_path_buf()), None)
 }
 
-fn executor() -> Arc<std::sync::Mutex<roxd::executor::ExecutorEngine>> {
+fn executor() -> Arc<std::sync::Mutex<roxd_executor::ExecutorEngine>> {
     Arc::new(std::sync::Mutex::new(
-        roxd::executor::ExecutorEngine::with_defaults("boot-test"),
+        roxd_executor::ExecutorEngine::with_defaults("boot-test"),
     ))
 }
 

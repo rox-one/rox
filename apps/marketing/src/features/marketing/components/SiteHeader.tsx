@@ -20,8 +20,6 @@ import {
   LOGIN_PATH,
   type ProductLink,
 } from '../core/site-links';
-import { preloadTutorialPreview } from '../primitives/preloadTutorialPreview';
-import { DemoBookingDialog } from './DemoBookingDialog';
 import { SignupButton } from './SignupButton';
 import { SiteIcon } from './SiteIcon';
 import { SiteLogo } from './SiteLogo';
@@ -30,13 +28,6 @@ import './site-header.css';
 const SiteSearchDialog = lazy(
   () => import('../../documentation/components/SiteSearchDialog')
 );
-
-/** Pointing at or focusing a page link fetches that page's hero frame early. */
-function preloadLinkedPage(event: Event) {
-  if (!(event.target instanceof Element)) return;
-  const link = event.target.closest('a');
-  if (link) preloadTutorialPreview(new URL(link.href).pathname);
-}
 
 /** The website's one header. Below 1080px its menu opens over the whole page. */
 export function SiteHeader(props: {
@@ -204,8 +195,6 @@ export function SiteHeader(props: {
           id={navigationId}
           class="rx-nav"
           aria-label="Основная навигация"
-          onPointerOver={preloadLinkedPage}
-          onFocusIn={preloadLinkedPage}
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest('a'))
               closeAll();
@@ -269,7 +258,6 @@ export function SiteHeader(props: {
           </button>
         </div>
       </div>
-      <DemoBookingDialog />
       <Show when={searching()}>
         <Suspense>
           <SiteSearchDialog onClose={() => setSearching(false)} />

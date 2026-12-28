@@ -137,6 +137,7 @@ members = [
   "crates/ai/routines/scheduled_action/outbound",
   "crates/ai/roxd/cli",
   "crates/ai/roxd/core",
+  "crates/ai/roxd_executor",
   "crates/ai/sessions/agent_changes/core",
   "crates/ai/sessions/agent_changes/inbound",
   "crates/ai/sessions/agent_changes/outbound",
@@ -285,6 +286,7 @@ members = [
   "crates/comms/messenger_bot/core",
   "crates/comms/messenger_bot/inbound",
   "crates/comms/messenger_bot/outbound",
+  "crates/comms/rox_feed",
   "crates/comms/slack_integration/core",
   "crates/comms/slack_integration/inbound",
   "crates/comms/slack_integration/outbound",
@@ -588,7 +590,6 @@ members = [
   "crates/projects/time_tracking/core",
   "crates/projects/time_tracking/inbound",
   "crates/projects/time_tracking/outbound",
-  "crates/rox_feed",
   "crates/search/feeds/activity/core",
   "crates/search/feeds/activity/inbound",
   "crates/search/feeds/activity/outbound",
@@ -1537,7 +1538,6 @@ local_services_core = { path = "crates/ai/local_services/core" }
 local_services_outbound = { path = "crates/ai/local_services/outbound" }
 local_telemetry_config = { path = "tooling/local_telemetry_config" }
 loops_client = { path = "crates/clients/vendors/loops_client" }
-macrod_core = { path = "crates/ai/roxd/core" }
 maybe_send = { path = "crates/types/primitives/maybe_send" }
 mcp_auth_proxy = { path = "services/mcp_auth_proxy_service" }
 mcp_toolset = { path = "crates/ai/primitives/mcp_toolset" }
@@ -1652,7 +1652,7 @@ rox_event_broker_core = { path = "crates/platform/events/rox_event_broker/core",
 rox_event_broker_inbound = { path = "crates/platform/events/rox_event_broker/inbound" }
 rox_event_broker_outbound = { path = "crates/platform/events/rox_event_broker/outbound", default-features = false }
 rox_event_topics = { path = "crates/platform/events/rox_event_topics" }
-rox_feed = { path = "crates/rox_feed" }
+rox_feed = { path = "crates/comms/rox_feed" }
 rox_kms = { path = "crates/platform/auth/rox_kms" }
 rox_middleware = { path = "crates/platform/http/rox_middleware", default-features = false }
 rox_queues = { path = "crates/platform/events/rox_queues" }
@@ -1664,7 +1664,8 @@ rox_sync_service_jwt = { path = "crates/types/models/rox_sync_service_jwt" }
 rox_tower_layers = { path = "crates/platform/http/rox_tower_layers" }
 rox_user_id = { path = "crates/types/ids/rox_user_id" }
 rox_uuid = { path = "crates/types/ids/rox_uuid" }
-roxd = { path = "crates/ai/roxd/cli", package = "macrod_cli" }
+roxd_core = { path = "crates/ai/roxd/core" }
+roxd_executor = { path = "crates/ai/roxd_executor" }
 s3_client = { path = "crates/aws/s3_client" }
 s3_key = { path = "crates/types/primitives/s3_key" }
 saved_views_core = { path = "crates/databases/saved_views/core", default-features = false }
