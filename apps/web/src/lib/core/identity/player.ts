@@ -1,12 +1,9 @@
 import { type Flow, flowFrame, presets, type Step } from './flow';
-import { frame, holdMs, type MarkState, still } from './motion';
+import { calmFrame, frame, holdMs, type MarkState, still } from './motion';
 
 // Repeated loaders share one clock and one path calculation per state.
 function createPlayer() {
-  const active = new Map<
-    SVGPathElement,
-    { state: MarkState; flow?: Flow }
-  >();
+  const active = new Map<SVGPathElement, { state: MarkState; flow?: Flow }>();
   const visible = new Set<SVGPathElement>();
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let request: number | undefined;
@@ -18,7 +15,7 @@ function createPlayer() {
       window.clearTimeout(wake);
       wake = undefined;
     }
-    if (!visible.size || document.hidden || motion?.matches) {
+    if (!visible.size || document.hidden || delay === Infinity) {
       if (request !== undefined) cancelAnimationFrame(request);
       request = undefined;
       lastSlot = -1;
@@ -44,6 +41,14 @@ function createPlayer() {
       if (!item) continue;
       const { state, flow } = item;
       const ms = now;
+      if (motion?.matches) {
+        const calm = calmFrame(state, ms);
+        if (path.getAttribute('d') !== calm.path)
+          path.setAttribute('d', calm.path);
+        path.setAttribute('opacity', `${calm.opacity}`);
+        delay = Math.min(delay, calm.delay);
+        continue;
+      }
       if (state === 'loading' || state === 'sync') {
         const steps =
           state === 'sync' ? presets.Bubble : (flow?.steps ?? presets.Play);
@@ -84,6 +89,7 @@ function createPlayer() {
 
   function remove(path: SVGPathElement) {
     if (!active.delete(path)) return;
+    path.removeAttribute('opacity');
     visible.delete(path);
     observer?.unobserve(path);
     if (!visible.size) schedule();
@@ -95,11 +101,7 @@ function createPlayer() {
   }
 
   function resume() {
-    if (motion?.matches) {
-      for (const [path, { state }] of active) {
-        path.setAttribute('d', still(state));
-      }
-    }
+    for (const path of active.keys()) path.removeAttribute('opacity');
     schedule();
   }
 
