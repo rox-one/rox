@@ -266,7 +266,7 @@ impl std::fmt::Display for OwnerDecision {
         f.write_str(match self {
             Self::CreateRoutine => {
                 "only the owner can create this routine: a bot creates routines for itself, with \
-                 one Ask AI step run by its own bot id"
+                 one Ask Rox step run by its own bot id"
             }
             Self::ChangeRoutine => {
                 "only the owner can change what this routine does: it isn't the bot's own"

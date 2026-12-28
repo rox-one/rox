@@ -638,7 +638,7 @@ channel. It works with every credential.
 ### Routines
 
 Create scheduled or event-triggered routines through `macro.routines`. A
-routine runs `steps` in order: an `agent` ("Ask AI") step hands the run to a
+routine runs `steps` in order: an `agent` ("Ask Rox") step hands the run to a
 model or agent, and `code` steps run TypeScript against this SDK as the owner,
 type-checked when saved. Routine configuration takes typed agent and event
 resource handles:
@@ -663,7 +663,7 @@ const executions = await routine.history(); // Each retains its parent routine
 A cron `schedule` has 6 fields (second minute hour day-of-month month
 day-of-week) or 7 with a year. The older single agent task (`prompt` and
 `userPrompt`, with `model`, `agent` or both, instead of `steps`) still saves
-and runs as one Ask AI step. Code steps' writes are attributed to Rox's
+and runs as one Ask Rox step. Code steps' writes are attributed to Rox's
 agent acting for the owner; set `dangerouslyOperateAsUser: true` only when the
 user explicitly asks for the routine to act, send or post as them:
 

@@ -658,7 +658,7 @@ existing workspace intact when the flag is off.
   owner (**My folders** for yours) when it is top-level. Hovering or focusing
   a nested folder shows its full path when the row doesn't show all of it.
   **Search Drive** is the header's.
-- **Filter & Ask AI row**: a second row under the header holds **Ask AI**
+- **Filter & Ask Rox row**: a second row under the header holds **Ask Rox**
   (opens an agent chat about the open folder, the Drive tab, or the selected
   items), then a button per filter: **Type**, **People**, **Modified**,
   **Source** and, when tags exist, **Tags** (Recent shows only **Source**).
