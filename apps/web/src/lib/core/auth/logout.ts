@@ -9,7 +9,6 @@ import { isTauri } from '@core/util/platform';
 import { clearPostLoginRedirect } from '@core/util/postLoginRedirect';
 import { clearRegisteredCaches } from '@graphql-cache/lifecycle';
 import { getOrCreateCacheScope, rotateCacheScope } from '@graphql-cache/scope';
-import { type Span, Telemetry } from '@rox-one/observability';
 import { authKeys, type UserInfoData } from '@queries/auth/user-info';
 import { clearTeamCalendarQueries } from '@queries/calendar/team-cache';
 import {
@@ -33,6 +32,7 @@ import { resetSoupFeedInserts } from '@queries/soup/graphql/feed-inserts';
 import { clearSyncDebug } from '@queries/soup/sync/sync-debug';
 import { clearDocumentQueryCache } from '@queries/storage/document-cache';
 import { clearOfflineDocumentContexts } from '@queries/storage/documentLoad/offline-context-runtime';
+import { type Span, Telemetry } from '@rox-one/observability';
 import { authServiceClient } from '@service-auth/client';
 import { forgetCrmAccess } from '@service-storage/crm-access-authority';
 import {
@@ -44,6 +44,7 @@ import { raceTimeout } from '@solid-primitives/promise';
 import { createCallback } from '@solid-primitives/rootless';
 import { confirmDialog } from '@ui';
 import { getOwner } from 'solid-js';
+import { rememberSignOutByChoice } from './automatic-browser-sign-in';
 import { clearComposerStorage } from './clear-composer-storage';
 import {
   hasPushRegistrations,
@@ -236,6 +237,7 @@ async function signOutOfServer(span: Span): Promise<true> {
  * the signed-out account's back.
  */
 export async function signOutDevice(): Promise<void> {
+  rememberSignOutByChoice();
   let results: PromiseSettledResult<void>[];
   try {
     await suspendSessionRefresh();
@@ -258,7 +260,16 @@ export async function signOutDevice(): Promise<void> {
   }
 }
 
-export function useLogout() {
+export function useLogout(
+  options: {
+    /**
+     * The page to open once signed out, instead of the identity provider's own
+     * sign-out page: that one cannot come back to a page of the app. The server
+     * has ended the provider's sessions by then either way.
+     */
+    returnTo?: () => string | undefined;
+  } = {}
+) {
   const analytics = useAnalytics();
   const owner = getOwner();
 
@@ -345,7 +356,8 @@ export function useLogout() {
       // editor callbacks can never adopt the next account's draft session.
       reloadApp('logout');
     } else {
-      window.location.href = SERVER_HOSTS['auth-logout'];
+      window.location.href =
+        options.returnTo?.() ?? SERVER_HOSTS['auth-logout'];
     }
   });
 }

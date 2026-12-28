@@ -169,6 +169,8 @@ impl Modify for StableTags {
                 login::passkey::challenge,
                 login::passkey::register_passkey,
                 login::passkey::assert_passkey,
+                login::passkey_sign_in::challenge,
+                login::passkey_sign_in::handler,
                 login::sso::handler,
                 login::password::handler,
                 login::apple::handler,
@@ -265,6 +267,8 @@ impl Modify for StableTags {
                 /// /session
                 session::session_login::handler,
                 session::session_creation::handler,
+                session::desktop_sign_in::authorize,
+                session::desktop_sign_in::token,
 
                 /// /email
                 email::verify_fusionauth_user_email::handler,
