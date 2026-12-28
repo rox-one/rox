@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 243
 title: "fix(extensions): safe mode also takes extension skills and instructions from the agent"
 date: 2026-12-28
 area: extensions
@@ -13,7 +13,7 @@ severity: user-facing
 source: written
 ---
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#243](https://github.com/rox-one/rox/pull/243)
 
 ## Symptom
 
