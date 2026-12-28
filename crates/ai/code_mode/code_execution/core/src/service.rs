@@ -685,6 +685,7 @@ fn type_errors(diagnostics: &[Diagnostic], shape: ContextShape, module: bool) ->
         message.push_str(&diagnostic.message);
         message.push('\n');
         let hint = missing_member_hint(&diagnostic.message)
+            .or_else(|| excess_property_hint(&diagnostic.message))
             .or_else(|| string_union_hint(&diagnostic.message))
             .or_else(|| missing_name_hint(&diagnostic.message, shape, module));
         if let Some(hint) = hint {
@@ -704,8 +705,11 @@ fn type_errors(diagnostics: &[Diagnostic], shape: ContextShape, module: bool) ->
 /// Comments that would turn the checker off for a program.
 const CHECK_OPT_OUTS: [&str; 3] = ["@ts-nocheck", "@ts-ignore", "@ts-expect-error"];
 
-/// Most SDK members a hint lists.
+/// Most SDK members a hint lists in full.
 const MAX_HINTED_MEMBERS: usize = 80;
+
+/// Most similar members listed when a type has more than [`MAX_HINTED_MEMBERS`].
+const MAX_SIMILAR_MEMBERS: usize = 6;
 
 /// For a use of a member an SDK type doesn't have (TS2339; one the checker
 /// can suggest a near name for is TS2551 instead), the members it has.
@@ -713,18 +717,54 @@ const MAX_HINTED_MEMBERS: usize = 80;
 /// `'TypeName<...> & ...'.` / `'TypeName & ...'.`.
 fn missing_member_hint(message: &str) -> Option<String> {
     use nom::Parser as _;
-    use nom::bytes::complete::{tag, take_until, take_while1};
+    use nom::bytes::complete::{tag, take_until};
     let (rest, _) = take_until::<_, _, ()>("TS2339 [ERROR]: Property '")
         .parse(message)
         .ok()?;
-    let (after_name, (_, _, _, type_name)) = (
+    let (after_prefix, (_, prop_name, _)) = (
         tag::<_, _, ()>("TS2339 [ERROR]: Property '"),
         take_until("'"),
         tag("' does not exist on type '"),
-        take_while1(|c: char| c.is_ascii_alphanumeric() || c == '_'),
     )
         .parse(rest)
         .ok()?;
+    let type_name = parse_sdk_type_name(after_prefix)?;
+    let members = sdk_members(type_name)?;
+    format_member_hint(type_name, prop_name, &members)
+}
+
+/// For an unknown property in an object literal passed where an SDK type is
+/// expected (TS2353; a near miss is TS2561 with the checker's own suggestion),
+/// the members the type accepts.
+fn excess_property_hint(message: &str) -> Option<String> {
+    const STANDALONE: &str =
+        "TS2353 [ERROR]: Object literal may only specify known properties, and '";
+    const NESTED: &str = "Object literal may only specify known properties, and '";
+    const MID: &str = "' does not exist in type '";
+
+    let after_prefix = message.lines().find_map(|line| {
+        line.strip_prefix(STANDALONE).or_else(|| {
+            line.starts_with("  ")
+                .then(|| line.trim_start_matches(' ').strip_prefix(NESTED))
+                .flatten()
+        })
+    })?;
+    let (prop_name, rest) = after_prefix.split_once(MID)?;
+    let type_name = parse_sdk_type_name(rest)?;
+    let members = sdk_members(type_name)?;
+    format_member_hint(type_name, prop_name, &members)
+}
+
+/// Parse the SDK type name from the tail of a TS2339/TS2353 diagnostic line.
+/// Accepts bare `'TypeName'.`, generic `'TypeName<...>'.`, and intersections
+/// `'TypeName<...> & ...'.` / `'TypeName & ...'.`, rejecting arrays and unions.
+fn parse_sdk_type_name(input: &str) -> Option<&str> {
+    use nom::Parser as _;
+    use nom::bytes::complete::take_while1;
+    let (after_name, type_name) =
+        take_while1::<_, _, ()>(|c: char| c.is_ascii_alphanumeric() || c == '_')
+            .parse(input)
+            .ok()?;
     let line = after_name.lines().next()?;
     let after_generic = if line.starts_with('<') {
         let mut depth = 0usize;
@@ -752,14 +792,113 @@ fn missing_member_hint(message: &str) -> Option<String> {
         || (after_generic.starts_with(" & ")
             && after_generic.ends_with("'.")
             && !after_generic.contains(" | "));
-    if !valid_tail {
+    valid_tail.then_some(type_name)
+}
+
+/// Format the member hint for `type_name`: list all members when within
+/// [`MAX_HINTED_MEMBERS`], or up to [`MAX_SIMILAR_MEMBERS`] fuzzy matches to
+/// `prop_name` when larger.
+fn format_member_hint(type_name: &str, prop_name: &str, members: &[&str]) -> Option<String> {
+    if members.is_empty() {
         return None;
     }
-    let members = sdk_members(type_name)?;
-    if members.is_empty() || members.len() > MAX_HINTED_MEMBERS {
+
+    if members.len() <= MAX_HINTED_MEMBERS {
+        return Some(format!("  {type_name} has: {}.", members.join(", ")));
+    }
+
+    let similar = similar_members(prop_name, members, MAX_SIMILAR_MEMBERS);
+    if similar.is_empty() {
         return None;
     }
-    Some(format!("  {type_name} has: {}.", members.join(", ")))
+
+    Some(format!(
+        "  {type_name} has similar members: {}.",
+        similar.join(", ")
+    ))
+}
+
+/// Up to `limit` members closest to `prop` by case-insensitive exact/prefix,
+/// substring, and bounded Levenshtein distance (`<= max(2, len / 3)`).
+fn similar_members<'a>(prop: &str, members: &[&'a str], limit: usize) -> Vec<&'a str> {
+    if prop.is_empty() || limit == 0 {
+        return Vec::new();
+    }
+
+    let prop_lower = prop.to_lowercase();
+    let prop_chars: Vec<char> = prop_lower.chars().collect();
+    if !prop_chars.iter().any(|c| c.is_alphanumeric()) {
+        return Vec::new();
+    }
+    let max_dist = (prop_chars.len() / 3).max(2);
+
+    let mut ranked: Vec<(u8, usize, usize, usize, &'a str)> = Vec::new();
+
+    for (index, &member) in members.iter().enumerate() {
+        let member_lower = member.to_lowercase();
+
+        let score = if member_lower == prop_lower {
+            Some((0, 0))
+        } else if member_lower.starts_with(&prop_lower) {
+            Some((1, 0))
+        } else if member_lower.len() >= 3 && prop_lower.starts_with(&member_lower) {
+            Some((1, 1))
+        } else if prop_chars.len() >= 2 && member_lower.contains(&prop_lower) {
+            Some((2, 0))
+        } else if member_lower.len() >= 4 && prop_lower.contains(&member_lower) {
+            Some((2, 1))
+        } else if prop_chars.len() >= 3 {
+            let floor = prop_chars.len().min(member_lower.chars().count());
+            bounded_levenshtein(&prop_chars, &member_lower, max_dist)
+                .filter(|&dist| dist < floor)
+                .map(|dist| (3, dist))
+        } else {
+            None
+        };
+
+        if let Some((tier, secondary)) = score {
+            ranked.push((tier, secondary, member.len(), index, member));
+        }
+    }
+
+    ranked.sort_unstable();
+    ranked
+        .into_iter()
+        .take(limit)
+        .map(|(_, _, _, _, member)| member)
+        .collect()
+}
+
+/// Levenshtein edit distance between `a` and `b`, or `None` when it exceeds
+/// `max_dist`.
+pub fn bounded_levenshtein(a: &[char], b: &str, max_dist: usize) -> Option<usize> {
+    let b: Vec<char> = b.chars().collect();
+    if a.len().abs_diff(b.len()) > max_dist {
+        return None;
+    }
+
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    let mut curr = vec![0; b.len() + 1];
+
+    for (i, &ac) in a.iter().enumerate() {
+        curr[0] = i + 1;
+        let mut row_min = curr[0];
+
+        for (j, &bc) in b.iter().enumerate() {
+            let cost = usize::from(ac != bc);
+            let cell = (prev[j + 1] + 1).min(curr[j] + 1).min(prev[j] + cost);
+            curr[j + 1] = cell;
+            row_min = row_min.min(cell);
+        }
+
+        if row_min > max_dist {
+            return None;
+        }
+        std::mem::swap(&mut prev, &mut curr);
+    }
+
+    let dist = prev[b.len()];
+    (dist <= max_dist).then_some(dist)
 }
 
 /// For a string an SDK union type doesn't take (TS2322 on an assignment,

@@ -275,14 +275,26 @@ pub struct LanguageDescribeCodeTools {
     )]
     pub task: Option<String>,
     /// Entity names whose indexes to return; empty means list the catalog.
-    #[serde(default)]
+    // Clients often call it `entities` or send one comma-separated string.
+    #[serde(
+        default,
+        alias = "entities",
+        deserialize_with = "super::lenient::strings"
+    )]
     #[schemars(
+        with = "Vec<String>",
         description = "Up to five SDK entity names such as documents, email, ai, or core, for their indexes. Empty names, topics and task list the compact entity catalog."
     )]
     pub names: Vec<String>,
     /// Guides to read directly, without starting a code execution.
-    #[serde(default)]
+    // Clients often call it `topic` or send a single topic.
+    #[serde(
+        default,
+        alias = "topic",
+        deserialize_with = "super::lenient::one_or_many"
+    )]
     #[schemars(
+        with = "Vec<LanguageTopic>",
         description = "Guides to return, e.g. [\"language\", \"examples\"]: language, errors, module, examples, search, ai."
     )]
     pub topics: Vec<LanguageTopic>,
@@ -309,9 +321,11 @@ impl LanguageDescribeCodeTools {
             )));
         }
         let (task_documentation, tools) = entities(
-            self.task.as_deref(),
-            &self.names,
-            !self.topics.is_empty(),
+            super::EntityRequest {
+                task: self.task.as_deref(),
+                names: &self.names,
+                topics_requested: !self.topics.is_empty(),
+            },
             language_entity,
             user,
             cognition,
@@ -414,16 +428,14 @@ pub fn execute_code_kind(
     arguments: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<CodeModeKind, &'static str> {
     let has = |key: &str| arguments.get(key).is_some_and(|value| !value.is_null());
+    let has_typescript_program = has("source") || has("code") || has("revise");
+
     match kind {
-        CodeModeKind::TypeScript
-            if has("module") || (has("sdk") && (has("source") || has("revise"))) =>
-        {
+        CodeModeKind::TypeScript if has("module") || (has("sdk") && has_typescript_program) => {
             Err(TYPESCRIPT_ONLY_PROGRAM)
         }
         CodeModeKind::TypeScript if has("sdk") => Ok(CodeModeKind::Permissions),
-        CodeModeKind::Permissions if has("source") || has("revise") => {
-            Err(PERMISSIONS_ONLY_PROGRAM)
-        }
+        CodeModeKind::Permissions if has_typescript_program => Err(PERMISSIONS_ONLY_PROGRAM),
         kind => Ok(kind),
     }
 }

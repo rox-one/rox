@@ -59,6 +59,11 @@ pub struct UserPermissionsExecuteCode {
         description = "Run deadline in milliseconds, from 1 to 30000; defaults to 30000. Waiting for an approval doesn't count."
     )]
     pub timeout_ms: u64,
+    /// The session tool's turn_id, which clients copy onto this one; it
+    /// means nothing here, so it is accepted and dropped.
+    #[serde(default, rename = "turn_id")]
+    #[schemars(skip)]
+    _turn_id: Option<serde::de::IgnoredAny>,
 }
 
 impl ToolAnnotated for UserPermissionsExecuteCode {

@@ -192,7 +192,7 @@ async fn unknown_targets_are_errors_the_agent_can_fix() {
     );
     assert_eq!(
         unknown_method,
-        "The SDK has no method `Task.renam`. Use a method key as it is called, e.g. `tasks.create` or `Task.rename`; nothing was changed."
+        "The SDK has no method `Task.renam`. Use a method key as it is called, e.g. `tasks.create` or `Task.rename`; nothing was changed. Closest SDK catalog names (not grants): Task.rename."
     );
     let unknown_entity = invalid(
         f.change(vec![(entity("taks", Kind::Write), PermissionState::Deny)])
@@ -201,7 +201,7 @@ async fn unknown_targets_are_errors_the_agent_can_fix() {
     );
     assert_eq!(
         unknown_entity,
-        "The SDK has no entity `taks`. Use an SDK entity name as DescribeCodeTools lists it (e.g. `tasks`, `email`); nothing was changed."
+        "The SDK has no entity `taks`. Use an SDK entity name as DescribeCodeTools lists it (e.g. `tasks`, `email`); nothing was changed. Closest SDK catalog names (not grants): tasks."
     );
     let empty_selection = invalid(
         f.change(vec![(entity("tasks", Kind::Send), PermissionState::Deny)])
@@ -210,7 +210,7 @@ async fn unknown_targets_are_errors_the_agent_can_fix() {
     );
     assert_eq!(
         empty_selection,
-        "`tasks` has no send methods; target a kind it has, a whole kind, or one method. Nothing was changed."
+        "`tasks` has no send methods; target a kind it has, a whole kind, or one method. Nothing was changed. SDK catalog kinds for this entity (not grants): read, write, delete."
     );
     // A bad target in a mixed set changes nothing, not even the valid ones.
     let mixed = f
@@ -223,6 +223,28 @@ async fn unknown_targets_are_errors_the_agent_can_fix() {
     assert_eq!(
         f.effective(kind(Kind::Delete)).await,
         (PermissionState::Allow, Level::Default)
+    );
+}
+
+#[test]
+fn permission_candidate_hints_are_bounded_catalog_names_only() {
+    let names = [
+        "Task.rename",
+        "Task.rename",
+        "Task.remove",
+        "Task.renew",
+        "Task.reopen",
+        "Task.restore",
+        "Task.retrieve",
+        "Task.report",
+    ]
+    .map(str::to_owned);
+    let hint = target_candidate_hint("Task.re", names);
+    assert!(hint.starts_with(" Closest SDK catalog names (not grants): "));
+    assert_eq!(hint.matches("Task.").count(), MAX_TARGET_SUGGESTIONS);
+    assert!(
+        !target_candidate_hint("completely-unrelated", ["Task.rename".to_owned()])
+            .contains("Task.rename")
     );
 }
 
