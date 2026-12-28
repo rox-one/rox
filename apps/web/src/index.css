@@ -63,6 +63,12 @@
   --app-border-width: 1px;
   --app-ring-width: 0.5px;
 
+  /* The macOS overlay title bar: its row, and the room its window buttons
+     take. The system draws those at a fixed size, so both undo the page zoom
+     (`--desktop-zoom`, set by useDesktopZoom). */
+  --title-bar-height: calc(40px / var(--desktop-zoom, 1));
+  --title-bar-inset: calc(88px / var(--desktop-zoom, 1));
+
   /* Workspace sidebar geometry. Both icon rails are 26px from the edge.
      Controls align by their centers, independent of glyph or button size. */
   --sidebar-gutter: 0.5rem;

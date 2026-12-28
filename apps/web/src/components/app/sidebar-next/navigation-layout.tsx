@@ -1,3 +1,5 @@
+import { globalTabManager } from '@app/signal/tabLayout';
+import { hasOverlayTitleBar } from '@core/util/platform';
 import { Telemetry } from '@rox-one/observability';
 import { cn } from '@ui';
 import {
@@ -9,6 +11,7 @@ import {
   Show,
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { TitleBarUnderNavigation } from '../DesktopTitleBar';
 import { SidebarRail } from './sidebar-rail';
 import { TopNavBar } from './top-nav-bar';
 
@@ -16,9 +19,11 @@ export type NavigationLayoutProps = ParentProps<{
   visible: boolean;
   /** The person's preference; the rail still shows if the top bar throws. */
   top: boolean;
+  /** Puts the desktop app's window tabs under the top bar instead of above it. */
+  windowTabsBelow?: boolean;
   style?: JSX.CSSProperties;
   classList?: Record<string, boolean>;
-  topBar?: Component;
+  topBar?: Component<{ atWindowTop?: boolean }>;
 }>;
 
 /**
@@ -29,11 +34,16 @@ export type NavigationLayoutProps = ParentProps<{
  */
 export function NavigationLayout(props: NavigationLayoutProps) {
   const [topFailed, setTopFailed] = createSignal(false);
+  const tabsBelow = () => !!props.windowTabsBelow && !!globalTabManager();
   const showTop = () => props.visible && props.top && !topFailed();
 
   return (
     <div
-      class={cn('min-h-0 flex-1 flex', showTop() ? 'flex-col' : 'flex-row')}
+      data-navigation={showTop() ? 'top' : 'left'}
+      class={cn(
+        'group/navigation min-h-0 flex-1 flex',
+        showTop() ? 'flex-col' : 'flex-row'
+      )}
       style={props.style}
       classList={props.classList}
     >
@@ -47,7 +57,13 @@ export function NavigationLayout(props: NavigationLayoutProps) {
               return null;
             }}
           >
-            <Dynamic component={props.topBar ?? TopNavBar} />
+            <Dynamic
+              component={props.topBar ?? TopNavBar}
+              atWindowTop={tabsBelow() && hasOverlayTitleBar()}
+            />
+            <Show when={tabsBelow()}>
+              <TitleBarUnderNavigation />
+            </Show>
           </ErrorBoundary>
         </Show>
       </Show>

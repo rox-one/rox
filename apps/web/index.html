@@ -82,9 +82,9 @@
       #boot-shell[data-leaving] {
         opacity: 0;
       }
-      /* SidebarRail's 56px column. */
+      /* SidebarRail's default 48px column at the interface scale, in rem. */
       .bs-rail {
-        width: 56px;
+        width: 3rem;
         flex: none;
       }
       .bs-content {
@@ -165,6 +165,11 @@
         if (inSiteDialog || localStorage.getItem("macro:login") !== "true") {
           shell.style.background = "#EAF5FE";
         } else {
+          // Match useWebZoom, so the frame and the first view don't resize.
+          if (!nativeOs && !matchMedia("(pointer: coarse)").matches) {
+            const zoom = Number(localStorage.getItem("macro:web:zoom")) || 0.8;
+            document.documentElement.style.fontSize = `${zoom * 100}%`;
+          }
           shell.insertAdjacentHTML("afterbegin", '<div class="bs-rail"></div><div class="bs-content"></div>');
         }
       } catch (err) {

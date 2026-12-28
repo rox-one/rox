@@ -7,8 +7,6 @@ export default {
   groupWorkspace: 'Рабочее пространство',
   groupDeveloper: 'Разработчикам',
   groupAdmin: 'Администрирование',
-  tabRoxOverview: 'Обзор',
-  tabProfilePrivacy: 'Профиль и приватность',
   tabSecurityDevices: 'Вход и устройства',
   tabDriveStorage: 'Диск',
   tabInferenceKeys: 'Ключи моделей',
@@ -86,9 +84,7 @@ export default {
   hubIntegrations: 'Интеграции',
   hubAdmin: 'Отладка',
 
-  subTabOverview: 'Обзор',
   subTabProfile: 'Аккаунт',
-  subTabPrivacy: 'Приватность',
   subTabSecurity: 'Безопасность и доступ',
   subTabStorage: 'Диск',
   subTabApps: 'Приложения и обновления',

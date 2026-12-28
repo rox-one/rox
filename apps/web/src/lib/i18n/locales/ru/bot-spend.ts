@@ -66,10 +66,14 @@ export default {
   capInvalid: 'Введите сумму в долларах, например 10 или 2,50.',
   runCapZero: 'На один запуск нужно больше 0 $.',
   accountRow: 'Боты',
-  accountRowDescription:
-    'Что ваши боты потратили сами сегодня. Сбросится {{when}}.',
+  accountRowDescription: 'Сколько все ваши боты тратят сами за день.',
   accountSpent: '{{spent}} из {{limit}}',
   accountLeft: 'Осталось {{amount}}',
   accountLoading: 'Загрузка лимита ботов',
   accountFailed: 'Не удалось загрузить лимит ботов.',
+
+  accountSpentToday: 'Потрачено сегодня',
+  accountOfLimit: 'из {{limit}}',
+  accountNear: 'Обычные автоматизации остановлены до сброса.',
+  accountReached: 'Лимит на сегодня исчерпан. Боты продолжат после сброса.',
 };
