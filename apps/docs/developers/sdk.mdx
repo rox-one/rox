@@ -10,7 +10,7 @@ Rox SDK is the [@rox-one/sdk](https://www.npmjs.com/package/@rox-one/sdk) packag
 
 ## Set it up with an agent
 
-On [the SDK page](https://rox.one/sdk), choose **Set up with** and paste the copied prompt into your coding agent. It installs the package, tells you where to get a key and checks the connection. To do it yourself, follow the steps below.
+On [the SDK page](https://rox.one/sdk), choose **Настроить с помощью** (Set up with) and paste the copied prompt into your coding agent. It installs the package, tells you where to get a key and checks the connection. To do it yourself, follow the steps below.
 
 ## Get started
 
@@ -26,7 +26,7 @@ The package is an ES module, so the project needs `"type": "module"`.
 
 ### 2. Create a key
 
-In Rox, open **Settings → API keys** and choose **Create key**. The key starts with `mak_` and is shown once, so save it right away.
+In Rox, open **Settings → Integrations → API keys** and choose **Create key**. The key starts with `mak_` and is shown once, so save it right away.
 
 ### 3. Make the first request
 
@@ -70,7 +70,7 @@ for await (const hit of rox.documents.search('weekly update')) {
 }
 ```
 
-Things are private until you share them. `doc.setTeamShare(true)` opens a document to your team.
+A new document is private until you share it: `doc.setTeamShare(true)` opens it to your team. A new task is the other way round. Your whole team sees it unless you pass `shareWithTeam: false`.
 
 ## Messages
 
@@ -105,7 +105,7 @@ Skip your own messages, as in the first line, or the program will answer itself.
 | | API key | Bot |
 | --- | --- | --- |
 | Acts as | you | itself, under its own name |
-| Where to create | **Settings → API keys** | **Settings → Bots** |
+| Where to create | **Settings → Integrations → API keys** | **Settings → Integrations → Webhook bots** |
 | Starts with | `mak_` | `mbot_` |
 | Variable | `ROX_API_KEY` | `ROX_BOT_TOKEN` |
 

@@ -168,12 +168,13 @@ export default function DocumentationPage() {
     }
   });
   const page = createMemo(() => findPage(slug()));
-  let side!: HTMLElement;
+  let side: HTMLElement | undefined;
   // The unfolded menu is taller than the screen: keep the open guide in view.
   createEffect(
     on(slug, () => {
-      const link = side.querySelector<HTMLElement>('[aria-current]');
-      if (!link) return;
+      // A retired address redirects before there is a menu.
+      const link = side?.querySelector<HTMLElement>('[aria-current]');
+      if (!side || !link) return;
       const top = link.offsetTop - side.scrollTop;
       if (top < 0 || top + link.offsetHeight > side.clientHeight)
         side.scrollTop = link.offsetTop - side.clientHeight / 2;

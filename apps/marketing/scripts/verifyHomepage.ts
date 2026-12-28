@@ -289,7 +289,9 @@ async function verifyDocumentation(
     await expect(menu.locator('details:not([open])')).toHaveCount(0);
     await expect(menu.locator('[aria-current="page"]')).toBeInViewport();
     // The SDK page hands a coding agent its instructions.
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(`${origin}/sdk`, { waitUntil: 'load' });
     await page.waitForSelector('#root[data-public-ready="true"]', {
       state: 'attached',

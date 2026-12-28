@@ -1433,7 +1433,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       {
         icon: 'lock',
         title: '2. Создайте ключ',
-        text: 'Настройки, раздел «API-ключи». Передайте ключ программе в переменной ROX_API_KEY.',
+        text: 'Настройки, раздел «Интеграции», вкладка «Ключи API». Передайте ключ программе в переменной ROX_API_KEY.',
       },
       {
         icon: 'search',

@@ -20,7 +20,7 @@ Rox SDK это пакет @rox-one/sdk для TypeScript и JavaScript, рабо
 ## Что сделать
 1. Посмотри, как устроен проект: менеджер пакетов, TypeScript или JavaScript, где лежат переменные окружения. Если проекта нет, создай его в новой папке: npm init -y, затем npm pkg set type=module.
 2. Установи пакет тем менеджером, который уже используется, например: npm install @rox-one/sdk. Пакет собран как модуль ES. Если проект на CommonJS, не меняй его целиком, а напиши код для Rox в файле .mts или .mjs.
-3. Попроси меня создать ключ: приложение Rox, «Настройки», «API-ключи», «Создать ключ». Ключ начинается с mak_ и показывается один раз. Я сам положу его в переменную окружения ROX_API_KEY или в файл .env.
+3. Попроси меня создать ключ: приложение Rox, «Настройки», «Интеграции», «Ключи API», «Создать ключ». Ключ начинается с mak_ и показывается один раз. Я сам положу его в переменную окружения ROX_API_KEY или в файл .env.
 4. Проверь, что .env есть в .gitignore, и добавь его, если нет. Добавь в .env.example строку ROX_API_KEY= без значения.
 5. Создай файл с проверкой подключения и запусти его. Он только читает:
 
@@ -39,6 +39,8 @@ console.log(doc.webUrl());
 const task = await rox.tasks.create({ name: 'Проверить отчёт', assignees: [me], shareWithTeam: false });
 for await (const hit of rox.documents.search('отчёт')) console.log(await hit.name(), hit.webUrl());
 
+Новый документ видит только его автор, пока не вызвать doc.setTeamShare(true). Новую задачу без shareWithTeam: false сразу видит вся команда.
+
 Сообщение в канал, msg превращает документ в живое упоминание:
 import { msg } from '@rox-one/sdk';
 await rox.channels.byId('ID_КАНАЛА').send(msg\`Готово: \${doc}\`);
@@ -51,7 +53,7 @@ rox.events.on('message.posted', async ({ metadata, target }) => {
 const stop = await rox.events.listen();
 
 Ещё есть базы данных (rox.databases), формы (rox.forms), календарь (rox.calendar), почта (rox.email), проекты (rox.initiatives) и автоматизации (rox.routines).
-Бот действует от своего имени, его токен создают в «Настройки», «Боты»: new Rox({ auth: { type: 'bot', token: process.env.ROX_BOT_TOKEN! } }).
+Бот действует от своего имени, его токен создают в «Настройки», «Интеграции», «Боты и вебхуки»: new Rox({ auth: { type: 'bot', token: process.env.ROX_BOT_TOKEN } }). В TypeScript сначала проверь, что переменная задана.
 
 ## Правила
 - Не проси прислать ключ в чат, не печатай его, не записывай в код и не добавляй в репозиторий.
