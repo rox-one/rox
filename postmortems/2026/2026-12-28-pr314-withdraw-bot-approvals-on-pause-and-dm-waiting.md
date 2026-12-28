@@ -1,5 +1,5 @@
 ---
-pr: 313
+pr: 314
 title: "fix(bots): withdraw unused approvals on pause and show waiting state in bot DMs"
 date: 2026-12-28
 area: "bots"
@@ -23,7 +23,7 @@ source: written
 
 # fix(bots): withdraw unused approvals on pause and show waiting state in bot DMs
 
-[#313](https://github.com/rox-one/rox/pull/313).
+[#314](https://github.com/rox-one/rox/pull/314).
 
 ## Symptom
 
