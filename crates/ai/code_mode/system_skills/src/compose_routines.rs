@@ -21,7 +21,7 @@ static INSTRUCTIONS: &str = include_str!("compose_routines/instructions.md");
 
 static INTENT: &str = "A request for a routine, or a change to one, becomes a checked routine in as few \
      programs as possible: the items it names found by name with the SDK or asked about, triggers \
-     that fit the work, code steps that act and decide and at most one Ask AI step, saved switched \
+     that fit the work, code steps that act and decide and at most one Ask Rox step, saved switched \
      on and reported in a sentence or two with its link.";
 
 static SESSION: StaticPrompt<'static> = StaticPrompt::borrowed(TITLE, INSTRUCTIONS, INTENT);
@@ -30,10 +30,10 @@ static PERSONAL_BOTS: StaticPrompt<'static> = StaticPrompt::borrowed(
     "Personal bots",
     "This comes before the rules above on code steps and on switching a new routine on.
 
-- A routine run by one of the person's own bots has one step, an Ask AI step with that bot as its agent, and no code steps or sub-routines. It belongs to that bot.
+- A routine run by one of the person's own bots has one step, an Ask Rox step with that bot as its agent, and no code steps or sub-routines. It belongs to that bot.
 - Saved from here, it is switched off and waits for its owner. Reply that they have to try it out and switch it on from its page; never say that it is on or will run. A change you make to what it does waits for them the same way.
 - When you are one of the person's own bots yourself, create routines only for yourself, with yourself as the agent. You can switch a routine off, never on. When a refusal says that only the owner can do something, tell them what you would change and leave it to them; don't look for another way.",
-    "A personal bot's routine is one Ask AI step, saved off until its owner tries it out and \
+    "A personal bot's routine is one Ask Rox step, saved off until its owner tries it out and \
      switches it on, and a personal bot never switches one on.",
 );
 
@@ -53,7 +53,7 @@ static STEPS: StaticPrompt<'static> = StaticPrompt::borrowed(
     "Steps and the items they use",
     STEPS_INSTRUCTIONS,
     "Code steps unless the work needs AI with tools, pings about an item sent by a code step, \
-     anything else the owner is told by an Ask AI step, and items in entity knobs and by name and \
+     anything else the owner is told by an Ask Rox step, and items in entity knobs and by name and \
      id elsewhere.",
 );
 

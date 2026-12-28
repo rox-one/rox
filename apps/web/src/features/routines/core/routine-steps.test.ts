@@ -35,7 +35,7 @@ const unnamed = (title: string): Extract<RoutineStep, { type: 'code' }> => ({
 });
 
 describe('routine steps', () => {
-  it('round-trips code and Ask AI steps and ignores single agent tasks', () => {
+  it('round-trips code and Ask Rox steps and ignores single agent tasks', () => {
     const wire: RoutineStep[] = [
       code,
       { type: 'agent', model: 'm', instructions: 'Escalate' },
@@ -53,7 +53,7 @@ describe('routine steps', () => {
     ).toBeUndefined();
   });
 
-  it("keeps an Ask AI step's extension tools through an edit", () => {
+  it("keeps an Ask Rox step's extension tools through an edit", () => {
     const wire = [
       {
         type: 'agent',
@@ -82,7 +82,7 @@ describe('routine steps', () => {
     ]);
   });
 
-  it('keeps one Ask AI step and its instructions within the scheduler’s limits', () => {
+  it('keeps one Ask Rox step and its instructions within the scheduler’s limits', () => {
     expect(validateSteps([])).toMatch(/Add a step/);
     expect(validateSteps([agentStep(model, 'x'.repeat(20_001))])).toMatch(
       /under 20,000 characters/
@@ -90,7 +90,7 @@ describe('routine steps', () => {
     expect(validateSteps([agentStep(model, 'x'.repeat(20_000))])).toBeNull();
     expect(
       validateSteps([agentStep(model, 'One'), agentStep(model, 'Two')])
-    ).toMatch(/one Ask AI step/);
+    ).toMatch(/one Ask Rox step/);
   });
 });
 

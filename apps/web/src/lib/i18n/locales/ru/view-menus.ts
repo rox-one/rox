@@ -90,7 +90,7 @@ export default {
   clearFilters: 'Сбросить фильтры',
   hiddenByFilters: 'Часть элементов скрыта фильтрами',
   removeFilter: 'Убрать фильтр «{{category}}»',
-  showHiddenRoutineRuns: 'Показать скрытые запуски автоматизаций',
+  showHiddenRoutineRuns: 'Показать скрытые запуски',
   retryOptions: 'Повторить загрузку вариантов',
   noOptionsMatch: 'Нет вариантов по запросу «{{query}}»',
   noOptionsAvailable: 'Нет доступных вариантов',

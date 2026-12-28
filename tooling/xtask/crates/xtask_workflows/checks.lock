@@ -280,6 +280,7 @@ check	reusable_deploy_service.yml	deploy	Deploy ${{ inputs.service-name }}
 check	reusable_preview_service.yml	preview	preview
 check	rox_ext_e2e.yml	suite	Extensions end-to-end
 check	sdk-check.yml	check-package	SDK Package Check
+check	stand_check.yml	stand	Servers on a temporary stand
 check	sync-public-releases.yml	sync	Copy releases to the public repository
 check	teammate-runtime-release.yml	release	Publish the teammate runtime release
 check	test_macro_box_vm.yml	vm-tests	macro box VM tests

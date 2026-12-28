@@ -834,5 +834,23 @@ checksum = "unchanged-third-party-checksum"
         )
         self.assertEqual(rename_visible_name("crates/ai/example/SPEC.md", text), text)
 
+    def test_people_ask_rox_by_name(self):
+        for rel, before, after in (
+            ("apps/web/src/x.ts", "askAi: 'Ask AI',", "askAi: 'Ask Rox',"),
+            ("apps/web/src/x.ts", "tip: 'Ask Rox AI about this view',", "tip: 'Ask Rox about this view',"),
+            ("apps/web/src/x.ts", "// Ask AI opens a chat.", "// Ask AI opens a chat."),
+            ("crates/ai/example/core/src/lib.rs", '/// Ask AI step.\nlet a = "one Ask AI step";', '/// Ask AI step.\nlet a = "one Ask Rox step";'),
+            ("crates/ai/example/src/prompt.md", "an Ask AI step", "an Ask Rox step"),
+            ("docs/agent-guide/search.md", "**Ask AI** in search", "**Ask Rox** in search"),
+            ("packages/sdk/src/entities/x.ts", " * One Ask AI step.", " * One Ask Rox step."),
+            (
+                "apps/marketing/src/features/marketing/components/calls/CallsComparison.tsx",
+                "feature: 'Ask AI about past meetings'",
+                "feature: 'Ask AI about past meetings'",
+            ),
+        ):
+            with self.subTest(before):
+                self.assertEqual(rename_visible_name(rel, before), after)
+
 if __name__ == "__main__":
     unittest.main()

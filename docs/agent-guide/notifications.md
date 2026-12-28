@@ -477,7 +477,7 @@ new-comment composer in the accessory dock above navigation, using the channel
 input's compact pill and expanded surface. New is hidden when that docked
 composer is available; list screens keep New. Users without comment permission
 have no comment composer.
-The floating Ask AI input appears only on the AI/Agents view.
+The floating Ask Rox input appears only on the AI/Agents view.
 
 On touch devices, an email thread's floating action bar has Previous email and
 Next email arrows beside the larger Mark done checkmark. The arrows follow the

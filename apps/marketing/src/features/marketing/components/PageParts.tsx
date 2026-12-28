@@ -1,18 +1,49 @@
 import Plus from '@icon/system/regular/plus.svg';
 import { For, type JSX, onMount, type ParentProps, Show } from 'solid-js';
+import type { Tone } from '../core/tones';
+import {
+  giveWay,
+  pullToPointer,
+  riseIntoView,
+  unfoldDetails,
+} from '../motion/behaviours';
+import { loadSpring, onEngine } from '../motion/engines';
 import { followPointer } from '../primitives/followPointer';
 import { PageHeading } from './PageHeading';
 import { RoxAppIcon } from './RoxAppIcon';
 import { SignupButton } from './SignupButton';
 import '../views/page.css';
 import '../views/product-page.css';
+import '../views/inner-pages.css';
 
 /** The sheet every page of the website except the guides is written on. */
-export function Page(props: ParentProps<{ class?: string }>) {
+export function Page(props: ParentProps<{ class?: string; tone?: Tone }>) {
   let page!: HTMLElement;
   onMount(() => followPointer(page));
+  onEngine(loadSpring, (engine) => {
+    const stops = [
+      riseIntoView(page, engine),
+      unfoldDetails(page, engine),
+      pullToPointer(page, engine),
+      giveWay(
+        {
+          hero: page.querySelector<HTMLElement>('.rx-hero-text'),
+          stage: page.querySelector<HTMLElement>('.rx-stage'),
+        },
+        engine
+      ),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  });
   return (
-    <main ref={page} class={`rx rx-page ${props.class ?? ''}`} lang="ru">
+    <main
+      ref={page}
+      class={`rx rx-page rx-inner ${props.class ?? ''}`}
+      data-tone={props.tone}
+      lang="ru"
+    >
       {props.children}
     </main>
   );
@@ -25,17 +56,24 @@ export function PageHero(
     heading: string;
     lead: JSX.Element;
     soon?: boolean;
+    /** What moves behind the texts. */
+    behind?: JSX.Element;
   }>
 ) {
   return (
     <section class="rx-section rx-hero">
-      <span class="rx-hero-chip">{props.icon}</span>
-      <Show when={props.soon}>
-        <span class="rx-soon">Скоро</span>
-      </Show>
-      <PageHeading text={props.heading} />
-      <p>{props.lead}</p>
-      <div class="rx-hero-actions">{props.children}</div>
+      {props.behind}
+      <div class="rx-hero-text">
+        <span class="rx-hero-chip">{props.icon}</span>
+        <Show when={props.soon}>
+          <span class="rx-soon">Скоро</span>
+        </Show>
+        <PageHeading text={props.heading} />
+        <p>{props.lead}</p>
+        <Show when={props.children}>
+          <div class="rx-hero-actions">{props.children}</div>
+        </Show>
+      </div>
     </section>
   );
 }
@@ -69,20 +107,14 @@ export function PageQuestions(props: { items: readonly Question[] }) {
 }
 
 /** Every page closes with the same call. */
-export function PageEnd(props: { heading?: string; hidePricing?: boolean }) {
+export function PageEnd(props: { heading?: string }) {
   return (
     <section class="rx-section rx-end" aria-labelledby="rx-begin">
       <RoxAppIcon size={56} />
       <h2 id="rx-begin">
         {props.heading ?? 'Соберите работу в одном приложении'}
       </h2>
-      <p>
-        Начните один или позовите команду.
-        <Show when={!props.hidePricing}>
-          {' '}
-          <a href="/pricing">Тарифы</a>
-        </Show>
-      </p>
+      <p>Начните один или позовите команду.</p>
       <SignupButton event="closing" big />
     </section>
   );

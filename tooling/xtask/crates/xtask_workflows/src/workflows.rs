@@ -124,6 +124,7 @@ mod rox_ext_e2e;
 mod runners;
 mod sdk_check;
 pub mod semantic_diff;
+mod stand_check;
 mod steps;
 mod sync_public_releases;
 mod teammate_runtime_release;
@@ -699,6 +700,11 @@ pub(crate) const WORKFLOWS: &[WorkflowFile] = &[
         slug: "web_preview",
         file_name: "web_preview.yml",
         render_yaml: || render_gh_workflow(web_preview::web_preview)(),
+    },
+    WorkflowFile {
+        slug: "stand_check",
+        file_name: "stand_check.yml",
+        render_yaml: || render_gh_workflow(stand_check::stand_check)(),
     },
     WorkflowFile {
         slug: "sdk_check",

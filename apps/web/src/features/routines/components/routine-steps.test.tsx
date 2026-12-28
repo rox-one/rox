@@ -149,19 +149,19 @@ const codeStep = (title: string, output?: string): CodeStepDraft => ({
 });
 
 describe('routine steps editor', () => {
-  it('adds an Ask AI step, and explains that AI writes code steps', () => {
+  it('adds an Ask Rox step, and explains that AI writes code steps', () => {
     const steps = renderSteps({
       triggers: [email],
       steps: [codeStep('Label invoices')],
     });
     openAdd();
     expect(screen.getByText(/^Code steps are written by AI/)).toBeTruthy();
-    add('Ask AI');
+    add('Ask Rox');
     expect(steps().map((step) => step.kind)).toEqual(['code', 'agent']);
     // A routine hands off to AI once.
     openAdd();
     expect(
-      screen.getByText(/^This routine already has its Ask AI step/)
+      screen.getByText(/^This routine already has its Ask Rox step/)
     ).toBeTruthy();
   });
 
@@ -212,7 +212,7 @@ describe('routine steps editor', () => {
     });
     // ⌥↑ in the Ask AI step's instructions is the field's own navigation.
     fireEvent.click(
-      screen.getByRole('button', { name: /^2.*Ask AI/, hidden: true })
+      screen.getByRole('button', { name: /^2.*Ask Rox/, hidden: true })
     );
     const instructions = screen.getByRole('textbox', {
       name: 'Instructions',
@@ -221,14 +221,14 @@ describe('routine steps editor', () => {
     fireEvent.keyDown(instructions, { key: 'ArrowUp', altKey: true });
     expect(steps().map((step) => step.kind)).toEqual(['code', 'agent']);
     const moving = screen.getByRole('button', {
-      name: /^2.*Ask AI/,
+      name: /^2.*Ask Rox/,
       hidden: true,
     });
     moving.focus();
     fireEvent.keyDown(moving, { key: 'ArrowUp', altKey: true });
     expect(steps().map((step) => step.kind)).toEqual(['agent', 'code']);
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toMatch(/^1.*Ask AI/)
+      expect(document.activeElement?.textContent).toMatch(/^1.*Ask Rox/)
     );
   });
 
@@ -258,13 +258,15 @@ describe('routine steps editor', () => {
     expect((box as HTMLInputElement).value).toBe('');
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Ask AI each run instead' })
+      screen.getByRole('button', { name: 'Ask Rox each run instead' })
     );
     await waitFor(() =>
       expect(steps().map((step) => step.kind)).toEqual(['code', 'agent'])
     );
     expect(add).toHaveBeenLastCalledWith('escalate blocking tasks', 'agent');
-    expect(screen.getByRole('status').textContent).toContain('Added as Ask AI');
+    expect(screen.getByRole('status').textContent).toContain(
+      'Added as Ask Rox'
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(steps().map((step) => step.kind)).toEqual(['code']);
@@ -363,7 +365,7 @@ describe('routine steps editor', () => {
     expect(
       screen.queryByRole('button', { name: /^1.*Label invoices/ })
     ).toBeNull();
-    expect(screen.getByRole('button', { name: /^2.*Ask AI/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^2.*Ask Rox/ })).toBeTruthy();
     expect(screen.queryByLabelText('Code')).toBeNull();
     openMenu('Step actions', 0);
     choose('Show code');
@@ -390,7 +392,7 @@ describe('routine steps editor', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect((await screen.findByRole('status')).textContent).toContain(
-      'Added as Ask AI'
+      'Added as Ask Rox'
     );
     expect(
       screen.queryByRole('button', { name: 'Write it once instead' })
@@ -416,7 +418,7 @@ describe('routine steps editor', () => {
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(add).toHaveBeenCalledWith('post a summary\nto the team', undefined);
     expect((await screen.findByRole('status')).textContent).toContain(
-      'Added as Ask AI'
+      'Added as Ask Rox'
     );
   });
 });

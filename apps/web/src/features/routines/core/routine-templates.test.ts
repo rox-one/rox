@@ -45,7 +45,7 @@ describe('routine templates', () => {
     });
   });
 
-  it('falls back to Ask AI, kept in the simple form, where code is unavailable', () => {
+  it('falls back to Ask Rox, kept in the simple form, where code is unavailable', () => {
     const inbox = templateDraft(template('inbox'), base, {
       target,
       codeSteps: false,
@@ -89,7 +89,7 @@ describe('routine templates', () => {
   it('says what starts each card and whether AI acts', () => {
     expect(templateChain(template('brief'))).toEqual({
       trigger: 'Weekdays at 9:00 AM',
-      action: 'Ask AI',
+      action: 'Ask Rox',
       actionAi: true,
     });
     expect(templateChain(template('updates')).actionAi).toBe(false);

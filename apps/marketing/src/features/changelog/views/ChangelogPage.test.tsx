@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ChangelogPage from './ChangelogPage';
@@ -16,6 +17,13 @@ let isNearEnd: boolean;
 
 beforeEach(() => {
   isNearEnd = false;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  );
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -81,9 +89,8 @@ it('shows only the chosen area and says when nothing is left', async () => {
   expect(new Set(areas.map((area) => area.textContent))).toEqual(
     new Set(['Календарь'])
   );
-  fireEvent.change(screen.getByLabelText('Вид изменения'), {
-    target: { value: 'fixed' },
-  });
+  const kinds = within(screen.getByRole('group', { name: 'Вид изменения' }));
+  fireEvent.click(kinds.getByRole('button', { name: 'Исправлено' }));
   await screen.findByText('Таких изменений пока нет');
 });
 

@@ -159,7 +159,7 @@ describe('a routine’s sub-routines', () => {
     expect(check.getByText('Once · dynamic time')).toBeTruthy();
     expect(check.getByText('thread')).toBeTruthy();
     expect(check.getByText('Look for replies')).toBeTruthy();
-    fireEvent.click(check.getByRole('button', { name: /^2.*Ask AI/ }));
+    fireEvent.click(check.getByRole('button', { name: /^2.*Ask Rox/ }));
     expect(
       (
         check.getByRole('textbox', {
@@ -174,7 +174,7 @@ describe('a routine’s sub-routines', () => {
     expect(definition('Nightly sweep').getByText(/^Repeats · /)).toBeTruthy();
   });
 
-  it('saves a new name, knob value and Ask AI prompt into its definition', async () => {
+  it('saves a new name, knob value and Ask Rox prompt into its definition', async () => {
     const subRoutines = renderRoutine({
       steps: [spawnStep],
       subRoutines: [checkReplies],
@@ -198,7 +198,7 @@ describe('a routine’s sub-routines', () => {
       knobs: [{ name: 'days', value: 5 }],
     });
 
-    fireEvent.click(chase.getByRole('button', { name: /^2.*Ask AI/ }));
+    fireEvent.click(chase.getByRole('button', { name: /^2.*Ask Rox/ }));
     fireEvent.input(chase.getByRole('textbox', { name: 'Instructions' }), {
       target: { value: 'Nudge them once.' },
     });
@@ -232,7 +232,7 @@ describe('a routine’s sub-routines', () => {
     expect(check.queryByRole('alert')).toBeNull();
   });
 
-  it('keeps a sub-routine’s last step and its one Ask AI step', () => {
+  it('keeps a sub-routine’s last step and its one Ask Rox step', () => {
     const subRoutines = renderRoutine({
       steps: [spawnStep],
       subRoutines: [checkReplies],

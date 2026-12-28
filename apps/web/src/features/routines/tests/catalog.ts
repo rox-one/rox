@@ -58,7 +58,7 @@ const ENTRIES: CatalogEntry[] = [
     title: 'Morning brief',
     description: 'Weekdays at 9, sum up my day',
     request: 'Every weekday at 9am, sum up my day.',
-    action: 'Ask AI',
+    action: 'Ask Rox',
     trigger: {
       type: 'cron',
       schedule: '0 0 9 * * 2,3,4,5,6',
@@ -96,7 +96,7 @@ const ENTRIES: CatalogEntry[] = [
     title: 'Chase stuck tasks',
     description: 'Fridays, list what’s stalled',
     request: 'Every Friday at 3pm, list my stalled tasks.',
-    action: 'Ask AI',
+    action: 'Ask Rox',
     trigger: {
       type: 'cron',
       schedule: '0 0 15 * * 6',
