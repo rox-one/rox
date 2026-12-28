@@ -10,6 +10,7 @@ mod identity;
 mod idle;
 mod login;
 mod message;
+mod oauth;
 mod polling;
 mod sent;
 mod smtp;
@@ -19,6 +20,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
 use futures::{StreamExt, TryStreamExt};
 use imap_engine_core::{models::*, ports::*, server_features::ServerFeatures};
+use oauth::Auth;
 use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncWrite, AsyncWriteExt},
@@ -85,12 +87,28 @@ impl ProtocolTransport {
         login: &Login,
         budget: Option<std::sync::Arc<TransferBudget>>,
     ) -> Result<Session<Stream>, Error> {
-        Connector::validate(&login.endpoint, true)?;
-        let mut socket = connector.tcp(&login.endpoint).await?;
+        Self::open_session_with_auth(
+            connector,
+            &login.endpoint,
+            Auth::Password(&login.password),
+            budget,
+        )
+        .await
+    }
+
+    async fn open_session_with_auth(
+        connector: &Connector,
+        endpoint: &Endpoint,
+        auth: Auth<'_>,
+        budget: Option<std::sync::Arc<TransferBudget>>,
+    ) -> Result<Session<Stream>, Error> {
+        auth.validate_endpoint(endpoint, true)?;
+        Connector::validate(endpoint, true)?;
+        let mut socket = connector.tcp(endpoint).await?;
         if let Some(budget) = budget {
             socket.attach_sync_budget(budget)?;
         }
-        let stream = if login.endpoint.tls == TlsMode::StartTls {
+        let stream = if endpoint.tls == TlsMode::StartTls {
             let mut plain = socket;
             plain.begin_response(ResponseLimit::Reply);
             let greeting = line(&mut plain).await?;
@@ -126,9 +144,9 @@ impl ProtocolTransport {
             if !line(&mut plain).await?.starts_with(b"m2 OK") {
                 return Err(Error::Forbidden);
             }
-            connector.tls(&login.endpoint, plain).await?
+            connector.tls(endpoint, plain).await?
         } else {
-            let mut stream = connector.tls(&login.endpoint, socket).await?;
+            let mut stream = connector.tls(endpoint, socket).await?;
             stream.begin_response(ResponseLimit::Reply);
             if !line(&mut stream).await?.starts_with(b"* OK") {
                 return Err(Error::ConnectionUnavailable);
@@ -139,21 +157,32 @@ impl ProtocolTransport {
         stream.begin_response(ResponseLimit::Reply);
         let client = async_imap::Client::new(stream);
         let mut session = async {
-            timeout(
-                IO_TIMEOUT,
-                client.login(&login.endpoint.username, &login.password.0),
-            )
-            .await
-            .map_err(|_| Error::ConnectionTimedOut)?
-            .map_err(|(error, _)| {
-                let classified = imap_error(error, true);
-                tracing::warn!(
-                    mail.stage = "imap-login",
-                    error.code = %classified,
-                    "Mail authentication failed"
-                );
-                classified
-            })
+            let result = match auth {
+                Auth::Password(password) => {
+                    timeout(IO_TIMEOUT, client.login(&endpoint.username, &password.0)).await
+                }
+                Auth::Xoauth2(token) => {
+                    timeout(
+                        IO_TIMEOUT,
+                        client.authenticate(
+                            "XOAUTH2",
+                            oauth::Xoauth2::new(&endpoint.username, token)?,
+                        ),
+                    )
+                    .await
+                }
+            };
+            result
+                .map_err(|_| Error::ConnectionTimedOut)?
+                .map_err(|(error, _)| {
+                    let classified = imap_error(error, true);
+                    tracing::warn!(
+                        mail.stage = "imap-login",
+                        error.code = %classified,
+                        "Mail authentication failed"
+                    );
+                    classified
+                })
         }
         .instrument(tracing::info_span!(
             "imap.authenticate",
@@ -167,6 +196,48 @@ impl ProtocolTransport {
             .await
             .map_err(|e| imap_error(e, false))?;
         Ok(session)
+    }
+
+    /// Verify both Yandex mail transports with a short-lived access token
+    /// held by a trusted server-side OAuth flow. This probe does not enroll
+    /// an account, save a token, send mail or read message content.
+    /// Callers must verify the provider identity and token expiry and keep
+    /// raw async-imap logging disabled (the email service already does).
+    /// Tokens can only reach the fixed Yandex endpoints, not user hosts.
+    #[tracing::instrument(skip_all, err)]
+    pub async fn verify_yandex_oauth(
+        &self,
+        verified_email: &str,
+        access_token: &Secret,
+    ) -> Result<(), Error> {
+        let (imap, smtp) = oauth::yandex_endpoints(verified_email, access_token)?;
+        timeout(IO_TIMEOUT, async {
+            let mut session = Self::open_session_with_auth(
+                &self.connector,
+                &imap,
+                Auth::Xoauth2(access_token),
+                None,
+            )
+            .await?;
+            session
+                .limit_response(ResponseLimit::Metadata)
+                .examine("INBOX")
+                .await
+                .map_err(|error| imap_error(error, false))?;
+            let (mut stream, _) = self
+                .smtp_with_auth(&smtp, Auth::Xoauth2(access_token))
+                .await?;
+            let _ = timeout(Duration::from_secs(2), async {
+                tokio::join!(
+                    session.limit_response(ResponseLimit::Metadata).logout(),
+                    command(&mut stream, b"QUIT\r\n", 221),
+                )
+            })
+            .await;
+            Ok(())
+        })
+        .await
+        .map_err(|_| Error::ConnectionTimedOut)?
     }
 
     async fn folders(&self, session: &mut Session<Stream>) -> Result<Vec<(Folder, String)>, Error> {

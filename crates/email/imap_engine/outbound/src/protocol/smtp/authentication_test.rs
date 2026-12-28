@@ -56,3 +56,81 @@ async fn authentication_replies_are_classified_at_every_challenge() {
         peer.await.unwrap();
     }
 }
+
+#[tokio::test]
+async fn smtp_xoauth2_does_not_fall_back_or_repeat_a_token() {
+    let endpoint = Endpoint {
+        host: "smtp.yandex.com".into(),
+        port: 465,
+        tls: TlsMode::Implicit,
+        username: "person@example.com".into(),
+    };
+    let token = Secret("synthetic-oauth-token".into());
+    let (mut client, _server) = tokio::io::duplex(4096);
+    let unavailable = Extensions {
+        plain: true,
+        login: true,
+        ..Extensions::default()
+    };
+    assert_eq!(
+        authenticate_with_auth(&mut client, &unavailable, &endpoint, Auth::Xoauth2(&token)).await,
+        Err(Error::Forbidden),
+    );
+    for rejected in [false, true] {
+        let (mut client, server) = tokio::io::duplex(4096);
+        let peer = tokio::spawn(async move {
+            let mut server = BufReader::new(server);
+            let mut line = String::new();
+            server.read_line(&mut line).await.unwrap();
+            let encoded = line.trim_end().strip_prefix("AUTH XOAUTH2 ").unwrap();
+            assert_eq!(
+                STANDARD.decode(encoded).unwrap(),
+                b"user=person@example.com\x01auth=Bearer synthetic-oauth-token\x01\x01",
+            );
+            if rejected {
+                server
+                    .get_mut()
+                    .write_all(b"334 ZXJyb3I=\r\n")
+                    .await
+                    .unwrap();
+                line.clear();
+                server.read_line(&mut line).await.unwrap();
+                assert_eq!(line, "\r\n");
+                server
+                    .get_mut()
+                    .write_all(b"535 authentication rejected\r\n")
+                    .await
+                    .unwrap();
+            } else {
+                server
+                    .get_mut()
+                    .write_all(b"235 authenticated\r\n")
+                    .await
+                    .unwrap();
+            }
+        });
+        let capabilities = Extensions {
+            xoauth2: true,
+            plain: true,
+            login: true,
+            ..Extensions::default()
+        };
+        let outcome =
+            authenticate_with_auth(&mut client, &capabilities, &endpoint, Auth::Xoauth2(&token))
+                .await;
+        if rejected {
+            let error = outcome.unwrap_err();
+            assert_eq!(error, Error::CredentialsRejected);
+            assert!(!error.to_string().contains("synthetic-oauth-token"));
+        } else {
+            assert!(outcome.is_ok());
+        }
+        peer.await.unwrap();
+    }
+}
+#[test]
+fn xoauth2_requires_an_explicit_auth_mechanism() {
+    assert!(Extensions::parse(b"250-server\r\n250 AUTH=XOAUTH2 LOGIN\r\n").xoauth2);
+    assert!(!Extensions::parse(b"250-server\r\n250 XOAUTH2\r\n").xoauth2);
+    assert!(!Extensions::parse(b"250-server\r\n250 AUTH PLAIN LOGIN\r\n").xoauth2);
+}
