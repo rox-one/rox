@@ -683,6 +683,31 @@ impl ApiContext {
         });
     }
 
+    /// Runs what a new email-code signup earned, the domain team join and the
+    /// referral, once its passkey is stored and its registration session is used.
+    pub(crate) async fn finish_held_email_code_signup(
+        &self,
+        held: &crate::service::webauthn::HeldRegistrationSession,
+    ) {
+        let Some(signup) = &held.email_code_signup else {
+            return;
+        };
+        crate::service::user::email_code_signup::finish_email_code_signup(
+            &crate::outbound::email_code_signup::EmailCodeSignupEffects {
+                pool: &self.db,
+                teams: &*self.teams_service,
+                referrals: &*self.referral_service,
+            },
+            crate::service::user::email_code_signup::EmailCodeLogin {
+                fusionauth_user_id: &signup.fusionauth_user_id,
+                email: &held.email,
+                created_by_email_code: true,
+                referral_code: signup.referral_code.as_deref(),
+            },
+        )
+        .await;
+    }
+
     /// Spawns one-time post-activation human effects (team domain auto-join, active
     /// experiments enrollment, and Loops registration notice) once an account passes
     /// the unified activation gate.
