@@ -1,5 +1,5 @@
 ---
-source: "901553c144ab"
+source: "19df62c7426e"
 description: "Запускайте своего агента из Rox или дайте ему доступ к рабочему пространству."
 ---
 
@@ -20,7 +20,7 @@ description: "Запускайте своего агента из Rox или д�
 | Агент | Как подключить |
 | --- | --- |
 | **Cursor** | [Подключите Cursor Cloud](/AI/cursor) своим ключом API Cursor или свяжите сеанс на своём компьютере командой [`/macro-rc`](#connect-a-live-local-session-with-macro-rc). |
-| **Claude** | Запускайте Claude Code через RoxD, свяжите открытый сеанс командой [`/macro-rc`](#connect-a-live-local-session-with-macro-rc) или [добавьте MCP Rox в чат Claude](/AI/mcp/overview#claude). |
+| **Claude** | Запускайте Claude Code через RoxD, свяжите открытый сеанс командой [`/macro-rc`](#connect-a-live-local-session-with-macro-rc) или [Добавьте MCP Rox в чат Claude](/AI/mcp/overview#claude). |
 | **Codex** | Запускайте Codex через RoxD или свяжите открытый сеанс командой [`/macro-rc`](#connect-a-live-local-session-with-macro-rc). |
 | **ChatGPT** | [Добавьте MCP Rox](/AI/mcp/overview#chatgpt) как своё приложение в ChatGPT. |
 | **OpenCode, OpenClaw, Hermes, oh-my-pi** | Запускайте через RoxD. |
@@ -149,7 +149,7 @@ RoxD предлагает этих агентов, если их команда 
 
 Для любого другого агента укажите команду, которая запускает его в режиме ACP:
 
-- **В приложении Rox для компьютера** (macOS и Windows): откройте **Параметры**, заполните поле **Команда своего агента** и нажмите **Настроить**. Компьютер покажет команду и спросит вас перед запуском.
+- **В приложении Rox для компьютера** (macOS, Windows и Linux): откройте **Параметры**, заполните поле **Команда своего агента** и нажмите **Настроить**. Компьютер покажет команду и спросит вас перед запуском.
 - **В терминале RoxD**: выберите **Custom command** (своя команда) в разделе **Quickstart**.
 - **Без экрана**: `roxd service --ignore-stdin-eof --agent-command "my-agent acp" --workspace ~/work`.
 
@@ -182,10 +182,10 @@ RoxD предлагает этих агентов, если их команда 
 Настройкой локального MCP можно управлять в любой момент:
 
 ```bash
-roxd setup-mcp                   # Configure all detected agents
-roxd setup-mcp --status          # Inspect configured agents without editing files
+roxd setup-mcp                   # Настроить все найденные агенты
+roxd setup-mcp --status          # Проверить настроенных агентов без правки файлов
 roxd setup-mcp --only claude,codex
-roxd setup-mcp --uninstall       # Remove Rox's managed MCP entries and /macro-rc
+roxd setup-mcp --uninstall       # Удалить добавленные Rox записи MCP и /macro-rc
 ```
 
 ## Агенты на облачном сервере
