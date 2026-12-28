@@ -991,11 +991,9 @@ impl BootStubEnv {
         // back agent teammates of released computers is on.
         env.insert("COMPUTERS_AGENT_EFFECTS".into(), "true".into());
         env.insert("TEAM_JOIN_NOTIFICATION_DELIVERY".into(), "false".into());
-        // authentication_service's third-party OAuth/Stripe config. The Google
-        // pair is the client the stack's Gmail emulator is given (see
-        // google_emulator.rs); the FusionAuth kickstart only creates the
-        // GitHub IdP when real creds are present (see kickstart.rs), so its
-        // stubs just satisfy the loader.
+        // authentication_service's third-party OAuth/Stripe config. The FusionAuth
+        // kickstart only creates the Google and GitHub IdPs when real creds are
+        // present (see kickstart.rs), so these stubs just satisfy the loader.
         env.insert("GOOGLE_CLIENT_ID".into(), "local-google-client".into());
         env.insert(
             "GOOGLE_CLIENT_SECRET_KEY".into(),

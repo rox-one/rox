@@ -140,7 +140,7 @@ Local authentication includes a working signing key pair for Macro API tokens,
 which settings actions such as enabling CRM require. New teams start with CRM
 disabled; enable it in Settings > CRM before creating pipelines.
 
-The stack supplies stubbed values for required configuration, including third-party integrations (GitHub, Stripe, CloudFront). Those flows do not work against real services with the stubs. Email attachments are the exception: they are signed with a key of the stack's own for its storage route, so drafts upload and received attachments download. Local auth, documents, and search work independently. Google is the exception: without a real Google OAuth client the stack runs the [Gmail emulator](#google-sign-in-and-gmail-without-a-google-account) in Google's place, so Google sign-in, Gmail linking and mail sync work with seeded users.
+The stack supplies stubbed values for required configuration, including third-party integrations (GitHub, Stripe, CloudFront). Those flows do not work against real services with the stubs. Email attachments are the exception: they are signed with a key of the stack's own for its storage route, so drafts upload and received attachments download. Local auth, documents, and search work independently. Sign-in is an emailed code; mailboxes and calendars need a real client (see [Google and Microsoft accounts](#google-and-microsoft-accounts)).
 
 To use a real integration locally, supply its keys via `--env-file` — see [Integration Secrets](#integration-secrets) below.
 
@@ -204,91 +204,25 @@ on demand. Register with any email address. FusionAuth sends you a one-time code
 by email. That email lands in **Mailpit** at http://localhost:8025, not in a real
 inbox.
 
-### Google sign-in and Gmail without a Google account
+### Google and Microsoft accounts
 
-A stack whose environment names no real Google OAuth client (`--no-doppler`
-without Google keys in `--env-file`) starts the Gmail emulator
-(`crates/testing/gmail_emulator`) as the `gmail_emulator` service. FusionAuth's `google`
-and `google_gmail` identity providers and the services' Google URLs
-(`OVERRIDE_GMAIL_API_URL`, `OVERRIDE_GOOGLE_OAUTH_TOKEN_URL` and the rest, in
-`xtask_local`'s `google_emulator.rs`) point at it. Nothing talks to Google.
+An emailed code is the only way to sign in to a local stack. FusionAuth gets no
+`google` or `microsoft` sign-in provider, and the runner does not start the
+Gmail and Outlook emulators, so **Continue with Google** and **Continue with
+Microsoft** have nothing behind them.
 
-- **Continue with Google** opens the emulator's page in place of Google's. Pick
-  one of the seeded users (`ada@example.com`, `bob@example.com`,
-  `carol@example.com`, from `crates/testing/gmail_emulator/seed.example.yaml`). A first
-  sign-in creates the Macro account and connects that user's mailbox.
-- **Connect another account** in Email, and the email steps of onboarding, open
-  the same page; pick another seeded user to add their mailbox.
-- The page and the emulator's control API are at the `gmail_emulator` port,
-  `http://localhost:8480` on the default instance and the window's port on a
-  named one (`docker compose port gmail_emulator 8080`). Add users and mail
-  while the stack runs with `POST /_emulator/seed`; deliver new mail with
-  `POST /_emulator/mailboxes/{email}/messages`. See the crate's `AGENTS.md`.
-- Like FusionAuth's own pages, the sign-in page is addressed as `localhost`,
-  so sign in with Google from a browser on this machine.
-- The emulator keeps its state in memory: restarting its container returns it
-  to the seed, while Macro's database keeps what it synced.
-- FusionAuth only gets the emulator's identity providers when its database
-  is first filled. A stack created before the emulator existed, or with
-  different Google keys, stops at "Waiting for FusionAuth" and says so:
-  start it once with `--fresh`.
-- The emulator is also those users' Google Calendar: the seed file gives them
-  calendars with repeating events, the calendar service syncs them, and the
-  emulator pushes each change to its webhook. Put an event on a calendar with
-  `POST /_emulator/mailboxes/{email}/calendars/primary/events` (Google's event
-  resource). A mailbox added through **Connect another account** gets calendar
-  sync. One connected only by signing in does not yet: the email service reads
-  that grant's scopes from Google's token-info endpoint, which is not behind a
-  service URL override.
-
-With real Google keys the emulator does not start and Google is used as before.
-
-### Microsoft sign-in and Outlook without a Microsoft account
-
-A stack whose environment names no real Microsoft OAuth client
-(`MICROSOFT_CLIENT_ID` absent from Doppler and `--env-file`) starts the Outlook
-emulator (`crates/testing/outlook_emulator`) as the `outlook_emulator` service.
-FusionAuth's `microsoft` identity provider and the services' Microsoft URLs
-(`OVERRIDE_MICROSOFT_GRAPH_URL`, `OVERRIDE_MICROSOFT_LOGIN_URL`,
-`OVERRIDE_MICROSOFT_LOGIN_PAGE_URL`, with the emulator's OAuth client and the
-Outlook switches, in `xtask_local`'s `microsoft_emulator.rs`) point at it.
-New Outlook connections also need the `enable-outlook` flag, which the
-stack's flagPig serves (on by default; see [Feature flags](#feature-flags)).
-Nothing talks to Microsoft.
-
-- **Continue with Microsoft** opens the emulator's page in place of Microsoft's.
-  Pick one of the seeded users (`ada@example.com`, `bob@example.com`,
-  `carol@example.com`, from `crates/testing/outlook_emulator/seed.example.yaml`). A first
-  sign-in creates the Macro account.
-- **Connect Outlook**, in onboarding and in Email, opens the same page; pick a
-  seeded user to connect their mailbox. Sign-in and the mailbox are separate
-  grants, as with Microsoft, so a Microsoft sign-up connects its mailbox in the
-  onboarding email step.
-- The page and the emulator's control API are at the `outlook_emulator` port,
-  `http://localhost:8481` on the default instance and the window's port on a
-  named one (`docker compose port outlook_emulator 8080`). Add users, mail and
-  calendars while the stack runs with `POST /_emulator/seed`; deliver new mail with
-  `POST /_emulator/mailboxes/{email}/messages`. See the crate's `AGENTS.md`.
-- Like FusionAuth's own pages, the sign-in page is addressed as `localhost`,
-  so sign in with Microsoft from a browser on this machine.
-- The emulator keeps its state in memory: restarting its container returns it
-  to the seed, while Macro's database keeps what it synced and the refresh
-  tokens it holds stop working. Reconnect the mailbox after a restart.
-- Change notifications are delivered through the stack's proxy: Graph
-  subscriptions need an HTTPS webhook, so the workers give the emulator
-  `https://proxy:<port>/email` and the emulator trusts the development
-  authority. Mail that arrives at the emulator shows up at once, once the
-  mailbox's subscription exists (`GET /_emulator/subscriptions`).
-- A connected mailbox's Outlook calendars sync from the emulator too: the
-  seed gives Ada and Bob calendars with repeating events, and events created
-  or changed in Macro are written to the emulator. The calendar service polls
-  every two minutes, so a change made in the emulator
-  (`POST /_emulator/mailboxes/{email}/calendars/default/events`) shows up
-  with the next poll.
-
-With a real Microsoft client in the environment the emulator does not start.
-Sign in with Microsoft is then unavailable locally, as before: the stack defines
-no `microsoft` identity provider for a real client.
+- **Gmail and Google Calendar** need a real Google OAuth client
+  (`GOOGLE_CLIENT_ID` and a `GOCSPX-` `GOOGLE_CLIENT_SECRET_KEY`, from Doppler or
+  `--env-file`). FusionAuth then gets the `google_gmail` provider, which links a
+  mailbox to an account that signed in with a code.
+- FusionAuth only gets its identity providers when its database is first filled.
+  After adding or changing Google keys, start the stack once with `--fresh`. Only
+  some cases are noticed (the start stops at "Waiting for FusionAuth" and says
+  so); otherwise the stack keeps the old client.
+- **Mail and calendar without a provider account**: the email end-to-end suites
+  run the real services against the emulators
+  ([Rust](../../crates/testing/email_e2e/AGENTS.md),
+  [browser](../../apps/web/tests/email-e2e/README.md)).
 
 ### The connector service (ConnectV2)
 
@@ -550,13 +484,13 @@ project and Compose files, or Compose `down`/`up` without `--volumes`. The xtask
 up/down paths can reset metadata or remove volumes, and stack init snapshots do
 not include the vault.
 
-A `--no-doppler` stack supplies deterministic stubs for required configuration. External integrations still need real values, except Google, which the Gmail emulator stands in for:
+A `--no-doppler` stack supplies deterministic stubs for required configuration. External integrations still need real values:
 
 | Integration | Keys | Stub behavior |
 | --- | --- | --- |
-| Google login / Gmail | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET_KEY` | The Gmail emulator answers in Google's place: Google sign-in and Gmail linking work with its seeded users, never a real account. Real keys (a `GOCSPX-` secret) switch the stack to Google. |
+| Google login / Gmail | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET_KEY` | Gmail and calendar linking are unavailable. Real keys (a `GOCSPX-` secret) turn them on; sign-in stays an emailed code. |
 | Pipedream | `PIPEDREAM_CLIENT_ID`, `PIPEDREAM_CLIENT_SECRET`, `PIPEDREAM_PROJECT_ID` | Placeholders satisfy the harness configuration loader; Pipedream integrations require real credentials. |
-| Microsoft login / Outlook | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | The Outlook emulator answers in Microsoft's place: Microsoft sign-in, Outlook linking and Outlook calendar sync work with its seeded users, never a real account. A real client id switches the emulator off. |
+| Microsoft login / Outlook | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | Microsoft sign-in and Outlook linking are unavailable |
 | GitHub login | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_IDP_ID` | Login with GitHub is unavailable |
 | Stripe billing | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` | Checkout and subscription endpoints fail. Signup skips Stripe and leaves profile billing unset, so free-team creation works. Only the required legacy account field stores a local placeholder. |
 | CloudFront signed URLs | `DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_DISTRIBUTION_URL`, `DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PUBLIC_KEY_ID`, `DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY` | Document download URLs are unsigned (fine against local S3) |
@@ -590,9 +524,8 @@ across instances) debugging containers:
   `--traces jaeger|datadog`, or disable with `--traces off`. A running
   collector is reused as-is, so other stacks keep their network attachments to
   it; to pick up a changed compose definition, run `docker rm -f macro-lgtm-1`
-  and start a stack again. It is recreated only to start or stop copying to the
-  hosted Grafana ([`services = true`](#your-stacks-telemetry-in-grafana-opt-in)),
-  and then gets the running stacks' attachments back.
+  and start a stack again. It never copies to the
+  hosted Grafana.
 - **Agent browser** (opt-in via `--with-chrome`): Chromium with the DevTools
   protocol on http://localhost:9222, for agents driving the app (the
   `chrome-devtools` MCP server in `.mcp.json` / `opencode.json` /
@@ -1151,24 +1084,16 @@ ROX_LOCAL_TIMINGS=/tmp/run-local-timings.jsonl just run_local
 
 For the default instance, omit `--instance`.
 
-### Timings sent to Grafana (on by default)
+### Timings sent to Grafana (off by default)
 
 `run_local`, `run_dev`, `just stack up`/`update` and `just x build-services`
-send their timings to Loki and Tempo, as CI does, for the `Macro run_local`
-dashboard. This is on by default. To turn it off, either:
+can send their timings to Loki and Tempo, as CI does, for the `Macro run_local`
+dashboard. Nothing is written or sent unless both are true:
 
-```bash
-export ROX_LOCAL_TELEMETRY=off          # this shell, or put it in your profile
-```
-
-```toml
-# ~/.config/macro/local-telemetry.toml   ($XDG_CONFIG_HOME/macro/ if set)
-enabled = false
-```
-
-It is also off when `CI` is set (`ROX_LOCAL_TELEMETRY=on` overrides that).
-Opted out, nothing is written or sent, and the next `--traces lgtm` bring-up
-stops sending [your stacks' telemetry](#your-stacks-telemetry-in-grafana-opt-in).
+- `ROX_LOCAL_TELEMETRY=on` is set in the environment (`CI` does not override it);
+- `~/.config/macro/local-telemetry.toml` (`$XDG_CONFIG_HOME/macro/` if set) exists,
+  and does not say `enabled = false`. The runner never creates it; see
+  **Credentials** below.
 
 **What is sent.** Each bring-up, `rebuild`, `restart-frontend`, `stop`, `r`/`f`
 hotkey, `stack up`, `stack update` and `build-services` sends one `run` line,
@@ -1185,36 +1110,22 @@ are); never your name, paths, env values, error text or the token. Add
 machine name on the dashboard; without it they are grouped by the hashed host. Fields and queries:
 [observability README](../../infra/stacks/observability/README.md#run_local-events-in-loki).
 
-**Credentials.** The settings file holds the endpoint and the bearer token of
-the OTLP ingest route, which can send telemetry but not read it. When the file
-doesn't exist, the first run writes it (mode 0600) from your own `doppler login`,
-reading only `LOCAL_TELEMETRY_TOKEN` from the `observability` project's `lcl`
-config. That value is never downloaded with the `local` project's secrets, so it
-never reaches a generated env file, a container or a child process's
-environment; with [`services = true`](#your-stacks-telemetry-in-grafana-opt-in)
-a copy goes to the forwarder container as a file. If Doppler can't provide it
-(logged out, offline, no access), the run
-carries on, records nothing, prints one hint once, and tries again after an hour.
-A provisioned token that the endpoint rejects is fetched again once. To edit a
-provisioned file, delete its `provisioned = true` line so it is never replaced.
-
-You can also write the file yourself:
+**Credentials.** Write the settings file yourself. It holds the endpoint and the
+bearer token of an OTLP ingest route, which can send telemetry but not read it:
 
 ```toml
-endpoint = "https://otlp.macro-internal.com"
+endpoint = "https://otlp.example.com"
 token = "<OTLP ingestion token>"
 # traces = false  # only Loki
 ```
 
 `endpoint` must be `https://`, except for `localhost`, and a file with a token
-that others can read (`chmod 600` it) is refused with a one-line warning. A file
-you wrote is never replaced.
+that others can read (`chmod 600` it) is refused with a one-line warning.
 
 **Never in your way.** Recording and sending never slow a run down or fail it.
 Events are written to `~/.local/state/macro/local-telemetry/` first, and a
-background thread fetches the token if needed and sends them every 20 seconds
-and when the run is ready; `last-send.json` there shows the last attempt's HTTP
-status, and `provision.json` the last token fetch. A run killed before sending,
+background thread sends them every 20 seconds and when the run is ready;
+`last-send.json` there shows the last attempt's HTTP status. A run killed before sending,
 a `stop`, or a send that failed is sent by your next run, and a killed bring-up
 shows up as `outcome="interrupted"` with the step it was in. Unsent events are
 dropped after a week.
@@ -1222,47 +1133,15 @@ dropped after a week.
 To try it without the hosted stack, run a throwaway Loki and point the file at
 it with `endpoint = "http://127.0.0.1:3100/otlp"` and `traces = false`.
 
-### Your stacks' telemetry in Grafana (opt-in)
+### Your stacks' own telemetry stays on the machine
 
-To see your local stacks' own traces and metrics in the hosted Grafana,
-next to dev's, add `services = true` to the same settings file. It applies to
-every stack on the machine, from every worktree and instance:
-
-```toml
-# ~/.config/macro/local-telemetry.toml   ($XDG_CONFIG_HOME/macro/ if set)
-services = true
-# machine = "build-box"  # the name it is sent under; default: the hostname up to its first dot
-```
-
-The file needs a token (provisioned or your own), and a provisioned file keeps
-both lines when its token is replaced. Checkouts older than this setting reject
-the file as having unknown keys and send no timings until they are rebased. The next bring-up with the default
-`--traces lgtm` starts a `grafana-forwarder` container (Grafana Alloy,
-`docker/grafana-forwarder/`) and recreates the lgtm collector so it copies
-everything it receives there; stacks that are already running are sent from then
-on, but carry their instance name only after their next bring-up. The summary
-links the `Macro run_local` dashboard filtered to your machine: its last row
-shows traces by machine. The hosted ingest drops local stacks' logs, so read
-those in the machine's own Loki (http://localhost:3001).
-
-**What is sent.** Everything your services send to the local collector, which
-includes request attributes, log messages and error text from your local data;
-the forwarder drops the collector's own telemetry and debug and trace logs. It
-keeps every trace with an error in its first 30 seconds and a tenth of the
-others, keeping each trace whole, and all other logs and metrics. Everything
-is tagged `host.name` = the machine name, `deployment.environment` = `local`
-(which keeps it off dev's dashboards and alerts) and, per stack,
-`macro.local.instance` (also a metric label); your run events gain
-`host_name`. A machine running about ten stacks sends under one request a
-second.
-
-**Turning it off.** Delete the line, set `services = false`, or turn local
-telemetry off (`ROX_LOCAL_TELEMETRY=off`, `CI`): the next bring-up with
-`--traces lgtm` removes the forwarder, recreates the collector without the copy, and then removes the
-forwarder's copy of the token, which is kept mode 0600 in
-`~/.local/state/macro/local-telemetry/forwarder/` and mounted read-only. A
-settings file that can't be used (invalid, unreadable, or `services = true`
-without a token) leaves the forwarder as it is, with a warning.
+The local collector does not copy your services' traces, logs and metrics
+anywhere: read them in its own Grafana (http://localhost:3001). The runner does
+not start the `grafana-forwarder` container in `docker/docker-compose.yml`, even
+with `services = true` in the settings file. While timings are on, that line only
+adds the machine's name to your run events (`host_name`), the instance to your
+services' resource attributes (`macro.local.instance`, once the file has a token) and, with the default
+endpoint, a dashboard link to the summary.
 
 ## Knowledge Base Phase 1 verification and benchmark
 

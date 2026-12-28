@@ -1,12 +1,11 @@
 # xtask_local_telemetry
 
-Local build timings, on by default, for `just run_local`, `just stack` and
+Local build timings, off unless `ROX_LOCAL_TELEMETRY=on`, for `just run_local`, `just stack` and
 `just x build-services`: each run, step, build and health wait becomes one Loki
 line (`service_name="local-telemetry"`) and a Tempo span, mirroring CI's
 `ci-telemetry` events. `xtask_local/src/local/telemetry.rs` decides what to
-record; this crate buffers and sends it, and with `services = true` decides
-whether local stacks' own telemetry is forwarded (`grafana_forwarder.rs` runs
-the containers). What is sent and opting out:
+record; this crate buffers and sends it. `forwarding` reads `services = true`,
+which only names the machine and instance: nothing starts the forwarder. What is sent and opting out:
 [running locally](../../../../docs/development/running-locally.md).
 
 ## Gotchas
@@ -27,9 +26,8 @@ the containers). What is sent and opting out:
 - A buffer file is deleted only after a 2xx or a 4xx other than 401/403. Bodies
   and times must stay identical across resends (Loki dedupes on them); old
   lines are clamped to 30 minutes as in CI.
-- The token lives only in Doppler `observability/lcl`, the settings file
-  (0600), the `Authorization` header and, with `services = true`, the
-  forwarder's token file (0600 in a 0700 directory, mounted read-only): never
+- The token lives only in the settings file (0600) and the `Authorization`
+  header: never
   in env, the `local` Doppler project, a compose file, errors or logs. Errors
   carry error classes, never response bodies or parser source lines.
 - Only `service_name` and `deployment_environment` index the stream; other

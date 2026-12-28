@@ -127,13 +127,12 @@ of an upstream limitation; do not treat it as attempt execution time.
 ### run_local events in Loki
 
 `just run_local`, `just stack up`/`update` and `just x build-services` send the
-same kind of events by default, unless a developer opts out
+same kind of events when a developer turns them on
 (`docs/development/running-locally.md`, `tooling/xtask/crates/xtask_local_telemetry`):
 one line per run, step, build and container health wait, with
 `service_name="local-telemetry"` and `deployment_environment="local"`, through
-the same OTLP route as CI. Each machine reads the ingest token from Doppler
-`observability/lcl` (`LOCAL_TELEMETRY_TOKEN`) into a 0600 per-user file; keep
-that config holding only this ingest-only token, since every engineer can read it. Fields are structured metadata; a run's
+the same OTLP route as CI. The developer writes the ingest-only token into a 0600
+per-user file; nothing fetches it. Fields are structured metadata; a run's
 `trace_id` is its `run_id` and opens its waterfall in Tempo: steps nest under the
 step they ran in, crates under the build, and every span carries `run_id`. Runs that ended before their
 events were sent are sent by the developer's next run, clamped to 30 minutes old
@@ -183,21 +182,15 @@ cover only runs recorded since; the other panels cover every event.
 
 ### Local stacks' own telemetry
 
-A developer who sets `services = true` in their local telemetry settings also
-sends their local stacks' service traces and metrics through the same
-route and token (`docs/development/running-locally.md`). A Grafana Alloy
-forwarder on their machine (`docker/grafana-forwarder/config.alloy`) keeps every
-trace with an error in its first 30 seconds and a tenth of the rest, drops the
-local collector's own telemetry, and tags resources and metric datapoints with `host.name` (the machine's name)
-and `deployment.environment="local"`; services add `macro.local.instance`,
-which the forwarder copies onto metric datapoints. Dev
-dashboards and alerts select `dev`/`development`, so this data stays out of
-them. It also forwards their logs except debug and trace, which ingest drops
-(`nixos/ingest.alloy`): one local service failing in a loop sent more than every
-other sender together. Only `local-telemetry`'s run events reach Loki. The
-`Macro run_local` dashboard's last row
+A local stack's service traces, logs and metrics stay in the collector on the
+developer's machine. The runner does not start the Grafana Alloy forwarder
+(`docker/grafana-forwarder/config.alloy`) that would sample them, tag them with
+`host.name` and `deployment.environment="local"` and send them through this route.
+Only `local-telemetry`'s run events, which a developer turns on
+(`docs/development/running-locally.md`), reach Loki. Dev dashboards and alerts
+select `dev`/`development`. The traces-by-machine row of the `Macro run_local` dashboard
 (`nixos/grafana-provisioning/local-dashboard.nix`, not the shared report spec)
-shows sampled traces by machine.
+stays empty without the forwarder.
 
 ### Logs linked to traces
 

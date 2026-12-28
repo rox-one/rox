@@ -153,7 +153,7 @@ impl Instance {
 
     /// The networks this instance creates itself, each with the subnet its
     /// allocation assigns. The default instance's `services` and `auth-internal`
-    /// stay Compose-managed: the machine-wide collectors share `rox_services`.
+    /// stay Compose-managed: the machine-wide collectors share its `services`.
     pub fn networks(&self) -> Vec<(String, Option<String>)> {
         let mut names = vec![self.network_databases(), self.network_auth()];
         if !self.is_default() {
