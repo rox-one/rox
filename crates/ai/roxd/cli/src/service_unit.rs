@@ -4,12 +4,12 @@
 //! - Windows: Scheduled Task (`Macrod[-profile]`) via `schtasks` + Task Scheduler XML.
 //!
 //! All unit rendering, XML/systemd escaping, profile validation, UTF-16LE BOM
-//! encoding, and argument construction live in [`macrod_core::service_unit`].
+//! encoding, and argument construction live in [`roxd_core::service_unit`].
 
 use std::path::{Path, PathBuf};
 
-use macrod_core::service_unit::{ServiceProfile, ServiceUnitSpec};
 use rootcause::prelude::ResultExt as _;
+use roxd_core::service_unit::{ServiceProfile, ServiceUnitSpec};
 
 use crate::mcp_setup;
 use crate::profiles::ProfileName;
@@ -127,7 +127,7 @@ fn config_is_paired_for_profile(
 fn run_platform(kind: ActionKind, profile: Option<&ServiceProfile>) -> rootcause::Result<String> {
     use std::process::Command;
 
-    use macrod_core::service_unit::{
+    use roxd_core::service_unit::{
         launchctl_bootout_args, launchctl_bootstrap_args, launchctl_print_args, launchd_label,
         launchd_plist_relative_path, render_launchd_plist,
     };
@@ -257,7 +257,7 @@ mod linux_env {
 
 #[cfg(target_os = "linux")]
 fn run_platform(kind: ActionKind, profile: Option<&ServiceProfile>) -> rootcause::Result<String> {
-    use macrod_core::service_unit::{
+    use roxd_core::service_unit::{
         render_systemd_unit, systemctl_daemon_reload_args, systemctl_disable_now_args,
         systemctl_enable_now_args, systemctl_is_active_args, systemctl_is_enabled_args,
         systemd_unit_name, systemd_unit_relative_path,
@@ -391,7 +391,7 @@ fn run_systemctl(args: &[String]) -> SystemctlOutcome {
         }
         Ok(output) => {
             let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-            if macrod_core::service_unit::is_systemd_bus_unavailable(&stderr) {
+            if roxd_core::service_unit::is_systemd_bus_unavailable(&stderr) {
                 SystemctlOutcome::Unavailable(stderr)
             } else {
                 let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
@@ -427,7 +427,7 @@ mod windows_env {
 fn current_windows_user_id() -> rootcause::Result<String> {
     let domain = windows_env::Userdomain::new().and_then(|var| var.value().map(str::to_owned));
     let username = windows_env::Username::new().and_then(|var| var.value().map(str::to_owned));
-    macrod_core::service_unit::format_windows_user_id(domain.as_deref(), username.as_deref())
+    roxd_core::service_unit::format_windows_user_id(domain.as_deref(), username.as_deref())
         .ok_or_else(|| {
             rootcause::report!("could not determine Windows user identity (USERNAME is not set)")
         })
@@ -438,7 +438,7 @@ fn run_platform(kind: ActionKind, profile: Option<&ServiceProfile>) -> rootcause
     use std::io::Write as _;
     use std::process::Command;
 
-    use macrod_core::service_unit::{
+    use roxd_core::service_unit::{
         encode_utf16le_bom, render_windows_task_xml, schtasks_create_args, schtasks_delete_args,
         schtasks_query_args, windows_task_name,
     };

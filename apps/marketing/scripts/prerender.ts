@@ -21,7 +21,10 @@ import redirects from '../seo/page-redirects.json';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Window as HappyWindow } from 'happy-dom';
+import { PLAN_PRICES } from '../src/features/marketing/core/plan-catalog';
+import { PRODUCT_PAGES } from '../src/features/marketing/core/product-pages';
 import type { PageSeo } from '../src/app/utils/utilSeo';
+import { PageCss } from './pageCss';
 import { verifyHomepage } from './verifyHomepage';
 
 // Scene modules parse their SVG sources with DOMParser at import time;
@@ -72,38 +75,17 @@ const BUILD_DATE = new Date().toISOString().slice(0, 10);
 // `noindex`, and are kept out of the sitemap.
 const STATIC_ROUTES = [
   '/replace-apps',
-  '/demo',
   '/legal',
   '/terms',
   '/privacy',
   '/delete-account',
   '/dpa',
-  '/tasks',
-  '/email',
-  '/documents',
-  '/channels',
-  '/calls',
-  '/crm',
-  '/agents',
-  '/github',
-  '/spreadsheets',
-  '/databases',
-  '/forms',
-  '/canvas',
-  '/snippets',
-  '/calendar',
-  '/booking-links',
-  '/drive',
-  '/routines',
-  '/skills',
-  '/sdk',
-
+  ...Object.keys(PRODUCT_PAGES),
   '/pricing',
   '/changelog',
   '/directory',
   '/plugins',
   '/download',
-  '/tour',
   '/partners',
   '/partners/terms',
   '/mobile-signup',
@@ -114,37 +96,21 @@ const STATIC_ROUTES = [
 // the build manifest so prerendered pages link their stylesheets up front (no
 // flash of unstyled content) and preload their chunks.
 const ROUTE_MODULES: Array<[RegExp, string]> = [
-  [/^\/forms$/, 'src/features/marketing/views/ProductFormsPage.tsx'],
-  [
-    /^\/(spreadsheets|databases|canvas|snippets|calendar|booking-links|drive|routines|skills)$/,
-    'src/features/marketing/views/WorkspaceFeaturePage.tsx',
-  ],
   [
     /^\/docs(?:\/.*)?$/,
     'src/features/documentation/views/DocumentationPage.tsx',
   ],
-  [/^\/demo$/, 'src/app/routes/RouteDemo.tsx'],
   [/^\/replace-apps$/, 'src/features/marketing/views/ReplaceAppsPage.tsx'],
   [/^\/legal$/, 'src/app/routes/RouteLegal.tsx'],
   [/^\/terms$/, 'src/app/routes/RouteTerms.tsx'],
   [/^\/privacy$/, 'src/app/routes/RoutePrivacy.tsx'],
   [/^\/delete-account$/, 'src/app/routes/RouteDeleteAccount.tsx'],
   [/^\/dpa$/, 'src/app/routes/RouteDpa.tsx'],
-  [/^\/tasks$/, 'src/app/routes/RouteTasks.tsx'],
-  [/^\/email$/, 'src/app/routes/RouteEmail.tsx'],
-  [/^\/documents$/, 'src/features/marketing/views/ProductDocumentsPage.tsx'],
-  [/^\/channels$/, 'src/features/marketing/views/ProductChannelsPage.tsx'],
-  [/^\/calls$/, 'src/features/marketing/views/ProductCallsPage.tsx'],
-  [/^\/crm$/, 'src/app/routes/RouteCrm.tsx'],
-  [/^\/agents$/, 'src/features/marketing/views/ProductAgentsPage.tsx'],
-  [/^\/github$/, 'src/features/marketing/views/ProductReviewsPage.tsx'],
-  [/^\/sdk$/, 'src/features/marketing/views/SdkPage.tsx'],
-  [/^\/pricing$/, 'src/app/routes/RoutePricing.tsx'],
+  [/^\/pricing$/, 'src/features/marketing/views/PricingPage.tsx'],
   [/^\/changelog$/, 'src/features/changelog/views/ChangelogPage.tsx'],
   [/^\/directory$/, 'src/features/directory/views/DirectoryPage.tsx'],
   [/^\/plugins(\/.+)?$/, 'src/features/plugins/views/PluginsPage.tsx'],
   [/^\/download$/, 'src/app/routes/RouteDownload.tsx'],
-  [/^\/tour$/, 'src/features/marketing/views/SalesPage.tsx'],
   [/^\/partners$/, 'src/app/routes/RoutePartners.tsx'],
   [/^\/partners\/terms$/, 'src/app/routes/RoutePartnerTerms.tsx'],
   [/^\/mobile-signup(-sent)?$/, 'src/app/routes/RouteMobileSignupRedirect.tsx'],
@@ -194,45 +160,22 @@ function collectChunkAssets(
 // Short, human-readable names for each route, used for breadcrumb trails.
 // Google promotes these into the per-page hierarchy shown under a result.
 const ROUTE_LABELS: Record<string, string> = {
-  '/replace-apps': 'Replace 27+ apps',
-  '/legal': 'Legal',
-  '/terms': 'Terms',
-  '/privacy': 'Privacy',
-  '/delete-account': 'Delete your account',
-  '/dpa': 'Data Processing Agreement',
-  '/tasks': 'Tasks',
-  '/email': 'Rox Mail',
-  '/documents': 'Documents',
-  '/channels': 'Channels',
-  '/calls': 'Calls',
-  '/crm': 'CRM',
-  '/agents': 'Agents',
-  '/github': 'GitHub',
-  '/sdk': 'Rox SDK',
-  '/pricing': 'Pricing',
-  '/changelog': 'Что нового',
+  ...Object.fromEntries(
+    Object.entries(PRODUCT_PAGES).map(([route, page]) => [route, page.name])
+  ),
+  '/replace-apps': 'Что заменяет Rox',
+  '/legal': 'Документы',
+  '/terms': 'Условия',
+  '/privacy': 'Конфиденциальность',
+  '/delete-account': 'Удаление аккаунта',
+  '/dpa': 'Обработка данных',
+  '/pricing': 'Тарифы',
+  '/changelog': 'Changelog',
   '/directory': 'Rox Directory',
-  '/plugins': 'Расширения и боты',
-  '/download': 'Download',
-  '/tour': 'Rox tour',
-  '/partners': 'Partner Program',
-  '/partners/terms': 'Partner Program Terms',
-  '/mobile-signup': 'Start for free',
-  '/mobile-signup-sent': 'Start for free',
-};
-
-// Product/feature pages, each describing one part of the Macro app. Used to
-// emit a SoftwareApplication block per page so the product pages carry their own
-// structured data (not just the site-wide one on the homepage). Names are the
-// product names used in copy, independent of the marketing <title>.
-const FEATURE_APPS: Record<string, string> = {
-  '/tasks': 'Rox Tasks',
-  '/email': 'Rox Mail',
-  '/documents': 'Rox Docs',
-  '/channels': 'Rox Chat',
-  '/calls': 'Rox Calls',
-  '/crm': 'Rox CRM',
-  '/github': 'Rox Reviews',
+  '/plugins': 'Плагины',
+  '/download': 'Приложения',
+  '/partners': 'Партнёрам',
+  '/partners/terms': 'Условия для партнёров',
 };
 
 // Sitemap importance/freshness hints, by route. Higher priority and more
@@ -302,7 +245,7 @@ function buildBreadcrumb(route: string, seo: PageSeo): object | null {
   if (route === '/') return null;
 
   const trail: { name: string; url: string }[] = [
-    { name: 'Home', url: `${BASE_URL}/` },
+    { name: 'Главная', url: `${BASE_URL}/` },
   ];
 
   if (/^\/plugins\/.+$/.test(route)) {
@@ -398,17 +341,24 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       },
     });
   }
-  const featureName = FEATURE_APPS[route];
-  if (featureName) {
+  // Every product page describes one part of the app.
+  const product = PRODUCT_PAGES[route];
+  if (product) {
     blocks.push({
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: featureName,
+      name: `Rox ${product.name}`,
       url: canonicalUrl(seo.path),
       applicationCategory: 'BusinessApplication',
       operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      offers: {
+        '@type': 'Offer',
+        // Calls start with the Pro plan; the other pages have a free plan.
+        price:
+          route === '/calls' ? String(PLAN_PRICES.pro.monthlyCents / 100) : '0',
+        priceCurrency: 'USD',
+      },
       isPartOf: {
         '@type': 'SoftwareApplication',
         name: 'Rox',
@@ -450,7 +400,7 @@ function buildHtml(
 ): string {
   // Replace the template's default SEO tags with the route's own.
   let html = template
-    .replace('<html lang="en"', `<html lang="${seo.lang ?? 'en'}"`)
+    .replace('<html lang="ru"', `<html lang="${seo.lang ?? 'ru'}"`)
     .replace(/[ \t]*<title>.*?<\/title>\n?/s, '')
     .replace(/[ \t]*<(?:meta|link)\s[^>]*data-seo[^>]*>\n?/g, '');
 
@@ -479,7 +429,9 @@ function buildHtml(
   );
 
   const headParts = buildSeoTagsHtml(seo);
-  const moduleKey = ROUTE_MODULES.find(([pattern]) => pattern.test(route))?.[1];
+  const moduleKey = PRODUCT_PAGES[route]
+    ? 'src/features/marketing/views/ProductPage.tsx'
+    : ROUTE_MODULES.find(([pattern]) => pattern.test(route))?.[1];
   if (moduleKey) {
     const { js, css } = collectChunkAssets(manifest, moduleKey);
     for (const file of css) {
@@ -575,12 +527,16 @@ async function main(): Promise<void> {
     );
   }
 
+  const pageCss = await PageCss.open(DIST_DIR);
   // Write after rendering everything: '/' replaces dist/index.html, which is
   // also the template.
   for (const { route, seo, html } of rendered) {
     const outPath = outputPathFor(route);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, buildHtml(template, manifest, route, html, seo));
+    fs.writeFileSync(
+      outPath,
+      await pageCss.inline(buildHtml(template, manifest, route, html, seo))
+    );
   }
   // A redirected installer can leave the fallback tab open during a download.
   const tabIcon =
@@ -593,7 +549,7 @@ async function main(): Promise<void> {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(
       out,
-      `<!doctype html><html><head><meta name="robots" content="noindex">${tabIcon}<link rel="canonical" href="${BASE_URL}${destination}"><title>Page moved</title><script>location.replace(${JSON.stringify(destination)}+location.search+location.hash)</script></head><body><a href="${destination}">Continue to the page</a></body></html>`
+      `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex">${tabIcon}<link rel="canonical" href="${BASE_URL}${destination}"><title>Страница переехала</title><script>location.replace(${JSON.stringify(destination)}+location.search+location.hash)</script></head><body><a href="${destination}">Открыть страницу</a></body></html>`
     );
   }
   // Static-host fallback for installer links; the CDN issues a 302.
@@ -604,16 +560,21 @@ async function main(): Promise<void> {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(
       out,
-      `<!doctype html><html><head><meta name="robots" content="noindex">${tabIcon}<title>Downloading Rox</title><script>location.replace(${JSON.stringify(destination)})</script></head><body><a href="${destination}">Download Rox</a></body></html>`
+      `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex">${tabIcon}<title>Скачивание Rox</title><script>location.replace(${JSON.stringify(destination)})</script></head><body><a href="${destination}">Скачать Rox</a></body></html>`
     );
   }
   const homepage = await renderHomepage();
   fs.writeFileSync(
     path.join(DIST_DIR, 'index.html'),
-    buildHtml(template, manifest, '/', homepage.html, homepage.seo)
+    (
+      await pageCss.inline(
+        buildHtml(template, manifest, '/', homepage.html, homepage.seo)
+      )
+    )
       .replace('<div id="root"', '<div id="root" data-hydrate-homepage')
-      .replace('</head>', `${homepage.hydration}</head>`)
+      .replace('</head>', () => `${homepage.hydration}</head>`)
   );
+  await pageCss.close();
   writeSitemapAndRobots([{ route: '/', seo: homepage.seo }, ...rendered]);
 
   console.log(
@@ -623,24 +584,4 @@ async function main(): Promise<void> {
 
 await main();
 
-// Keep the homepage and resumable signup flow distinct for crawlers.
-const journeyTemplate = fs.readFileSync(
-  path.join(DIST_DIR, 'start.html'),
-  'utf8'
-);
-function journeyHtml(seo: PageSeo, structuredData: string[] = []): string {
-  return journeyTemplate.replace(/<title>.*?<\/title>/, () =>
-    [...buildSeoTagsHtml(seo), ...structuredData].join('\n')
-  );
-}
-const start = journeyHtml({
-  path: '/start',
-  title: 'Get started with Rox',
-  description:
-    'Email, messages, tasks, and agents in one inbox. CRDT documents with live agent edits, workspace search and memory, and a CRM built from your email.',
-  noindex: true,
-});
-fs.mkdirSync(path.join(DIST_DIR, 'start'), { recursive: true });
-fs.writeFileSync(path.join(DIST_DIR, 'start/index.html'), start);
-fs.writeFileSync(path.join(DIST_DIR, 'start.html'), start);
 await verifyHomepage(DIST_DIR);

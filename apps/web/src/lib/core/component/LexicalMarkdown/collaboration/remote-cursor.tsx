@@ -1,5 +1,5 @@
 import { DEV_MODE_ENV } from '@core/constant/featureFlags';
-import { idToEmail } from '@core/user';
+import { idToShownEmail } from '@core/user';
 import { createDOMRange, createRectsFromDOMRange } from '@lexical/selection';
 import {
   type Awareness,
@@ -296,7 +296,7 @@ function RemoteCursorsOverlay(props: RemoteCursorsOverlayProps) {
         {(cursor) => {
           const userKey = cursor.user ?? 'Anonymous';
           const userName = cursor.user
-            ? idToEmail(cursor.user).split('@')[0]
+            ? idToShownEmail(cursor.user).split('@')[0]
             : 'Anonymous';
 
           const startStyle = cursor.style[0];

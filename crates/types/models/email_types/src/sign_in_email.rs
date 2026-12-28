@@ -6,16 +6,22 @@ use serde_json::Value;
 #[cfg(test)]
 mod test;
 
-/// The addresses Macro sends sign-in mail from in each environment:
-/// FusionAuth's `default-from-email` (passwordless codes and email
-/// verification) and the local kickstart's `MAIL_FROM`. The auth service
-/// sends its account-merge codes and verification links from the same
-/// addresses, and nothing but auth mail comes from them.
-pub const SIGN_IN_SENDERS: [&str; 4] = [
+/// The addresses Rox sends sign-in mail from in each environment: the auth
+/// service's `OTP_EMAIL_FROM` (sign-in codes), FusionAuth's
+/// `default-from-email` (email verification) and the local kickstart's
+/// `MAIL_FROM`. From FusionAuth's addresses the auth service also sends its
+/// account-merge codes and verification links, and its administrator
+/// invitations and desktop link, which are treated the same.
+///
+/// The database keeps its own copy, `email_is_macro_sign_in_address`: a new
+/// sender needs a migration that adds it there and flags the threads that
+/// already hold its mail.
+pub const SIGN_IN_SENDERS: [&str; 5] = [
     "auth@rox.one",
     "authdev@rox.one",
     "auth-local@rox.one",
     "noreply@macro.local",
+    "welcome@rox.one",
 ];
 
 /// What a program reads instead of a sign-in email's subject and text.

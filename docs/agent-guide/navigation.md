@@ -1,7 +1,9 @@
 # Navigation and App Structure
 
 The native macOS app reserves 40 px above the app layout for the inset overlay
-title bar's traffic-light controls. Drag this top strip to move the window, or
+title bar's traffic-light controls. That height and the room kept clear of the
+traffic lights do not shrink with the interface scale, because the traffic
+lights don't either. Drag this top strip to move the window, or
 double-click it to toggle zoom. The loading shell uses the same inset; browser,
 Windows, Linux, and mobile layouts do not add this space. Pages outside the app
 (sign-in, onboarding, invites) show no title bar controls; sign-in, onboarding,
@@ -691,7 +693,26 @@ stay centered and the preview body fills the remaining height below the divider.
 
 ## Sidebar (a11y names are load-bearing)
 
-The outer sidebar is an icon rail; labels appear in tooltips.
+The outer sidebar is a narrow column of icons with every available section on
+it; names appear in tooltips. **Settings → Appearance → Navigation** changes
+that per browser: six ready looks, then each part on its own. The parts are the
+place (left, top), names (icons only, beside, below), four sizes, the button
+look (free, pills, one capsule), alignment of a top bar, where Help, Settings
+and the account stand, shortcuts always shown (`G → F`), the icon set, how the
+open section's icon differs (soft tint, outline, filled), and the interface
+scale. The list under them has a switch and an order for each section; **Reset
+look** keeps both. In the desktop app with the navigation at the top, **Window
+tabs** can also stand under it, together with Back, Forward and the split buttons.
+
+The interface scale starts at 80% on desktop, in the browser and in the desktop
+app, and a scale someone chose before stays. In a browser it is the root font
+size of the signed-in app only (`macro:web:zoom`), on top of the browser's own
+zoom, whose keys stay the browser's; the desktop app binds `Cmd` with `+`, `-`
+and `0`, and `0` returns to 80%. Touch devices have no such setting.
+
+`macro:sidebar:prefs` holds only what the person chose, so a later change of a
+default reaches everyone who left that setting alone. Saves from before version
+5 keep their choices; the sections that used to start in More are shown again.
 
 Open **More → Customize sidebar** to show, hide, or reorder available apps.
 On desktop, drag an app by its **Reorder <name>** handle; Up/Down on the focused
@@ -711,13 +732,9 @@ preview stable, dropping saves the order, and reopening retains it. In short
 desktop windows, the rail shows only whole app buttons: apps that don't fit move
 to the top of More in rail order, and More and the footer remain reachable.
 Touch devices retain the flag-gated Reviews tab in Tasks.
-Scheduling appears in Customize sidebar only when the calendar-scheduling flag is
-on. It starts hidden in More, including for existing sidebar preferences. Enable
-its checkbox to place it on the rail, then reorder or hide it like other apps.
-Showing Scheduling removes its duplicate from More; the choice survives reload.
-Activity appears in Customize sidebar only when the `enable-activity-feed` flag
-is on and, like Scheduling, starts hidden in More (also for existing preferences)
-until enabled on the rail. Examples ([guide](examples.md)) also starts hidden in More.
+Every app starts on the rail; one a flag turns off (Scheduling without the
+calendar-scheduling flag, Activity without `enable-activity-feed`) is in no list.
+In a low window the buttons first get shorter, then the last apps move to More.
 Notifications (bell, `g i`) follows Home in the default order and is shown on
 the rail by default; Home answers `g h`. Its unread dot follows Home's unread dot.
 
@@ -1441,8 +1458,8 @@ threshold, and reordering the dock in Customize dock.
 
 ## Routines
 
-Open **Agents → Routines**, or **Go to Routines** in the command menu (no `g`
-letter; always the list, even from an open routine),
+Open **Agents → Routines**, `g 1`, or **Go to Routines** in the command menu
+(always the list, even from an open routine),
 for your routines. Opening a routine updates the URL
 to `/app/routines/<uuid>` while keeping the Agents workspace. Reloading a detail
 URL restores that routine; browser Back and Forward restore the list or detail.
@@ -2295,10 +2312,14 @@ restart rules still apply.
 - `g` then a letter goes to a view, the same from every view (no view takes
   over an app-wide letter) and never while an editor or input has focus:
   `h` Home, `i` Notifications, `a` Agents, `e` Email on Signal, `s` Email on
-  Sent, `f` Files, `d` Documents, `t` Tasks, `p` Projects (My projects), `r` Calendar, `c` Channels, `o`
-  Customers, and with their flags `n` Recent, `y` Activity, `l` Calls, `v`
-  Reviews, `x` External. A view may add letters the app doesn't use (`g g` jumps to the top
-  of a list).
+  Sent, `f` Files, `d` Documents, `t` Tasks, `j` Projects (My projects), `r` Calendar, `c` Channels, `o`
+  Customers, `k` Skills, `b` Contacts, `w` Knowledge Base, `z` Examples, `1`
+  Routines, and with their flags `n` Recent, `y` Activity, `l` Calls, `v`
+  Reviews, `x` External, `p` Extensions, `u` For you, `q` Passwords, `m`
+  Scheduling. The rail's other buttons answer too: `.` opens More, `9` Help, `0`
+  the account, `2` Downloads. A view may add letters the app doesn't use (`g g`
+  jumps to the top of a list). The letters work on a non-Latin keyboard layout
+  by the key's place, as every single-key shortcut does.
 - In Email and Tasks search, `Escape` returns focus to the list and keeps the query.
   Use the search field's clear button to clear it.
 - Splits: `` ` `` split, `Shift+Esc` maximize. `Shift+H`/`J`/`K`/`L` and
@@ -2310,7 +2331,7 @@ restart rules still apply.
 - Desktop app only: `Ctrl/Cmd` with `+`, `-`, and `0` zoom the page and reset it,
   through the same stops a browser uses. The level persists across relaunches,
   and the commands appear in the command menu as Zoom in / Zoom out / Actual
-  size. In a browser tab these stay the browser's own zoom.
+  scale. In a browser tab these stay the browser's own zoom.
 - In any text surface: `@` mentions (bidirectional links), `#` tags, `/` block commands,
   `:` emoji. Clicking a rendered tag opens a Search split filtered to that tag.
 

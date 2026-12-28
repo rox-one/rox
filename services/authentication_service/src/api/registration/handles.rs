@@ -194,7 +194,7 @@ pub async fn handler(
 
     throttle_reservation(&ctx, &headers, &cookies).await?;
 
-    let handle = MailboxHandle::parse_normalized(&request.handle).map_err(|_| {
+    let handle = MailboxHandle::parse_claim(&request.handle).map_err(|_| {
         handle_error_response(
             StatusCode::BAD_REQUEST,
             "handle_invalid_or_reserved",

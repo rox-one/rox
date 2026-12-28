@@ -10,6 +10,14 @@ import {
 import { pageOutlineLabels } from './page-outline-labels';
 import './page-outline.css';
 
+/** A Russian heading keeps its English id, so the short labels do not fit it. */
+function outlineLabel(heading: HTMLHeadingElement) {
+  const text = heading.textContent ?? '';
+  if (/[а-яё]/i.test(text)) return text;
+  if (text.startsWith('Questions about')) return 'FAQ';
+  return pageOutlineLabels[heading.id] ?? pageOutlineLabels[text] ?? text;
+}
+
 /** A shared reading column with section links, separate from the site navigation. */
 export function PageOutline(props: ParentProps<{ label?: string }>) {
   const label = () => props.label ?? 'On this page';
@@ -94,11 +102,7 @@ export function PageOutline(props: ParentProps<{ label?: string }>) {
                   setActive(heading.id);
                 }}
               >
-                {heading.textContent?.startsWith('Questions about')
-                  ? 'FAQ'
-                  : (pageOutlineLabels[heading.id] ??
-                    pageOutlineLabels[heading.textContent ?? ''] ??
-                    heading.textContent)}
+                {outlineLabel(heading)}
               </a>
             )}
           </For>

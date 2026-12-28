@@ -1,411 +1,440 @@
 import { t } from '@app/lib/i18n';
+import { deepEqual } from '@core/util/compareUtils';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Button, OptionSelect, ToggleSwitch } from '@ui';
-import { createEffect, createSignal, For, Show } from 'solid-js';
+import CheckIcon from '@icon/system/regular/check.svg';
+import CopyIcon from '@icon/system/regular/copy.svg';
+import { createSolidMachine } from '@rox-one/machine/solid';
+import { Button, CopyButton, OptionSelect, ToggleSwitch } from '@ui';
+import { For, type JSX, onCleanup, Show } from 'solid-js';
 import {
-  SettingsCard,
-  SettingsPage,
-  SettingsRow,
-  SettingsSection,
-} from '../primitives';
+  type ProfileSave,
+  type ProfileSaveEvent,
+  profileSave,
+  SAVED_NOTE_MS,
+} from '../core/profile-save';
+import { SettingsCard, SettingsRow, SettingsSection } from '../primitives';
+import { createEntrance } from '../primitives/entrance';
 import {
+  type ScopedQueryResult,
   useAccountScope,
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { copyText } from './copy-text';
+import { publicProfileUrl, shortProfileUrl } from './public-profile';
 import type { DmPolicy, ProfilePrivacySnapshot } from './types';
 import { isSafeProfileUrl } from './types';
 
-export function ProfilePrivacy() {
+type ProfileDraft = Pick<
+  ProfilePrivacySnapshot,
+  | 'displayName'
+  | 'bio'
+  | 'links'
+  | 'visibility'
+  | 'showRoxEmail'
+  | 'allowIndexing'
+  | 'dmPolicy'
+>;
+
+const editableFields = (snapshot: ProfilePrivacySnapshot): ProfileDraft => ({
+  displayName: snapshot.displayName,
+  bio: snapshot.bio,
+  links: snapshot.links,
+  visibility: snapshot.visibility,
+  showRoxEmail: snapshot.showRoxEmail,
+  allowIndexing: snapshot.allowIndexing,
+  dmPolicy: snapshot.dmPolicy,
+});
+
+export function useProfilePrivacyQuery(): ScopedQueryResult<ProfilePrivacySnapshot> {
   const scope = useAccountScope();
-  const query = useScopedQuery<ProfilePrivacySnapshot>(
+  return useScopedQuery<ProfilePrivacySnapshot>(
     () => 'profile-privacy',
     (ctx) => scope.client().fetchProfilePrivacy(ctx)
   );
+}
 
-  const [displayNameDraft, setDisplayNameDraft] = useScopedDraft(() => '');
-  const [bioDraft, setBioDraft] = useScopedDraft(() => '');
-  const [newLinkDraft, setNewLinkDraft] = useScopedDraft(() => '');
-  const [linksDraft, setLinksDraft] = useScopedDraft<string[]>(() => []);
-  const [visibilityDraft, setVisibilityDraft] = useScopedDraft<
-    'private' | 'public'
-  >(() => 'private');
-  const [showRoxEmailDraft, setShowRoxEmailDraft] = useScopedDraft(() => false);
-  const [allowIndexingDraft, setAllowIndexingDraft] = useScopedDraft(
-    () => false
-  );
-  const [dmPolicyDraft, setDmPolicyDraft] = useScopedDraft<DmPolicy>(
-    () => 'requests'
-  );
-  const [linkError, setLinkError] = useScopedDraft<string | undefined>(
-    () => undefined
-  );
-  const [hideWarningVisible, setHideWarningVisible] = useScopedDraft(
-    () => false
-  );
-  const [copiedKey, setCopiedKey] = createSignal<'short' | 'full' | null>(null);
-  const [saving, setSaving] = createSignal(false);
-  const [savedBanner, setSavedBanner] = useScopedDraft(() => false);
+function LinksEditor(props: {
+  links: string[];
+  onChange: (links: string[]) => void;
+}) {
+  const [typed, setTyped] = useScopedDraft(() => '');
+  const [invalid, setInvalid] = useScopedDraft(() => false);
 
-  createEffect(() => {
-    const loaded = query.data();
-    if (!loaded) return;
-    setDisplayNameDraft(loaded.displayName);
-    setBioDraft(loaded.bio);
-    setLinksDraft([...loaded.links]);
-    setVisibilityDraft(loaded.visibility);
-    setShowRoxEmailDraft(loaded.showRoxEmail);
-    setAllowIndexingDraft(loaded.allowIndexing);
-    setDmPolicyDraft(loaded.dmPolicy);
-  });
-
-  const handleAddLink = () => {
-    const trimmed = newLinkDraft().trim();
-    if (!trimmed) return;
-    if (!isSafeProfileUrl(trimmed)) {
-      setLinkError(t('roxAccount.profileLinkInvalid'));
+  const add = () => {
+    const link = typed().trim();
+    if (!link) return;
+    if (!isSafeProfileUrl(link)) {
+      setInvalid(true);
       return;
     }
-    setLinkError(undefined);
-    if (!linksDraft().includes(trimmed)) {
-      setLinksDraft([...linksDraft(), trimmed]);
-    }
-    setNewLinkDraft('');
-  };
-
-  const handleToggleVisibility = (nextPublic: boolean) => {
-    const next = nextPublic ? 'public' : 'private';
-    if (visibilityDraft() === 'public' && next === 'private') {
-      setHideWarningVisible(true);
-    }
-    setVisibilityDraft(next);
-  };
-
-  const handleSave = async () => {
-    if (saving()) return;
-    setSaving(true);
-    setSavedBanner(false);
-    const req = scope.beginScopedRequest();
-    try {
-      const updated = await scope.client().updateProfilePrivacy(req.context, {
-        displayName: displayNameDraft().trim(),
-        bio: bioDraft(),
-        links: linksDraft(),
-        visibility: visibilityDraft(),
-        showRoxEmail: showRoxEmailDraft(),
-        allowIndexing: allowIndexingDraft(),
-        dmPolicy: dmPolicyDraft(),
-      });
-      if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal(updated);
-        setSavedBanner(true);
-      }
-    } finally {
-      req.finish();
-      setSaving(false);
-    }
-  };
-
-  const copyLink = async (kind: 'short' | 'full', value: string) => {
-    try {
-      await navigator.clipboard?.writeText(value);
-    } catch {
-      // Clipboard may be unavailable in non-secure test contexts.
-    }
-    setCopiedKey(kind);
+    setInvalid(false);
+    if (!props.links.includes(link)) props.onChange([...props.links, link]);
+    setTyped('');
   };
 
   return (
-    <SettingsPage
-      title={t('roxAccount.profileTitle')}
-      description={t('roxAccount.profileDescription')}
-      actions={
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={saving() || query.loading()}
-          onClick={() => fireAndForget(handleSave(), 'rox-profile-save')}
-        >
-          {t('roxAccount.save')}
+    <div class="flex w-72 max-w-full flex-col gap-2">
+      <div class="flex items-center gap-2">
+        <input
+          type="url"
+          aria-label={t('roxAccount.profileLinksLabel')}
+          placeholder="https://example.com"
+          class="settings-input min-w-0 flex-1"
+          value={typed()}
+          onInput={(event) => {
+            setTyped(event.currentTarget.value);
+            setInvalid(false);
+          }}
+        />
+        <Button variant="secondary" size="sm" onClick={add}>
+          {t('roxAccount.profileAddLink')}
         </Button>
-      }
-    >
-      <Show when={query.loading()}>
-        <div role="status" class="text-sm text-ink-muted">
-          {t('roxAccount.statusLoading')}
-        </div>
+      </div>
+      <Show when={invalid()}>
+        <span role="alert" class="text-xs text-failure">
+          {t('roxAccount.profileLinkInvalid')}
+        </span>
       </Show>
+      <For each={props.links}>
+        {(link) => (
+          <div class="flex items-center justify-between gap-2 text-sm">
+            <span class="ph-no-capture truncate text-ink">{link}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                props.onChange(props.links.filter((item) => item !== link))
+              }
+            >
+              {t('roxAccount.remove')}
+            </Button>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
 
-      <Show when={savedBanner()}>
-        <div
-          role="status"
-          class="rounded-lg border border-edge-muted bg-accent-bg px-3 py-2 text-xs font-medium text-accent"
-        >
+function ShareLinkRow(props: { label: string; url: string }) {
+  return (
+    <SettingsRow stackOnNarrow label={props.label} description={props.url}>
+      <CopyButton
+        variant="secondary"
+        size="sm"
+        icon={<CopyIcon class="size-4" />}
+        copiedTooltip={t('roxAccount.copied')}
+        onClick={() => copyText(props.url)}
+      >
+        {t('roxAccount.copy')}
+      </CopyButton>
+    </SettingsRow>
+  );
+}
+
+/** Stays at the bottom of the screen while the profile has unsaved changes. */
+function SaveBar(props: {
+  dirty: boolean;
+  state: ProfileSave['t'];
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  const note = (): JSX.Element => {
+    if (props.state === 'failed') {
+      return (
+        <span role="alert" class="text-failure">
+          {t('roxAccount.draftSaveFailed')}
+        </span>
+      );
+    }
+    if (!props.dirty) {
+      return (
+        <span role="status" class="inline-flex items-center gap-2 text-ink">
+          <CheckIcon class="size-4 text-success" />
           {t('roxAccount.profileSaved')}
-        </div>
+        </span>
+      );
+    }
+    return <span class="text-ink">{t('roxAccount.draftUnsaved')}</span>;
+  };
+
+  let root!: HTMLDivElement;
+  createEntrance(() => root);
+  return (
+    <div ref={root} class="sticky bottom-4 z-10">
+      <div
+        data-enter
+        class="elevated-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
+      >
+        {note()}
+        <Show when={props.dirty}>
+          <div class="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={props.state === 'saving'}
+              onClick={() => props.onCancel()}
+            >
+              {t('roxAccount.draftCancel')}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={props.state === 'saving'}
+              onClick={() => props.onSave()}
+            >
+              {t('roxAccount.save')}
+            </Button>
+          </div>
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+/** Everything other people see of the account, and who may find and write it. */
+export function ProfilePrivacySections(props: {
+  query: ScopedQueryResult<ProfilePrivacySnapshot>;
+  data: ProfilePrivacySnapshot;
+}) {
+  const scope = useAccountScope();
+  const [draft, setDraft] = useScopedDraft<ProfileDraft | undefined>(
+    () => undefined
+  );
+  const saving = createSolidMachine<ProfileSave, ProfileSaveEvent>({
+    initial: { t: 'idle' },
+    def: profileSave,
+    scopes: {
+      saved: (_state, dispatch) => {
+        const timer = setTimeout(
+          () => dispatch({ t: 'note-ended' }),
+          SAVED_NOTE_MS
+        );
+        return () => clearTimeout(timer);
+      },
+    },
+  });
+  onCleanup(scope.registerScopeReset(() => saving.dispatch({ t: 'reset' })));
+
+  const values = () => draft() ?? editableFields(props.data);
+  const dirty = () => {
+    const edited = draft();
+    return (
+      edited !== undefined && !deepEqual(edited, editableFields(props.data))
+    );
+  };
+  const edit = (change: Partial<ProfileDraft>) => {
+    setDraft({ ...values(), ...change });
+    saving.dispatch({ t: 'edited' });
+  };
+  const cancel = () => {
+    setDraft(undefined);
+    saving.dispatch({ t: 'reset' });
+  };
+
+  const save = async () => {
+    if (saving.matches('saving')) return;
+    const sent = values();
+    saving.dispatch({ t: 'started' });
+    const req = scope.beginScopedRequest();
+    const isCurrent = () =>
+      !req.context.signal.aborted && scope.scopeEpoch() === req.epoch;
+    try {
+      const updated = await scope.client().updateProfilePrivacy(req.context, {
+        ...sent,
+        displayName: sent.displayName.trim(),
+      });
+      if (!isCurrent()) return;
+      props.query.mutateLocal(updated);
+      // Anything typed while this was being saved stays as a new draft.
+      if (deepEqual(draft(), sent)) setDraft(undefined);
+      saving.dispatch({ t: 'succeeded' });
+    } catch {
+      if (isCurrent()) saving.dispatch({ t: 'failed' });
+    } finally {
+      req.finish();
+    }
+  };
+
+  return (
+    <div class="flex flex-col gap-8">
+      <SettingsSection
+        title={t('roxAccount.profileIdentitySection')}
+        target="Public profile"
+        description={t('roxAccount.profileIdentityDescription')}
+      >
+        <SettingsCard>
+          <SettingsRow
+            stackOnNarrow
+            label={t('roxAccount.profileDisplayNameLabel')}
+          >
+            <input
+              type="text"
+              aria-label={t('roxAccount.profileDisplayNameLabel')}
+              class="ph-no-capture settings-input w-72 max-w-full"
+              value={values().displayName}
+              onInput={(event) =>
+                edit({ displayName: event.currentTarget.value })
+              }
+            />
+          </SettingsRow>
+          <SettingsRow
+            stackOnNarrow
+            align="start"
+            label={t('roxAccount.profileBioLabel')}
+          >
+            <textarea
+              aria-label={t('roxAccount.profileBioLabel')}
+              placeholder={t('roxAccount.profileBioPlaceholder')}
+              rows={3}
+              class="ph-no-capture settings-input min-h-20 w-72 max-w-full resize-y py-2"
+              value={values().bio}
+              onInput={(event) => edit({ bio: event.currentTarget.value })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            stackOnNarrow
+            align="start"
+            label={t('roxAccount.profileLinksLabel')}
+            description={t('roxAccount.profileLinksHint')}
+          >
+            <LinksEditor
+              links={values().links}
+              onChange={(links) => edit({ links })}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection
+        title={t('roxAccount.profilePrivacySection')}
+        target="Visibility and indexing"
+      >
+        <SettingsCard>
+          <SettingsRow
+            stackOnNarrow
+            label={t('roxAccount.profileVisibilityLabel')}
+            description={t('roxAccount.profileVisibilityDesc')}
+          >
+            <ToggleSwitch
+              size="md"
+              label={t('roxAccount.profileVisibilityLabel')}
+              labelClass="sr-only"
+              checked={values().visibility === 'public'}
+              onChange={(isPublic) =>
+                edit({ visibility: isPublic ? 'public' : 'private' })
+              }
+            />
+          </SettingsRow>
+          <Show when={values().visibility === 'private'}>
+            <div
+              role="note"
+              class="bg-alert-bg px-4 py-2.5 text-sm text-alert-ink"
+            >
+              {t('roxAccount.profileHideWarning')}
+            </div>
+          </Show>
+          <SettingsRow
+            stackOnNarrow
+            label={t('roxAccount.profileShowRoxEmailLabel')}
+            description={t('roxAccount.profileShowRoxEmailNotice')}
+          >
+            <ToggleSwitch
+              size="md"
+              label={t('roxAccount.profileShowRoxEmailLabel')}
+              labelClass="sr-only"
+              checked={values().showRoxEmail}
+              onChange={(showRoxEmail) => edit({ showRoxEmail })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            stackOnNarrow
+            label={t('roxAccount.profileAllowIndexingLabel')}
+            description={t('roxAccount.profileAllowIndexingDesc')}
+          >
+            <ToggleSwitch
+              size="md"
+              label={t('roxAccount.profileAllowIndexingLabel')}
+              labelClass="sr-only"
+              checked={values().allowIndexing}
+              onChange={(allowIndexing) => edit({ allowIndexing })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            stackOnNarrow
+            label={t('roxAccount.profileDmPolicyLabel')}
+            description={t('roxAccount.profileDmSection')}
+          >
+            <OptionSelect<DmPolicy>
+              label={t('roxAccount.profileDmPolicyLabel')}
+              class="w-56 max-w-full"
+              options={[
+                { value: 'everyone', label: t('roxAccount.profileDmEveryone') },
+                { value: 'requests', label: t('roxAccount.profileDmRequests') },
+                { value: 'friends', label: t('roxAccount.profileDmFriends') },
+                { value: 'nobody', label: t('roxAccount.profileDmNobody') },
+              ]}
+              value={values().dmPolicy}
+              onChange={(dmPolicy) => edit({ dmPolicy })}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+
+      <Show when={dirty() || saving.matches('saved')}>
+        <SaveBar
+          dirty={dirty()}
+          state={saving.state().t}
+          onCancel={cancel}
+          onSave={() => fireAndForget(save(), 'rox-profile-save')}
+        />
       </Show>
 
-      <Show when={query.data()}>
-        {(data) => {
-          const shortLink = () => `https://rox.one/${data().handle}`;
-          const fullLink = () => `https://rox.one/@${data().handle}`;
+      <SettingsSection
+        title={t('roxAccount.profileChannelsSection')}
+        target="Published channels"
+      >
+        <SettingsCard>
+          <For
+            each={props.data.publishedChannels}
+            fallback={
+              <SettingsRow
+                label={t('roxAccount.profileNoPublishedChannels')}
+                muted
+              />
+            }
+          >
+            {(channel) => (
+              <SettingsRow
+                label={channel.name}
+                description={`/${channel.slug}`}
+              >
+                <span class="rounded-full bg-active px-2.5 py-0.5 text-xs text-ink-muted">
+                  {channel.published
+                    ? t('roxAccount.overviewProfilePublic')
+                    : t('roxAccount.overviewProfilePrivate')}
+                </span>
+              </SettingsRow>
+            )}
+          </For>
+        </SettingsCard>
+      </SettingsSection>
 
-          return (
-            <>
-              <SettingsSection title={t('roxAccount.profileIdentitySection')}>
-                <SettingsCard>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileDisplayNameLabel')}
-                  >
-                    <input
-                      type="text"
-                      aria-label={t('roxAccount.profileDisplayNameLabel')}
-                      class="settings-input w-72 max-w-full"
-                      value={displayNameDraft()}
-                      onInput={(event) =>
-                        setDisplayNameDraft(event.currentTarget.value)
-                      }
-                    />
-                  </SettingsRow>
-                  <SettingsRow
-                    stackOnNarrow
-                    align="start"
-                    label={t('roxAccount.profileBioLabel')}
-                  >
-                    <textarea
-                      aria-label={t('roxAccount.profileBioLabel')}
-                      placeholder={t('roxAccount.profileBioPlaceholder')}
-                      rows={3}
-                      class="settings-input min-h-20 w-72 max-w-full resize-y py-2"
-                      value={bioDraft()}
-                      onInput={(event) =>
-                        setBioDraft(event.currentTarget.value)
-                      }
-                    />
-                  </SettingsRow>
-                  <SettingsRow
-                    stackOnNarrow
-                    align="start"
-                    label={t('roxAccount.profileLinksLabel')}
-                    description={t('roxAccount.profileLinksHint')}
-                  >
-                    <div class="flex w-72 max-w-full flex-col gap-2">
-                      <div class="flex items-center gap-2">
-                        <input
-                          type="url"
-                          aria-label={t('roxAccount.profileLinksLabel')}
-                          placeholder="https://example.com"
-                          class="settings-input min-w-0 flex-1"
-                          value={newLinkDraft()}
-                          onInput={(event) => {
-                            setNewLinkDraft(event.currentTarget.value);
-                            setLinkError(undefined);
-                          }}
-                        />
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={handleAddLink}
-                        >
-                          {t('roxAccount.profileAddLink')}
-                        </Button>
-                      </div>
-                      <Show when={linkError()}>
-                        {(err) => (
-                          <span role="alert" class="text-xs text-failure">
-                            {err()}
-                          </span>
-                        )}
-                      </Show>
-                      <For each={linksDraft()}>
-                        {(link) => (
-                          <div class="flex items-center justify-between gap-2 rounded-md border border-edge-muted px-2.5 py-1.5 text-xs">
-                            <span class="truncate text-ink">{link}</span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                setLinksDraft(
-                                  linksDraft().filter((item) => item !== link)
-                                )
-                              }
-                            >
-                              {t('roxAccount.remove')}
-                            </Button>
-                          </div>
-                        )}
-                      </For>
-                    </div>
-                  </SettingsRow>
-                </SettingsCard>
-              </SettingsSection>
-
-              <SettingsSection title={t('roxAccount.profilePrivacySection')}>
-                <SettingsCard>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileVisibilityLabel')}
-                    description={t('roxAccount.profileVisibilityDesc')}
-                  >
-                    <ToggleSwitch
-                      size="md"
-                      label={t('roxAccount.profileVisibilityLabel')}
-                      labelClass="sr-only"
-                      checked={visibilityDraft() === 'public'}
-                      onChange={handleToggleVisibility}
-                    />
-                  </SettingsRow>
-                  <Show
-                    when={
-                      hideWarningVisible() || visibilityDraft() === 'private'
-                    }
-                  >
-                    <div
-                      role="note"
-                      class="border-t border-edge-muted bg-alert-bg px-4 py-2.5 text-xs text-alert-ink"
-                    >
-                      {t('roxAccount.profileHideWarning')}
-                    </div>
-                  </Show>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileShowRoxEmailLabel')}
-                    description={t('roxAccount.profileShowRoxEmailNotice')}
-                  >
-                    <ToggleSwitch
-                      size="md"
-                      label={t('roxAccount.profileShowRoxEmailLabel')}
-                      labelClass="sr-only"
-                      checked={showRoxEmailDraft()}
-                      onChange={setShowRoxEmailDraft}
-                    />
-                  </SettingsRow>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileAllowIndexingLabel')}
-                    description={t('roxAccount.profileAllowIndexingDesc')}
-                  >
-                    <ToggleSwitch
-                      size="md"
-                      label={t('roxAccount.profileAllowIndexingLabel')}
-                      labelClass="sr-only"
-                      checked={allowIndexingDraft()}
-                      onChange={setAllowIndexingDraft}
-                    />
-                  </SettingsRow>
-                </SettingsCard>
-              </SettingsSection>
-
-              <SettingsSection title={t('roxAccount.profileDmSection')}>
-                <SettingsCard>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileDmPolicyLabel')}
-                  >
-                    <OptionSelect<DmPolicy>
-                      label={t('roxAccount.profileDmPolicyLabel')}
-                      class="w-56 max-w-full"
-                      options={[
-                        {
-                          value: 'everyone',
-                          label: t('roxAccount.profileDmEveryone'),
-                        },
-                        {
-                          value: 'requests',
-                          label: t('roxAccount.profileDmRequests'),
-                        },
-                        {
-                          value: 'friends',
-                          label: t('roxAccount.profileDmFriends'),
-                        },
-                        {
-                          value: 'nobody',
-                          label: t('roxAccount.profileDmNobody'),
-                        },
-                      ]}
-                      value={dmPolicyDraft()}
-                      onChange={setDmPolicyDraft}
-                    />
-                  </SettingsRow>
-                </SettingsCard>
-              </SettingsSection>
-
-              <SettingsSection title={t('roxAccount.profileChannelsSection')}>
-                <SettingsCard>
-                  <For
-                    each={data().publishedChannels}
-                    fallback={
-                      <SettingsRow
-                        label={t('roxAccount.profileNoPublishedChannels')}
-                        muted
-                      />
-                    }
-                  >
-                    {(channel) => (
-                      <SettingsRow
-                        label={channel.name}
-                        description={`/${channel.slug}`}
-                      >
-                        <span class="rounded bg-edge-muted px-2 py-0.5 text-xs text-ink-muted">
-                          {channel.published
-                            ? t('roxAccount.overviewProfilePublic')
-                            : t('roxAccount.overviewProfilePrivate')}
-                        </span>
-                      </SettingsRow>
-                    )}
-                  </For>
-                </SettingsCard>
-              </SettingsSection>
-
-              <SettingsSection title={t('roxAccount.profileShareSection')}>
-                <SettingsCard>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileShortLinkLabel')}
-                    description={shortLink()}
-                  >
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        fireAndForget(
-                          copyLink('short', shortLink()),
-                          'rox-copy-link'
-                        )
-                      }
-                    >
-                      {copiedKey() === 'short'
-                        ? t('roxAccount.copied')
-                        : t('roxAccount.copy')}
-                    </Button>
-                  </SettingsRow>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.profileFullLinkLabel')}
-                    description={fullLink()}
-                  >
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        fireAndForget(
-                          copyLink('full', fullLink()),
-                          'rox-copy-link'
-                        )
-                      }
-                    >
-                      {copiedKey() === 'full'
-                        ? t('roxAccount.copied')
-                        : t('roxAccount.copy')}
-                    </Button>
-                  </SettingsRow>
-                </SettingsCard>
-              </SettingsSection>
-            </>
-          );
-        }}
-      </Show>
-    </SettingsPage>
+      <SettingsSection
+        title={t('roxAccount.profileShareSection')}
+        target="Profile links"
+      >
+        <SettingsCard>
+          <ShareLinkRow
+            label={t('roxAccount.profileShortLinkLabel')}
+            url={shortProfileUrl(props.data.handle)}
+          />
+          <ShareLinkRow
+            label={t('roxAccount.profileFullLinkLabel')}
+            url={publicProfileUrl(props.data.handle)}
+          />
+        </SettingsCard>
+      </SettingsSection>
+    </div>
   );
 }

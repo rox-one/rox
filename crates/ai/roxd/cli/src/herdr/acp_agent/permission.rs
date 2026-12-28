@@ -1,10 +1,10 @@
 //! Native permission dialogs answered from Macro. All dialog recognition and
-//! permission planning delegates to [`macrod_core::adapter::HarnessAdapter`]
-//! and [`macrod_core::permission::PermissionPlan`].
+//! permission planning delegates to [`roxd_core::adapter::HarnessAdapter`]
+//! and [`roxd_core::permission::PermissionPlan`].
 
-use macrod_core::adapter::DialogRecognition;
-use macrod_core::domain::{DialogGeneration, DialogIdentity, ScreenSnapshot};
-use macrod_core::permission::{ALLOW, PermissionPlan, selected_option};
+use roxd_core::adapter::DialogRecognition;
+use roxd_core::domain::{DialogGeneration, DialogIdentity, ScreenSnapshot};
+use roxd_core::permission::{ALLOW, PermissionPlan, selected_option};
 
 use super::*;
 

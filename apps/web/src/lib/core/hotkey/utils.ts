@@ -549,8 +549,36 @@ export function runCommand(
   };
 }
 
+/** The US key at each punctuation position; letters come from `KeyX` codes. */
+const US_KEY_BY_CODE: Record<string, string> = {
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backquote: '`',
+};
+
+/** One letter of a script whose keyboards have no Latin letters on them. */
+const NON_LATIN_LETTER =
+  /^[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Hebrew}\p{Script=Arabic}]$/u;
+
+/**
+ * The Latin key at the pressed key's place, for a letter typed on a non-Latin
+ * layout. Shortcuts are named by Latin keys, and those layouts share the US
+ * positions, so `g` is the key that types `п` in Russian. Latin layouts such
+ * as AZERTY keep their own letters.
+ */
+function latinKeyAt(e: KeyboardEvent): string | undefined {
+  if (!NON_LATIN_LETTER.test(e.key)) return;
+  const letter = /^Key([A-Z])$/.exec(e.code)?.[1];
+  return letter?.toLowerCase() ?? US_KEY_BY_CODE[e.code];
+}
+
 export function normalizeEventKeyPress(e: KeyboardEvent): string {
-  const key = e.key;
+  const key = latinKeyAt(e) ?? e.key;
   if (key === ' ') return 'space';
   // WebKitGTK (the Linux desktop app) reports Shift+Tab, which X maps to the
   // ISO_Left_Tab keysym, as key 'Unidentified'; only its code says Tab.

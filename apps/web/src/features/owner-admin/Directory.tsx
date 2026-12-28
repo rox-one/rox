@@ -53,6 +53,8 @@ type InvitationRow = {
   display_name?: string;
   recipient?: string;
   team_id?: string | null;
+  team_role?: string;
+  platform_admin?: boolean;
   plan_tier?: string;
   account_id?: string | null;
   created_at?: string;
@@ -500,6 +502,12 @@ function InvitationCard(props: {
           >
             {(tier) => planName(tier())}
           </Show>
+        </Fact>
+        <Show when={props.invitation.team_id && props.invitation.team_role}>
+          {(role) => <Fact label="Роль в команде">{roleName(role())}</Fact>}
+        </Show>
+        <Fact label="Администратор платформы">
+          <YesNo value={props.invitation.platform_admin} />
         </Fact>
         <Fact label="Создано">
           <OwnerTime value={props.invitation.created_at} />

@@ -21,9 +21,9 @@ export interface TileKey {
  * the step (0.1%) is below what a rendered tile can show.
  */
 export function quantizeScale(scale: number): number {
-  const exponent = Math.floor(Math.log10(scale));
-  const unit = 10 ** (exponent - 3);
-  return Math.round(scale / unit) * unit;
+  // Not by multiplying with a power of ten: 10 ** -4 is inexact in some
+  // engines, which turned 0.5 into 0.49999999999999994.
+  return Number(scale.toPrecision(4));
 }
 
 export function tileId(key: TileKey): string {

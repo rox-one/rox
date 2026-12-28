@@ -571,6 +571,17 @@ checksum = "unchanged-third-party-checksum"
             visible_name.rename_program("docs/plans/old.md", "macrod.exe"), "macrod.exe"
         )
 
+    def test_the_computer_program_packages_match_their_directory(self):
+        for rel, before, after in (
+            ("crates/ai/roxd/cli/Cargo.toml", '[package]\nname = "macrod_cli"\n', '[package]\nname = "roxd_cli"\n'),
+            ("crates/ai/roxd/cli/src/main.rs", "use macrod_core::mux::MuxRouter;\n", "use roxd_core::mux::MuxRouter;\n"),
+            ("nix/tauri-desktop.nix", 'package = "macrod_cli";', 'package = "roxd_cli";'),
+            # Statuses and timers stored in the database keep their names.
+            ("crates/ai/roxd/cli/src/main.rs", '"macrod_missing"', '"macrod_missing"'),
+        ):
+            with self.subTest(before):
+                self.assertEqual(rewrite_text_content(rel, before), after)
+
     def test_the_harness_value_the_service_accepts_stays(self):
         text = '"enum": ["in-memory", "cursor", "macrod"]'
         for rel in (
@@ -636,7 +647,7 @@ checksum = "unchanged-third-party-checksum"
             )
 
             run_engine(root)
-            self.assertEqual(worker.read_text(), "on:\n" + contract + "\n" + jobs)
+            self.assertEqual(worker.read_text(), "on:\n" + contract + jobs)
             events, release_jobs = release.read_text().split("jobs:\n")
             self.assertIn("workflow_dispatch:", events)
             self.assertIn("release_tag:", events)
@@ -664,8 +675,22 @@ checksum = "unchanged-third-party-checksum"
 
             run_engine(root)
 
-            self.assertEqual(wf.read_text(), "on:\n" + dispatch + "\n" + jobs)
+            self.assertEqual(wf.read_text(), "on:\n" + dispatch + jobs)
             self.assertEqual(sum(run_engine(root, check_only=True).values()), 0)
+
+    def test_disabled_workflow_keeps_the_spacing_after_its_triggers(self):
+        # Generated files have no blank line there, hand-written ones often do.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workflows = root / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            wf = workflows / "email_e2e.yml"
+            for gap in ("", "\n"):
+                wf.write_text("on:\n  schedule:\n    - cron: '0 1 * * *'\n" + gap + "jobs: {}\n")
+
+                run_engine(root)
+
+                self.assertEqual(wf.read_text(), "on:\n  workflow_dispatch: {}\n" + gap + "jobs: {}\n")
 
     def test_unreviewed_caller_cannot_automate_a_reusable_deploy(self):
         with tempfile.TemporaryDirectory() as tmp:

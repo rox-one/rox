@@ -353,7 +353,7 @@ async fn invites_are_private_unique_and_application_approval_never_steals_a_memb
     .await
     .unwrap();
     assert!(
-        add_invited_member(&mut db, first, applicant)
+        add_invited_member(&mut db, first, applicant, Role::Member)
             .await
             .unwrap()
             .is_some()
@@ -364,7 +364,7 @@ async fn invites_are_private_unique_and_application_approval_never_steals_a_memb
         Err(ChangeError::Conflict)
     ));
     assert!(matches!(
-        add_invited_member(&mut db, second, applicant).await,
+        add_invited_member(&mut db, second, applicant, Role::Member).await,
         Err(ChangeError::Conflict)
     ));
     apply(
@@ -498,7 +498,7 @@ async fn departure_releases_capacity_reveals_orphans_and_keeps_usage_with_old_te
     let (owner, admin) = person(&mut db).await;
     let (member, profile) = person(&mut db).await;
     let (_, agent) = person(&mut db).await;
-    let team = create(&mut db, owner, "projects").await;
+    let team = create(&mut db, owner, "site-projects").await;
     let channel = Uuid::now_v7();
     sqlx::query!(
         "INSERT INTO comms_channels(id, name, channel_type, owner_id, team_id, auto_join_team)
@@ -511,7 +511,7 @@ async fn departure_releases_capacity_reveals_orphans_and_keeps_usage_with_old_te
     .await
     .unwrap();
     assert!(
-        add_invited_member(&mut db, team, member)
+        add_invited_member(&mut db, team, member, Role::Member)
             .await
             .unwrap()
             .is_some()
@@ -659,7 +659,11 @@ async fn external_membership_is_visible_but_inactive_accounts_cannot_receive_acc
     .execute(&mut *db)
     .await
     .unwrap();
-    assert!(add_invited_member(&mut db, team, candidate).await.is_err());
+    assert!(
+        add_invited_member(&mut db, team, candidate, Role::Member)
+            .await
+            .is_err()
+    );
     sqlx::query!("UPDATE accounts SET status='active' WHERE id=$1", candidate)
         .execute(&mut *db)
         .await
@@ -723,7 +727,7 @@ async fn concurrent_admission_and_secondary_profile_cannot_replace_membership(po
         let pool = pool.clone();
         async move {
             let mut tx = pool.begin().await.unwrap();
-            add_invited_member(&mut tx, team, candidate)
+            add_invited_member(&mut tx, team, candidate, Role::Member)
                 .await
                 .map_err(preview_lock_error)?
                 .ok_or(ChangeError::Conflict)?;
@@ -760,7 +764,7 @@ async fn legacy_moves_close_the_old_seat_without_writing_the_locked_source_team(
     let first = create(&mut db, owner, "source-team").await;
     let second = create(&mut db, other, "target-team").await;
     assert!(
-        add_invited_member(&mut db, first, member)
+        add_invited_member(&mut db, first, member, Role::Member)
             .await
             .unwrap()
             .is_some()
@@ -899,7 +903,7 @@ async fn concurrent_transfer_blocks_removal_and_role_changes_of_the_new_owner(po
     let (member, profile) = person(&mut db).await;
     let team = create(&mut db, owner, "transition").await;
     assert!(
-        add_invited_member(&mut db, team, member)
+        add_invited_member(&mut db, team, member, Role::Member)
             .await
             .unwrap()
             .is_some()
@@ -1134,7 +1138,7 @@ async fn uncoordinated_billing_blocks_every_seat_change(pool: PgPool) {
             ));
         }
         assert!(matches!(
-            add_invited_member(&mut db, team, applicant).await,
+            add_invited_member(&mut db, team, applicant, Role::Member).await,
             Err(ChangeError::Conflict)
         ));
     }

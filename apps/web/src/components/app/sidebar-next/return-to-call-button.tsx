@@ -11,6 +11,8 @@ import { Button } from '@ui';
 import { createSignal, Show, Suspense } from 'solid-js';
 import { CallWaveform } from '../../../features/channel/Call/components/CallWaveform';
 import { useActiveCallCompanion } from '../../../features/channel/Call/primitives/use-active-call-companion';
+import { navMenuPlacement, navTooltipPlacement } from './nav-button';
+import { useNavFrame } from './nav-frame';
 
 const ActiveCallPopover = lazyNamed(
   () => import('../../../features/channel/Call/views/ActiveCallPopover'),
@@ -22,6 +24,7 @@ const CallMiniPlayer = lazyNamed(
 );
 
 function ReturnToCallButtonContent() {
+  const frame = useNavFrame();
   const call = useCallContextOptional();
   const analytics = useAnalytics();
   const companion = useActiveCallCompanion();
@@ -50,16 +53,19 @@ function ReturnToCallButtonContent() {
       <Popover
         open={popupOpen()}
         onOpenChange={setPopupOpen}
-        placement="right-end"
+        placement={navMenuPlacement(frame, 'end')}
         gutter={8}
       >
         <Popover.Trigger
           as={Button}
           variant="success"
           size="icon-md"
-          class="size-10 cursor-default rounded-xl"
+          class="size-8 cursor-default rounded-xl"
           aria-label={t('nav.returnToCall')}
-          tooltip={{ content: t('nav.returnToCall'), placement: 'right' }}
+          tooltip={{
+            content: t('nav.returnToCall'),
+            placement: navTooltipPlacement(frame),
+          }}
           draggable={false}
           data-sidebar-next-item="active-call"
         >

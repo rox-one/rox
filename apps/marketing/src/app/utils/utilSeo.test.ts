@@ -5,65 +5,25 @@ beforeEach(() => {
   document.head.innerHTML = '';
 });
 
-it('pairs the homepage unification video with its clean image and X image card', () => {
-  document.head.innerHTML = buildSeoTagsHtml({
-    title: 'Rox',
-    description: 'Team workspace',
-    path: '/',
-  }).join('');
-  expect(
-    document.querySelector('meta[property="og:video"]')?.getAttribute('content')
-  ).toMatch(/\/og\/home-unified-2026-10-27\.mp4$/);
-  expect(
-    document
-      .querySelector('meta[property="og:video:type"]')
-      ?.getAttribute('content')
-  ).toBe('video/mp4');
-  expect(
-    document.querySelector('meta[property="og:image"]')?.getAttribute('content')
-  ).toBe(DEFAULT_OG_IMAGE);
-  expect(
-    document
-      .querySelector('meta[name="twitter:image"]')
-      ?.getAttribute('content')
-  ).toBe(DEFAULT_OG_IMAGE);
-  expect(
-    document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')
-  ).toBe('summary_large_image');
-  expect(
-    document.querySelector('meta[property="og:type"]')?.getAttribute('content')
-  ).toBe('website');
-});
-
-it('keeps product and article cards image-only and clears homepage video on navigation', () => {
-  setPageSeo({ title: 'Rox', description: 'Workspace', path: '/' });
-  expect(document.querySelector('meta[property="og:video"]')).not.toBeNull();
-  for (const path of ['/tasks', '/docs/example']) {
-    const seo = {
-      title: 'Example',
-      description: 'Example',
-      path,
-      image: 'https://rox.one/og/example.png',
-    };
-    setPageSeo(seo);
-    expect(
-      document.querySelectorAll('meta[property^="og:video"]')
-    ).toHaveLength(0);
-    expect(
-      document
-        .querySelector('meta[name="twitter:image"]')
-        ?.getAttribute('content')
-    ).toBe(seo.image);
-    document.head.innerHTML = buildSeoTagsHtml(seo).join('');
-    expect(
-      document.querySelectorAll('meta[property^="og:video"]')
-    ).toHaveLength(0);
-    expect(
-      document
-        .querySelector('meta[property="og:image"]')
-        ?.getAttribute('content')
-    ).toBe(seo.image);
+it('shares the site card unless the page has an image of its own', () => {
+  const page = { title: 'Rox', description: 'Example', path: '/' };
+  const own = 'https://rox.one/og/example.png';
+  const card = () => [
+    document.querySelector<HTMLMetaElement>('meta[property="og:image"]')
+      ?.content,
+    document.querySelector<HTMLMetaElement>('meta[name="twitter:image"]')
+      ?.content,
+  ];
+  for (const [image, expected] of [
+    [undefined, DEFAULT_OG_IMAGE],
+    [own, own],
+  ]) {
+    document.head.innerHTML = buildSeoTagsHtml({ ...page, image }).join('');
+    expect(card()).toEqual([expected, expected]);
+    setPageSeo({ ...page, image });
+    expect(card()).toEqual([expected, expected]);
   }
+  expect(document.documentElement.lang).toBe('ru');
 });
 
 it('shows the app name in product titles and leaves articles as written', () => {

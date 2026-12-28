@@ -403,6 +403,8 @@ describe('relayHandler', () => {
           authorization: 'Bearer forged',
           cookie: 'session=forged',
           'x-macro-bot-token': 'mbot_forged',
+          'x-rox-bot-token': 'mbot_forged',
+          'x-rox-user-api-key': 'mak_forged',
           'content-type': 'application/json',
         },
         body: JSON.stringify({ title: 'a' }),
@@ -416,6 +418,8 @@ describe('relayHandler', () => {
     expect(forwarded?.headers.get('authorization')).toBeNull();
     expect(forwarded?.headers.get('cookie')).toBeNull();
     expect(forwarded?.headers.get('x-macro-bot-token')).toBeNull();
+    expect(forwarded?.headers.get('x-rox-bot-token')).toBeNull();
+    expect(forwarded?.headers.get('x-rox-user-api-key')).toBeNull();
     expect(forwarded?.headers.get('content-type')).toBe('application/json');
     expect(await forwarded?.text()).toBe('{"title":"a"}');
   });

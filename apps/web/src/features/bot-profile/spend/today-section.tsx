@@ -2,7 +2,11 @@ import {
   SettingsCard,
   SettingsSection,
 } from '@app/features/settings/primitives';
-import { formatMicros, formatReset } from '@app/features/usage/core/bot-limit';
+import {
+  BOTS_NEAR_LIMIT_PERCENT,
+  formatMicros,
+  formatReset,
+} from '@app/features/usage/core/bot-limit';
 import { formatLocale, t } from '@app/lib/i18n';
 import { cn } from '@ui';
 import { createUniqueId, For, type JSX, Show } from 'solid-js';
@@ -11,9 +15,6 @@ import type { Automation } from '../schedule/automations';
 import { type SpendLimit, spendState, stoppedByLimit } from './spend';
 
 const money = (micros: number) => formatMicros(micros, formatLocale());
-
-/** At this share of the daily limit ordinary automations stop. */
-const WARNING_PERCENT = 80;
 
 function Meter(props: {
   label: string;
@@ -61,7 +62,7 @@ function Meter(props: {
               'h-full rounded-full',
               percent() >= 100
                 ? 'bg-failure'
-                : props.warns && percent() >= WARNING_PERCENT
+                : props.warns && percent() >= BOTS_NEAR_LIMIT_PERCENT
                   ? 'bg-warning'
                   : 'bg-accent'
             )}
@@ -70,7 +71,7 @@ function Meter(props: {
           <Show when={props.warns}>
             <span
               class="absolute inset-y-0 w-0.5 bg-ink/50"
-              style={{ left: `${WARNING_PERCENT}%` }}
+              style={{ left: `${BOTS_NEAR_LIMIT_PERCENT}%` }}
             />
           </Show>
         </div>

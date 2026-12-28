@@ -12,7 +12,9 @@ const QUICK_LINKS: readonly { title: string; href: string }[] = [
   { title: 'Кто видит документ', href: '/docs/product/sharing' },
   OPEN.mcp
     ? { title: 'Подключить Claude', href: '/docs/AI/mcp/overview' }
-    : { title: 'Подключить GitHub', href: '/docs/integrations/github' },
+    : OPEN.github
+      ? { title: 'Подключить GitHub', href: '/docs/integrations/github' }
+      : { title: 'Ссылка для записи', href: '/docs/product/booking-links' },
 ];
 
 const FIRST_STEPS: readonly {
@@ -20,11 +22,17 @@ const FIRST_STEPS: readonly {
   icon: SiteIconName;
   text: string;
 }[] = [
-  {
-    slug: 'switch-to-macro',
-    icon: 'start',
-    text: 'Перенести почту, задачи и файлы',
-  },
+  OPEN.imports
+    ? {
+        slug: 'switch-to-macro',
+        icon: 'start',
+        text: 'Перенести почту, задачи и файлы',
+      }
+    : {
+        slug: 'product/tasks',
+        icon: 'task',
+        text: 'Записать дело и назначить исполнителя',
+      },
   {
     slug: 'product/agents',
     icon: 'agent',
@@ -52,9 +60,9 @@ const FIRST_STEPS: readonly {
         text: 'Дать своему ИИ доступ к Rox',
       }
     : {
-        slug: 'AI/cursor',
-        icon: 'connect',
-        text: 'Поручать код агентам Cursor из Rox',
+        slug: 'product/docs',
+        icon: 'doc',
+        text: 'Писать вместе и связывать документы',
       },
 ];
 

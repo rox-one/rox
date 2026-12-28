@@ -220,6 +220,8 @@ jobs:
         uses: ./.github/actions/setup-nix
       - name: Setup
         uses: ./.github/actions/setup-reqs-web
+        with:
+          shell: ci
       - name: Build agent-fold WASM for tests
         run: just build-agent-fold-wasm
         env:
@@ -297,6 +299,7 @@ jobs:
         uses: ./.github/actions/setup-reqs-web
         with:
           playwright: 'true'
+          shell: ci
       - name: Start sccache server
         run: sccache --start-server
       - name: Build wasm packages
@@ -356,6 +359,7 @@ jobs:
         uses: ./.github/actions/setup-reqs-web
         with:
           playwright: 'true'
+          shell: ci
       - id: browser_setup
         name: Build agent-fold WASM for tests
         run: just build-agent-fold-wasm
@@ -440,6 +444,7 @@ jobs:
         uses: ./.github/actions/setup-reqs-web
         with:
           playwright: 'true'
+          shell: ci
       - name: Start sccache server
         run: sccache --start-server
       - name: Build pptx engine WASM and sync Worker

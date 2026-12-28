@@ -21,6 +21,7 @@ vi.mock('@core/user', async () => ({
     (id && mocks.displayNames.get(id)) ?? '',
   getDisplayNameParts: () => ({ firstName: '', lastName: '' }),
   getInitials: () => '',
+  getShownEmail: (id: string | undefined) => id?.slice('macro|'.length),
   getShownEmailFor: (id: string | undefined, email?: string) =>
     id?.startsWith('macro|') ? id.slice('macro|'.length) : email || undefined,
   useIsConnectedSecondaryInbox: () => () => false,
@@ -85,7 +86,8 @@ function textOf(ownerId: string | undefined, viewerLabel?: string): string {
   const { container, unmount } = render(() => (
     <OwnerLabel ownerId={ownerId} viewerLabel={viewerLabel} />
   ));
-  const text = container.textContent ?? '';
+  // Inlined icons bring the whitespace of their markup.
+  const text = (container.textContent ?? '').trim();
   unmount();
   return text;
 }

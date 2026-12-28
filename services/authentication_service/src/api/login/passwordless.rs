@@ -20,6 +20,7 @@ use crate::{
         utils::default_redirect_url, webhooks::user::create_user_webhook::revert_unconfirmed_agent,
     },
     generate_password::generate_random_password,
+    service::owner_directory::authorize_signup,
     service::user::email_code_signup::email_code_signup_data,
     service::user::email_code_signup_ceiling::admit_new_address,
     service::user::signup_meta::SignupClickIds,
@@ -30,6 +31,7 @@ use shared_types::authentication::login::{
     response::{PasswordlessStartedResponse, SsoRequiredResponse},
 };
 
+/// One of `email_types::sign_in_email::SIGN_IN_SENDERS`, whose tests read it.
 const OTP_EMAIL_FROM: &str = "Rox <welcome@rox.one>";
 
 fn passwordless_return_url(email: &str) -> String {
@@ -243,8 +245,8 @@ pub async fn handler(
         Err(e) => match e {
             FusionAuthClientError::UserDoesNotExist => {
                 tracing::trace!("user does not exist, we need to create user");
-                ctx.signup_policy
-                        .authorize_public_email(&lowercase_email)
+                authorize_signup(&ctx.db, &ctx.signup_policy, &lowercase_email)
+                        .await
                         .map_err(|denial| {
                             tracing::warn!(error=?denial, "signup policy denied passwordless user creation");
                             signup_forbidden_response()
@@ -256,7 +258,7 @@ pub async fn handler(
                 let handle = rox_user_id::handle::MailboxHandle::parse(handle).map_err(|_| {
                     (StatusCode::BAD_REQUEST, "invalid or reserved handle").into_response()
                 })?;
-                if rox_db_client::rox_user::check_username_exists(&ctx.db, handle.as_str())
+                if handle_is_taken(&ctx.db, &handle, &lowercase_email)
                     .await
                     .map_err(|error| {
                         tracing::error!(?error, "unable to check mailbox handle availability");
@@ -349,6 +351,19 @@ pub async fn handler(
     };
 
     Ok((StatusCode::OK, Json(body)).into_response())
+}
+
+/// Whether a sign-up as `email` may not ask for `handle`: someone has claimed
+/// it, or its address belongs to or is held for another person.
+async fn handle_is_taken(
+    db: &sqlx::PgPool,
+    handle: &rox_user_id::handle::MailboxHandle,
+    email: &str,
+) -> anyhow::Result<bool> {
+    Ok(
+        rox_db_client::rox_user::check_username_exists(db, handle.as_str()).await?
+            || rox_db_client::user::handles::signup_handle_is_held(db, handle, email).await?,
+    )
 }
 
 /// What a new address is told while the email-code signup ceiling is
@@ -526,6 +541,9 @@ mod tests {
     #[test]
     fn passwordless_email_uses_welcome_sender_and_russian_branded_template() {
         assert_eq!(OTP_EMAIL_FROM, "Rox <welcome@rox.one>");
+        assert!(email_types::sign_in_email::is_macro_sign_in_sender(
+            OTP_EMAIL_FROM
+        ));
 
         let html = render_passwordless_email_html("user@example.com", "919513");
         assert!(html.contains(r#"lang="ru""#));

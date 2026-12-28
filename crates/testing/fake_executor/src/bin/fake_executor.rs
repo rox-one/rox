@@ -11,7 +11,7 @@ use agent_runtime_protocol_core::schema::executor::{
 };
 use agent_runtime_protocol_core::schema::v0::{ToRuntimeMessage, ToServerMessage};
 use fake_executor::{CrashPhase, FakeClock, FakeExecutor};
-use roxd::executor::provider_cli::ProviderCliConfig;
+use roxd_executor::provider_cli::ProviderCliConfig;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();

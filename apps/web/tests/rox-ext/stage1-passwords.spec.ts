@@ -280,7 +280,9 @@ test.describe
           );
         });
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await expect(page.getByText('Пароли').first()).toBeVisible();
+        await expect(
+          page.locator('[data-sidebar-next-item="passwords"]')
+        ).toBeVisible();
 
         // B-16: Block PostHog on cold start -> Passwords remains available, 0 unhandled rejections.
         const unhandledErrors: string[] = [];

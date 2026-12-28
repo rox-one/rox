@@ -20,7 +20,7 @@ use rox_authorization_core::{
 /// Prefixes belonging exclusively to OmniRoute / Rox model inference Bearer keys.
 ///
 /// Keys matching these prefixes must never authenticate against Rox application APIs
-/// (`x-macro-user-api-key`) and are rejected before any database query.
+/// (`x-rox-user-api-key`) and are rejected before any database query.
 const INFERENCE_KEY_PREFIXES: &[&str] =
     &["sk-rox-", "sk-or-", "rox_", "or-", "or_", "omni-", "omni_"];
 
@@ -156,7 +156,7 @@ impl PgUserApiKeyAuthorizationRepo {
         grant_id: Option<uuid::Uuid>,
     ) -> Result<Option<ResolvedApiKeyUser>, PgUserApiKeyAuthorizationRepoError> {
         if is_inference_api_key_format(api_key) {
-            tracing::warn!("rejected inference key presented in x-macro-user-api-key");
+            tracing::warn!("rejected inference key presented in x-rox-user-api-key");
             return Ok(None);
         }
 

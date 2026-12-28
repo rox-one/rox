@@ -134,7 +134,7 @@ impl Legacy {
                 .pointer("/result/agent/cwd")
                 .and_then(Value::as_str)
                 .map(PathBuf::from),
-            state_change_seq: macrod_core::domain::StateChangeSeq::new(
+            state_change_seq: roxd_core::domain::StateChangeSeq::new(
                 answer
                     .pointer("/result/agent/state_change_seq")
                     .and_then(Value::as_u64)

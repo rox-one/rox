@@ -46,5 +46,5 @@ the token minter port); see also [MCP surfaces](../../docs/architecture/mcp-surf
   no Redis-only replica running.
 - Never change the `rox_kms` context `src/outbound/postgres/test.rs` pins.
 - Spans carry only opaque ids (`McpCallerIds`), never the Macro user id.
-- MCP accepts only a user's own API key (`x-macro-user-api-key`), rechecked per request;
+- MCP accepts only a user's own API key (`x-rox-user-api-key`), rechecked per request;
   delegated account-manager keys are rejected.

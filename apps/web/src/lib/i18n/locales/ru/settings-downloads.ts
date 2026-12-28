@@ -22,13 +22,6 @@ export default {
   downloadForMacIntel: 'Скачать для Mac (Intel)',
   downloadForLinux: 'Скачать для Linux',
   mobileTitle: 'Мобильное приложение',
-  mobileApp: 'Rox для iPhone и Android',
   mobileSoon:
     'Приложение ещё не вышло. Пока открывайте Rox в браузере телефона.',
-  scanDescription: 'Отсканируйте код, чтобы установить Rox на телефон.',
-  phone: 'Телефон',
-  appStorePrompt: 'Скачать Rox в App Store',
-  googlePlayPrompt: 'Скачать Rox в Google Play',
-  copyLink: 'Копировать ссылку',
-  copyStoreLink: 'Копировать ссылку {{store}}',
 };

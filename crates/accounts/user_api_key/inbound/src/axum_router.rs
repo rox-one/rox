@@ -18,7 +18,7 @@ use {
     rox_authorization_inbound::AccountHolderOrInternal,
     rox_authorization_inbound::RoxAuthorizationExtractor,
     rox_authorization_inbound::RoxAuthorizationState,
-    rox_authorization_inbound::USER_API_KEY_HEADER, rox_authorization_inbound::is_program_run,
+    rox_authorization_inbound::USER_API_KEY_HEADERS, rox_authorization_inbound::is_program_run,
 };
 
 use user_api_key_core::{
@@ -64,11 +64,11 @@ impl<S, Auth> FromRef<UserApiKeyRouterState<S, Auth>> for RoxAuthorizationState<
 }
 
 async fn reject_inference_key_in_app_header(request: Request, next: Next) -> Response {
-    if let Some(presented) = request
-        .headers()
-        .get(USER_API_KEY_HEADER)
-        .and_then(|value| value.to_str().ok())
-        && validate_app_api_key_not_inference_key(presented).is_err()
+    if USER_API_KEY_HEADERS
+        .iter()
+        .flat_map(|name| request.headers().get_all(*name))
+        .filter_map(|value| value.to_str().ok())
+        .any(|presented| validate_app_api_key_not_inference_key(presented).is_err())
     {
         return UserApiKeyApiError(UserApiKeyError::from(
             KeyDomainViolation::InferenceKeyInAppApiHeader,

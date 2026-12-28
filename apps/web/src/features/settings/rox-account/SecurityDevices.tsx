@@ -1,8 +1,15 @@
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Button } from '@ui';
+import DeviceIcon from '@icon/system/regular/device-mobile-speaker.svg';
+import KeyIcon from '@icon/system/regular/key.svg';
+import LaptopIcon from '@icon/system/regular/laptop.svg';
+import ShieldIcon from '@icon/system/regular/shield-check.svg';
+import WarningIcon from '@icon/system/regular/warning.svg';
+import { Button, cn } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { createSignal, For, Show } from 'solid-js';
 import {
+  IntegrationRow,
   SettingsCard,
   SettingsPage,
   SettingsRow,
@@ -13,12 +20,57 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { QueryNotice } from './QueryNotice';
 import {
   formatSecurityDate,
+  isComputerSession,
   sessionDescription,
   sessionTitle,
 } from './session-display';
 import type { SecurityDevicesSnapshot } from './types';
+
+/** The one-line verdict on the account's protection, before the details. */
+function ProtectionSummary(props: { passkeys: number; sessions: number }) {
+  const ready = () => props.passkeys >= 2;
+  return (
+    <SettingsCard>
+      <div class="flex items-center gap-4 px-4 py-5">
+        <span
+          class={cn(
+            'flex size-14 shrink-0 items-center justify-center rounded-2xl',
+            ready()
+              ? 'bg-success-bg text-success-ink'
+              : 'bg-warning-bg text-warning-ink'
+          )}
+        >
+          <Show when={ready()} fallback={<WarningIcon class="size-7" />}>
+            <ShieldIcon class="size-7" />
+          </Show>
+        </span>
+        <div class="flex min-w-0 flex-col gap-1">
+          <p class="text-lg/snug font-medium text-ink">
+            {ready()
+              ? t('roxAccount.securityRecoveryReady')
+              : t('roxAccount.securityRecoveryNeedsBackup')}
+          </p>
+          <p class="text-sm leading-relaxed text-ink-muted">
+            {ready()
+              ? t('roxAccount.securityRecoveryReadyDesc')
+              : t('roxAccount.securityRecoveryDesc')}
+          </p>
+          <p class="flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums">
+            <span>
+              {t('roxAccount.securityPasskeyCount', { count: props.passkeys })}
+            </span>
+            <span>
+              {t('roxAccount.securitySessionCount', { count: props.sessions })}
+            </span>
+          </p>
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}
 
 export function SecurityDevices() {
   const scope = useAccountScope();
@@ -159,24 +211,15 @@ export function SecurityDevices() {
       description={t('roxAccount.securityDescription')}
     >
       <Show when={query.loading()}>
-        <div role="status" class="text-sm text-ink-muted">
-          {t('roxAccount.statusLoading')}
-        </div>
+        <Skeleton.Root label={t('roxAccount.statusLoading')}>
+          <Skeleton.Line size="title" width="1/3" />
+          <Skeleton.Line size="base" />
+          <Skeleton.Line size="base" width="4/5" />
+        </Skeleton.Root>
       </Show>
 
       <Show when={query.error()}>
-        <SettingsCard>
-          <div role="alert" class="flex items-center gap-3 p-4">
-            <span>{t('roxAccount.statusError')}</span>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => query.refetch()}
-            >
-              {t('roxAccount.retrySafe')}
-            </Button>
-          </div>
-        </SettingsCard>
+        {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
       </Show>
 
       <Show when={query.data()}>
@@ -185,6 +228,11 @@ export function SecurityDevices() {
 
           return (
             <>
+              <ProtectionSummary
+                passkeys={data().passkeys.length}
+                sessions={data().sessions.length}
+              />
+
               <SettingsSection title={t('roxAccount.securitySignInSection')}>
                 <SettingsCard>
                   <SettingsRow
@@ -235,9 +283,9 @@ export function SecurityDevices() {
 
                   <For each={data().passkeys}>
                     {(passkey) => (
-                      <SettingsRow
-                        stackOnNarrow
-                        label={
+                      <IntegrationRow
+                        icon={<KeyIcon class="size-5" />}
+                        title={
                           <Show
                             when={renamingId() === passkey.id}
                             fallback={passkey.name}
@@ -302,11 +350,6 @@ export function SecurityDevices() {
                             variant="danger"
                             size="sm"
                             disabled={isLastPasskey() || busy()}
-                            title={
-                              isLastPasskey()
-                                ? t('roxAccount.securityLastPasskeyGuard')
-                                : undefined
-                            }
                             onClick={() =>
                               fireAndForget(
                                 handleRevokePasskey(passkey.id),
@@ -317,7 +360,7 @@ export function SecurityDevices() {
                             {t('roxAccount.securityRevokePasskey')}
                           </Button>
                         </div>
-                      </SettingsRow>
+                      </IntegrationRow>
                     )}
                   </For>
 
@@ -357,15 +400,22 @@ export function SecurityDevices() {
                 <SettingsCard>
                   <For each={data().sessions}>
                     {(session) => (
-                      <SettingsRow
-                        stackOnNarrow
-                        label={sessionTitle(session)}
+                      <IntegrationRow
+                        icon={
+                          <Show
+                            when={isComputerSession(sessionTitle(session))}
+                            fallback={<DeviceIcon class="size-5" />}
+                          >
+                            <LaptopIcon class="size-5" />
+                          </Show>
+                        }
+                        title={sessionTitle(session)}
                         description={sessionDescription(session)}
                       >
                         <Show
                           when={!session.current}
                           fallback={
-                            <span class="rounded bg-edge-muted px-2 py-0.5 text-xs font-medium text-ink-muted">
+                            <span class="rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success-ink">
                               {t('roxAccount.securitySessionCurrent')}
                             </span>
                           }
@@ -384,22 +434,9 @@ export function SecurityDevices() {
                             {t('roxAccount.securityRevokeSession')}
                           </Button>
                         </Show>
-                      </SettingsRow>
+                      </IntegrationRow>
                     )}
                   </For>
-                </SettingsCard>
-              </SettingsSection>
-
-              <SettingsSection title={t('roxAccount.securityRecoverySection')}>
-                <SettingsCard>
-                  <SettingsRow
-                    label={
-                      data().passkeys.length >= 2
-                        ? t('roxAccount.securityRecoveryReady')
-                        : t('roxAccount.securityRecoveryNeedsBackup')
-                    }
-                    description={t('roxAccount.securityRecoveryDesc')}
-                  />
                 </SettingsCard>
               </SettingsSection>
             </>

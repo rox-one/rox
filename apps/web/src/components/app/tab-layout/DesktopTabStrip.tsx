@@ -22,7 +22,15 @@ import {
   SortableProvider,
 } from '@thisbeyond/solid-dnd';
 import { Button, cn, Tooltip, TruncatedText } from '@ui';
-import { createEffect, createSignal, For, on, Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  For,
+  on,
+  Show,
+  useContext,
+} from 'solid-js';
+import { TitleBarContext } from '../title-bar-context';
 import type { DesktopTab, DesktopTabId, TabManager } from './tab-manager';
 
 /** The strip's tabs in order, for moving focus between them. */
@@ -332,11 +340,15 @@ export function DesktopTabStrip() {
 
 /**
  * The tab strip as its own row, for desktop apps whose native title bar has no
- * room for it (Linux). Renders nothing while tabs are off.
+ * room for it (Linux). Renders nothing while tabs are off, or in the window's
+ * own place while the row stands under the navigation bar.
  */
-export function DesktopTabRow() {
+export function DesktopTabRow(props: { underNavigation?: boolean }) {
+  const titleBar = useContext(TitleBarContext);
+  const isHere = () =>
+    !!props.underNavigation === !!titleBar?.underNavigation.on();
   return (
-    <Show when={!hasOverlayTitleBar() && globalTabManager()}>
+    <Show when={!hasOverlayTitleBar() && isHere() && globalTabManager()}>
       <div
         data-desktop-tab-row
         class="flex h-[40px] shrink-0 items-center select-none"

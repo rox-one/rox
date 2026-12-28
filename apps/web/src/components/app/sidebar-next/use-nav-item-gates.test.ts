@@ -32,7 +32,7 @@ vi.mock('./use-sidebar-prefs', async (importOriginal) => {
     ...actual,
     useSidebarPrefs: () => ({
       prefs: () => ({
-        hidden: new Set<string>(actual.DEFAULT_HIDDEN_IDS),
+        hidden: new Set<string>(),
         order: [],
       }),
     }),

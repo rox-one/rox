@@ -298,6 +298,8 @@ pub async fn handler(
         ));
     }
 
+    // An existing owner can replay a pre-rollout claim. Both activation paths
+    // check ownership in claim_handle_for_account_in_tx before committing.
     let handle = MailboxHandle::parse_normalized(&req.handle).map_err(|_| {
         handle_error_response(
             StatusCode::BAD_REQUEST,
@@ -386,6 +388,7 @@ pub async fn handler(
                     handle: handle.into_string(),
                     reservation_id: req.reservation_id,
                     rox_user_id: None,
+                    verified_email: session.email.clone(),
                 },
             )
             .await
@@ -484,6 +487,7 @@ pub async fn handler(
                     handle: handle.into_string(),
                     reservation_id: req.reservation_id,
                     rox_user_id: None,
+                    verified_email: session.email.clone(),
                 },
             )
             .await

@@ -1,0 +1,98 @@
+import { createRoot } from 'solid-js';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_SIDEBAR_STYLE,
+  loadSidebarPrefs,
+  useSidebarPrefsOrFallback,
+} from './use-sidebar-prefs';
+
+const KEY = 'macro:sidebar:prefs';
+const save = (value: unknown) =>
+  localStorage.setItem(KEY, JSON.stringify(value));
+const saved = () => JSON.parse(localStorage.getItem(KEY)!);
+const createStore = () =>
+  createRoot((dispose) => {
+    const store = useSidebarPrefsOrFallback();
+    dispose();
+    return store;
+  });
+
+afterEach(() => localStorage.clear());
+
+describe('a person who never changed the navigation', () => {
+  it.each([
+    ['nothing saved', undefined],
+    ['the version 4 defaults', formerDefaults()],
+    ['a save this build cannot read', 'not an object'],
+  ])('gets the default look and every section: %s', (_, value) => {
+    if (value !== undefined) save(value);
+    expect(loadSidebarPrefs()).toEqual({
+      ...DEFAULT_SIDEBAR_STYLE,
+      hidden: new Set(),
+      order: [],
+    });
+  });
+});
+
+describe('a choice saved by version 4', () => {
+  it.each([
+    [{ density: 'A' }, { labels: 'below', density: 'A' }],
+    [{ density: 'E' }, { labels: 'none', density: 'C' }],
+    [
+      { position: 'top' },
+      { position: 'top', labels: 'beside', density: 'C', align: 'start' },
+    ],
+    [
+      { position: 'top', density: 'B' },
+      { position: 'top', labels: 'below', density: 'B', align: 'start' },
+    ],
+    [{ iconSet: 'rune' }, { iconSet: 'rune', labels: 'none' }],
+  ])('keeps looking as it did: %o', (choice, look) => {
+    save({ ...formerDefaults(), ...choice });
+    expect(loadSidebarPrefs()).toMatchObject(look);
+  });
+
+  it('keeps the order and the sections the person hid', () => {
+    save({ ...formerDefaults(), hidden: ['calls', 'mail'], order: ['tasks'] });
+    expect(loadSidebarPrefs()).toMatchObject({
+      hidden: new Set(['mail']),
+      order: ['tasks'],
+    });
+  });
+});
+
+describe('saving', () => {
+  it('writes only what the person chose, so later defaults still reach them', () => {
+    createStore().setSidebarStyle({ look: 'pills' });
+    expect(saved()).toEqual({ version: 5, look: 'pills' });
+  });
+
+  it('ignores a value from a newer build and keeps the rest', () => {
+    save({ version: 6, look: 'hologram', labels: 'beside' });
+    expect(loadSidebarPrefs()).toMatchObject({
+      look: DEFAULT_SIDEBAR_STYLE.look,
+      labels: 'beside',
+    });
+  });
+
+  it('resets the look without showing hidden sections or losing the order', () => {
+    save({ version: 5, look: 'pills', hidden: ['mail'], order: ['tasks'] });
+    createStore().resetSidebarStyle();
+    expect(saved()).toEqual({
+      version: 5,
+      hidden: ['mail'],
+      order: ['tasks'],
+    });
+  });
+});
+
+function formerDefaults() {
+  return {
+    version: 4,
+    hidden: ['calls', 'reviews', 'booking-links', 'activity', 'examples'],
+    order: [],
+    position: 'left',
+    density: 'C',
+    iconSet: 'phosphor',
+  };
+}

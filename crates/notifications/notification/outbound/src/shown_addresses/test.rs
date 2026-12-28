@@ -1,0 +1,190 @@
+use std::sync::Mutex;
+
+use notification_core::models::mobile::PushType;
+use rox_db_migrator::ROX_DB_MIGRATIONS;
+
+use super::*;
+
+const LIN: &str = "lin.private@example.com";
+const GRACE: &str = "grace@example.com";
+
+/// Keeps what would have been sent.
+#[derive(Default)]
+struct Sent {
+    letters: Mutex<Vec<EmailContent>>,
+    pushes: Mutex<Vec<(Option<String>, Option<String>)>>,
+}
+
+impl EmailSender for &'static Sent {
+    async fn send_email(
+        &self,
+        _recipient: RoxUserIdStr<'_>,
+        _notification_type: &str,
+        content: &EmailContent,
+    ) -> Result<(), Report> {
+        self.letters.lock().unwrap().push(content.clone());
+        Ok(())
+    }
+}
+
+impl NotificationSender for &'static Sent {
+    async fn send_ios_push_notification<T: Serialize + Send + Sync>(
+        &self,
+        _endpoint_arn: &str,
+        notification: &APNSPushNotification<T>,
+        _attributes: &MessageAttributes,
+    ) -> Result<String, Report> {
+        let Some(Alert::Dictionary(alert)) = notification.aps.alert.clone() else {
+            panic!("a push with a title");
+        };
+        self.pushes.lock().unwrap().push((alert.title, alert.body));
+        Ok(String::new())
+    }
+
+    async fn send_android_push_notification<T: Serialize + Send + Sync>(
+        &self,
+        _endpoint_arn: &str,
+        notification: &FCMMessage<T>,
+        _attributes: &MessageAttributes,
+    ) -> Result<String, Report> {
+        self.pushes
+            .lock()
+            .unwrap()
+            .push((notification.title.clone(), notification.body.clone()));
+        Ok(String::new())
+    }
+}
+
+/// Lin is shown by a Rox address, Grace by her own.
+async fn people(db: &PgPool) {
+    for (email, handle, show) in [(LIN, "lin", true), (GRACE, "grace", false)] {
+        sqlx::raw_sql(&format!(
+            r#"
+            WITH person AS (
+                INSERT INTO rox_user (id, username, email, stripe_customer_id)
+                VALUES (gen_random_uuid(), '{email}', '{email}', '{email}') RETURNING id
+            )
+            INSERT INTO "User" (id, email, rox_user_id)
+            SELECT 'macro|{email}', '{email}', id FROM person;
+            WITH account AS (INSERT INTO accounts (id) VALUES (gen_random_uuid()) RETURNING id),
+                 link AS (
+                     INSERT INTO account_user_links (account_id, user_profile_id)
+                     SELECT id, 'macro|{email}' FROM account
+                 ),
+                 handle AS (
+                     INSERT INTO handles (normalized, owner_kind, account_id, state)
+                     SELECT '{handle}', 'account', id, 'active' FROM account
+                 )
+            INSERT INTO public_profiles (owner_kind, owner_id, show_rox_email)
+            SELECT 'account', id, {show} FROM account;
+            "#
+        ))
+        .execute(db)
+        .await
+        .unwrap();
+    }
+}
+
+fn user(email: &str) -> RoxUserIdStr<'static> {
+    RoxUserIdStr::parse_from_str(&format!("macro|{email}"))
+        .unwrap()
+        .into_owned()
+}
+
+fn letter() -> EmailContent {
+    EmailContent {
+        subject: format!("{LIN} invited you"),
+        body: format!("<a href=\"mailto:Lin.Private@Example.com\">{LIN}</a> and {GRACE}"),
+        text: Some(format!("Write to {LIN}.")),
+        from_name: Some(LIN.to_owned()),
+        reply_to: Some(EmailStr::parse_from_str(LIN).unwrap().into_owned()),
+    }
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_letter_never_names_a_hidden_address(db: PgPool) {
+    people(&db).await;
+    let sent: &'static Sent = Box::leak(Box::default());
+
+    ShownAddresses::new(sent, db)
+        .send_email(user(GRACE), "team_invite", &letter())
+        .await
+        .unwrap();
+
+    let letters = sent.letters.lock().unwrap();
+    let [content] = letters.as_slice() else {
+        panic!("one letter");
+    };
+    assert_eq!(content.subject, "lin@rox.one invited you");
+    assert_eq!(
+        content.body,
+        format!("<a href=\"mailto:lin@rox.one\">lin@rox.one</a> and {GRACE}"),
+        "an address nobody hid stays as it is"
+    );
+    assert_eq!(content.text.as_deref(), Some("Write to lin@rox.one."));
+    assert_eq!(content.from_name.as_deref(), Some("lin@rox.one"));
+    assert_eq!(
+        content.reply_to.as_ref().map(|to| to.0.email_str()),
+        Some("lin@rox.one")
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_person_still_reads_their_own_address(db: PgPool) {
+    people(&db).await;
+    let sent: &'static Sent = Box::leak(Box::default());
+
+    ShownAddresses::new(sent, db)
+        .send_email(user(LIN), "mailbox_notice", &letter())
+        .await
+        .unwrap();
+
+    assert_eq!(
+        sent.letters.lock().unwrap()[0].subject,
+        format!("{LIN} invited you")
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_push_never_names_a_hidden_address(db: PgPool) {
+    people(&db).await;
+    let sent: &'static Sent = Box::leak(Box::default());
+    let push = FCMMessage {
+        recipient_id: user(GRACE),
+        title: Some(LIN.to_owned()),
+        body: Some(format!("{LIN} mentioned you")),
+        identifier: "push".to_owned(),
+        data: (),
+    };
+    let attributes = MessageAttributes {
+        push_type: PushType::Alert,
+        collapse_key: "push".to_owned(),
+    };
+
+    ShownAddresses::new(sent, db)
+        .send_android_push_notification("device", &push, &attributes)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        *sent.pushes.lock().unwrap(),
+        vec![(
+            Some("lin@rox.one".to_owned()),
+            Some("lin@rox.one mentioned you".to_owned())
+        )]
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn nothing_is_sent_while_the_choices_cannot_be_read(db: PgPool) {
+    let sent: &'static Sent = Box::leak(Box::default());
+    let letters = ShownAddresses::new(sent, db.clone());
+    db.close().await;
+
+    let result = letters
+        .send_email(user(GRACE), "team_invite", &letter())
+        .await;
+
+    assert!(result.is_err());
+    assert!(sent.letters.lock().unwrap().is_empty());
+}

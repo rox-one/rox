@@ -13,6 +13,8 @@ const LOCAL_KICKSTART: &str =
     include_str!("../../../../../../tooling/xtask/crates/xtask_local/src/local/kickstart.rs");
 const LOCAL_IDENTITY: &str =
     include_str!("../../../../../../tooling/xtask/crates/xtask_local/src/local/identity.rs");
+const AUTH_SERVICE_SIGN_IN_CODE: &str =
+    include_str!("../../../../../../services/authentication_service/src/api/login/passwordless.rs");
 
 /// The quoted value after each `marker` in `source`.
 fn quoted_after<'a>(source: &'a str, marker: &str) -> Vec<&'a str> {
@@ -29,7 +31,8 @@ fn quoted_after<'a>(source: &'a str, marker: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// The from-addresses FusionAuth is configured with in every environment.
+/// The from-addresses FusionAuth is configured with in every environment, and
+/// the auth service's own for sign-in codes.
 fn configured_senders() -> Vec<String> {
     let mut senders: Vec<String> = [FUSIONAUTH_PROD, FUSIONAUTH_DEV, FUSIONAUTH_LOCAL]
         .iter()
@@ -45,6 +48,15 @@ fn configured_senders() -> Vec<String> {
             .into_iter()
             .map(str::to_owned),
     );
+    let mailboxes = quoted_after(AUTH_SERVICE_SIGN_IN_CODE, "const OTP_EMAIL_FROM: &str =");
+    assert_eq!(mailboxes.len(), 1, "the auth service's sign-in code sender");
+    senders.extend(mailboxes.into_iter().map(|mailbox| {
+        mailbox
+            .rsplit_once('<')
+            .and_then(|(_, rest)| rest.split_once('>'))
+            .map_or(mailbox, |(address, _)| address)
+            .to_owned()
+    }));
     senders
 }
 
@@ -75,7 +87,7 @@ fn every_configured_sign_in_sender_is_recognised() {
     configured.dedup();
     let mut known: Vec<String> = SIGN_IN_SENDERS.iter().map(|s| (*s).to_owned()).collect();
     known.sort();
-    assert_eq!(configured, known, "FusionAuth's from-addresses");
+    assert_eq!(configured, known, "the configured from-addresses");
     for sender in &senders {
         assert!(is_macro_sign_in_sender(sender), "{sender}");
         assert!(

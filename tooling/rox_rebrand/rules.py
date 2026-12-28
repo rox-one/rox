@@ -48,6 +48,8 @@ PRESERVED_WIRE_IDENTIFIERS_BY_PATH: dict[str, frozenset[str]] = {
     "packages/sdk/specs/agent-harness.json": frozenset({"macrod"}),
     # Programs installed before the rename still report themselves as `macrod`.
     "crates/ai/sessions/agent_harness/core/src/telemetry.rs": frozenset({"macrod"}),
+    # These tests read recorded agent screens, which stay as they were recorded.
+    "crates/ai/roxd/core/src/adapter/test.rs": frozenset({"macrod_cli"}),
     "crates/platform/auth/rox_auth/src/middleware/decode_jwt.rs": frozenset({
         "macro_user_id", "macro_organization_id", "root_macro_id",
         "test_decode_legacy_macro_user_id_claim_alias",
@@ -276,6 +278,8 @@ def map_crate_name(name: str) -> str:
     """Map an upstream crate/package identifier to its Rox name."""
     if name == "macrod":
         return "roxd"
+    if name in ("macrod_cli", "macrod_core"):
+        return "roxd_" + name[len("macrod_"):]
     if name == "macro-desktop-cef":
         return "rox-desktop-cef"
     if name in RENAMED_CRATE_BASES and name.startswith("macro_"):
@@ -367,6 +371,7 @@ def is_imported_postmortem(text: str) -> bool:
 IDENTIFIER_TOKEN_RE = re.compile(
     r"\b(?:"
     r"macro_[A-Za-z0-9_]+"
+    r"|macrod_(?:cli|core)"
     r"|Macro[A-Z][A-Za-z0-9_]*"
     r"|Macrotation[A-Za-z0-9_]*"
     r"|MACRO_[A-Z0-9_]+"
@@ -390,6 +395,8 @@ def transform_identifier_token(token: str) -> str:
     if token in RENAMED_CRATE_BASES and "_" not in token[6:]:
         return map_crate_name(token)
     out = token
+    if out in ("macrod_cli", "macrod_core"):
+        return map_crate_name(out)
     if out == "macrodb":
         return "roxdb"
     if out.startswith("macro_"):

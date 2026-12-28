@@ -27,10 +27,17 @@ export function sanitizeOklch(
   };
 }
 
-/** Produces an OKLCH CSS color without ever serializing undefined or NaN. */
+/** Below this a chroma is a rounding error of the conversion, not a color. */
+const GRAY_CHROMA = 1e-6;
+
+/**
+ * Produces an OKLCH CSS color without ever serializing undefined or NaN, nor a
+ * gray's chroma in exponent notation (`5e-16`), which colorjs.io cannot read.
+ */
 export function formatOklch(color: Partial<OklchColor>): string {
   const safe = sanitizeOklch(color);
-  return `oklch(${safe.l} ${safe.c} ${safe.h}deg / ${safe.alpha})`;
+  const c = safe.c < GRAY_CHROMA ? 0 : safe.c;
+  return `oklch(${safe.l} ${c} ${safe.h}deg / ${safe.alpha})`;
 }
 
 export function validateColor(color: string): boolean {

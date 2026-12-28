@@ -1,4 +1,4 @@
-import { useLocation, useSearchParams } from '@solidjs/router';
+import { useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, For, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import {
@@ -41,20 +41,16 @@ function Release(props: { release: ChangelogRelease; repository: string }) {
                 <span class="changelog-kind" data-kind={entry.kind}>
                   {KIND_LABELS[entry.kind]}
                 </span>
-                <div>
-                  <p>
-                    <strong>{entry.title}.</strong> {entry.text}
-                  </p>
-                  <p class="changelog-meta">
+                <p>
+                  <strong>{entry.title}</strong> {entry.text}{' '}
+                  <a
+                    class="changelog-meta"
+                    href={`https://github.com/${props.repository}/pull/${entry.pull}`}
+                    aria-label={`${entry.areas.join(', ')}. Изменение ${entry.pull} на GitHub`}
+                  >
                     {entry.areas.join(', ')}
-                    <a
-                      href={`https://github.com/${props.repository}/pull/${entry.pull}`}
-                      aria-label={`Изменение ${entry.pull} на GitHub`}
-                    >
-                      #{entry.pull}
-                    </a>
-                  </p>
-                </div>
+                  </a>
+                </p>
               </li>
             )}
           </For>
@@ -71,7 +67,7 @@ export default function ChangelogPage() {
   );
 
   setPageSeo({
-    title: 'Что нового · Rox',
+    title: 'Changelog · Rox',
     description:
       'Новые возможности, улучшения и исправления Rox, которые уже работают в приложении.',
     path: '/changelog',
@@ -81,7 +77,18 @@ export default function ChangelogPage() {
   });
 
   const location = useLocation();
-  const [, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  // The router's own search setter loses the path when the address has a hash.
+  const setFilter = (key: 'type' | 'area', value: string) => {
+    const params = new URLSearchParams(location.search);
+    if (value) params.set(key, value);
+    else params.delete(key);
+    const query = params.toString();
+    navigate(location.pathname + (query && `?${query}`), {
+      replace: true,
+      scroll: false,
+    });
+  };
   const filter = createMemo(() => parseFilter(location.search));
   let kindFilter!: HTMLSelectElement;
   const visible = createMemo(() => filterReleases(releases, filter()));
@@ -96,7 +103,7 @@ export default function ChangelogPage() {
   return (
     <div class="light-page changelog" lang="ru">
       <header>
-        <h1>Что нового</h1>
+        <h1>Changelog</h1>
         <p>Новые возможности, улучшения и исправления, которые уже работают.</p>
       </header>
 
@@ -116,12 +123,7 @@ export default function ChangelogPage() {
           <select
             ref={kindFilter}
             aria-label="Вид изменения"
-            onChange={(event) =>
-              setSearchParams(
-                { type: event.currentTarget.value || undefined },
-                { replace: true }
-              )
-            }
+            onChange={(event) => setFilter('type', event.currentTarget.value)}
           >
             <option value="">Все изменения</option>
             <For each={CHANGE_KINDS}>
@@ -134,12 +136,7 @@ export default function ChangelogPage() {
           </select>
           <select
             aria-label="Раздел"
-            onChange={(event) =>
-              setSearchParams(
-                { area: event.currentTarget.value || undefined },
-                { replace: true }
-              )
-            }
+            onChange={(event) => setFilter('area', event.currentTarget.value)}
           >
             <option value="">Все разделы</option>
             <For each={usedAreas(releases)}>
@@ -160,10 +157,7 @@ export default function ChangelogPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setSearchParams(
-                    { type: undefined, area: undefined },
-                    { replace: true }
-                  );
+                  navigate(location.pathname, { replace: true, scroll: false });
                   // The button disappears with the message.
                   kindFilter.focus();
                 }}

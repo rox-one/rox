@@ -52,15 +52,24 @@ fn preview_lock_error(error: ChangeError) -> ChangeError {
     }
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum Role {
+pub(crate) enum Role {
+    #[default]
     Member,
     Admin,
 }
 
 impl Role {
-    fn as_str(self) -> &'static str {
+    /// The role `owner_invitations.team_role` holds; its check allows only these two.
+    pub(crate) fn from_column(value: &str) -> Self {
+        match value {
+            "admin" => Self::Admin,
+            _ => Self::Member,
+        }
+    }
+
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Member => "member",
             Self::Admin => "admin",
@@ -354,6 +363,7 @@ pub(crate) async fn add_invited_member(
     conn: &mut PgConnection,
     team_id: Uuid,
     account_id: Uuid,
+    role: Role,
 ) -> Result<Option<String>, ChangeError> {
     if !try_invited_team(conn, team_id).await? {
         return Ok(None);
@@ -365,7 +375,7 @@ pub(crate) async fn add_invited_member(
     if member.occupied {
         return Err(ChangeError::Conflict);
     }
-    insert_member(conn, team_id, &member.id, "member").await?;
+    insert_member(conn, team_id, &member.id, role.as_str()).await?;
     Ok(Some(member.id))
 }
 
@@ -373,6 +383,7 @@ pub(crate) async fn record_invited_member_joined(
     conn: &mut PgConnection,
     team_id: Uuid,
     member: &str,
+    role: Role,
     invitation_id: Uuid,
     invited_by: &str,
 ) -> Result<(), sqlx::Error> {
@@ -395,7 +406,10 @@ pub(crate) async fn record_invited_member_joined(
         team_id,
         member_id,
         teammate_ids,
-        role: TeamRole::Member,
+        role: match role {
+            Role::Member => TeamRole::Member,
+            Role::Admin => TeamRole::Admin,
+        },
         join_method: TeamJoinMethod::InviteAccepted {
             invite_id: invitation_id,
             invited_by: event_user(invited_by)?,
@@ -484,8 +498,7 @@ pub(crate) async fn prepare(
             handle,
         } => {
             let name = name(raw_name)?;
-            let handle =
-                MailboxHandle::parse_normalized(handle).map_err(|_| ChangeError::Invalid)?;
+            let handle = MailboxHandle::parse_claim(handle).map_err(|_| ChangeError::Invalid)?;
             let owner = profile(conn, account_id, true)
                 .await
                 .map_err(preview_lock_error)?;

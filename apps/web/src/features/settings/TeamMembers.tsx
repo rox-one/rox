@@ -10,8 +10,8 @@ import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import {
   getDisplayName,
+  getShownEmail,
   isAgentAccount,
-  roxIdToEmail,
   tryRoxId,
 } from '@core/user';
 import { debouncedDependent } from '@core/util/debounce';
@@ -427,11 +427,11 @@ export function TeamMembers(props: { team: TeamSummary }) {
   const memberSearchIndex = mapArray(members, (member) => {
     const roxId = tryRoxId(member.user_id);
     const displayName = () => getDisplayName(roxId);
-    const email = roxId ? roxIdToEmail(roxId) : '';
+    const email = () => getShownEmail(roxId) ?? '';
     // Memoized so the lowercased search string is built once (and only rebuilt
     // when the name resolves), not re-allocated for every member on each scan.
     const haystack = createMemo(() =>
-      `${displayName()} ${email}`.toLowerCase()
+      `${displayName()} ${email()}`.toLowerCase()
     );
     return { member, haystack };
   });

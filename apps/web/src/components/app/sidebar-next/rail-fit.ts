@@ -1,4 +1,6 @@
-/** Space above the first rail nav button (the nav's `pt-3`). */
+import type { LeftNavSpec } from './density-config';
+
+/** Space above the first rail nav button (the nav's `pt-3`), at 100% scale. */
 const RAIL_NAV_PADDING_TOP = 12;
 
 /**
@@ -26,14 +28,32 @@ export function railExtensionZone<T extends { key: string }>(
 }
 
 /**
- * How many whole nav buttons fit in `available` px of rail height, so the
- * rail never shows a partial button. The rest go to the More menu.
+ * Fits `count` section buttons in `available` px (at 100% scale) of rail
+ * height. Buttons shrink down to the least size of their preset first, so a
+ * low window still shows every section. The rail never shows a partial
+ * button: `count` in the result is how many whole ones fit, and the rest go
+ * to the More menu.
  */
-export const railNavFitCount = (
+export function fitRailSections(
   available: number,
-  /** Button height and the space between buttons, in px. */
-  item: { itemSize: number; gap: number }
-): number => {
-  const room = available - RAIL_NAV_PADDING_TOP + item.gap;
-  return Math.max(0, Math.floor(room / (item.itemSize + item.gap)));
-};
+  count: number,
+  spec: LeftNavSpec
+): { spec: LeftNavSpec; count: number } {
+  const room = available - RAIL_NAV_PADDING_TOP;
+  const heightFor = (itemSize: number, gap: number) =>
+    count * itemSize + Math.max(0, count - 1) * gap;
+  if (heightFor(spec.itemSize, spec.gap) <= room) return { spec, count };
+
+  const gap = heightFor(spec.minItemSize, spec.gap) <= room ? spec.gap : 0;
+  const itemSize = Math.max(
+    spec.minItemSize,
+    Math.floor((room - (count - 1) * gap) / count)
+  );
+  return {
+    spec: { ...spec, itemSize, gap },
+    count: Math.min(
+      count,
+      Math.max(0, Math.floor((room + gap) / (itemSize + gap)))
+    ),
+  };
+}

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import '@app/lib/i18n/vitest.setup';
 
 import type { CollapsibleRegistration } from '@app/components/priority-collapse/createPriorityCollapser';
 import { EntityType } from '@service-properties/generated/schemas/entityType';

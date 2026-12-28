@@ -11,8 +11,15 @@ import {
 describe('tiles', () => {
   it('quantizes scales to four significant digits', () => {
     expect(quantizeScale(1)).toBe(1);
-    expect(quantizeScale(2.000049)).toBeCloseTo(2);
-    expect(quantizeScale(0.123456)).toBeCloseTo(0.1235);
+    expect(quantizeScale(2.000049)).toBe(2);
+    expect(quantizeScale(0.123456)).toBe(0.1235);
+    expect(quantizeScale(12345.6)).toBe(12350);
+  });
+
+  it('keeps a scale that is already short exactly as it is', () => {
+    for (const scale of [0.5, 0.25, 0.125, 0.0625]) {
+      expect(quantizeScale(scale)).toBe(scale);
+    }
   });
 
   it('places tiles on a grid of TILE device pixels', () => {

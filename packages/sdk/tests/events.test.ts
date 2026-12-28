@@ -684,8 +684,8 @@ describe('RoxEvents', () => {
           method: 'POST',
           body: rawBody,
           headers: {
-            'x-macro-timestamp': timestamp,
-            'x-macro-signature': await sign(secret, timestamp, rawBody),
+            'x-rox-timestamp': timestamp,
+            'x-rox-signature': await sign(secret, timestamp, rawBody),
           },
         }),
       );

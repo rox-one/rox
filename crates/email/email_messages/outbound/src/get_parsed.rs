@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use email_types::email::service::message;
 use email_types::email::{db, service};
 use email_types::service::message::{MessageWithBodyReplyless, ParsedMessage};
-use futures::future::join_all;
+use email_utils::off_async_workers::off_async_workers;
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
@@ -192,14 +192,12 @@ pub async fn get_parsed_messages_by_id_batch(
         .message_labels_in_bulk(&message_ids)
         .await?;
 
-    let tasks: Vec<_> = db_messages
-        .into_iter()
-        .map(|message| {
-            let senders_map = &senders_map;
-            let recipients_map = &recipients_map;
-            let labels_map = &labels_map;
-
-            async move {
+    // The bodies need no database, so the connection goes back first.
+    drop(conn);
+    off_async_workers(db_messages.len(), move || {
+        db_messages
+            .into_iter()
+            .map(|message| {
                 let sender = message
                     .from_contact_id
                     .and_then(|id| senders_map.get(&id).cloned());
@@ -219,13 +217,11 @@ pub async fn get_parsed_messages_by_id_batch(
                     MessageWithBodyReplyless::from(service_message),
                     draft_generation,
                 )
-            }
-        })
-        .collect();
-
-    let result = join_all(tasks).await;
-
-    Ok(result)
+            })
+            .collect()
+    })
+    .await
+    .map_err(anyhow::Error::from)
 }
 
 /// get a paginated number of messages for a given thread.
@@ -301,14 +297,12 @@ pub async fn get_paginated_parsed_messages_by_thread_id(
         .message_labels_in_bulk(&message_ids)
         .await?;
 
-    let tasks: Vec<_> = db_messages
-        .into_iter()
-        .map(|message| {
-            let senders_map = &senders_map;
-            let recipients_map = &recipients_map;
-            let labels_map = &labels_map;
-
-            async move {
+    // The bodies need no database, so the connection goes back first.
+    drop(conn);
+    off_async_workers(db_messages.len(), move || {
+        db_messages
+            .into_iter()
+            .map(|message| {
                 let sender = message
                     .from_contact_id
                     .and_then(|id| senders_map.get(&id).cloned());
@@ -328,11 +322,9 @@ pub async fn get_paginated_parsed_messages_by_thread_id(
                     MessageWithBodyReplyless::from(service_message),
                     draft_generation,
                 )
-            }
-        })
-        .collect();
-
-    let result = join_all(tasks).await;
-
-    Ok(result)
+            })
+            .collect()
+    })
+    .await
+    .map_err(anyhow::Error::from)
 }

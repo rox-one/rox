@@ -11,20 +11,16 @@ import {
   on,
   onCleanup,
   onMount,
-  type ParentProps,
   Show,
   Suspense,
 } from 'solid-js';
-import { handleSignupLinkClick } from '../../../app/utils/utilCta';
 import {
+  HEADER_ITEMS,
+  type HeaderMenu,
   LOGIN_PATH,
-  MAIN_LINKS,
-  PRODUCT_GROUPS,
-  RESOURCE_LINKS,
-  SIGNUP_PATH,
+  type ProductLink,
 } from '../core/site-links';
-import { preloadTutorialPreview } from '../primitives/preloadTutorialPreview';
-import { DemoBookingDialog } from './DemoBookingDialog';
+import { SignupButton } from './SignupButton';
 import { SiteIcon } from './SiteIcon';
 import { SiteLogo } from './SiteLogo';
 import './site-header.css';
@@ -33,29 +29,7 @@ const SiteSearchDialog = lazy(
   () => import('../../documentation/components/SiteSearchDialog')
 );
 
-type Menu = 'products' | 'resources';
-
-/** Pointing at or focusing a page link fetches that page's hero frame early. */
-function preloadLinkedPage(event: Event) {
-  if (!(event.target instanceof Element)) return;
-  const link = event.target.closest('a');
-  if (link) preloadTutorialPreview(new URL(link.href).pathname);
-}
-
 /** The website's one header. Below 1080px its menu opens over the whole page. */
-/** An entry of the menus that has no address yet. */
-function SoonLabel(props: { title: string; description?: string }) {
-  return (
-    <span>
-      <span class="rx-menu-soon">
-        {props.title}
-        <span class="rx-soon">Скоро</span>
-      </span>
-      <small>{props.description}</small>
-    </span>
-  );
-}
-
 export function SiteHeader(props: {
   currentPath?: string;
   /** Draws the line under the header once the page is scrolled beneath it. */
@@ -64,7 +38,7 @@ export function SiteHeader(props: {
   let header!: HTMLElement;
   let burger!: HTMLButtonElement;
   const navigationId = createUniqueId();
-  const [menu, setMenu] = createSignal<Menu>();
+  const [menu, setMenu] = createSignal<string>();
   const [phoneOpen, setPhoneOpen] = createSignal(false);
   const [searching, setSearching] = createSignal(false);
   const closeAll = () => {
@@ -129,7 +103,40 @@ export function SiteHeader(props: {
     (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
   };
 
-  function MenuSection(section: ParentProps<{ id: Menu; title: string }>) {
+  function MenuLink(link: { item: ProductLink }) {
+    const text = () => (
+      <>
+        <SiteIcon name={link.item.icon} />
+        <span>
+          <span class="rx-menu-title">
+            {link.item.title}
+            <Show when={!link.item.href}>
+              <span class="rx-soon">Скоро</span>
+            </Show>
+          </span>
+          <small>{link.item.description}</small>
+        </span>
+      </>
+    );
+    return (
+      <Show
+        when={link.item.href}
+        fallback={<div class="rx-menu-link">{text()}</div>}
+      >
+        {(href) => (
+          <a
+            class="rx-menu-link"
+            href={href()}
+            aria-current={isCurrent(href())}
+          >
+            {text()}
+          </a>
+        )}
+      </Show>
+    );
+  }
+
+  function MenuSection(section: HeaderMenu) {
     const panelId = createUniqueId();
     const open = () => menu() === section.id;
     return (
@@ -143,15 +150,27 @@ export function SiteHeader(props: {
           onClick={() => setMenu(open() ? undefined : section.id)}
         >
           {section.title}
-          <CaretDown width="14" height="14" aria-hidden="true" />
+          <CaretDown width="12" height="12" aria-hidden="true" />
         </button>
         {/* Hidden, not absent, so a crawler still finds every page link. */}
         <div
           id={panelId}
-          class={`rx-menu-panel rx-menu-${section.id}`}
+          class="rx-menu-panel"
+          data-columns={section.groups.length}
           hidden={!open()}
         >
-          {section.children}
+          <For each={section.groups}>
+            {(group) => (
+              <div>
+                <Show when={section.groups.length > 1}>
+                  <p class="rx-menu-heading">{group.title}</p>
+                </Show>
+                <For each={group.items}>
+                  {(item) => <MenuLink item={item} />}
+                </For>
+              </div>
+            )}
+          </For>
         </div>
       </div>
     );
@@ -176,87 +195,29 @@ export function SiteHeader(props: {
           id={navigationId}
           class="rx-nav"
           aria-label="Основная навигация"
-          onPointerOver={preloadLinkedPage}
-          onFocusIn={preloadLinkedPage}
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest('a'))
               closeAll();
           }}
         >
-          <MenuSection id="products" title="Продукт">
-            <For each={PRODUCT_GROUPS}>
-              {(group) => (
-                <div>
-                  <p class="rx-menu-heading">{group.title}</p>
-                  <For each={group.items}>
-                    {(item) => (
-                      <Show
-                        when={item.href}
-                        fallback={
-                          <div class="rx-menu-link">
-                            <SiteIcon name={item.icon} />
-                            <SoonLabel {...item} />
-                          </div>
-                        }
-                      >
-                        {(href) => (
-                          <a
-                            class="rx-menu-link"
-                            href={href()}
-                            aria-current={isCurrent(href())}
-                          >
-                            <SiteIcon name={item.icon} />
-                            <span>
-                              {item.title}
-                              <small>{item.description}</small>
-                            </span>
-                          </a>
-                        )}
-                      </Show>
-                    )}
-                  </For>
-                </div>
-              )}
-            </For>
-          </MenuSection>
-          <For each={MAIN_LINKS}>
-            {(link) => (
-              <a
-                class="rx-nav-item"
-                href={link.href}
-                aria-current={isCurrent(link.href)}
-              >
-                {link.title}
-              </a>
-            )}
-          </For>
-          <MenuSection id="resources" title="Ресурсы">
-            <For each={RESOURCE_LINKS}>
-              {(link) => (
-                <Show
-                  when={link.href}
-                  fallback={
-                    <div class="rx-menu-link">
-                      <SoonLabel {...link} />
-                    </div>
-                  }
+          <For each={HEADER_ITEMS}>
+            {(item) =>
+              'groups' in item ? (
+                <MenuSection {...item} />
+              ) : (
+                <a
+                  class="rx-nav-item"
+                  href={item.href}
+                  aria-current={isCurrent(item.href)}
                 >
-                  {(href) => (
-                    <a
-                      class="rx-menu-link"
-                      href={href()}
-                      aria-current={isCurrent(href())}
-                    >
-                      <span>
-                        {link.title}
-                        <small>{link.description}</small>
-                      </span>
-                    </a>
-                  )}
-                </Show>
-              )}
-            </For>
-          </MenuSection>
+                  {item.title}
+                  <Show when={item.isNew}>
+                    <span class="rx-new">New</span>
+                  </Show>
+                </a>
+              )
+            }
+          </For>
           <a class="rx-nav-item rx-nav-login" href={LOGIN_PATH} target="_self">
             Войти
           </a>
@@ -272,16 +233,9 @@ export function SiteHeader(props: {
               setSearching(true);
             }}
           >
-            <SearchIcon width="20" height="20" aria-hidden="true" />
+            <SearchIcon width="16" height="16" aria-hidden="true" />
           </button>
-          <a
-            class="rx-button rx-header-start"
-            href={SIGNUP_PATH}
-            target="_self"
-            onClick={(event) => handleSignupLinkClick(event, SIGNUP_PATH)}
-          >
-            Начать
-          </a>
+          <SignupButton event="header" />
           <button
             ref={burger}
             type="button"
@@ -297,14 +251,13 @@ export function SiteHeader(props: {
           >
             <Show
               when={phoneOpen()}
-              fallback={<List width="22" height="22" aria-hidden="true" />}
+              fallback={<List width="18" height="18" aria-hidden="true" />}
             >
-              <Close width="22" height="22" aria-hidden="true" />
+              <Close width="18" height="18" aria-hidden="true" />
             </Show>
           </button>
         </div>
       </div>
-      <DemoBookingDialog />
       <Show when={searching()}>
         <Suspense>
           <SiteSearchDialog onClose={() => setSearching(false)} />

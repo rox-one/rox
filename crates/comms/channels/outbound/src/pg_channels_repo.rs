@@ -455,6 +455,29 @@ pub(super) async fn load_user_display_names(
         lookup.insert(user_id.clone(), name);
     }
 
+    // Someone shown by their Rox address and without a name goes by its handle,
+    // never by the address they sign in with.
+    let nameless: Vec<&str> = user_ids_by_string
+        .iter()
+        .filter(|(_, user_id)| !lookup.contains_key(*user_id))
+        .map(|(id, _)| id.as_str())
+        .collect();
+    if nameless.is_empty() {
+        return Ok(lookup);
+    }
+    let handles: Vec<(String, String)> = sqlx::query_as(
+        "SELECT user_profile_id, split_part(address, '@', 1)
+         FROM person_shown_addresses WHERE user_profile_id = ANY($1)",
+    )
+    .bind(&nameless)
+    .fetch_all(pool)
+    .await?;
+    for (id, handle) in handles {
+        if let Some(user_id) = user_ids_by_string.get(&id) {
+            lookup.insert(user_id.clone(), handle);
+        }
+    }
+
     Ok(lookup)
 }
 

@@ -169,10 +169,15 @@ describe('sidebar customization drag sorting', () => {
     ).toBe(true);
   });
 
-  it('keeps Scheduling hidden for existing preferences until explicitly enabled', async () => {
+  it('shows the sections that used to start in More, and keeps one hidden since', async () => {
+    // An older version saved its own default list as if it were a choice.
     localStorage.setItem(
       'macro:sidebar:prefs',
-      JSON.stringify({ hidden: ['reviews'], order: ['tasks', 'mail'] })
+      JSON.stringify({
+        version: 4,
+        hidden: ['calls', 'reviews', 'booking-links', 'activity', 'tasks'],
+        order: ['tasks', 'mail'],
+      })
     );
     const mount = () =>
       render(() => (
@@ -180,59 +185,21 @@ describe('sidebar customization drag sorting', () => {
           <Modal />
         </SidebarPrefsProvider>
       ));
+    const isShown = async (name: string) =>
+      (await screen.findByRole<HTMLInputElement>('checkbox', { name })).checked;
     mount();
-    const scheduling = await screen.findByRole<HTMLInputElement>('checkbox', {
-      name: 'Scheduling',
-    });
-    expect(scheduling.checked).toBe(false);
-    expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Calls' }).checked
-    ).toBe(true);
-    fireEvent.click(scheduling);
-    expect(scheduling.checked).toBe(true);
+    expect(await isShown('Scheduling')).toBe(true);
+    expect(await isShown(t('nav.activity'))).toBe(true);
+    expect(await isShown('Tasks')).toBe(false);
+
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: 'Scheduling' })
+    );
     cleanup();
     mount();
-    expect(
-      (
-        await screen.findByRole<HTMLInputElement>('checkbox', {
-          name: 'Scheduling',
-        })
-      ).checked
-    ).toBe(true);
+    expect(await isShown('Scheduling')).toBe(false);
     const stored = JSON.parse(localStorage.getItem('macro:sidebar:prefs')!);
     expect(stored.order).toEqual(['tasks', 'mail']);
-    expect(stored.hidden).toEqual(['reviews', 'activity', 'examples']);
-  });
-
-  it('keeps Activity hidden for version 1 preferences until explicitly enabled', async () => {
-    localStorage.setItem(
-      'macro:sidebar:prefs',
-      JSON.stringify({ version: 1, hidden: ['reviews'], order: [] })
-    );
-    const mount = () =>
-      render(() => (
-        <SidebarPrefsProvider>
-          <Modal />
-        </SidebarPrefsProvider>
-      ));
-    mount();
-    const activity = await screen.findByRole<HTMLInputElement>('checkbox', {
-      name: t('nav.activity'),
-    });
-    expect(activity.checked).toBe(false);
-    fireEvent.click(activity);
-    expect(activity.checked).toBe(true);
-    cleanup();
-    mount();
-    expect(
-      (
-        await screen.findByRole<HTMLInputElement>('checkbox', {
-          name: t('nav.activity'),
-        })
-      ).checked
-    ).toBe(true);
-    expect(
-      JSON.parse(localStorage.getItem('macro:sidebar:prefs')!).hidden
-    ).toEqual(['reviews', 'examples']);
+    expect(stored.hidden).toEqual(['tasks', 'booking-links']);
   });
 });

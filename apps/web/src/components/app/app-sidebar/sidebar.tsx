@@ -13,6 +13,7 @@ import { DEFAULT_EMAIL_TAB } from '@app/features/email-view/constants';
 import { emailTabSearchUpdate } from '@app/features/email-view/email-route';
 import { requestSearchFocus } from '@app/features/next-soup/soup-view/search-controllers';
 import { useRecentViewFlag } from '@app/features/next-soup/use-recent-view-flag';
+import { useSuggestionsFlag } from '@app/features/suggestions/use-suggestions-flag';
 import { tasksTabSearchUpdate } from '@app/features/tasks-view/tasks-tab-search';
 import {
   InviteModal,
@@ -23,7 +24,10 @@ import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { isSpaceHidden } from '@app/signal/global-defaults';
 import { globalSplitManager } from '@app/signal/splitLayout';
-import { useGoToLeader } from '@components/app/app-sidebar/go-to-leader';
+import {
+  leaveGoToLeader,
+  useGoToLeader,
+} from '@components/app/app-sidebar/go-to-leader';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import type {
   OpenWithSplitOptions,
@@ -50,15 +54,20 @@ import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import ArrowsOutIcon from '@icon/system/regular/arrows-out.svg';
 import BellIcon from '@icon/system/regular/bell.svg';
+import CalendarCheckIcon from '@icon/system/regular/calendar-check.svg';
 import SplitIcon from '@icon/system/regular/columns.svg';
 import HomeIcon from '@icon/system/regular/house.svg';
+import LightbulbIcon from '@icon/system/regular/lightbulb.svg';
+import LockIcon from '@icon/system/regular/lock.svg';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import PaperPlaneTiltIcon from '@icon/system/regular/paper-plane-tilt.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import ActivityIcon from '@icon/system/regular/pulse.svg';
 import PuzzlePieceIcon from '@icon/system/regular/puzzle-piece.svg';
+import ShapesIcon from '@icon/system/regular/shapes.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
 import { ContextMenu } from '@kobalte/core/context-menu';
+import BooksIcon from '@phosphor/books.svg';
 import { cn } from '@ui';
 import {
   type Component,
@@ -124,6 +133,8 @@ const SIDEBAR_LINKS = [
     // Opens the list, as the Agents sidebar does, even from an open routine.
     search: {},
     icon: getIconConfig('routine').icon,
+    // Every letter of "routines" is taken.
+    hotkey: '1',
     hotkeyToken: TOKENS.sidebar.goTo.routines,
   },
   {
@@ -284,17 +295,19 @@ export const GoToHotkeys = () => {
   const reviews = useFeatureFlag(enableTasksReviews);
   const external = useFeatureFlag(enableWhatsappLinked);
   const customers = useCustomersEntry();
+  const forYou = useSuggestionsFlag();
   const links = createMemo((): SidebarItem[] =>
     buildSidebarLinks(
       activityFeedEnabled(),
       recentViewEnabled(),
       reviews().enabled,
       external().enabled,
-      customers()
+      customers(),
+      forYou()
     ).filter((link) => !isSpaceHidden(link.id))
   );
 
-  const goToLeader = useGoToLeader();
+  useGoToLeader();
 
   // Send Invites registers in the 'global' scope, which outlives this
   // component, so dispose it on unmount. The per-link nav hotkeys below are
@@ -308,7 +321,7 @@ export const GoToHotkeys = () => {
     const disposers = links().map((link) => {
       const openSidebarView = (e?: KeyboardEvent) => {
         e?.preventDefault();
-        goToLeader.leave();
+        leaveGoToLeader();
 
         if (link.id === 'search' && !e?.shiftKey) {
           const activeSplit = globalSplitManager()?.activeSplit();
@@ -475,6 +488,63 @@ const CONTACTS_LINK: SidebarItem = {
   hotkeyToken: TOKENS.sidebar.goTo.contacts,
 };
 
+const FOR_YOU_LINK: SidebarItem = {
+  id: 'for-you',
+  get label() {
+    return t('nav.forYou');
+  },
+  href: '/for-you',
+  icon: LightbulbIcon,
+  hotkey: 'u',
+  hotkeyToken: TOKENS.sidebar.goTo.forYou,
+};
+
+/** Destinations without a gate, on the letters the others left. */
+const UNGATED_LINKS: SidebarItem[] = [
+  {
+    id: 'kb',
+    get label() {
+      return t('nav.kb');
+    },
+    href: '/kb',
+    icon: BooksIcon,
+    // A wiki.
+    hotkey: 'w',
+    hotkeyToken: TOKENS.sidebar.goTo.knowledgeBase,
+  },
+  {
+    id: 'passwords',
+    get label() {
+      return t('passwords.title');
+    },
+    href: '/passwords',
+    icon: LockIcon,
+    hotkey: 'q',
+    hotkeyToken: TOKENS.sidebar.goTo.passwords,
+  },
+  {
+    id: 'booking-links',
+    get label() {
+      return t('nav.scheduling');
+    },
+    href: '/scheduling',
+    icon: CalendarCheckIcon,
+    // Meetings.
+    hotkey: 'm',
+    hotkeyToken: TOKENS.sidebar.goTo.bookingLinks,
+  },
+  {
+    id: 'examples',
+    get label() {
+      return t('examples.navLabel');
+    },
+    href: '/examples',
+    icon: ShapesIcon,
+    hotkey: 'z',
+    hotkeyToken: TOKENS.sidebar.goTo.examples,
+  },
+];
+
 /**
  * Assemble the ordered sidebar link list: the static links and Notifications
  * plus the flag-gated Recent, Activity, Calls, Reviews, and External entries
@@ -487,7 +557,8 @@ export const buildSidebarLinks = (
   showRecent: boolean,
   showReviews: boolean,
   showExternal: boolean,
-  showCustomers: boolean
+  showCustomers: boolean,
+  showForYou: boolean
 ): SidebarItem[] => {
   let links: SidebarItem[] = SIDEBAR_LINKS;
 
@@ -528,8 +599,16 @@ export const buildSidebarLinks = (
 
   if (showExternal) links = [...links, EXTERNAL_LINK];
 
+  if (showForYou) links = [...links, FOR_YOU_LINK];
+
   // Contacts, Extensions and Skills have no gate: available to solo and team users alike.
-  links = [...links, CONTACTS_LINK, EXTENSIONS_LINK, SKILLS_LINK];
+  links = [
+    ...links,
+    CONTACTS_LINK,
+    EXTENSIONS_LINK,
+    SKILLS_LINK,
+    ...UNGATED_LINKS,
+  ];
 
   return links;
 };

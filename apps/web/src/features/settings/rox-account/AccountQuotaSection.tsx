@@ -1,6 +1,8 @@
 import { formatLocale, interfaceLanguage, Language } from '@app/lib/i18n';
 import { Button } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { limitPercent } from '../../usage/core/limit-meter';
 import { SettingsCard, SettingsRow, SettingsSection } from '../primitives';
 import { useAccountScope, useScopedQuery } from './AccountScopeContext';
 
@@ -32,7 +34,7 @@ const labels = {
   en: {
     title: 'Personal model limits',
     refresh: 'Refresh limits',
-    loading: 'Loading model limits…',
+    loading: 'Getting model limits',
     error: 'Could not load model limits',
     empty: 'No model limit data',
     remaining: 'Remaining',
@@ -57,6 +59,21 @@ const labels = {
 
 function publicQuotaLabel(labels: Record<string, string>, value: string) {
   return Object.hasOwn(labels, value) ? labels[value] : undefined;
+}
+
+/** What is left of a limit. The amounts beside it say the same in words. */
+function RemainingBar(props: { percent: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      class="mt-1.5 flex h-1.5 w-full min-w-40 overflow-hidden rounded-full bg-active"
+    >
+      <span
+        class="h-full rounded-full bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none"
+        style={{ width: `${props.percent}%` }}
+      />
+    </span>
+  );
 }
 
 /** Both personal settings tabs use this view and the same account-scoped snapshot. */
@@ -117,9 +134,11 @@ export function AccountQuotaSection() {
           }
         >
           <Match when={query.loading()}>
-            <p role="status" class="p-4 text-sm text-ink-muted">
-              {copy().loading}
-            </p>
+            <Skeleton.Root label={copy().loading} class="p-4">
+              <Skeleton.Line size="base" width="1/2" />
+              <Skeleton.Line size="base" />
+              <Skeleton.Line size="base" width="4/5" />
+            </Skeleton.Root>
           </Match>
           <Match when={query.error()}>
             <p role="alert" class="p-4 text-sm text-failure">
@@ -207,6 +226,14 @@ export function AccountQuotaSection() {
                                 {amountFormat().format(pool.limitAmount)}{' '}
                                 {unitLabel()}
                               </div>
+                              <Show when={pool.limitAmount > 0}>
+                                <RemainingBar
+                                  percent={limitPercent(
+                                    pool.remainingAmount,
+                                    pool.limitAmount
+                                  )}
+                                />
+                              </Show>
                             </div>
                           )}
                         </Show>
