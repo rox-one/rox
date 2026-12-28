@@ -9,6 +9,9 @@ use ai_toolset::{RequestContext, SearchableTool, ToolCallFuture, ToolInfo, ToolS
 use mcp_toolset::RemoteMcpToolSet;
 
 use agent_inmem_core::mcp::CODE_MODE_MCP_TOOLS;
+use agent_runtime_protocol_core::action::AgentActionId;
+
+use super::turn_code_tools::call_in_turn;
 
 /// The shared system block: who the agent is, out of sight, and how code mode
 /// works, with no conversation to write for.
@@ -21,13 +24,16 @@ const EXECUTE_CODE: &str = "mcp__rox_internal__ExecuteCode";
 /// schema: nobody would see what they present.
 pub(super) struct CodeModeOnly {
     tools: RemoteMcpToolSet,
+    /// The turn the model is answering.
+    turn: Option<AgentActionId>,
     execute_code: String,
 }
 
 impl CodeModeOnly {
-    pub(super) fn new(tools: RemoteMcpToolSet) -> Self {
+    pub(super) fn new(tools: RemoteMcpToolSet, turn: Option<AgentActionId>) -> Self {
         Self {
             tools,
+            turn,
             execute_code: agent_code_mode_inbound::toolset::unseen_execute_code_description(),
         }
     }
@@ -46,8 +52,14 @@ impl<Context: Send + Sync + 'static> ToolSet<Context> for CodeModeOnly {
                 tool_name.to_owned(),
             ))));
         }
-        self.tools
-            .dispatch_tool_call(context, request_context, tool_name, json)
+        call_in_turn(
+            &self.tools,
+            self.turn,
+            context,
+            request_context,
+            tool_name,
+            json,
+        )
     }
 
     fn request_schemas(&self) -> Option<Vec<ai_toolset::RequestSchema>> {

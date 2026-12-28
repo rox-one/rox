@@ -763,6 +763,7 @@ export type {
   ConnectedToolResult,
 } from './entities/connected-apps/connected-app';
 export type {
+  BuiltInApp,
   ConnectorAction,
   ConnectorInspection,
 } from './entities/connected-apps/connector';

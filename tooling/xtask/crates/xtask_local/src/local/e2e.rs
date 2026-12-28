@@ -246,7 +246,10 @@ fn run_web(env: &BTreeMap<String, String>, ui: bool, test_args: &[String]) -> Re
     let mut command = Command::new("bunx");
     command
         .current_dir(repo_root().join("apps/web"))
-        .args(["playwright", "test"]);
+        .args(["playwright", "test"])
+        // Playwright downloads system-glibc Chromium. Nix tools have RPATHs,
+        // but the browser cannot load libraries from the dev shell.
+        .env_remove("LD_LIBRARY_PATH");
     if ui {
         command.arg("--ui");
     }

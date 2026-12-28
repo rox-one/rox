@@ -46,7 +46,7 @@ impl SessionCodeMode for KindCodeMode {
         self.programs.lock().unwrap().push(match request.program {
             Program::Sdk(program) => format!("sdk:{}", program.sdk),
             Program::Source(source) => format!("source:{source}"),
-            Program::Revision(_) => "revise".into(),
+            Program::Revision(_) | Program::SourceWithRevision { .. } => "revise".into(),
         });
         Err(CodeModeError::Unavailable)
     }

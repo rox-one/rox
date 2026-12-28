@@ -178,7 +178,7 @@ fn description_matches(description: &str, query: &str) -> bool {
 }
 
 /// `text` as search compares it: its letters and digits, lowercased.
-fn search_key(text: &str) -> String {
+pub(crate) fn search_key(text: &str) -> String {
     text.chars()
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
