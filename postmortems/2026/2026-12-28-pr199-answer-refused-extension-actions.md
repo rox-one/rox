@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 199
 title: "fix(extensions): say why an extension action was refused and keep its panel's object"
 date: 2026-12-28
 area: extensions
@@ -15,7 +15,7 @@ source: written
 
 # Say why an extension action was refused and keep its panel's object
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#199](https://github.com/rox-one/rox/pull/199)
 
 ## Symptom
 
