@@ -78,11 +78,20 @@ function setup() {
       path: item.querySelector('path')?.getAttribute('d'),
     };
   };
-  const outline = (id: string) =>
-    host.querySelector<SVGGElement>(
+  /** Where the outline ends up: its own place and the offset of them all. */
+  const outlinePlace = (id: string) => {
+    const element = host.querySelector<SVGGElement>(
       `[data-graphics-selection-outline="${id}"]`
     );
-  return { editor, drawn, outline };
+    const own = element?.getAttribute('transform')?.match(/-?[\d.]+/g);
+    const shared = element?.parentElement?.style.translate.match(/-?[\d.]+/g);
+    if (!own || !shared) throw new Error(`${id} has no moving outline`);
+    return {
+      x: Number(own[4]) + Number(shared[0]),
+      y: Number(own[5]) + Number(shared[1]),
+    };
+  };
+  return { editor, drawn, outlinePlace };
 }
 
 it('takes along the connectors whose both ends move', () => {
@@ -117,15 +126,14 @@ it('offsets what moves as it is and bends the connectors across the edge', () =>
   expect(drawn('crossing')).toEqual(crossing);
 });
 
-it('keeps the outline of a bending connector on it', () => {
-  const { editor, outline } = setup();
+it('keeps every outline on its shape during a move', () => {
+  const { editor, outlinePlace } = setup();
   editor.selectMany(['1', '2', 'crossing']);
   editor.beginTransform('1', { x: 10, y: 10 });
   editor.updateTransform({ x: 50, y: 70 });
 
-  const bending = outline('crossing');
-  expect(bending?.parentElement?.style.translate).toBe('40px 60px');
-  // Together with the offset of all outlines that is where the connector is.
-  expect(bending?.getAttribute('transform')).toBe('matrix(1,0,0,1,-40,-60)');
-  expect(outline('1')?.getAttribute('transform')).toBe('matrix(1,0,0,1,0,0)');
+  expect(outlinePlace('1')).toEqual({ x: 40, y: 60 });
+  expect(outlinePlace('2')).toEqual({ x: 340, y: 60 });
+  // A bound connector is drawn in the place of its ends, from the origin.
+  expect(outlinePlace('crossing')).toEqual({ x: 0, y: 0 });
 });

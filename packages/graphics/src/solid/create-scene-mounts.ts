@@ -38,8 +38,8 @@ const CHUNK = 64;
  * The window reaches half a view past it, so nothing is missing in between. */
 const MOVE_STEPS = 8;
 /** A zoom is over once the scale has stayed the same for this long. Until then
- * only what the view lacks is drawn: what it no longer needs often comes back
- * with the next turn of the wheel, and to remove it costs as much as to draw. */
+ * nothing is removed: it often comes back with the next turn of the wheel, and
+ * to remove it costs as much as to draw. */
 const ZOOM_REST_MS = 150;
 /** Text appears and goes at steps of a quarter of a doubling of the scale. */
 const SCALE_STEPS = 4;
@@ -145,12 +145,13 @@ export function createSceneMounts(options: {
     for (const { id, bounds, padding } of placedShapes(scene())) {
       const text = target.get(id);
       if (text === undefined || drawn.get(id) === text) continue;
-      if (zooming !== undefined && !text && drawn.has(id)) continue;
       const change = { id, drawn: true, text };
-      if (overlaps(bounds, view, padding)) inView.push(change);
-      else nearby.push(change);
+      const seen = overlaps(bounds, view, padding);
+      // Text waits for the end of a zoom, but for the one there is to read.
+      if (zooming !== undefined && drawn.has(id) && !(text && seen)) continue;
+      (seen ? inView : nearby).push(change);
     }
-    if (zooming !== undefined) return inView;
+    if (zooming !== undefined) return [...inView, ...nearby];
     for (const id of drawn.keys()) {
       if (target.has(id)) continue;
       const item = scene().items[id];
@@ -213,9 +214,10 @@ export function createSceneMounts(options: {
     });
   };
   createRenderEffect(on(wanted, plan));
+  const scale = createMemo(() => camera().scale);
   createRenderEffect(
     on(
-      () => camera().scale,
+      scale,
       () => {
         if (!drawn.size) return;
         clearTimeout(zooming);

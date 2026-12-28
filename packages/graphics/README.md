@@ -307,8 +307,7 @@ What a change costs depends on what it changes, not on the size of the scene:
   view first, and `data-graphics-pending` is on the surface until that is done.
   Images, videos, documents and artifacts stay in the page once drawn, because
   they hold state of their own. Text smaller than about 4 pixels is drawn as lines.
-- While the scale keeps changing, only what the view lacks is drawn. Shapes out of
-  reach leave the page 150 ms after the zoom stops.
+- Shapes out of reach leave the page 150 ms after a zoom stops, not during it.
 - A move gives what it takes along (`carriedShapes`: the shapes and the connectors
   between them) one CSS `translate`. Only connectors across the edge of the
   selection are routed and drawn again on each step.

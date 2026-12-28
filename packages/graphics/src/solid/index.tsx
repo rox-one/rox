@@ -497,11 +497,10 @@ export function GraphicsSurface(props: {
               view.type === 'connector'
                 ? NO_BOX
                 : shapeDefinition(view.type).bounds(view);
-            const scale = createMemo(
-              () =>
-                projection.scale() *
-                (boundConnector() ? 1 : Math.hypot(world()[0], world()[1]))
-            );
+            // Not a memo: few shapes read it, and a zoom must not reach the rest.
+            const scale = () =>
+              projection.scale() *
+              (boundConnector() ? 1 : Math.hypot(world()[0], world()[1]));
             return (
               <div
                 ref={(element) => registerMoveElement(id, element)}

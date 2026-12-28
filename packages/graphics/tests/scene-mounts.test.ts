@@ -214,3 +214,28 @@ it('draws a far shape of the selection when a move brings it into the view', asy
   await nextFrame();
   expect(mounts.ids()).toContain('text-0');
 });
+
+it('removes what a pan left behind without waiting', async () => {
+  const { nextFrame, setCamera, settled } = mount(
+    board(WHOLE + 1, { 0: 10_000 })
+  );
+  expect(await settled()).toBe(WHOLE);
+
+  setCamera({ ...HOME, x: -9_800 });
+  expect(await nextFrame()).toBe(1);
+});
+
+it('draws around the view during a zoom, for the camera to move into', async () => {
+  const { mounts, nextFrame, setCamera, settled } = mount(
+    board(WHOLE + 2, { 0: 3_200, 1: 10_000 }),
+    { ...HOME, scale: 2 }
+  );
+  await settled();
+  expect(mounts.ids()).not.toContain('text-0');
+
+  // The view ends at 2,500 and the shape lies a little past it.
+  setCamera({ ...HOME, scale: 0.4 });
+  await nextFrame();
+  expect(mounts.ids()).toContain('text-0');
+  expect(mounts.ids()).not.toContain('text-1');
+});
