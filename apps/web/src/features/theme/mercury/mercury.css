@@ -301,7 +301,15 @@ html[data-theme-finish='mercury'][data-theme-light] {
   [data-lens-group] > [role='tab'][aria-selected='true'],
   [data-lens-group] [data-view-sidebar-item][aria-current] {
     background: none;
-    box-shadow: none;
+
+    /* Its focus ring is a shadow too, and stays. */
+    &:not(:focus-visible, :has(:focus-visible)) {
+      box-shadow: none;
+    }
+
+    &:is(:focus-visible, :has(:focus-visible)) {
+      --tw-shadow: 0 0 #0000;
+    }
   }
 
   /* The open row of a list carries a trace of the accent, so that it does not

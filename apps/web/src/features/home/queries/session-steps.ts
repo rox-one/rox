@@ -17,7 +17,9 @@ export type SessionSteps = {
   total: number;
 };
 
-const REFRESH_MS = 30_000;
+/** Each reading loads the session's whole log, so it is not a live counter. A
+ *  new state of the turn reads it again at once. */
+const REFRESH_MS = 120_000;
 
 function sessionStepsQueryOptions(
   sessionId: string,

@@ -2,7 +2,7 @@ import { isModality } from '@core/mobile/inputModality';
 import { onCleanup } from 'solid-js';
 import { canMove } from './can-move';
 import { motionEngines, warmUpMotion } from './engines';
-import { APPEAR_EASE, MOTION_MS, MOVE_EASE } from './timing';
+import { MOTION_MS, MOVE_EASE } from './timing';
 
 /** How the groups that carry a lens mark their chosen option. */
 const SELECTED =
@@ -22,14 +22,24 @@ const chosenIn = (group: HTMLElement): HTMLElement | null =>
 
 type Box = { x: number; y: number; width: number; height: number };
 
-function boxWithin(element: HTMLElement, group: HTMLElement): Box {
+/** Less than this apart is rounding of `offsetWidth`, not a scale. */
+const ROUNDING_PX = 0.5;
+
+/**
+ * Where `element` stands in `group`, in the group's own pixels. A menu or a
+ * dialog is measured while it still grows into place, so its scale is taken
+ * out: nothing reports the end of a transform.
+ */
+export function boxWithin(element: HTMLElement, group: HTMLElement): Box {
   const own = element.getBoundingClientRect();
   const outer = group.getBoundingClientRect();
+  const isScaled = Math.abs(outer.width - group.offsetWidth) > ROUNDING_PX;
+  const scale = isScaled ? outer.width / group.offsetWidth || 1 : 1;
   return {
-    x: own.left - outer.left - group.clientLeft + group.scrollLeft,
-    y: own.top - outer.top - group.clientTop + group.scrollTop,
-    width: own.width,
-    height: own.height,
+    x: (own.left - outer.left) / scale - group.clientLeft + group.scrollLeft,
+    y: (own.top - outer.top) / scale - group.clientTop + group.scrollTop,
+    width: own.width / scale,
+    height: own.height / scale,
   };
 }
 
@@ -94,7 +104,7 @@ export function attachSelectionLens(
       opacity: [0, 1, 0],
       delay: MOTION_MS.travel / 2,
       duration: MOTION_MS.glint,
-      ease: `cubicBezier(${APPEAR_EASE.join()})`,
+      ease: 'linear',
     });
   };
 

@@ -857,8 +857,11 @@ group-header tints without changing the global warning, success, or accent color
 
 ### Mercury theme
 
-Mercury takes one accent color. It tints only the window background; the side
-column, the content, and the cards on it are neutral and differ by lightness.
+Mercury takes one accent color and one of three characters, which say how far
+the color goes; the content and the cards on it stay neutral and differ by
+lightness. The backing of a chosen tab or section travels to the next choice,
+panels arrive from their edge, and a finished step has its mark drawn; with
+reduced motion all of it is simply in its place.
 Menus, the message box, and a phone's floating controls are translucent and blur
 what is behind them, opaque when the device asks for reduced transparency.
 
@@ -867,6 +870,9 @@ section under the mode and theme choice. Its settings serve both modes at once,
 apply to the open app as they change, and are stored per browser
 (`rox-mercury-theme`):
 
+- **Character**: **Silver** (almost no color), **Polar light** (at first; tinted
+  navigation, soft light from above), or **Prism** (two close shades on the
+  edges of the window, the chosen option, and menus).
 - **Color**: six swatches and a picker for any other color. Text, icons, and
   button labels are fitted to stay readable on whatever is picked.
 - **Color strength** (0–100 %, 30 at first): how much of the accent the window
@@ -878,10 +884,13 @@ apply to the open app as they change, and are stored per browser
 - **Density**: **Compact** at first, or **Loose**. On touch only the spacing of
   cards follows it; controls and rows keep their touch size.
 
-**Reset** appears once something differs and restores all of them. Editing or
+**Undo** takes back the last change made since the page was opened. **Show the
+original** shows the untouched Mercury until **Back to mine** or the next change.
+**Copy** puts the settings on the clipboard as JSON, and **Reset** restores all of
+them. A button with nothing to do is disabled. Editing or
 copying Mercury with the pencil makes a custom theme with the colors and corners
 it has at that moment, which these settings no longer change. For an agent: the
-swatches are radio buttons named by their color, the sliders carry their setting's
+characters and swatches are radio buttons named by their label, the sliders carry their setting's
 name, and the density is a radio group named **Density**.
 
 ### Theme mentions

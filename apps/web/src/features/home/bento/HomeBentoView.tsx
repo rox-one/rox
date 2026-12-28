@@ -359,8 +359,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
           ref={(element) => {
             // It comes from the edge it is docked to.
             onMount(() =>
-              arrive(
-                element,
+              arrive(element, () =>
                 window.matchMedia('(width < 64rem)').matches
                   ? { y: 32 }
                   : { x: 24 }

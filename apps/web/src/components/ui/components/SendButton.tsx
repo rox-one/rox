@@ -50,7 +50,7 @@ export function SendButton(props: SendButtonProps) {
           'not-touch:w-auto! not-touch:aspect-auto! not-touch:px-3 not-touch:gap-1.5',
         'transition-transform ease-in-out duration-150',
         'data-disabled:opacity-100 data-disabled:text-ink-extra-muted! data-disabled:bg-ink-muted/5',
-        'active:not-disabled:scale-95 mercury:relative mercury:overflow-clip',
+        'active:not-disabled:scale-95 mercury:relative',
         // Out of the flow, not just invisible: a transparent send button
         // holds its slot and strands whatever sits before it well short of
         // the composer's edge.

@@ -53,7 +53,10 @@ function TodoBox(props: { status: TodoItem['status'] }) {
     >
       {match(props.status)
         .with('completed', () => (
-          <DrawnCheck class="size-3" justDone={isShown} />
+          <DrawnCheck
+            class="size-2.5 stroke-[2.67] mercury:size-3 mercury:stroke-[1.9]"
+            justDone={isShown}
+          />
         ))
         .with('in_progress', () => <PulsingDot />)
         .otherwise(() => undefined)}

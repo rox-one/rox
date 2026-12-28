@@ -152,6 +152,17 @@ mock; prefer not mocking `@ui`.
   switches, call controls. A `ComposerSurface` that lies on the page and does
   not float over content (settings and promo cards) sets `resting`. Use the
   `mercury:` variant only where a variable cannot carry the difference.
+  A band across a list, as a task group's header, sets `resting="band"`.
+- Mercury's motion lives in `src/components/ui/motion`: `effects.ts` for what an
+  event says once (`drawStroke`, `popMark`, `flashLight`, `unfoldRow`, `arrive`,
+  `carryPicture`), `timing.ts` for durations and curves, and `SelectionLens` for
+  the backing of a choice. Each effect checks `canMove()` (Mercury is on and
+  reduced motion is off), starts from what is already on screen, and is called by
+  the event, never by a mount alone. Import the animation libraries only through
+  `engines.ts`, which loads them after the page's own work. One owner moves a
+  property: do not add a CSS transition for one that an effect animates.
+- `touch-reach` gives a control that is drawn smaller a 44px touch target. The
+  control is positioned and does not clip; `Button` has it in Mercury.
 - **FE-68** Compose `Skeleton` atoms and presets to the loaded layout (see
   Loading states). A view's skeleton shows its title, view tabs, and header
   controls as placeholders.

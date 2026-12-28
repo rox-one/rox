@@ -3527,11 +3527,12 @@ it('restores a text-only draft when startup configuration fails', () => {
 });
 
 it.each([
-  { typed: undefined, left: '' },
-  { typed: 'A new thought', left: 'A new thought' },
+  { typed: undefined, failures: 1, left: '' },
+  { typed: undefined, failures: 2, left: '' },
+  { typed: 'A new thought', failures: 1, left: 'A new thought' },
 ])(
-  'leaves "$left" once a retry delivers the restored prompt',
-  ({ typed, left }) => {
+  'leaves "$left" once a retry delivers the prompt after $failures failures',
+  ({ typed, failures, left }) => {
     const start = page();
     const field = screen.getByRole('textbox', {
       name: 'Draft',
@@ -3539,7 +3540,7 @@ it.each([
     fireEvent.input(field, { target: { value: 'Compare the estimates' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     fireEvent.input(field, { target: { value: '' } });
-    start.mock.calls[0][0].onFailure();
+    for (let i = 0; i < failures; i++) start.mock.calls[0][0].onFailure();
     expect(field.value).toBe('Compare the estimates');
     if (typed) fireEvent.input(field, { target: { value: typed } });
     start.mock.calls[0][0].onDelivered();
@@ -3570,13 +3571,22 @@ it('retains uploaded attachments until first delivery is accepted', () => {
   ).toEqual(mocks.attachments);
   // The files still in the field are on their way, not a second request.
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  // Nor are they one after the page was closed and opened again.
+  cleanup();
+  const reopened = page();
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(start).toHaveBeenCalledOnce();
+  expect(reopened).not.toHaveBeenCalled();
   start.mock.calls[0][0].onFailure();
   expect(
     JSON.parse(
       localStorage.getItem(`${NEW_CONVERSATION_ATTACHMENTS_KEY}:user`)!
     )
   ).toEqual(mocks.attachments);
+  // A retry from the session puts them on their way again.
+  start.mock.calls[0][0].onRetry();
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(reopened).not.toHaveBeenCalled();
   start.mock.calls[0][0].onDelivered();
   expect(
     JSON.parse(

@@ -9,8 +9,6 @@ import { APPEAR_EASE, MOTION_MS, MOVE_EASE } from './timing';
  * Call them where the event is known, never merely because something mounted.
  */
 
-const SETTLE = `cubicBezier(${APPEAR_EASE.join()})`;
-
 /** Draws a stroke that has `pathLength="1"`, such as a check mark. */
 export function drawStroke(stroke: SVGPathElement): void {
   const engines = canMove() ? motionEngines() : undefined;
@@ -18,7 +16,7 @@ export function drawStroke(stroke: SVGPathElement): void {
   const drawing = engines.sequence(stroke, {
     strokeDashoffset: [1.2, 0],
     duration: MOTION_MS.glint,
-    ease: SETTLE,
+    ease: engines.settle,
     onComplete: (self) => self.revert(),
   });
   onCleanup(() => drawing.revert());
@@ -32,29 +30,33 @@ export function popMark(mark: HTMLElement): void {
     scale: [0.5, 1],
     opacity: [0, 1],
     duration: MOTION_MS.state,
-    ease: SETTLE,
+    ease: engines.settle,
     onComplete: (self) => self.revert(),
   });
   onCleanup(() => pop.revert());
 }
 
 /**
- * Runs one light over a control as it confirms a press. The light lies on a
- * layer of its own, over a control that is positioned and clips it.
+ * Runs one light over a positioned control as it confirms a press. The light
+ * lies on a layer of its own, which clips it to the control's shape.
  */
 export function flashLight(control: HTMLElement): void {
   const engines = canMove() ? motionEngines() : undefined;
   if (!engines) return;
+  const layer = document.createElement('span');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.className =
+    'pointer-events-none absolute inset-0 overflow-clip rounded-[inherit]';
   const light = document.createElement('span');
-  light.setAttribute('aria-hidden', 'true');
   light.dataset.lensGlint = 'bright';
-  light.className = 'pointer-events-none absolute inset-y-0 left-0 w-2/5';
-  control.append(light);
+  light.className = 'absolute inset-y-0 left-0 w-2/5';
+  layer.append(light);
+  control.append(layer);
   engines.sequence(light, {
     translateX: ['-100%', '250%'],
     duration: MOTION_MS.glint,
-    ease: SETTLE,
-    onComplete: () => light.remove(),
+    ease: 'linear',
+    onComplete: () => layer.remove(),
   });
 }
 
@@ -79,14 +81,21 @@ export function unfoldRow(row: HTMLElement): void {
   onCleanup(() => unfolding.stop());
 }
 
+type Offset = { x?: number; y?: number; scale?: number };
+
 /** Lets a floating surface arrive from the side it belongs to. */
 export function arrive(
   surface: HTMLElement,
-  from: { x?: number; y?: number; scale?: number }
+  /** A function is asked only when the surface does move. */
+  from: Offset | (() => Offset)
 ): void {
   const engines = canMove() ? motionEngines() : undefined;
   if (!engines) return;
-  const { x = 0, y = 0, scale = 1 } = from;
+  const {
+    x = 0,
+    y = 0,
+    scale = 1,
+  } = typeof from === 'function' ? from() : from;
   const arrival = engines.move(
     surface,
     {

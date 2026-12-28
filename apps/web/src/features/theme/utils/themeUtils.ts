@@ -6,6 +6,7 @@ import { batch, createEffect, on } from 'solid-js';
 import { NEUTRAL_DARK_THEME } from '../constants';
 import { isDefaultMercury, type MercurySettings } from '../mercury/settings';
 import {
+  comparedMercurySettings,
   isMercuryTheme,
   mercurySettings,
   setComparedMercurySettings,
@@ -14,6 +15,7 @@ import {
 import {
   currentThemeId,
   darkModeTheme,
+  isThemeSaved,
   lightModeTheme,
   liveThemeFinish,
   liveThemeMode,
@@ -54,7 +56,7 @@ import { parseSharedTheme } from './themeValidation';
  *  own: under the built-in one, whoever opens it would get their own Mercury. */
 function toSharedTheme(theme: ThemeV3 | undefined): ThemeV3 | undefined {
   if (!theme || !isMercuryTheme(theme.id)) return theme;
-  const settings = mercurySettings();
+  const settings = comparedMercurySettings() ?? mercurySettings();
   if (isDefaultMercury(settings)) return theme;
   const { character, color, strength, transparency, radius, density } =
     settings;
@@ -297,6 +299,7 @@ export function updateMercurySettings(patch: Partial<MercurySettings>): void {
 
 /** Shows other settings than the stored ones until called without any. */
 export function compareMercurySettings(settings?: MercurySettings): void {
+  if (settings === comparedMercurySettings()) return;
   setComparedMercurySettings(settings);
   requestMercuryRestyle();
 }
@@ -306,6 +309,8 @@ function requestMercuryRestyle(): void {
   isRestyleRequested = true;
   requestAnimationFrame(() => {
     isRestyleRequested = false;
+    // An open draft belongs to the theme editor; applying a theme drops it.
+    if (!isThemeSaved()) return;
     if (isMercuryTheme(currentThemeId())) applyTheme(currentThemeId());
   });
 }

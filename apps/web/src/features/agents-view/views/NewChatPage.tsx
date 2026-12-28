@@ -108,6 +108,11 @@ import {
   HOME_CONVERSATION_ATTACHMENTS_KEY,
   NEW_CONVERSATION_ATTACHMENTS_KEY,
 } from '../primitives/composer-draft';
+import {
+  endDelivering,
+  hasDelivering,
+  markDelivering,
+} from '../primitives/delivering-files';
 import { createKeptAgentModels } from '../primitives/kept-agent-model';
 import { createPreferredEffort } from '../primitives/preferred-effort';
 import { createPreferredInmemModel } from '../primitives/preferred-inmem-model';
@@ -145,6 +150,7 @@ export type StartConversation = {
   onDelivered?: () => void;
   onLibraryDelivery?: LibraryDelivery;
   onFailure?: () => void;
+  onRetry?: () => void;
 };
 
 /** Whether the catalog can run a selection: a pinned model it lists, or a channel it has a member of. */
@@ -659,9 +665,8 @@ export function NewChatPage(props: {
       'agents-view'
     );
 
-  // Files stay in the field until the session has them. Another send in
-  // between would start a second session with the same files.
-  const [deliveringFiles, setDeliveringFiles] = createSignal(false);
+  const deliveringFiles = () =>
+    hasDelivering(attachmentTracker().attachments());
 
   const send = (
     prompt: string,
@@ -766,18 +771,20 @@ export function NewChatPage(props: {
     const submittedTracker = attachmentTracker();
     const submittedUserId = userId();
     let returned: string | undefined;
-    setDeliveringFiles(attachments.length > 0);
+    markDelivering(attachments);
     props.onStart({
       prompt,
       ...(delivery && { onLibraryDelivery: delivery }),
       onFailure: () => {
-        setDeliveringFiles(false);
+        endDelivering(attachments);
         if (userId() !== submittedUserId) return;
+        // A failed retry finds the prompt where the first failure put it.
+        if (returned !== undefined && draft() === returned) return;
         returned = draftAfterFailedSend(draft(), prompt);
         setDraft(returned);
       },
       onDelivered: () => {
-        setDeliveringFiles(false);
+        endDelivering(attachments);
         const sameUser = userId() === submittedUserId;
         // A retry delivered the prompt that a failure had put back, so what
         // still stands untouched in the field was already sent.
@@ -788,7 +795,10 @@ export function NewChatPage(props: {
         }
       },
       ...(attachments.length > 0
-        ? { attachments: promptActionOf(prompt, attachments).attachments }
+        ? {
+            attachments: promptActionOf(prompt, attachments).attachments,
+            onRetry: () => markDelivering(attachments),
+          }
         : {}),
       botId: persona.botId,
       repoUrl: repo,

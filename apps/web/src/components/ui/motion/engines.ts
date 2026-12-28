@@ -1,21 +1,29 @@
 import { fireAndForget } from '@core/util/fireAndForget';
+import { APPEAR_EASE } from './timing';
 
 type Engines = {
   /** Motion: places, sizes, presence. */
   move: typeof import('motion').animate;
   /** Anime.js: short sequences and reflections on a layer of their own. */
   sequence: typeof import('animejs/animation').animate;
+  /** `APPEAR_EASE` for `sequence`, which reads a CSS curve as linear. */
+  settle: (progress: number) => number;
 };
 
 let engines: Engines | undefined;
 let loading: Promise<void> | undefined;
 
 async function load(): Promise<void> {
-  const [motion, anime] = await Promise.all([
+  const [motion, anime, { cubicBezier }] = await Promise.all([
     import('motion'),
     import('animejs/animation'),
+    import('animejs/easings/cubic-bezier'),
   ]);
-  engines = { move: motion.animate, sequence: anime.animate };
+  engines = {
+    move: motion.animate,
+    sequence: anime.animate,
+    settle: cubicBezier(...APPEAR_EASE),
+  };
 }
 
 /**
