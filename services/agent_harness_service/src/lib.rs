@@ -3066,6 +3066,15 @@ pub async fn run() -> anyhow::Result<()> {
         RoxAuthorizationState::new(Arc::new(authorization_service.clone())),
         non_user_owners,
     );
+    // Opened like a person's own session, for the service that runs extensions' calls.
+    let extension_sessions =
+        agent_session_inbound::axum_router::extension_sessions::extension_sessions_router(
+            agent_session_inbound::axum_router::extension_sessions::ExtensionSessionsState::new(
+                create_state.clone(),
+                Arc::clone(&session_tasks),
+                Arc::new(session_repo.clone()),
+            ),
+        );
     let (http_listening, http_ready) = tokio::sync::watch::channel(false);
     let scheduling_runtime = scheduling::build(
         scheduling::config::Config::from_env()?,
@@ -3435,7 +3444,7 @@ pub async fn run() -> anyhow::Result<()> {
             .with_activity(agent_activity)
             .with_sharing(sharing)
             .with_conversations(conversations)
-            .with_coding_agents(coding_agents)
+            .with_coding_agents(coding_agents.merge(extension_sessions))
             .with_claude_access(match (&computer_operator, &agent_waker) {
                 (Some(operator), Some(agent_waker)) => computer_claude
                     .merge(teammates::work_log_reads_router(teammates::WorkLogReads {

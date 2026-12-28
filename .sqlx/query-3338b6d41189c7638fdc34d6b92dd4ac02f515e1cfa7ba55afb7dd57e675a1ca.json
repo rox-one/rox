@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT EXISTS (\n                SELECT 1 FROM agent_session_log\n                WHERE agent_session_id = $1\n                  AND direction IN ('to_runtime', 'notification')\n                  AND content->>'method' = 'session/prompt'\n                  AND content->>'id' = $2\n            ) AS \"held!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3338b6d41189c7638fdc34d6b92dd4ac02f515e1cfa7ba55afb7dd57e675a1ca"
+}

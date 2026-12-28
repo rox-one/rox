@@ -176,7 +176,7 @@ struct ListResponse {
     agents: Vec<CodingAgent>,
 }
 
-async fn bounded_body(mut response: Response) -> Result<Vec<u8>, CodingAgentError> {
+pub(super) async fn bounded_body(mut response: Response) -> Result<Vec<u8>, CodingAgentError> {
     let mut body = Vec::new();
     while let Some(chunk) = response
         .chunk()
@@ -228,4 +228,4 @@ impl CodingAgentService for CodingAgentsClient {
 }
 
 #[cfg(test)]
-mod test;
+pub(crate) mod test;

@@ -3891,6 +3891,10 @@ async fn system_action_history_and_loads_retain_trusted_provenance(pool: PgPool)
             .len(),
         2
     );
+    // Found by its own id only, also before the last load.
+    assert!(repo.holds_prompt(session, action_id).await.unwrap());
+    let other = AgentActionId::mint();
+    assert!(!repo.holds_prompt(session, other).await.unwrap());
 }
 
 /// A notification that lands after a load still reopens the original frames,

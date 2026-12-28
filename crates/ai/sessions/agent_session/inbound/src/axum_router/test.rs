@@ -618,6 +618,12 @@ struct RecordingControls {
     events: Mutex<Vec<(AgentSessionId, ControlEvent)>>,
     /// The runtime refuses the prompt, as when the prompter lost access.
     refuse: bool,
+    /// The computer the agent runs on is not connected.
+    offline: bool,
+    /// Prompts taken out of the queue.
+    removed: Mutex<Vec<AgentActionId>>,
+    /// The queue no longer has the prompt.
+    dispatched: bool,
 }
 
 impl AgentSessionNotificationRecipient for RecordingControls {
@@ -632,6 +638,9 @@ impl AgentSessionNotificationRecipient for RecordingControls {
         self.events.lock().unwrap().push((id, event));
         if self.refuse {
             return Err(AgentSessionError::NoRuntimeAccess("no access".to_owned()));
+        }
+        if self.offline {
+            return Err(AgentSessionError::Disconnected(id));
         }
         Ok(agent_session_core::ports::AcceptedControl {
             action_id,
@@ -657,10 +666,14 @@ impl AgentSessionNotificationRecipient for RecordingControls {
     async fn remove_queued_control(
         &self,
         _: AgentSessionId,
-        _: AgentActionId,
+        action_id: AgentActionId,
         _: Option<RoxUserIdStr<'static>>,
     ) -> agent_session_core::error::Result<()> {
-        unreachable!()
+        if self.dispatched {
+            return Err(AgentSessionError::QueuedControlNotFound);
+        }
+        self.removed.lock().unwrap().push(action_id);
+        Ok(())
     }
     async fn steer_queued_control(
         &self,
@@ -1724,8 +1737,8 @@ async fn a_macrod_agent_opened_without_a_prompt_is_not_prompted() {
 #[tokio::test]
 async fn a_refused_first_prompt_fails_the_create() {
     let controls = Arc::new(RecordingControls {
-        events: Mutex::default(),
         refuse: true,
+        ..RecordingControls::default()
     });
     let request = as_user(
         OWNER,
@@ -1932,6 +1945,7 @@ async fn an_external_open_carries_its_instructions() {
 
 mod agent_defaults;
 mod coding_preferences;
+mod extension_sessions;
 mod log_credentials;
 mod owned_purge;
 mod personal_bots;

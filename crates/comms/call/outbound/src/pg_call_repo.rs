@@ -2024,6 +2024,19 @@ impl CallRepository for PgCallRepo {
         }))
     }
 
+    #[tracing::instrument(err, skip_all)]
+    async fn get_user_shown_address<'a>(
+        &self,
+        user_id: RoxUserIdStr<'a>,
+    ) -> Result<Option<String>, Self::Err> {
+        sqlx::query_scalar::<_, String>(
+            "SELECT address FROM person_shown_addresses WHERE user_profile_id = $1",
+        )
+        .bind(user_id.as_ref())
+        .fetch_optional(&self.pool)
+        .await
+    }
+
     #[tracing::instrument(err, skip(self))]
     async fn resolve_channel_name<'a>(
         &self,

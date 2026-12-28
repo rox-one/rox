@@ -1068,11 +1068,7 @@ pub(crate) async fn handle_extended_broker_call(
                 .workspace
                 .set_task_status(&caller(user_id)?, task_id, status)
                 .await?;
-            let mut snapshot = load_task_snapshot_json(pool, task_id, user_id).await?;
-            if let Some(obj) = snapshot.as_object_mut() {
-                obj.insert("status".to_owned(), Value::String(raw_status.to_owned()));
-            }
-            snapshot
+            load_task_snapshot_json(pool, task_id, user_id).await?
         }
         "messages.post" => {
             check_install_grant(pool, install_id, &["messages.write"], "messages.write").await?;

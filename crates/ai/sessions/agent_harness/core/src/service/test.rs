@@ -2821,6 +2821,55 @@ async fn a_disconnected_external_session_never_gets_a_sandbox() {
     assert_eq!(containers.resumed(), 0);
 }
 
+/// What the repeat of an extension's start relies on: a prompt whose send failed waits, sending it
+/// again under its id does nothing, and taking it back first makes the next send a real one.
+#[tokio::test]
+async fn a_prompt_taken_back_from_the_queue_is_sent_again_under_its_id() {
+    let (service, _repo, _containers, _announcer, _runtimes) = harness();
+    let session = service
+        .open_external_session(open_external_request("/srv/agent"))
+        .await
+        .expect("open");
+    let action_id = AgentActionId::mint();
+    let send = || {
+        service.control_event(
+            session.id,
+            ControlEvent {
+                action: AgentAction::prompt("said once"),
+                action_id: Some(action_id),
+                actor: Some(sender()),
+                context: None,
+                client: None,
+                prompter: agent_session_core::model::PrompterKind::Program,
+            },
+        )
+    };
+    let queued = || async { service.queued_controls(session.id).await.unwrap().len() };
+
+    // No runtime is connected.
+    assert!(matches!(
+        send().await,
+        Err(AgentSessionError::Disconnected(_))
+    ));
+    assert_eq!(queued().await, 1);
+    let ignored = send().await.expect("the waiting copy answers");
+    assert_eq!(
+        ignored.disposition,
+        agent_session_core::ports::ControlDisposition::Queued
+    );
+
+    service
+        .remove_queued_control(session.id, action_id, Some(sender()))
+        .await
+        .expect("taken back");
+    assert_eq!(queued().await, 0);
+    assert!(matches!(
+        send().await,
+        Err(AgentSessionError::Disconnected(_))
+    ));
+    assert_eq!(queued().await, 1);
+}
+
 #[tokio::test]
 async fn an_external_open_with_a_mention_announces_as_the_sessions_bot() {
     let (service, _repo, containers, announcer, _runtimes) = harness();

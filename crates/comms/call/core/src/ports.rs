@@ -558,6 +558,13 @@ pub trait CallRepository: Send + Sync + 'static {
         user_id: RoxUserIdStr<'a>,
     ) -> impl Future<Output = Result<Option<String>, Self::Err>> + Send;
 
+    /// The address a user shows instead of the one they sign in with. Returns
+    /// `None` for a user who shows their own.
+    fn get_user_shown_address<'a>(
+        &self,
+        user_id: RoxUserIdStr<'a>,
+    ) -> impl Future<Output = Result<Option<String>, Self::Err>> + Send;
+
     /// Fetch a full [`CallRecord`] by call id. Looks in both the active
     /// `calls` table and the archived `call_records` table; returns `None`
     /// if neither has a matching row. The returned record includes the

@@ -119,13 +119,7 @@ impl<
             .ok()
             .flatten();
 
-        let caller_name = self
-            .repo
-            .get_user_display_name(user_id.copied())
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_else(|| user_id.email_str().to_string());
+        let caller_name = caller_name(&self.repo, user_id.copied()).await;
 
         // Try native call pushes first; ordinary alerts remain fallbacks
         // independently for iOS and Android.
@@ -230,5 +224,23 @@ impl<
                 .map_err(|e| anyhow::anyhow!(e))?;
         }
         Ok(())
+    }
+}
+
+/// What a ringing phone calls the caller: their name, else the address they
+/// show. A failed read must not reveal an address the caller hides.
+pub(super) async fn caller_name<R: CallRepository>(repo: &R, user_id: RoxUserIdStr<'_>) -> String {
+    let name = repo.get_user_display_name(user_id.copied()).await;
+    if let Some(name) = name.ok().flatten() {
+        return name;
+    }
+    match repo.get_user_shown_address(user_id.copied()).await {
+        Ok(Some(address)) => address,
+        Ok(None) => user_id.email_str().to_string(),
+        Err(error) => {
+            let error: anyhow::Error = error.into();
+            tracing::error!(?error, "failed to read the caller's shown address");
+            "Someone".to_string()
+        }
     }
 }

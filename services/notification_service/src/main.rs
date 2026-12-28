@@ -48,6 +48,7 @@ mod env;
 mod model;
 mod notification;
 mod ping;
+mod shown_push_titles;
 mod wiring;
 
 #[tokio::main]
@@ -409,9 +410,12 @@ pub async fn main() -> anyhow::Result<()> {
         channel_labels_outbound::section_membership::PgChannelSectionMembership(db.clone()),
     );
 
-    let ingress_queue = ::notification_outbound::queue::SqsQueue::new(
-        aws_sdk_sqs::Client::new(&aws_config),
-        rox_queues::NotificationIngressQueue::new().to_string(),
+    let ingress_queue = shown_push_titles::ShownPushTitles::new(
+        ::notification_outbound::queue::SqsQueue::new(
+            aws_sdk_sqs::Client::new(&aws_config),
+            rox_queues::NotificationIngressQueue::new().to_string(),
+        ),
+        db.clone(),
     );
     let ingress_worker =
         ::notification_inbound::ingress_worker::IngressWorker::new(ingress_service, ingress_queue);

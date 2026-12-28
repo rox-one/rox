@@ -20,6 +20,7 @@ pub mod control;
 /// Domain errors and results for agent sessions.
 pub mod error;
 pub mod events;
+pub mod extension_sessions;
 pub mod lifecycle;
 /// Lifecycle events as their owner's activity.
 pub mod lifecycle_activity;
