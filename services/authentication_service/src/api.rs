@@ -31,6 +31,7 @@ mod link;
 #[allow(unused_imports)]
 mod merge;
 mod mobile_welcome_email;
+mod new_session;
 
 mod github_pull_requests;
 mod health;
@@ -435,7 +436,7 @@ fn api_router(state: ApiContext) -> Router {
             ),
         )
         .nest("/jwt", jwt::router())
-        .nest("/session", session::router())
+        .nest("/session", session::router(state.clone()))
         .merge(ai_billing_inbound::ai_billing_router(
             ai_billing_inbound::AiBillingRouterState {
                 service: state.ai_billing_service.clone(),

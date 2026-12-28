@@ -1646,7 +1646,9 @@ impl TryFrom<CredentialRow> for StoredCredential {
     }
 }
 
-fn row_to_stored_credential(row: sqlx::postgres::PgRow) -> Result<StoredCredential, WebAuthnError> {
+pub(super) fn row_to_stored_credential(
+    row: sqlx::postgres::PgRow,
+) -> Result<StoredCredential, WebAuthnError> {
     let row: CredentialRow =
         sqlx::FromRow::from_row(&row).map_err(|e| WebAuthnError::Database(e.to_string()))?;
     row.try_into()
