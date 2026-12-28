@@ -164,6 +164,11 @@ export const authExcluded = [
   'completeRegistration',
   'desktopSignInAuthorize',
   'desktopSignInToken',
+  // Rox's other sites use these through tooling/site_sign_in/rox-sso.js.
+  'siteSignInAuthorize',
+  'siteSignInReady',
+  'siteSignInStart',
+  'siteSignInToken',
   'passkeyAssert',
   'passkeyChallenge',
   'passkeyLookup',
