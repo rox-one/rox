@@ -10,6 +10,8 @@ This repository has no Namespace runners, so `PR CI`, `Main Tests`, the
 workflows they call and `PR Privacy Check` run on GitHub-hosted ones:
 `render_on_github` in `xtask_workflows` changes their labels and drops the
 Namespace cache steps. They start cold on smaller machines, so they take longer.
+They enter the flake's `ci` dev shell: `default` without the tools no check runs.
+A check that needs one of those takes it off the list in `nix/cloud-storage.nix`.
 Everything else, including the end-to-end suites, still asks for Namespace and
 waits in the queue.
 
