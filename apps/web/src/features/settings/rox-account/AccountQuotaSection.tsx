@@ -1,5 +1,6 @@
 import { formatLocale, interfaceLanguage, Language } from '@app/lib/i18n';
 import { Button } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { limitPercent } from '../../usage/core/limit-meter';
 import { SettingsCard, SettingsRow, SettingsSection } from '../primitives';
@@ -133,9 +134,11 @@ export function AccountQuotaSection() {
           }
         >
           <Match when={query.loading()}>
-            <p role="status" class="p-4 text-sm text-ink-muted">
-              {copy().loading}
-            </p>
+            <Skeleton.Root label={copy().loading} class="p-4">
+              <Skeleton.Line size="base" width="1/2" />
+              <Skeleton.Line size="base" />
+              <Skeleton.Line size="base" width="4/5" />
+            </Skeleton.Root>
           </Match>
           <Match when={query.error()}>
             <p role="alert" class="p-4 text-sm text-failure">

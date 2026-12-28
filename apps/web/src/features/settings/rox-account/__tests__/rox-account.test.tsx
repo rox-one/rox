@@ -39,6 +39,7 @@ import {
   InferenceUsage,
   OverviewSections,
   PERSONAL_QUOTA_1TB_BYTES,
+  ProfileHero,
   ProfilePrivacySections,
   RoxMail,
   ScopeSwitcher,
@@ -220,6 +221,15 @@ function Overview() {
         <AccountQuotaSection />
       </Show>
     </>
+  );
+}
+
+function PublicCard() {
+  const query = useOverviewQuery();
+  return (
+    <Show when={query.data()}>
+      {(data) => <ProfileHero overview={data()} />}
+    </Show>
   );
 }
 
@@ -1599,6 +1609,36 @@ describe('S9: personal model limits', () => {
   });
 });
 
+describe('Public card', () => {
+  it('offers the public page only once a handle is claimed', async () => {
+    const base = makeClient();
+    const renderCard = (handle: string) =>
+      render(() => (
+        <AccountScopeProvider
+          account={() => ACCOUNT_ALICE}
+          client={makeClient({
+            fetchOverview: async (ctx) => ({
+              ...(await base.fetchOverview(ctx)),
+              handle,
+            }),
+          })}
+        >
+          <PublicCard />
+        </AccountScopeProvider>
+      ));
+
+    const claimed = renderCard('alice');
+    expect(await screen.findByRole('button', { name: 'Открыть' })).toBeTruthy();
+    expect(screen.getByText('@alice')).toBeTruthy();
+    claimed.unmount();
+
+    renderCard('');
+    expect(await screen.findByText('Alice Novak')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Открыть' })).toBeNull();
+    expect(screen.queryByText('@')).toBeNull();
+  });
+});
+
 describe('Public profile settings', () => {
   function renderProfile(overrides: Partial<RoxAccountClient> = {}) {
     const client = makeClient(overrides);
@@ -1655,6 +1695,29 @@ describe('Public profile settings', () => {
 
     expect(await screen.findByText('Настройки профиля сохранены')).toBeTruthy();
     expect(bio.value).toBe('Новое описание');
+  });
+
+  it('keeps what was typed while an earlier save was on its way', async () => {
+    const saving = Promise.withResolvers<void>();
+    const base = makeClient();
+    renderProfile({
+      updateProfilePrivacy: async (...args) => {
+        await saving.promise;
+        return base.updateProfilePrivacy(...args);
+      },
+    });
+    const bio = await typeBio('Первое');
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await typeBio('Второе');
+    saving.resolve();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Сохранить' })
+          .disabled
+      ).toBe(false)
+    );
+    expect(bio.value).toBe('Второе');
   });
 });
 

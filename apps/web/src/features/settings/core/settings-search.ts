@@ -563,7 +563,6 @@ const SETTINGS: Setting[] = [
   {
     tab: 'Account',
     title: 'Account overview and setup status',
-    target: 'Account overview',
     label: () => t('settingsSearch.accountOverviewAndSetupStatus'),
     keywords:
       'overview handle passkey mailbox drive 1tb model key обзор личное',

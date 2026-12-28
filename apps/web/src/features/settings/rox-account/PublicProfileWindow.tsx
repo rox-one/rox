@@ -18,8 +18,6 @@ import {
 } from './public-profile';
 import { isSafeProfileUrl } from './types';
 
-type LoadPublicProfile = typeof fetchPublicProfile;
-
 function Message(props: { title: string; text: string; action?: JSX.Element }) {
   return (
     <div class="flex min-h-72 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
@@ -118,11 +116,13 @@ function PageContent(props: { profile: PublicProfile }) {
 }
 
 /** Mounted only while the window is open, so each opening reads the page anew. */
-function Page(props: { handle: string; load: LoadPublicProfile }) {
+function Page(props: { handle: string }) {
   const openedAt = Date.now();
   const query = useScopedQuery<{ profile: PublicProfile | null }>(
     () => `public-page:${props.handle}:${openedAt}`,
-    async (ctx) => ({ profile: await props.load(props.handle, ctx.signal) })
+    async (ctx) => ({
+      profile: await fetchPublicProfile(props.handle, ctx.signal),
+    })
   );
   const url = () => publicProfileUrl(props.handle);
 
@@ -228,7 +228,6 @@ export function PublicProfileWindow(props: {
   handle: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  load?: LoadPublicProfile;
 }) {
   let content: HTMLDivElement | undefined;
   return (
@@ -249,7 +248,7 @@ export function PublicProfileWindow(props: {
       aria-label={t('roxAccount.publicPageTitle')}
     >
       <Panel depth={2} class="max-h-[80dvh] rounded-xl text-ink">
-        <Page handle={props.handle} load={props.load ?? fetchPublicProfile} />
+        <Page handle={props.handle} />
       </Panel>
     </Dialog>
   );

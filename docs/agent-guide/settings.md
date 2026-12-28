@@ -19,7 +19,7 @@ details, the plan, the public profile and who may find it, published channels,
 profile links, drive usage, model keys and limits, then log out and account
 deletion. The old `/app/settings/overview` and `/app/settings/profile-privacy`
 addresses open it. Changes to the public profile wait in one bar with **Save**
-and **Cancel**, shown only while something differs from the saved profile.
+and **Discard**, shown only while something differs from the saved profile.
 **Open** on the public card shows the public page in a window with an address
 bar. The website forbids embedding, so the window draws the same public data a
 signed-out visitor gets; a closed profile says that visitors can't open it.

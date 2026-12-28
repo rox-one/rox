@@ -15,7 +15,6 @@ import { type Component, createSignal, type JSX, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { SettingsCard } from '../primitives';
 import { createEntrance } from '../primitives/entrance';
-import { useAccountScope } from './AccountScopeContext';
 import { copyText } from './copy-text';
 import type { OverviewTab } from './Overview';
 import { PublicProfileWindow } from './PublicProfileWindow';
@@ -81,13 +80,11 @@ function Fact(props: {
 }
 
 function HeroPicture(props: { name: string; avatarUrl?: string }) {
-  const scope = useAccountScope();
   const userId = useUserId();
-  const ownId = () => (scope.scopeKind() === 'personal' ? userId() : undefined);
   return (
     <div class="size-24 shrink-0 rounded-full ring-4 ring-surface">
       <Show
-        when={ownId()}
+        when={userId()}
         keyed
         fallback={
           <Avatar size="fill" highlightEdge>
@@ -158,23 +155,27 @@ export function ProfileHero(props: {
                     {t('roxAccount.overviewActionFinishSetup')}
                   </Button>
                 </Show>
-                <CopyButton
-                  variant="secondary"
-                  size="icon-sm"
-                  icon={<CopyIcon class="size-4" />}
-                  aria-label={t('roxAccount.publicPageCopy')}
-                  tooltip={t('roxAccount.publicPageCopy')}
-                  copiedTooltip={t('roxAccount.copied')}
-                  onClick={() => copyText(publicProfileUrl(handle()))}
-                />
-                <Button
-                  variant={props.overview.needsSetup ? 'secondary' : 'primary'}
-                  size="sm"
-                  onClick={() => setWindowOpen(true)}
-                >
-                  <OpenIcon class="size-4" />
-                  {t('roxAccount.publicPageOpen')}
-                </Button>
+                <Show when={handle()}>
+                  <CopyButton
+                    variant="secondary"
+                    size="icon-sm"
+                    icon={<CopyIcon class="size-4" />}
+                    aria-label={t('roxAccount.publicPageCopy')}
+                    tooltip={t('roxAccount.publicPageCopy')}
+                    copiedTooltip={t('roxAccount.copied')}
+                    onClick={() => copyText(publicProfileUrl(handle()))}
+                  />
+                  <Button
+                    variant={
+                      props.overview.needsSetup ? 'secondary' : 'primary'
+                    }
+                    size="sm"
+                    onClick={() => setWindowOpen(true)}
+                  >
+                    <OpenIcon class="size-4" />
+                    {t('roxAccount.publicPageOpen')}
+                  </Button>
+                </Show>
               </div>
             </div>
 
@@ -203,7 +204,9 @@ export function ProfileHero(props: {
                 </span>
               </div>
               <p class="ph-no-capture flex flex-wrap gap-x-3 text-sm wrap-anywhere text-ink-muted">
-                <span>@{handle()}</span>
+                <Show when={handle()}>
+                  <span>@{handle()}</span>
+                </Show>
                 <span>{props.overview.roxEmail}</span>
               </p>
               <Show when={bio()}>
