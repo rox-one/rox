@@ -3,14 +3,13 @@ import type { ConsumedResource } from '@service-auth/generated/schemas/consumedR
 import type { Consumption } from '@service-auth/generated/schemas/consumption';
 import type { ConsumptionBreakdown as Breakdown } from '@service-auth/generated/schemas/consumptionBreakdown';
 import type { MemberDisk } from '@service-auth/generated/schemas/memberDisk';
-import { AiFeature } from '@service-cognition/generated/schemas/aiFeature';
+import type { AiFeature } from '@service-cognition/generated/schemas/aiFeature';
 import { Tabs } from '@ui';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import { browserUsd, costOf, isNothingUsed } from '../core/team-consumption';
+import { BROWSER_TIME, isKnownFeature } from '../core/token-usage';
 import { compactNumber, diskText, UsageFigure } from './usage-figures';
 
-/** What the running time of a bot's browser is recorded as, instead of a model. */
-const BROWSER_TIME = 'cloudflare-browser-run';
 const SMALLEST_SHOWN_USD = 0.01;
 
 const FEATURE_NAMES: Record<AiFeature, TranslationKey> = {
@@ -41,14 +40,11 @@ const FEATURE_NAMES: Record<AiFeature, TranslationKey> = {
   bot_background: 'teamConsumption.featureBotBackground',
 };
 
-const isKnownFeature = (feature: string): feature is AiFeature =>
-  Object.hasOwn(AiFeature, feature);
-
 /** A feature added on the server later shows under its own name. */
 const featureName = (feature: string) =>
   isKnownFeature(feature) ? t(FEATURE_NAMES[feature]) : feature;
 
-const whole = (value: number) =>
+export const whole = (value: number) =>
   new Intl.NumberFormat(formatLocale()).format(value);
 
 export function formatUsd(usd: number) {
@@ -158,7 +154,7 @@ function AmountCells(props: { used: Consumption }) {
   );
 }
 
-function AmountsTable<T extends { used: Consumption }>(props: {
+export function AmountsTable<T extends { used: Consumption }>(props: {
   caption: string;
   first: string;
   rows: readonly T[];

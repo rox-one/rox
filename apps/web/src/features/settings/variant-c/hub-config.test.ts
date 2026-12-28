@@ -18,6 +18,7 @@ const ALL_SETTINGS_TABS: SettingsTab[] = [
   'Account',
   'Security & Devices',
   'Drive Storage',
+  'Token Usage',
   'Inference Keys',
   'Inference Usage',
   'Team Workspace',
@@ -213,6 +214,6 @@ describe('Settings Variant C hub config', () => {
       (tab) => tab.id
     );
     expect(tabs).not.toContain('apps');
-    expect(tabs).toEqual(['profile', 'security', 'storage']);
+    expect(tabs).toEqual(['profile', 'security', 'storage', 'tokens']);
   });
 });

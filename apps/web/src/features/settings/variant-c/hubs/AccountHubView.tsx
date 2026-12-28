@@ -23,6 +23,7 @@ import {
   StorageDrive,
   useOptionalAccountScope,
 } from '../../rox-account';
+import { TokenUsage } from '../../TokenUsage';
 import { getVisibleSubTabs } from '../hub-config';
 import { SettingsHubTabs } from '../SettingsHubTabs';
 
@@ -106,6 +107,9 @@ export function AccountHubView(props: AccountHubViewProps) {
             <WithAccountScope>
               <StorageDrive />
             </WithAccountScope>
+          </Match>
+          <Match when={props.subTab === 'tokens'}>
+            <TokenUsage />
           </Match>
           <Match when={props.subTab === 'apps' && hasApps()}>
             <SettingsScrollStack>

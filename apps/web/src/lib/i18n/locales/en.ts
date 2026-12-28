@@ -285,6 +285,7 @@ import teammatePeople from './en/teammate-people';
 import teammateSidebar from './en/teammate-sidebar';
 import themeNames from './en/theme-names';
 import timeTracking from './en/time-tracking';
+import tokenUsage from './en/token-usage';
 import tutorials from './en/tutorials';
 import unsentEdits from './en/unsent-edits';
 import video from './en/video';
@@ -525,6 +526,7 @@ export default {
   teamAgents,
   teamBotLimits,
   teamConsumption,
+  tokenUsage,
   teamJoin,
   teamMembers,
   teammatePeople,

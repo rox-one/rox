@@ -10,6 +10,7 @@ export default {
   // Settings nav tabs
   tabSecurityDevices: 'Sign-in & Devices',
   tabDriveStorage: 'Drive Storage',
+  tabTokenUsage: 'Token usage',
   tabInferenceKeys: 'Model Keys',
   tabInferenceUsage: 'Model Usage',
   tabTeamWorkspace: 'Organization',
@@ -94,6 +95,7 @@ export default {
   subTabProfile: 'Account',
   subTabSecurity: 'Security & access',
   subTabStorage: 'Drive storage',
+  subTabTokens: 'Tokens',
   subTabApps: 'Apps & updates',
   subTabThemes: 'Themes & style',
   subTabNavigation: 'Navigation',

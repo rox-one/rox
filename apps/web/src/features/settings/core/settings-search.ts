@@ -641,6 +641,13 @@ const SETTINGS: Setting[] = [
     keywords: 'drive storage 1tb quota contribution trash диск хранилище квота',
   },
   {
+    tab: 'Token Usage',
+    title: 'Tokens you and your team used, by day, model, and work',
+    label: () => t('settingsSearch.tokensYouAndYourTeam'),
+    keywords:
+      'tokens usage statistics stats models chat agents automations input output team токены расход потребление статистика команда',
+  },
+  {
     tab: 'Inference Keys',
     title: 'Model API keys for https://api.rox.one/v1',
     label: () => t('settingsSearch.modelApiKeysFor'),

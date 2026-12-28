@@ -31,6 +31,7 @@ export type SettingsTab =
   | 'Account'
   | 'Security & Devices'
   | 'Drive Storage'
+  | 'Token Usage'
   | 'Inference Keys'
   | 'Inference Usage'
   | 'Team Workspace'
