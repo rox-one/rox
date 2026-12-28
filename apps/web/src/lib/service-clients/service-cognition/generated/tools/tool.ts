@@ -618,6 +618,10 @@ type ToolParserMap = {
     call: types.ShareWithChannel;
     response: types.ShareWithChannelResponse;
   };
+  ShowPermissions: {
+    call: types.ShowPermissions;
+    response: types.PermissionsShown;
+  };
   skills_list: {
     call: types.SkillsListTool;
     response: types.SkillsListToolResponse;
@@ -633,10 +637,6 @@ type ToolParserMap = {
   skills_unload: {
     call: types.SkillsUnloadTool;
     response: types.SkillsSessionToolResponse;
-  };
-  ShowPermissions: {
-    call: types.ShowPermissions;
-    response: types.PermissionsShown;
   };
   StopRun: { call: types.StopRun; response: types.SubagentRun };
   Subagent: { call: types.Subagent; response: types.SubagentResponse };
@@ -1364,6 +1364,10 @@ const toolParserMap = {
     call: schemas.ShareWithChannel,
     response: schemas.ShareWithChannelResponse,
   },
+  ShowPermissions: {
+    call: schemas.ShowPermissions,
+    response: schemas.PermissionsShown,
+  },
   skills_list: {
     call: schemas.SkillsListTool,
     response: schemas.SkillsListToolResponse,
@@ -1379,10 +1383,6 @@ const toolParserMap = {
   skills_unload: {
     call: schemas.SkillsUnloadTool,
     response: schemas.SkillsSessionToolResponse,
-  },
-  ShowPermissions: {
-    call: schemas.ShowPermissions,
-    response: schemas.PermissionsShown,
   },
   StopRun: { call: schemas.StopRun, response: schemas.SubagentRun },
   Subagent: { call: schemas.Subagent, response: schemas.SubagentResponse },
@@ -2061,6 +2061,10 @@ type ToolDataMap = {
     call: types.ShareWithChannel;
     response: types.ShareWithChannelResponse;
   };
+  ShowPermissions: {
+    call: types.ShowPermissions;
+    response: types.PermissionsShown;
+  };
   skills_list: {
     call: types.SkillsListTool;
     response: types.SkillsListToolResponse;
@@ -2076,10 +2080,6 @@ type ToolDataMap = {
   skills_unload: {
     call: types.SkillsUnloadTool;
     response: types.SkillsSessionToolResponse;
-  };
-  ShowPermissions: {
-    call: types.ShowPermissions;
-    response: types.PermissionsShown;
   };
   StopRun: { call: types.StopRun; response: types.SubagentRun };
   Subagent: { call: types.Subagent; response: types.SubagentResponse };
