@@ -561,15 +561,17 @@ const SETTINGS: Setting[] = [
       'token secret developer authentication x-macro-user-api-key доступ к приложению',
   },
   {
-    tab: 'Rox Overview',
+    tab: 'Account',
     title: 'Account overview and setup status',
+    target: 'Account overview',
     label: () => t('settingsSearch.accountOverviewAndSetupStatus'),
     keywords:
       'overview handle passkey mailbox drive 1tb model key обзор личное',
   },
   {
-    tab: 'Profile & Privacy',
+    tab: 'Account',
     title: 'Public profile, DM policy, and indexing',
+    target: 'Public profile',
     label: () => t('settingsSearch.publicProfileDmPolicyAnd'),
     keywords:
       'profile privacy visibility noindex dm show_rox_email профиль приватность',

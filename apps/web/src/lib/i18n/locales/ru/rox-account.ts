@@ -28,10 +28,6 @@ export default {
   remove: 'Удалить',
   enabled: 'Включено',
   disabled: 'Отключено',
-  overviewTitle: 'Личное · Обзор',
-  overviewDescription:
-    'Ваш профиль Rox, состояние защиты, почта, диск и доступ к моделям в одном месте.',
-  overviewIdentitySection: 'Личность и защита',
   overviewHandleLabel: 'Имя (@handle)',
   overviewProfileStatusLabel: 'Статус профиля',
   overviewProfilePrivate: 'Закрытый (по умолчанию)',
@@ -44,7 +40,7 @@ export default {
   overviewMailStatusInboundReady: 'Приём работает, отправка настраивается',
   overviewMailStatusSendReady: 'Отправка готова',
   overviewMailStatusSetupRequired: 'Требуется настройка',
-  overviewStorageSection: 'Личное · 1 ТБ',
+  overviewStorageSection: 'Личный диск',
   overviewStoragePilotNote:
     'Лимит 1 ТБ, доступность зависит от общего пула пилота.',
   overviewStorageMyFiles: 'Мои файлы',
@@ -57,20 +53,11 @@ export default {
   overviewModelKeyNotConfigured: 'Ещё не настроен',
   overviewNextResetLabel: 'Ближайший сброс',
   overviewActionFinishSetup: 'Завершить настройку',
-  overviewActionGuestView: 'Открыть профиль глазами гостя',
   overviewActionClaimFirstKey: 'Получить первый ключ',
   overviewDelayBannerTitle: 'Настройка занимает больше времени, чем обычно',
-  overviewGuestPreviewTitle: 'Профиль глазами гостя',
-  overviewGuestPreviewSubtitle:
-    'Так страницу {{handle}} видит неавторизованный гость.',
-  overviewGuestPreviewPrivateNotice:
-    'Ваш профиль закрыт. Гости видят только то, что страница не опубликована.',
   overviewGuestPreviewEmailHidden: 'Адрес @rox.one скрыт от гостей.',
   overviewGuestPreviewNoSignInEmail:
     'Внешний адрес входа никогда не показывается на публичных страницах.',
-  profileTitle: 'Профиль и приватность',
-  profileDescription:
-    'Управляйте публичным профилем Rox, политикой сообщений и индексацией.',
   profileIdentitySection: 'Публичный профиль',
   profilePhotoLabel: 'Фото профиля',
   profileDisplayNameLabel: 'Имя',
@@ -86,9 +73,9 @@ export default {
     'По умолчанию профиль закрыт. Закрытый профиль видите только вы.',
   profileHideWarning:
     'Скрытие профиля не отзывает отдельно выданные приглашения, ссылки доступа и членство в командах.',
-  profileShowRoxEmailLabel: 'Показывать адрес @rox.one в профиле',
+  profileShowRoxEmailLabel: 'Показывать всем адрес @rox.one',
   profileShowRoxEmailNotice:
-    'Даже если скрыть адрес, handle@rox.one всё равно можно предположить по вашему @handle.',
+    'Его увидят в профиле, приложении, письмах и уведомлениях вместо адреса входа. Если выключить, адрес всё равно можно угадать по вашему @handle.',
   profileAllowIndexingLabel: 'Разрешить индексацию поисковиками',
   profileAllowIndexingDesc:
     'По умолчанию установлено noindex — поисковики не индексируют страницу.',
@@ -129,10 +116,11 @@ export default {
   securitySessionLastActive: 'Последняя активность: {{date}}',
   securityRevokeSession: 'Завершить сессию',
   securityRevokeOtherSessions: 'Завершить остальные сессии',
-  securityRecoverySection: 'Восстановление доступа',
   securityRecoveryDesc:
     'Сохраните резервный passkey на втором устройстве для безопасного восстановления.',
   securityRecoveryReady: 'Резервный ключ настроен',
+  securityRecoveryReadyDesc:
+    'Если потеряете одно устройство, войдёте другим ключом.',
   securityRecoveryNeedsBackup:
     'Добавьте второй ключ для надёжного восстановления',
   mailSectionTitle: 'Почта Rox (@rox.one)',
@@ -153,13 +141,11 @@ export default {
   mailReconnectRetry: 'Повторить подключение',
   storageTitle: 'Диск',
   storageDescription:
-    'Личное хранилище 1 ТБ, вклад в общий диск команды, крупные файлы и корзина.',
-  storagePersonalSection: 'Личное хранилище · 1 ТБ',
-  storageUsedPersonal: 'Занято лично',
+    'Личное хранилище, вклад в общий диск команды, крупные файлы и корзина.',
+  storagePersonalSection: 'Личное хранилище',
+  storageGigabytes: 'ГБ',
   storageTrash: 'Корзина',
   storageUploadReserve: 'Резерв загрузок',
-  storageTeamFromShare: 'Занято командой из моей доли',
-  storageFreeOfQuota: 'Свободно из 1 ТБ',
   storageContributionSection: 'Вклад в общий диск команды',
   storageContributionLabel: 'Согласие на вклад (лимит)',
   storageContributionDesc:
@@ -295,4 +281,29 @@ export default {
   contactsReportedToast: 'Жалоба на {{handle}} отправлена',
   contactsExternalEmailHidden:
     'Внешний адрес входа никогда не отображается в Контактах.',
+
+  publicPageOpen: 'Открыть',
+  publicPageTitle: 'Публичная страница',
+  publicPageReload: 'Обновить страницу',
+  publicPageCopy: 'Скопировать ссылку на страницу',
+  publicPageOutside: 'Открыть в браузере',
+  publicPageLoading: 'Загружаем публичную страницу',
+  publicPageFailed: 'Страница не загрузилась',
+  publicPageFailedText: 'Проверьте подключение и попробуйте ещё раз.',
+  publicPageClosed: 'Здесь пока ничего не опубликовано',
+  publicPageClosedText:
+    'Включите «Публичный профиль» в настройках аккаунта и сохраните. До этого другие люди видят по этому адресу «не найдено».',
+  personalDetailsInTeam:
+    'Имя, фото и почта для входа остаются вашими и в пространстве команды.',
+  profileIdentityDescription: 'То, что люди видят по вашей публичной ссылке.',
+  draftUnsaved: 'Есть несохранённые изменения профиля',
+  draftCancel: 'Отменить',
+  draftSaveFailed:
+    'Не удалось сохранить профиль. Изменения остались здесь, попробуйте ещё раз.',
+  securityPasskeyCount: 'Ключей passkey: {{count}}',
+  securitySessionCount: 'Устройств со входом: {{count}}',
+  heroDiskLabel: 'Диск',
+  storageUsedOf: '{{used}} из {{total}}',
+  storageOfTotal: 'из {{total}}',
+  storageMeterLabel: 'Занятое место',
 };

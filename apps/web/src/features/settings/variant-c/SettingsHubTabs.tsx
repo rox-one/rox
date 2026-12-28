@@ -1,5 +1,13 @@
 import { cn } from '@ui';
-import { createEffect, For, on, Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
 import { MachinesRequestBadge } from '../components/machines-request-badge';
 import { hubTabIndexForKey, type SettingsHubSubTab } from './hub-config';
 
@@ -19,6 +27,9 @@ type SettingsHubTabsProps = {
  */
 export function SettingsHubTabs(props: SettingsHubTabsProps) {
   let strip: HTMLDivElement | undefined;
+  const [mark, setMark] = createSignal<{ left: number; width: number }>();
+  // The mark only slides after a click: arrow keys move faster than it would.
+  const [slides, setSlides] = createSignal(false);
 
   const tabButton = (index: number) =>
     strip?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index];
@@ -31,27 +42,44 @@ export function SettingsHubTabs(props: SettingsHubTabsProps) {
     event.preventDefault();
     const next = props.tabs[nextIndex];
     if (!next) return;
+    setSlides(false);
     props.onSelect(next.id);
     tabButton(nextIndex)?.focus();
   };
 
+  const activeIndex = () =>
+    props.tabs.findIndex((tab) => tab.id === props.active);
+  const placeMark = () => {
+    const button = tabButton(activeIndex());
+    setMark(button && { left: button.offsetLeft, width: button.offsetWidth });
+  };
+
   createEffect(
-    on(
-      () => props.tabs.findIndex((tab) => tab.id === props.active),
-      (index) =>
-        tabButton(index)?.scrollIntoView?.({
-          block: 'nearest',
-          inline: 'nearest',
-        })
-    )
+    on(activeIndex, (index) => {
+      placeMark();
+      tabButton(index)?.scrollIntoView?.({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    })
   );
+
+  onMount(() => {
+    if (!strip || typeof ResizeObserver === 'undefined') return;
+    // Labels change width with the language, the font and their counters.
+    const sizes = new ResizeObserver(placeMark);
+    for (const button of strip.querySelectorAll('[role="tab"]')) {
+      sizes.observe(button);
+    }
+    onCleanup(() => sizes.disconnect());
+  });
 
   return (
     <div
       ref={strip}
       role="tablist"
       class={cn(
-        'flex items-center gap-1 overflow-x-auto border-b border-edge-muted px-9 @max-[480px]/settings-page:px-4 touch:px-4',
+        'relative flex items-center gap-1 overflow-x-auto border-b border-edge-muted px-9 @max-[480px]/settings-page:px-4 touch:px-4',
         props.compact && 'px-3 pt-0.5',
         props.class
       )}
@@ -66,12 +94,15 @@ export function SettingsHubTabs(props: SettingsHubTabsProps) {
               aria-selected={isActive()}
               tabIndex={isActive() ? 0 : -1}
               data-hub-tab={tab.id}
-              onClick={() => props.onSelect(tab.id)}
+              onClick={() => {
+                setSlides(true);
+                props.onSelect(tab.id);
+              }}
               onKeyDown={(e) => handleKeyDown(e, index())}
               class={cn(
                 'relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-2 text-[13px] outline-none touch:min-h-11 touch:text-sm transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
                 isActive()
-                  ? 'text-ink after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+                  ? 'text-ink'
                   : 'text-ink-muted hover:bg-hover hover:text-ink'
               )}
             >
@@ -93,6 +124,22 @@ export function SettingsHubTabs(props: SettingsHubTabsProps) {
           );
         }}
       </For>
+      <Show when={mark()}>
+        {(place) => (
+          <span
+            aria-hidden="true"
+            class={cn(
+              'pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-accent',
+              slides() &&
+                'transition-[translate,width] duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none'
+            )}
+            style={{
+              translate: `${place().left + 8}px 0`,
+              width: `${Math.max(0, place().width - 16)}px`,
+            }}
+          />
+        )}
+      </Show>
     </div>
   );
 }

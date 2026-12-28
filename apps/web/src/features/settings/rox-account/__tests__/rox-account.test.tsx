@@ -15,7 +15,13 @@ import {
   screen,
   waitFor,
 } from '@solidjs/testing-library';
-import { createSignal, type JSX, type ParentProps, splitProps } from 'solid-js';
+import {
+  createSignal,
+  type JSX,
+  type ParentProps,
+  Show,
+  splitProps,
+} from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiKeys } from '../../ApiKeys';
 import { createMobileSettingsState } from '../../context/mobile-settings';
@@ -26,20 +32,24 @@ import {
   type ScopeRequestContext,
 } from '../api';
 import {
+  AccountQuotaSection,
   AccountScopeProvider,
   ContactsDirectory,
   InferenceKeys,
   InferenceUsage,
-  Overview,
+  OverviewSections,
   PERSONAL_QUOTA_1TB_BYTES,
-  ProfilePrivacy,
+  ProfilePrivacySections,
   RoxMail,
   ScopeSwitcher,
   SecurityDevices,
+  SetupDelayNotice,
   StorageDrive,
   TEAM_BASE_QUOTA_10GB_BYTES,
   TeamWorkspace,
   useAccountScope,
+  useOverviewQuery,
+  useProfilePrivacyQuery,
 } from '../index';
 import type {
   AccountIdentity,
@@ -83,6 +93,8 @@ vi.mock('@queries/team/teams', () => ({
     data: mockBridge.currentTeam,
   }),
 }));
+
+vi.mock('@core/component/UserIcon', () => ({ UserIcon: () => null }));
 
 vi.mock('@core/mobile/virtualKeyboard', () => ({
   virtualKeyboardVisible: () => false,
@@ -133,6 +145,10 @@ vi.mock('@ui', async () => ({
     const [, rest] = splitProps(props, ['variant', 'size', 'tooltip']);
     return <button type={rest.type ?? 'button'} {...rest} />;
   },
+  CopyButton: (props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button type="button" {...props} />
+  ),
+  Avatar: () => null,
   Tooltip: (props: ParentProps & { label?: string; disabled?: boolean }) => (
     <>{props.children}</>
   ),
@@ -180,6 +196,41 @@ vi.mock('@ui', async () => ({
     }
   ),
 }));
+
+const loadBots = async () => ({
+  day: '2026-10-05',
+  spentMicros: 12_500_000,
+  limitMicros: 50_000_000,
+  remainingMicros: 37_500_000,
+  resetsAt: '2026-10-06T00:00:00Z',
+  timeZone: 'UTC',
+});
+
+/** The parts of the account page that came from Overview, on their own. */
+function Overview() {
+  const scope = useAccountScope();
+  const query = useOverviewQuery();
+  return (
+    <>
+      <SetupDelayNotice query={query} />
+      <Show when={query.data()}>
+        {(data) => <OverviewSections data={data()} loadBots={loadBots} />}
+      </Show>
+      <Show when={scope.scopeKind() === 'personal'}>
+        <AccountQuotaSection />
+      </Show>
+    </>
+  );
+}
+
+function ProfilePrivacy() {
+  const query = useProfilePrivacyQuery();
+  return (
+    <Show when={query.data()}>
+      {(data) => <ProfilePrivacySections query={query} data={data()} />}
+    </Show>
+  );
+}
 
 class ResizeObserverStub {
   observe() {}
@@ -1548,6 +1599,65 @@ describe('S9: personal model limits', () => {
   });
 });
 
+describe('Public profile settings', () => {
+  function renderProfile(overrides: Partial<RoxAccountClient> = {}) {
+    const client = makeClient(overrides);
+    render(() => (
+      <AccountScopeProvider account={() => ACCOUNT_ALICE} client={client}>
+        <ProfilePrivacy />
+      </AccountScopeProvider>
+    ));
+  }
+  const typeBio = async (text: string) => {
+    const bio = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Описание',
+    });
+    fireEvent.input(bio, { target: { value: text } });
+    return bio;
+  };
+
+  it('offers to save only once something changed, and undoes the change', async () => {
+    renderProfile();
+    const bio = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Описание',
+    });
+    const saved = bio.value;
+    expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
+
+    await typeBio('Новое описание');
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(bio.value).toBe(saved);
+    expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
+  });
+
+  it('keeps the typed text and says so when saving fails', async () => {
+    renderProfile({
+      updateProfilePrivacy: async () => {
+        throw new Error('offline');
+      },
+    });
+    const bio = await typeBio('Новое описание');
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /Не удалось сохранить профиль/
+    );
+    expect(bio.value).toBe('Новое описание');
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeTruthy();
+  });
+
+  it('confirms a save and shows what was saved', async () => {
+    renderProfile();
+    const bio = await typeBio('Новое описание');
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    expect(await screen.findByText('Настройки профиля сохранены')).toBeTruthy();
+    expect(bio.value).toBe('Новое описание');
+  });
+});
+
 describe('T22: RU/EN localization, keyboard navigation, Contacts directory, Overview & Security guards', () => {
   it('switches cleanly between RU and EN across Overview, ScopeSwitcher, and Contacts', async () => {
     const client = makeClient();
@@ -1560,13 +1670,10 @@ describe('T22: RU/EN localization, keyboard navigation, Contacts directory, Over
     ));
 
     // Starts in Russian
-    expect(await screen.findByText('Личное · Обзор')).toBeTruthy();
-    expect(screen.getByText('Личное · 1 ТБ')).toBeTruthy();
+    expect(await screen.findByText('Личный диск')).toBeTruthy();
+    expect(await screen.findByText(/Осталось 37,50/)).toBeTruthy();
     expect(
       screen.getByText('Лимит 1 ТБ, доступность зависит от общего пула пилота.')
-    ).toBeTruthy();
-    expect(
-      screen.getByText('Приём работает, отправка настраивается')
     ).toBeTruthy();
     expect(screen.getByText('Код обращения: ROX-MAIL-4021')).toBeTruthy();
 
@@ -1575,11 +1682,7 @@ describe('T22: RU/EN localization, keyboard navigation, Contacts directory, Over
     await interfaceLanguageReady(2000);
 
     await waitFor(() => {
-      expect(screen.getByText('Personal · Overview')).toBeTruthy();
-      expect(screen.getByText('Personal · 1 TB Drive')).toBeTruthy();
-      expect(
-        screen.getByText('Receiving works, sending is being configured')
-      ).toBeTruthy();
+      expect(screen.getByText('Personal drive')).toBeTruthy();
       expect(screen.getByText('Active scope: Personal')).toBeTruthy();
     });
   });

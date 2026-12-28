@@ -70,6 +70,11 @@ export function sessionTitle(
   return describeUserAgent(label) ?? t('roxAccount.securitySessionUnknown');
 }
 
+/** Whether a session runs on a computer, as far as its title says. */
+export function isComputerSession(title: string): boolean {
+  return /macOS|Windows|Linux|ChromeOS/.test(title);
+}
+
 /** A server timestamp in the interface language, or the text as it came. */
 export function formatSecurityDate(value: string): string {
   const date = new Date(value);
