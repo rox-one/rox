@@ -436,3 +436,32 @@ fn removing_a_css_import_cannot_assemble_another_import() {
 
     assert!(!sanitized.to_ascii_lowercase().contains("@import"));
 }
+
+#[test]
+fn a_repeated_style_is_cleaned_every_time() {
+    let cell = r#"<p style="color:red;position:fixed;background:url(javascript:x)">x</p>"#;
+    let once = sanitize_email_html(cell);
+
+    let sanitized = sanitize_email_html(&cell.repeat(3));
+
+    assert!(
+        once.contains("color:red") && !once.contains("position"),
+        "{once}"
+    );
+    assert_eq!(sanitized, once.repeat(3));
+}
+
+#[test]
+fn styles_past_the_kept_count_and_length_are_still_cleaned() {
+    let long = format!("font-family:{}", "a".repeat(MAX_CLEANED_STYLE_BYTES));
+    let html: String = (0..MAX_CLEANED_STYLES + 10)
+        .map(|i| format!(r#"<p style="width:{i}px;position:fixed">x</p>"#))
+        .chain([format!(r#"<p style="{long};position:fixed">x</p>"#)])
+        .collect();
+
+    let sanitized = sanitize_email_html(&html);
+
+    assert!(!sanitized.contains("position"));
+    assert!(sanitized.contains(&format!("width:{}px", MAX_CLEANED_STYLES + 9)));
+    assert!(sanitized.contains(&long));
+}

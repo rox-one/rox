@@ -474,7 +474,9 @@ def neutralize_upstream_workflow(text: str, wf_name: str) -> str:
         # Keep a generated manual entry point with its inputs; jobs read them.
         dispatch = re.search(r"(?m)^  workflow_dispatch:.*\n(?:(?:    .*|[ \t]*#.*)?\n)*", on[1])
         events = dispatch[0].rstrip() + "\n" if dispatch else "  workflow_dispatch: {}\n"
-    return text[:on.start()] + "on:\n" + events + "\n" + body
+    # Keep the spacing found here: `workflows --check` compares generated files byte for byte.
+    gap = "\n" if on[0].endswith("\n\n") else ""
+    return text[:on.start()] + "on:\n" + events + gap + body
 
 
 def rewrite_text_content(rel: str, text: str) -> str:
