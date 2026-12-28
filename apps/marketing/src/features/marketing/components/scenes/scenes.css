@@ -1416,7 +1416,14 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   display: flex;
   flex-direction: column;
 }
-.rs-routine .rs-head .rs-pills {
+/* The names of the triggers wrap; the switch stays in its corner. */
+.rs-panel.rs-routine .rs-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.rs-panel.rs-routine .rs-head .rs-pills {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0 auto 0 -4px;
 }
 .rs-panel .rs-switch {
