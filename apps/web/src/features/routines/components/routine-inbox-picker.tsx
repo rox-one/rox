@@ -76,7 +76,7 @@ export function RoutineInboxPicker(props: {
         <Match when={props.choices.state === 'pending'}>
           <Skeleton.Root
             label={t('routineFilters.loadingInboxes')}
-            class="grid rounded-lg border border-edge-muted p-2.5"
+            class="grid rounded-lg border border-card-line bg-card-fill p-2.5"
           >
             <Skeleton.Line size="xs" width="3/5" />
             <Skeleton.Line size="xs" width="2/5" />

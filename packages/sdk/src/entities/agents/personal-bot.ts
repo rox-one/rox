@@ -12,6 +12,7 @@ import type {
 import type {
   BotLimit,
   Initiative,
+  InitiativeChange,
 } from '../../../generated/scheduled-action/types.gen';
 import type {
   BotBrowserRequest as BotBrowserRequestRecord,
@@ -25,7 +26,11 @@ import type { AgentSession } from '../agent-sessions/agent-session';
 import type { Routine } from '../routines/routine';
 import type { Agent } from './agent';
 
-export type { ActionModeSetting, Initiative as BotInitiative };
+export type {
+  ActionModeSetting,
+  Initiative as BotInitiative,
+  InitiativeChange as BotInitiativeChange,
+};
 
 /** A type of action whose mode a bot's owner chooses. */
 export type BotActionType = ActionModeSetting['actionType'];

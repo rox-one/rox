@@ -40,6 +40,68 @@ fn the_gate_waits_for_start_and_every_gating_call() {
     );
 }
 
+/// The graph advisory consumes the opt-in request, but the normal gate has no
+/// dependency on its result and it cannot post statuses or use write tokens.
+#[test]
+fn the_code_graph_advisory_is_non_gating_and_read_only() {
+    let workflow = rendered();
+    let job = &workflow["jobs"]["code-graph-advisory"];
+    assert_eq!(job["needs"][0].as_str(), Some("start"));
+    let condition = job["if"].as_str().expect("graph condition");
+    assert!(condition.contains("needs.start.outputs.run"));
+    assert!(condition.contains("github.event.pull_request.head.repo.full_name"));
+    assert_eq!(job["continue-on-error"].as_bool(), Some(true));
+    assert_eq!(job["timeout-minutes"].as_u64(), Some(15));
+    assert_eq!(job["permissions"]["contents"].as_str(), Some("read"));
+    assert_eq!(
+        job["permissions"].as_mapping().expect("permissions").len(),
+        1
+    );
+    let gate = workflow["jobs"]["gate"]["needs"]
+        .as_sequence()
+        .expect("gate needs");
+    assert!(
+        !gate
+            .iter()
+            .any(|name| name.as_str() == Some("code-graph-advisory"))
+    );
+
+    let steps = job["steps"].as_sequence().expect("graph steps");
+    assert_eq!(
+        steps[0]["with"]["persist-credentials"].as_str(),
+        Some("false")
+    );
+    assert_eq!(steps[0]["with"]["filter"].as_str(), Some("blob:none"));
+    let report = steps.last().expect("graph report step");
+    assert_eq!(
+        report["env"]["GRAPH_BASE_SHA"].as_str(),
+        Some("${{ github.event.pull_request.base.sha }}")
+    );
+    assert_eq!(
+        report["env"]["GRAPH_HEAD_SHA"].as_str(),
+        Some("${{ github.event.pull_request.head.sha }}")
+    );
+    assert!(!include_str!("../scripts/code_graph_advisory.ts").contains("${{"));
+}
+
+#[test]
+fn graph_advisory_script_scenarios() {
+    let output = std::process::Command::new("node")
+        .args(["--test", "code_graph_advisory.test.ts"])
+        .current_dir(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/workflows/scripts"
+        ))
+        .output()
+        .expect("run graph advisory scenarios with Node");
+    assert!(
+        output.status.success(),
+        "graph advisory scenarios failed:\n{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 /// GitHub refuses to call a workflow without a `workflow_call` trigger.
 #[test]
 fn every_called_workflow_can_be_called() {

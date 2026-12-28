@@ -23,7 +23,7 @@ fn a_new_computer_has_nothing() {
 #[test]
 fn files_of_others_in_the_directory_are_left_alone() {
     let home = tempfile::tempdir().unwrap();
-    let others = ["macrod.toml", "storage-mode.json"];
+    let others = ["roxd.toml", "storage-mode.json"];
     for name in others {
         std::fs::write(home.path().join(name), name).unwrap();
     }

@@ -19,7 +19,7 @@ export function FailureNotice(props: {
   return (
     <div
       class={cn(
-        'flex items-start gap-3 rounded-lg border border-edge-muted p-4',
+        'flex items-start gap-3 rounded-lg border border-card-line bg-card-fill p-4',
         props.class
       )}
     >

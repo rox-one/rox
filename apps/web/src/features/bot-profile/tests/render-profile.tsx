@@ -14,6 +14,7 @@ import type {
   WorkSession,
   WorkStep,
 } from '../core/activity';
+import { type Initiative, PROPOSAL_KINDS } from '../core/initiative';
 import type { BotMemory } from '../core/memory';
 import type { Grant, ModeSetting } from '../core/permissions';
 import type { ProfileBot } from '../core/profile-bot';
@@ -44,7 +45,7 @@ type Stored = {
   skills: BotSkill[];
   modes: ModeSetting[];
   grants: Grant[];
-  initiative: boolean;
+  initiative: Initiative;
   /** The provider of a saved API key. */
   apiKey?: string;
   automations: number;
@@ -80,7 +81,16 @@ const EMPTY: Stored = {
   skills: [],
   modes: [],
   grants: [],
-  initiative: false,
+  initiative: {
+    enabled: false,
+    onSchedule: true,
+    onEvents: true,
+    kinds: [...PROPOSAL_KINDS],
+    fromHour: 9,
+    untilHour: 19,
+    weekends: false,
+    eventLooksADay: 3,
+  },
   automations: 0,
   timeZone: 'UTC',
   schedule: { own: [], others: [] },
@@ -230,8 +240,11 @@ export function createFakeService(
         })),
     }),
     initiative: () => ({
-      initiative: read(({ initiative }) => ({ enabled: initiative })),
-      setEnabled: (enabled) => change(() => ({ initiative: enabled })),
+      initiative: read(({ initiative }) => initiative),
+      change: (changed) =>
+        change(({ initiative }) => ({
+          initiative: { ...initiative, ...changed },
+        })),
     }),
     apiKey: () => ({
       key: read(({ apiKey }) => ({ provider: apiKey })),

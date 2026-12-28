@@ -75,6 +75,16 @@ pub enum Program {
     Source(String),
     /// An earlier execution's module, changed by edits.
     Revision(Revision),
+    /// A whole module sent together with a revision, as models that fill in
+    /// every optional argument do. The module runs when the revision names no
+    /// earlier execution of the caller, so it can only be filler; otherwise
+    /// which one was meant is unknown and nothing runs.
+    SourceWithRevision {
+        /// The whole TypeScript module.
+        source: String,
+        /// The revision sent beside it.
+        revision: Revision,
+    },
     /// A [`CodeModeKind::Permissions`](super::CodeModeKind::Permissions)
     /// program, which the permission gate checks before it runs.
     Sdk(super::SdkProgram),
@@ -100,6 +110,17 @@ pub struct SourceEdit {
     pub old_text: String,
     /// The text that replaces it; empty deletes it.
     pub new_text: String,
+}
+
+impl Program {
+    /// The refusal of a whole module sent with a revision of a real earlier
+    /// execution.
+    pub(crate) fn ambiguous(revision: &Revision) -> CodeModeError {
+        CodeModeError::Invalid(format!(
+            "This call has both a whole program (source) and a revision of execution {}, so nothing ran. Call again with one of them: source alone to run that program as it is, or revise with an empty source to run the earlier one with its edits.",
+            revision.execution_id
+        ))
+    }
 }
 
 impl Revision {
@@ -329,6 +350,12 @@ pub enum CodeModeError {
     /// The authenticated principal cannot execute or read this session's record.
     #[error("code execution is not authorized for this session")]
     Forbidden,
+    /// The call names a turn other than the session's current one: the agent
+    /// copied a wrong ID, or the turn ended before the call arrived.
+    #[error(
+        "turn_id is not this session's current turn; nothing ran. If you wrote this call for an earlier message, that turn has ended: do not resend it. If you wrote it for the message you are answering, copy turn_id exactly from that message's execution context"
+    )]
+    StaleTurn,
     /// No record belongs to this session and execution pair.
     #[error("code execution not found")]
     NotFound,

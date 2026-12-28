@@ -127,7 +127,7 @@ export function KbNavigationTree(props: {
       {/* Databases & Nested Groups */}
       <div class="flex flex-col gap-1">
         <div class="flex items-center justify-between px-2">
-          <span class="text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-muted">
+          <span class="text-xs font-medium text-ink-muted">
             {t('kb.navDatabases')}
           </span>
           <Button
@@ -302,7 +302,7 @@ export function KbNavigationTree(props: {
       {/* Smart Groups with live match counts */}
       <div class="flex flex-col gap-1">
         <div class="flex items-center justify-between px-2">
-          <span class="text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-muted">
+          <span class="text-xs font-medium text-ink-muted">
             {t('kb.navSmartGroups')}
           </span>
           <Button
@@ -418,7 +418,7 @@ export function KbNavigationTree(props: {
 
       {/* Database-wide Tags */}
       <div class="flex flex-col gap-1">
-        <span class="px-2 text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-muted">
+        <span class="px-2 text-xs font-medium text-ink-muted">
           {t('kb.navTags')}
         </span>
         <Show

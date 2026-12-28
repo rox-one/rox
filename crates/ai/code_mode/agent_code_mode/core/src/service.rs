@@ -185,6 +185,13 @@ impl CodeModeService {
         match program {
             Program::Source(source) => Ok(source),
             Program::Sdk(program) => Ok(program.sdk),
+            Program::SourceWithRevision { source, revision } => {
+                match self.0.store.get(session, revision.execution_id).await {
+                    Ok(_) => Err(Program::ambiguous(&revision)),
+                    Err(CodeModeError::NotFound) => Ok(source),
+                    Err(error) => Err(error),
+                }
+            }
             Program::Revision(revision) => {
                 let earlier = match self.0.store.get(session, revision.execution_id).await {
                     Ok(record) => record,
@@ -841,8 +848,11 @@ impl SessionCodeMode for CodeModeService {
         if session.is_archived() {
             return Err(CodeModeError::Forbidden);
         }
-        if self.0.turns.active(session.id).await? != Some(turn) || cancel.is_cancelled() {
+        if cancel.is_cancelled() {
             return Err(CodeModeError::Forbidden);
+        }
+        if self.0.turns.active(session.id).await? != Some(turn) {
+            return Err(CodeModeError::StaleTurn);
         }
         let owner = session
             .owner_user()
@@ -856,7 +866,7 @@ impl SessionCodeMode for CodeModeService {
         };
         refuse_other_kind(kind, &request.program)?;
         let revision_of = match &request.program {
-            Program::Source(_) | Program::Sdk(_) => None,
+            Program::Source(_) | Program::Sdk(_) | Program::SourceWithRevision { .. } => None,
             Program::Revision(revision) => Some(revision.execution_id),
         };
         let planned = match request.program {
@@ -1129,7 +1139,10 @@ pub(super) fn validate_sdk(program: &SdkProgram, timeout_ms: u64) -> Result<(), 
 /// (the flag went off under a client that keeps its tool list).
 fn refuse_other_kind(kind: CodeModeKind, program: &Program) -> Result<(), CodeModeError> {
     match (kind, program) {
-        (CodeModeKind::TypeScript, Program::Source(_) | Program::Revision(_))
+        (
+            CodeModeKind::TypeScript,
+            Program::Source(_) | Program::Revision(_) | Program::SourceWithRevision { .. },
+        )
         | (CodeModeKind::Permissions, Program::Sdk(_)) => Ok(()),
         // A client whose tool list predates the flag going off: its program
         // runs ungated, as Macro's SDK language, like any of this turn's.
@@ -1137,9 +1150,10 @@ fn refuse_other_kind(kind: CodeModeKind, program: &Program) -> Result<(), CodeMo
         (CodeModeKind::TypeScript, Program::Sdk(_)) => {
             Err(CodeModeError::Invalid(TYPESCRIPT_ONLY_PROGRAM.into()))
         }
-        (CodeModeKind::Permissions, Program::Source(_) | Program::Revision(_)) => {
-            Err(CodeModeError::Invalid(PERMISSIONS_ONLY_PROGRAM.into()))
-        }
+        (
+            CodeModeKind::Permissions,
+            Program::Source(_) | Program::Revision(_) | Program::SourceWithRevision { .. },
+        ) => Err(CodeModeError::Invalid(PERMISSIONS_ONLY_PROGRAM.into())),
     }
 }
 

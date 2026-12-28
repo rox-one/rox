@@ -280,7 +280,7 @@ export function AvailabilityPanel(props: {
                   openDrawer(schedule, nameButton);
                 }}
                 aria-label={schedule.name}
-                class="flex min-w-0 flex-col rounded-2xl border border-edge-muted bg-panel transition-colors hover:border-edge"
+                class="flex min-w-0 flex-col rounded-2xl border border-card-line bg-(--card-fill,var(--color-panel)) transition-colors hover:border-edge"
               >
                 <div class="flex min-w-0 flex-col gap-5 p-5">
                   <div class="flex min-h-14 min-w-0 items-start gap-3">

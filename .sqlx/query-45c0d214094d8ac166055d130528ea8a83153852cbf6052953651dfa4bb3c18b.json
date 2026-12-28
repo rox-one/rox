@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT bot.id, bot.owner_user_id AS \"owner!\", bot.name, agent.instructions,\n                   initiative.on_schedule, initiative.on_events, initiative.kinds,\n                   initiative.from_hour, initiative.until_hour, initiative.weekends,\n                   initiative.event_looks_a_day, initiative.last_day, initiative.last_look_at,\n                   initiative.recent_proposals\n            FROM bot_background_initiative AS initiative\n            JOIN bots AS bot ON bot.id = initiative.bot_id\n            JOIN agent_configs AS agent ON agent.bot_id = bot.id\n            WHERE initiative.enabled AND bot.personal AND bot.owner_user_id IS NOT NULL\n              AND bot.deleted_at IS NULL AND bot.paused_at IS NULL\n              AND NOT EXISTS (\n                  SELECT 1 FROM account_user_links link JOIN accounts account ON account.id = link.account_id\n                  WHERE account.status = 'closed'\n                    AND (link.user_profile_id = bot.owner_user_id\n                         OR link.rox_user_id = (SELECT p.rox_user_id FROM \"User\" p WHERE p.id = bot.owner_user_id))\n              )\n            ORDER BY bot.id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "owner!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "instructions",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "on_schedule",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "on_events",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "kinds",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 7,
+        "name": "from_hour",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 8,
+        "name": "until_hour",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 9,
+        "name": "weekends",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "event_looks_a_day",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 11,
+        "name": "last_day",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 12,
+        "name": "last_look_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 13,
+        "name": "recent_proposals",
+        "type_info": "TextArray"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "45c0d214094d8ac166055d130528ea8a83153852cbf6052953651dfa4bb3c18b"
+}

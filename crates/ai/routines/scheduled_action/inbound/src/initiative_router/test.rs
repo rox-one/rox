@@ -4,6 +4,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use chrono::{DateTime, NaiveDate, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
+use scheduled_action_core::initiative::settings::InitiativePlan;
 use scheduled_action_core::initiative::{InitiativeBot, InitiativeStore};
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -13,16 +14,13 @@ use crate::axum_router::test::{FakeAuth, request};
 
 const BOT: Uuid = Uuid::from_u128(7);
 
-/// Whether the one bot's initiative is on.
+/// The one bot's initiative.
 #[derive(Default)]
-struct Store(Mutex<bool>);
+struct Store(Mutex<Initiative>);
 
 impl Store {
     fn view(&self, bot: BotId) -> Option<Initiative> {
-        (bot.as_uuid() == BOT).then(|| Initiative {
-            enabled: *self.0.lock().unwrap(),
-            ..Initiative::default()
-        })
+        (bot.as_uuid() == BOT).then(|| self.0.lock().unwrap().clone())
     }
 }
 
@@ -36,13 +34,18 @@ impl InitiativeStore for Store {
         Ok(self.view(bot))
     }
 
-    async fn set_enabled(
+    async fn set(
         &self,
         _: &RoxUserIdStr<'static>,
         bot: BotId,
         enabled: bool,
+        plan: &InitiativePlan,
     ) -> anyhow::Result<Option<Initiative>> {
-        *self.0.lock().unwrap() = enabled;
+        *self.0.lock().unwrap() = Initiative {
+            enabled,
+            plan: plan.clone(),
+            ..Initiative::default()
+        };
         Ok(self.view(bot))
     }
 
@@ -50,7 +53,18 @@ impl InitiativeStore for Store {
         unimplemented!()
     }
 
-    async fn take_day(&self, _: BotId, _: NaiveDate) -> anyhow::Result<bool> {
+    async fn take_day(&self, _: BotId, _: NaiveDate, _: DateTime<Utc>) -> anyhow::Result<bool> {
+        unimplemented!()
+    }
+
+    async fn take_event_look(
+        &self,
+        _: BotId,
+        _: NaiveDate,
+        _: u8,
+        _: DateTime<Utc>,
+        _: DateTime<Utc>,
+    ) -> anyhow::Result<bool> {
         unimplemented!()
     }
 
@@ -81,7 +95,18 @@ async fn the_owner_reads_it_and_turns_it_on() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         initiative,
-        json!({"enabled": false, "lastDay": null, "lastProposedAt": null})
+        json!({
+            "enabled": false,
+            "onSchedule": true,
+            "onEvents": true,
+            "kinds": ["scenario", "automation", "collection", "brief", "insight"],
+            "fromHour": 9,
+            "untilHour": 19,
+            "weekends": false,
+            "eventLooksADay": 3,
+            "lastDay": null,
+            "lastProposedAt": null,
+        })
     );
 
     let on = json!({"enabled": true});
@@ -115,5 +140,23 @@ async fn a_program_does_not_turn_it_on() {
         .unwrap();
     let response = app.oneshot(from_code).await.unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
-    assert!(!*store.0.lock().unwrap());
+    assert!(!store.0.lock().unwrap().enabled);
+}
+
+#[tokio::test]
+async fn the_owner_changes_what_it_may_bring() {
+    let app = app(&Arc::default());
+    let brief = json!({"enabled": true, "kinds": ["brief"], "onEvents": false});
+    let (status, initiative) = request(&app, "PUT", &path(BOT), "owner", brief).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(initiative["kinds"], json!(["brief"]));
+
+    // Turning it off and on keeps the plan.
+    let off = json!({"enabled": false});
+    let (_, initiative) = request(&app, "PUT", &path(BOT), "owner", off).await;
+    assert_eq!(initiative["onEvents"], false);
+
+    let never = json!({"enabled": true, "onSchedule": false});
+    let (status, _) = request(&app, "PUT", &path(BOT), "owner", never).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }

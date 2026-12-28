@@ -161,6 +161,100 @@ async fn connected_follows_the_rules_not_the_rows() {
     assert!(!connected(&someone_elses));
 }
 
+/// Mail Rox syncs is no catalog app: neither a search nor an inspection may
+/// read as "not connected, connect it".
+#[tokio::test]
+async fn an_app_rox_serves_itself_is_never_offered_for_connecting() {
+    let (context, _) = context(
+        &FakeConnectors::new()
+            .with_catalog_app("gmail")
+            .with_catalog_app("linear"),
+    );
+
+    let search = discover(
+        &context,
+        "owner",
+        DiscoveryRequest::Search {
+            query: "Gmail".to_owned(),
+        },
+    )
+    .await
+    .unwrap();
+    let inspection = discover(&context, "owner", inspect("gmail")).await.unwrap();
+    let other = discover(&context, "owner", inspect("linear"))
+        .await
+        .unwrap();
+
+    let DiscoveryResult::Search { apps, .. } = &search.result else {
+        panic!("expected a search");
+    };
+    assert!(apps.is_empty());
+    for response in [&search, &inspection] {
+        assert_eq!(response.connect_markup, None);
+        assert_eq!(response.built_in.len(), 1);
+        assert!(response.built_in[0].use_instead.contains("macro.email"));
+    }
+    assert!(other.built_in.is_empty());
+    assert!(other.connect_markup.is_some());
+}
+
+/// A search that is no app's name still finds them in the catalog.
+#[tokio::test]
+async fn a_broad_search_says_where_to_read_the_apps_rox_serves() {
+    let (context, _) = context(
+        &FakeConnectors::new()
+            .with_catalog_app("google_calendar")
+            .with_catalog_app("google_drive"),
+    );
+
+    let search = discover(
+        &context,
+        "owner",
+        DiscoveryRequest::Search {
+            query: "google".to_owned(),
+        },
+    )
+    .await
+    .unwrap();
+
+    let DiscoveryResult::Search { apps, .. } = &search.result else {
+        panic!("expected a search");
+    };
+    let slugs: Vec<_> = apps.iter().map(|app| app.app_slug.as_str()).collect();
+    assert_eq!(slugs, ["google_drive"]);
+    assert_eq!(search.built_in.len(), 1);
+    assert_eq!(search.built_in[0].app_slug, "google_calendar");
+}
+
+/// A deployment without connectors still syncs mail and calendars.
+#[tokio::test]
+async fn an_app_rox_serves_itself_is_answered_without_a_catalog() {
+    let unwired: Context = ConnectorToolContext::unwired();
+    let (empty, _) = context(&FakeConnectors::new());
+
+    for context in [&unwired, &empty] {
+        let inspection = discover(context, "owner", inspect("google_calendar"))
+            .await
+            .unwrap();
+        let search = discover(
+            context,
+            "owner",
+            DiscoveryRequest::Search {
+                query: "calendar".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+
+        assert!(
+            inspection.built_in[0]
+                .use_instead
+                .contains("macro.calendar")
+        );
+        assert_eq!(search.built_in.len(), 2);
+    }
+}
+
 #[tokio::test]
 async fn inspecting_an_unknown_app_is_refused() {
     let (context, _) = context(&FakeConnectors::new());

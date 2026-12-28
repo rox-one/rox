@@ -1,24 +1,25 @@
 import type { ThemeV3 } from '../types/themeTypes';
 
-/** Neutral light surfaces with white controls and the shared Macro blue accent. */
+/** The public site's light palette: a white page, warm gray around it, and near-black text. */
 export const macroLightTheme = {
   id: 'Macro Light',
   name: 'Rox Light',
   version: 3,
   mode: 'light',
   colorTokens: {
-    'surface-0': '#f5f5f5',
-    'surface-1': '#fcfcfc',
+    'surface-0': '#f6f6f4',
+    'surface-1': '#ffffff',
     'surface-2': '#ffffff',
     'surface-3': '#ffffff',
     'surface-4': '#ffffff',
-    'content-0': 'oklch(0.16 0 59deg)',
-    'content-1': '#2e2e2e',
-    'content-2': 'oklch(0.45 0 59deg)',
-    'content-3': 'oklch(0.57 0 59deg)',
+    'content-0': '#16181b',
+    'content-1': '#3a3f45',
+    'content-2': '#565b62',
+    'content-3': '#70757c',
     'content-4': 'oklch(0.7 0 59deg)',
-    edge: '#e4e4e4',
-    'edge-muted': '#ededed',
+    card: '#f6f6f4',
+    edge: '#e1e2df',
+    'edge-muted': '#ebebe9',
     'edge-frame': 'var(--color-edge)',
     'edge-button': 'var(--color-edge-muted)',
     accent: 'oklch(0.7 0.12 250deg)',

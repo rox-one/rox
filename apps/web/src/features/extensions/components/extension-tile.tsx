@@ -49,7 +49,7 @@ export function ExtensionTile(props: {
   const reasonId = createUniqueId();
   return (
     <article
-      class="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-edge-muted bg-surface p-4 transition-colors duration-120 hover:border-edge hover:bg-hover motion-reduce:transition-none"
+      class="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-card-line bg-(--card-fill,var(--color-surface)) p-4 transition-colors duration-120 hover:border-edge hover:bg-card-hover motion-reduce:transition-none"
       aria-busy={props.busy ? 'true' : undefined}
       data-testid="extension-tile"
       data-package={props.card.id}

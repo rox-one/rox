@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_background_initiative AS initiative\n            SET event_day = $2, last_look_at = $5,\n                event_looks = CASE WHEN initiative.event_day = $2\n                                   THEN initiative.event_looks + 1 ELSE 1 END\n            FROM bots AS bot\n            WHERE initiative.bot_id = $1 AND bot.id = initiative.bot_id\n              AND initiative.enabled AND initiative.on_events\n              AND bot.deleted_at IS NULL AND bot.paused_at IS NULL\n              AND (initiative.event_day IS DISTINCT FROM $2 OR initiative.event_looks < $3)\n              AND (initiative.last_look_at IS NULL OR initiative.last_look_at <= $4)\n              AND NOT EXISTS (\n                  SELECT 1 FROM account_user_links link JOIN accounts account ON account.id = link.account_id\n                  WHERE account.status = 'closed'\n                    AND (link.user_profile_id = bot.owner_user_id\n                         OR link.rox_user_id = (SELECT p.rox_user_id FROM \"User\" p WHERE p.id = bot.owner_user_id))\n              )\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Int2",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "45489e00bef0b37d1da7217ad249c3dfc85320ae9de7a9a2cfec94531a83c324"
+}

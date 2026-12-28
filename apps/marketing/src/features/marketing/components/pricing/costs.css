@@ -213,7 +213,7 @@
 }
 .rx-costs-result strong {
   font-size: 34px;
-  font-weight: 300;
+  font-weight: var(--rx-heading);
   line-height: 38px;
   letter-spacing: -0.035em;
 }
