@@ -67,6 +67,10 @@ pub fn router<A: RoxAuthorizationService, T: Send + Sync + 'static>(
         .route("/bots", get(template_bots::<A>))
         .route("/bots/{bot}/update", post(update_template_bot::<A>))
         .route("/profiles", get(profiles::<A>))
+        .route("/profiles/{profile}/personal-actions", get(personal_actions::<A>).post(create_personal_action::<A>))
+        .route("/profiles/{profile}/personal-actions/{action}/versions", post(edit_personal_action::<A>))
+        .route("/profiles/{profile}/personal-actions/{action}/activate", post(activate_personal_action::<A>))
+        .route("/profiles/{profile}/personal-actions/{action}/revoke", post(revoke_personal_action::<A>))
         .route("/profiles/{profile}/plans", post(plan::<A>))
         .route(
             "/profiles/{profile}/plans/{plan}/consent",
@@ -957,3 +961,50 @@ pub async fn set_contribution_toggle<A: RoxAuthorizationService>(
 
 #[cfg(test)]
 mod test;
+
+use crate::domain::personal_action_lifecycle::{ActionContent, ActionVersion, ActionView, EditAction};
+
+async fn personal_actions<A: RoxAuthorizationService>(
+    State(state): State<ExtensionRouterState<A>>,
+    user: RoxAuthorizationExtractor<A, UserOnly>,
+    Path(profile): Path<Uuid>,
+) -> Result<Json<Vec<ActionView>>, ApiError> {
+    let caller = caller(user, ErrorCode::Forbidden)?;
+    Ok(Json(state.lifecycle.personal_actions(&caller, profile).await?))
+}
+async fn create_personal_action<A: RoxAuthorizationService>(
+    State(state): State<ExtensionRouterState<A>>,
+    user: RoxAuthorizationExtractor<A, UserOnly>,
+    Path(profile): Path<Uuid>,
+    Json(body): Json<ActionContent>,
+) -> Result<Json<ActionView>, ApiError> {
+    let caller = caller(user, ErrorCode::ProgramCannotConsent)?;
+    Ok(Json(state.lifecycle.create_personal_action(&caller, profile, body).await?))
+}
+async fn edit_personal_action<A: RoxAuthorizationService>(
+    State(state): State<ExtensionRouterState<A>>,
+    user: RoxAuthorizationExtractor<A, UserOnly>,
+    Path((profile, action)): Path<(Uuid, Uuid)>,
+    Json(body): Json<EditAction>,
+) -> Result<Json<ActionView>, ApiError> {
+    let caller = caller(user, ErrorCode::ProgramCannotConsent)?;
+    Ok(Json(state.lifecycle.edit_personal_action(&caller, profile, action, body).await?))
+}
+async fn activate_personal_action<A: RoxAuthorizationService>(
+    State(state): State<ExtensionRouterState<A>>,
+    user: RoxAuthorizationExtractor<A, UserOnly>,
+    Path((profile, action)): Path<(Uuid, Uuid)>,
+    Json(body): Json<ActionVersion>,
+) -> Result<Json<ActionView>, ApiError> {
+    let caller = caller(user, ErrorCode::ProgramCannotConsent)?;
+    Ok(Json(state.lifecycle.set_personal_action_active(&caller, profile, action, body, true).await?))
+}
+async fn revoke_personal_action<A: RoxAuthorizationService>(
+    State(state): State<ExtensionRouterState<A>>,
+    user: RoxAuthorizationExtractor<A, UserOnly>,
+    Path((profile, action)): Path<(Uuid, Uuid)>,
+    Json(body): Json<ActionVersion>,
+) -> Result<Json<ActionView>, ApiError> {
+    let caller = caller(user, ErrorCode::ProgramCannotConsent)?;
+    Ok(Json(state.lifecycle.set_personal_action_active(&caller, profile, action, body, false).await?))
+}

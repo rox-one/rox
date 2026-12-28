@@ -107,3 +107,28 @@ session scopes, cancellation and result limits);
 advisory decisions), and the consent/activation service and store.
 Existing package tests are the model for stale-registration and cross-account
 regressions. Keep arbitrary host execution out of scope.
+
+## Phase 2a — persistence and owner activation boundary
+
+The management API has a separate owner-only catalog per personal profile:
+`GET/POST /extensions/profiles/{profile}/personal-actions`,
+`POST .../{action}/versions`, `POST .../{action}/activate`, and
+`POST .../{action}/revoke`. Existing human-session extraction, Person
+attribution, CSRF and private/no-store policy apply. The adapter verifies the
+profile’s actual owner under a transaction lock; a team profile never qualifies.
+No author/owner id exists in any body.
+
+A create returns an inactive version and SHA-256 digest binding the fixed
+schema identifier, displayed name and exact validated recipe bytes. To activate
+the person reviews those fields and submits the returned version, digest and
+activation_epoch; this exact CAS is the consent record, never previewConsent.
+Edits append a new immutable definition, retire the previous version and clear
+its activation. Revocation increments the epoch; an old activation request
+cannot silently revive it. The bounded catalog accepts 10 live actions per
+profile, 20 versions per action, 200 total retained versions per owner and
+30-day expiry. The fixed schema ID binds future object-input registration; the
+API in this slice cannot execute recipes. There is deliberately **no live agent
+discovery or invocation** yet. Follow-up UI must render exact content before
+activation; runtime must recheck the selected profile, safe mode, session gate
+and active epoch at dispatch. Do not enable a pilot before these gates and the
+owner-driven turn integration tests are in place.
