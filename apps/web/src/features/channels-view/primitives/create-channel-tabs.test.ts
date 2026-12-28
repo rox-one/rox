@@ -6,7 +6,11 @@ import {
   ChannelTabRefusedError,
   type ChannelTabsApiAdapter,
 } from '../core/channel-tabs';
-import { type ChannelTabs, createChannelTabs } from './create-channel-tabs';
+import {
+  type ChannelTabs,
+  createChannelTabs,
+  isUserChannelPin,
+} from './create-channel-tabs';
 
 const PLAN: ChannelTabItem = {
   id: 'plan',
@@ -47,11 +51,41 @@ describe('createChannelTabs', () => {
       expect(titles(tabs)).toEqual(['Plan', 'Board']);
     }));
 
+  it('strips legacy chat, files, and tasks entries stored on this device', () => {
+    localStorage.setItem(
+      CHANNEL_TABS_PREFERENCE_KEY,
+      JSON.stringify({
+        'ch-1': [
+          { id: 'c', kind: 'chat', title: 'Чат' },
+          { id: 'f', kind: 'files', title: 'Файлы' },
+          { id: 't', kind: 'tasks', title: 'Задачи' },
+          { id: 'b', kind: 'document', title: 'Builtin Doc', builtin: true },
+          PLAN,
+        ],
+      })
+    );
+    expect(isUserChannelPin({ id: 'c', kind: 'chat', title: 'Чат' })).toBe(
+      false
+    );
+    expect(isUserChannelPin({ id: 'f', kind: 'files', title: 'Файлы' })).toBe(
+      false
+    );
+    expect(isUserChannelPin({ id: 't', kind: 'tasks', title: 'Задачи' })).toBe(
+      false
+    );
+    expect(isUserChannelPin(PLAN)).toBe(true);
+    return withTabs(undefined, async (tabs) => {
+      expect(titles(tabs)).toEqual(['Plan']);
+    });
+  });
+
   it('takes the pins the server has, without its built-in tabs', () =>
     withTabs(
       {
         listTabs: async () => [
           { id: 'files', kind: 'files', title: 'Files', builtin: true },
+          { id: 'chat', kind: 'chat', title: 'Chat' },
+          { id: 'tasks', kind: 'tasks', title: 'Tasks' },
           { ...PLAN, title: 'Shared plan' },
         ],
       },
@@ -60,6 +94,28 @@ describe('createChannelTabs', () => {
         expect(saved()['ch-2']).toEqual([BOARD]);
       }
     ));
+
+  it('scrubs stale local entries when the server returns an empty list', () =>
+    withTabs(
+      {
+        listTabs: async () => [
+          { id: 'chat', kind: 'chat', title: 'Чат' },
+          { id: 'files', kind: 'files', title: 'Файлы' },
+          { id: 'tasks', kind: 'tasks', title: 'Задачи' },
+        ],
+      },
+      async (tabs) => {
+        await vi.waitFor(() => expect(titles(tabs)).toEqual([]));
+        expect(saved()['ch-1']).toEqual([]);
+        expect(saved()['ch-2']).toEqual([BOARD]);
+      }
+    ));
+
+  it('keeps local pins when the server cannot be reached', () =>
+    withTabs({ listTabs: async () => undefined }, async (tabs) => {
+      expect(titles(tabs)).toEqual(['Plan', 'Board']);
+      expect(saved()['ch-1']).toEqual([PLAN, BOARD]);
+    }));
 
   it('pins with the ID the server gives', () =>
     withTabs(

@@ -1,4 +1,5 @@
 import ChatTextIcon from '@icon/system/regular/chat-text.svg';
+import CheckSquareIcon from '@icon/system/regular/check-square.svg';
 import PaperclipIcon from '@icon/system/regular/paperclip.svg';
 import PhoneIcon from '@icon/system/regular/phone.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
@@ -12,6 +13,7 @@ export const CHANNEL_TAB_ICONS: Record<
   Component<JSX.SvgSVGAttributes<SVGSVGElement>>
 > = {
   messages: ChatTextIcon,
+  tasks: CheckSquareIcon,
   attachments: PaperclipIcon,
   calls: PhoneIcon,
   participants: UsersIcon,

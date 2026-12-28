@@ -1286,7 +1286,7 @@ export const ruExtensionNamespaces = {
     preview_alt: 'Снимок выбранного окна рабочего стола',
     badge_allowed: 'Разрешено',
     badge_mode_real: 'Реальное выполнение',
-    badge_mode_simulated: 'Симуляция',
+    badge_mode_simulated: 'Предпросмотр',
   },
   extConnectionsManager: {
     card_name: 'Подключения',

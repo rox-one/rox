@@ -101,14 +101,14 @@ function LabelNameDialog(
               disabled={pending()}
               onClick={() => props.onOpenChange(false)}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
               variant="primary"
               disabled={!canSubmit() || pending()}
             >
-              {pending() ? 'Saving…' : props.confirmLabel}
+              {pending() ? t('channelsUi.savingLabel') : props.confirmLabel}
             </Button>
           </div>
         </form>

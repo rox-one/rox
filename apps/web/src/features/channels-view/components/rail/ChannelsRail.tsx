@@ -243,7 +243,7 @@ export function ChannelsRail(props: ChannelsRailProps) {
 
   const reportActivationError = (error: unknown) => {
     console.error('Failed to open conversation', error);
-    toast.failure('Unable to open conversation. Please try again.');
+    toast.failure(t('channelView.openConversationFailed'));
   };
 
   const selectChannel = async (

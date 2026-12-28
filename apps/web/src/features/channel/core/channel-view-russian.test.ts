@@ -1,7 +1,7 @@
 import { setInterfaceLanguage } from '@app/lib/i18n';
 import { formatConversationDay } from '@core/util/time';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { channelTabLabel } from '../Channel/channel-tabs';
+import { CHANNEL_TAB_IDS, channelTabLabel } from '../Channel/channel-tabs';
 import { formatReactorNames } from '../Message/ReactionChip';
 import { getThreadReplyCountLabel } from '../Thread/utils/thread-reply-indicator-helpers';
 import { callDuration, describeSystemActivity } from './system-activity';
@@ -13,7 +13,19 @@ afterEach(() => setInterfaceLanguage('en'));
 
 describe('the conversation screen in Russian', () => {
   it('names tabs and days', () => {
+    expect(CHANNEL_TAB_IDS).toEqual([
+      'messages',
+      'tasks',
+      'attachments',
+      'calls',
+      'participants',
+      'call',
+    ]);
+    expect(channelTabLabel('messages')).toBe('Сообщения');
+    expect(channelTabLabel('tasks')).toBe('Задачи');
     expect(channelTabLabel('attachments')).toBe('Вложения');
+    expect(channelTabLabel('calls')).toBe('Звонки');
+    expect(channelTabLabel('participants')).toBe('Участники');
     expect(formatConversationDay(new Date(2026, 10, 25), NOW)).toBe('сегодня');
     expect(formatConversationDay(new Date(2026, 10, 24), NOW)).toBe('вчера');
     expect(formatConversationDay(new Date(2026, 10, 20), NOW)).toBe('пятница');
