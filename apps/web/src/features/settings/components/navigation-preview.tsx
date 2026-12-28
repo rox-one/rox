@@ -96,10 +96,7 @@ export function NavigationPreview(props: { style: SidebarStyle }) {
         class={cn(
           'flex shrink-0 items-center',
           isTop() ? 'w-full overflow-hidden px-1' : 'flex-col px-0.5 pt-1.5',
-          isTop() &&
-            props.style.align === 'center' &&
-            props.style.labels !== 'beside' &&
-            'justify-center'
+          isTop() && props.style.labels !== 'beside' && 'justify-center'
         )}
         style={
           isTop()

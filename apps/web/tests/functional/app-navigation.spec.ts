@@ -149,6 +149,64 @@ for (const position of ['left', 'top'])
     await expect(item(page, 'more')).not.toHaveAttribute('aria-current');
   });
 
+for (const labels of ['none', 'below', 'beside'])
+  for (const utilities of ['edge', 'sections'])
+    test(`keeps the top menu in the middle of the window, names ${labels}, actions at the ${utilities}`, async ({
+      page,
+    }) => {
+      for (const density of ['A', 'B', 'C', 'D']) {
+        await open(page, { position: 'top', labels, density, utilities });
+        for (const width of [700, 1000, 1280, 1920, 2560]) {
+          await page.setViewportSize({ width, height: 700 });
+          await expect
+            .poll(() =>
+              page.locator('[data-nav-middle]').evaluate((menu) => {
+                const parts = [...menu.querySelectorAll('button')]
+                  .filter((button) => !button.closest('[inert]'))
+                  .map((button) => button.getBoundingClientRect());
+                const left = Math.min(...parts.map((part) => part.left));
+                const right = Math.max(...parts.map((part) => part.right));
+                return Math.abs((left + right) / 2 - window.innerWidth / 2);
+              })
+            )
+            .toBeLessThanOrEqual(2);
+          await expect(item(page, 'settings')).toBeInViewport({ ratio: 1 });
+          expect(await cutTexts(page)).toEqual([]);
+        }
+      }
+    });
+
+for (const labels of ['none', 'below', 'beside'])
+  test(`Create and Search stay as they are under the pointer, names ${labels}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await open(page, { position: 'top', labels });
+    const boxes = () =>
+      page.locator('[data-ui="top-nav-bar"] button').evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { x, width } = button.getBoundingClientRect();
+          return [Math.round(x), Math.round(width)];
+        })
+      );
+    const before = await boxes();
+    for (const button of ['create', 'search']) {
+      await page.locator(`[data-sidebar-next-${button}]`).hover();
+      // A name in the button leaves nothing for a tooltip to say.
+      const tooltip = page.getByRole('tooltip');
+      if (labels === 'none') await expect(tooltip).toBeVisible();
+      else {
+        await expect(
+          page.locator(`[data-sidebar-next-${button}] [data-nav-caption]`)
+        ).toBeVisible();
+        await page.waitForTimeout(1200);
+        await expect(tooltip).toHaveCount(0);
+      }
+      expect(await boxes()).toEqual(before);
+      expect(await cutTexts(page)).toEqual([]);
+    }
+  });
+
 test('keeps help, settings and the account on the top bar', async ({
   page,
 }) => {

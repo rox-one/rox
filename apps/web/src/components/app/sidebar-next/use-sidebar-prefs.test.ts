@@ -40,11 +40,11 @@ describe('a choice saved by version 4', () => {
     [{ density: 'E' }, { labels: 'none', density: 'C' }],
     [
       { position: 'top' },
-      { position: 'top', labels: 'beside', density: 'C', align: 'start' },
+      { position: 'top', labels: 'beside', density: 'C', look: 'pills' },
     ],
     [
       { position: 'top', density: 'B' },
-      { position: 'top', labels: 'below', density: 'B', align: 'start' },
+      { position: 'top', labels: 'below', density: 'B', look: 'pills' },
     ],
     [{ iconSet: 'rune' }, { iconSet: 'rune', labels: 'none' }],
   ])('keeps looking as it did: %o', (choice, look) => {
@@ -65,6 +65,13 @@ describe('saving', () => {
   it('writes only what the person chose, so later defaults still reach them', () => {
     createStore().setSidebarStyle({ look: 'pills' });
     expect(saved()).toEqual({ version: 5, look: 'pills' });
+  });
+
+  it('starts the top bar with pills until another look is chosen', () => {
+    save({ version: 5, position: 'top' });
+    expect(loadSidebarPrefs().look).toBe('pills');
+    save({ version: 5, position: 'top', look: 'free' });
+    expect(loadSidebarPrefs().look).toBe('free');
   });
 
   it('ignores a value from a newer build and keeps the rest', () => {
