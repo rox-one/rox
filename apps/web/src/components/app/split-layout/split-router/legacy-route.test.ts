@@ -1,5 +1,6 @@
 import { CALENDAR_PREFERENCES_KEY } from '@app/features/calendar/calendar-preferences';
 import { projectCommentUrl } from '@app/features/projects/project-content';
+import { panelTargetUpdate } from '@app/lib/extension-host/core/panel-target';
 import {
   createMemoryPaneStore,
   createRoutesManifest,
@@ -34,6 +35,7 @@ import {
   projectDetailRoute,
   tasksSplitRoute,
 } from '@app/routes/routes';
+import type { ObjectRef } from '@rox-one/extension-sdk';
 import { createRoot } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppSplitRouterMiddleware } from './app-middleware';
@@ -543,6 +545,38 @@ describe('bot profile split route', () => {
 });
 
 describe('extension view split route', () => {
+  it('moves a panel open in another pane to a new object, or to none', async () => {
+    const { router } = openApp(
+      '/app/ext/rox.team-tasks/task-runs/~/drive?target.type=task&target.id=t1'
+    );
+    await router.settled();
+    const [shown, other] = router.panes();
+    const open = async (target: ObjectRef | undefined) => {
+      await router.navigatePane(other!, '/ext/rox.team-tasks/task-runs', {
+        search: panelTargetUpdate(target),
+      });
+      await router.settled();
+      return router.entry(shown!)?.location.search;
+    };
+
+    expect(await open({ type: 'task', id: 't2', title: 'Report' })).toEqual({
+      target: { type: ['task'], id: ['t2'] },
+    });
+    expect(await open(undefined)).toEqual({ target: { type: ['none'] } });
+  });
+
+  it('keeps the object a panel was opened on', () => {
+    const target = { type: ['task'], id: ['t1'] };
+    const location = resolveContentLocation(routes, {
+      type: 'component',
+      id: 'extension-view',
+      params: { extension: 'rox.team-tasks', view: 'task-runs' },
+      entryMetadata: { search: { target, other: { id: ['x'] } } },
+    });
+
+    expect(location.search).toEqual({ target });
+  });
+
   it('round trips between extension-view split content and view-extension route', () => {
     const content = {
       type: 'component' as const,

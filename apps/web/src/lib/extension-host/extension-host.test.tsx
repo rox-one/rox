@@ -9,9 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectiveSetState } from './context/contracts';
 import { ExtensionHostContextProvider } from './context/extension-host-context';
 import type {
+  ComponentProps,
   ExtensionEntry,
   ExtensionModule,
   HostManifest,
+  ObjectRef,
 } from './core/types';
 import {
   launchPackageFirstRun,
@@ -328,9 +330,15 @@ function createTestExtensionHost(initial: EffectiveSetState) {
       load: async () => ({
         default: {
           handlers: {
-            inspectorPanel: () => (
-              <div data-testid="inspector-panel">Inspector ready</div>
-            ),
+            // Reads its target once, as package panels do.
+            inspectorPanel: (props: ComponentProps) => {
+              const target = props.target?.id ?? 'no target';
+              return (
+                <div data-testid="inspector-panel">
+                  Inspector ready: {target}
+                </div>
+              );
+            },
           },
         } as ExtensionModule,
       }),
@@ -456,6 +464,23 @@ describe('launchPackageFirstRun & openExtensionPanel', () => {
   it('openExtensionPanel works directly', () => {
     openExtensionPanel(PANEL_PKG_ID, 'activity-board');
     expect(mocks.openWithSplit).toHaveBeenCalledTimes(1);
+  });
+
+  it('openExtensionPanel keeps the object in the URL and its title out of it', () => {
+    openExtensionPanel(PANEL_PKG_ID, 'activity-board', {
+      type: 'task',
+      id: 't1',
+      title: 'Private title',
+    });
+
+    expect(mocks.openWithSplit).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      {
+        activate: true,
+        search: { target: { type: ['task'], id: ['t1'] } },
+        routeState: { id: 't1', title: 'Private title' },
+      }
+    );
   });
 
   it('opens side-panel firstRun panels and honors explicit firstRun commands before panels', async () => {
@@ -598,7 +623,8 @@ describe('ExtensionViewPane', () => {
     );
   });
 
-  it('renders enabled side-panel panels opened via ExtensionViewPane', async () => {
+  it('renders enabled side-panel panels opened via ExtensionViewPane, on the current object', async () => {
+    const [target, setTarget] = createSignal<ObjectRef>();
     const { host } = createTestExtensionHost({
       status: 'ready',
       set: {
@@ -618,11 +644,26 @@ describe('ExtensionViewPane', () => {
       <ExtensionHostContextProvider host={host}>
         <ExtensionViewPane
           params={{ extension: SIDE_PANEL_PKG_ID, view: 'inspector' }}
+          target={target()}
         />
       </ExtensionHostContextProvider>
     ));
 
-    expect(await screen.findByTestId('inspector-panel')).toBeTruthy();
+    expect((await screen.findByTestId('inspector-panel')).textContent).toBe(
+      'Inspector ready: no target'
+    );
+    setTarget({ type: 'task', id: 't1', title: '' });
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('inspector-panel').textContent).toBe(
+        'Inspector ready: t1'
+      )
+    );
+    setTarget({ type: 'task', id: 't2', title: '' });
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('inspector-panel').textContent).toBe(
+        'Inspector ready: t2'
+      )
+    );
     expect(document.querySelector('[data-extension-off]')).toBeNull();
   });
 });

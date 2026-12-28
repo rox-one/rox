@@ -79,6 +79,10 @@ import { settingsHubSearch } from '@app/features/settings/variant-c/hub-route';
 import { forYouSearch } from '@app/features/suggestions/for-you-search';
 import { projectDetailSearch } from '@app/features/tasks-view/project-detail-search';
 import {
+  panelTargetSearch,
+  panelTargetStateSchema,
+} from '@app/lib/extension-host/core/panel-target';
+import {
   defineRoute,
   type Entry,
   parsePaneSearch,
@@ -782,6 +786,8 @@ export const extensionViewRoute = defineRoute({
     extensionId: z.string().min(1),
     viewId: z.string().min(1),
   }),
+  search: [panelTargetSearch.namespace],
+  state: panelTargetStateSchema,
   remountKey: ({ extensionId, viewId }) => `${extensionId}/${viewId}`,
   claim: ({ extensionId, viewId }) => ({
     namespace: 'component',

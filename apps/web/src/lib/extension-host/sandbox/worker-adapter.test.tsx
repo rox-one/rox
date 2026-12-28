@@ -435,7 +435,8 @@ describe('bundled Theme Check Worker', () => {
     await host.runCommand(themeCheckCommand);
     expect(openPanel).toHaveBeenCalledExactlyOnceWith(
       themeCheckId,
-      'theme-check'
+      'theme-check',
+      undefined
     );
     expect(spawned).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
       type: 'module',
@@ -535,7 +536,8 @@ describe('bundled Theme Check Worker', () => {
     expect(brokerRequests).toEqual([]);
     expect(openPanel).toHaveBeenCalledExactlyOnceWith(
       themeCheckId,
-      'theme-check'
+      'theme-check',
+      undefined
     );
     expect(terminated).not.toHaveBeenCalled();
   });

@@ -46,6 +46,7 @@ import {
   onCleanup,
   type ParentProps,
 } from 'solid-js';
+import { actionFailureText, withReadableReason } from './call-error-text';
 import type {
   EffectiveSetState,
   ExtensionEnablementSource,
@@ -54,6 +55,7 @@ import type {
   SessionUpdateFeed,
 } from './context/contracts';
 import { ExtensionHostContextProvider } from './context/extension-host-context';
+import { type PanelTargetState, panelTargetUpdate } from './core/panel-target';
 import type { ObjectRef, ObjectType } from './core/types';
 import { EXTENSION_ENTRIES } from './entries.generated';
 import { HOTKEY_COMMAND_SINK } from './hotkey-command-sink';
@@ -167,11 +169,17 @@ function useEnablementSource(options: {
   };
 }
 
-/** Package messages live under `<namespace>.<key>` of the app catalog (contract 4.1). */
+/**
+ * Package messages live under `<namespace>.<key>` of the app catalog (contract
+ * 4.1). Packages pass a caught error's code as `reason`; it is shown in words.
+ */
 const translatePackage: PackageTranslator = (namespace, key, params) =>
   // The key set is per package and generated; the app's typed key union does
   // not include it.
-  t(`${namespace}.${key}` as Parameters<typeof t>[0], params);
+  t(
+    `${namespace}.${key}` as Parameters<typeof t>[0],
+    withReadableReason(params)
+  );
 
 function notificationFeed(source: NotificationSource): NotificationFeed {
   return {
@@ -341,12 +349,20 @@ function objectRefForSplitContent(
   }
 }
 
+/**
+ * Opens a package panel on `target`. `null` opens it on no object; without a
+ * target a pane that already shows the panel comes forward as it is.
+ */
 export function openExtensionPanel(
   packageId: string,
-  contributionId: string
+  contributionId: string,
+  target?: ObjectRef | null
 ): void {
   const manager = globalSplitManager();
   if (!manager) return;
+  const routeState: PanelTargetState | undefined = target
+    ? { id: target.id, title: target.title }
+    : undefined;
   manager.openWithSplit(
     {
       type: 'component',
@@ -359,7 +375,12 @@ export function openExtensionPanel(
         }),
       },
     },
-    { activate: true, search: {} }
+    {
+      activate: true,
+      search:
+        target === undefined ? {} : panelTargetUpdate(target ?? undefined),
+      routeState,
+    }
   );
 }
 
@@ -524,7 +545,8 @@ export function ExtensionHostProvider(
     sessionUpdates: createSessionUpdateFeed(),
     transport: productionBrokerTransport,
     packagePolicy: props.packagePolicy,
-    openPanel: openExtensionPanel,
+    openPanel: (packageId, contributionId, target) =>
+      openExtensionPanel(packageId, contributionId, target ?? null),
     openBeside: (target, beside, signal) =>
       openObjectBeside(host, target, beside, signal),
     createDocument: createProviderDocument,
@@ -532,6 +554,8 @@ export function ExtensionHostProvider(
     toast: (text) => {
       toast.alert(text);
     },
+    actionFailed: (namespace, code) =>
+      toast.failure(actionFailureText(namespace, code)),
     reportError: (error, tags) => Telemetry.error(error, tags),
     surfacesEnabled: () => surfacesFlag().enabled,
     styleSurface: document.documentElement.style,

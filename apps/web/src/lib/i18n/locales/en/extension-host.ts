@@ -20,6 +20,22 @@ export default {
   transformShow: 'Show',
   settingsAdminOnly:
     "Only a team admin can change this extension's settings for the team.",
+  // Toast after a command or menu action of an extension that did not finish.
+  actionFailed: 'The extension could not finish this action',
+  actionFailedReason: 'The extension could not finish this action: {{reason}}',
+  // Reasons that follow a colon, in the toast above or in an extension's own
+  // "Action failed: ..." message.
+  reasonPermission: 'the extension does not have this permission',
+  reasonForbidden: 'you do not have access',
+  reasonQuota: 'the limit is used up',
+  // The server, or the computer the agent runs on.
+  reasonUnavailable: 'no connection to the server or the agent, try later',
+  // This build of the app has no such function yet.
+  reasonUnsupported: 'this is not available yet',
+  reasonInvalid: 'the request was not accepted',
+  reasonNotFound: 'the object or agent was not found',
+  reasonOff: 'the extension is off',
+  reasonUnknown: 'unknown error',
   // Side panel section that holds the inspector sections of extensions.
   inspectorSection: 'Extensions',
   // A package's group in a composer menu did not answer in time or failed;
