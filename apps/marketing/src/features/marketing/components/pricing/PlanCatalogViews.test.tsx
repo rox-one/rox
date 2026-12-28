@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from '@solidjs/testing-library';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanComparison } from '../../../setup/components/PlanComparison';
 import {
   type CatalogPlan,
@@ -11,7 +11,13 @@ import {
 } from '../../core/plan-catalog';
 import { PlanCards, PlanMatrix } from './PlanCatalogViews';
 
-afterEach(cleanup);
+const open = vi.hoisted(() => ({ billing: true }));
+vi.mock('../../core/availability', () => ({ OPEN: open }));
+
+afterEach(() => {
+  cleanup();
+  open.billing = true;
+});
 
 const plan = (
   id: PlanId,
@@ -79,6 +85,17 @@ describe('plan views', () => {
     expect(amounts).toEqual(['$0', '$40', '$80', '$200']);
     for (const { id, cta } of PLAN_CATALOG.plans)
       expect(card(id).getByRole('link', { name: cta })).toBeTruthy();
+  });
+
+  it('offer only the free plan until the app takes payments', () => {
+    open.billing = false;
+    render(() => <PlanCards catalog={PLAN_CATALOG} />);
+    expect(card('free').getByRole('link')).toBeTruthy();
+    for (const id of ['pro', 'business', 'max'] as const) {
+      expect(card(id).queryByRole('link')).toBeNull();
+      expect(card(id).getByText('Скоро')).toBeTruthy();
+    }
+    expect(card('pro').queryByText(/дней бесплатно/)).toBeNull();
   });
 
   it('never show an unconfirmed price as an amount or as free', () => {

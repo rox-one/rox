@@ -1,29 +1,11 @@
 import GmailLogo from '@assets/icons/logo-gmail.svg';
-import OutlookLogo from '@assets/icons/logo-outlook.svg';
-import { createSignal, For, Show } from 'solid-js';
+import { createSignal, For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
 import { Fold, Pills } from './parts';
 
-type Box = 'gmail' | 'outlook' | 'yandex';
-
-function BoxMark(props: { box: Box }) {
-  return (
-    <span class="rs-box" data-box={props.box}>
-      <Show
-        when={props.box !== 'yandex'}
-        fallback={<span aria-hidden="true">Я</span>}
-      >
-        <Show
-          when={props.box === 'gmail'}
-          fallback={<OutlookLogo width="12" height="12" aria-hidden="true" />}
-        >
-          <GmailLogo width="12" height="12" aria-hidden="true" />
-        </Show>
-      </Show>
-    </span>
-  );
-}
+/** Three mailboxes of one person, all of them Gmail. */
+type Box = 'work' | 'personal' | 'project';
 
 const MAILS: readonly {
   box: Box;
@@ -34,7 +16,7 @@ const MAILS: readonly {
   unread?: boolean;
 }[] = [
   {
-    box: 'outlook',
+    box: 'work',
     from: 'Марк',
     title: 'Правки к договору',
     text: 'отметил два пункта, посмотрите',
@@ -42,7 +24,7 @@ const MAILS: readonly {
     unread: true,
   },
   {
-    box: 'gmail',
+    box: 'project',
     from: 'Анна',
     title: 'Созвон в 15:00',
     text: 'прислала ссылку и повестку',
@@ -50,21 +32,21 @@ const MAILS: readonly {
     unread: true,
   },
   {
-    box: 'yandex',
+    box: 'personal',
     from: 'Лена',
     title: 'Счёт за декабрь',
     text: 'оплата до пятницы',
     time: '9:10',
   },
   {
-    box: 'gmail',
+    box: 'project',
     from: 'Олег',
     title: 'Материалы для сайта',
     text: 'фотографии и тексты в папке',
     time: '8:55',
   },
   {
-    box: 'outlook',
+    box: 'work',
     from: 'Анна',
     title: 'Итоги недели',
     text: 'коротко о трёх задачах',
@@ -75,12 +57,12 @@ const MAILS: readonly {
 type Filter = 'all' | Box;
 const FILTERS: readonly { id: Filter; title: string }[] = [
   { id: 'all', title: 'Все ящики' },
-  { id: 'gmail', title: 'Gmail' },
-  { id: 'outlook', title: 'Outlook' },
-  { id: 'yandex', title: 'Яндекс' },
+  { id: 'work', title: 'Рабочий' },
+  { id: 'personal', title: 'Личный' },
+  { id: 'project', title: 'Проект' },
 ];
 /** Before the new letter, with it, then one box after another. */
-const STEPS: readonly Filter[] = ['all', 'all', 'gmail', 'outlook', 'yandex'];
+const STEPS: readonly Filter[] = ['all', 'all', 'work', 'personal', 'project'];
 
 /** Letters of several mailboxes in one list, sorted out by box. */
 export function MailScene() {
@@ -106,7 +88,9 @@ export function MailScene() {
               <li>
                 <Fold open={open()}>
                   <div class="rs-mail-row" data-unread={mail.unread}>
-                    <BoxMark box={mail.box} />
+                    <span class="rs-box" data-box={mail.box}>
+                      <GmailLogo width="12" height="12" aria-hidden="true" />
+                    </span>
                     <span class="rs-mail-text">
                       <b>{mail.from}</b> {mail.title} <span>{mail.text}</span>
                     </span>
@@ -139,7 +123,7 @@ export function MailScene() {
       </ul>
       <p class="rs-note">
         <SiteIcon name="mail" size={13} />
-        Proton и свой адрес <b>имя@rox.one</b>
+        Outlook, Яндекс, Proton и адрес <b>имя@rox.one</b>
         <span class="rx-soon">Скоро</span>
       </p>
     </div>

@@ -49,6 +49,7 @@ export default function ProductPage() {
         icon={<SiteIcon name={page.icon} size={28} />}
         heading={page.heading}
         lead={page.lead}
+        soon={page.soon}
       >
         <SignupButton event="hero" big />
         <Link class="rx-button rx-button-big rx-button-line" {...action} />

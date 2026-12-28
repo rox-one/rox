@@ -1,4 +1,5 @@
 import type { SceneId } from '../components/scenes/scene-ids';
+import { OPEN } from './availability';
 import type { ModuleId } from './modules';
 import type { SiteIconName } from './site-links';
 
@@ -15,6 +16,8 @@ export type ProductPageText = {
   scene: SceneId;
   heading: string;
   lead: string;
+  /** The whole part does not work in the hosted app yet. */
+  soon?: boolean;
   seo: { title: string; description: string };
   features: readonly {
     icon: SiteIconName;
@@ -37,12 +40,12 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
     icon: 'mail',
     name: 'Почта',
     scene: 'mail',
-    heading: 'Все ваши ящики в одном окне',
-    lead: 'Подключите Gmail, Outlook и ящики по IMAP, например Яндекс. Письма придут в один список, а ответите вы с нужного адреса.',
+    heading: 'Рабочая и личная почта в одном окне',
+    lead: 'Подключите несколько ящиков Gmail. Письма придут в один список, а ответите вы с нужного адреса.',
     seo: {
-      title: 'Почта Rox: все ящики в одном окне',
+      title: 'Почта Rox: рабочая и личная в одном окне',
       description:
-        'Gmail, Outlook и ящики по IMAP в одном списке. Черновики ответов от ИИ, напоминания, задачи из писем и обсуждение цепочек с командой.',
+        'Несколько ящиков Gmail в одном списке. Черновики ответов от ИИ, напоминания, задачи из писем и обсуждение цепочек с командой.',
     },
     features: [
       {
@@ -72,15 +75,15 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         icon: 'lock',
-        title: 'Адрес на rox.one',
-        text: 'Собственный почтовый адрес для каждого и подключение Proton.',
+        title: 'Другая почта и свой адрес',
+        text: 'Outlook, Яндекс, Proton и другие ящики, а также собственный адрес на rox.one для каждого.',
         soon: true,
       },
     ],
     questions: [
       {
         q: 'Какую почту можно подключить?',
-        a: 'Gmail и Google Workspace, Outlook и Microsoft 365, а также ящики по IMAP и SMTP, например Яндекс. Подключение Proton появится позже.',
+        a: 'Сейчас Gmail и Google Workspace, ящиков может быть несколько. Outlook, Яндекс, Proton и другая почта появятся позже.',
       },
       {
         q: 'Нужно ли переносить письма?',
@@ -130,6 +133,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
         icon: 'review',
         title: 'Связь с GitHub',
         text: 'Ветка, запрос на слияние и само слияние меняют статус задачи без вашего участия.',
+        soon: !OPEN.github,
       },
       {
         icon: 'link',
@@ -148,7 +152,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Переносятся ли задачи из Linear?',
-        a: 'Да. Подключите Linear и попросите агента импортировать рабочее пространство. Перед импортом вы увидите план и подтвердите его.',
+        a: 'Пока нет. Перенос из Linear появится позже: сначала вы увидите план и подтвердите его.',
       },
     ],
     guide: '/docs/product/tasks',
@@ -205,7 +209,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Можно ли перенести каналы из Slack?',
-        a: 'Переносятся названия каналов и их участники, которые уже есть в вашей команде. Сообщения остаются в Slack.',
+        a: 'Пока нет. Перенос названий каналов и участников появится позже, сообщения останутся в Slack.',
       },
       {
         q: 'Можно ли позвонить из канала?',
@@ -250,7 +254,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       {
         icon: 'routine',
         title: 'История версий',
-        text: 'Видно, кто и когда менял текст. К любому состоянию можно вернуться.',
+        text: 'Видно, кто и когда менял текст. Любую версию можно открыть и сохранить копией.',
       },
       {
         icon: 'note',
@@ -265,7 +269,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Переносятся ли страницы из Notion?',
-        a: 'Да. Страницы станут документами, базы данных станут базами Rox, а списки задач станут задачами. До начала вы увидите план переноса.',
+        a: 'Пока нет. Когда перенос откроется, страницы станут документами, базы данных станут базами Rox, а списки задач станут задачами.',
       },
       {
         q: 'Какие есть уровни доступа?',
@@ -329,7 +333,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'На каких тарифах есть звонки?',
-        a: 'Звонки, запись и расшифровка входят в платные тарифы.',
+        a: `Звонки, запись и расшифровка входят в платные тарифы.${OPEN.billing ? '' : ' Оплата скоро откроется.'}`,
       },
     ],
     guide: '/docs/product/calls',
@@ -429,8 +433,9 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         icon: 'review',
-        title: 'Чат и код',
+        title: 'Работа с кодом',
         text: 'В режиме «Код» агент работает с репозиторием и открывает запрос на слияние.',
+        soon: !OPEN.github,
       },
       {
         icon: 'lock',
@@ -445,7 +450,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Что будет, если закончится объём ИИ?',
-        a: 'Можно перейти на тариф больше, купить пакет или включить оплату по расходу. Объём обновляется каждый месяц.',
+        a: 'Можно перейти на тариф больше. На платном тарифе можно также купить пакет или включить оплату по расходу. Объём обновляется каждый месяц.',
       },
       {
         q: 'Можно ли подключить своего агента?',
@@ -505,7 +510,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Переносятся ли базы из Notion?',
-        a: 'Да, вместе со строками и связями.',
+        a: 'Пока нет. Перенос вместе со строками и связями появится позже.',
       },
     ],
     guide: '/docs/product/databases',
@@ -744,17 +749,17 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
     name: 'Календарь',
     scene: 'week',
     heading: 'Встречи и задачи на одной неделе',
-    lead: 'Календари Google и Microsoft вместе. Задачи занимают время рядом со встречами, а агент найдёт час, когда свободны все.',
+    lead: 'Рабочий и личный календарь Google вместе. Задачи занимают время рядом со встречами, а агент найдёт час, когда свободны все.',
     seo: {
       title: 'Календарь Rox: встречи, задачи и запись',
       description:
-        'Календари Google и Microsoft в одном окне. Время на задачи, занятость коллег, ссылки для записи и поиск общего времени через агента.',
+        'Несколько календарей Google в одном окне. Время на задачи, занятость коллег, ссылки для записи и поиск общего времени через агента.',
     },
     features: [
       {
         icon: 'calendar',
-        title: 'Google и Microsoft',
-        text: 'Подключите несколько календарей и выберите, какие показывать.',
+        title: 'Несколько календарей',
+        text: 'Подключите календари Google и выберите, какие показывать.',
       },
       {
         icon: 'task',
@@ -784,8 +789,12 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
     ],
     questions: [
       {
-        q: 'Останутся ли события в Google и Outlook?',
+        q: 'Останутся ли события в Google Календаре?',
         a: 'Да. Событие сохраняется в тот календарь, который вы выбрали, и видно в обеих программах.',
+      },
+      {
+        q: 'Можно ли подключить календарь Microsoft?',
+        a: 'Пока нет. Календари Microsoft 365 и Outlook появятся позже.',
       },
       {
         q: 'Увидят ли коллеги мои личные встречи?',
@@ -841,7 +850,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
     questions: [
       {
         q: 'Какой календарь нужен?',
-        a: 'Подойдёт Google или Microsoft. После подключения первого календаря Rox сам создаст вашу личную ссылку.',
+        a: 'Сейчас подойдёт Google, календарь Microsoft появится позже. После подключения первого календаря Rox сам создаст вашу личную ссылку.',
       },
       {
         q: 'Можно ли приостановить запись?',
@@ -913,6 +922,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
     scene: 'review',
     heading: 'Проверка кода рядом с задачей',
     lead: 'Запросы на слияние, проверки и обсуждение видны в Rox. Статус задачи меняется вместе с веткой.',
+    soon: !OPEN.github,
     seo: {
       title: 'GitHub в Rox: запросы на слияние и задачи',
       description:
@@ -1061,30 +1071,24 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
     name: 'Интеграции',
     scene: 'connect',
     heading: 'Подключите то, чем уже пользуетесь',
-    lead: 'Почта и календари Google и Microsoft, ящики по IMAP, GitHub и Cursor работают внутри Rox. Из Notion, Linear и Slack можно переехать.',
+    lead: 'Почта и календари Google, агенты Cursor и ваши программы работают внутри Rox. GitHub, другая почта и мессенджеры на подходе.',
     seo: {
-      title: 'Интеграции Rox: почта, календари, код и перенос',
+      title: 'Интеграции Rox: почта, календари и агенты',
       description:
-        'Google, Microsoft 365, IMAP, GitHub и Cursor внутри Rox. Перенос из Notion, Linear и Slack с планом, который вы подтверждаете.',
+        'Gmail, Google Календарь и агенты Cursor внутри Rox, свои интеграции на TypeScript и то, что появится скоро.',
     },
     features: [
       {
         icon: 'mail',
         title: 'Почта',
-        text: 'Gmail и Google Workspace, Outlook и Microsoft 365, ящики по IMAP и SMTP, например Яндекс.',
+        text: 'Gmail и Google Workspace. Несколько ящиков собираются в один список.',
         link: { title: 'О почте', href: '/email' },
       },
       {
         icon: 'calendar',
         title: 'Календари',
-        text: 'Google и Microsoft в одном окне. События сохраняются в том календаре, который вы выбрали.',
+        text: 'Несколько календарей Google в одном окне. События сохраняются в том, который вы выбрали.',
         link: { title: 'О календаре', href: '/calendar' },
-      },
-      {
-        icon: 'review',
-        title: 'GitHub',
-        text: 'Запросы на слияние и проверки рядом с задачей. Доступ только к выбранным репозиториям.',
-        link: { title: 'О GitHub в Rox', href: '/github' },
       },
       {
         icon: 'agent',
@@ -1093,16 +1097,18 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
         link: { title: 'Об агентах', href: '/agents' },
       },
       {
-        icon: 'start',
-        title: 'Перенос данных',
-        text: 'Страницы и базы из Notion, задачи из Linear, каналы и участники из Slack. Сначала вы видите план.',
-        link: { title: 'Как переехать', href: '/docs/switch-to-macro' },
-      },
-      {
         icon: 'code',
         title: 'Своя интеграция',
         text: 'Напишите её на TypeScript: SDK видит документы, задачи, каналы, звонки и события.',
         link: { title: 'О SDK', href: '/sdk' },
+      },
+      {
+        icon: 'review',
+        title: 'GitHub',
+        text: 'Запросы на слияние и проверки рядом с задачей. Доступ только к выбранным репозиториям.',
+        ...(OPEN.github
+          ? { link: { title: 'О GitHub в Rox', href: '/github' } }
+          : { soon: true }),
       },
       {
         icon: 'chat',
@@ -1117,27 +1123,29 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
         soon: true,
       },
       {
-        icon: 'lock',
-        title: 'Proton',
-        text: 'Подключение ящиков Proton к общей почте.',
+        icon: 'mail',
+        title: 'Другая почта',
+        text: 'Outlook и Microsoft 365, Яндекс и другие ящики по IMAP, Proton.',
+        soon: true,
+      },
+      {
+        icon: 'start',
+        title: 'Перенос данных',
+        text: 'Страницы и базы из Notion, задачи из Linear, каналы и участники из Slack.',
         soon: true,
       },
     ],
     questions: [
       {
         q: 'Меняет ли Rox что-то в подключённых сервисах?',
-        a: 'Почта и календари синхронизируются в обе стороны: отправленное письмо и созданная встреча видны и там. При переносе из Notion, Linear и Slack исходные данные остаются на месте.',
-      },
-      {
-        q: 'Переносятся ли сообщения из Slack?',
-        a: 'Нет. Переносятся названия каналов и участники, которые уже есть в вашей команде.',
+        a: 'Почта и календари синхронизируются в обе стороны: отправленное письмо и созданная встреча видны и там.',
       },
       {
         q: 'Чем интеграции отличаются от плагинов?',
         a: 'Интеграция соединяет Rox с другим сервисом. Плагин добавляет новую возможность внутри самого Rox.',
       },
     ],
-    action: { title: 'Как переехать', href: '/docs/switch-to-macro' },
+    action: { title: 'Как подключить почту', href: '/docs/product/email' },
     related: ['mail', 'calendar', 'agent'],
   },
   '/sdk': {

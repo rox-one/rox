@@ -9,13 +9,20 @@ import Cursor from '@icon/wide-cursor-ide.svg';
 import { type Component, createSignal, For, type JSX } from 'solid-js';
 import { createScene } from './createScene';
 
-const SERVICES: readonly {
+type Service = {
   id: string;
   icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
   title: string;
   text: string;
-}[] = [
+};
+
+const SERVICES: readonly Service[] = [
   { id: 'google', icon: Google, title: 'Google', text: 'Почта и календарь' },
+  { id: 'cursor', icon: Cursor, title: 'Cursor', text: 'Агенты для кода' },
+];
+/** Not connected in the app yet. Move a line up once it is. */
+const SOON: readonly Service[] = [
+  { id: 'github', icon: GitHub, title: 'GitHub', text: 'Код и проверки' },
   {
     id: 'microsoft',
     icon: Microsoft,
@@ -23,19 +30,31 @@ const SERVICES: readonly {
     text: 'Почта и календарь',
   },
   { id: 'imap', icon: Mail, title: 'IMAP', text: 'Яндекс и другая почта' },
-  { id: 'github', icon: GitHub, title: 'GitHub', text: 'Код и задачи' },
-  { id: 'cursor', icon: Cursor, title: 'Cursor', text: 'Агенты для кода' },
   { id: 'notion', icon: Notion, title: 'Notion', text: 'Перенос страниц' },
   { id: 'linear', icon: Linear, title: 'Linear', text: 'Перенос задач' },
   { id: 'slack', icon: Slack, title: 'Slack', text: 'Перенос каналов' },
 ];
+
+function ServiceName(props: { service: Service }) {
+  return (
+    <>
+      <span>
+        {props.service.icon({ width: 20, height: 20, 'aria-hidden': 'true' })}
+      </span>
+      <p>
+        <b>{props.service.title}</b>
+        <small>{props.service.text}</small>
+      </p>
+    </>
+  );
+}
 
 /** Services that connect one after another; each can be switched by hand. */
 export function ConnectScene() {
   const scene = createScene({
     steps: SERVICES.length + 2,
     rest: SERVICES.length + 1,
-    interval: 700,
+    interval: 1100,
   });
   const [chosen, setChosen] = createSignal<Record<string, boolean>>({});
   const on = (id: string, place: number) =>
@@ -45,13 +64,7 @@ export function ConnectScene() {
       <For each={SERVICES}>
         {(service, place) => (
           <div data-on={on(service.id, place())}>
-            <span>
-              {service.icon({ width: 20, height: 20, 'aria-hidden': 'true' })}
-            </span>
-            <p>
-              <b>{service.title}</b>
-              <small>{service.text}</small>
-            </p>
+            <ServiceName service={service} />
             <button
               type="button"
               class="rs-switch"
@@ -66,6 +79,14 @@ export function ConnectScene() {
             >
               <i />
             </button>
+          </div>
+        )}
+      </For>
+      <For each={SOON}>
+        {(service) => (
+          <div>
+            <ServiceName service={service} />
+            <span class="rx-soon">Скоро</span>
           </div>
         )}
       </For>

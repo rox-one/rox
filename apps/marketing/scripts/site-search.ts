@@ -3,12 +3,8 @@ import path from 'node:path';
 import ts from 'typescript6';
 import type { SearchPage } from '../src/features/documentation/core/page-search';
 import { LEGAL_PAGES, OPEN } from '../src/features/marketing/core/availability';
-import { FEATURE_PAGES } from '../src/features/marketing/core/navigation';
-import {
-  DOWNLOAD_LINK,
-  PRODUCT_GROUPS,
-} from '../src/features/marketing/core/site-links';
-import { workspaceFeatures } from '../src/features/marketing/core/workspace-features';
+import { PRODUCT_PAGES } from '../src/features/marketing/core/product-pages';
+import { DOWNLOAD_LINK } from '../src/features/marketing/core/site-links';
 
 const root = path.resolve(import.meta.dirname, '../src');
 
@@ -55,26 +51,9 @@ export function sourceSearchText(source: string): string {
   return text.join(' ').replace(/\s+/g, ' ');
 }
 
-const productTitles = new Map(
-  PRODUCT_GROUPS.flatMap((group) => group.items).map((item) => [
-    item.href,
-    item.title,
-  ])
-);
-const featureSources: Record<string, string> = {
-  '/email': 'app/routes/RouteEmail.tsx',
-  '/tasks': 'app/routes/RouteTasks.tsx',
-  '/crm': 'app/routes/RouteCrm.tsx',
-  '/channels': 'features/marketing/views/ProductChannelsPage.tsx',
-  '/documents': 'features/marketing/views/ProductDocumentsPage.tsx',
-  '/calls': 'features/marketing/views/ProductCallsPage.tsx',
-  '/agents': 'features/marketing/views/ProductAgentsPage.tsx',
-  '/github': 'features/marketing/views/ProductReviewsPage.tsx',
-  '/forms': 'features/marketing/views/ProductFormsPage.tsx',
-};
 const otherPages = [
   ['/', 'Главная', 'Сайт', 'features/marketing/views/HomePage.tsx'],
-  ['/pricing', 'Тарифы', 'Сайт', 'app/routes/RoutePricing.tsx'],
+  ['/pricing', 'Тарифы', 'Сайт', 'features/marketing/views/PricingPage.tsx'],
   [
     '/replace-apps',
     'Что заменяет Rox',
@@ -87,9 +66,6 @@ const otherPages = [
     'Сайт',
     'app/routes/RouteDownload.tsx',
   ],
-  ['/demo', 'Попробовать Rox', 'Сайт', 'app/routes/RouteDemo.tsx'],
-  ['/tour', 'Обзор продукта', 'Сайт', 'features/marketing/views/SalesPage.tsx'],
-  ['/sdk', 'Rox SDK', 'Разработчикам', 'features/marketing/views/SdkPage.tsx'],
   ['/partners', 'Партнёрам', 'Company', 'app/routes/RoutePartners.tsx'],
   ['/legal', 'Юридические документы', 'Сайт', 'app/routes/RouteLegal.tsx'],
   ['/terms', 'Terms of service', 'Legal', 'app/routes/RouteTerms.tsx'],
@@ -117,15 +93,18 @@ export function publicSearchPages(
     watch(filename);
     return fs.readFileSync(filename, 'utf8');
   };
-  watch(path.join(root, 'features/marketing/core/workspace-features.ts'));
-  const features = FEATURE_PAGES.map(
-    (page): SearchPage => ({
-      href: page.href,
-      title: productTitles.get(page.href) ?? page.label,
+  watch(path.join(root, 'features/marketing/core/product-pages.ts'));
+  const features = Object.entries(PRODUCT_PAGES).map(
+    ([href, page]): SearchPage => ({
+      href,
+      title: page.name,
       context: 'Продукт',
-      text: featureSources[page.href]
-        ? sourceSearchText(read(featureSources[page.href]))
-        : JSON.stringify(workspaceFeatures[page.href.slice(1)]),
+      text: [
+        page.heading,
+        page.lead,
+        ...page.features.flatMap(({ title, text }) => [title, text]),
+        ...page.questions.flatMap(({ q, a }) => [q, a]),
+      ].join(' '),
     })
   );
   const other = otherPages.map(

@@ -26,11 +26,19 @@ export function Page(props: ParentProps<{ class?: string }>) {
 
 /** The opening of a page: what it is about and what to do next. */
 export function PageHero(
-  props: ParentProps<{ icon: JSX.Element; heading: string; lead: JSX.Element }>
+  props: ParentProps<{
+    icon: JSX.Element;
+    heading: string;
+    lead: JSX.Element;
+    soon?: boolean;
+  }>
 ) {
   return (
     <section class="rx-section rx-hero">
       <span class="rx-hero-chip">{props.icon}</span>
+      <Show when={props.soon}>
+        <span class="rx-soon">Скоро</span>
+      </Show>
       <PageHeading text={props.heading} />
       <p>{props.lead}</p>
       <div class="rx-hero-actions">{props.children}</div>

@@ -337,7 +337,7 @@
 .rs-connect > div:hover {
   background: var(--rx-card);
 }
-.rs-connect > div > span {
+.rs-connect > div > span:first-child {
   display: grid;
   flex: none;
   place-items: center;
@@ -351,10 +351,10 @@
     opacity 300ms ease,
     transform 560ms var(--rx-spring);
 }
-.rs-connect > div[data-on="true"] > span {
+.rs-connect > div[data-on="true"] > span:first-child {
   opacity: 1;
 }
-.rs-connect > div:hover > span {
+.rs-connect > div:hover > span:first-child {
   transform: scale(1.08) rotate(-4deg);
 }
 .rs-connect p {

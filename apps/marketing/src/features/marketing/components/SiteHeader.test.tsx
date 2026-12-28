@@ -151,7 +151,12 @@ it.each(['metaKey', 'ctrlKey'])(
     expect(screen.getAllByRole('searchbox')).toHaveLength(1);
     fireEvent.focus(search);
     fireEvent.input(search, { target: { value: 'календрь' } });
-    await screen.findByRole('link', { name: 'Календарь Продукт' });
+    // The first search loads the index, which takes a while on a busy machine.
+    await screen.findByRole(
+      'link',
+      { name: 'Календарь Продукт' },
+      { timeout: 5000 }
+    );
     fireEvent.keyDown(search, { key: 'ArrowDown' });
     expect(document.activeElement?.getAttribute('href')).toBe('/calendar');
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });

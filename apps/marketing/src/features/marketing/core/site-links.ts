@@ -57,7 +57,7 @@ const WORKSPACE_GROUPS: readonly ProductGroup[] = [
       {
         icon: 'mail',
         title: 'Почта',
-        description: 'Все ящики в одном окне',
+        description: 'Рабочая и личная в одном окне',
         href: '/email',
       },
       {
@@ -177,14 +177,14 @@ const EXTENSION_LINKS: readonly ProductLink[] = [
   {
     icon: 'connect',
     title: 'Интеграции',
-    description: 'Почта, календари, код и перенос',
+    description: 'Почта, календари и агенты',
     href: '/integrations',
   },
   {
     icon: 'review',
     title: 'GitHub',
     description: 'Проверка кода внутри Rox',
-    href: '/github',
+    href: OPEN.github ? '/github' : undefined,
   },
   {
     icon: 'code',

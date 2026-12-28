@@ -8,6 +8,7 @@ import {
 } from '../components/PageParts';
 import { PlanCards, PlanMatrix } from '../components/pricing/PlanCatalogViews';
 import { RoxAppIcon } from '../components/RoxAppIcon';
+import { OPEN } from '../core/availability';
 import { PLAN_CATALOG, PLAN_PRICES } from '../core/plan-catalog';
 import { GITHUB_URL } from '../core/site-links';
 
@@ -16,9 +17,10 @@ const QUESTIONS: readonly Question[] = [
     q: 'Что будет, если закончится объём ИИ?',
     a: (
       <p>
-        Можно перейти на тариф больше, купить пакет или включить оплату по
-        расходу с месячным пределом. Объём обновляется каждый месяц, остаток не
-        переносится. Купленные пакеты не сгорают.
+        Можно перейти на тариф больше. На платном тарифе можно также купить
+        пакет или включить оплату по расходу с месячным пределом. Объём
+        обновляется каждый месяц, остаток не переносится. Купленные пакеты не
+        сгорают.
       </p>
     ),
   },
@@ -36,8 +38,8 @@ const QUESTIONS: readonly Question[] = [
     a: (
       <p>
         Да. В одной команде бывают Pro, Business и Max, а при оплате за год
-        Business и Max. Объём ИИ у каждого свой, пакеты и оплата по расходу
-        общие.
+        Business и Max. Платное место нужно каждому участнику такой команды.
+        Объём ИИ у каждого свой, пакеты и оплата по расходу общие.
       </p>
     ),
   },
@@ -94,7 +96,11 @@ export default function PricingPage() {
       <PageHero
         icon={<RoxAppIcon size={64} />}
         heading="Начните бесплатно"
-        lead="Почта, чаты, документы, задачи и агенты есть на каждом тарифе. Платные добавляют звонки, все модели и больше ИИ."
+        lead={
+          OPEN.billing
+            ? 'Почта, чаты, документы, задачи и агенты есть на каждом тарифе. Платные добавляют звонки, все модели и больше ИИ.'
+            : 'Почта, чаты, документы, задачи и агенты есть на каждом тарифе. Сейчас открыт бесплатный, оплата остальных появится скоро.'
+        }
       />
       <section class="rx-section" aria-label="Тарифы">
         <PlanCards catalog={PLAN_CATALOG} />

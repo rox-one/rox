@@ -15,33 +15,43 @@ const PAGES: readonly Checked[] = [
   { route: '/download', example: '.rx-hero .rx-button' },
 ];
 const AT_ONCE = 4;
+const DEVICES = {
+  phone: {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: 'dark',
+  },
+  computer: { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
+} as const;
+type Device = keyof typeof DEVICES;
 
-/** Every page of the new template: its first paint on a phone before any
-    script, then the living example and the width of the page. */
+/** Every page of the new template on a phone and a computer: its first paint
+    before any script, then the living example and the width of the page. */
 export async function verifyProductPages(browser: Browser, origin: string) {
-  const waiting = [...PAGES];
+  const waiting = (Object.keys(DEVICES) as Device[]).flatMap((device) =>
+    PAGES.map((page) => ({ page, device }))
+  );
   await Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
       for (let next = waiting.shift(); next; next = waiting.shift())
-        await verifyPage(browser, origin, next);
+        await verifyPage(browser, origin, next.page, next.device);
     })
   );
   console.log(
-    `[prerender] ${PAGES.length} pages: first paint, examples and width on a phone verified`
+    `[prerender] ${PAGES.length} pages: first paint, examples and width on a phone and a computer verified`
   );
 }
 
 async function verifyPage(
   browser: Browser,
   origin: string,
-  { route, heading, example }: Checked
+  { route, heading, example }: Checked,
+  device: Device
 ) {
   const page = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
+    ...DEVICES[device],
     reducedMotion: 'reduce',
-    colorScheme: 'dark',
   });
   page.setDefaultTimeout(15000);
   let releaseScripts!: () => void;
@@ -87,7 +97,9 @@ async function verifyPage(
     const overflow = await page
       .locator('#app-scroll-root')
       .evaluate((scroller) => scroller.scrollWidth > scroller.clientWidth);
-    expect(overflow, `${route}: no horizontal overflow`).toBe(false);
+    expect(overflow, `${route}: no horizontal overflow on a ${device}`).toBe(
+      false
+    );
     expect(errors, `${route}: no browser errors`).toEqual([]);
   } finally {
     releaseScripts();

@@ -93,9 +93,15 @@ the menu and the homepage card always agree. Scenes that only a page uses are in
 
 `/pricing`, `/replace-apps` and `/download` have their own views and the same parts:
 `Page`, `PageHero`, `PageQuestions` and `PageEnd` from `components/PageParts.tsx`, with
-the shared rules in `views/page.css`. The header, the hero and the closing section all
-carry the same signup action. Keep billing guidance on `/pricing`, and state only what
-the app does today; name what is planned with «Скоро».
+the shared rules in `views/page.css`. The header and the closing section carry the same
+signup action on every page, and so does the hero of a product page. Keep billing
+guidance on `/pricing`.
+
+State only what the hosted app does today, not what the code can do; name what is
+planned with «Скоро». The guides, the plans and `/github` follow `seo/availability.json`
+by themselves. When GitHub, Outlook, IMAP or the imports open in the app, also update the texts in
+`core/product-pages.ts` and `core/modules.ts`, the lists in `ConnectScene.tsx` and the
+mailboxes in `MailScene.tsx`.
 
 The retired `/demo`, `/start` and `/tour` redirect to `/`
 (`seo/page-redirects.json`). Their code, the old product views and the components
@@ -192,8 +198,7 @@ bun run build
 
 Install workspace dependencies from the repository root first. The public dev
 server runs independently of the authenticated app. It serves the homepage,
-public feature and blog routes and `/download`;
-`/onboarding-preview.html` remains a development review entry. It does not host
+public feature and blog routes and `/download`. It does not host
 the authenticated `/app/*` routes. In standalone dev and preview servers,
 GET/HEAD navigation to `/app` or `/app/*` redirects to the same path and query
 on `VITE_APP_BASE_URL` (default `https://rox.one`), where signup and the real
@@ -295,8 +300,8 @@ changes to application routes, components, or providers.
 `vite preview` uses the same directory-index mapping for extensionless public
 URLs as the production CDN. `/crm` must serve `dist/crm/index.html`, never the
 homepage hydration entry. Unknown preview routes return 404. The build smoke
-check verifies that every product page's app screens render without horizontal
-overflow on a phone, in addition to homepage hydration, first-paint colors, and live theme changes in its shell
+check verifies that every product page renders its scene without horizontal
+overflow on a phone and a computer, in addition to homepage hydration, first-paint colors, and live theme changes in its shell
 and native previews.
 
 ## Changelog

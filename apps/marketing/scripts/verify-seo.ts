@@ -294,7 +294,7 @@ for (const route of [
   '/calls',
   '/crm',
   '/agents',
-  '/github',
+  ...(availability.github ? ['/github'] : []),
   '/pricing',
   ...(availability.legal ? ['/partners'] : []),
   '/docs/switch-to-macro',

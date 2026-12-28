@@ -3,6 +3,7 @@ import Minus from '@icon/system/regular/minus.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import { For, Show } from 'solid-js';
 import { ctaHref, handleCtaClick } from '../../../../app/utils/utilCta';
+import { OPEN } from '../../core/availability';
 import {
   type CatalogPlan,
   canPurchase,
@@ -16,11 +17,16 @@ import './plans.css';
 
 function PlanCard(props: { plan: CatalogPlan }) {
   const price = () => planPriceLabel(props.plan);
+  /** A paid plan cannot be chosen until the app takes payments. */
+  const buyable = () =>
+    canPurchase(props.plan) &&
+    (OPEN.billing || props.plan.price.status === 'free');
   const available = () => props.plan.availability === 'available';
   // A note may name an offer, such as free days, so it needs a known price.
   const note = () => {
     if (!available()) return PLAN_UNAVAILABLE;
-    return canPurchase(props.plan) ? props.plan.note : undefined;
+    if (buyable()) return props.plan.note;
+    return canPurchase(props.plan) ? 'Оплата скоро откроется' : undefined;
   };
   return (
     <article
@@ -38,7 +44,10 @@ function PlanCard(props: { plan: CatalogPlan }) {
           <small>{price().terms}</small>
         </Show>
       </p>
-      <Show when={canPurchase(props.plan)}>
+      <Show when={canPurchase(props.plan) && !buyable()}>
+        <span class="rx-button rx-button-line rx-plan-soon">Скоро</span>
+      </Show>
+      <Show when={buyable()}>
         <a
           class="rx-button"
           classList={{ 'rx-button-line': props.plan.id !== 'pro' }}
