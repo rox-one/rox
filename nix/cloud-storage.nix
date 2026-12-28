@@ -758,7 +758,7 @@
       guestBinaryDefinitions = [
         {
           pname = "roxd";
-          packageName = "macrod_cli";
+          packageName = "roxd_cli";
         }
         {
           pname = "harnessd";

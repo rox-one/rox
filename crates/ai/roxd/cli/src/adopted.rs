@@ -3,7 +3,7 @@
 //! `AdoptedSessionManager` owns every `adopted:<uuid>` session multiplexed
 //! alongside (or instead of) a primary ACP subprocess in [`crate::acp_mux`].
 //! All harness-specific logic (dialog recognition, transcript folding, path
-//! discovery) delegates through [`macrod_core::adapter::adapter_for`].
+//! discovery) delegates through [`roxd_core::adapter::adapter_for`].
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -18,15 +18,15 @@ use agent_client_protocol::{Error, ErrorCode, RawJsonRpcMessage};
 use agent_fold_core::transcript::LogEvent;
 use agent_runtime_protocol_core::turn::{TurnCompleteNotification, TurnOutcome};
 use agent_session_id::AgentSessionId;
-use macrod_core::adapter::{TranscriptFold, adapter_for};
-use macrod_core::adopted::{
+use roxd_core::adapter::{TranscriptFold, adapter_for};
+use roxd_core::adopted::{
     AdoptRegistration, AdoptedRecord, AdoptedRegistrationResult, RECORD_VERSION, merge_registration,
 };
-use macrod_core::domain::{
+use roxd_core::domain::{
     AdoptedRequestId, AdoptedSessionId, HarnessKind, NativeSessionId, TerminalAddress,
     TranscriptTurn, TurnPollingPolicy,
 };
-use macrod_core::ports::AdoptedStorePort as _;
+use roxd_core::ports::AdoptedStorePort as _;
 use serde_json::{Value, json};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;

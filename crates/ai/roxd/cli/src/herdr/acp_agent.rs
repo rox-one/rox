@@ -3,7 +3,7 @@
 //!
 //! All harness-specific logic (transcript folding, path discovery, dialog
 //! recognition, launch flags, model/effort pickers, and slash commands) lives
-//! in [`macrod_core::adapter::HarnessAdapter`]. This module stays a pure async
+//! in [`roxd_core::adapter::HarnessAdapter`]. This module stays a pure async
 //! ACP/Herdr orchestration shell with zero `if kind == ...` branches.
 
 use std::collections::{HashMap, VecDeque};
@@ -28,15 +28,15 @@ use agent_runtime_protocol_core::credential::{
 use agent_runtime_protocol_core::turn::{
     FailureNotice, FailureNoticeKind, TurnCompleteNotification, TurnOutcome,
 };
-use macrod_core::adapter::{
+use roxd_core::adapter::{
     DialogRecognition, HarnessAdapter, NativeLaunchSpec, OpenTool, TranscriptFold, adapter_for,
 };
-use macrod_core::domain::{
+use roxd_core::domain::{
     DEFAULT_MODEL_SLUG, DialogGeneration, DialogIdentity, HarnessKind, LogicalKey, ModelSlug,
     NativeSessionId, ScreenSnapshot, TerminalAddress, TranscriptTurn, TurnPollingPolicy,
     finished_as,
 };
-use macrod_core::permission::apply_tool_track_action;
+use roxd_core::permission::apply_tool_track_action;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::sync::{mpsc, oneshot};

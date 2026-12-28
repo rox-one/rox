@@ -26,7 +26,7 @@ use agent_runtime_protocol_core::schema::executor::{
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 
-use crate::executor::files::resolve_confined_path;
+use crate::files::resolve_confined_path;
 
 type AdapterResult<T> = Result<T, (ExecutorErrorCode, String)>;
 

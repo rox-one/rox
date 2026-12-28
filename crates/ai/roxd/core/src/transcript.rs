@@ -1,7 +1,7 @@
 //! Pure zero-I/O JSONL transcript framing and cursor state.
 //!
 //! File opening, seeking, and Unix `(dev, ino)` inspection live in thin
-//! adapters in `macrod_cli`; all byte-offset advancement, replacement checks,
+//! adapters in `roxd_cli`; all byte-offset advancement, replacement checks,
 //! UTF-8 validation, and bounded-batch framing happen purely here.
 
 use crate::domain::TranscriptBatchLimit;

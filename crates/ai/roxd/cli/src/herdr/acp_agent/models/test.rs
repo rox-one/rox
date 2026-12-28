@@ -404,7 +404,7 @@ async fn native_identity_changes_are_rejected_and_metadata_is_not_a_turn() {
         cwd: Some(root.path().to_owned()),
         session_id: Some(id),
         status: AgentStatus::Idle,
-        state_change_seq: macrod_core::domain::StateChangeSeq::new(1),
+        state_change_seq: roxd_core::domain::StateChangeSeq::new(1),
     };
     assert!(same_session(&session, &info));
     info.cwd = Some(root.path().join("other"));

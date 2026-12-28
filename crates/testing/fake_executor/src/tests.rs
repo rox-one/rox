@@ -24,9 +24,9 @@ use agent_runtime_protocol_core::schema::executor::{
 use agent_runtime_protocol_outbound::testing::executor_conformance::assert_capability_gate_enforced;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use roxd::executor::desktop_cua::DesktopWindowInfo;
-use roxd::executor::provider_cli::ProviderCliConfig;
-use roxd::executor::worktree::WORKTREE_PROVIDER_SCHEME;
+use roxd_executor::desktop_cua::DesktopWindowInfo;
+use roxd_executor::provider_cli::ProviderCliConfig;
+use roxd_executor::worktree::WORKTREE_PROVIDER_SCHEME;
 use tokio::sync::{Barrier, Mutex};
 
 use crate::{
