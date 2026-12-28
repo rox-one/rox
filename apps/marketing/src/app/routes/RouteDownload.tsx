@@ -31,8 +31,10 @@ import {
   type VisitorPlatform,
   visitorInstaller,
 } from '../../features/marketing/core/desktopDownloads';
+import type { Tone } from '../../features/marketing/core/tones';
 import { analytics } from '../utils/utilAnalytic';
 import { setPageSeo } from '../utils/utilSeo';
+import { DevicesScene } from './DevicesScene';
 import './RouteDownload.css';
 
 // The same QR artwork as the app's Settings → Downloads page
@@ -62,11 +64,11 @@ export function RouteDownload() {
   );
 }
 
-const PLANNED_APPS = [
-  { name: 'Mac', detail: 'Apple Silicon' },
-  { name: 'Linux', detail: 'x86_64' },
-  { name: 'iPhone', detail: 'App Store' },
-  { name: 'Android', detail: 'Google Play' },
+const PLANNED_APPS: readonly { name: string; detail: string; tone: Tone }[] = [
+  { name: 'Mac', detail: 'Apple Silicon', tone: 'mail' },
+  { name: 'Linux', detail: 'x86_64', tone: 'call' },
+  { name: 'iPhone', detail: 'App Store', tone: 'doc' },
+  { name: 'Android', detail: 'Google Play', tone: 'task' },
 ];
 
 /** The page while no app is published: Rox in the browser, the apps to come. */
@@ -79,7 +81,7 @@ function BrowserOnly() {
     lang: 'ru',
   });
   return (
-    <Page>
+    <Page tone="mail">
       <PageHero
         icon={<RoxAppIcon size={64} />}
         heading="Rox уже в браузере"
@@ -87,14 +89,19 @@ function BrowserOnly() {
       >
         <OpenInBrowser>Открыть Rox</OpenInBrowser>
       </PageHero>
-      <section class="rx-section" aria-labelledby="planned">
+      <div class="rx-section">
+        <div class="rx-tile rx-stage rx-stage--wide">
+          <DevicesScene />
+        </div>
+      </div>
+      <section class="rx-section rx-planned" aria-labelledby="planned">
         <h2 id="planned" class="rx-sr-only">
           Приложения
         </h2>
         <ul class="rx-apps">
           <For each={PLANNED_APPS}>
             {(app) => (
-              <li>
+              <li class="rx-card" data-tone={app.tone} data-rise>
                 <strong>{app.name}</strong>
                 <small>{app.detail}</small>
                 <span class="rx-soon">Скоро</span>
