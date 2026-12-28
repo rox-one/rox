@@ -27968,6 +27968,7 @@ dependencies = [
  "html-escape",
  "lettre",
  "mockall",
+ "nom 8.0.0",
  "rox_env_var",
  "tracing",
  "workspace-hack",
