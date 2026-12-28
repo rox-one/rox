@@ -10,7 +10,6 @@ use axum::{
 use calendar_events_core::models::GoogleScopeSet;
 use reqwest::StatusCode;
 use shared_types::response::ErrorResponse;
-use tower_cookies::Cookies;
 use uuid::Uuid;
 
 use crate::{
@@ -24,9 +23,7 @@ use crate::{
                 build_callback_redirect, build_return_redirect, cleanup_pending_link,
                 replace_identity_provider_grant,
             },
-            format_redirect_uri, link_failure_response,
-            login::{self},
-            provider_query_value,
+            format_redirect_uri, link_failure_response, provider_query_value,
         },
     },
 };
@@ -413,43 +410,36 @@ fn link_error_response(
 
 pub(in crate::api::oauth2) async fn handler(
     ctx: &ApiContext,
-    cookies: Cookies,
     code: &str,
     state: &OAuthState,
 ) -> Result<Response, Response> {
-    // if the link id is provided, this user is already logged in to an account. therefore, we
-    // don't need to handle completing the login through fusionauth
-    if let Some(link_id) = state.link_id.as_ref() {
-        let link_result = link_user(ctx, &state.identity_provider_id, code, link_id).await;
+    let link_id = &state.link_id;
+    let link_result = link_user(ctx, &state.identity_provider_id, code, link_id).await;
 
-        if link_result.is_err() {
-            cleanup_pending_link(ctx, link_id).await;
-        }
-
-        let outcome = link_result
-            .map_err(|error| link_error_response(state.original_url.as_deref(), link_id, error))?;
-
-        let completion = match outcome {
-            GoogleLinkOutcome::Linked(completion) => completion,
-            GoogleLinkOutcome::MailboxNotGranted => {
-                cleanup_pending_link(ctx, link_id).await;
-                return Ok(mailbox_not_granted_response(
-                    state.original_url.as_deref(),
-                    link_id,
-                ));
-            }
-        };
-
-        if let Some(original_url) = &state.original_url {
-            return build_callback_redirect(original_url, link_id, &completion)
-                .map_err(IntoResponse::into_response);
-        }
-
-        // Without a return URL the token has nowhere to go, so this attempt
-        // cannot be finished; every app connect passes one.
-        return Ok(StatusCode::OK.into_response());
+    if link_result.is_err() {
+        cleanup_pending_link(ctx, link_id).await;
     }
 
-    // The user does not need a link, complete the standard idp login
-    login::handler(ctx, cookies, code, "google", state).await
+    let outcome = link_result
+        .map_err(|error| link_error_response(state.original_url.as_deref(), link_id, error))?;
+
+    let completion = match outcome {
+        GoogleLinkOutcome::Linked(completion) => completion,
+        GoogleLinkOutcome::MailboxNotGranted => {
+            cleanup_pending_link(ctx, link_id).await;
+            return Ok(mailbox_not_granted_response(
+                state.original_url.as_deref(),
+                link_id,
+            ));
+        }
+    };
+
+    if let Some(original_url) = &state.original_url {
+        return build_callback_redirect(original_url, link_id, &completion)
+            .map_err(IntoResponse::into_response);
+    }
+
+    // Without a return URL the token has nowhere to go, so this attempt
+    // cannot be finished; every app connect passes one.
+    Ok(StatusCode::OK.into_response())
 }

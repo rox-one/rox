@@ -213,37 +213,18 @@ fn callback_rejects_expired_foreign_and_garbage_tokens() {
 }
 
 #[test]
-fn callback_accepts_unsigned_state_only_for_sign_in() {
-    let login = parse_callback_state(
-        r#"{"identity_provider_id":"google-login","is_mobile":true}"#,
-        "google",
-        &key(),
-        NOW,
-    )
-    .unwrap();
-    match login {
-        CallbackState::Login(state) => {
-            assert_eq!(state.identity_provider_id, "google-login");
-            assert_eq!(state.is_mobile, Some(true));
-            assert!(state.link_id.is_none());
-            assert!(state.original_url.is_none());
-        }
-        other => panic!("expected sign-in state, got {other:?}"),
+fn callback_refuses_unsigned_state() {
+    let link_id = Uuid::now_v7();
+    for unsigned in [
+        r#"{"identity_provider_id":"google-login","is_mobile":true}"#.to_owned(),
+        format!(r#"{{"identity_provider_id":"google-gmail","link_id":"{link_id}"}}"#),
+        "{not json".to_owned(),
+    ] {
+        assert_eq!(
+            parse_callback_state(&unsigned, "google", &key(), NOW).unwrap_err(),
+            CallbackStateError::Signed(AccountLinkStateError::Malformed)
+        );
     }
-
-    // The pre-signing wire format: an attacker-chosen link_id in plain JSON.
-    let forged = format!(
-        r#"{{"identity_provider_id":"google-gmail","link_id":"{}","original_url":"https://rox.one/app"}}"#,
-        Uuid::now_v7()
-    );
-    assert_eq!(
-        parse_callback_state(&forged, "google", &key(), NOW).unwrap_err(),
-        CallbackStateError::UnsignedAccountLink
-    );
-    assert_eq!(
-        parse_callback_state("{not json", "google", &key(), NOW).unwrap_err(),
-        CallbackStateError::Unparseable
-    );
 }
 
 #[test]
@@ -389,7 +370,7 @@ fn consent_failure_sends_a_link_flow_back_to_the_app() {
     let link = link_state(LinkProvider::Microsoft, NOW + 60);
 
     let response = consent_failure_response(
-        Some(&link),
+        &link,
         &params(
             "state=s&error=access_denied&error_description=AADSTS65001%3A+The+user+or+administrator+has+not+consented",
         ),
@@ -467,8 +448,12 @@ fn an_unreadable_pending_link_without_an_inbox_return_keeps_the_error_body() {
 }
 
 #[test]
-fn consent_failure_during_sign_in_keeps_the_error_body() {
-    let response = consent_failure_response(None, &params("state=s&error=access_denied"));
+fn consent_failure_without_a_return_url_keeps_the_error_body() {
+    let link = AccountLinkState {
+        original_url: None,
+        ..link_state(LinkProvider::Google, NOW + 60)
+    };
+    let response = consent_failure_response(&link, &params("state=s&error=access_denied"));
 
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
@@ -480,9 +465,8 @@ fn verified_link_state_converts_to_provider_handler_state() {
     let state = OAuthState::from(&link);
 
     assert_eq!(state.identity_provider_id, link.identity_provider_id);
-    assert_eq!(state.link_id, Some(link.link_id));
+    assert_eq!(state.link_id, link.link_id);
     assert_eq!(state.original_url, link.original_url);
-    assert_eq!(state.is_mobile, None);
 }
 
 #[test]

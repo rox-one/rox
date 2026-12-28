@@ -7,23 +7,18 @@ use crate::{
     config::BASE_URL,
 };
 use axum::{Router, extract::State, routing::get};
-use tower_cookies::CookieManagerLayer;
 use url::Url;
 
 mod account_link;
 mod github;
 mod google;
-mod login;
 mod microsoft;
 
 #[cfg(test)]
 mod test;
 
 pub fn router() -> Router<ApiContext> {
-    Router::new().route(
-        "/{provider}/callback",
-        get(handler).layer(CookieManagerLayer::new()),
-    )
+    Router::new().route("/{provider}/callback", get(handler))
 }
 
 use crate::api::context::ApiContext;
@@ -33,42 +28,29 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use shared_types::response::ErrorResponse;
-use tower_cookies::Cookies;
 
 pub(in crate::api) fn format_redirect_uri(provider: &str) -> String {
     format!("{}/oauth2/{provider}/callback", *BASE_URL)
 }
 
-/// The state the provider handlers complete a callback with.
-///
-/// Account-link flows never arrive in this shape. Their `state` is a signed
-/// [`AccountLinkState`] token that [`parse_callback_state`] verifies before
-/// converting it into this struct. Plain JSON is accepted only for sign-in,
-/// which carries no `link_id`.
-#[derive(Debug, serde::Deserialize)]
+/// The state the provider handlers complete an account link with, from a
+/// verified [`AccountLinkState`].
+#[derive(Debug)]
 pub(in crate::api) struct OAuthState {
-    /// The identity provider id to use to complete the login
+    /// The identity provider the account is linked at
     pub identity_provider_id: String,
-    /// The pending account link to complete instead of signing in. Populated
-    /// only from a verified [`AccountLinkState`]; unsigned state that names a
-    /// link is rejected.
-    #[serde(default)]
-    pub link_id: Option<uuid::Uuid>,
+    /// The pending account link to complete
+    pub link_id: uuid::Uuid,
     /// The original url you came from
-    #[serde(default)]
     pub original_url: Option<String>,
-    /// If the authentication request is from a mobile device
-    #[serde(default)]
-    pub is_mobile: Option<bool>,
 }
 
 impl From<&AccountLinkState> for OAuthState {
     fn from(state: &AccountLinkState) -> Self {
         Self {
             identity_provider_id: state.identity_provider_id.clone(),
-            link_id: Some(state.link_id),
+            link_id: state.link_id,
             original_url: state.original_url.clone(),
-            is_mobile: None,
         }
     }
 }
@@ -80,8 +62,6 @@ enum CallbackState {
     AccountLink(AccountLinkState),
     /// A signed token issued with a tenant-wide admin-consent URL.
     AdminConsent(AdminConsentState),
-    /// Unsigned sign-in state. Never carries a `link_id`.
-    Login(OAuthState),
 }
 
 impl CallbackState {
@@ -89,7 +69,6 @@ impl CallbackState {
         match self {
             Self::AccountLink(state) => state.original_url.as_deref(),
             Self::AdminConsent(state) => Some(&state.original_url),
-            Self::Login(state) => state.original_url.as_deref(),
         }
     }
 }
@@ -160,10 +139,6 @@ fn provider_query_value(provider: LinkProvider) -> &'static str {
 enum CallbackStateError {
     /// A signed token that failed verification.
     Signed(AccountLinkStateError),
-    /// Unsigned state that is not valid sign-in state.
-    Unparseable,
-    /// Unsigned state naming a pending link. Only a signed token may do that.
-    UnsignedAccountLink,
     /// A verified token presented to a different provider's callback.
     ProviderMismatch {
         /// The callback the token was issued for.
@@ -173,25 +148,15 @@ enum CallbackStateError {
 
 /// Verifies the raw `state` for the `provider` callback that received it.
 ///
-/// Signed tokens never start with `{`, so a leading brace selects the legacy
-/// sign-in JSON. That path refuses any `link_id`: the pending links it would
-/// name are reachable only through a token this service signed, bound to the
-/// user who created them and to the provider that will call back.
+/// Only a token this service signed is accepted, bound to the user who created
+/// the link and to the provider that will call back. Sign-in through a provider
+/// returns to `/oauth/redirect` instead.
 fn parse_callback_state(
     raw: &str,
     provider: &str,
     key: &AccountLinkStateKey,
     current_timestamp: i64,
 ) -> Result<CallbackState, CallbackStateError> {
-    if raw.trim_start().starts_with('{') {
-        let state: OAuthState =
-            serde_json::from_str(raw).map_err(|_| CallbackStateError::Unparseable)?;
-        if state.link_id.is_some() {
-            return Err(CallbackStateError::UnsignedAccountLink);
-        }
-        return Ok(CallbackState::Login(state));
-    }
-
     let (state, issued_for) = match verify_signed_state(raw, key, current_timestamp)
         .map_err(CallbackStateError::Signed)?
     {
@@ -213,7 +178,7 @@ fn parse_callback_state(
 
 #[derive(Debug, serde::Deserialize)]
 pub(in crate::api) struct Params {
-    /// The code to complete the login
+    /// The code to complete the link
     code: Option<String>,
     /// State that is passed from the original request
     state: String,
@@ -244,9 +209,9 @@ fn validate_original_url(original_url: Option<&str>) -> Result<(), OriginalUrlVa
         return Ok(());
     };
 
-    // Sign-in state is client-visible and may be forged, and a signed link state
-    // still carries whatever URL the caller asked for. Decode it exactly as the
-    // redirect handlers do before validating the resulting destination.
+    // A signed link state still carries whatever URL the caller asked for.
+    // Decode it exactly as the redirect handlers do before validating the
+    // resulting destination.
     let decoded_url =
         urlencoding::decode(original_url).map_err(|_| OriginalUrlValidationError::Invalid)?;
     let url = Url::parse(&decoded_url).map_err(|_| OriginalUrlValidationError::Invalid)?;
@@ -419,10 +384,10 @@ fn admin_consent_outcome(params: &Params, consent: &AdminConsentState) -> Respon
 
 /// Answers a consent screen that came back without an authorization code.
 ///
-/// A link flow started from a page in the app, which explains the outcome in
-/// place, so it is sent back there with an `email_link_error`. Sign-in has no
-/// such page and keeps the error body.
-fn consent_failure_response(link_state: Option<&AccountLinkState>, params: &Params) -> Response {
+/// The page in the app that started the link explains the outcome in place, so
+/// the browser is sent back there with an `email_link_error`. A link without a
+/// return URL gets the error body.
+fn consent_failure_response(link_state: &AccountLinkState, params: &Params) -> Response {
     let failure =
         ConsentFailure::classify(params.error.as_deref(), params.error_description.as_deref());
     tracing::info!(
@@ -433,9 +398,7 @@ fn consent_failure_response(link_state: Option<&AccountLinkState>, params: &Para
         "oauth2 callback received without code"
     );
 
-    if let Some(link_state) = link_state
-        && let Some(original_url) = &link_state.original_url
-    {
+    if let Some(original_url) = &link_state.original_url {
         return account_link::build_return_redirect(
             original_url,
             &[
@@ -449,7 +412,7 @@ fn consent_failure_response(link_state: Option<&AccountLinkState>, params: &Para
 
     error_response(
         StatusCode::BAD_REQUEST,
-        "Sign-in failed. Please try again or contact support.",
+        "Connecting the account failed. Please try again or contact support.",
     )
 }
 
@@ -471,10 +434,9 @@ fn consent_failure_response(link_state: Option<&AccountLinkState>, params: &Para
             (status = 500, body=ErrorResponse),
         )
     )]
-#[tracing::instrument(skip(ctx, cookies, params))]
+#[tracing::instrument(skip(ctx, params))]
 pub(in crate::api) async fn handler(
     State(ctx): State<ApiContext>,
-    cookies: Cookies,
     extract::Path(PathParams { provider }): extract::Path<PathParams>,
     extract::Query(params): extract::Query<Params>,
 ) -> Result<Response, Response> {
@@ -542,28 +504,23 @@ pub(in crate::api) async fn handler(
         )
     })?;
 
-    let (link_state, state) = match state {
+    let link_state = match state {
         CallbackState::AdminConsent(consent) => {
             return Ok(admin_consent_outcome(&params, &consent));
         }
-        CallbackState::Login(state) => (None, state),
-        CallbackState::AccountLink(link_state) => {
-            let state = OAuthState::from(&link_state);
-            (Some(link_state), state)
-        }
+        CallbackState::AccountLink(link_state) => link_state,
     };
 
     let Some(code) = params.code.as_deref() else {
-        return Ok(consent_failure_response(link_state.as_ref(), &params));
+        return Ok(consent_failure_response(&link_state, &params));
     };
 
-    if let Some(link_state) = &link_state {
-        verify_pending_link_owner(&ctx, link_state).await?;
-    }
+    verify_pending_link_owner(&ctx, &link_state).await?;
+    let state = OAuthState::from(&link_state);
 
     match provider.as_str() {
-        "google" => google::handler(&ctx, cookies, code, &state).await,
-        "github" => github::handler(&ctx, cookies, code, &state)
+        "google" => google::handler(&ctx, code, &state).await,
+        "github" => github::handler(&ctx, code, &state)
             .await
             .map(|r| r.into_response())
             .map_err(|e| e.into_response()),

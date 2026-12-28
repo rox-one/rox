@@ -22,9 +22,7 @@ pub(in crate::api::oauth2) async fn handler(
     code: &str,
     state: &OAuthState,
 ) -> Result<Response, Response> {
-    let id = state
-        .link_id
-        .ok_or_else(|| error_response(MicrosoftAuthError::InvalidAttempt))?;
+    let id = state.link_id;
     let service = ctx.microsoft_auth.as_ref().ok_or_else(|| {
         failure_response(
             state.original_url.as_deref(),
