@@ -370,7 +370,9 @@ Every entry ends with one link to `rox-one/rox`: the issue it grew out of, named
 the end of its note as `(#18)`, or else its pull request. Older entries link to their
 commit, because their pull requests are in another repository; the commits are listed
 in `changelog/history-commits.json`. Before adding a note, check that the linked page
-describes no weakness that the live app still has.
+describes no weakness that the live app still has and quotes no private
+conversation. If the issue does, leave its number out: the entry then links to the
+pull request.
 
 The list has two sources:
 
