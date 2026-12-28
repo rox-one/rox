@@ -6,3 +6,4 @@ The inbound adapters: HTTP routes, AI tools, workers and listeners that drive th
 
 - `axum_router`: Axum router for the team usage endpoint.
 - `consumption_router`: Axum router for the owner's report over a period.
+- `recent_router`: Axum router for recent usage: a person's own, and the team's for its owner.
