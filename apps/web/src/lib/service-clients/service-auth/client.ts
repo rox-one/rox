@@ -129,6 +129,11 @@ const authHost = SERVER_HOSTS['auth-service'];
  */
 export type ConsentScopes = 'gmail' | 'gmail_and_calendar' | 'calendar';
 
+// Older auth deployments omit the Yandex capability. Callers must require
+// an explicit true, not just a successful capabilities response.
+type EmailConnectionOffers = EmailConnectionProviders & { yandex?: boolean };
+type InitYandexLinkResponse = { authorization_url: string; link_id: string };
+
 const authApiFetch = <T extends ObjectLike>(
   input: string,
   init?: SafeFetchInit
@@ -388,7 +393,7 @@ export const authServiceClient = {
     const params = new URLSearchParams();
     if (originalUrl) params.set('original_url', originalUrl);
     const query = params.size > 0 ? `?${params}` : '';
-    return fetchWithAuth<EmailConnectionProviders>(
+    return fetchWithAuth<EmailConnectionOffers>(
       `${authHost}/link/email/providers${query}`,
       { method: 'GET' }
     );
@@ -1559,6 +1564,31 @@ export const authServiceClient = {
           code: 'HTTP_ERROR',
           message: `HTTP error! status: ${response.status}`,
         };
+      },
+    });
+  },
+
+  /** Connect Yandex Mail via OAuth (mail only). */
+  async initYandexLink(
+    originalUrl: string,
+    options?: { reconnectLinkId?: string }
+  ) {
+    const params = new URLSearchParams({
+      original_url: encodeURIComponent(originalUrl),
+    });
+    if (options?.reconnectLinkId)
+      params.set('reconnect_link_id', options.reconnectLinkId);
+    return fetchWithAuth<
+      InitYandexLinkResponse,
+      'PAYMENT_REQUIRED' | 'TOO_MANY_PENDING_LINKS'
+    >(`${authHost}/link/yandex?${params}`, {
+      method: 'POST',
+      errorResponseHandler: async (response) => {
+        if (response.status === 402) {
+          return { code: 'PAYMENT_REQUIRED', message: 'Payment required' };
+        }
+        if (response.status === 429) return readTooManyPendingLinks(response);
+        return statusError(response.status);
       },
     });
   },

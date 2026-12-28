@@ -112,6 +112,14 @@ export function useImapAvailable(
   return () => !!providers()?.imap;
 }
 
+/** A deployment must explicitly offer OAuth Yandex Mail. */
+export function useYandexAvailable(
+  enabled: Accessor<boolean> = () => true
+): Accessor<boolean> {
+  const providers = useEmailConnectionProviders(enabled);
+  return () => providers()?.yandex === true;
+}
+
 export function useEmailConnectionProviders(enabled: Accessor<boolean>) {
   const account = useQueryAccount();
   const query = useQuery(() => ({

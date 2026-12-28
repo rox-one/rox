@@ -1,4 +1,4 @@
-import { ok } from 'neverthrow';
+import { err, ok } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   openImap: vi.fn(),
   start: vi.fn(),
   startOutlook: vi.fn(),
+  startYandex: vi.fn(),
+  fetchProviders: vi.fn(),
   authenticate: vi.fn(),
   provision: vi.fn(),
   refetch: vi.fn(),
@@ -58,6 +60,7 @@ vi.mock('@queries/auth/account-scope', () => ({
 }));
 vi.mock('@queries/auth/outlook-link', () => ({
   useInitOutlookLink: () => ({ mutateAsync: mocks.startOutlook }),
+  fetchEmailConnectionProviders: mocks.fetchProviders,
   prefetchEmailConnectionProviders: vi.fn(),
 }));
 vi.mock('@queries/auth/user-info', () => ({ invalidateUserInfo: vi.fn() }));
@@ -68,6 +71,9 @@ vi.mock('@queries/email/link', () => ({
     isPending: !mocks.linksLoaded,
     data: mocks.linksLoaded ? { links: mocks.links } : undefined,
   }),
+}));
+vi.mock('@service-auth/client', () => ({
+  authServiceClient: { initYandexLink: mocks.startYandex },
 }));
 vi.mock('@service-email/client', () => ({
   emailClient: { init: mocks.provision },
@@ -109,6 +115,11 @@ beforeEach(() => {
       authorization_url: 'https://accounts.google.com/authorize',
     })
   );
+  mocks.fetchProviders.mockResolvedValue({ yandex: true });
+  mocks.startYandex.mockResolvedValue(ok({
+    link_id: 'yandex-link',
+    authorization_url: 'https://oauth.yandex.com/authorize?state=state',
+  }));
   mocks.authenticate.mockResolvedValue({ success: true });
   mocks.provision.mockResolvedValue(ok({ link_id: 'new-inbox' }));
   mocks.refetch.mockImplementation(async () => ({
@@ -191,4 +202,80 @@ describe('IMAP setup that suggests OAuth', () => {
       true
     );
   });
+});
+
+
+describe('Yandex OAuth connection', () => {
+  it('opens the Yandex authorize URL without passing a Google login hint', async () => {
+    mocks.mobile = false;
+    mocks.desktop = true;
+    await useAddInboxFlow()({ provider: 'YANDEX', emailAddress: 'person@example.com' });
+    expect(mocks.startYandex).toHaveBeenCalledExactlyOnceWith(
+      'https://dev.rox.one/app/inbox-link-return.html',
+      { reconnectLinkId: undefined }
+    );
+    expect(mocks.openDesktop).toHaveBeenCalledExactlyOnceWith(
+      'https://oauth.yandex.com/authorize?state=state'
+    );
+    expect(consumeInboxLinkReturn('yandex-link')?.provider).toBe('YANDEX');
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.startOutlook).not.toHaveBeenCalled();
+    expect(mocks.provision).not.toHaveBeenCalled();
+  });
+
+  it('does not start OAuth for an older or disabled server', async () => {
+    mocks.fetchProviders.mockResolvedValue({});
+    await useAddInboxFlow()({ provider: 'YANDEX' });
+    expect(mocks.startYandex).not.toHaveBeenCalled();
+    expect(mocks.authenticate).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it('does not start a Yandex mail-only connection for calendar', async () => {
+    await useAddInboxFlow()({ provider: 'YANDEX', scopes: 'calendar' });
+    expect(mocks.startYandex).not.toHaveBeenCalled();
+  });
+
+  it('does not provision or claim success for a tokenless native return', async () => {
+    await useAddInboxFlow()({ provider: 'YANDEX' });
+    expect(mocks.authenticate).toHaveBeenCalledOnce();
+    expect(mocks.alert).toHaveBeenCalledOnce();
+    expect(mocks.provision).not.toHaveBeenCalled();
+    expect(mocks.success).not.toHaveBeenCalled();
+  });
+
+  it('provisions through the normal server completion path with a token', async () => {
+    mocks.authenticate.mockResolvedValue({ success: true, token: 'completion-token' });
+    await useAddInboxFlow()({ provider: 'YANDEX' });
+    expect(mocks.provision).toHaveBeenCalledExactlyOnceWith({
+      linkId: 'yandex-link',
+      completionToken: 'completion-token',
+      forceShare: false,
+    });
+    expect(mocks.success).toHaveBeenCalledOnce();
+  });
+
+  it('refuses an unsafe provider authorization URL', async () => {
+    mocks.startYandex.mockResolvedValue(ok({
+      link_id: 'yandex-link',
+      authorization_url: 'https://oauth.yandex.com.evil.test/authorize',
+    }));
+    await useAddInboxFlow()({ provider: 'YANDEX' });
+    expect(mocks.authenticate).not.toHaveBeenCalled();
+    expect(mocks.provision).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it.each(['NOT_FOUND', 'TOO_MANY_PENDING_LINKS', 'PAYMENT_REQUIRED'])(
+    'handles %s without starting consent or claiming success',
+    async (code) => {
+      mocks.startYandex.mockResolvedValue(err([{ code, message: 'refused' }]));
+      await useAddInboxFlow()({ provider: 'YANDEX' });
+      expect(mocks.authenticate).not.toHaveBeenCalled();
+      expect(mocks.provision).not.toHaveBeenCalled();
+      expect(mocks.success).not.toHaveBeenCalled();
+      if (code === 'PAYMENT_REQUIRED') expect(mocks.paywall).toHaveBeenCalledOnce();
+      else expect(mocks.failure).toHaveBeenCalledOnce();
+    }
+  );
 });
