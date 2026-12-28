@@ -43,10 +43,9 @@ house crates (`rox_auth`, `rox_cors`, `sqs_worker`, ...) over generic ones.
   adapter's constructor, takes its base URL from `rox_service_urls`, and calls
   `rox_tower_layers::inject_trace_headers` on every request. Never
   `Client::new()` per call or `.unwrap()` the builder.
-- **CS-63** Time is `chrono` (`DateTime<Utc>`), `time` only where a dependency
-  requires it. One that is stored and then compared for equality, hashed or
-  signed is a `stored_time::StoredTime`. New ids are `Uuid::now_v7()` or a
-  newtype's `generate()` (CS-01, CS-10), never `new_v4`.
+- **CS-63** Time is `chrono` (`DateTime<Utc>`), `time` only if a dependency needs
+  it; stored and later hashed or matched exactly, `stored_time::StoredTime`. New
+  ids: `Uuid::now_v7()` or a newtype's `generate()` (CS-01, CS-10), never `new_v4`.
 - **CS-64** Statics use `std::sync::LazyLock` / `OnceLock`; literal regexes
   `lazy_regex::regex!`, others a `LazyLock<Regex>`. Never `lazy_static`,
   `once_cell`, or a regex compiled per call.
