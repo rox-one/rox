@@ -145,7 +145,10 @@ impl Auth {
             )
     }
 
-    /// Uses the code: a new account then still owes a passkey.
+    /// Uses the code: a new account then still owes a passkey. It names no
+    /// `Origin`, as a browser does not when a page reads from its own host: the
+    /// server refuses a code from an origin it does not know, and here the site's
+    /// name and the address the test calls differ.
     async fn use_code(&self, email: &str, code: &str) -> anyhow::Result<Session> {
         let mut session = Session::default();
         let request = self
@@ -168,12 +171,14 @@ impl Auth {
         let request = self
             .http
             .post(format!("{url}/challenge"))
+            .header(ORIGIN, &self.origin)
             .json(&json!({ "email": email, "ceremony": "register" }));
         let challenge = self.send(request, session, "passkey challenge").await?;
-        let request =
-            self.http
-                .post(url)
-                .json(&passkey::registration(email, &self.origin, &challenge)?);
+        let request = self
+            .http
+            .post(url)
+            .header(ORIGIN, &self.origin)
+            .json(&passkey::registration(email, &self.origin, &challenge)?);
         self.send(request, session, "passkey registration").await?;
         session
             .0
@@ -190,7 +195,6 @@ impl Auth {
         what: &str,
     ) -> anyhow::Result<Value> {
         let response = request
-            .header(ORIGIN, &self.origin)
             .header(COOKIE, session.header())
             .send()
             .await
