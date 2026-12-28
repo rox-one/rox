@@ -751,7 +751,8 @@ Left nav (feature and platform gates still apply):
 **Downloads** (`/app/settings/downloads`; in a browser the old
 `/app/settings/mobile-app` and `/app/settings/desktop-app` links land on it)
 gets Macro onto other devices. It offers only what `apps/marketing/seo/availability.json`
-opens, the switch the website shares (`@core/constant/availability`): a closed desktop
+opens, the switch the website shares (`@core/constant/availability`; the app's desktop
+installers are its own list there, `appInstallers`, closed while the website offers unsigned ones): a closed desktop
 or mobile app is marked **Coming soon** with no link, and while both are closed
 the rail has no Downloads button. The same switch closes the **MCP server** page's setup
 cards (`mcp`) and the roxd install steps on **Machines → New machine** (`roxd`, which
@@ -767,7 +768,7 @@ ChromeOS) all are secondary under "Available for macOS and Linux." The links are
 website's stable installer links, `https://rox.one/download/mac`,
 `/download/mac-intel` and `/download/linux` (the same ones as the marketing
 `/download` page), which redirect to the current release's installers. The
-Intel installer is offered only while the switch's `installers` have
+Intel installer is offered only while the switch's `appInstallers` have
 `/download/mac-intel`; without it a Mac gets one **Download for macOS**.
 A click sends the PostHog event `desktop_download_clicked` with `platform`
 (`macos`, `macos-intel` or `linux`) and `source: 'app_settings'`. Its

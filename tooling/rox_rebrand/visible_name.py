@@ -127,6 +127,8 @@ READS_OLDER_TEXT: frozenset[str] = frozenset({
     "apps/web/src/features/video-tutorials/BlockTutorial.test.tsx",
     # Its people and projects are found by typing "macro".
     "apps/web/src/features/command/rank-command-search-items.test.ts",
+    # Warns whoever has had the older app on the computer.
+    "apps/marketing/src/app/routes/OlderAppWarning.tsx",
 })
 
 # ASCII classes on purpose: in Japanese the next letter follows without a space.
