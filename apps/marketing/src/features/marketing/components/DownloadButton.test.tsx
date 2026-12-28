@@ -15,7 +15,8 @@ const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 const LINUX = 'Mozilla/5.0 (X11; Linux x86_64)';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
 
-function visitWith(userAgent: string) {
+function visitWith(userAgent: string, touch = false) {
+  vi.stubGlobal('matchMedia', () => ({ matches: touch }));
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
   render(() => <DownloadButton />);
   const link = screen.getByRole('link');
@@ -28,6 +29,8 @@ afterEach(() => {
   cleanup();
   takeAskedInstaller();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 it.each([
@@ -53,6 +56,17 @@ it.each([LINUX, IPHONE])('only opens the page on %s', (userAgent) => {
   const link = visitWith(userAgent);
   expect(link.textContent).toBe('Скачать');
   fireEvent.click(link);
+  expect(takeAskedInstaller()).toBeUndefined();
+});
+
+it('names no file on a Windows tablet, where the page hides them', () => {
+  expect(visitWith(WINDOWS, true).textContent).toBe('Скачать');
+});
+
+it('forgets a request whose page never opened', () => {
+  vi.useFakeTimers();
+  fireEvent.click(visitWith(MAC));
+  vi.advanceTimersByTime(60_000);
   expect(takeAskedInstaller()).toBeUndefined();
 });
 

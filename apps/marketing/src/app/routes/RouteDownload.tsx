@@ -119,8 +119,10 @@ export function RouteDownload() {
   const installers = publishedInstallers();
   const systems = labelled(installers);
   const asked = takeAskedInstaller();
+  const [started, setStarted] = createSignal(false);
   onMount(() => {
     if (!asked) return;
+    setStarted(true);
     trackDownload(asked);
     // The site answers with a file, so the page stays open.
     window.location.assign(DESKTOP_DOWNLOAD_URLS[asked]);
@@ -154,7 +156,7 @@ export function RouteDownload() {
           heading="Скачайте Rox"
           lead={`Приложение для ${systems}. На любом другом устройстве Rox работает в браузере.`}
         >
-          <HeroDownloads installers={installers} started={!!asked} />
+          <HeroDownloads installers={installers} started={started()} />
         </PageHero>
         <OlderAppWarning />
         <Installers installers={installers} />
@@ -200,11 +202,12 @@ function HeroDownloads(props: {
       <Show when={offered().length === 1}>
         <InstallerNeeds platform={offered()[0]!} />
       </Show>
-      <Show when={props.started}>
-        <small class="rx-needs" role="status">
+      {/* Here before its text, so a screen reader announces it. */}
+      <small class="rx-needs" role="status">
+        <Show when={props.started}>
           Загрузка началась. Если файла нет, нажмите кнопку ещё раз.
-        </small>
-      </Show>
+        </Show>
+      </small>
     </>
   );
 }

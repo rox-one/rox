@@ -105,6 +105,9 @@ export function detectVisitorPlatform(
 export function visitorInstaller(
   installers: readonly DesktopPlatform[] = publishedInstallers()
 ): DesktopPlatform | undefined {
+  // The styles hide the files from such a device (`.rx-computer-only`).
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches)
+    return undefined;
   const visitor = detectVisitorPlatform(
     navigator.userAgent,
     navigator.maxTouchPoints
@@ -112,19 +115,25 @@ export function visitorInstaller(
   return installers.find((name) => name === visitor);
 }
 
-let asked: DesktopPlatform | undefined;
+/** The page opens at once; a request older than this belongs to a visit that
+    never reached it. */
+const ASKED_FOR_MS = 15_000;
+
+let asked: { platform: DesktopPlatform; at: number } | undefined;
 
 /** Has the download page start this file when it opens. */
 export function askForInstaller(platform: DesktopPlatform | undefined) {
-  asked = platform;
+  asked = platform && { platform, at: Date.now() };
 }
 
 /** The file asked for on the way here. It is given once, so coming back to the
     page does not start it again. */
 export function takeAskedInstaller(): DesktopPlatform | undefined {
-  const platform = asked;
+  const request = asked;
   asked = undefined;
-  return platform;
+  if (request && Date.now() - request.at < ASKED_FOR_MS)
+    return request.platform;
+  return undefined;
 }
 
 export type PhonePlatform = 'ios' | 'android';

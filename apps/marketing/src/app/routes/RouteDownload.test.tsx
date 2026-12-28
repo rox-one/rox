@@ -161,7 +161,7 @@ describe('RouteDownload', () => {
     cleanup();
     visitWith(MAC);
     expect(assign).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
   it('records which installer was clicked', () => {
