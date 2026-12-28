@@ -107,6 +107,7 @@ export function attachCameraControls(
         y: number;
         /** Where the press was. */
         from: Point;
+        touch: boolean;
         mode: 'pan' | 'shape' | 'transform' | 'box' | 'select';
         cursor?: string;
       }
@@ -192,7 +193,8 @@ export function attachCameraControls(
         : drag?.mode === 'transform'
           ? (drag.cursor ?? 'move')
           : undefined;
-    if (sheet || !cursor) return;
+    // A finger has no cursor, and a second one must find what is under it.
+    if (sheet || !drag || drag.touch || !cursor) return;
     sheet = document.createElement('div');
     Object.assign(sheet.style, {
       position: 'absolute',
@@ -201,6 +203,8 @@ export function attachCameraControls(
       cursor,
     });
     element.append(sheet);
+    // The browser shows the cursor of the element that holds the pointer.
+    sheet.setPointerCapture(drag.id);
   };
   const cancel = () => {
     clearHover();
@@ -498,6 +502,7 @@ export function attachCameraControls(
       x: event.clientX,
       y: event.clientY,
       from: { x: event.clientX, y: event.clientY },
+      touch: event.pointerType === 'touch',
       mode: pan
         ? 'pan'
         : pendingSelection
@@ -514,6 +519,8 @@ export function attachCameraControls(
     window.addEventListener('pointermove', pointerMove, true);
     window.addEventListener('pointerup', pointerUp, true);
     window.addEventListener('pointercancel', pointerEnd, true);
+    // Neither a pan nor a handle can turn out to be a click on an item.
+    if (pan || (transforming && cursor !== 'move')) showGestureCursor();
   };
   const pointerMove = (event: PointerEvent) => {
     if (!drag || drag.id !== event.pointerId) return;
