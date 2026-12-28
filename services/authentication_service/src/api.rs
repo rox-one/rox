@@ -344,6 +344,13 @@ fn api_router(state: ApiContext) -> Router {
                         state.authorization_state.clone(),
                     ),
                 ))
+                .merge(team_usage_inbound::recent_router::own_consumption_router(
+team_usage_inbound::recent_router::RecentConsumptionRouterState {
+                    service: state.recent_consumption_service.clone(),
+                    entity_access_service: state.entity_access_service.clone(),
+                    authorization_state: state.authorization_state.clone(),
+                },
+            ))
                 .merge(
                     workspace_layouts_inbound::axum_router::workspace_layouts_router(
                         workspace_layouts_inbound::axum_router::WorkspaceLayoutsRouterState::new(
@@ -375,6 +382,13 @@ fn api_router(state: ApiContext) -> Router {
             .merge(team_usage_inbound::consumption_router::team_consumption_router(
                 team_usage_inbound::consumption_router::TeamConsumptionRouterState {
                     service: state.team_consumption_service.clone(),
+                    entity_access_service: state.entity_access_service.clone(),
+                    authorization_state: state.authorization_state.clone(),
+                },
+            ))
+            .merge(team_usage_inbound::recent_router::team_recent_consumption_router(
+team_usage_inbound::recent_router::RecentConsumptionRouterState {
+                    service: state.recent_consumption_service.clone(),
                     entity_access_service: state.entity_access_service.clone(),
                     authorization_state: state.authorization_state.clone(),
                 },
