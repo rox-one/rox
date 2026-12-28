@@ -1,5 +1,5 @@
 ---
-pr: 251
+pr: 253
 title: "fix(roxd): keep RoxD off settings files that are not Rox's"
 date: 2026-12-28
 area: roxd
