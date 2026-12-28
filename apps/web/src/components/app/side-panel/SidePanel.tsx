@@ -15,6 +15,7 @@ import SidePanelIcon from '@icon/system/regular/sidebar-simple.svg';
 import { Accordion } from '@kobalte/core/accordion';
 import { Button, ButtonGroup, CountBadge, Panel } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
+import { arrive } from '@ui/motion/effects';
 import { cn } from '@ui/utils/classname';
 import {
   type Accessor,
@@ -370,6 +371,12 @@ function SidePanelLayoutInner(
     () => !isTouchDevice() && props.floating && hasSections() && props.isOpen()
   );
   const beside = createMemo(() => wideEnoughToSitBeside() && showFloating());
+  // Read as the docked panel mounts, before this runs again: a panel that was
+  // closed is being opened by hand, any other one came with the page.
+  let wasClosed = false;
+  createEffect(() => {
+    wasClosed = hasSections() && !props.isOpen();
+  });
 
   return (
     <>
@@ -400,7 +407,12 @@ function SidePanelLayoutInner(
           }
           index={1}
         >
-          <div class="relative flex size-full min-h-0 flex-col z-split-panel-chrome">
+          <div
+            ref={(element) => {
+              if (wasClosed) onMount(() => arrive(element, { x: 16 }));
+            }}
+            class="relative flex size-full min-h-0 flex-col z-split-panel-chrome"
+          >
             <SidePanelOutlet
               sections={props.sections}
               openIds={props.openIds}

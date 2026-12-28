@@ -8,9 +8,11 @@ import {
   driveFolderContent,
   drivePinsContent,
 } from '@app/features/drive-view/drive-hosted-content';
+import { FavoriteIcon } from '@app/features/favorites/FavoriteIcon';
 import { useOpenFeedPage } from '@app/features/feed/context/feed-context';
 import { FeedWidget } from '@app/features/feed/FeedWidget';
-import { formatLocale, t } from '@app/lib/i18n';
+import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
 import {
   favoriteSplitContent,
@@ -34,11 +36,15 @@ import {
   useHarnessesQuery,
   useHarnessRoundTrip,
 } from '@queries/harnesses/harnesses';
+import {
+  QUICK_ACCESS_FEED_OPTIONS,
+  type SoupItemsQueryOptions,
+} from '@queries/soup/items';
 import { useTeamPresenceQuery } from '@queries/team/activity';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import type { SoupInitialInput } from '@service-storage/graphql/generated/graphql';
 import { Tabs } from '@ui';
-import { createMemo, mapArray } from 'solid-js';
+import { createMemo, mapArray, Show } from 'solid-js';
 import { match, P } from 'ts-pattern';
 import { conversationState } from '../agents-view/core/conversation-state';
 import { HomeBentoView } from './bento/HomeBentoView';
@@ -58,16 +64,20 @@ import {
   type RoxdMachine,
   StatusWidget,
 } from './bento/widgets/StatusWidget';
+import { HomeAskComposer } from './components/HomeAskComposer';
 import {
   HomeSurfaceProvider,
   useHomeSurface,
   useWidgetState,
 } from './context/home-surface-context';
+import { byUrgency } from './core/session-standing';
 import { byPresence } from './core/team-online';
+import { homeLedgerParts } from './home-ledger-parts';
 import { useHomeChat, useHomeNavigation } from './home-navigation';
 import { type HomePageId, homePageSearch } from './home-page-search';
 import { useHomeSurfaceTracker } from './home-surface';
 import { ConnectedMailAssistantWidget } from './mail-assistant';
+import { createListNews } from './primitives/list-news';
 import { HOME_BENTO_INPUT } from './queries/home-bento-query';
 import {
   HOME_AGENTS_MAIL_INPUT,
@@ -80,6 +90,7 @@ import {
 } from './queries/home-widget-inputs';
 import {
   type HomeEntities,
+  UNREAD_CHATS_OPTIONS,
   useHomeEntities,
   useMyOpenTasks,
 } from './queries/use-home-lists';
@@ -136,9 +147,16 @@ const kindBadge = (entity: EntityData): string | undefined =>
     .with('call', () => t('home.badgeCall'))
     .otherwise(() => undefined);
 
+/** Where the way to a whole section names it, as Mercury's titles do. */
+const wayTo = (name: TranslationKey) => t(isMercuryLive() ? name : 'home.open');
+
 type RowText = {
   badge?: (entity: EntityData) => string | undefined;
   detail?: (entity: EntityData) => string | undefined;
+  /** The order Mercury lists them in. */
+  ledgerOrder?: (entities: readonly EntityData[]) => readonly EntityData[];
+  /** Tells a screen reader what finished; one list of a kind does. */
+  announces?: boolean;
 };
 
 /** A list's first rows, each opening its entity. */
@@ -148,9 +166,13 @@ function createRows(
   open: (entity: EntityData) => void,
   text: RowText = {}
 ): HomeListState {
+  const ordered = () =>
+    isMercuryLive() && text.ledgerOrder
+      ? text.ledgerOrder(list.entities())
+      : list.entities();
+  const news = createListNews(list.entities);
   const items = createMemo<HomeListItem[]>(() =>
-    list
-      .entities()
+    ordered()
       .slice(0, limit)
       .map((entity) => ({
         id: entity.id,
@@ -158,6 +180,11 @@ function createRows(
         detail: (text.detail ?? entityAge)(entity),
         badge: text.badge?.(entity),
         onClick: () => open(entity),
+        ledger: {
+          ...homeLedgerParts(entity, news().finished.has(entity.id)),
+          kind: kindBadge(entity),
+          arrived: news().arrived.has(entity.id),
+        },
       }))
   );
   return {
@@ -174,6 +201,17 @@ function createRows(
       return list.checkedAt();
     },
     retry: list.retry,
+    get announcement() {
+      if (!text.announces || !isMercuryLive()) return undefined;
+      const names = list
+        .entities()
+        .filter(({ id }) => news().finished.has(id))
+        .map(({ name }) => name || t('home.untitled'));
+      if (names.length === 0) return undefined;
+      return t('home.sessionsFinished', {
+        names: new Intl.ListFormat(formatLocale()).format(names),
+      });
+    },
   };
 }
 
@@ -182,7 +220,9 @@ function RecentWidget(props: {
   id: HomeWidgetId;
   input: SoupInitialInput;
   belongs: (entity: EntityData) => boolean;
+  options?: SoupItemsQueryOptions;
   text?: RowText;
+  note?: string;
   empty: string;
   emptyAction?: HomeWidgetAction;
   actions: readonly HomeWidgetAction[];
@@ -190,7 +230,8 @@ function RecentWidget(props: {
   const navigation = useHomeNavigation();
   const list = useHomeEntities(
     () => props.input,
-    () => props.belongs
+    () => props.belongs,
+    () => props.options ?? QUICK_ACCESS_FEED_OPTIONS
   );
   const surface = useHomeSurface();
   const open = (entity: EntityData) => {
@@ -206,6 +247,7 @@ function RecentWidget(props: {
   return (
     <HomeWidgetFrame
       id={props.id}
+      note={props.note}
       checkedAt={rows.checkedAt}
       actions={props.actions}
     >
@@ -237,7 +279,9 @@ function MyTasksWidget() {
       id="my-tasks"
       meta={meta()}
       checkedAt={rows.checkedAt}
-      actions={[{ label: t('home.open'), onClick: navigation.openMyTasks }]}
+      actions={[
+        { label: wayTo('home.allTasks'), onClick: navigation.openMyTasks },
+      ]}
     >
       <HomeWidgetList
         state={rows}
@@ -262,6 +306,7 @@ function DrivePinsWidget() {
       get label() {
         return name();
       },
+      ledger: { lead: () => <FavoriteIcon favorite={favorite} /> },
       onClick: () =>
         navigation.openContent(
           favorite.entityType === 'project'
@@ -290,7 +335,7 @@ function DrivePinsWidget() {
       }
       actions={[
         {
-          label: t('home.open'),
+          label: wayTo('home.allPins'),
           onClick: () => navigation.openContent(drivePinsContent()),
         },
       ]}
@@ -332,11 +377,18 @@ function ConnectedAskRoxWidget() {
   };
 
   return (
-    <AskRoxWidget
-      draft={draft()}
-      onDraftChange={setDraft}
-      onSubmit={startChat}
-    />
+    <Show
+      when={isMercuryLive()}
+      fallback={
+        <AskRoxWidget
+          draft={draft()}
+          onDraftChange={setDraft}
+          onSubmit={startChat}
+        />
+      }
+    >
+      <HomeAskComposer />
+    </Show>
   );
 }
 
@@ -403,6 +455,7 @@ function ConnectedStatusWidget() {
     };
     return {
       value: usage(),
+      share: quota_bytes > 0 ? used_bytes / quota_bytes : undefined,
       note: undercounted ? t('home.diskNotCounted') : undefined,
       checkedAt: new Date(quota.dataUpdatedAt),
     };
@@ -455,7 +508,7 @@ function FeedHomeWidget() {
   return (
     <HomeWidgetFrame
       id="feed"
-      actions={[{ label: t('home.open'), onClick: openFeed }]}
+      actions={[{ label: wayTo('home.allFeed'), onClick: openFeed }]}
     >
       <FeedWidget onOpenFeed={openFeed} />
     </HomeWidgetFrame>
@@ -566,10 +619,15 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         id={id}
         input={HOME_SESSIONS_INPUT}
         belongs={isSession}
-        text={{ badge: sessionBadge }}
+        text={{
+          badge: sessionBadge,
+          ledgerOrder: byUrgency,
+          announces: true,
+        }}
+        note={isMercuryLive() ? t('home.sessionsOrder') : undefined}
         empty={t('home.sessionsEmpty')}
         emptyAction={section('agents', t('home.sessionsAction'))}
-        actions={[section('agents')]}
+        actions={[section('agents', wayTo('home.allSessions'))]}
       />
     ))
     .with('drive-recent', (id) => (
@@ -579,7 +637,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         belongs={isFile}
         empty={t('home.recentFilesEmpty')}
         emptyAction={section('documents', t('home.pinsAction'))}
-        actions={[section('documents')]}
+        actions={[section('documents', wayTo('home.allFiles'))]}
       />
     ))
     .with('team-chats', (id) => (
@@ -587,9 +645,10 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         id={id}
         input={HOME_CHATS_INPUT}
         belongs={isChannel}
+        options={isMercuryLive() ? UNREAD_CHATS_OPTIONS : undefined}
         empty={t('home.chatsEmpty')}
         emptyAction={section('channels', t('home.chatsAction'))}
-        actions={[section('channels')]}
+        actions={[section('channels', wayTo('home.allChats'))]}
       />
     ))
     .with('agents-mail', (id) => (
@@ -612,7 +671,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         belongs={isDatabase}
         empty={t('home.basesEmpty')}
         emptyAction={section('documents', t('home.pinsAction'))}
-        actions={[section('documents')]}
+        actions={[section('documents', wayTo('home.allFiles'))]}
       />
     ))
     .with('crm-pipeline', (id) => (
@@ -623,7 +682,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         text={{ badge: kindBadge }}
         empty={t('home.crmEmpty')}
         emptyAction={section('companies', t('home.crmAction'))}
-        actions={[section('companies')]}
+        actions={[section('companies', wayTo('home.allCrm'))]}
       />
     ))
     .with('today-calendar', (id) => (
@@ -634,7 +693,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         text={{ badge: kindBadge }}
         empty={t('home.meetingsEmpty')}
         emptyAction={section('calendar', t('home.meetingsAction'))}
-        actions={[section('calendar')]}
+        actions={[section('calendar', wayTo('home.allMeetings'))]}
       />
     ))
     .exhaustive();

@@ -568,7 +568,7 @@ export function KbInspectorPane() {
                         </div>
 
                         <div>
-                          <h3 class="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-extra-muted">
+                          <h3 class="mb-1.5 text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-extra-muted">
                             {t('kb.inspectorOutboundLinks')}
                           </h3>
                           <Show
@@ -601,7 +601,7 @@ export function KbInspectorPane() {
                         </div>
 
                         <div>
-                          <h3 class="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-extra-muted">
+                          <h3 class="mb-1.5 text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-extra-muted">
                             {t('kb.inspectorInboundLinks')}
                           </h3>
                           <Show

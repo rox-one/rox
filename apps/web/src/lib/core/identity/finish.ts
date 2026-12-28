@@ -61,8 +61,8 @@ export const signalInks = { error: '#A33957', approval: '#844278' };
  * code loads; the default dark theme resolves to the same colors. */
 export const night: Finish = {
   sky: '#2b3848',
-  base: '#1c2939',
-  ink: '#8ac1ff',
+  base: '#1c2938',
+  ink: '#8bc1ff',
   tones: ['#7db4e6', '#5bc596', '#eb9b66', '#b8a0e8'],
   opacity: 0.97,
   glow: 0.1,

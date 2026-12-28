@@ -1,6 +1,8 @@
 import ArrowUp from '@icon/system/bold/arrow-up-bold.svg';
+import { callHandler } from '@kobalte/utils';
 import { Spinner } from '@ui/components/Spinner';
 import { children, Show, splitProps } from 'solid-js';
+import { flashLight } from '../motion/effects';
 import { cn } from '../utils/classname';
 import { Button, type ButtonProps } from './Button';
 
@@ -27,6 +29,7 @@ export function SendButton(props: SendButtonProps) {
     'aria-label',
     'tooltip',
     'actionLabel',
+    'onClick',
   ]);
   const resolved = children(() => local.children);
 
@@ -47,7 +50,7 @@ export function SendButton(props: SendButtonProps) {
           'not-touch:w-auto! not-touch:aspect-auto! not-touch:px-3 not-touch:gap-1.5',
         'transition-transform ease-in-out duration-150',
         'data-disabled:opacity-100 data-disabled:text-ink-extra-muted! data-disabled:bg-ink-muted/5',
-        'active:not-disabled:scale-95',
+        'active:not-disabled:scale-95 mercury:relative',
         // Out of the flow, not just invisible: a transparent send button
         // holds its slot and strands whatever sits before it well short of
         // the composer's edge.
@@ -55,6 +58,15 @@ export function SendButton(props: SendButtonProps) {
         local.class
       )}
       {...rest}
+      onClick={(
+        event: MouseEvent & {
+          currentTarget: HTMLButtonElement;
+          target: Element;
+        }
+      ) => {
+        flashLight(event.currentTarget);
+        callHandler(event, local.onClick);
+      }}
     >
       <Show
         when={!local.pending}

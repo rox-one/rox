@@ -66,7 +66,8 @@ export function HistorySessionList(props: HistorySessionListProps) {
                   type="button"
                   class={cn(
                     'flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
-                    isSelected() && 'bg-active text-ink'
+                    isSelected() &&
+                      'bg-active text-ink mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
                   )}
                   onClick={() => {
                     if (props.onViewSessionDiff) {

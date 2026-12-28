@@ -30,14 +30,15 @@ function ComposerPanel(props: ComposerPanelProps) {
 export function ComposerSurface(
   props: ComposerPanelProps & {
     as?: 'div';
-    resting?: boolean;
+    /** `band`: a row of the page itself, such as a list's group header. */
+    resting?: boolean | 'band';
   }
 ) {
   const [local, rest] = splitProps(props, ['as', 'class', 'resting']);
   return (
     <Dynamic
       component={local.as ?? ComposerPanel}
-      data-resting={local.resting ? '' : undefined}
+      data-resting={local.resting === true ? '' : local.resting || undefined}
       {...rest}
       class={cn(
         // Light mode keeps the composer's wide halo: a fine outline alone

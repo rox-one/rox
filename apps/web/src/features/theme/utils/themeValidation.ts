@@ -5,6 +5,7 @@ import {
   type ThemeV2,
   type ThemeV2Tokens,
   type ThemeV3,
+  themeCharacters,
   themeDensities,
 } from '../types/themeTypes';
 import { convertThemev2v3 } from './themeMigrations';
@@ -14,6 +15,8 @@ const MAX_THEME_RADIUS = 28;
 
 const themeFinishSchema = z.object({
   material: z.literal('mercury'),
+  // Themes saved before there were characters have none.
+  character: z.enum(themeCharacters).catch('polar'),
   radius: z.number().min(0).max(MAX_THEME_RADIUS),
   density: z.enum(themeDensities),
 }) satisfies z.ZodType<ThemeFinish>;

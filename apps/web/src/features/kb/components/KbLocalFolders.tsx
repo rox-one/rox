@@ -42,7 +42,7 @@ export function KbLocalFolders() {
   return (
     <div class="flex flex-col gap-1" data-testid="kb-local-folders">
       <div class="flex items-center justify-between px-2">
-        <span class="text-[11px] font-medium uppercase tracking-wider text-ink-extra-muted">
+        <span class="text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-extra-muted">
           {t('kb.navLocalFolders')}
         </span>
         <Button

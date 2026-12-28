@@ -2,7 +2,8 @@ import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, Dialog } from '@ui';
-import { createSignal, type JSX, Show } from 'solid-js';
+import { carryPicture } from '@ui/motion/effects';
+import { createSignal, type JSX, onMount, Show } from 'solid-js';
 import presenterPhoto from '../assets/presenter.jpg';
 import { TUTORIAL_PRESENTER } from '../core/presenter';
 import type { TutorialId } from '../core/tutorial-id';
@@ -46,6 +47,8 @@ export function TutorialVideoDialog(props: {
   length: string;
   videoUrl: string;
   posterUrl: string;
+  /** The picture that was pressed; it grows into the video and returns to its place. */
+  thumbnail?: () => HTMLImageElement | undefined;
   /** Called once per opening, when playback really starts. */
   onPlayStarted: () => void;
   /** The other tutorials, offered on the shelf once this video ends. */
@@ -64,6 +67,7 @@ export function TutorialVideoDialog(props: {
   const [ended, setEnded] = createSignal(false);
   let video: HTMLVideoElement | undefined;
   let playButton: HTMLButtonElement | undefined;
+  let stage: HTMLDivElement | undefined;
   let playRecorded = false;
 
   const recordPlay = () => {
@@ -106,7 +110,11 @@ export function TutorialVideoDialog(props: {
   };
 
   const changeOpen = (open: boolean) => {
-    if (!open) reset();
+    if (!open) {
+      if (stage && !started())
+        carryPicture(props.thumbnail?.(), stage, 'close');
+      reset();
+    }
     props.onOpenChange(open);
   };
 
@@ -133,7 +141,13 @@ export function TutorialVideoDialog(props: {
             <XIcon class="size-4 shrink-0" />
           </Dialog.CloseButton>
         </div>
-        <div class="relative mx-2 mb-2 flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[18px] bg-[black]">
+        <div
+          ref={(element) => {
+            stage = element;
+            onMount(() => carryPicture(props.thumbnail?.(), element, 'open'));
+          }}
+          class="relative mx-2 mb-2 flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[18px] bg-[black]"
+        >
           <video
             ref={video}
             src={props.videoUrl}
