@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 204
 title: "fix(mail): keep the terminal open when an import command fails"
 date: 2026-12-28
 area: mail
@@ -14,7 +14,7 @@ source: written
 
 # Keep the terminal open when an import command fails
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#204](https://github.com/rox-one/rox/pull/204)
 
 ## Symptom
 
