@@ -59,12 +59,13 @@ export the current sequence as SVG.
 
 ## Motion
 
-- A reflection follows the pointer only within a glass tile. The native clock
-  supplies its own bounded highlights without global pointer access.
+- The web mark never reacts to the pointer: the letters move by themselves and
+  the light on the tile stays still, so everyone sees the same mark. The native
+  clock supplies its own bounded highlights without global pointer access.
 - The loader accepts Rox One v4 JSON, up to 150,000 bytes and 40 steps. It
   validates symbol indices 0–18, effect indices 0–71, hold times 0–30 seconds
-  and transition times 0.1–10 seconds. Optional material and reflection
-  settings apply on import. The runtime uses its own stroke and palette.
+  and transition times 0.1–10 seconds. An optional material
+  applies on import. The runtime uses its own stroke and palette.
   Markup, URLs and per-step colors are excluded from the player.
 - Import affects the loading loop only. The intro, status, errors, approvals
   and transfers keep their own paths and durations. Reduced motion uses
