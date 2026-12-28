@@ -168,8 +168,9 @@ fn a_service_that_waits_for_its_start_says_for_what() {
 
 #[test]
 fn a_running_service_outlives_what_only_its_start_needs() {
-    let report = report(&Choice::default(), &with(&[("kafka", Probe::Exited(137))]));
-    assert_eq!(service(&report, ServiceId::Documents).0, State::Available);
+    let choice = Choice::default().with(Module::Calendar);
+    let report = report(&choice, &with(&[("openbao", Probe::Exited(137))]));
+    assert_eq!(service(&report, ServiceId::Calendar).0, State::Available);
 }
 
 #[test]

@@ -283,6 +283,26 @@ fn local_frontend_origin_requires_exact_https_origin_without_credentials() {
 }
 
 #[test]
+fn a_local_installation_returns_to_its_own_plain_address_only() {
+    let origin = Url::parse("http://rox.localhost:8080").unwrap();
+    let allowed = |url: &str, origin: Option<&Url>| {
+        is_allowed_original_url_with_local_origin(&Url::parse(url).unwrap(), origin)
+    };
+    let own = "http://rox.localhost:8080/app/inbox-link-callback";
+    assert!(allowed(own, Some(&origin)));
+    assert!(!allowed(own, None));
+    for other in [
+        "http://rox.localhost/app/login",
+        "http://other.localhost:8080/app/login",
+        "https://rox.localhost:8080/app/login",
+        "http://rox.localhost.evil.example:8080/app/login",
+        "http://user@rox.localhost:8080/app/login",
+    ] {
+        assert!(!allowed(other, Some(&origin)), "{other}");
+    }
+}
+
+#[test]
 fn it_should_read_the_agent_signup_flag() {
     let query: Query<LoginQueryParams> = Query::try_from_uri(
         &"http://test/login/sso?idp_name=Google&is_agent=true"

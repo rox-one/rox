@@ -137,3 +137,21 @@ fn link_manager_queues_keep_the_deployed_visibility_timeout() {
         );
     }
 }
+
+#[test]
+fn the_manifest_names_everything_with_its_attributes() {
+    let manifest = manifest();
+    let list = |name: &str| manifest[name].as_array().unwrap().clone();
+    assert_eq!(list("queues").len(), QUEUES.len());
+    assert_eq!(list("buckets").len(), BUCKETS.len());
+    let redrive = list("queues")
+        .into_iter()
+        .find(|queue| queue["name"] == rox_queues::SlackImportQueue::LOCAL)
+        .unwrap();
+    assert_eq!(redrive["attributes"]["VisibilityTimeout"], "900");
+    let keys = list("keys");
+    let signing: Vec<_> = keys.iter().filter(|key| key["use"] == "sign").collect();
+    assert_eq!(signing.len(), 1);
+    assert_eq!(signing[0]["alias"], PASSWORDS_JWT_KMS_ALIAS);
+    assert_eq!(keys.len(), SEALING_KEYS.len() + 1);
+}

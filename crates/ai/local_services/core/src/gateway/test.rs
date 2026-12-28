@@ -31,6 +31,24 @@ fn a_longer_path_is_never_taken_by_a_shorter_one() {
 }
 
 #[test]
+fn the_services_ask_the_gateways_own_container_for_features() {
+    let file = caddyfile();
+    assert_eq!(FLAGS_ORIGIN, format!("http://{CONTAINER}"));
+    assert!(file.contains(&format!("{FLAGS_ORIGIN} {{\n\thandle /api/flags {{")));
+    assert!(FLAGS_MOUNT.ends_with("/api/flags"));
+}
+
+#[test]
+fn a_missing_part_of_the_app_is_not_answered_with_its_page() {
+    let file = caddyfile();
+    let app = file.split("handle_path /app/*").nth(1).unwrap();
+    let (parts, pages) = app.split_once("\t\thandle {").unwrap();
+    assert!(parts.contains("*.js") && parts.contains("file_server"));
+    assert!(!parts.contains("index.html"));
+    assert!(pages.contains("try_files {path} /index.html"));
+}
+
+#[test]
 fn braces_match() {
     let file = caddyfile();
     assert_eq!(file.matches('{').count(), file.matches('}').count());

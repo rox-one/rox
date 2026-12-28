@@ -173,6 +173,9 @@ pub fn add_microsoft_idp(doc: &mut Value, microsoft: &MicrosoftIdp, lambda_body:
     }));
 }
 
+/// Password of the local sign-in service's administrator.
+pub const ADMIN_PASSWORD: &str = "macroIsGreat!";
+
 /// The application's OAuth redirect URLs: the only part of the kickstart that
 /// depends on the instance's ports. The init snapshot key leaves them out (see
 /// [`without_instance_urls`]), and every bring-up writes the instance's own
@@ -393,7 +396,7 @@ pub fn build(
             "body": {
                 "user": {
                     "email": "admin@rox.one",
-                    "password": "macroIsGreat!",
+                    "password": ADMIN_PASSWORD,
                 },
                 "registration": {
                     "applicationId": "3c219e58-ed0e-4b18-ad48-f4f92793ae32", // FusionAuth's reserved client application id

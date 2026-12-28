@@ -52,6 +52,7 @@ pub mod passwords_vault;
 pub mod portmap;
 pub mod proxy;
 pub mod resources;
+pub mod roxd_set;
 pub mod sandbox_image;
 pub mod sdk_webhook;
 pub mod seed_env;

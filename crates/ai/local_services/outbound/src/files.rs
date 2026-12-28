@@ -3,7 +3,9 @@
 //! | Path in the RoxD directory | Contents | Written by |
 //! | --- | --- | --- |
 //! | `local-modules.json` | the chosen modules | this crate |
-//! | `local/bundle/` | the installed set | the installer |
+//! | `local/bundle` | a link to the installed set | `roxd local install` |
+//! | `local/bundles/<version>/` | the sets | `roxd local install` |
+//! | `local/secrets.env` | what this installation made for itself | `roxd local install` |
 //! | `local/data-formats.json` | data formats last run | this crate |
 //! | `local/status/` | the status page and its data | this crate |
 //! | `local/gateway/` | the gateway's configuration | this crate |
@@ -30,6 +32,10 @@ mod test;
 const DIRECTORY: &str = "local";
 /// The installed set, or a link to its versioned directory.
 const BUNDLE_DIRECTORY: &str = "bundle";
+/// The versioned directories of installed sets.
+const VERSIONS_DIRECTORY: &str = "bundles";
+/// The installation's own secrets.
+const SECRETS: &str = "secrets.env";
 /// The record of data formats.
 const DATA_FORMATS: &str = "data-formats.json";
 /// The directory the gateway serves the status page from.
@@ -45,8 +51,8 @@ const STATUS_INDEX: &str = "index.html";
 #[derive(Debug, thiserror::Error)]
 #[error("{path}")]
 pub struct FileError {
-    path: PathBuf,
-    source: std::io::Error,
+    pub(crate) path: PathBuf,
+    pub(crate) source: std::io::Error,
 }
 
 /// The files of the installation under one RoxD directory.
@@ -72,10 +78,39 @@ impl Files {
         Self { home }
     }
 
-    /// The installed set's directory.
+    /// The installed set's directory, by its own name: what is mounted from it
+    /// has another path in another version, so Compose sees the change.
     #[must_use]
     pub fn bundle_directory(&self) -> PathBuf {
+        let link = self.bundle_link();
+        match std::fs::read_link(&link) {
+            Ok(target) => self.home.join(DIRECTORY).join(target),
+            Err(_) => link,
+        }
+    }
+
+    /// The link to the installed set.
+    pub(crate) fn bundle_link(&self) -> PathBuf {
         self.home.join(DIRECTORY).join(BUNDLE_DIRECTORY)
+    }
+
+    /// The directory with the copies of sets, one per version.
+    pub(crate) fn versions_directory(&self) -> PathBuf {
+        self.home.join(DIRECTORY).join(VERSIONS_DIRECTORY)
+    }
+
+    /// The directory of the set `version`, relative to the link and in full.
+    pub(crate) fn version_directory(&self, version: &str) -> (PathBuf, PathBuf) {
+        let relative = Path::new(VERSIONS_DIRECTORY).join(version);
+        let full = self.home.join(DIRECTORY).join(&relative);
+        (relative, full)
+    }
+
+    /// The file with the installation's own secrets. It has to be copied
+    /// together with the data, which cannot be opened without it.
+    #[must_use]
+    pub fn secrets_file(&self) -> PathBuf {
+        self.home.join(DIRECTORY).join(SECRETS)
     }
 
     /// The directory of the gateway's configuration.
@@ -105,7 +140,7 @@ impl Files {
     }
 }
 
-fn read(path: PathBuf) -> Result<Option<String>, FileError> {
+pub(crate) fn read(path: PathBuf) -> Result<Option<String>, FileError> {
     match std::fs::read_to_string(&path) {
         Ok(text) => Ok(Some(text)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),

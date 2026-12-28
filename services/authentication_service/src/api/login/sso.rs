@@ -64,8 +64,12 @@ pub(crate) fn is_allowed_original_url(url: &Url) -> bool {
 
 fn is_allowed_original_url_with_local_origin(url: &Url, local_origin: Option<&Url>) -> bool {
     // Local stacks can run behind a remote HTTPS proxy. Trust only the exact
-    // configured frontend origin, including its scheme and port.
-    if url.scheme() == "https"
+    // configured frontend origin, including its scheme and port. Plain HTTP
+    // counts only under `localhost`, which never leaves the computer.
+    let loopback = url
+        .host_str()
+        .is_some_and(|host| host.ends_with(".localhost"));
+    if (url.scheme() == "https" || (url.scheme() == "http" && loopback))
         && url.username().is_empty()
         && url.password().is_none()
         && local_origin.is_some_and(|origin| origin.origin() == url.origin())

@@ -15,6 +15,7 @@ pub mod choice;
 pub mod gateway;
 pub mod plan;
 pub mod ports;
+pub mod secrets;
 pub mod service;
 pub mod status;
 pub mod uri;

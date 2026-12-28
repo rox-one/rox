@@ -37853,6 +37853,8 @@
       "tooling/xtask/crates/xtask_paths"
     ],
     "xtask_local": [
+      "crates/ai/local_services",
+      "crates/ai/local_services/core",
       "crates/aws/rox_aws_config",
       "crates/platform/config/rox_env",
       "crates/platform/config/rox_env_var",

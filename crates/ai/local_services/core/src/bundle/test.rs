@@ -2,6 +2,7 @@ use super::*;
 
 const MANIFEST: &str = r#"{
     "schema": 1, "version": "1.0", "project": "rox-local", "composeFiles": ["compose.yml"],
+    "resources": "resources.json",
     "gateway": { "image": "caddy:2.10.2-alpine", "network": "default" },
     "dataFormats": { "live-text": "wrangler-4.110" }
 }"#;
@@ -23,6 +24,17 @@ fn reads_a_manifest_and_names_a_foreign_layout() {
         Bundle::parse("{}"),
         Err(BundleError::Unreadable(_))
     ));
+}
+
+#[test]
+fn a_version_never_leaves_the_directory_of_versions() {
+    for version in ["", "..", "../x", "a/b", ".hidden", "a b"] {
+        let text = MANIFEST.replace("\"1.0\"", &format!("{version:?}"));
+        assert_eq!(
+            Bundle::parse(&text),
+            Err(BundleError::Version(version.to_owned()))
+        );
+    }
 }
 
 #[test]

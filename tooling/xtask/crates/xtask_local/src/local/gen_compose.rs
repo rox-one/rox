@@ -90,7 +90,7 @@ pub fn tls_certs_dir() -> PathBuf {
 
 /// The sidecars a stack's resolved env turns on. They are not Rust services
 /// of ours, so they have no modes in the inventory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Sidecars {
     /// Run real IMAP/submission for this local instance.
     pub imap_lab: bool,

@@ -652,9 +652,13 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .context("unable to create opensearch client")?;
 
-    if let Err(e) = opensearch_client.health().await {
-        tracing::error!(error=?e, "error connecting to opensearch");
-        return Err(e);
+    if config.opensearch_required_at_start {
+        opensearch_client
+            .health()
+            .await
+            .inspect_err(|error| tracing::error!(?error, "error connecting to opensearch"))?;
+    } else {
+        tracing::info!("starting without a check of the search index");
     }
     tracing::trace!("initialized opensearch client");
 
