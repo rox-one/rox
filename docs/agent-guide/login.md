@@ -244,10 +244,11 @@ comes back to the same request. A signed-out browser goes there first as well.
 **Continue in browser** starts it again, and **Continue with email** still
 works; its passkey step also continues in the browser, because the system does
 not offer the site's passkeys to the app. After **Sign out** the app waits for a
-press instead of opening the browser. Without the app, open the page with a
-43-character `challenge`, a `state` of at least 16 characters and the `port` of
-a local listener; anything malformed, or the page inside a frame, shows `This
-link does not work` and no button.
+press instead of opening the browser. If the account takes over 10 seconds to
+load, the placeholders gain **Try again**, which reloads the page. Without the
+app, open the page with a 43-character `challenge`, a `state` of at least 16
+characters and the `port` of a local listener; anything malformed, or the page
+inside a frame, shows `This link does not work` and no button.
 
 ## Sign-in with a passkey alone
 
