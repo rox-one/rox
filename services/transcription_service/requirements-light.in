@@ -1,0 +1,7 @@
+# The agent without voice embeddings (VOICE_EMBEDDINGS=off), so without PyTorch.
+# After a change: uv pip compile --generate-hashes --python-version 3.13 \
+#   --python-platform x86_64-manylinux_2_28 requirements-light.in -o requirements-light.txt
+python-dotenv
+livekit-agents[silero,groq]==1.9.1
+httpx
+numpy

@@ -18,7 +18,7 @@
         document.documentElement.dataset.siteColorScheme = siteColorScheme;
       }
     </script>
-    <link rel="icon" href="/rox-mark.svg?v=a82a6ec3a64f" type="image/svg+xml" />
+    <link rel="icon" href="/rox-mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <!-- The first API calls wait for the bundle; open their connection meanwhile. -->
@@ -175,7 +175,11 @@
           // The app then colors it to the theme.
           const page = parseFloat(/oklch\(\s*([\d.]+)/.exec(theme?.color)?.[1]);
           const pinned = /clear|frost|prism/.test(localStorage.getItem("rox-mark-material") || "");
-          if (page < 0.5 && !pinned) shell.querySelector(".bs-mark").src = "/rox-mark-night.svg?v=151844a5c457";
+          if (page < 0.5 && !pinned) {
+            // Vite adds the /app base to the tag, not to paths in this script.
+            const mark = shell.querySelector(".bs-mark");
+            mark.src = mark.src.replace(/rox-mark\.svg.*/, "rox-mark-night.svg?v=151844a5c457");
+          }
         }
       } catch (err) {
         console.error("Failed to draw boot shell: ", err);

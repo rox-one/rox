@@ -1,4 +1,4 @@
-import RoxLogo from '@icon/rox-logo.svg';
+import { RoxMark } from '@core/component/RoxMark';
 
 interface LogoProgressProps {
   level: number;
@@ -22,8 +22,9 @@ export function LogoProgress(props: LogoProgressProps) {
       display="block"
       aria-hidden="true"
     >
-      <RoxLogo class="text-edge" />
-      <RoxLogo
+      <RoxMark monochrome class="text-edge" />
+      <RoxMark
+        monochrome
         class="text-accent motion-safe:transition-[clip-path] motion-safe:duration-300"
         style={{ 'clip-path': `inset(0 ${clipRight()} 0 0)` }}
       />

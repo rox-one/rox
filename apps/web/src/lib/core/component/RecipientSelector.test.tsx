@@ -284,6 +284,32 @@ describe('RecipientSelector listed people', () => {
     expect(selected().map((option) => option.id)).toEqual(['contact-sam']);
   });
 
+  it('commits the person shown by a typed Rox address instead of inviting a new one', () => {
+    const person = recipientEntityMapper('user')({
+      id: 'macro|login@example.org',
+      email: 'login@example.org',
+      shownEmail: 'lin@rox.one',
+      name: 'Lin',
+    });
+    const [selected, setSelected] = createSignal<WithCustomUserInput[]>([]);
+    render(() => (
+      <RecipientSelector
+        options={() => [person]}
+        selectedOptions={selected()}
+        setSelectedOptions={setSelected}
+      />
+    ));
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    fireEvent.input(input, { target: { value: 'Lin@rox.one,' } });
+    expect(selected().map(({ kind, id }) => [kind, id])).toEqual([
+      ['user', person.id],
+    ]);
+    // Typed again, by either address, they are already a recipient.
+    fireEvent.input(input, { target: { value: 'lin@rox.one,' } });
+    fireEvent.input(input, { target: { value: 'login@example.org,' } });
+    expect(selected()).toHaveLength(1);
+  });
+
   it('keeps a chip whose address changes in place', () => {
     const [pool, setPool] = createStore({ choice: sam() });
     render(() => (

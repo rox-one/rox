@@ -2,6 +2,7 @@ import {
   enableNamedContactSearch,
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
+import { ROX_MAIL_DOMAIN } from '@core/constant/mailbox-handle';
 import type { IUser } from '@core/user/types';
 import { normalizeNameText, startsWordsOf } from '@core/util/name-match-score';
 import {
@@ -24,6 +25,7 @@ import { type Span, Telemetry } from '@rox-one/observability';
 import {
   type ContactDirectoryFieldsFragment,
   ContactDirectoryFieldsFragmentDoc,
+  type ContactNamedPeopleQuery,
 } from '@service-storage/graphql/generated/graphql';
 import {
   fetchContactDirectoryByIds,
@@ -233,6 +235,7 @@ export async function readContactDirectory(
     };
     // A server continuation keeps paging the server; a cache change or a new
     // query restarts the window, which then tries the local cache first.
+    const shownBy = readPersonShownBy(input);
     const local =
       request.cursor?.source === 'server'
         ? undefined
@@ -242,15 +245,88 @@ export async function readContactDirectory(
     if (!local && !online) throw new ContactDirectoryUnavailableError();
     // The read may have been superseded while it waited for the cache.
     signal.throwIfAborted();
-    const page =
+    const page = await listPersonShownBy(
+      shownBy,
       local && !cacheLate
         ? local
-        : await readLateAwareServerWindow(input, cacheLate);
+        : await readLateAwareServerWindow(input, cacheLate),
+      input
+    );
     span.setAttr('contacts.source', page.source);
     span.setAttr('contacts.sync', page.sync);
     span.setAttr('contacts.result_count', page.users.length);
     return page;
   });
+}
+
+/** The Rox address a first page's text wholly is. */
+function typedRoxAddress(request: ContactDirectoryRequest): string | undefined {
+  if (request.cursor) return undefined;
+  const { text, identity } = typedText(request.query);
+  return identity === `macro|${text}` && text.endsWith(`@${ROX_MAIL_DOMAIN}`)
+    ? text
+    : undefined;
+}
+
+/** Asks the server whom a typed Rox address belongs to. People may be shown by
+ * one instead of the address of their account, and neither the cache nor a
+ * directory page holds it. Undefined when the text is no such address. */
+function readPersonShownBy({
+  viewer,
+  request,
+  signal,
+  online,
+  span,
+}: WindowInput): Promise<ExtraRead<ContactNamedPeopleQuery>> | undefined {
+  if (!online || !typedRoxAddress(request)) return undefined;
+  return extraRead(
+    span.span('contacts.read_shown_address', async () => {
+      const answer = await fetchContactNamedPeople(
+        { search: request.query, limit: 1 },
+        signal
+      );
+      if (answer.user.id !== viewer) throw new ContactDirectoryScopeError();
+      return answer;
+    })
+  );
+}
+
+/** Lists the person a typed Rox address belongs to first, marked with it, once
+ * the page's own rows are in. A read that fails or is late costs the page that
+ * person only. */
+async function listPersonShownBy(
+  read: ReturnType<typeof readPersonShownBy>,
+  page: ContactDirectoryPage,
+  { request, policy, signal, span }: WindowInput
+): Promise<ContactDirectoryPage> {
+  const address = typedRoxAddress(request);
+  if (!read || !address) return page;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<{ state: 'late' }>((resolve) => {
+    timer = setTimeout(() => resolve({ state: 'late' }), NAMED_READ_BUDGET_MS);
+  });
+  const outcome = await Promise.race([read, late]);
+  clearTimeout(timer);
+  signal.throwIfAborted();
+  span.setAttr('contacts.shown_address_read', outcome.state);
+  const [found] =
+    answeredRows(outcome, (answer) => answer.user.contactsNamedBy, 1) ?? [];
+  if (!found) return page;
+  const person = contactToUser(found);
+  const id = person.id.toLowerCase();
+  // An account that signs in with the address is listed by it already.
+  if (
+    person.email.toLowerCase() === address ||
+    policy.excluded.some((excluded) => excluded.toLowerCase() === id)
+  )
+    return page;
+  return {
+    ...page,
+    users: [
+      { ...person, shownEmail: address },
+      ...page.users.filter((user) => user.id.toLowerCase() !== id),
+    ],
+  };
 }
 
 /** Whether a request fits the transport's input bounds. */
@@ -906,10 +982,10 @@ type ExtraRead<Answer> =
   | { state: 'failed' }
   | { state: 'late' };
 
-/** Settles with the read, or as late once `deadline` passes. */
+/** Settles with the read, or as late once a `deadline` passes. */
 async function extraRead<Answer>(
   read: Promise<Answer> | undefined,
-  deadline: Promise<'late'>
+  deadline?: Promise<'late'>
 ): Promise<ExtraRead<Answer>> {
   if (!read) return { state: 'answered', answer: undefined };
   const settle = async (): Promise<ExtraRead<Answer>> => {
@@ -919,6 +995,7 @@ async function extraRead<Answer>(
       return { state: 'failed' };
     }
   };
+  if (!deadline) return settle();
   const first = await Promise.race([settle(), deadline]);
   return first === 'late' ? { state: 'late' } : first;
 }

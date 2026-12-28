@@ -85,6 +85,7 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
     `,
     unlinked: 'unlinkAgentSessionPullRequest',
     added: 'addConnectedMcpServer',
+    imported: 'importAgentSessions',
     removed: 'removeQueuedAction',
     submitted: 'answerAgentSessionToolApproval',
     approved: 'decideSessionReview',
@@ -157,17 +158,20 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
       'listSkills listImportEntities listBotSkills listMemoryEntries listAiUsageLedger',
     added: 'trackImportEntity',
     rejected: 'declineImportEntity',
-    imported: 'importNotionPage',
+    imported: 'importNotionPage importExplicitMemory',
     read: `
       getUsageHandler getChatHistoryHandler getChat fetchWebPage getBotSpend
       getChatPermissions getUserActivity readExplicitMemory readMyActivity readSkill
+      getAgentOnboarding getAgentOnboardingConnections
     `,
     searched: 'searchWeb',
     queried: 'decisions decisionsBatch structuredCompletion',
     created: 'createConfirmedCalendarEvent createChat createMemoryEntry',
+    ran: 'startAgentOnboarding',
+    requested: 'requestAgentOnboardingConnections',
     deleted: 'deleteChat permanentlyDeleteChat deleteMemoryEntry',
     edited: `
-      patchChat
+      patchChat advanceAgentOnboarding applyAgentOnboardingWorkspace
       editExplicitMemory updateMemoryEntry setBotSkill
     `,
     copied: 'copyChat',

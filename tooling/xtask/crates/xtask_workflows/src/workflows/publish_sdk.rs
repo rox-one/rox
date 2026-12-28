@@ -88,7 +88,7 @@ fn validate() -> Step<Run> {
 
 fn publish_package() -> Step<Run> {
     Step::new("Publish package")
-        .run("npm publish --access public --tag \"$DIST_TAG\"")
+        .run("npm publish ./release --access public --tag \"$DIST_TAG\"")
         .id(PUBLISH.id())
         .working_directory(xtask_paths::repo_dir!("packages/sdk"))
         .add_env(("DIST_TAG", release_sdk::RESOLVE.outputs.dist_tag.read()))

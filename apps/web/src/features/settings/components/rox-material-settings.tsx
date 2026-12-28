@@ -12,10 +12,8 @@ import {
   type MarkChoice,
   markChoice,
   markMaterial,
-  reflections,
   setLoadingFlow,
   setMarkChoice,
-  setReflections,
 } from '@core/identity/material';
 import {
   isProduct,
@@ -90,7 +88,6 @@ export function RoxMaterialSettings() {
         return;
       }
       if (flow.material) choose(flow.material);
-      if (flow.reflections !== undefined) setReflections(flow.reflections);
       setLoadingFlow(flow);
     } catch {
       if (token === revision) setInvalid(true);
@@ -169,17 +166,6 @@ export function RoxMaterialSettings() {
           )}
         </For>
       </div>
-      <SettingsRow
-        label={t('appearance.roxLight')}
-        description={t('appearance.roxLightHint')}
-      >
-        <ToggleSwitch
-          size="md"
-          aria-label={t('appearance.roxLight')}
-          onChange={setReflections}
-          checked={reflections()}
-        />
-      </SettingsRow>
       <SettingsRow
         stackOnNarrow
         label={t('appearance.roxExport')}
