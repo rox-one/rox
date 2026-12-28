@@ -35,6 +35,8 @@ enum Cmd {
     /// Print the queues, buckets and keys a local RoxD installation restores on
     /// each start, as JSON.
     LocalResources,
+    /// Build the set of services that `roxd local install` puts on a computer.
+    LocalBundle(super::roxd_set::LocalBundleArgs),
     /// Render merged compose and assert the no-build / runtime-image invariants.
     ValidateLocalCompose(ComposeArgs),
     /// Resolve env layers and assert mode-appropriate invariants.
@@ -307,6 +309,7 @@ fn run(cli: Cli) -> Result<()> {
             println!("{:#}", super::resources::manifest());
             Ok(())
         }
+        Cmd::LocalBundle(args) => super::roxd_set::build(&args),
         Cmd::ValidateLocalCompose(a) => {
             let instance = super::instance::Instance::resolve(
                 a.instance.instance.as_deref(),

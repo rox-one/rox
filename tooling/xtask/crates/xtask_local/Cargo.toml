@@ -24,6 +24,8 @@ p256 = { workspace = true }
 aws-sdk-s3 = { workspace = true }
 aws-sdk-sqs = { workspace = true }
 clap = { workspace = true }
+# What a local RoxD installation consists of (`local/roxd_set.rs`).
+local_services_core = { workspace = true }
 rox_aws_config = { workspace = true }
 rox_queues = { workspace = true }
 serde = { workspace = true }
