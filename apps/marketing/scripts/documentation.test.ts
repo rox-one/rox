@@ -7,9 +7,8 @@ import {
   headingIds,
   isDocsAsset,
   parseGuide,
-  readTranslation,
   resolveAvailability,
-  usableTranslation,
+  translationMismatch,
 } from './documentation';
 
 describe('documentation URLs', () => {
@@ -84,10 +83,18 @@ describe('Russian texts of the guides', () => {
     expect(slugs.filter((slug) => slug.startsWith('ru/'))).toEqual([]);
   });
 
-  it('shows every guide that has a translation in Russian', () => {
-    const translated = slugs.filter((slug) => readTranslation(slug));
-    expect(translated).toContain('product/email');
-    expect(translated.filter((slug) => !usableTranslation(slug))).toEqual([]);
+  it('shows a translation only while it matches the English guide', () => {
+    const english = { hash: 'now', title: 'Guide', body: '## Limits\n\n20\n' };
+    const body = '## Ограничения\n\n20\n';
+    expect(
+      translationMismatch(english, { source: 'now', body })
+    ).toBeUndefined();
+    expect(translationMismatch(english, { source: 'before', body })).toContain(
+      'older English text'
+    );
+    expect(
+      translationMismatch(english, { source: 'now', body: `#${body}` })
+    ).toContain('headings');
   });
 
   it('numbers repeated headings and leaves out the page title', () => {
@@ -106,7 +113,7 @@ describe('Russian texts of the guides', () => {
 
   it('names what a translation lost', () => {
     const problems = translationProblems(
-      '## Search\n\nPress <kbd>K</kbd>, see [tasks](/product/tasks).\n\n```sh\nrox\n```\n',
+      '## Search\n\nPress <kbd>K</kbd>, see [tasks](/product/tasks).\n\n```sh\nrox\n```\n\n<Open of="mcp">Later</Open>\n',
       '### Поиск\n\nНажмите K.\n\n```sh\nрокс\n```\n',
       'Guide'
     );
@@ -114,6 +121,7 @@ describe('Russian texts of the guides', () => {
       'headings',
       'code',
       'links',
+      'notices',
       'keys',
     ]);
   });

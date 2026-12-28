@@ -31,6 +31,9 @@ function fixedParts(body: string, title: string) {
         )
       ),
     ].sort(),
+    notices: [...body.matchAll(/<(Open|Soon) of="([^"]+)">/g)].map(
+      ([, tag, item]) => `${tag} ${item}`
+    ),
     keys: [...body.matchAll(/<kbd>(.*?)<\/kbd>/g)].map((match) => match[1])
       .length,
   };

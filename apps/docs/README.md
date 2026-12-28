@@ -26,8 +26,10 @@ The website is in Russian, so it shows `ru/<page>.mdx`, the translation of
   fingerprint of the English text it was made from. The name in the menu stays the
   `sidebarTitle` of the English file, with the other settings.
 - Headings keep their order and level: they take their anchors from the English
-  guide, so a link to a section opens in both languages. When they differ, the build
-  shows the English guide and prints a warning.
+  guide, so a link to a section opens in both languages.
+- When the headings differ, or the English text changed after the translation, the
+  build shows the English guide and prints a warning, so an old price or limit does
+  not stay on the page.
 - Code, commands, addresses, links and `<kbd>` keys stay as they are. Interface names
   are the ones a person sees in Rox set to Russian; a name the app shows only in
   English stays in English with its meaning in brackets.

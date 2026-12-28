@@ -8,7 +8,6 @@ import {
   createSignal,
   lazy,
   Match,
-  onMount,
   Show,
   Suspense,
   Switch,
@@ -81,13 +80,20 @@ function Article(props: { page: DocPage }) {
     FEATURE_PAGES.find((feature) => feature.guide === props.page.href);
   const location = useLocation();
   const navigate = useNavigate();
-  // The page is prerendered without a query, so hydration starts in Russian.
-  const [ready, setReady] = createSignal(false);
-  onMount(() => setReady(true));
   const translated = () => props.page.lang === 'ru';
-  const original = () =>
-    translated() && ready() && location.query.lang === 'en';
+  const original = () => translated() && location.query.lang === 'en';
   const lang = () => (original() ? 'en' : props.page.lang);
+  const switchLanguage = () => {
+    const query = new URLSearchParams(location.search);
+    if (original()) query.delete('lang');
+    else query.set('lang', 'en');
+    // Not `useSearchParams`: with a heading in the address, clearing the last
+    // parameter there drops the path and opens the homepage.
+    navigate(
+      `${location.pathname}${query.size ? `?${query}` : ''}${location.hash}`,
+      { replace: true, scroll: false }
+    );
+  };
   return (
     <main class="documentation-page">
       <header class="documentation-heading">
@@ -99,14 +105,7 @@ function Article(props: { page: DocPage }) {
                 type="button"
                 class="docs-copy"
                 lang={original() ? 'ru' : 'en'}
-                // Not `useSearchParams`: with a heading in the address, clearing the
-                // last parameter there drops the path and opens the homepage.
-                onClick={() =>
-                  navigate(
-                    `${location.pathname}${original() ? '' : '?lang=en'}${location.hash}`,
-                    { replace: true, scroll: false }
-                  )
-                }
+                onClick={switchLanguage}
               >
                 {original() ? 'По-русски' : 'In English'}
               </button>

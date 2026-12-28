@@ -115,21 +115,37 @@ export function readTranslation(slug: string) {
 }
 
 /**
- * A translation is shown while its headings match the English guide one to one:
- * they take their anchors from it, so links to a section work in both languages.
- * Otherwise the reader gets the English guide, and the build says why.
+ * Why a translation cannot be shown. It must be made from the current English
+ * text, or an old price or limit would stay on the page. Its headings must match
+ * one to one: they take their anchors from the English guide, so links to a
+ * section work in both languages.
  */
+export function translationMismatch(
+  english: { hash: string; title: string; body: string },
+  translation: { source: string; body: string }
+): string | undefined {
+  if (translation.source !== english.hash)
+    return 'was made from an older English text';
+  const depths = (text: string) =>
+    headings(parseGuide(text), english.title)
+      .map((node) => node.depth)
+      .join();
+  if (depths(english.body) !== depths(translation.body))
+    return 'has other headings than the English guide';
+}
+
+/** The translation, or nothing when the reader has to get the English guide. */
 export function usableTranslation(slug: string) {
   const translation = readTranslation(slug);
   if (!translation) return;
-  const { title, body } = readDoc(path.join(docsRoot, `${slug}.mdx`));
-  const depths = (text: string) =>
-    headings(parseGuide(text), title)
-      .map((node) => node.depth)
-      .join();
-  if (depths(body) === depths(translation.body)) return translation;
+  const filename = path.join(docsRoot, `${slug}.mdx`);
+  const mismatch = translationMismatch(
+    { ...readDoc(filename), hash: sourceHash(filename) },
+    translation
+  );
+  if (!mismatch) return translation;
   console.warn(
-    `[docs] ru/${slug}.mdx has other headings than the English guide, so the guide is shown in English. Run bun run check:docs-translations.`
+    `[docs] ru/${slug}.mdx ${mismatch}, so the guide is shown in English. Run bun run check:docs-translations.`
   );
 }
 
@@ -336,7 +352,9 @@ export function documentation(): Plugin {
           const { title, navTitle, searchWords, description, body } =
             readDoc(filename);
           const translation = usableTranslation(slug);
-          if (translation) this.addWatchFile(translation.filename);
+          // A translation that is not shown yet, too: fixing it has to show it.
+          const russian = path.join(translationsRoot, `${slug}.mdx`);
+          if (fs.existsSync(russian)) this.addWatchFile(russian);
           return {
             slug,
             href: docsHref(`/${slug}`),
