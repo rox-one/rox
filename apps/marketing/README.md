@@ -116,9 +116,9 @@ icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
 every menu link in the prerendered HTML, hidden until opened. The «New» badge
 above Changelog is always shown. The one action of the header is `SignupButton`,
-and the footer has none; there is no public installer yet, so nothing offers a
-download. Page actions use
-`.rx-button`.
+and the footer has none. «Скачать» is a plain link to `/download` in the header and
+the footer and a second button on the homepage; the header and the homepage show it
+only while something can be installed. Page actions use `.rx-button`.
 
 The header is a bar of glass that floats over the page (`site-header.css`). One pill
 slides to the item under the pointer, else to the open menu or the current page. The
@@ -260,8 +260,8 @@ is unchanged; run `apps/web` separately when testing local signup changes.
 ### What is not open yet
 
 `seo/availability.json` is the one switch for what people can already get:
-`installers` (paths of `seo/download-redirects.json` whose file is on the
-`desktop-stable` release), `phoneApps` (`ios`, `android`, once an app is in the store
+`installers` (paths of `seo/download-redirects.json` whose file is on a public
+release; `/download/mac` and `/download/windows` are open), `phoneApps` (`ios`, `android`, once an app is in the store
 as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 `trustCenter` (security.rox.one is up) and `legal` (the company approved the terms, the
 privacy policy, the data processing agreement, the partner program and the account
@@ -273,8 +273,8 @@ outside mail; open), `callNotes` (a live call transcript and a summary of what w
 `routineRuns` (10,000 routine runs a month for every account). While `legal` is closed, these pages are not built and nothing
 links to them. Read the file
 through `core/availability.ts`. A closed
-item is marked «Скоро» or left out, and its buttons open the web app: `/download`
-becomes “Rox в браузере” with the planned apps, unpublished `/download/…` paths
+item is marked «Скоро» or left out, and its buttons open the web app: with no installer
+`/download` becomes “Rox уже в браузере”, unpublished `/download/…` paths
 lead there, the menus and the homepage drop the MCP links and sample, and guides show
 their `<Soon of="mcp">` notice and hide `<Open of="mcp">` text. Open an item only after
 checking its address, then rebuild and deploy the site with the website stack. The app
@@ -284,22 +284,22 @@ Store address in the app's `native-update-link.ts` and in `core/desktopDownloads
 
 ### Download page
 
-Until an app is published the page says that Rox runs in the browser and lists the
-planned apps as «Скоро». Once apps are published, a Mac or Linux visitor gets one
-primary button for their own installer (the DMG for its Mac's chip, or the x86_64
-AppImage) and the other systems as quiet links. Windows, ChromeOS, tablets (an iPad's
-Mac user agent is told apart by its touch screen), undetected computers and the
-prerendered HTML get every installer as equal secondary buttons and a link to the web
-app. Platforms come from `DESKTOP_PLATFORMS` in `desktopDownloads.ts`, and only
-published ones are offered. The chip comes from Chromium's architecture hint
-(`navigator.userAgentData`); a browser that can't say gets Apple Silicon and a line on
-how to check. Intel clicks send `platform: 'macos-intel'`.
-The buttons and links send `desktop_download_clicked` and link to
-`/download/mac`, `/download/mac-intel` and `/download/linux`, which redirect to the
-current release's installers (`seo/download-redirects.json`), so the page never names a
-version. Phone apps show QR codes on a computer and store buttons on a phone, which
-never sees desktop installers. Check the installer link, keyboard navigation, and
-desktop and mobile layouts.
+`seo/download-redirects.json` is the one place that names a release. To offer a new
+one, change the address of its file there, one line per system (Mac and Windows may
+be on different versions), check that the address answers without signing in, and
+rebuild the site. The page reads the version and the kind of file from the name
+(`readInstallerFile`): a `.dmg` and a `.zip` get their own first step. The releases are
+pre-releases, so `releases/latest` does not find them.
+
+The first screen offers a Mac or Windows visitor the file for that system and the
+browser as the second button; every other device gets the browser. The prerendered
+HTML offers every file. Below, each published system has a card with its requirements,
+the file and how to open it, since neither app is signed; the rest are «Скоро». The
+warning about computers with Macro repeats the release page: drop or change it here
+when the release no longer says it. An iPad's Mac user agent is told apart by its touch
+screen, and a phone sees no file for a computer. The buttons send
+`desktop_download_clicked` and link to `/download/mac` and `/download/windows`.
+Check the links, keyboard navigation, and desktop and mobile layouts.
 
 Before the first prerender build, install Chromium with
 `bunx playwright install chromium --only-shell` (add `--with-deps` on Linux CI).
@@ -1279,7 +1279,7 @@ The build also runs `scripts/verify-docs-redirects.ts` against the permanent
 records in `apps/docs/docs.json`, the captured old-host sitemap, every current
 guide, Markdown export, and media file. Preserve the published URL baseline
 when adding redirects. `--origin=<static-preview-origin>` additionally checks
-HTTP responses. `seo/page-redirects.json` is the single map for retired website routes: local servers and CloudFront return 308 responses preserving queries and fragments, with static fallback pages for other hosts. Deploy the website stack with the site to activate edge records. `seo/download-redirects.json` holds the stable desktop installer links (`/download/mac`, `/download/mac-intel`, `/download/linux`): temporary 302s to the fixed-name assets on the `desktop-stable` GitHub release, served the same three ways. Link to these paths, never to a versioned installer. The guides retain scoped styles for previews restored from the
+HTTP responses. `seo/page-redirects.json` is the single map for retired website routes: local servers and CloudFront return 308 responses preserving queries and fragments, with static fallback pages for other hosts. Deploy the website stack with the site to activate edge records. `seo/download-redirects.json` holds the desktop installer links (`/download/mac`, `/download/mac-intel`, `/download/windows`, `/download/linux`): temporary 302s to files on GitHub releases, served the same three ways. Link to these paths, never to a versioned installer. The guides retain scoped styles for previews restored from the
 live docs; these do not change the visual feature pages.
 
 ### Product comparison links

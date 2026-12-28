@@ -1,7 +1,4 @@
-import AppStoreQr from '@assets/mobile-qr/app-store.svg';
-import PlayStoreQr from '@assets/mobile-qr/play-store.svg';
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 import {
   Page,
   PageEnd,
@@ -12,24 +9,14 @@ import { OPEN } from '../../features/marketing/core/availability';
 import {
   DESKTOP_DOWNLOAD_URLS,
   DESKTOP_PLATFORM_DETAILS,
-  DESKTOP_PLATFORMS,
   DESKTOP_RELEASE_URL,
-  type DesktopInstaller,
   type DesktopPlatform,
-  detectPhonePlatform,
   detectVisitorPlatform,
-  installerLabel,
-  installerPlatform,
-  MAC_CHIP_HINT,
-  type MacArchitecture,
-  PHONE_PLATFORM_DETAILS,
+  type InstallerFile,
+  installerFile,
+  PHONE_STORE_URLS,
   type PhonePlatform,
-  phonePlatformOrder,
   publishedInstallers,
-  readMacArchitecture,
-  type UserAgentData,
-  type VisitorPlatform,
-  visitorInstaller,
 } from '../../features/marketing/core/desktopDownloads';
 import type { Tone } from '../../features/marketing/core/tones';
 import { analytics } from '../utils/utilAnalytic';
@@ -37,43 +24,14 @@ import { setPageSeo } from '../utils/utilSeo';
 import { DevicesScene } from './DevicesScene';
 import './RouteDownload.css';
 
-// The same QR artwork as the app's Settings → Downloads page
-// (apps/web/src/lib/design), copied because the two apps share no package.
-const STORE_QR_CODES = { ios: AppStoreQr, android: PlayStoreQr };
-
-/** Undefined until the browser answers; `unknown` once it can't say. */
-type ChipAnswer = MacArchitecture | 'unknown' | undefined;
-
-async function loadMacArchitecture(set: (answer: ChipAnswer) => void) {
-  const browser = navigator as Navigator & { userAgentData?: UserAgentData };
-  set((await readMacArchitecture(browser.userAgentData)) ?? 'unknown');
-}
-
-/** How a list of systems reads in a sentence: «macOS и Linux». */
-const listed = (names: string[]) =>
-  new Intl.ListFormat('ru', { type: 'conjunction' }).format(names);
-
-export function RouteDownload() {
-  return (
-    <Show
-      when={OPEN.installers.length || OPEN.phoneApps.length}
-      fallback={<BrowserOnly />}
-    >
-      <PublishedApps />
-    </Show>
-  );
-}
-
-const PLANNED_APPS: readonly {
-  name: string;
-  detail: string;
+type Drawn = {
   tone: Tone;
   /** The lines of its picture, on a sheet of 96 by 64. */
   lines: readonly string[];
-}[] = [
-  {
-    name: 'Mac',
-    detail: 'Apple Silicon',
+};
+
+const DRAWINGS: Record<DesktopPlatform | PhonePlatform, Drawn> = {
+  macos: {
     tone: 'mail',
     lines: [
       'M20 48V14a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v34',
@@ -81,9 +39,15 @@ const PLANNED_APPS: readonly {
       'M42 9h12v4H42z',
     ],
   },
-  {
-    name: 'Linux',
-    detail: 'x86_64',
+  windows: {
+    tone: 'task',
+    lines: [
+      'M17 6h62a5 5 0 0 1 5 5v32a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z',
+      'M48 48v10M34 58h28',
+      'M37 17h22v20H37zM48 17v20M37 27h22',
+    ],
+  },
+  linux: {
     tone: 'call',
     lines: [
       'M17 8h62a5 5 0 0 1 5 5v38a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z',
@@ -91,9 +55,7 @@ const PLANNED_APPS: readonly {
       'M42 41h17',
     ],
   },
-  {
-    name: 'iPhone',
-    detail: 'App Store',
+  ios: {
     tone: 'doc',
     lines: [
       'M39 4h18a7 7 0 0 1 7 7v42a7 7 0 0 1-7 7H39a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7z',
@@ -101,9 +63,7 @@ const PLANNED_APPS: readonly {
       'M41 32l5 5 9-10',
     ],
   },
-  {
-    name: 'Android',
-    detail: 'Google Play',
+  android: {
     tone: 'task',
     lines: [
       'M37 4h22a4 4 0 0 1 4 4v48a4 4 0 0 1-4 4H37a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z',
@@ -111,197 +71,288 @@ const PLANNED_APPS: readonly {
       'M42 26h12M42 34h12M42 42h7',
     ],
   },
+};
+
+/** The apps are not signed, so both systems stop the first start. */
+const OPENING: Partial<
+  Record<
+    DesktopPlatform,
+    { why: string; steps: (file: InstallerFile) => readonly string[] }
+  >
+> = {
+  macos: {
+    why: 'Приложение пока без подписи Apple, поэтому первый запуск macOS остановит.',
+    steps: (file) => [
+      file.kind === 'dmg'
+        ? 'Откройте dmg и перетащите Rox в папку «Программы».'
+        : 'Распакуйте архив и перенесите Rox в папку «Программы».',
+      'Откройте Rox. Когда macOS откажет, закройте сообщение.',
+      'Откройте «Системные настройки», затем «Конфиденциальность и безопасность», и нажмите «Всё равно открыть» рядом с Rox.',
+    ],
+  },
+  windows: {
+    why: 'Установщик пока без подписи, поэтому Windows может показать предупреждение. На настоящем компьютере с Windows эту версию ещё не проверяли.',
+    steps: () => [
+      'Откройте скачанный файл.',
+      'Если Windows покажет предупреждение, нажмите «Подробнее», затем «Выполнить в любом случае».',
+      'Пройдите шаги установщика. Если в системе нет Microsoft WebView2, он скачается из интернета.',
+    ],
+  },
+};
+
+const PHONES: readonly { id: PhonePlatform; name: string; store: string }[] = [
+  { id: 'ios', name: 'iPhone', store: 'App Store' },
+  { id: 'android', name: 'Android', store: 'Google Play' },
 ];
 
-/** The page while no app is published: Rox in the browser, the apps to come. */
-function BrowserOnly() {
+/** How a list of systems reads in a sentence: «Mac и Windows». */
+const listed = (names: string[]) =>
+  new Intl.ListFormat('ru', { type: 'conjunction' }).format(names);
+
+const labelled = (platforms: readonly DesktopPlatform[]) =>
+  listed(platforms.map((name) => DESKTOP_PLATFORM_DETAILS[name].label));
+
+export function RouteDownload() {
+  const installers = publishedInstallers();
+  const systems = labelled(installers);
   setPageSeo({
-    title: 'Rox в браузере: ничего не нужно устанавливать',
-    description:
-      'Rox работает в браузере на компьютере и телефоне. Приложения для Mac, Linux, iPhone и Android появятся позже.',
+    title: systems
+      ? 'Скачать Rox'
+      : 'Rox в браузере: ничего не нужно устанавливать',
+    description: systems
+      ? `Приложение Rox для ${systems}. На любом другом устройстве Rox работает в браузере.`
+      : 'Rox работает в браузере на компьютере и телефоне. Приложения для Mac, Windows, Linux, iPhone и Android появятся позже.',
     path: '/download',
     lang: 'ru',
   });
   return (
     <Page tone="mail">
-      <PageHero
-        icon={<RoxAppIcon size={64} />}
-        heading="Rox уже в браузере"
-        lead="Устанавливать ничего не нужно: войдите и работайте с компьютера или телефона."
+      <Show
+        when={installers.length}
+        fallback={
+          <PageHero
+            icon={<RoxAppIcon size={64} />}
+            heading="Rox уже в браузере"
+            lead="Устанавливать ничего не нужно: войдите и работайте с компьютера или телефона."
+          >
+            <OpenInBrowser>Открыть Rox</OpenInBrowser>
+          </PageHero>
+        }
       >
-        <OpenInBrowser>Открыть Rox</OpenInBrowser>
-      </PageHero>
-      <div class="rx-section">
+        <PageHero
+          icon={<RoxAppIcon size={64} />}
+          heading="Скачайте Rox"
+          lead={`Приложение для ${systems}. На любом другом устройстве Rox работает в браузере.`}
+        >
+          <HeroDownloads installers={installers} />
+        </PageHero>
+        <MacroWarning />
+        <Installers installers={installers} />
+      </Show>
+      <PlannedApps installers={installers} />
+      <div class="rx-section rx-devices">
         <div class="rx-tile rx-stage rx-stage--wide">
           <DevicesScene />
         </div>
       </div>
-      <section class="rx-section rx-planned" aria-labelledby="planned">
-        <h2 id="planned" class="rx-sr-only">
-          Приложения
-        </h2>
-        <ul class="rx-apps">
-          <For each={PLANNED_APPS}>
-            {(app) => (
-              <li class="rx-card" data-tone={app.tone} data-rise>
-                <svg
-                  class="rx-lines"
-                  viewBox="0 0 96 64"
-                  width="96"
-                  height="64"
-                  aria-hidden="true"
-                >
-                  <For each={app.lines}>
-                    {(line, index) => (
-                      <path
-                        d={line}
-                        pathLength="1"
-                        style={{ '--i': index() }}
-                      />
-                    )}
-                  </For>
-                </svg>
-                <strong>{app.name}</strong>
-                <small>{app.detail}</small>
-                <span class="rx-soon">Скоро</span>
-              </li>
-            )}
-          </For>
-        </ul>
-      </section>
       <PageEnd />
     </Page>
   );
 }
 
-/** For visitors whose system has no published app. */
-function OpenInBrowser(props: { children: JSX.Element }) {
+/**
+ * The file for the visitor's own computer, with the browser as the other way.
+ * The page as it is built offers every file; once it knows the visitor, a
+ * device without a file of its own gets only the browser.
+ */
+function HeroDownloads(props: { installers: readonly DesktopPlatform[] }) {
+  const [offered, setOffered] = createSignal(props.installers);
+  onMount(() => {
+    const visitor = detectVisitorPlatform(
+      navigator.userAgent,
+      navigator.maxTouchPoints
+    );
+    setOffered(props.installers.filter((name) => name === visitor));
+  });
   return (
-    <a class="rx-button rx-button-big" href="/app" target="_self">
+    <>
+      <For each={offered()}>
+        {(platform) => (
+          <InstallerLink platform={platform} big>
+            Скачать для {DESKTOP_PLATFORM_DETAILS[platform].label}
+          </InstallerLink>
+        )}
+      </For>
+      <OpenInBrowser line={offered().length > 0}>
+        Открыть в браузере
+      </OpenInBrowser>
+    </>
+  );
+}
+
+/** The words of the release pages; keep them the same as there. */
+function MacroWarning() {
+  return (
+    <aside class="rx-section rx-computer-only" aria-label="Внимание">
+      <p class="rx-warning">
+        <strong>
+          Если на компьютере есть или раньше была программа Macro, пока не
+          устанавливайте эту версию.
+        </strong>{' '}
+        Это касается и macOS, и Windows. При открытии Rox может запустить службу
+        локальных агентов с настройками Macro и подключиться к серверам Macro.
+      </p>
+    </aside>
+  );
+}
+
+function Drawing(props: { of: DesktopPlatform | PhonePlatform }) {
+  return (
+    <svg
+      class="rx-lines"
+      viewBox="0 0 96 64"
+      width="96"
+      height="64"
+      aria-hidden="true"
+    >
+      <For each={DRAWINGS[props.of].lines}>
+        {(line, index) => (
+          <path d={line} pathLength="1" style={{ '--i': index() }} />
+        )}
+      </For>
+    </svg>
+  );
+}
+
+/** A card for every published file: what it needs and how to open it. */
+function Installers(props: { installers: readonly DesktopPlatform[] }) {
+  return (
+    <section class="rx-section rx-installers" aria-labelledby="installers">
+      <h2 id="installers" class="rx-sr-only">
+        Приложения для компьютера
+      </h2>
+      <ul>
+        <For each={props.installers}>
+          {(platform) => {
+            const { label, requirement } = DESKTOP_PLATFORM_DETAILS[platform];
+            const file = installerFile(platform);
+            const opening = OPENING[platform];
+            return (
+              <li class="rx-card" data-tone={DRAWINGS[platform].tone} data-rise>
+                <Drawing of={platform} />
+                <h3>{label}</h3>
+                <p>{requirement}</p>
+                <div class="rx-installer-file rx-computer-only">
+                  <InstallerLink platform={platform}>
+                    Скачать {file.kind}
+                    <span class="rx-sr-only"> для {label}</span>
+                  </InstallerLink>
+                  <Show when={file.version}>
+                    <small>Предварительная версия {file.version}</small>
+                  </Show>
+                </div>
+                <p class="rx-phone-only">
+                  Откройте эту страницу на компьютере, чтобы скачать.
+                </p>
+                <Show when={opening}>
+                  {(opening) => (
+                    <div class="rx-opening rx-computer-only">
+                      <h4>Как открыть</h4>
+                      <p>{opening().why}</p>
+                      <ol>
+                        <For each={opening().steps(file)}>
+                          {(step) => <li>{step}</li>}
+                        </For>
+                      </ol>
+                    </div>
+                  )}
+                </Show>
+              </li>
+            );
+          }}
+        </For>
+      </ul>
+      <p class="rx-installers-note rx-computer-only">
+        Приложение само не обновляется: новую версию скачайте на этой странице.{' '}
+        <a href={DESKTOP_RELEASE_URL} target="_blank" rel="noreferrer">
+          Все версии
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/** What has no file yet. */
+function PlannedApps(props: { installers: readonly DesktopPlatform[] }) {
+  const computers = (['macos', 'windows', 'linux'] as const)
+    .filter((name) => !props.installers.includes(name))
+    .map((id) => ({
+      id,
+      name: DESKTOP_PLATFORM_DETAILS[id].label,
+      detail: DESKTOP_PLATFORM_DETAILS[id].requirement,
+      store: undefined,
+    }));
+  const phones = PHONES.map(({ id, name, store }) => ({
+    id,
+    name,
+    detail: store,
+    store: OPEN.phoneApps.includes(id) ? PHONE_STORE_URLS[id] : undefined,
+  }));
+  return (
+    <section class="rx-section rx-planned" aria-labelledby="planned">
+      <h2 id="planned" class="rx-sr-only">
+        Другие устройства
+      </h2>
+      <ul class="rx-apps">
+        <For each={[...computers, ...phones]}>
+          {(app) => (
+            <li class="rx-card" data-tone={DRAWINGS[app.id].tone} data-rise>
+              <Drawing of={app.id} />
+              <strong>{app.name}</strong>
+              <small>{app.detail}</small>
+              <Show
+                when={app.store}
+                fallback={<span class="rx-soon">Скоро</span>}
+              >
+                {(store) => (
+                  <a class="rx-button rx-button-line" href={store()}>
+                    Скачать<span class="rx-sr-only"> для {app.name}</span>
+                  </a>
+                )}
+              </Show>
+            </li>
+          )}
+        </For>
+      </ul>
+    </section>
+  );
+}
+
+function OpenInBrowser(props: { line?: boolean; children: JSX.Element }) {
+  return (
+    <a
+      class="rx-button rx-button-big"
+      classList={{ 'rx-button-line': props.line }}
+      href="/app"
+      target="_self"
+    >
       {props.children}
     </a>
   );
 }
 
-function PublishedApps() {
-  const installers = publishedInstallers();
-  // The Intel Mac installer is offered once it is published.
-  const intel = installers.includes('macos-intel');
-  const systems = listed(
-    DESKTOP_PLATFORMS.filter(
-      (platform) =>
-        installers.includes(platform) || (platform === 'macos' && intel)
-    ).map((platform) => DESKTOP_PLATFORM_DETAILS[platform].label)
-  );
-  setPageSeo({
-    title: 'Скачать Rox',
-    description: systems
-      ? `Приложение Rox для ${systems}.`
-      : 'Приложение Rox для телефона.',
-    path: '/download',
-    lang: 'ru',
-  });
-
-  const [visitor, setVisitor] = createSignal<VisitorPlatform>();
-  const [phone, setPhone] = createSignal<PhonePlatform>();
-  const [chip, setChip] = createSignal<ChipAnswer>();
-
-  onMount(() => {
-    const { userAgent, maxTouchPoints } = navigator;
-    const visiting = detectVisitorPlatform(userAgent, maxTouchPoints);
-    setVisitor(visiting);
-    setPhone(detectPhonePlatform(userAgent, maxTouchPoints));
-    // Only a Mac's own browser can say which chip it has. readMacArchitecture
-    // never rejects: a refused hint reads as unknown.
-    if (intel && visiting === 'macos') void loadMacArchitecture(setChip);
-  });
-
-  return (
-    <Page>
-      <PageHero
-        icon={<RoxAppIcon size={64} />}
-        heading="Скачайте Rox"
-        lead={
-          systems ? `Приложение для ${systems}.` : 'Приложение для телефона.'
-        }
-      />
-      {/* Phones get the mobile apps, never the desktop installers. */}
-      <Show when={!OPEN.phoneApps.includes(phone() ?? 'ios')}>
-        <p class="rx-section rx-downloads rx-phone-only">
-          <OpenInBrowser>Открыть Rox в браузере</OpenInBrowser>
-        </p>
-      </Show>
-      <Show when={OPEN.phoneApps.length}>
-        <ul
-          class="rx-section rx-downloads rx-phone-only"
-          aria-label="Приложения для телефона"
-        >
-          <For each={phonePlatformOrder(phone())}>
-            {(platform, index) => (
-              <li>
-                <a
-                  class="rx-button rx-button-big"
-                  classList={{ 'rx-button-line': index() > 0 }}
-                  href={PHONE_PLATFORM_DETAILS[platform].url}
-                >
-                  Скачать для {PHONE_PLATFORM_DETAILS[platform].device}
-                </a>
-                <small>{PHONE_PLATFORM_DETAILS[platform].store}</small>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-
-      <div class="rx-section rx-downloads rx-desktop-only">
-        <Show
-          when={installerPlatform(visitor())}
-          fallback={
-            <Show
-              when={installers.length}
-              fallback={<OpenInBrowser>Открыть Rox в браузере</OpenInBrowser>}
-            >
-              <AnyInstaller visitor={visitor()} intel={intel} />
-            </Show>
-          }
-        >
-          {(platform) => (
-            <VisitorInstaller
-              platform={platform()}
-              intel={intel}
-              chip={chip()}
-            />
-          )}
-        </Show>
-        <Show when={installers.length}>
-          <p>
-            <a href={DESKTOP_RELEASE_URL} target="_blank" rel="noreferrer">
-              Все версии
-            </a>
-          </p>
-        </Show>
-      </div>
-
-      <Show when={OPEN.phoneApps.length}>
-        <MobileQrCodes />
-      </Show>
-    </Page>
-  );
-}
-
 /** A tracked link to an installer. */
 function InstallerLink(props: {
-  platform: DesktopInstaller;
-  class?: string;
-  'aria-label'?: string;
+  platform: DesktopPlatform;
+  big?: boolean;
   children: JSX.Element;
 }) {
   return (
     <a
-      class={props.class}
+      class="rx-button rx-computer-only"
+      classList={{ 'rx-button-big': props.big }}
       href={DESKTOP_DOWNLOAD_URLS[props.platform]}
-      aria-label={props['aria-label']}
-      // A full request, so the edge redirect serves the installer.
+      // A full request, so the site redirects it to the file.
       target="_self"
       onClick={() =>
         analytics.trackPosthog('desktop_download_clicked', {
@@ -312,131 +363,5 @@ function InstallerLink(props: {
     >
       {props.children}
     </a>
-  );
-}
-
-/**
- * The installer for the visitor's computer, with the others as quiet links so
- * they stay reachable. On a Mac, once Intel is published, the button is for
- * the chip the browser reports (Apple Silicon when it can't say), the other
- * chip is the first link, and a browser that can't say gets a hint on finding
- * the chip.
- */
-function VisitorInstaller(props: {
-  platform: DesktopPlatform;
-  intel: boolean;
-  chip: ChipAnswer;
-}) {
-  const onMac = () => props.platform === 'macos';
-  const primary = () =>
-    visitorInstaller(
-      props.platform,
-      props.chip === 'unknown' ? undefined : props.chip,
-      props.intel
-    );
-  const others = () =>
-    publishedInstallers().filter((installer) => installer !== primary());
-  const label = (installer: DesktopInstaller) =>
-    installerLabel(installer, props.intel, onMac());
-
-  return (
-    <>
-      <ul aria-label="Приложения для компьютера">
-        <li>
-          <InstallerLink platform={primary()} class="rx-button rx-button-big">
-            Скачать для {label(primary())}
-          </InstallerLink>
-          <small>{DESKTOP_PLATFORM_DETAILS[primary()].requirement}</small>
-        </li>
-      </ul>
-      <Show when={others().length}>
-        <p>
-          Есть и для{' '}
-          <For each={others()}>
-            {(installer, index) => (
-              <>
-                <Show when={index() > 0}>, </Show>
-                <InstallerLink
-                  platform={installer}
-                  aria-label={`Скачать для ${label(installer)}`}
-                >
-                  {label(installer)}
-                </InstallerLink>
-              </>
-            )}
-          </For>
-        </p>
-      </Show>
-      <Show when={onMac() && props.intel && props.chip === 'unknown'}>
-        <p>{MAC_CHIP_HINT}</p>
-      </Show>
-    </>
-  );
-}
-
-/**
- * Every installer as an equal choice, for a computer Rox has no installer
- * for (Windows, ChromeOS) or one it can't detect, with the web app as the way
- * to use Rox there.
- */
-function AnyInstaller(props: {
-  visitor: VisitorPlatform | undefined;
-  intel: boolean;
-}) {
-  return (
-    <>
-      <ul aria-label="Приложения для компьютера">
-        <For each={publishedInstallers()}>
-          {(platform) => (
-            <li>
-              <InstallerLink
-                platform={platform}
-                class="rx-button rx-button-big rx-button-line"
-              >
-                Скачать для {installerLabel(platform, props.intel, false)}
-              </InstallerLink>
-              <small>{DESKTOP_PLATFORM_DETAILS[platform].requirement}</small>
-            </li>
-          )}
-        </For>
-      </ul>
-      <p>
-        {props.visitor === 'windows'
-          ? 'Приложения для Windows пока нет.'
-          : 'Другой компьютер?'}{' '}
-        <a href="/app" target="_self">
-          Откройте Rox в браузере
-        </a>
-      </p>
-    </>
-  );
-}
-
-/** The phone apps for someone reading the page on a computer. */
-function MobileQrCodes() {
-  return (
-    <section
-      class="rx-section rx-spaced rx-downloads rx-desktop-only"
-      aria-labelledby="mobile"
-    >
-      <h2 id="mobile">Rox на телефоне</h2>
-      <p>Наведите камеру на код</p>
-      <ul class="rx-codes">
-        <For each={phonePlatformOrder(undefined)}>
-          {(platform) => (
-            <li>
-              <Dynamic
-                component={STORE_QR_CODES[platform]}
-                role="img"
-                aria-label={`Код для ${PHONE_PLATFORM_DETAILS[platform].store}`}
-              />
-              <a href={PHONE_PLATFORM_DETAILS[platform].url}>
-                {PHONE_PLATFORM_DETAILS[platform].store}
-              </a>
-            </li>
-          )}
-        </For>
-      </ul>
-    </section>
   );
 }

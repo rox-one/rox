@@ -43,7 +43,12 @@ describe('publishedInstallers', () => {
 
   it('reads only paths that name an installer', () => {
     // A typo in the switch would silently keep an installer closed.
-    expect(publishedInstallers()).toHaveLength(OPEN.installers.length);
+    for (const path of OPEN.installers)
+      expect(Object.keys(downloadRedirects)).toContain(path);
+  });
+
+  it('leaves the Windows installer to the website for now', () => {
+    expect(publishedInstallers(['/download/windows'])).toEqual([]);
   });
 });
 

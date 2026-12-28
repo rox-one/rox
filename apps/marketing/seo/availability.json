@@ -1,5 +1,5 @@
 {
-	"installers": [],
+	"installers": ["/download/mac", "/download/windows"],
 	"phoneApps": [],
 	"mcp": false,
 	"roxd": false,
