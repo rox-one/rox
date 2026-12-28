@@ -19,6 +19,7 @@ import {
   type QueryAccount,
 } from '@queries/auth/account-scope';
 import {
+  fetchEmailConnectionProviders,
   prefetchEmailConnectionProviders,
   useInitOutlookLink,
 } from '@queries/auth/outlook-link';
@@ -26,7 +27,7 @@ import { invalidateUserInfo } from '@queries/auth/user-info';
 import { invalidateEmailLinks, useEmailLinksQuery } from '@queries/email/link';
 import { queryReadyGate } from '@queries/gate';
 import { Telemetry } from '@rox-one/observability';
-import type { ConsentScopes } from '@service-auth/client';
+import { authServiceClient, type ConsentScopes } from '@service-auth/client';
 import { findTooManyPendingLinks } from '@service-auth/pending-links-refusal';
 import {
   ALREADY_INITIALIZED_CODE,
@@ -40,7 +41,6 @@ import {
 import type {
   ListLinksResponse,
   ResyncResponse,
-  UserProvider,
 } from '@service-email/generated/schemas';
 import type { UseQueryResult } from '@tanstack/solid-query';
 import type { DialogHandle } from '@ui';
@@ -48,7 +48,7 @@ import { isToday, isTomorrow } from 'date-fns';
 import { err, okAsync, ResultAsync } from 'neverthrow';
 import { batch, createMemo, createSignal, getOwner } from 'solid-js';
 import { match } from 'ts-pattern';
-import { inboxAuthorizationUrl } from './consent';
+import { inboxAuthorizationUrl, yandexAuthorizationUrl } from './consent';
 import { DESKTOP_INBOX_LINK_RETURN_PATH } from './desktop-return-page';
 import {
   announceAlreadyConnected,
@@ -58,7 +58,11 @@ import {
   INBOX_IDENTITY_CONFLICT_MESSAGE,
   type InboxAddition,
 } from './link-outcome';
-import { type ConnectPurpose, selectEmailProvider } from './ProviderDialog';
+import {
+  type ConnectPurpose,
+  type EmailConnectProvider,
+  selectEmailProvider,
+} from './ProviderDialog';
 import { rememberInboxLinkReturn } from './return-layout';
 import { requestShareInboxConfirmation } from './share-conflict';
 
@@ -294,7 +298,7 @@ function tryAgainAt(retryAt: Date): string {
 
 type AddInboxOptions = {
   scopes?: ConsentScopes;
-  provider?: UserProvider;
+  provider?: EmailConnectProvider;
   reconnectLinkId?: string;
   emailAddress?: string;
   /** Run IMAP discovery immediately for `emailAddress` on open. */
@@ -386,20 +390,49 @@ export function useAddInboxFlow() {
   const initialize = (
     originalUrl: string,
     scopes: ConsentScopes,
-    provider: 'GMAIL' | 'OUTLOOK',
+    provider: InboxAddition['provider'],
     reconnectLinkId?: string
   ) =>
-    provider === 'OUTLOOK'
-      ? initOutlookLink.mutateAsync({
-          originalUrl,
-          calendar: scopes !== 'gmail',
-          reconnectLinkId,
-        })
-      : initGmailLink.mutateAsync({ originalUrl, scopes, reconnectLinkId });
+    provider === 'YANDEX'
+      ? authServiceClient.initYandexLink(originalUrl, { reconnectLinkId })
+      : provider === 'OUTLOOK'
+        ? initOutlookLink.mutateAsync({
+            originalUrl,
+            calendar: scopes !== 'gmail',
+            reconnectLinkId,
+          })
+        : initGmailLink.mutateAsync({ originalUrl, scopes, reconnectLinkId });
+
+  const authorizationFor = (
+    provider: InboxAddition['provider'],
+    value: { authorization_url: string; link_id: string },
+    emailAddress?: string
+  ) => {
+    if (provider === 'YANDEX') {
+      if (typeof value.link_id !== 'string' || !value.link_id.trim())
+        return undefined;
+      // Do not append Google's login_hint or send anything to a different host.
+      return yandexAuthorizationUrl(value.authorization_url);
+    }
+    return inboxAuthorizationUrl(value.authorization_url, emailAddress);
+  };
+
+  const announceStartFailure = (
+    provider: InboxAddition['provider'],
+    errors: ReadonlyArray<{ code: string }>
+  ) => {
+    if (
+      provider === 'YANDEX' &&
+      errors.some((error) => error.code === 'NOT_FOUND')
+    )
+      toast.failure(t('emailConnect.yandexUnavailable'));
+    else toast.failure('Failed to start inbox connection');
+  };
 
   const startNativeFlow = async (
+    viewer: QueryAccount | undefined,
     scopes: ConsentScopes,
-    provider: 'GMAIL' | 'OUTLOOK',
+    provider: InboxAddition['provider'],
     addition: InboxAddition | undefined,
     reconnectLinkId?: string,
     emailAddress?: string
@@ -421,19 +454,34 @@ export function useAddInboxFlow() {
         announceTooManyPendingLinks(pending.retryAt);
         return;
       }
-      toast.failure('Failed to start inbox connection');
+      announceStartFailure(provider, result.error);
       return;
     }
 
-    const auth = await session.authenticate(
-      inboxAuthorizationUrl(result.value.authorization_url, emailAddress)
+    if (provider === 'YANDEX' && !isCurrentQueryAccount(viewer)) return;
+    const authorizationUrl = authorizationFor(
+      provider,
+      result.value,
+      emailAddress
     );
+    if (!authorizationUrl) {
+      toast.failure(t('emailConnect.yandexNotCompleted'));
+      return;
+    }
+    const auth = await session.authenticate(authorizationUrl);
+    if (provider === 'YANDEX' && !isCurrentQueryAccount(viewer)) return;
     if (!auth.success) {
       if (auth.error === 'User canceled login') announceConsentCancelled();
       else toast.failure('Failed to add inbox');
       return;
     }
 
+    // A provider return is not proof of mailbox activation. This matters for
+    // Yandex's pending activation notice, whose native bridge has no token.
+    if (provider === 'YANDEX' && !auth.token?.trim()) {
+      toast.alert(t('emailConnect.yandexPending'));
+      return;
+    }
     // The sheet hands back the callback's `token`: what proves this device
     // consented.
     await completeNativeLink(result.value.link_id, auth.token, false, addition);
@@ -442,7 +490,7 @@ export function useAddInboxFlow() {
   // Reconnects, account hints, and calendar consent may target an existing
   // inbox on purpose, so only a plain add compares against connected ones.
   const plainAddition = async (
-    provider: 'GMAIL' | 'OUTLOOK',
+    provider: InboxAddition['provider'],
     scopes: ConsentScopes,
     options: AddInboxOptions | undefined
   ): Promise<InboxAddition | undefined> => {
@@ -543,11 +591,27 @@ export function useAddInboxFlow() {
     if (!provider || provider === 'ROX') return;
     if (provider === 'IMAP')
       return connectingImap ?? connectImap(viewer, options);
+    if (provider === 'YANDEX') {
+      // Direct entries and a cached chooser both need a fresh positive offer.
+      const offered =
+        scopes === 'gmail' &&
+        options?.purpose !== 'calendar' &&
+        (await fetchEmailConnectionProviders()
+          .then((read) => read.yandex === true)
+          .catch(() => false));
+      if (!isCurrentQueryAccount(viewer)) return;
+      if (!offered) {
+        toast.failure(t('emailConnect.yandexUnavailable'));
+        return;
+      }
+    }
     const addition = await plainAddition(provider, scopes, options);
+    if (provider === 'YANDEX' && !isCurrentQueryAccount(viewer)) return;
     // The form can suggest a sign-in address without targeting an existing inbox.
     const loginHint = setupLoginHint ?? options?.emailAddress;
     if (isNativeMobilePlatform()) {
       await startNativeFlow(
+        viewer,
         scopes,
         provider,
         addition,
@@ -567,18 +631,25 @@ export function useAddInboxFlow() {
       provider,
       options?.reconnectLinkId
     );
+    if (provider === 'YANDEX' && !isCurrentQueryAccount(viewer)) return;
     if (result.isOk()) {
+      const authorizationUrl = authorizationFor(
+        provider,
+        result.value,
+        loginHint
+      );
+      if (!authorizationUrl) {
+        toast.failure(t('emailConnect.yandexNotCompleted'));
+        return;
+      }
       // Web consent unloads the app; the desktop deep link replaces its route.
       // Preserve the layout so either callback can put it back.
       rememberInboxLinkReturn(result.value.link_id, {
         url: `${toBaseRelative(window.location.pathname)}${window.location.search}${window.location.hash}`,
         scopes,
         addition,
+        ...(provider === 'YANDEX' ? { provider: 'YANDEX' as const } : {}),
       });
-      const authorizationUrl = inboxAuthorizationUrl(
-        result.value.authorization_url,
-        loginHint
-      );
       if (desktop) {
         await Telemetry.span('email.link.open_browser', async (span) => {
           span.setAttr('email.link.id', result.value.link_id);
@@ -604,7 +675,7 @@ export function useAddInboxFlow() {
       announceTooManyPendingLinks(pending.retryAt);
       return;
     }
-    toast.failure('Failed to start inbox connection');
+    announceStartFailure(provider, result.error);
   };
   return (options?: AddInboxOptions) => connectInbox(options);
 }
