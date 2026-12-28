@@ -35,6 +35,9 @@ const HEADERS = [
   'content-security-policy',
   'content-type',
   'location',
+  'referrer-policy',
+  'strict-transport-security',
+  'x-content-type-options',
 ];
 /** Added pages and scripts may be shown to browsers only. */
 const BROWSER = {
@@ -51,8 +54,17 @@ const report = (url: string, differences: string[]) => {
 
 for (const [own, published] of addresses) {
   const ours = await worker.fetch(new Request(own));
-  const live = await fetch(published, { redirect: 'manual', headers: BROWSER });
-  const differences = HEADERS.filter(
+  const live = await fetch(published, {
+    redirect: 'manual',
+    headers: BROWSER,
+  }).catch((error) => String(error));
+  if (typeof live === 'string') {
+    report(published, [live]);
+    continue;
+  }
+  // Cloudflare itself may send http to https, without the headers of the site.
+  const names = published.startsWith(`http://${host}`) ? ['location'] : HEADERS;
+  const differences = names.filter(
     (name) => ours.headers.get(name) !== live.headers.get(name)
   );
   if (ours.status !== live.status) differences.push(`status ${live.status}`);

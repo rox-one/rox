@@ -54,7 +54,7 @@ export const ROUTE: { title: string; text: string; id?: ProductId }[] = [
   },
   {
     title: 'Labs',
-    text: 'Повторить пример в Labs или в своей среде',
+    text: 'Повторить опыт по шаблону в своей среде',
     id: 'labs',
   },
   {

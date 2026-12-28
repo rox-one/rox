@@ -28,8 +28,9 @@ const showGiven = () => {
     `Записей: ${given} из ${fields.length}`;
 };
 for (const field of fields) field.addEventListener('change', showGiven);
-// Browsers restore the ticks after a reload, the list has to follow them.
-if (fields.length) showGiven();
+// Browsers restore the ticks after a reload or a step back, some of them only
+// after this script has run. The list has to follow them.
+if (fields.length) addEventListener('pageshow', showGiven);
 
 const menu = document.querySelector('.phone-menu');
 document.addEventListener('keydown', (event) => {
