@@ -702,7 +702,16 @@ async fn yandex_completion_proves_owner_and_atomically_activates_grant(db: PgPoo
     assert!(repo.is_yandex_attempt(&actor, id).await.unwrap());
     let pending: (String,bool)=sqlx::query_as("SELECT g.status,l.is_sync_active FROM yandex_mail_oauth_grants g JOIN email_links l ON l.id=g.link_id WHERE g.id=$1")
         .bind(id).fetch_one(&db).await.unwrap();
-    assert_eq!(pending, ("pending".into(), false));
+    assert_eq!(pending, ("reserved".into(), false));
+    let detached: (Option<Uuid>,bool,bool)=sqlx::query_as("SELECT attempt_id,expires_at IS NULL,completion_digest IS NULL FROM yandex_mail_oauth_grants WHERE id=$1").bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(detached, (None, true, true));
+    let remaining: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM in_progress_user_link WHERE id=$1)")
+            .bind(id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(!remaining);
     let lease = repo.lease(&attempt).await.unwrap();
     assert_eq!(repo.activate(&lease).await.unwrap(), id);
     let activated: (String,bool,Option<Uuid>,bool)=sqlx::query_as("SELECT g.status,l.is_sync_active,g.attempt_id,g.completion_digest IS NULL FROM yandex_mail_oauth_grants g JOIN email_links l ON l.id=g.link_id WHERE g.id=$1")

@@ -491,7 +491,15 @@ impl<R: ImapConnectionRepository, G: ImapConnectionGateway, F: ImapConnectionEnr
         }
         let expired = lease.age >= chrono::Duration::hours(24);
         tracing::Span::current().record("connection.expired", expired);
-        if expired {
+        // A proven OAuth reservation may already have promoted the engine.
+        // Its consumed verification receipt is replayable beyond browser expiry
+        // and the usual attempt age; only a terminal outcome can abandon it.
+        if expired
+            && !self
+                .repository
+                .is_yandex_attempt(&lease.attempt.owner, lease.attempt.id)
+                .await?
+        {
             self.repository.abandon(lease).await?;
             tracing::warn!(
                 reason = "attempt_age_limit",

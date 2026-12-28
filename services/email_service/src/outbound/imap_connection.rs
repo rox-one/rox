@@ -589,6 +589,26 @@ impl ImapConnectionRepository for PgImapConnections {
         if inserted != 1 {
             return Err(ImapConnectionError::Changed);
         }
+        // The owner has now proved consent and durably reserved the exact
+        // engine verification. Detach from the short-lived browser attempt
+        // before any engine promotion, so generic expiry/discard cannot
+        // remove credentials after an engine-side generation flip.
+        let detached = sqlx::query(r#"
+            UPDATE yandex_mail_oauth_grants SET status='reserved',attempt_id=NULL,completion_digest=NULL,expires_at=NULL,updated_at=now()
+            WHERE id=$1 AND attempt_id=$1 AND owner_user_id=$2 AND owner_uuid::text=$3
+                AND link_id=$4 AND sync_generation=$5 AND grant_generation=$6 AND verification_id=$7
+                AND completion_digest=$8 AND status='pending' AND expires_at>now()
+        "#).bind(grant.id).bind(actor.as_ref()).bind(credential_owner).bind(grant.link_id)
+            .bind(grant.sync_generation).bind(grant.grant_generation).bind(grant.verification_id)
+            .bind(&grant.completion_digest).execute(&mut *tx).await.map_err(failure)?.rows_affected();
+        if detached != 1 {
+            return Err(ImapConnectionError::Changed);
+        }
+        sqlx::query("DELETE FROM in_progress_user_link WHERE id=$1")
+            .bind(grant.id)
+            .execute(&mut *tx)
+            .await
+            .map_err(failure)?;
         tx.commit().await.map_err(failure)?;
         self.attempt(actor, request)
             .await?
@@ -724,13 +744,16 @@ impl ImapConnectionRepository for PgImapConnections {
         .map_err(failure)?;
         if let Some(grant_id) = marker {
             let changed=sqlx::query(r#"
-                UPDATE yandex_mail_oauth_grants g SET status='active',attempt_id=NULL,completion_digest=NULL,expires_at=NULL,updated_at=now()
-                FROM yandex_mail_oauth_attempts a,"User" u,email_links l
-                WHERE g.id=$1 AND g.id=a.id AND g.attempt_id=a.id AND g.owner_user_id=$2 AND g.owner_uuid::text=$3
+                UPDATE yandex_mail_oauth_grants g SET status='active',updated_at=now()
+                FROM email_imap_connection_attempts r,"User" u,email_links l
+                WHERE g.id=$1 AND g.id=r.yandex_grant_id AND g.id=r.id
+                    AND g.owner_user_id=$2 AND g.owner_uuid::text=$3
                     AND g.link_id=$4 AND g.sync_generation=$5 AND g.grant_generation=$6 AND g.verification_id=$7
-                    AND g.status='pending' AND g.expires_at>now() AND a.expires_at>now()
-                    AND a.owner_uuid=g.owner_uuid AND a.owner_user_id=g.owner_user_id AND a.candidate_link_id=g.link_id
-                    AND a.candidate_sync_generation=g.sync_generation AND a.candidate_grant_generation=g.grant_generation
+                    AND g.status='reserved' AND g.attempt_id IS NULL AND g.completion_digest IS NULL AND g.expires_at IS NULL
+                    AND r.user_id=g.owner_user_id AND r.credential_owner=g.owner_uuid::text
+                    AND r.link_id=g.link_id AND r.sync_generation=g.sync_generation AND r.grant_generation=g.grant_generation
+                    AND r.verification_id=g.verification_id AND octet_length(r.yandex_completion_digest)=32
+                    AND NOT r.completed AND r.lease_id=$9 AND r.lease_until>now()
                     AND u.rox_user_id=g.owner_uuid AND u.id=g.owner_user_id
                     AND l.id=g.link_id AND l.rox_id=g.owner_user_id AND l.fusionauth_user_id=g.owner_uuid::text
                     AND l.provider='IMAP' AND lower(l.email_address)=lower(g.provider_email)
@@ -739,15 +762,10 @@ impl ImapConnectionRepository for PgImapConnections {
             "#).bind(grant_id).bind(attempt.owner.as_ref()).bind(&attempt.credential_owner)
                 .bind(attempt.binding.link_id).bind(attempt.binding.sync_generation.get()).bind(attempt.binding.grant_generation.get())
                 .bind(attempt.verification_id).bind(if attempt.expected_generation.is_some() { attempt.binding.grant_generation.get()-1 } else { attempt.binding.grant_generation.get() })
-                .execute(&mut *tx).await.map_err(failure)?.rows_affected();
+                .bind(lease.nonce).execute(&mut *tx).await.map_err(failure)?.rows_affected();
             if changed != 1 {
                 return Err(ImapConnectionError::Changed);
             }
-            sqlx::query("DELETE FROM in_progress_user_link WHERE id=$1")
-                .bind(grant_id)
-                .execute(&mut *tx)
-                .await
-                .map_err(failure)?;
         }
         // Password or OAuth replacement fences and erases older local grants.
         // Old tokens cannot be used after the email link generation advances.
@@ -970,14 +988,14 @@ impl ImapConnectionRepository for PgImapConnections {
         if removed.is_none() {
             return Err(ImapConnectionError::Changed);
         }
-        // A failed OAuth reservation can no longer be promoted; discard its
-        // encrypted pending grant and completion proof without touching any
-        // active or unrelated generation.
+        // Only the exact failed durable reservation can lose its sealed grant.
+        // Old active generations and every other owner's data are untouched.
         sqlx::query(r#"
-            DELETE FROM in_progress_user_link p WHERE p.id=$1 AND EXISTS(
-              SELECT 1 FROM yandex_mail_oauth_grants g WHERE g.attempt_id=p.id
-                AND g.owner_user_id=$2 AND g.link_id=$3 AND g.verification_id=$4 AND g.status='pending')
-        "#).bind(attempt.id).bind(attempt.owner.as_ref()).bind(attempt.binding.link_id).bind(attempt.verification_id)
+            DELETE FROM yandex_mail_oauth_grants WHERE id=$1 AND owner_user_id=$2 AND owner_uuid::text=$3
+              AND link_id=$4 AND verification_id=$5 AND sync_generation=$6 AND grant_generation=$7 AND status='reserved'
+        "#).bind(attempt.id).bind(attempt.owner.as_ref()).bind(&attempt.credential_owner)
+            .bind(attempt.binding.link_id).bind(attempt.verification_id)
+            .bind(attempt.binding.sync_generation.get()).bind(attempt.binding.grant_generation.get())
             .execute(&mut *tx).await.map_err(failure)?;
         if attempt.expected_generation.is_none() {
             sqlx::query!(
