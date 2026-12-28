@@ -106,36 +106,44 @@ export function createSelection(host: SelectionHost) {
     | undefined;
   const emit = () => host.onChange();
   const getState = (): SelectionState => {
-    const geometries: Record<string, Bounds> = Object.create(null);
-    if (gesture)
-      for (const id of gesture.targets)
-        geometries[id] = worldBounds(gesture.base, id, gesture.nodes);
+    const current = gesture;
     return Object.freeze({
       selectedId: selectedIds.length === 1 ? selectedIds[0] : undefined,
       selectedIds,
       box: box?.bounds,
-      transform: gesture
+      transform: current
         ? Object.freeze({
-            id: gesture.id,
-            handle: gesture.handle,
-            kind: isRadiusHandle(gesture.handle)
+            id: current.id,
+            handle: current.handle,
+            kind: isRadiusHandle(current.handle)
               ? 'radius'
-              : gesture.handle === 'rotate'
+              : current.handle === 'rotate'
                 ? 'rotate'
-                : gesture.handle
-                  ? gesture.targets.length > 1 ||
-                    gesture.base.items[gesture.id]?.type === 'group'
+                : current.handle
+                  ? current.targets.length > 1 ||
+                    current.base.items[current.id]?.type === 'group'
                     ? 'scale'
                     : 'resize'
                   : 'move',
-            geometry:
-              geometries[gesture.id] ??
-              worldBounds(gesture.base, gesture.id, gesture.nodes),
-            geometries: Object.freeze(geometries),
-            nodes: gesture.nodes,
-            document: gesture.originalSelection ? gesture.base : undefined,
-            snapGuides: gesture.snapGuides,
-            snapStats: gesture.snapper?.stats(),
+            // Worked out when read: a drag of hundreds of shapes reports every
+            // move.
+            get geometry() {
+              return worldBounds(current.base, current.id, current.nodes);
+            },
+            get geometries() {
+              return Object.freeze(
+                Object.fromEntries(
+                  current.targets.map((id) => [
+                    id,
+                    worldBounds(current.base, id, current.nodes),
+                  ])
+                )
+              );
+            },
+            nodes: current.nodes,
+            document: current.originalSelection ? current.base : undefined,
+            snapGuides: current.snapGuides,
+            snapStats: current.snapper?.stats(),
           })
         : undefined,
     });

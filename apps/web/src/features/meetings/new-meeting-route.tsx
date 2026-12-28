@@ -230,7 +230,6 @@ function NewMeetingSetup(props: {
                 footerLeading={copyButton}
                 showTeamSharing={false}
                 discussion={{
-                  label: () => undefined,
                   opensByDefault: () => false,
                   hasUpdates: () => false,
                   render: (panel) => (

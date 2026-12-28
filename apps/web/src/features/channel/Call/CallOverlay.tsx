@@ -83,8 +83,6 @@ export function CallOverlay(props: {
   accessMode?: 'guest' | 'member';
   /** The host's discussion for this call. */
   discussion?: {
-    /** Names the panel's discussion tab. */
-    label: () => string | undefined;
     /** Open the panel as soon as this turns true. */
     opensByDefault: () => boolean;
     /** There's news for someone whose panel is closed. */
@@ -162,9 +160,8 @@ export function CallOverlay(props: {
   );
   const panelOpen = () => panel.state.open;
   const panelMounted = () => panel.state.mounted;
-  const selectedTab = () => panel.state.tab;
-  const focusChatOnOpen = () => panel.state.focusOnOpen;
-  const setSelectedTab = panel.selectTab;
+  // On a phone the keyboard would cover the roster the panel also opens for.
+  const focusChatOnOpen = () => !isMobile() && panel.state.focusOnOpen;
   const [entranceReady, setEntranceReady] = createSignal(false);
   createEffect(
     on(
@@ -251,8 +248,6 @@ export function CallOverlay(props: {
 
   const participants = () =>
     Array.from(callCtx.remoteParticipants().values()).filter((p) => !p.isAgent);
-
-  const activeTab = () => (canChat() ? selectedTab() : 'participants');
 
   const isLocalSpeaking = () => callCtx.isLocalSpeaking();
 
@@ -940,8 +935,6 @@ export function CallOverlay(props: {
               id={panelId}
               open={panelOpen()}
               onClose={closePanel}
-              activeTab={activeTab()}
-              onTabChange={setSelectedTab}
               chatAvailable={canChat()}
               participantCount={participants().length + 1}
               participants={
@@ -959,7 +952,7 @@ export function CallOverlay(props: {
                 {(discussion) =>
                   discussion().render({
                     get open() {
-                      return panelOpen() && activeTab() === 'chat';
+                      return panelOpen();
                     },
                     get focusOnOpen() {
                       return focusChatOnOpen();

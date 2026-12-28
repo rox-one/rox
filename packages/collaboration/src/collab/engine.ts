@@ -1,7 +1,7 @@
 import { type InferType, SyncDirection } from '@loro-mirror/core';
 import type { Attributes, Span } from '@rox-one/observability';
 import { Mutex } from 'async-mutex';
-import type { LoroDoc, VersionVector } from 'loro-crdt';
+import type { Frontiers, LoroDoc, VersionVector } from 'loro-crdt';
 import type { ResultAsync } from 'neverthrow';
 import {
   type Accessor,
@@ -35,6 +35,12 @@ import type { LiveSyncSource, SyncError, SyncSourceEvent } from './source';
 import type { WALSyncer } from './wal';
 
 const SNAPSHOT_INTERVAL_MS = 5_000;
+/** How long a stored snapshot is taken to be still there. Another tab can put an
+ * older one in its place, or delete it. */
+const SNAPSHOT_TRUSTED_MS = 60_000;
+/** The longest a changed document waits for the person to pause. Until it is
+ * saved every edit stays in the write-ahead log. */
+const SNAPSHOT_WAIT_MS = 30_000;
 
 const REQUEST_UPDATES_MAX_ATTEMPTS = 3;
 const REQUEST_UPDATES_RETRY_DELAY_MS = 2_000;
@@ -66,6 +72,9 @@ export type SyncEngineParams<S extends GenericRootSchema, D> = {
   readonly?: () => boolean;
   onRunningChange?: (v: boolean) => void;
   snapshotStore?: LoroSnapshotStore;
+  /** Whether the person is in the middle of something a long export would
+   * interrupt. A snapshot waits for a while then. */
+  busy?: () => boolean;
   /** Reaches the same account's other tabs on the document; none without it. */
   makeChatter?: (documentId: string) => Chatter;
 };
@@ -96,6 +105,15 @@ export class SyncEngine<S extends GenericRootSchema, D> {
   private liveUnsubscribe?: () => void;
   private snapshotInterval?: ReturnType<typeof setInterval>;
   private readonly snapshotStore?: LoroSnapshotStore;
+  /** What the stored snapshot holds, once this engine has saved one. */
+  private savedSnapshot?: Readonly<{
+    doc: LoroDoc;
+    frontiers: Frontiers;
+    at: number;
+  }>;
+  /** When the snapshot now waiting was first due. */
+  private snapshotDueAt?: number;
+  private readonly busy: () => boolean;
   private readonly defaultSnapshotThunk: SnapshotThunk;
   private readonly onRunningChange: (v: boolean) => void;
   private readonly makeChatter: (documentId: string) => Chatter;
@@ -117,6 +135,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
     readonly = () => false,
     onRunningChange = () => {},
     snapshotStore,
+    busy = () => false,
     makeChatter = () => noopChatter(),
   }: SyncEngineParams<S, D>) {
     this.loroManager = loroManager;
@@ -128,6 +147,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
     this.defaultSnapshotThunk = syncs.live.requestSnapshot;
     this.onRunningChange = onRunningChange;
     this.snapshotStore = snapshotStore;
+    this.busy = busy;
     this.makeChatter = makeChatter;
   }
 
@@ -225,6 +245,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
     if (this.snapshotInterval !== undefined) {
       clearInterval(this.snapshotInterval);
       this.snapshotInterval = undefined;
+      this.snapshotDueAt = undefined;
     }
 
     this.awareness.updateLocalAwareness(undefined);
@@ -408,11 +429,22 @@ export class SyncEngine<S extends GenericRootSchema, D> {
 
     try {
       const doc = this.loroManager.doc;
-      this.log('debug', 'engine: persisting snapshot', {
-        operations: doc.opCount(),
-      });
-      const snapshot = this.exportSnapshot(doc);
-      await this.snapshotStore.save(snapshot);
+      const frontiers = doc.oplogFrontiers();
+      // An export takes the main thread for as long as the document is large,
+      // so a document nobody changed is not exported again.
+      if (!this.isSaved(doc, frontiers)) {
+        this.snapshotDueAt ??= Date.now();
+        if (this.busy() && Date.now() - this.snapshotDueAt < SNAPSHOT_WAIT_MS)
+          return;
+        this.log('debug', 'engine: persisting snapshot', {
+          operations: doc.opCount(),
+          waitedMs: Date.now() - this.snapshotDueAt,
+        });
+        const snapshot = this.exportSnapshot(doc, frontiers);
+        await this.snapshotStore.save(snapshot);
+        this.savedSnapshot = { doc, frontiers, at: Date.now() };
+        this.snapshotDueAt = undefined;
+      }
       // now safe to drop WAL entries it captures. we prune only
       // after the save succeeds so that we can always recover fully.
       await this.syncs.wal.pruneDelivered();
@@ -425,8 +457,19 @@ export class SyncEngine<S extends GenericRootSchema, D> {
     }
   }
 
-  private exportSnapshot(doc: LoroDoc): RawUpdate {
-    const frontiers = doc.oplogFrontiers();
+  private isSaved(doc: LoroDoc, frontiers: Frontiers) {
+    const saved = this.savedSnapshot;
+    return (
+      saved?.doc === doc &&
+      Date.now() - saved.at < SNAPSHOT_TRUSTED_MS &&
+      saved.frontiers.length === frontiers.length &&
+      saved.frontiers.every(({ peer, counter }) =>
+        frontiers.some((head) => head.peer === peer && head.counter === counter)
+      )
+    );
+  }
+
+  private exportSnapshot(doc: LoroDoc, frontiers: Frontiers): RawUpdate {
     const startedAt = this.health?.beginSnapshotExport();
     let outcome: 'exported' | 'failed' = 'failed';
 

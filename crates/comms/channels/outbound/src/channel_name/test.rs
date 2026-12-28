@@ -1,9 +1,12 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
-use channels_core::channel_names::ChannelNamePattern;
+use channels_core::{
+    channel_names::ChannelNamePattern, models::UserName, ports::ChannelListUserRepo,
+};
 use rox_db_migrator::ROX_DB_MIGRATIONS;
 
 use super::*;
+use crate::pg_channels_repo::PgChannelsRepo;
 
 #[test]
 fn direct_message_falls_back_to_the_other_participants_email_local_part() {
@@ -1161,12 +1164,29 @@ async fn a_mixed_case_id_on_the_viewers_domain_counts_as_outside(
     Ok(())
 }
 
+/// The names the channel list reads for its unnamed chats.
+async fn list_names(
+    pool: &PgPool,
+    one: &RoxUserIdStr<'static>,
+    other: &RoxUserIdStr<'static>,
+) -> anyhow::Result<Vec<String>> {
+    let names = ChannelListUserRepo::get_names_for_ids(
+        &PgChannelsRepo::new(pool.clone()),
+        HashSet::from([one.clone(), other.clone()]),
+    )
+    .await
+    .map_err(|error| anyhow::anyhow!("{error:?}"))?;
+    Ok(names.iter().filter_map(UserName::display_name).collect())
+}
+
 /// A person who is shown by their Rox address and has no name is known by its
 /// handle: the login address names no direct chat, and does not find one.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
     pool: PgPool,
 ) -> anyhow::Result<()> {
+    let hidden = RoxUserIdStr::parse_from_str("macro|login.private@example.org")?.into_owned();
+    let shown_as_is = RoxUserIdStr::parse_from_str("macro|grace@example.org")?.into_owned();
     for (email, handle, shown, chat) in [
         ("login.private@example.org", "lin", true, channel(1)),
         ("grace@example.org", "gracehandle", false, channel(2)),
@@ -1203,6 +1223,32 @@ async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
     let names = batch_resolve_channel_names(&pool, &[channel(1), channel(2)], viewer()).await?;
     assert_eq!(names[&channel(1)], "lin");
     assert_eq!(names[&channel(2)], "grace", "nobody hid this address");
+    assert_eq!(list_names(&pool, &hidden, &shown_as_is).await?, ["lin"]);
+
+    // A name left blank is no name.
+    sqlx::query(
+        "INSERT INTO rox_user_info (rox_user_id, first_name, last_name)
+         SELECT rox_user_id, '', ' ' FROM \"User\" WHERE id = $1",
+    )
+    .bind(hidden.as_ref())
+    .execute(&pool)
+    .await?;
+    let names = batch_resolve_channel_names(&pool, &[channel(1)], viewer()).await?;
+    assert_eq!(names[&channel(1)], "lin");
+    assert_eq!(list_names(&pool, &hidden, &shown_as_is).await?, ["lin"]);
+
+    sqlx::query("UPDATE rox_user_info SET first_name = 'Lin', last_name = 'Example'")
+        .execute(&pool)
+        .await?;
+    assert_eq!(
+        list_names(&pool, &hidden, &shown_as_is).await?,
+        ["Lin Example"],
+        "a name comes first"
+    );
+    sqlx::query("DELETE FROM rox_user_info")
+        .execute(&pool)
+        .await?;
+
     for (term, found) in [
         ("lin", Some(channel(1))),
         ("login", None),

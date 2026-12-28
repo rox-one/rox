@@ -12,7 +12,12 @@ import type {
   Point,
   ShapeItem,
 } from './model';
-import { drawableIds, type SceneOverrides, worldMatrix } from './scene';
+import {
+  attachedConnectors,
+  drawableIds,
+  type SceneOverrides,
+  worldMatrix,
+} from './scene';
 import { segmentDistance } from './shapes/box-geometry';
 import {
   type ConnectorAnchor,
@@ -160,6 +165,36 @@ export function resolveConnector(
       end: resolve(g.end, end, a),
     },
   };
+}
+/**
+ * What moving `moved` carries along unchanged: the shapes themselves, and the
+ * connectors whose both ends go with them. Any other connector bends.
+ */
+export function carriedShapes(
+  document: GraphicsDocument,
+  moved: ReadonlySet<string>
+): ReadonlySet<string> {
+  const carried = new Set<string>();
+  const attached = attachedConnectors(document);
+  const add = (id: string) => {
+    const item = document.items[id];
+    if (
+      item?.type !== 'connector' ||
+      [item.geometry.start, item.geometry.end].every(({ binding }) =>
+        moved.has(
+          binding && canBindConnector(document.items[binding.targetId])
+            ? binding.targetId
+            : id
+        )
+      )
+    )
+      carried.add(id);
+  };
+  for (const id of moved) {
+    add(id);
+    attached.get(id)?.forEach(add);
+  }
+  return carried;
 }
 export type ConnectorPort = ConnectorBinding & Readonly<{ point: Point }>;
 export type ConnectorTarget = Readonly<{

@@ -412,8 +412,8 @@ avatars and **Join** for viewers outside the call, with the thread collapsed und
 When it ends the line says how long it lasted. The join card remains above the
 composer while the viewer is outside the call, independent of scroll position.
 
-In the call, the panel opens on desktop and tablet, closed on phones. Its first tab is **Chat**.
-On phones, Chat and Participants fill the shared sheet's tab row; Participants keeps the attendee count. The sheet opens at 65% height. It shows the channel up to the call's row, opened on the call-specific chat illustration at the default 192px size and “Start the conversation.” when the thread is empty
+In the call, the panel opens on desktop and tablet, closed on phones, with the people on the call above the chat.
+On phones the sheet opens at 65% height. The chat shows the channel up to the call's row, opened on the call-specific chat illustration at the default 192px size and “Start the conversation.” when the thread is empty
 and at the newest message otherwise. The composer shares the messages' horizontal inset
 in both docked and overlay panels while keeping its bottom spacing. The composer opens as a plain message input bound to the call discussion. Reply
 mode appears only after choosing Reply on a message, with target navigation and
@@ -776,12 +776,15 @@ retires permission recovery so a later grant cannot enable the microphone. A
 delayed action never mutes a replacement call. These
 bindings use the app hotkey registry without changing the global shortcut sheet.
 
-Open **Chat** and **Participants** from the button beside the media controls.
+Open the chat and the people on the call from the button beside the media controls.
+Both are always in view, with nothing to switch: **Participants (n)** takes the top
+quarter of the panel (at least 112px) and scrolls on its own; the chat takes the rest.
 The call discussion reuses the main channel panel and its thread/draft owner.
 Its composer says **Message this call…**, has no reply flag, and still posts into
 the call thread. Call replies render as a flat list without thread connectors.
-The sidebar and phone drawer share a compact grouped section switcher at the top.
-**Participants** shows the live attendee count on phones and a scrollable roster, including
+The sidebar and phone drawer share this layout. While the phone keyboard is up (iOS
+and the native apps report it), the roster hides so the chat keeps the room.
+**Participants** shows the live attendee count and a scrollable roster, including
 you and connected guests but excluding recording agents. Rows show names,
 avatars, microphone and camera state, and a speaking indicator. Off microphones
 and cameras use the failure color. Known users use the shared user icon:
@@ -790,7 +793,7 @@ the shared avatar fallback.
 Signed-out meeting guests see initials for all participants, including account
 participants, without account profile-picture requests.
 This is the current call roster, not the channel member list. Participant media
-controls remain read-only. The roster remains available when chat is unavailable,
+controls remain read-only. When chat is unavailable the roster takes the whole panel,
 without starting message queries.
 
 On phones, the full-screen call puts the self view in the participant grid.
@@ -822,7 +825,7 @@ In wide desktop panes, the sidebar fills the call content height alongside the
 video and controls, with an opaque `surface-2` fill and rounded corners, without
 a border. A soft shadow separates the docked card in light mode; dark mode
 stays shadowless. The inset card in a narrow desktop pane uses the same
-fill with a drop shadow; the phone sheet keeps its own surface. Tabs, message
+fill with a drop shadow; the phone sheet keeps its own surface. Message
 hover, composer and empty-state styles remain shared. Drag its divider, or focus
 the divider and use the arrow keys, to resize it between 280px and 480px while
 leaving at least 320px for the call. It starts at the shared 380px SidePanel width and retains its resized
@@ -831,15 +834,15 @@ button sizes and the self view joins the grid. Narrow desktop panes overlay the
 whole call, controls included, with an inset full-width chat card;
 phones use the shared bottom sheet instead of a resize handle.
 
-Desktop has a **Close chat and participants** button beside the tabs.
+Desktop has a **Close chat and participants** button beside the participants heading.
 Dismiss the phone sheet with its handle, backdrop, or Escape; desktop also
 closes with Escape. Explicit panel toggles animate unless reduced motion is enabled;
 returning to the call mounts the stage and default-open panel in place without animation.
 The desktop sidebar stays anchored to the right edge and closes to the right,
 without crossing the call area. Closing returns focus to the footer button.
-Switching tabs, closing, and resizing preserve the message draft and scroll
-position. Tab changes keep keyboard focus on the selected tab instead of moving
-it into the composer; reopening retains the existing autofocus behavior.
+Closing and resizing preserve the message draft and scroll
+position. Opening the panel from its button focuses the call chat's composer on
+desktop, but not on phones, where the keyboard would hide the roster.
 Message hover actions stay within the chat's scroll viewport. The toolbar wraps
 its action groups when the sidebar is narrow, keeping the final actions inside
 the visible surface. Check the first and last visible messages while scrolling,
