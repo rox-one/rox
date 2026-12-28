@@ -16,6 +16,7 @@ export default {
   transparency: 'Прозрачность',
   transparencyDescription: 'Насколько фон виден сквозь панели и меню.',
   radius: 'Скругление',
+  pixels: '{{value}} px',
   density: 'Плотность',
   compact: 'Компактно',
   loose: 'Свободно',

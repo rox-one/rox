@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { ColorPickerPopover } from '@theme/components/ColorPickerPopover';
 import { fromLch, toHex } from '@theme/mercury/color-math';
 import {
@@ -11,8 +11,8 @@ import { mercurySettings } from '@theme/signals/mercurySignals';
 import type { ThemeDensity } from '@theme/types/themeTypes';
 import { getOklch, type OklchColor } from '@theme/utils/colorUtil';
 import { updateMercurySettings } from '@theme/utils/themeUtils';
-import { cn, Slider, Tabs, Tooltip } from '@ui';
-import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
+import { cn, RadioGroup, Slider, Tabs, Tooltip } from '@ui';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import {
   SettingsButton,
   SettingsCard,
@@ -23,6 +23,16 @@ import {
 /** Every hue, on the swatch that opens the picker. */
 const ALL_HUES =
   'conic-gradient(oklch(0.7 0.17 0), oklch(0.75 0.15 60), oklch(0.8 0.15 110), oklch(0.75 0.15 160), oklch(0.72 0.13 220), oklch(0.65 0.18 280), oklch(0.68 0.2 330), oklch(0.7 0.17 360))';
+
+const formatPercent = (value: number) =>
+  new Intl.NumberFormat(formatLocale(), { style: 'percent' }).format(
+    value / 100
+  );
+
+const formatPixels = (value: number) =>
+  t('mercuryTheme.pixels', {
+    value: new Intl.NumberFormat(formatLocale()).format(value),
+  });
 
 /** A round color sample, with a ring around the one in use. */
 function Swatch(props: { background: string; isPicked: boolean }) {
@@ -82,8 +92,7 @@ function CustomColor(props: { color: string; isPicked: boolean }) {
   );
 }
 
-function ColorRow(props: { ref: (swatches: HTMLFieldSetElement) => void }) {
-  const name = createUniqueId();
+function ColorRow(props: { ref: (swatches: HTMLDivElement) => void }) {
   const color = () => mercurySettings().color;
   const presets = createMemo(() => [
     { color: MERCURY_COLORS.blue, name: t('mercuryTheme.blue') },
@@ -101,38 +110,39 @@ function ColorRow(props: { ref: (swatches: HTMLFieldSetElement) => void }) {
       target="Mercury color"
       description={t('mercuryTheme.colorDescription')}
     >
-      <fieldset
+      <div
         ref={props.ref}
         class="flex min-w-0 items-center gap-0.5 touch:-ml-2.5 touch:gap-0"
-        aria-label={t('mercuryTheme.color')}
       >
-        <For each={presets()}>
-          {(preset) => (
-            <Tooltip as="span" label={preset.name}>
-              <label class="flex size-7 items-center justify-center rounded-full has-focus-visible:ring-2 has-focus-visible:ring-accent touch:size-11">
-                <input
-                  type="radio"
-                  name={name}
-                  aria-label={preset.name}
-                  checked={color() === preset.color}
-                  onChange={() =>
-                    updateMercurySettings({ color: preset.color })
-                  }
-                  class="sr-only"
-                />
-                <Swatch
-                  background={preset.color}
-                  isPicked={color() === preset.color}
-                />
-              </label>
-            </Tooltip>
-          )}
-        </For>
+        <RadioGroup
+          aria-label={t('mercuryTheme.color')}
+          value={color()}
+          onChange={(next) => updateMercurySettings({ color: next })}
+          class="flex-row gap-0.5 touch:gap-0"
+        >
+          <For each={presets()}>
+            {(preset) => (
+              <Tooltip as="span" label={preset.name}>
+                <RadioGroup.Item value={preset.color}>
+                  <RadioGroup.ItemControl class="size-7 border-0 data-checked:bg-transparent touch:size-11">
+                    <Swatch
+                      background={preset.color}
+                      isPicked={color() === preset.color}
+                    />
+                  </RadioGroup.ItemControl>
+                  <RadioGroup.ItemLabel class="sr-only">
+                    {preset.name}
+                  </RadioGroup.ItemLabel>
+                </RadioGroup.Item>
+              </Tooltip>
+            )}
+          </For>
+        </RadioGroup>
         <CustomColor
           color={color()}
           isPicked={!presets().some((preset) => preset.color === color())}
         />
-      </fieldset>
+      </div>
     </SettingsRow>
   );
 }
@@ -142,13 +152,14 @@ function SliderRow(props: {
   target: string;
   description?: string;
   value: number;
-  unit: '%' | ' px';
+  /** Writes the value with its unit. */
+  format: (value: number) => string;
   min?: number;
   max?: number;
   step?: number;
   onChange: (value: number) => void;
 }) {
-  const reading = () => `${props.value}${props.unit}`;
+  const reading = () => props.format(props.value);
   return (
     <SettingsRow
       stackOnNarrow
@@ -182,7 +193,7 @@ function SliderRow(props: {
 /** How the Mercury theme looks: one setting for its light and dark theme. The
  *  app around the page is the preview. */
 export function MercuryThemeSettings() {
-  let swatches: HTMLFieldSetElement | undefined;
+  let swatches: HTMLDivElement | undefined;
   const densities = createMemo<{ value: ThemeDensity; label: string }[]>(() => [
     { value: 'compact', label: t('mercuryTheme.compact') },
     { value: 'loose', label: t('mercuryTheme.loose') },
@@ -217,7 +228,7 @@ export function MercuryThemeSettings() {
           target="Mercury color strength"
           description={t('mercuryTheme.strengthDescription')}
           value={mercurySettings().strength}
-          unit="%"
+          format={formatPercent}
           step={5}
           onChange={(strength) => updateMercurySettings({ strength })}
         />
@@ -226,7 +237,7 @@ export function MercuryThemeSettings() {
           target="Mercury transparency"
           description={t('mercuryTheme.transparencyDescription')}
           value={mercurySettings().transparency}
-          unit="%"
+          format={formatPercent}
           step={5}
           onChange={(transparency) => updateMercurySettings({ transparency })}
         />
@@ -234,7 +245,7 @@ export function MercuryThemeSettings() {
           label={t('mercuryTheme.radius')}
           target="Mercury rounding"
           value={mercurySettings().radius}
-          unit=" px"
+          format={formatPixels}
           min={MERCURY_RADIUS_RANGE.min}
           max={MERCURY_RADIUS_RANGE.max}
           onChange={(radius) => updateMercurySettings({ radius })}

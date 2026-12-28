@@ -17,6 +17,7 @@ export default {
   transparencyDescription:
     'How much of the background shows through panes and menus.',
   radius: 'Rounding',
+  pixels: '{{value}} px',
   density: 'Density',
   compact: 'Compact',
   loose: 'Loose',
