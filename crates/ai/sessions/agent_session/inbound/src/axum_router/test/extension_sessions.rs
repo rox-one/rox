@@ -18,12 +18,10 @@ use crate::axum_router::extension_sessions::{
 
 const TASK: &str = "0197d5c4-0000-7000-8000-000000000001";
 
-/// What an earlier copy of the start left, answered after `delay`. Once `then` is set, every
-/// look but the first finds that.
+/// What each look at the session finds, the last one again and again, answered after `delay`.
 #[derive(Default)]
 struct Earlier {
-    start: Option<EarlierStart>,
-    then: Option<EarlierStart>,
+    finds: Vec<Option<EarlierStart>>,
     looks: std::sync::atomic::AtomicUsize,
     delay: Duration,
 }
@@ -43,10 +41,7 @@ impl EarlierStarts for Earlier {
         Box::pin(async {
             tokio::time::sleep(self.delay).await;
             let look = self.looks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            Ok(match &self.then {
-                Some(then) if look > 0 => Some(then.clone()),
-                _ => self.start.clone(),
-            })
+            Ok(self.finds[look.min(self.finds.len() - 1)].clone())
         })
     }
 }
@@ -61,10 +56,20 @@ fn left(prompt: FirstPromptPlace) -> EarlierStart {
 }
 
 fn earlier(prompt: FirstPromptPlace) -> Earlier {
+    finds(&[Some(prompt)])
+}
+
+/// `None` is a look that finds no session.
+fn finds(places: &[Option<FirstPromptPlace>]) -> Earlier {
     Earlier {
-        start: Some(left(prompt)),
+        finds: places.iter().map(|place| place.map(left)).collect(),
         ..Earlier::default()
     }
+}
+
+/// A first start whose prompt goes out.
+fn first_start() -> Earlier {
+    finds(&[None, Some(FirstPromptPlace::Sent)])
 }
 
 struct Route {
@@ -75,7 +80,7 @@ struct Route {
 }
 
 fn route(opener: RecordingOpener, bots: OneBotDirectory) -> Route {
-    route_after(Earlier::default(), opener, bots)
+    route_after(first_start(), opener, bots)
 }
 
 fn route_after(earlier: Earlier, opener: RecordingOpener, bots: OneBotDirectory) -> Route {
@@ -240,7 +245,7 @@ async fn a_refusal_names_its_reason() {
             "invalid_command",
         ),
     ] {
-        let route = route(opener, OneBotDirectory::managed_agent());
+        let route = route_after(finds(&[None]), opener, OneBotDirectory::managed_agent());
         let answer = ask(&route, Some("test-internal-key"), command).await;
         assert_eq!(answer, (status, format!(r#"{{"code":"{code}"}}"#)));
         assert!(route.opener.managed.lock().unwrap().is_empty());
@@ -253,23 +258,17 @@ fn prompt_id() -> AgentActionId {
         .prompt_id()
 }
 
-/// Finds `first`, then `then`.
-fn moves(first: FirstPromptPlace, then: FirstPromptPlace) -> Earlier {
-    Earlier {
-        then: Some(left(then)),
-        ..earlier(first)
-    }
-}
-
 #[tokio::test]
 async fn a_repeat_hands_over_a_prompt_that_did_not_go_out() {
     use FirstPromptPlace::{Nowhere, Sent, Waiting};
-    for (place, bots, taken_back) in [
-        (Nowhere, OneBotDirectory::external_agent(), 0),
-        (Waiting, OneBotDirectory::external_agent(), 1),
-        (Waiting, OneBotDirectory::managed_agent(), 1),
+    let handed_over = [Some(Nowhere), Some(Sent)];
+    let taken_first = [Some(Waiting), Some(Nowhere), Some(Sent)];
+    for (places, bots, taken_back) in [
+        (&handed_over[..], OneBotDirectory::external_agent(), 0),
+        (&taken_first[..], OneBotDirectory::external_agent(), 1),
+        (&taken_first[..], OneBotDirectory::managed_agent(), 1),
     ] {
-        let route = route_after(moves(place, Sent), RecordingOpener::default(), bots);
+        let route = route_after(finds(places), RecordingOpener::default(), bots);
         let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
         assert_eq!(status, StatusCode::CREATED);
         assert!(route.opener.managed.lock().unwrap().is_empty());
@@ -297,14 +296,16 @@ async fn a_repeat_leaves_a_prompt_another_copy_may_have_sent() {
     use FirstPromptPlace::{Nowhere, Sent, Unsure, Waiting};
     for (places, dispatched, expected) in [
         // The sandbox may still be starting under the first copy.
-        (moves(Nowhere, Nowhere), false, StatusCode::BAD_GATEWAY),
-        (moves(Unsure, Unsure), false, StatusCode::BAD_GATEWAY),
+        ([Nowhere, Nowhere], false, StatusCode::BAD_GATEWAY),
+        ([Unsure, Unsure], false, StatusCode::BAD_GATEWAY),
         // It left the queue between the look and the removal.
-        (moves(Waiting, Nowhere), true, StatusCode::BAD_GATEWAY),
-        (moves(Waiting, Sent), true, StatusCode::CREATED),
+        ([Waiting, Nowhere], true, StatusCode::BAD_GATEWAY),
+        ([Waiting, Sent], true, StatusCode::CREATED),
+        // Another copy sent it and failed half way before this one took it out.
+        ([Waiting, Sent], false, StatusCode::CREATED),
     ] {
         let route = route_with(
-            places,
+            finds(&places.map(Some)),
             RecordingOpener::default(),
             OneBotDirectory::managed_agent(),
             RecordingControls {
@@ -335,47 +336,41 @@ async fn a_session_asked_for_without_a_prompt_is_complete_as_it_stands() {
 }
 
 #[tokio::test]
-async fn a_prompt_the_session_only_queued_is_not_a_start() {
-    let route = route_after(
-        Earlier {
-            then: Some(left(FirstPromptPlace::Waiting)),
-            ..Earlier::default()
-        },
-        RecordingOpener::default(),
-        OneBotDirectory::external_agent(),
-    );
-    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
-    assert_eq!(status, StatusCode::BAD_GATEWAY);
-    assert!(route.tasks.calls.lock().unwrap().is_empty());
-}
-
-#[tokio::test]
-async fn a_start_refused_for_an_offline_computer_does_not_run_later() {
-    let route = route_with(
-        Earlier::default(),
-        RecordingOpener::default(),
-        OneBotDirectory::external_agent(),
-        RecordingControls {
-            offline: true,
-            ..RecordingControls::default()
-        },
-    );
-    let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
-    assert_eq!(
-        answer,
-        (
-            StatusCode::CONFLICT,
-            r#"{"code":"runtime_unavailable"}"#.to_owned()
-        )
-    );
-    assert_eq!(*route.controls.removed.lock().unwrap(), [prompt_id()]);
-    assert!(route.tasks.calls.lock().unwrap().is_empty());
+async fn a_start_is_answered_by_where_its_prompt_is() {
+    use FirstPromptPlace::{Nowhere, Sent, Unsure, Waiting};
+    for (offline, place, expected) in [
+        (false, Sent, StatusCode::CREATED),
+        // The session accepts a prompt it only queues.
+        (false, Waiting, StatusCode::BAD_GATEWAY),
+        // Another copy of the start took it back meanwhile.
+        (false, Nowhere, StatusCode::BAD_GATEWAY),
+        // Another copy sent it once the computer was back.
+        (true, Sent, StatusCode::CREATED),
+        // It may still run, so the failure is not final.
+        (true, Waiting, StatusCode::BAD_GATEWAY),
+        (true, Unsure, StatusCode::BAD_GATEWAY),
+        (true, Nowhere, StatusCode::CONFLICT),
+    ] {
+        let route = route_with(
+            finds(&[None, Some(place)]),
+            RecordingOpener::default(),
+            OneBotDirectory::external_agent(),
+            RecordingControls {
+                offline,
+                ..RecordingControls::default()
+            },
+        );
+        let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+        assert_eq!(status, expected, "offline: {offline}, prompt: {place:?}");
+        let linked = usize::from(expected == StatusCode::CREATED);
+        assert_eq!(route.tasks.calls.lock().unwrap().len(), linked);
+    }
 }
 
 #[tokio::test]
 async fn a_repeat_of_a_finished_start_prompts_nobody() {
     let mut done = earlier(FirstPromptPlace::Sent);
-    done.start.as_mut().unwrap().has_task = true;
+    done.finds[0].as_mut().unwrap().has_task = true;
     let route = route_after(
         done,
         RecordingOpener::default(),
@@ -391,10 +386,10 @@ async fn a_repeat_of_a_finished_start_prompts_nobody() {
 #[tokio::test]
 async fn an_id_of_another_person_or_agent_is_taken() {
     let mut foreign = earlier(FirstPromptPlace::Nowhere);
-    foreign.start.as_mut().unwrap().owner =
+    foreign.finds[0].as_mut().unwrap().owner =
         Owner::User(RoxUserIdStr::try_from(STRANGER.to_owned()).unwrap());
     let mut other_agent = earlier(FirstPromptPlace::Nowhere);
-    other_agent.start.as_mut().unwrap().agent = BotId::TEST_B;
+    other_agent.finds[0].as_mut().unwrap().agent = BotId::TEST_B;
     for start in [foreign, other_agent] {
         let route = route_after(
             start,
@@ -427,7 +422,7 @@ async fn an_agent_on_a_persons_computer_gets_the_prompt_under_the_same_id() {
 async fn a_slow_start_goes_on_after_the_answer() {
     let slow = Earlier {
         delay: Duration::from_secs(150),
-        ..Earlier::default()
+        ..first_start()
     };
     let route = route_after(
         slow,

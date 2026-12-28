@@ -258,14 +258,19 @@ where
         FirstPromptPlace::Sent => return Ok(()),
         FirstPromptPlace::Unsure => false,
         // Only one copy can take the prompt out of the queue, and that copy sends it.
-        FirstPromptPlace::Waiting => withdraw(state, command).await,
+        // It is looked up once more, because that other copy may have sent it before this one
+        // found it in the queue.
+        FirstPromptPlace::Waiting => {
+            withdraw(state, command).await
+                && prompt_place(state, command).await? == FirstPromptPlace::Nowhere
+        }
         // A sandbox may still be starting under the first copy, which brings the prompt itself.
         FirstPromptPlace::Nowhere => runs_on_a_computer(state, command).await,
     };
-    if !hand_over_again {
-        return only_if_sent(state, command).await;
-    }
-    let handed = hand_over(state, command).await;
+    let handed = match hand_over_again {
+        true => hand_over(state, command).await,
+        false => Ok(()),
+    };
     settle(state, command, handed).await
 }
 
@@ -310,52 +315,39 @@ where
     matches!(persona, Ok(SelectedPersona::External { .. }))
 }
 
-/// Another copy of the start has the prompt: it is started only once the prompt went out.
-async fn only_if_sent<Opener, Bots, Requests, Controls, Auth>(
+/// Where the prompt is now. A session that is gone holds none.
+async fn prompt_place<Opener, Bots, Requests, Controls, Auth>(
     state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
     command: &OpenExtensionSession,
-) -> Result<(), ExtensionSessionError> {
-    match earlier_start(state, command).await? {
-        Some(left) if left.prompt == FirstPromptPlace::Sent || command.prompt.is_none() => Ok(()),
-        _ => Err(ExtensionSessionError::OutcomeUnknown),
-    }
+) -> Result<FirstPromptPlace, ExtensionSessionError> {
+    Ok(earlier_start(state, command)
+        .await?
+        .map_or(FirstPromptPlace::Nowhere, |left| left.prompt))
 }
 
-/// Answer for an open or a hand-over. The session accepts a prompt it only queues, so an accepted
-/// one is looked up before the start is called started.
+/// Answer for an open or a hand-over by where the prompt is: a session also accepts a prompt it
+/// only queues, and another copy of the start can move it meanwhile.
 async fn settle<Opener, Bots, Requests, Controls, Auth>(
     state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
     command: &OpenExtensionSession,
     outcome: Result<(), CreateSessionApiError>,
-) -> Result<(), ExtensionSessionError>
-where
-    Bots: BotDirectory,
-    Controls: AgentSessionNotificationRecipient,
-{
-    match outcome {
-        Ok(()) if command.prompt.is_none() => Ok(()),
-        Ok(()) => match earlier_start(state, command).await?.map(|left| left.prompt) {
-            Some(FirstPromptPlace::Waiting | FirstPromptPlace::Unsure) => {
-                Err(ExtensionSessionError::OutcomeUnknown)
-            }
-            // The session took it, and the history may be a moment behind.
-            _ => Ok(()),
-        },
+) -> Result<(), ExtensionSessionError> {
+    let failure = match outcome {
+        Ok(()) => None,
         // The same start sent twice at once: the other copy is opening the session.
-        Err(CreateSessionApiError::Domain(AgentSessionError::SessionIdTaken(_))) => {
-            only_if_sent(state, command).await
-        }
-        Err(error) => {
-            // Reported as failed, so the prompt must not go out later when the computer connects.
-            if matches!(
-                &error,
-                CreateSessionApiError::Domain(AgentSessionError::Disconnected(_))
-            ) && runs_on_a_computer(state, command).await
-            {
-                withdraw(state, command).await;
+        Err(CreateSessionApiError::Domain(AgentSessionError::SessionIdTaken(_))) => None,
+        Err(error) => Some(refusal(error)),
+    };
+    match failure {
+        None if command.prompt.is_none() => earlier_start(state, command).await.map(drop),
+        None | Some(ExtensionSessionError::RuntimeUnavailable) => {
+            match (prompt_place(state, command).await?, failure) {
+                (FirstPromptPlace::Sent, _) => Ok(()),
+                (FirstPromptPlace::Nowhere, Some(failure)) => Err(failure),
+                _ => Err(ExtensionSessionError::OutcomeUnknown),
             }
-            Err(refusal(error))
         }
+        Some(failure) => Err(failure),
     }
 }
 
