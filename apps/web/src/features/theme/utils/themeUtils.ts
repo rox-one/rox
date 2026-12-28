@@ -8,6 +8,7 @@ import { isDefaultMercury, type MercurySettings } from '../mercury/settings';
 import {
   isMercuryTheme,
   mercurySettings,
+  setComparedMercurySettings,
   setMercurySettings,
 } from '../signals/mercurySignals';
 import {
@@ -55,8 +56,16 @@ function toSharedTheme(theme: ThemeV3 | undefined): ThemeV3 | undefined {
   if (!theme || !isMercuryTheme(theme.id)) return theme;
   const settings = mercurySettings();
   if (isDefaultMercury(settings)) return theme;
-  const { color, strength, transparency, radius, density } = settings;
-  const tuning = [color.slice(1), strength, transparency, radius, density];
+  const { character, color, strength, transparency, radius, density } =
+    settings;
+  const tuning = [
+    character,
+    color.slice(1),
+    strength,
+    transparency,
+    radius,
+    density,
+  ];
   return { ...theme, id: [theme.id, ...tuning].join('-') };
 }
 
@@ -179,10 +188,12 @@ function renderThemeFinish(finish: ThemeFinish | undefined): void {
   const root = document.documentElement;
   if (finish) {
     root.dataset.themeFinish = finish.material;
+    root.dataset.themeCharacter = finish.character;
     root.dataset.themeDensity = finish.density;
     root.style.setProperty('--theme-radius', `${finish.radius}px`);
   } else {
     delete root.dataset.themeFinish;
+    delete root.dataset.themeCharacter;
     delete root.dataset.themeDensity;
     root.style.removeProperty('--theme-radius');
   }
@@ -281,6 +292,16 @@ export function updateMercurySettings(patch: Partial<MercurySettings>): void {
   const next = { ...mercurySettings(), ...patch };
   if (deepEqual(next, mercurySettings())) return;
   setMercurySettings(next);
+  requestMercuryRestyle();
+}
+
+/** Shows other settings than the stored ones until called without any. */
+export function compareMercurySettings(settings?: MercurySettings): void {
+  setComparedMercurySettings(settings);
+  requestMercuryRestyle();
+}
+
+function requestMercuryRestyle(): void {
   if (isRestyleRequested) return;
   isRestyleRequested = true;
   requestAnimationFrame(() => {

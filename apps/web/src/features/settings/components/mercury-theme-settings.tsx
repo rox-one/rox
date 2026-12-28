@@ -1,24 +1,37 @@
 import { formatLocale, t } from '@app/lib/i18n';
+import { toast } from '@core/component/Toast/Toast';
 import { ColorPickerPopover } from '@theme/components/ColorPickerPopover';
 import { fromLch, toHex } from '@theme/mercury/color-math';
+import { createMercuryTheme } from '@theme/mercury/create-mercury-theme';
 import {
   DEFAULT_MERCURY_SETTINGS,
   isDefaultMercury,
   MERCURY_COLORS,
   MERCURY_RADIUS_RANGE,
+  type MercurySettings,
 } from '@theme/mercury/settings';
-import { mercurySettings } from '@theme/signals/mercurySignals';
-import type { ThemeDensity } from '@theme/types/themeTypes';
+import {
+  comparedMercurySettings,
+  mercurySettings,
+} from '@theme/signals/mercurySignals';
+import { liveThemeMode } from '@theme/signals/themeSignals';
+import {
+  type ThemeCharacter,
+  type ThemeDensity,
+  themeCharacters,
+} from '@theme/types/themeTypes';
 import { getOklch, type OklchColor } from '@theme/utils/colorUtil';
-import { updateMercurySettings } from '@theme/utils/themeUtils';
+import { compareMercurySettings } from '@theme/utils/themeUtils';
 import { cn, RadioGroup, Slider, Tabs, Tooltip } from '@ui';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup } from 'solid-js';
 import {
   SettingsButton,
   SettingsCard,
   SettingsRow,
   SettingsSection,
 } from '../primitives';
+import { createMercuryHistory } from '../primitives/mercury-history';
+import { copyText } from '../rox-account/copy-text';
 
 /** Every hue, on the swatch that opens the picker. */
 const ALL_HUES =
@@ -47,15 +60,21 @@ function Swatch(props: { background: string; isPicked: boolean }) {
   );
 }
 
+type Change = (patch: Partial<MercurySettings>) => void;
+
 /** Any color outside the presets. */
-function CustomColor(props: { color: string; isPicked: boolean }) {
+function CustomColor(props: {
+  color: string;
+  isPicked: boolean;
+  onChange: Change;
+}) {
   // Kept apart from the setting while the picker is open: a gray written as
   // `#rrggbb` forgets its hue.
   const [picked, setPicked] = createSignal<OklchColor>(getOklch(props.color));
   const pick = (channel: Partial<OklchColor>) => {
     const next = { ...picked(), ...channel };
     setPicked(next);
-    updateMercurySettings({ color: toHex(fromLch(next)) });
+    props.onChange({ color: toHex(fromLch(next)) });
   };
   const label = () =>
     props.isPicked
@@ -92,7 +111,7 @@ function CustomColor(props: { color: string; isPicked: boolean }) {
   );
 }
 
-function ColorRow(props: { ref: (swatches: HTMLDivElement) => void }) {
+function ColorRow(props: { onChange: Change }) {
   const color = () => mercurySettings().color;
   const presets = createMemo(() => [
     { color: MERCURY_COLORS.blue, name: t('mercuryTheme.blue') },
@@ -110,14 +129,11 @@ function ColorRow(props: { ref: (swatches: HTMLDivElement) => void }) {
       target="Mercury color"
       description={t('mercuryTheme.colorDescription')}
     >
-      <div
-        ref={props.ref}
-        class="flex min-w-0 items-center gap-0.5 touch:-ml-2.5 touch:gap-0"
-      >
+      <div class="flex min-w-0 items-center gap-0.5 touch:-ml-2.5 touch:gap-0">
         <RadioGroup
           aria-label={t('mercuryTheme.color')}
           value={color()}
-          onChange={(next) => updateMercurySettings({ color: next })}
+          onChange={(next) => props.onChange({ color: next })}
           class="flex-row gap-0.5 touch:gap-0"
         >
           <For each={presets()}>
@@ -141,9 +157,139 @@ function ColorRow(props: { ref: (swatches: HTMLDivElement) => void }) {
         <CustomColor
           color={color()}
           isPicked={!presets().some((preset) => preset.color === color())}
+          onChange={props.onChange}
         />
       </div>
     </SettingsRow>
+  );
+}
+
+/** A window in miniature, painted with what a character makes of the person's
+ *  own color and strength. */
+function CharacterPreview(props: { character: ThemeCharacter }) {
+  const tokens = createMemo(
+    () =>
+      createMercuryTheme(liveThemeMode(), {
+        ...mercurySettings(),
+        character: props.character,
+      }).colorTokens
+  );
+  return (
+    <span
+      aria-hidden="true"
+      class="flex h-24 w-full overflow-hidden rounded-md"
+      style={{
+        background: `radial-gradient(90% 120% at 10% 0, ${tokens()['backdrop-top']}, transparent), radial-gradient(70% 90% at 104% 104%, ${tokens()['backdrop-far']}, transparent), ${tokens()['surface-0']}`,
+      }}
+    >
+      <span
+        class="flex w-7 shrink-0 flex-col items-center gap-1.5 pt-3"
+        style={{
+          background: `linear-gradient(to bottom, ${tokens()['rail-top']}, ${tokens()['rail-foot']})`,
+        }}
+      >
+        <span
+          class="size-2.5 rounded-[3px]"
+          style={{ background: tokens()['rail-active'] }}
+        />
+        <For each={[0, 1, 2]}>
+          {() => (
+            <span
+              class="size-1 rounded-full opacity-60"
+              style={{ background: tokens()['rail-ink-muted'] }}
+            />
+          )}
+        </For>
+      </span>
+      <span
+        class="my-2 mr-3 flex min-w-0 flex-1 flex-col gap-1.5 rounded-[5px] p-2 shadow-sm"
+        style={{
+          background: tokens()['surface-1'],
+          'border-top': `1px solid ${tokens().reflection}`,
+        }}
+      >
+        <span
+          class="flex h-5 items-end justify-end rounded-[4px] p-1 shadow-xs"
+          style={{ background: tokens()['surface-2'] }}
+        >
+          <span
+            class="h-1.5 w-4 rounded-full"
+            style={{ background: tokens()['button-primary'] }}
+          />
+        </span>
+        <span
+          class="flex flex-1 flex-col justify-center gap-1.5 rounded-[4px] px-1.5"
+          style={{ background: tokens().well }}
+        >
+          <For each={['w-4/5', 'w-3/5']}>
+            {(width) => (
+              <span
+                class={cn('h-0.5 rounded-full opacity-50', width)}
+                style={{ background: tokens()['content-2'] }}
+              />
+            )}
+          </For>
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function CharacterRow(props: {
+  ref: (group: HTMLDivElement) => void;
+  onChange: Change;
+}) {
+  const texts = createMemo(() => ({
+    silver: {
+      name: t('mercuryTheme.silver'),
+      about: t('mercuryTheme.silverDescription'),
+    },
+    polar: {
+      name: t('mercuryTheme.polar'),
+      about: t('mercuryTheme.polarDescription'),
+    },
+    prism: {
+      name: t('mercuryTheme.prism'),
+      about: t('mercuryTheme.prismDescription'),
+    },
+  }));
+  return (
+    <div ref={props.ref} class="p-3">
+      <RadioGroup
+        variant="cards"
+        aria-label={t('mercuryTheme.character')}
+        value={mercurySettings().character}
+        onChange={(next) => {
+          const character = themeCharacters.find((known) => known === next);
+          if (character) props.onChange({ character });
+        }}
+        class="grid grid-cols-1 gap-2.5 @[460px]:grid-cols-3"
+      >
+        <For each={themeCharacters}>
+          {(character) => (
+            <RadioGroup.Item
+              value={character}
+              class="min-w-0 flex-col gap-2 p-2 data-checked:border-accent data-checked:bg-card data-checked:bg-none data-checked:ring-1 data-checked:ring-accent"
+            >
+              <CharacterPreview character={character} />
+              <span class="flex w-full items-start gap-2 px-0.5">
+                <RadioGroup.ItemControl class="mt-0.5">
+                  <RadioGroup.ItemIndicator />
+                </RadioGroup.ItemControl>
+                <RadioGroup.ItemLabel class="flex min-w-0 flex-col after:absolute after:inset-0">
+                  <span class="text-sm font-medium text-ink">
+                    {texts()[character].name}
+                  </span>
+                  <span class="text-xs text-ink-muted">
+                    {texts()[character].about}
+                  </span>
+                </RadioGroup.ItemLabel>
+              </span>
+            </RadioGroup.Item>
+          )}
+        </For>
+      </RadioGroup>
+    </div>
   );
 }
 
@@ -193,15 +339,35 @@ function SliderRow(props: {
 /** How the Mercury theme looks: one setting for its light and dark theme. The
  *  app around the page is the preview. */
 export function MercuryThemeSettings() {
-  let swatches: HTMLDivElement | undefined;
+  let first: HTMLDivElement | undefined;
+  const history = createMercuryHistory();
+  const isComparing = () => comparedMercurySettings() !== undefined;
+  const change: Change = (patch) => {
+    compareMercurySettings();
+    history.change(patch);
+  };
+  onCleanup(() => compareMercurySettings());
   const densities = createMemo<{ value: ThemeDensity; label: string }[]>(() => [
     { value: 'compact', label: t('mercuryTheme.compact') },
     { value: 'loose', label: t('mercuryTheme.loose') },
   ]);
-  // Its button leaves with the last change, so focus moves to the first setting.
+  const isDefault = () => isDefaultMercury(mercurySettings());
+  // A disabled button loses focus, so it moves to the first setting.
+  const focusFirst = () =>
+    first?.querySelector<HTMLInputElement>('input:checked')?.focus();
   const reset = () => {
-    updateMercurySettings(DEFAULT_MERCURY_SETTINGS);
-    swatches?.querySelector<HTMLInputElement>('input:checked')?.focus();
+    change(DEFAULT_MERCURY_SETTINGS);
+    focusFirst();
+  };
+  const undo = () => {
+    compareMercurySettings();
+    history.undo();
+    if (!history.canUndo()) focusFirst();
+  };
+  const copy = async () => {
+    const isCopied = await copyText(JSON.stringify(mercurySettings(), null, 2));
+    if (isCopied) toast.success(t('mercuryTheme.copied'));
+    else toast.failure(t('mercuryTheme.copyFailed'));
   };
 
   return (
@@ -210,19 +376,45 @@ export function MercuryThemeSettings() {
       target="Mercury"
       description={t('mercuryTheme.description')}
       actions={
-        <Show when={!isDefaultMercury(mercurySettings())}>
-          <SettingsButton size="sm" onClick={reset}>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <SettingsButton
+            size="sm"
+            disabled={!history.canUndo()}
+            onClick={undo}
+          >
+            {t('mercuryTheme.undo')}
+          </SettingsButton>
+          <SettingsButton
+            size="sm"
+            aria-pressed={isComparing()}
+            disabled={isDefault()}
+            onClick={() =>
+              compareMercurySettings(
+                isComparing() ? undefined : DEFAULT_MERCURY_SETTINGS
+              )
+            }
+          >
+            {isComparing()
+              ? t('mercuryTheme.showOwn')
+              : t('mercuryTheme.compare')}
+          </SettingsButton>
+          <SettingsButton size="sm" onClick={copy}>
+            {t('mercuryTheme.copy')}
+          </SettingsButton>
+          <SettingsButton size="sm" disabled={isDefault()} onClick={reset}>
             {t('mercuryTheme.reset')}
           </SettingsButton>
-        </Show>
+        </div>
       }
     >
       <SettingsCard class="@container">
-        <ColorRow
+        <CharacterRow
           ref={(element) => {
-            swatches = element;
+            first = element;
           }}
+          onChange={change}
         />
+        <ColorRow onChange={change} />
         <SliderRow
           label={t('mercuryTheme.strength')}
           target="Mercury color strength"
@@ -230,7 +422,7 @@ export function MercuryThemeSettings() {
           value={mercurySettings().strength}
           format={formatPercent}
           step={5}
-          onChange={(strength) => updateMercurySettings({ strength })}
+          onChange={(strength) => change({ strength })}
         />
         <SliderRow
           label={t('mercuryTheme.transparency')}
@@ -239,7 +431,7 @@ export function MercuryThemeSettings() {
           value={mercurySettings().transparency}
           format={formatPercent}
           step={5}
-          onChange={(transparency) => updateMercurySettings({ transparency })}
+          onChange={(transparency) => change({ transparency })}
         />
         <SliderRow
           label={t('mercuryTheme.radius')}
@@ -248,7 +440,7 @@ export function MercuryThemeSettings() {
           format={formatPixels}
           min={MERCURY_RADIUS_RANGE.min}
           max={MERCURY_RADIUS_RANGE.max}
-          onChange={(radius) => updateMercurySettings({ radius })}
+          onChange={(radius) => change({ radius })}
         />
         <SettingsRow
           label={t('mercuryTheme.density')}
@@ -261,7 +453,7 @@ export function MercuryThemeSettings() {
             touch="segmented"
             options={densities()}
             value={mercurySettings().density}
-            onChange={(density) => updateMercurySettings({ density })}
+            onChange={(density) => change({ density })}
           />
         </SettingsRow>
       </SettingsCard>

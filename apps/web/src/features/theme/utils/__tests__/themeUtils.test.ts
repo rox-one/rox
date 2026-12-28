@@ -50,6 +50,7 @@ describe('the finish of a theme', () => {
     applyTheme(userThemes()[0].id);
     expect(liveThemeFinish()).toEqual({
       material: 'mercury',
+      character: 'polar',
       radius: 10,
       density: 'compact',
     });
