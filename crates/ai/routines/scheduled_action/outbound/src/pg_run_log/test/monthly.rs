@@ -2,7 +2,10 @@
 
 use ai_admission::free_runs::FreeRuns;
 use ai_admission::pg_free_runs::PgFreeRuns;
-use ai_usage_core::{AiFeature, CompletionUsage, RoutineUsage, Usage, UsageAmount};
+use ai_usage_core::{
+    AiFeature, CompletionUsage, FREE_RUN_AI_USD, ModelPricing, Price, RoutineUsage, Usage,
+    UsageAmount,
+};
 use ai_usage_outbound::PgUsageRepo;
 use chrono::TimeZone;
 use rox_user_id::user_id::RoxUserIdStr;
@@ -54,6 +57,17 @@ impl Fixture {
 
     /// Whether a call the run or its session made counts toward the allowance.
     async fn call_counts(&self, stamped: Option<Uuid>, session: Option<Uuid>) -> bool {
+        self.priced_call_counts(stamped, session, None, true).await
+    }
+
+    /// The same for a call that cost `usd`, recorded with `count_usage`.
+    async fn priced_call_counts(
+        &self,
+        stamped: Option<Uuid>,
+        session: Option<Uuid>,
+        usd: Option<f32>,
+        count_usage: bool,
+    ) -> bool {
         let usage = CompletionUsage {
             feature: AiFeature::AgentSession,
             user: user(),
@@ -77,11 +91,19 @@ impl Fixture {
                     cache_write: 0,
                 },
                 model: "claude-opus-5".into(),
-                price: None,
+                price: usd.map(|total| Price {
+                    pricing: ModelPricing::Tokens {
+                        input: 1.0,
+                        output: 1.0,
+                        cache_read: None,
+                        cache_write: None,
+                    },
+                    total,
+                }),
                 created_at: Utc::now(),
             },
         };
-        PgUsageRepo::insert_usage_in(&self.pool, &usage, true)
+        PgUsageRepo::insert_usage_in(&self.pool, &usage, count_usage)
             .await
             .unwrap()
     }
@@ -275,4 +297,44 @@ async fn the_ai_of_the_first_ten_thousand_runs_counts_toward_no_allowance(pool: 
     assert!(!free_runs.is_free(past).await.unwrap());
     assert!(f.call_counts(None, Some(past)).await);
     assert!(f.call_counts(Some(past), None).await);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_free_run_past_its_free_ai_uses_the_allowance(pool: PgPool) {
+    let f = fixture(pool).await;
+    let free_runs = PgFreeRuns::new(f.pool.clone());
+    let (run, _) = f.by_hand(december(), None).await;
+    let most = Some(FREE_RUN_AI_USD as f32 * 0.75);
+
+    // Work that counts toward nothing anyway takes nothing from the free AI.
+    assert!(
+        !f.priced_call_counts(Some(run), None, Some(5.0), false)
+            .await
+    );
+    assert!(!f.priced_call_counts(None, Some(run), most, true).await);
+    assert!(free_runs.is_free(run).await.unwrap());
+    // The session and the code share it, and the call that reaches it is free.
+    assert!(!f.priced_call_counts(Some(run), None, most, true).await);
+
+    assert!(!free_runs.is_free(run).await.unwrap());
+    assert!(f.call_counts(None, Some(run)).await, "its agent");
+    assert!(f.call_counts(Some(run), None).await, "its code");
+
+    let (next, _) = f.by_hand(december(), None).await;
+    assert!(
+        free_runs.is_free(next).await.unwrap(),
+        "each run has its own"
+    );
+    assert!(!f.call_counts(Some(next), None).await);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn calls_recorded_at_once_cannot_all_pass_the_free_ai(pool: PgPool) {
+    let f = fixture(pool).await;
+    let (run, _) = f.by_hand(december(), None).await;
+    let cost = Some(FREE_RUN_AI_USD as f32 * 0.5);
+    let call = || f.priced_call_counts(Some(run), None, cost, true);
+
+    let (a, b, c, d) = tokio::join!(call(), call(), call(), call());
+    assert_eq!([a, b, c, d].into_iter().filter(|counts| !counts).count(), 2);
 }

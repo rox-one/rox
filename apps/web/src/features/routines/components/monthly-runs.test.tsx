@@ -26,7 +26,7 @@ it('shows how many of the free runs a Free person has used', () => {
     '1,234 of 10,000'
   );
   expect(
-    screen.getByText('Free, AI included. Starts over on January 1.')
+    screen.getByText('Free, with $1 of AI in each. Starts over on January 1.')
   ).toBeTruthy();
 });
 

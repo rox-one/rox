@@ -22,7 +22,7 @@ export default {
   featureBranding: 'Email branding',
   featureModels: 'AI models',
   featureRoutines: 'Active routines',
-  featureRuns: 'Routine runs a month, AI included',
+  featureRuns: 'Routine runs a month, with $1 of AI in each',
   runsFree: '{{total}} free',
   runsPaid: '{{total}} free, then your plan’s AI',
   featureStorage: 'Storage',
