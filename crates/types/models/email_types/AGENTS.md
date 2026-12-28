@@ -23,8 +23,10 @@ Gmail API responses. Provider calls and behavior live in `crates/email`,
 - Scheduled-message models keep optional agent correlation; older rows decode
   without attribution.
 - `SIGN_IN_SENDERS` (`src/sign_in_email.rs`) must match the senders FusionAuth
-  and the auth service use; its test reads the FusionAuth stack config and the
-  local kickstart, so a changed sender fails it.
+  and the auth service use; its test reads the FusionAuth stack config, the
+  local kickstart and the auth service's `OTP_EMAIL_FROM`, so a changed sender
+  fails it. The database's copy, `email_is_macro_sign_in_address`, needs a
+  migration for each new sender.
 - `UserProvider` includes IMAP. Use `uses_mailbox_framework` to tell durable
   organization and draft work from Gmail's queue operations; never treat a
   non-Outlook link as Gmail.
