@@ -1,7 +1,7 @@
 //! Unified handle registry for accounts and Teams (RX-03).
 //!
 //! Enforces one global case-insensitive namespace shared across personal
-//! `@rox.one` handles, public `rox.one/@<handle>` profiles, and `Team` handles,
+//! `@rox.one` handles, public `rox.one/<handle>` profiles, and `Team` handles,
 //! with 15-minute registration reservations, permanent retirement of used
 //! handles, and no silent suffixing on conflicts.
 

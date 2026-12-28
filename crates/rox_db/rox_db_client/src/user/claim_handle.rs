@@ -88,6 +88,27 @@ pub async fn claim_handle(
 
     let mut tx = db.begin().await?;
 
+    // The update below marks the name as claimed, and the registry then takes
+    // that mark as proof of ownership. Read the proof for a service name first.
+    if handle.reserved_for_claim() {
+        let owns_handle = sqlx::query_scalar::<_, bool>(
+            r#"
+            SELECT mailbox_handle_claimed_at IS NOT NULL AND lower(username) = $2
+            FROM rox_user
+            WHERE id = $1
+            FOR UPDATE
+            "#,
+        )
+        .bind(fusionauth_user_id)
+        .bind(handle.as_str())
+        .fetch_optional(&mut *tx)
+        .await?
+        .unwrap_or(false);
+        if !owns_handle {
+            return Err(ClaimHandleError::Taken);
+        }
+    }
+
     let email = match sqlx::query_scalar::<_, String>(
         r#"
         UPDATE rox_user

@@ -155,7 +155,7 @@ impl MailboxHandle {
 
     /// Returns the canonical public profile URL for this handle.
     pub fn profile_url(&self) -> String {
-        format!("https://{ROX_MAIL_DOMAIN}/@{}", self.0)
+        format!("https://{ROX_MAIL_DOMAIN}/{}", self.0)
     }
 }
 

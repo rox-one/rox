@@ -20,7 +20,7 @@ use std::pin::Pin;
 use std::str::FromStr;
 use std::sync::Mutex;
 
-use rox_user_id::handle::{MailboxHandle, RESERVED_HANDLES, ROX_MAIL_DOMAIN};
+use rox_user_id::handle::{MailboxHandle, ROX_MAIL_DOMAIN};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 use zeroize::Zeroizing;
@@ -1012,9 +1012,6 @@ impl RoxMailboxProvisioner {
         self.validate_endpoint()?;
         if access_token.trim().is_empty() {
             return Err(RoxProvisioningError::Unauthorized);
-        }
-        if RESERVED_HANDLES.contains(&handle.as_str()) {
-            return Err(RoxProvisioningError::ForeignMailboxConflict);
         }
 
         // Local ownership check before contacting the mail host.

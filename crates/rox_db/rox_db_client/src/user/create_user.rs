@@ -29,7 +29,9 @@ pub async fn create_user(
 
     // Create macro user (unconfirmed until FusionAuth fires user.create.complete
     // or mints a JWT, so a retry after a timed-out user.create can adopt it).
-    let claim_handle_now = rox_user_id::handle::MailboxHandle::parse(username).is_ok();
+    // A service name stays an unclaimed login name, so it never gets a mailbox.
+    let claim_handle_now = rox_user_id::handle::MailboxHandle::parse(username)
+        .is_ok_and(|handle| !handle.reserved_for_claim());
     let rox_user_id: uuid::Uuid = sqlx::query_scalar(
         r#"
         INSERT INTO "rox_user" (

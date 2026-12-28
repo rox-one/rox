@@ -32,7 +32,3 @@ export function isAllowedHandle(value: string): boolean {
 export function mailboxAddress(handle: string): string {
   return `${normalizeMailboxHandle(handle)}@${ROX_MAIL_DOMAIN}`;
 }
-
-export function profileUrl(handle: string): string {
-  return `https://${ROX_MAIL_DOMAIN}/@${encodeURIComponent(normalizeMailboxHandle(handle))}`;
-}

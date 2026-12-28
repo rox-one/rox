@@ -1,5 +1,4 @@
 import { t } from '@app/lib/i18n';
-import { profileUrl } from '@core/constant/mailbox-handle';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, OptionSelect, ToggleSwitch } from '@ui';
 import { createEffect, createSignal, For, Show } from 'solid-js';
@@ -44,7 +43,7 @@ export function ProfilePrivacy() {
   const [hideWarningVisible, setHideWarningVisible] = useScopedDraft(
     () => false
   );
-  const [copiedLink, setCopiedLink] = createSignal<string>();
+  const [copiedKey, setCopiedKey] = createSignal<'short' | 'full' | null>(null);
   const [saving, setSaving] = createSignal(false);
   const [savedBanner, setSavedBanner] = useScopedDraft(() => false);
 
@@ -107,13 +106,13 @@ export function ProfilePrivacy() {
     }
   };
 
-  const copyLink = async (value: string) => {
+  const copyLink = async (kind: 'short' | 'full', value: string) => {
     try {
-      await navigator.clipboard.writeText(value);
-      setCopiedLink(value);
+      await navigator.clipboard?.writeText(value);
     } catch {
       // Clipboard may be unavailable in non-secure test contexts.
     }
+    setCopiedKey(kind);
   };
 
   return (
@@ -148,7 +147,9 @@ export function ProfilePrivacy() {
 
       <Show when={query.data()}>
         {(data) => {
-          const fullLink = () => profileUrl(data().handle);
+          const shortLink = () => `https://rox.one/${data().handle}`;
+          const fullLink = () => `https://rox.one/@${data().handle}`;
+
           return (
             <>
               <SettingsSection title={t('roxAccount.profileIdentitySection')}>
@@ -361,6 +362,26 @@ export function ProfilePrivacy() {
                 <SettingsCard>
                   <SettingsRow
                     stackOnNarrow
+                    label={t('roxAccount.profileShortLinkLabel')}
+                    description={shortLink()}
+                  >
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        fireAndForget(
+                          copyLink('short', shortLink()),
+                          'rox-copy-link'
+                        )
+                      }
+                    >
+                      {copiedKey() === 'short'
+                        ? t('roxAccount.copied')
+                        : t('roxAccount.copy')}
+                    </Button>
+                  </SettingsRow>
+                  <SettingsRow
+                    stackOnNarrow
                     label={t('roxAccount.profileFullLinkLabel')}
                     description={fullLink()}
                   >
@@ -368,10 +389,13 @@ export function ProfilePrivacy() {
                       variant="secondary"
                       size="sm"
                       onClick={() =>
-                        fireAndForget(copyLink(fullLink()), 'rox-copy-link')
+                        fireAndForget(
+                          copyLink('full', fullLink()),
+                          'rox-copy-link'
+                        )
                       }
                     >
-                      {copiedLink() === fullLink()
+                      {copiedKey() === 'full'
                         ? t('roxAccount.copied')
                         : t('roxAccount.copy')}
                     </Button>

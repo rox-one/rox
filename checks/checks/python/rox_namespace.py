@@ -1,4 +1,4 @@
-"""Keep admission rules in sync across the API, CLI, database seed and web app."""
+"""Keep admission rules in sync across the server and the web app."""
 
 import argparse
 import json

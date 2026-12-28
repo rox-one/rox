@@ -485,7 +485,7 @@ pub(crate) async fn prepare(
         } => {
             let name = name(raw_name)?;
             let handle =
-                MailboxHandle::parse_normalized(handle).map_err(|_| ChangeError::Invalid)?;
+                MailboxHandle::parse_claim(handle).map_err(|_| ChangeError::Invalid)?;
             let owner = profile(conn, account_id, true)
                 .await
                 .map_err(preview_lock_error)?;
