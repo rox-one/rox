@@ -1,0 +1,954 @@
+{
+  "coverage_note": "Only metrics and effects with observations are included in per-run operation summaries; omitted dimensions are unknown, not zero.",
+  "environment": {
+    "arch": "arm64",
+    "logical_cpus": 10,
+    "os": "Darwin",
+    "postgres": "16.13 (Homebrew)"
+  },
+  "kind": "synthetic_pg_sql_fixture",
+  "measured_on": "2026-12-28",
+  "revision": "46221daa893fce33a40a0bafc4b71539b108972a",
+  "runs": [
+    {
+      "measurement": {
+        "completed": 24,
+        "leftover_slots": 0,
+        "peak_held_slots": 12,
+        "peak_held_slots_per_teammate": 3,
+        "sweeps": 1,
+        "throughput_sessions_per_s": 3.9864105754987857,
+        "wall_ns": 6020453625
+      },
+      "operations": {
+        "agent_harness_outbound.fanout_slots.claim": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 5752125,
+              "missing": 0,
+              "observed": 36,
+              "p50": 1345625,
+              "p95": 5067583,
+              "sum": 65356538
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.counts": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 824791,
+              "missing": 0,
+              "observed": 36,
+              "p50": 276541,
+              "p95": 730416,
+              "sum": 12198662
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_running": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 307167,
+              "missing": 0,
+              "observed": 24,
+              "p50": 107417,
+              "p95": 268417,
+              "sum": 3153337
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_waiting": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 240166,
+              "missing": 0,
+              "observed": 12,
+              "p50": 70083,
+              "p95": 240166,
+              "sum": 1271997
+            }
+          },
+          "samples": 12
+        },
+        "agent_harness_outbound.fanout_slots.claim.lock": {
+          "effects": {},
+          "metrics": {
+            "db_lock_roundtrip_ns": {
+              "max": 4835625,
+              "missing": 0,
+              "observed": 36,
+              "p50": 708000,
+              "p95": 3923125,
+              "sum": 38202835
+            },
+            "wall_ns": {
+              "max": 4835625,
+              "missing": 0,
+              "observed": 36,
+              "p50": 708000,
+              "p95": 3923125,
+              "sum": 38202835
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.queue_to_claim": {
+          "effects": {},
+          "metrics": {
+            "db_queue_ns": {
+              "max": 5015685791,
+              "missing": 0,
+              "observed": 24,
+              "p50": 5939041,
+              "p95": 5015546916,
+              "sum": 60227187950
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.release": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1608667,
+              "missing": 0,
+              "observed": 24,
+              "p50": 855000,
+              "p95": 1373917,
+              "sum": 18766791
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.wakeable": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1471667,
+              "missing": 0,
+              "observed": 4,
+              "p50": 1311375,
+              "p95": 1471667,
+              "sum": 5449084
+            }
+          },
+          "samples": 4
+        }
+      },
+      "process_resources": {
+        "pg_backend_count": 8,
+        "pg_backend_cpu_ns_from_ps": 40000000,
+        "pg_backend_failed_snapshots": 0,
+        "pg_backend_max_individual_sampled_rss_bytes": 14155776,
+        "pg_backend_samples_interval_ms": 100,
+        "pg_backend_successful_snapshots": 43,
+        "python_process_cpu_ns": 216889000,
+        "python_process_lifetime_peak_rss_bytes": 22216704
+      },
+      "run": 1,
+      "scenario": {
+        "cap_per_teammate": 3,
+        "connections_per_replica": 4,
+        "replicas": 2,
+        "sessions_per_teammate": 6,
+        "sweep_ms": 5000,
+        "teammates": 4,
+        "turn_ms": 1000
+      },
+      "scratch_cleanup_verified": true
+    },
+    {
+      "measurement": {
+        "completed": 24,
+        "leftover_slots": 0,
+        "peak_held_slots": 12,
+        "peak_held_slots_per_teammate": 3,
+        "sweeps": 1,
+        "throughput_sessions_per_s": 3.985117385844371,
+        "wall_ns": 6022407291
+      },
+      "operations": {
+        "agent_harness_outbound.fanout_slots.claim": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 6120292,
+              "missing": 0,
+              "observed": 36,
+              "p50": 1624041,
+              "p95": 5350959,
+              "sum": 69753625
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.counts": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 782750,
+              "missing": 0,
+              "observed": 36,
+              "p50": 276875,
+              "p95": 710209,
+              "sum": 12359623
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_running": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 308250,
+              "missing": 0,
+              "observed": 24,
+              "p50": 101750,
+              "p95": 235792,
+              "sum": 3234334
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_waiting": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 220791,
+              "missing": 0,
+              "observed": 12,
+              "p50": 95375,
+              "p95": 220791,
+              "sum": 1364416
+            }
+          },
+          "samples": 12
+        },
+        "agent_harness_outbound.fanout_slots.claim.lock": {
+          "effects": {},
+          "metrics": {
+            "db_lock_roundtrip_ns": {
+              "max": 5136958,
+              "missing": 0,
+              "observed": 36,
+              "p50": 500125,
+              "p95": 4235750,
+              "sum": 34215043
+            },
+            "wall_ns": {
+              "max": 5136958,
+              "missing": 0,
+              "observed": 36,
+              "p50": 500125,
+              "p95": 4235750,
+              "sum": 34215043
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.queue_to_claim": {
+          "effects": {},
+          "metrics": {
+            "db_queue_ns": {
+              "max": 5013067458,
+              "missing": 0,
+              "observed": 24,
+              "p50": 6262291,
+              "p95": 5013029083,
+              "sum": 60192642240
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.release": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1966375,
+              "missing": 0,
+              "observed": 24,
+              "p50": 577666,
+              "p95": 1917416,
+              "sum": 17298209
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.wakeable": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1769000,
+              "missing": 0,
+              "observed": 4,
+              "p50": 1580333,
+              "p95": 1769000,
+              "sum": 6594708
+            }
+          },
+          "samples": 4
+        }
+      },
+      "process_resources": {
+        "pg_backend_count": 8,
+        "pg_backend_cpu_ns_from_ps": 30000000,
+        "pg_backend_failed_snapshots": 0,
+        "pg_backend_max_individual_sampled_rss_bytes": 14155776,
+        "pg_backend_samples_interval_ms": 100,
+        "pg_backend_successful_snapshots": 43,
+        "python_process_cpu_ns": 208270999,
+        "python_process_lifetime_peak_rss_bytes": 22249472
+      },
+      "run": 2,
+      "scenario": {
+        "cap_per_teammate": 3,
+        "connections_per_replica": 4,
+        "replicas": 2,
+        "sessions_per_teammate": 6,
+        "sweep_ms": 5000,
+        "teammates": 4,
+        "turn_ms": 1000
+      },
+      "scratch_cleanup_verified": true
+    },
+    {
+      "measurement": {
+        "completed": 24,
+        "leftover_slots": 0,
+        "peak_held_slots": 12,
+        "peak_held_slots_per_teammate": 3,
+        "sweeps": 1,
+        "throughput_sessions_per_s": 3.9800411160104345,
+        "wall_ns": 6030088459
+      },
+      "operations": {
+        "agent_harness_outbound.fanout_slots.claim": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 5537125,
+              "missing": 0,
+              "observed": 36,
+              "p50": 1471292,
+              "p95": 4832958,
+              "sum": 71596917
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.counts": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 838917,
+              "missing": 0,
+              "observed": 36,
+              "p50": 381625,
+              "p95": 831125,
+              "sum": 13546128
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_running": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 469625,
+              "missing": 0,
+              "observed": 24,
+              "p50": 105833,
+              "p95": 335000,
+              "sum": 3800791
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_waiting": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 186083,
+              "missing": 0,
+              "observed": 12,
+              "p50": 56917,
+              "p95": 186083,
+              "sum": 1081876
+            }
+          },
+          "samples": 12
+        },
+        "agent_harness_outbound.fanout_slots.claim.lock": {
+          "effects": {},
+          "metrics": {
+            "db_lock_roundtrip_ns": {
+              "max": 4617917,
+              "missing": 0,
+              "observed": 36,
+              "p50": 875750,
+              "p95": 3907541,
+              "sum": 41114042
+            },
+            "wall_ns": {
+              "max": 4617917,
+              "missing": 0,
+              "observed": 36,
+              "p50": 875750,
+              "p95": 3907541,
+              "sum": 41114042
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.queue_to_claim": {
+          "effects": {},
+          "metrics": {
+            "db_queue_ns": {
+              "max": 5015118375,
+              "missing": 0,
+              "observed": 24,
+              "p50": 5592042,
+              "p95": 5014924542,
+              "sum": 60213475675
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.release": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 4693417,
+              "missing": 0,
+              "observed": 24,
+              "p50": 827083,
+              "p95": 1923000,
+              "sum": 25306080
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.wakeable": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1417292,
+              "missing": 0,
+              "observed": 4,
+              "p50": 1205000,
+              "p95": 1417292,
+              "sum": 4862666
+            }
+          },
+          "samples": 4
+        }
+      },
+      "process_resources": {
+        "pg_backend_count": 8,
+        "pg_backend_cpu_ns_from_ps": 50000000,
+        "pg_backend_failed_snapshots": 0,
+        "pg_backend_max_individual_sampled_rss_bytes": 14270464,
+        "pg_backend_samples_interval_ms": 100,
+        "pg_backend_successful_snapshots": 43,
+        "python_process_cpu_ns": 216519000,
+        "python_process_lifetime_peak_rss_bytes": 22233088
+      },
+      "run": 3,
+      "scenario": {
+        "cap_per_teammate": 3,
+        "connections_per_replica": 4,
+        "replicas": 2,
+        "sessions_per_teammate": 6,
+        "sweep_ms": 5000,
+        "teammates": 4,
+        "turn_ms": 1000
+      },
+      "scratch_cleanup_verified": true
+    },
+    {
+      "measurement": {
+        "completed": 24,
+        "leftover_slots": 0,
+        "peak_held_slots": 12,
+        "peak_held_slots_per_teammate": 3,
+        "sweeps": 2,
+        "throughput_sessions_per_s": 7.915860451121958,
+        "wall_ns": 3031887708
+      },
+      "operations": {
+        "agent_harness_outbound.fanout_slots.claim": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 7480084,
+              "missing": 0,
+              "observed": 36,
+              "p50": 1853458,
+              "p95": 7235166,
+              "sum": 95210499
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.counts": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1386125,
+              "missing": 0,
+              "observed": 36,
+              "p50": 562417,
+              "p95": 1203667,
+              "sum": 18731375
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_running": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 433750,
+              "missing": 0,
+              "observed": 24,
+              "p50": 147583,
+              "p95": 400333,
+              "sum": 4534582
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_waiting": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 167000,
+              "missing": 0,
+              "observed": 12,
+              "p50": 78375,
+              "p95": 167000,
+              "sum": 1102584
+            }
+          },
+          "samples": 12
+        },
+        "agent_harness_outbound.fanout_slots.claim.lock": {
+          "effects": {},
+          "metrics": {
+            "db_lock_roundtrip_ns": {
+              "max": 5895041,
+              "missing": 0,
+              "observed": 36,
+              "p50": 632000,
+              "p95": 5002334,
+              "sum": 49055755
+            },
+            "wall_ns": {
+              "max": 5895041,
+              "missing": 0,
+              "observed": 36,
+              "p50": 632000,
+              "p95": 5002334,
+              "sum": 49055755
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.queue_to_claim": {
+          "effects": {},
+          "metrics": {
+            "db_queue_ns": {
+              "max": 2024093625,
+              "missing": 0,
+              "observed": 24,
+              "p50": 5637208,
+              "p95": 2023622542,
+              "sum": 24309920500
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.release": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1523125,
+              "missing": 0,
+              "observed": 24,
+              "p50": 572958,
+              "p95": 1395583,
+              "sum": 16597124
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.wakeable": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 2091125,
+              "missing": 0,
+              "observed": 8,
+              "p50": 1738000,
+              "p95": 2091125,
+              "sum": 14284375
+            }
+          },
+          "samples": 8
+        }
+      },
+      "process_resources": {
+        "pg_backend_count": 8,
+        "pg_backend_cpu_ns_from_ps": 80000000,
+        "pg_backend_failed_snapshots": 0,
+        "pg_backend_max_individual_sampled_rss_bytes": 14254080,
+        "pg_backend_samples_interval_ms": 100,
+        "pg_backend_successful_snapshots": 22,
+        "python_process_cpu_ns": 117598000,
+        "python_process_lifetime_peak_rss_bytes": 22315008
+      },
+      "run": 4,
+      "scenario": {
+        "cap_per_teammate": 3,
+        "connections_per_replica": 4,
+        "replicas": 2,
+        "sessions_per_teammate": 6,
+        "sweep_ms": 1000,
+        "teammates": 4,
+        "turn_ms": 1000
+      },
+      "scratch_cleanup_verified": true
+    },
+    {
+      "measurement": {
+        "completed": 24,
+        "leftover_slots": 0,
+        "peak_held_slots": 12,
+        "peak_held_slots_per_teammate": 3,
+        "sweeps": 1,
+        "throughput_sessions_per_s": 11.818052461092215,
+        "wall_ns": 2030791459
+      },
+      "operations": {
+        "agent_harness_outbound.fanout_slots.claim": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 8879417,
+              "missing": 0,
+              "observed": 36,
+              "p50": 2022959,
+              "p95": 8207916,
+              "sum": 105595828
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.counts": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 2118875,
+              "missing": 0,
+              "observed": 36,
+              "p50": 364833,
+              "p95": 772167,
+              "sum": 15998872
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_running": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 820291,
+              "missing": 0,
+              "observed": 24,
+              "p50": 179292,
+              "p95": 756167,
+              "sum": 6377964
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_waiting": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 187000,
+              "missing": 0,
+              "observed": 12,
+              "p50": 62708,
+              "p95": 187000,
+              "sum": 1075876
+            }
+          },
+          "samples": 12
+        },
+        "agent_harness_outbound.fanout_slots.claim.lock": {
+          "effects": {},
+          "metrics": {
+            "db_lock_roundtrip_ns": {
+              "max": 4949625,
+              "missing": 0,
+              "observed": 36,
+              "p50": 789833,
+              "p95": 4209833,
+              "sum": 44401963
+            },
+            "wall_ns": {
+              "max": 4949625,
+              "missing": 0,
+              "observed": 36,
+              "p50": 789833,
+              "p95": 4209833,
+              "sum": 44401963
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.queue_to_claim": {
+          "effects": {},
+          "metrics": {
+            "db_queue_ns": {
+              "max": 1029707292,
+              "missing": 0,
+              "observed": 24,
+              "p50": 5490792,
+              "p95": 1029528084,
+              "sum": 12356913050
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.release": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1806708,
+              "missing": 0,
+              "observed": 24,
+              "p50": 578333,
+              "p95": 1351250,
+              "sum": 18294122
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.wakeable": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 4409291,
+              "missing": 0,
+              "observed": 4,
+              "p50": 3346708,
+              "p95": 4409291,
+              "sum": 13659748
+            }
+          },
+          "samples": 4
+        }
+      },
+      "process_resources": {
+        "pg_backend_count": 8,
+        "pg_backend_cpu_ns_from_ps": 0,
+        "pg_backend_failed_snapshots": 0,
+        "pg_backend_max_individual_sampled_rss_bytes": 14254080,
+        "pg_backend_samples_interval_ms": 100,
+        "pg_backend_successful_snapshots": 15,
+        "python_process_cpu_ns": 79175999,
+        "python_process_lifetime_peak_rss_bytes": 22216704
+      },
+      "run": 5,
+      "scenario": {
+        "cap_per_teammate": 3,
+        "connections_per_replica": 4,
+        "replicas": 2,
+        "sessions_per_teammate": 6,
+        "sweep_ms": 1000,
+        "teammates": 4,
+        "turn_ms": 1000
+      },
+      "scratch_cleanup_verified": true
+    },
+    {
+      "measurement": {
+        "completed": 24,
+        "leftover_slots": 0,
+        "peak_held_slots": 12,
+        "peak_held_slots_per_teammate": 3,
+        "sweeps": 2,
+        "throughput_sessions_per_s": 7.9093023818163815,
+        "wall_ns": 3034401625
+      },
+      "operations": {
+        "agent_harness_outbound.fanout_slots.claim": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 6077458,
+              "missing": 0,
+              "observed": 36,
+              "p50": 1548125,
+              "p95": 5240791,
+              "sum": 68704499
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.counts": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1158625,
+              "missing": 0,
+              "observed": 36,
+              "p50": 310334,
+              "p95": 887375,
+              "sum": 14320041
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_running": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 591917,
+              "missing": 0,
+              "observed": 24,
+              "p50": 128125,
+              "p95": 368916,
+              "sum": 4075336
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.claim.insert_waiting": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 220958,
+              "missing": 0,
+              "observed": 12,
+              "p50": 64541,
+              "p95": 220958,
+              "sum": 1278833
+            }
+          },
+          "samples": 12
+        },
+        "agent_harness_outbound.fanout_slots.claim.lock": {
+          "effects": {},
+          "metrics": {
+            "db_lock_roundtrip_ns": {
+              "max": 5123333,
+              "missing": 0,
+              "observed": 36,
+              "p50": 548750,
+              "p95": 4203583,
+              "sum": 37513873
+            },
+            "wall_ns": {
+              "max": 5123333,
+              "missing": 0,
+              "observed": 36,
+              "p50": 548750,
+              "p95": 4203583,
+              "sum": 37513873
+            }
+          },
+          "samples": 36
+        },
+        "agent_harness_outbound.fanout_slots.queue_to_claim": {
+          "effects": {},
+          "metrics": {
+            "db_queue_ns": {
+              "max": 2018108584,
+              "missing": 0,
+              "observed": 24,
+              "p50": 6199584,
+              "p95": 2017847834,
+              "sum": 22233978219
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.release": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 6169709,
+              "missing": 0,
+              "observed": 24,
+              "p50": 865709,
+              "p95": 6069125,
+              "sum": 53536631
+            }
+          },
+          "samples": 24
+        },
+        "agent_harness_outbound.fanout_slots.wakeable": {
+          "effects": {},
+          "metrics": {
+            "wall_ns": {
+              "max": 1117083,
+              "missing": 0,
+              "observed": 8,
+              "p50": 905750,
+              "p95": 1117083,
+              "sum": 7327668
+            }
+          },
+          "samples": 8
+        }
+      },
+      "process_resources": {
+        "pg_backend_count": 8,
+        "pg_backend_cpu_ns_from_ps": 50000000,
+        "pg_backend_failed_snapshots": 0,
+        "pg_backend_max_individual_sampled_rss_bytes": 14172160,
+        "pg_backend_samples_interval_ms": 100,
+        "pg_backend_successful_snapshots": 23,
+        "python_process_cpu_ns": 122336999,
+        "python_process_lifetime_peak_rss_bytes": 22233088
+      },
+      "run": 6,
+      "scenario": {
+        "cap_per_teammate": 3,
+        "connections_per_replica": 4,
+        "replicas": 2,
+        "sessions_per_teammate": 6,
+        "sweep_ms": 1000,
+        "teammates": 4,
+        "turn_ms": 1000
+      },
+      "scratch_cleanup_verified": true
+    }
+  ],
+  "schema_version": 1,
+  "source_provenance": "supplied_snapshot",
+  "source_sha256": {
+    "crates/ai/sessions/agent_harness/core/src/fanout.rs": "a35e87011866eac5b17b5160c98a24bd58be83d9cb8745466e020d39e5813042",
+    "crates/ai/sessions/agent_harness/outbound/src/fanout_slots.rs": "2fdb6db709c29fd9e950b6ad129f2087b3bc9fd9e70c4df387b468e6ba990b4c",
+    "crates/rox_db/rox_db_client/migrations/20261202170619_agent_session_fanout_slot.sql": "57abb3216b318d5070369c9f46f7ce649c6eee80e4aa2225b973a9fe2260b108"
+  },
+  "unmeasured": [
+    "full_rox_service",
+    "operation_exclusive_cpu",
+    "operation_peak_memory",
+    "LLM_cost",
+    "external_effects",
+    "sandbox",
+    "production_capacity"
+  ]
+}
