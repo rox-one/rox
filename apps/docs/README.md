@@ -16,6 +16,28 @@ Wrap a notice about something that is not open yet in `<Soon of="mcp">` and text
 only true once it is in `<Open of="mcp">`; both follow the switch in
 `apps/marketing/seo/availability.json`.
 
+## Russian texts
+
+The website is in Russian, so it shows `ru/<page>.mdx`, the translation of
+`<page>.mdx`. The English guide stays the source: it is one click away with the
+"In English" button (`?lang=en`), and the LLM indexes and the host migration use it.
+
+- The frontmatter of a translation holds only `description` and `source`, the
+  fingerprint of the English text it was made from. The name in the menu stays the
+  `sidebarTitle` of the English file, with the other settings.
+- Headings keep their order and level: they take their anchors from the English
+  guide, so a link to a section opens in both languages.
+- When the headings differ, or the English text changed after the translation, the
+  build shows the English guide and prints a warning, so an old price or limit does
+  not stay on the page.
+- Code, commands, addresses, links and `<kbd>` keys stay as they are. Interface names
+  are the ones a person sees in Rox set to Russian; a name the app shows only in
+  English stays in English with its meaning in brackets.
+- After changing an English guide, change its translation, then run
+  `bun run check:docs-translations --accept <page>` in `apps/marketing`. Without
+  `--accept` the command lists pages with no translation, with lost links, code or
+  headings, and with an English text that changed after the translation.
+
 The outdated MCP tool reference is retired. Its former URLs redirect to MCP
 setup; clients discover current tools through the connected MCP server.
 

@@ -250,9 +250,24 @@ pub(crate) struct HostCallBackends {
     pub(crate) workspace: Arc<dyn WorkspaceHostCalls>,
     pub(crate) platform: Arc<Platform>,
     pub(crate) recorder: Arc<dyn UsageRecorder>,
+    /// Whether anything runs a session that an extension starts or forks. Until it does, both
+    /// calls are refused: a package must not report work as handed over that nobody begins.
+    pub(crate) runs_sessions: bool,
 }
 
 impl HostCallBackends {
+    /// Refuse to create a session that nothing would run.
+    pub(crate) fn require_session_runs(&self) -> Result<(), RuntimeError> {
+        if self.runs_sessions {
+            Ok(())
+        } else {
+            Err(RuntimeError::new(
+                StatusCode::CONFLICT,
+                "capability_unavailable",
+            ))
+        }
+    }
+
     /// Re-check that a broker-minted [`Authorized`] proof is still current before a host effect.
     pub(crate) async fn verify_proof_current(
         &self,

@@ -68,6 +68,7 @@ import crmRecord from './ru/crm-record';
 import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
 import databaseView from './ru/database-view';
+import desktopSignIn from './ru/desktop-sign-in';
 import dictation from './ru/dictation';
 import documentLoading from './ru/document-loading';
 import drive from './ru/drive';
@@ -182,6 +183,7 @@ import teammateSidebar from './ru/teammate-sidebar';
 import themeNames from './ru/theme-names';
 import timeTracking from './ru/time-tracking';
 import tutorials from './ru/tutorials';
+import unsentEdits from './ru/unsent-edits';
 import video from './ru/video';
 import viewMenus from './ru/view-menus';
 import workspaceLayouts from './ru/workspace-layouts';
@@ -333,6 +335,7 @@ export default {
   settingsAgents,
   modelPicker,
   codexConnection,
+  desktopSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,
@@ -360,6 +363,7 @@ export default {
   themeNames,
   timeTracking,
   tutorials,
+  unsentEdits,
   video,
   viewMenus,
   workspaceLayouts,

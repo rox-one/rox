@@ -60,7 +60,8 @@ async fn dispatch_with_invocation_count(
     let invocation_count = Arc::new(AtomicUsize::new(0));
     let spy_count = invocation_count.clone();
 
-    let result = dispatch_user_create_webhook(policy, req, move |_| {
+    let admission = policy.authorize_public_email(&req.event.user.email);
+    let result = dispatch_user_create_webhook(admission, req, move |_| {
         spy_count.fetch_add(1, Ordering::SeqCst);
         async { Ok(()) }
     })

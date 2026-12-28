@@ -12,6 +12,7 @@ use super::middleware;
 // needs to be public in api crate for swagger
 pub(in crate::api) mod apple;
 pub(in crate::api) mod passkey;
+pub(in crate::api) mod passkey_sign_in;
 pub(in crate::api) mod password;
 pub(in crate::api) mod passwordless;
 pub(in crate::api) mod sso;
@@ -32,6 +33,7 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
                     )),
             ),
         )
+        .merge(passkey_sign_in_router(&state))
         .route("/passwordless/passkey/lookup", post(passkey::lookup))
         .route(
             "/passwordless/passkey/challenge",
@@ -54,4 +56,19 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             post(apple::handler).layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
         )
         .route("/sso", get(sso::handler))
+}
+
+/// Sign-in by a passkey alone. Programs are refused, like in the email
+/// sign-in: the session it starts is the person's own.
+fn passkey_sign_in_router(state: &ApiContext) -> Router<ApiContext> {
+    Router::new()
+        .route("/passkey/challenge", post(passkey_sign_in::challenge))
+        .route(
+            "/passkey",
+            post(passkey_sign_in::handler).layer(CookieManagerLayer::new()),
+        )
+        .layer(axum::middleware::from_fn_with_state(
+            state.authorization_state.clone(),
+            middleware::refuse_program_sign_in::handler,
+        ))
 }

@@ -15,6 +15,11 @@ vi.mock('@queries/client', () => ({
   queryClient: { invalidateQueries: vi.fn() },
 }));
 
+const chosen = new Map<string, string>();
+vi.mock('@core/user/displayName', () => ({
+  getShownEmail: (id: string) => chosen.get(id) ?? id.replace('macro|', ''),
+}));
+
 const alice = 'macro|alice@example.com';
 const bob = 'macro|bob@example.com';
 const getTeam = vi.mocked(authServiceClient.getTeam);
@@ -155,4 +160,15 @@ it('reports a failed roster request and permits retry', async () => {
   source.refresh();
   await vi.waitFor(() => expect(source.people()).toHaveLength(1));
   expect(source.error()).toBeUndefined();
+});
+
+it('offers a teammate by the address they chose to show', async () => {
+  chosen.set(bob, 'bob@rox.one');
+  displayName.mockReturnValue('');
+  const { source } = setup();
+  await vi.waitFor(() => expect(source.people()).toHaveLength(1));
+  expect(source.people()).toEqual([
+    { id: bob, email: 'bob@rox.one', name: 'bob@rox.one' },
+  ]);
+  chosen.clear();
 });

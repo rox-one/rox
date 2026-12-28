@@ -304,6 +304,25 @@ describe('local draft logout warning', () => {
       client.current.clear();
     }
   });
+  it('comes back to the page that asked for another account', async () => {
+    client.current = new QueryClient();
+    const location = { href: '' };
+    vi.stubGlobal('window', { location });
+    const { logout, dispose } = createRoot((dispose) => ({
+      logout: useLogout({ returnTo: () => '/app/login?redirect=%2Fpage' }),
+      dispose,
+    }));
+    try {
+      await logout();
+      expect(authServiceClient.logout).toHaveBeenCalledOnce();
+      expect(location.href).toBe('/app/login?redirect=%2Fpage');
+    } finally {
+      dispose();
+      vi.mocked(authServiceClient.logout).mockClear();
+      vi.unstubAllGlobals();
+      client.current.clear();
+    }
+  });
   it('allows cancelling logout when drafts have unsynced changes', async () => {
     vi.mocked(listLocalDrafts).mockResolvedValueOnce([
       { status: 'failed' },

@@ -3735,7 +3735,7 @@ async fn load_account_rox_identity_in_tx(
     let Some(handle_raw) = handle_raw else {
         return Ok(Err("missing_active_handle"));
     };
-    let Ok(handle) = rox_user_id::handle::MailboxHandle::parse(&handle_raw) else {
+    let Ok(handle) = rox_user_id::handle::MailboxHandle::parse_issued(&handle_raw) else {
         return Ok(Err("invalid_active_handle"));
     };
     let link_row = sqlx::query(

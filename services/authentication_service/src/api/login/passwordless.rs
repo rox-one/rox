@@ -10,15 +10,17 @@ use rox_cache_client::RoxCache;
 use rox_middleware::tracking::ClientIp;
 use tracing::Instrument;
 
-use std::borrow::Cow;
+use url::Url;
 
+use super::sso::{is_allowed_original_url, redact_original_url_for_logging};
 use crate::{
     api::{
         context::ApiContext, middleware::rate_limit::RATE_LIMIT_ENABLED,
-        signup_policy::signup_forbidden_response,
-        webhooks::user::create_user_webhook::revert_unconfirmed_agent,
+        new_session::is_email_blocked, signup_policy::signup_forbidden_response,
+        utils::default_redirect_url, webhooks::user::create_user_webhook::revert_unconfirmed_agent,
     },
     generate_password::generate_random_password,
+    service::owner_directory::authorize_signup,
     service::user::email_code_signup::email_code_signup_data,
     service::user::email_code_signup_ceiling::admit_new_address,
     service::user::signup_meta::SignupClickIds,
@@ -105,6 +107,41 @@ fn render_passwordless_email_html(email: &str, code: &str) -> String {
     .into_string()
 }
 
+/// The page a browser may be sent to once the code signs it in: one of the
+/// app's own, by the same rule as every other sign-in.
+pub(in crate::api) fn allowed_return_page(redirect_uri: &str) -> Option<Url> {
+    let Ok(url) = Url::parse(redirect_uri) else {
+        tracing::error!(
+            auth_handoff_failure = "redirect_uri_rejected",
+            "redirect_uri is not a URL"
+        );
+        return None;
+    };
+    if !is_allowed_original_url(&url) {
+        tracing::error!(
+            auth_handoff_failure = "redirect_uri_rejected",
+            redirect_uri = %redact_original_url_for_logging(&url),
+            "redirect_uri is not allowed"
+        );
+        return None;
+    }
+    Some(url)
+}
+
+/// The page this request's code returns to. A sign-in-only request comes from a
+/// server that redeems the code itself and names its own address, where no
+/// browser is sent: its code returns to the app instead.
+fn requested_return_page(req: &PasswordlessRequest) -> Result<Url, (StatusCode, &'static str)> {
+    match allowed_return_page(&req.redirect_uri) {
+        Some(page) => Ok(page),
+        None if req.existing_account_only => Ok(default_redirect_url()),
+        None => Err((
+            StatusCode::BAD_REQUEST,
+            "provided redirect_uri is not allowed",
+        )),
+    }
+}
+
 /// Initiates a passwordless login
 #[utoipa::path(
         post,
@@ -141,6 +178,7 @@ pub async fn handler(
         return Err((StatusCode::BAD_REQUEST, "invalid email").into_response());
     }
 
+    let return_page = requested_return_page(&req).map_err(IntoResponse::into_response)?;
     let lowercase_email = req.email.to_lowercase();
 
     match ctx
@@ -162,25 +200,18 @@ pub async fn handler(
         }
     };
 
-    let blocked_email_without_alias = email_validator::remove_email_alias(&lowercase_email)
-        .unwrap_or(Cow::Borrowed(lowercase_email.as_str()))
-        .to_string();
+    let blocked = is_email_blocked(&ctx.db, &lowercase_email)
+        .await
+        .map_err(|e| {
+            tracing::error!(error=?e, "unable to get blocked email");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "unable to get blocked email",
+            )
+                .into_response()
+        })?;
 
-    let blocked_email = rox_db_client::blocked_email::get_blocked_emails(
-        &ctx.db,
-        &[&lowercase_email, &blocked_email_without_alias],
-    )
-    .await
-    .map_err(|e| {
-        tracing::error!(error=?e, "unable to get blocked email");
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "unable to get blocked email",
-        )
-            .into_response()
-    })?;
-
-    if !blocked_email.is_empty() {
+    if blocked {
         tracing::warn!("email is blocked");
         return Err((StatusCode::FORBIDDEN, "unable to login").into_response());
     }
@@ -188,7 +219,7 @@ pub async fn handler(
     // Before the account lookup: a sign-in-only request is answered alike,
     // at once, whether or not the address has an account.
     if req.existing_account_only {
-        spawn_code_for_existing_account(ctx, lowercase_email, req);
+        spawn_code_for_existing_account(ctx, lowercase_email, return_page, req);
         let body = PasswordlessStartedResponse { code: None };
         return Ok((StatusCode::OK, Json(body)).into_response());
     }
@@ -213,8 +244,8 @@ pub async fn handler(
         Err(e) => match e {
             FusionAuthClientError::UserDoesNotExist => {
                 tracing::trace!("user does not exist, we need to create user");
-                ctx.signup_policy
-                        .authorize_public_email(&lowercase_email)
+                authorize_signup(&ctx.db, &ctx.signup_policy, &lowercase_email)
+                        .await
                         .map_err(|denial| {
                             tracing::warn!(error=?denial, "signup policy denied passwordless user creation");
                             signup_forbidden_response()
@@ -297,7 +328,7 @@ pub async fn handler(
         &ctx.rox_cache_client,
         ctx.ses_client.as_ref(),
         &lowercase_email,
-        &req.redirect_uri,
+        return_page.as_str(),
         req.referral_code.as_deref(),
     )
     .await
@@ -442,7 +473,12 @@ async fn send_code_if_account_exists(
 /// Runs a sign-in-only request after it is answered, so neither the answer
 /// nor how long it takes tells whether the address has an account. Shutdown
 /// waits for it (`ApiContext::sign_in_code_tasks`).
-fn spawn_code_for_existing_account(ctx: ApiContext, email: String, req: PasswordlessRequest) {
+fn spawn_code_for_existing_account(
+    ctx: ApiContext,
+    email: String,
+    return_page: Url,
+    req: PasswordlessRequest,
+) {
     let span = tracing::info_span!(
         "auth.passwordless.existing_account_code",
         outcome = tracing::field::Empty,
@@ -454,7 +490,7 @@ fn spawn_code_for_existing_account(ctx: ApiContext, email: String, req: Password
                 &ctx.rox_cache_client,
                 ctx.ses_client.as_ref(),
                 &email,
-                &req.redirect_uri,
+                return_page.as_str(),
                 req.referral_code.as_deref(),
             )
             .await

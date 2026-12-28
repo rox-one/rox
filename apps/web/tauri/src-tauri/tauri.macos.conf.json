@@ -6,6 +6,8 @@
         "title": "Rox",
         "width": 800,
         "height": 600,
+        "minWidth": 480,
+        "minHeight": 560,
         "resizable": true,
         "dragDropEnabled": false,
         "decorations": true,

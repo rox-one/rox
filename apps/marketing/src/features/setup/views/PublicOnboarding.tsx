@@ -1,4 +1,5 @@
 import { createSignal, Match, onCleanup, Show, Switch } from 'solid-js';
+import { OPEN } from '../../marketing/core/availability';
 import { GoogleAccountsStep } from '../components/GoogleAccountsStep';
 import { OnboardingShell } from '../components/OnboardingShell';
 import { OnboardingTrustDetails } from '../components/OnboardingTrustDetails';
@@ -96,7 +97,7 @@ export function PublicOnboarding(props: {
               });
             }}
           />
-        ) : ['security', 'work', 'personal'].includes(step()) ? (
+        ) : OPEN.legal && ['security', 'work', 'personal'].includes(step()) ? (
           <OnboardingTrustDetails
             topic={step() === 'security' ? 'security' : 'google'}
           />

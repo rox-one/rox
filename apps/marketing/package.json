@@ -13,7 +13,8 @@
     "check:agent-ui": "bun scripts/check-agent-ui.ts",
     "changelog": "bun scripts/update-changelog.ts",
     "plugins": "bun scripts/update-plugins.ts",
-    "check:docs-redirects": "bun scripts/verify-docs-redirects.ts"
+    "check:docs-redirects": "bun scripts/verify-docs-redirects.ts",
+    "check:docs-translations": "bun scripts/docs-translations.ts"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.7.4",

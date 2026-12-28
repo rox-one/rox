@@ -16,4 +16,17 @@ export const OPEN: {
   roxd: boolean;
   /** security.rox.one is up. */
   trustCenter: boolean;
+  /** The company has approved the texts of `LEGAL_PAGES`. */
+  legal: boolean;
 } = availability;
+
+/** Pages that bind the company. They stay out of the build until approved. */
+export const LEGAL_PAGES: readonly string[] = [
+  '/legal',
+  '/terms',
+  '/privacy',
+  '/delete-account',
+  '/dpa',
+  '/partners',
+  '/partners/terms',
+];

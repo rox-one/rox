@@ -199,3 +199,24 @@ fn config_errors_do_not_reveal_entries() {
     assert!(!debug.contains("not-an-email"));
     assert!(!display.contains("not-an-email"));
 }
+
+#[test]
+fn an_invitation_opens_a_plain_rox_address_and_nothing_else() {
+    let open = SignupPolicy::allow_all();
+    assert!(open.authorize_invited_email("jo@rox.one").is_ok());
+    assert!(open.authorize_invited_email("person@example.test").is_ok());
+    for email in ["jo+alias@rox.one", "support@rox.one"] {
+        assert_eq!(
+            open.authorize_invited_email(email),
+            Err(SignupPolicyDenial::IssuedDomainNotAllowed),
+            "{email}"
+        );
+    }
+
+    let listed = SignupPolicy::from_allowlist_json(r#"["other@example.test"]"#).unwrap();
+    assert!(
+        listed
+            .authorize_invited_email("person@example.test")
+            .is_err()
+    );
+}
