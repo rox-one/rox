@@ -67,8 +67,8 @@ link.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
 waits while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion. After three rounds it stops on that
-step by itself; there is no switch for movement and no caption that explains it.
+visitor asked for reduced motion. After three rounds its steps stop on
+that one by themselves, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
 

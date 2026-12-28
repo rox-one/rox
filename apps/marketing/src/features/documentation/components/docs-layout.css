@@ -52,7 +52,7 @@
   white-space: nowrap;
 }
 /* Everything that answers the pointer in the guides does it at one pace. */
-:is(.docs-tabs, .docs-layout, .docs-home) :is(a, button, summary) {
+:where(.docs-tabs, .docs-layout, .docs-home) :where(a, button, summary) {
   transition:
     background-color 160ms ease,
     border-color 160ms ease,

@@ -61,6 +61,7 @@ export function createKanban(options: {
   let press: { pointer: number; x: number; y: number } | undefined;
   let before: Lanes = options.first;
   let dragged = false;
+  const draggable = () => options.draggable?.() ?? true;
 
   const find = (id: string): Spot => {
     const lane = lanes().findIndex((cards) => cards.includes(id));
@@ -93,7 +94,6 @@ export function createKanban(options: {
     let card = held();
     if (!card) {
       if (Math.hypot(x, y) < SLOP_PX) return;
-      options.onTake();
       const spot = find(id);
       card = { id, lane: spot.lane, top: top(spot), x, y };
       dragged = true;
@@ -134,6 +134,15 @@ export function createKanban(options: {
     say(id);
   };
 
+  /** The page took the finger to scroll, or the release never came. */
+  const putBack = (event: PointerEvent) => {
+    if (press?.pointer !== event.pointerId) return;
+    press = undefined;
+    if (!held()) return;
+    setHeld(undefined);
+    setLanes(before);
+  };
+
   return {
     lanes,
     setLanes,
@@ -166,8 +175,12 @@ export function createKanban(options: {
     },
     handlers: (id: string) => ({
       onPointerDown: (event: PointerEvent) => {
-        if (press || event.button !== 0 || options.draggable?.() === false)
+        dragged = false;
+        // Ctrl with a press opens the context menu, which swallows the release.
+        if (press || event.button !== 0 || event.ctrlKey || !draggable())
           return;
+        // From the first touch, or the scene could move the card under it.
+        options.onTake();
         (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
         press = {
           pointer: event.pointerId,
@@ -175,18 +188,12 @@ export function createKanban(options: {
           y: event.clientY,
         };
         before = lanes();
-        dragged = false;
       },
       onPointerMove: (event: PointerEvent) => drag(event, id),
       onPointerUp: (event: PointerEvent) => drop(event, id),
-      // The page took the finger to scroll: the card goes back.
-      onPointerCancel: (event: PointerEvent) => {
-        if (press?.pointer !== event.pointerId) return;
-        press = undefined;
-        if (!held()) return;
-        setHeld(undefined);
-        setLanes(before);
-      },
+      onPointerCancel: putBack,
+      // Follows every release too; by then nothing is held.
+      onLostPointerCapture: putBack,
       onClick: (event: MouseEvent) => {
         // The end of a drag also counts as a click; a key press never does.
         if (dragged && event.detail > 0) {
@@ -197,6 +204,8 @@ export function createKanban(options: {
         move(id, next, lanes()[next]!.length);
       },
       onKeyDown: (event: KeyboardEvent) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+          return;
         const { lane, row } = find(id);
         const last = options.titles.length - 1;
         const to: Record<string, Spot> = {
@@ -206,7 +215,8 @@ export function createKanban(options: {
           ArrowDown: { lane, row: row + 1 },
         };
         const spot = to[event.key];
-        if (!spot) return;
+        // Without lanes on screen a card has a stage but no visible place.
+        if (!spot || (spot.lane === lane && !draggable())) return;
         event.preventDefault();
         move(id, spot.lane, spot.row);
       },

@@ -1053,7 +1053,8 @@ html[data-palette="cream"] [data-tone] {
   -webkit-user-select: none;
   cursor: grab;
 }
-.rs-panel .rs-drag[data-held="true"] {
+/* Outranks the resting transitions of both boards below. */
+.rs-panel:is(.rs-crm, .rs-base) .rs-drag[data-held="true"] {
   z-index: 2;
   scale: 1.04;
   rotate: 1.6deg;
