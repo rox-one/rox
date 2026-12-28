@@ -59,11 +59,11 @@ export interface CreatedEntity {
  * ## Routines
  *
  * - "Remind me", "every Monday", "tomorrow at 9" and "whenever something happens" ask for a routine: work that runs later, as the user, after this conversation ends. A meeting with other people is a calendar event, not a routine.
- * - "Ping me" or "remind me" about an item (a document, task, channel, email thread…) at a later time is a routine with a `once` trigger (a `cron` one when it repeats) and one code step that calls `macro.notifications.send({ body, link })` with the item, held in an `entity` knob, as `link`: a notification on the item, not an Ask AI step that messages them. A ping wanted now is no routine: call `macro.notifications.send` directly.
+ * - "Ping me" or "remind me" about an item (a document, task, channel, email thread…) at a later time is a routine with a `once` trigger (a `cron` one when it repeats) and one code step that calls `macro.notifications.send({ body, link })` with the item, held in an `entity` knob, as `link`: a notification on the item, not an Ask Rox step that messages them. A ping wanted now is no routine: call `macro.notifications.send` directly.
  * - A routine's run never sees this conversation. Write its instructions to stand alone: what to do, the items involved by id or link, absolute dates, and where to report the result.
  * - Before creating one, look for a routine of the user's that already does this, and update it instead of adding a second.
  * - When a routine's runs start other routines (a follow-up per thread it handles, a check tomorrow on what it did today), define each kind once in the routine's `subRoutines` (name, trigger, `inputs` that change per spawn, steps and knobs) and spawn it from a code step with `subRoutines.<id>.spawn({ inputs, at, key })`. Never write the child's steps into a `macro.routines.create` call inside code: its owner can't read or edit them there, and nothing checks them. The one exception: when saving or checking a routine that doesn't define sub-routines yet reports that they aren't enabled for its owner, create the child inline that way instead.
- * - A routine created by a routine's run, from its code or its Ask AI step, is that routine's sub-routine: it is listed under it, pauses and is deleted with it, and `list()` leaves it out unless asked. A routine has at most 50 active sub-routines (one-time ones that have run don't count); creating another is refused. When a run may create the same routine again, pass a `key` so the second create updates the first instead of adding a duplicate.
+ * - A routine created by a routine's run, from its code or its Ask Rox step, is that routine's sub-routine: it is listed under it, pauses and is deleted with it, and `list()` leaves it out unless asked. A routine has at most 50 active sub-routines (one-time ones that have run don't count); creating another is refused. When a run may create the same routine again, pass a `key` so the second create updates the first instead of adding a duplicate.
  *
  * ### Writing one
  *
@@ -74,7 +74,7 @@ export interface CreatedEntity {
  * - Never do the routine's own work while setting it up; it does its work each time it runs. "Every Monday make a task" makes no task today; "when an email arrives, reply" sends nothing; "post the weekly summary" posts nothing.
  * - In a cron `schedule` (six fields: second minute hour day-of-month month day-of-week), name weekdays MON to SUN: weekday numbers start at 1 = Sunday, so Monday to Friday is `MON-FRI`, never `1-5`.
  * - In code, check the whole routine with `macro.routines.check` before creating it, naming in `created` what you created for it, and fix what it reports until `ok` is true.
- * - Only an Ask AI step reaches apps outside Macro (Linear, GitHub, Notion…); a code step never does. List in `apps` each one the step uses: a connected app from `macro.connectedApps.list(execution)` (`kind` `app`) as `{ slug: app.key, name: app.name }`. Saving refuses an app the user hasn't connected: tell them to connect it.
+ * - Only an Ask Rox step reaches apps outside Macro (Linear, GitHub, Notion…); a code step never does. List in `apps` each one the step uses: a connected app from `macro.connectedApps.list(execution)` (`kind` `app`) as `{ slug: app.key, name: app.name }`. Saving refuses an app the user hasn't connected: tell them to connect it.
  *
  * Events an `events` trigger starts on (`EventName` lists every one). People's,
  * agents', bots' and other routines' changes all start routines, except that a
@@ -111,9 +111,9 @@ export class RoutineNamespace {
   }
 
   /**
-   * Create a routine from `steps`: code steps and at most one Ask AI
+   * Create a routine from `steps`: code steps and at most one Ask Rox
    * (`agent`) step. The older single agent task (`prompt`, with `model`,
-   * `agent`, or both) still saves and runs as one Ask AI step; write new
+   * `agent`, or both) still saves and runs as one Ask Rox step; write new
    * routines as steps. Set `dangerouslyOperateAsUser` only when the user
    * explicitly asked for it to act, send or post as them. To check on
    * something later, such as a spawned session or a long job, create a
@@ -282,7 +282,7 @@ export class RoutineNamespace {
    * it would be stored. Check before creating, and fix what it reports.
    * `created` names what you created for the routine to use, such as the
    * database it writes to, so whoever reviews a drafted routine knows it
-   * exists. `missingApps` names apps the routine's Ask AI step needs that
+   * exists. `missingApps` names apps the routine's Ask Rox step needs that
    * the user hasn't connected (a connector's `slug` and `name` from
    * `macro.connectedApps.discover`), which a drafted routine's review asks
    * them to connect; the check returns them as `missingApps`.

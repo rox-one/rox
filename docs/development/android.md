@@ -1043,7 +1043,7 @@ neither the first account's draft nor its cached test document. A fresh
 authenticated sync client also confirmed account B's queued edit reached the
 server. Online logout of account B removed its session and composer storage.
 
-The Home Ask AI composer's unsent text and a file selected there while offline
+The Home Ask Rox composer's unsent text and a file selected there while offline
 both disappeared after process death. Loss of these unsent Home inputs is an
 accepted behavior for Task 05, not an acceptance blocker. The original selected
 file remains on the device. This exception does not cover acknowledged document

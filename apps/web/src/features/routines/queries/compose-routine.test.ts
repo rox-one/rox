@@ -225,7 +225,7 @@ describe('a drafted routine in the editor', () => {
     expect(draft.created).toEqual(created);
   });
 
-  it('keeps the extension tools AI gave a lone Ask AI step through to the save', () => {
+  it('keeps the extension tools AI gave a lone Ask Rox step through to the save', () => {
     const tools = ['ext__acme__weekly_report'];
     const step = {
       type: 'agent',
@@ -343,7 +343,7 @@ describe('a drafted routine in the editor', () => {
     });
   });
 
-  it('requires the apps a drafted Ask AI step uses, connected or not, and saves them', () => {
+  it('requires the apps a drafted Ask Rox step uses, connected or not, and saves them', () => {
     const linear = { app_slug: 'linear', server_name: 'Linear' };
     const notion = { app_slug: 'notion', server_name: 'Notion' };
     const draft = draftFromRoutine(

@@ -99,7 +99,7 @@ fn names_each_other_place_saving_stores() {
         ),
         (
             program(json!([{ "type": "agent", "model": "m", "instructions": nul }])),
-            "the instructions of step 1 (Ask AI)",
+            "the instructions of step 1 (Ask Rox)",
         ),
         (
             program(json!([
@@ -208,7 +208,7 @@ fn names_the_place_in_a_sub_routine_definition() {
                 json!([{ "type": "agent", "instructions": "Nudge\u{0} them" }]),
                 json!([]),
             ),
-            "the instructions of step 1 (Ask AI) of sub-routine `check_replies`",
+            "the instructions of step 1 (Ask Rox) of sub-routine `check_replies`",
         ),
         (
             definition(

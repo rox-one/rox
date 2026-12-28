@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+import { englishInterface } from '../english';
 
 const port = Number(process.env.FUNCTIONAL_TEST_PORT ?? 4191);
 
@@ -26,6 +27,11 @@ export default defineConfig({
     : 'list',
   use: {
     baseURL: `http://127.0.0.1:${port}`,
+    // Lists draw at 90 % unless a person picks a size. Tests that measure rows
+    // and columns are written for the standard size.
+    storageState: englishInterface(`http://127.0.0.1:${port}`, {
+      'rox:view:content-scale': '100',
+    }),
     headless: true,
     trace: 'retain-on-failure',
     launchOptions: {

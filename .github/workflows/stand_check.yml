@@ -1,0 +1,123 @@
+# DO NOT EDIT — regenerate with `cargo x workflows` (from the repository root).
+# Source: tooling/xtask/crates/xtask_workflows/src/workflows/stand_check.rs
+name: Stand check
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: limited
+  CARGO_PROFILE_TEST_DEBUG: limited
+  RUST_BACKTRACE: '1'
+  RUSTFLAGS: -C link-arg=-fuse-ld=lld
+on:
+  pull_request:
+    paths:
+      - crates/testing/local_e2e/**
+      - crates/testing/local_e2e_test_support/**
+      - docker/**
+      - tooling/seed_cli/**
+      - tooling/xtask/crates/xtask_local/**
+      - .github/workflows/stand_check.yml
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  stand:
+    name: Servers on a temporary stand
+    runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      RUSTFLAGS: -C link-arg=-fuse-ld=mold
+      SQLX_OFFLINE: 'true'
+      CARGO_BUILD_JOBS: '2'
+      LOCAL_E2E_INSTANCE: stand-check
+      DEV_DANGEROUS_LOCAL_CONTAINERS: 'false'
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          clean: 'false'
+          persist-credentials: 'false'
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '10000'
+          GIT_HTTP_LOW_SPEED_TIME: '60'
+      - name: Free disk space
+        run: |-
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Let the stack use bubblewrap
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Setup Nix
+        uses: ./.github/actions/setup-nix
+      - name: Setup
+        uses: ./.github/actions/setup-reqs-web
+        with:
+          shell: ci
+      - name: Build, start and test the stand
+        run: |
+          set -euo pipefail
+
+          # Once a minute, the memory and disk left: what this machine runs out of first
+          # is what limits the stand. The numbers stay in the log when a run is killed.
+          started=$(date +%s)
+          low="$RUNNER_TEMP/stand-low"
+          watch_machine() {
+            local memory disk least_memory=999999999 least_disk=999999999
+            while true; do
+              memory=$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+              disk=$(df --output=avail -m . | tail -n 1 | tr -d ' ')
+              least_memory=$((memory < least_memory ? memory : least_memory))
+              least_disk=$((disk < least_disk ? disk : least_disk))
+              # On a full disk the old numbers survive: an empty file never replaces them.
+              if echo "$least_memory $least_disk" 2>/dev/null > "$low.new"; then
+                mv "$low.new" "$low"
+              fi
+              echo "stand, $(($(date +%s) - started)) s: $memory MB memory and $disk MB disk free"
+              sleep 60
+            done
+          }
+          watch_machine &
+          watch=$!
+
+          report() {
+            kill "$watch" 2>/dev/null || true
+            local memory disk
+            read -r memory disk < "$low" || return 0
+            {
+              echo "Build, start and tests: $(($(date +%s) - started)) s"
+              echo "Least free: $memory MB memory, $disk MB disk"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          trap report EXIT
+
+          # Builds every service, starts the stack, adds the made-up people and runs the
+          # tests against it.
+          just local-e2e-rust
+        shell: bash
+      - name: Collect the stand's logs
+        if: failure() || cancelled()
+        run: |-
+          mkdir -p target/stand-check
+          docker compose -p macro-stand-check logs --no-color > target/stand-check/containers.log 2>&1 || true
+          cp infra/local/generated/stand-check/run/*.log target/stand-check/ 2>/dev/null || true
+      - name: Upload stand-check-logs artifact
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: target/stand-check
+          name: stand-check-logs
+          if-no-files-found: ignore
+          retention-days: '7'
+      - name: Remove the stand
+        if: always()
+        run: |-
+          just stack down --instance stand-check
+          left=$(docker ps -aq --filter name=macro-stand-check- | wc -l)
+          volumes=$(docker volume ls -q --filter name=stand-check | wc -l)
+          networks=$(docker network ls -q --filter name=stand-check | wc -l)
+          echo "Left after removal: $left containers, $volumes volumes, $networks networks" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$left$volumes$networks" = 000 ]
+concurrency:
+  group: stand-check-${{ github.ref }}
+  cancel-in-progress: true

@@ -647,7 +647,7 @@ for (const {
       const opened = page.getByTestId('open-log');
       await expect(row('Kickoff agenda')).toBeVisible();
 
-      const search = emails.getByRole('searchbox', { name: 'Search emails' });
+      const search = emails.getByRole('searchbox', { name: 'Search: Emails' });
       await search.focus();
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Space');
