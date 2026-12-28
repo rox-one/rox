@@ -873,6 +873,9 @@ and applied immediately. Copy a theme with the clipboard button beside any
 theme pill, then import it on another device or share it in a message for
 others to copy and import.
 
+**Appearance → Navigation** sets how the app's navigation looks and what it
+holds, and the interface scale; see [Sidebar](navigation.md#sidebar-a11y-names-are-load-bearing).
+
 Appearance ends with **Language**. On a team, **Team language** sets the default
 interface language for every member; only admins and owners can change it, and
 others see it disabled with an explanation. It starts at **Automatic (each

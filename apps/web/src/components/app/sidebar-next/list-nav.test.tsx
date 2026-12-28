@@ -550,13 +550,10 @@ describe('ListNav', () => {
   it('shows each destination key while the g leader awaits one', () => {
     const [leaderActive, setLeaderActive] = createSignal(false);
     mocks.goToLeaderActive = leaderActive;
-    const scheduling = SIDEBAR_NEXT_NAV_ITEMS.find(
-      (item) => item.id === 'booking-links'
-    )!;
     setup('/home', undefined, () => (
       <>
         <ListNav item={home} badge="12m" />
-        <ListNav item={scheduling} />
+        <ListNav item={agents} />
       </>
     ));
     const hint = (label: string) =>
@@ -573,13 +570,29 @@ describe('ListNav', () => {
 
     setLeaderActive(true);
     expect(hint('Home')).not.toBeNull();
-    // Scheduling has no GoTo shortcut, so it gets no hint.
-    expect(hint('Scheduling')).toBeNull();
+    expect(hint('Agents')).not.toBeNull();
     // The hint takes the meeting badge's place rather than overlapping it.
     expect(badge()).toBeNull();
 
     setLeaderActive(false);
     expect(hint('Home')).toBeNull();
     expect(badge()).not.toBeNull();
+  });
+
+  it('shows the shortcut on every button when the person chose that', () => {
+    localStorage.setItem(
+      'macro:sidebar:prefs',
+      JSON.stringify({ version: 5, showShortcuts: true })
+    );
+    const [leaderActive, setLeaderActive] = createSignal(false);
+    mocks.goToLeaderActive = leaderActive;
+    setup();
+    for (const button of screen.getAllByRole('button'))
+      expect(button.querySelector('[data-nav-shortcut]')).not.toBeNull();
+
+    // The key is on the button already, so `g` adds no second one.
+    setLeaderActive(true);
+    expect(document.querySelector('[data-sidebar-goto-hint]')).toBeNull();
+    localStorage.removeItem('macro:sidebar:prefs');
   });
 });

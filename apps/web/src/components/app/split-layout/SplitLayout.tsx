@@ -227,7 +227,10 @@ export function SplitLayout() {
         fallback={
           <div
             class="size-full"
-            classList={{ 'py-1.5 pr-1.5': useBentoLayout() }}
+            classList={{
+              'py-1.5 pr-1.5 group-data-[navigation=top]/navigation:pl-1.5':
+                useBentoLayout(),
+            }}
           >
             <div class="relative size-full">
               <For each={layerIds()}>

@@ -57,7 +57,7 @@ export function ManagedByIndicator(props: {
               aria-label={label()}
               variant="ghost"
               size="icon-md"
-              class={cn('size-10 cursor-default rounded-xl', props.class)}
+              class={cn('size-8 cursor-default rounded-xl', props.class)}
               tooltip={{ content: label(), placement: 'right' }}
               data-sidebar-next-item="account-manager"
               onClick={open}
