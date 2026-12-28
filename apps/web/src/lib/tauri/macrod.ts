@@ -34,6 +34,11 @@ export type MacrodSupport = {
   supported: boolean;
   /** Suggested workspace directory for a first-time setup. */
   defaultWorkspace: string | null;
+  /**
+   * Whether {@link macrodStart} takes an `agentCommand`; absent on builds
+   * from before it.
+   */
+  customAgents?: boolean;
 };
 
 /** One installed agent, as reported by `roxd detect-agents`. */
@@ -59,8 +64,19 @@ export type MacrodInspection = {
   web_url?: string;
 };
 
+/**
+ * What {@link macrodStart} rejects with when the person refuses the command in
+ * the desktop app's own confirmation.
+ */
+export const AGENT_COMMAND_DECLINED = 'agent-command-declined';
+
 export type MacrodStartOptions = {
   agent?: string;
+  /**
+   * A command that starts any ACP agent over stdio, instead of `agent`. The
+   * desktop app shows it in a native dialog and runs it only once confirmed.
+   */
+  agentCommand?: string;
   workspace?: string;
 };
 

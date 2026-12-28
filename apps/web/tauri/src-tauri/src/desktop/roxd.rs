@@ -385,6 +385,9 @@ pub(crate) struct MacrodSupport {
     supported: bool,
     /// Suggested workspace directory for a first-time setup.
     default_workspace: Option<String>,
+    /// Whether [`macrod_start`] takes an agent command: only where this app
+    /// can confirm it with the person outside the webview.
+    custom_agents: bool,
 }
 
 #[tauri::command]
@@ -398,6 +401,7 @@ pub(crate) fn macrod_support(app: AppHandle) -> MacrodSupport {
     MacrodSupport {
         supported,
         default_workspace,
+        custom_agents: cfg!(any(target_os = "macos", target_os = "windows")),
     }
 }
 
@@ -421,7 +425,75 @@ pub(crate) async fn macrod_inspect(app: AppHandle) -> Result<serde_json::Value, 
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MacrodStartOptions {
     agent: Option<String>,
+    /// A command that starts the person's own ACP agent, instead of `agent`.
+    agent_command: Option<String>,
     workspace: Option<String>,
+}
+
+/// What [`macrod_start`] fails with when the person refuses the command; the
+/// webview matches on it.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+const AGENT_COMMAND_DECLINED: &str = "agent-command-declined";
+
+/// The longest agent command that a confirmation can show whole.
+const AGENT_COMMAND_MAX_CHARS: usize = 400;
+
+/// The command as the confirmation shows it, refused when the dialog could
+/// show something else than what would run: line breaks and other control
+/// characters, invisible or direction-changing ones, or too much text.
+fn confirmable_command(command: &str) -> Result<&str, String> {
+    let command = command.trim();
+    if command.is_empty() {
+        return Err("the agent command is empty".to_owned());
+    }
+    if command.chars().count() > AGENT_COMMAND_MAX_CHARS {
+        return Err(format!(
+            "the agent command is longer than {AGENT_COMMAND_MAX_CHARS} characters; put it in a script"
+        ));
+    }
+    let hidden = |c: char| {
+        c.is_control()
+            || matches!(c,
+                '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
+                | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'
+                | '\u{e0000}'..='\u{e007f}')
+            || (c.is_whitespace() && c != ' ')
+    };
+    if command.contains(hidden) || command.contains("    ") {
+        return Err("the agent command contains characters that would not be visible".to_owned());
+    }
+    Ok(command)
+}
+
+/// Ask the person, in a dialog the webview cannot draw or answer, whether to
+/// run `command`. The page may be a bundle this app did not ship with, so its
+/// word alone never starts a program of its choosing.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+async fn confirm_agent_command(window: &tauri::Window, command: &str) -> Result<(), String> {
+    let answer = rfd::AsyncMessageDialog::new()
+        .set_parent(window)
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Run this agent on your computer?")
+        .set_description(format!(
+            "Rox will start this command now and whenever Rox opens. It can read and change \
+             your files.\n\n{command}\n\nAllow it only if you typed it yourself."
+        ))
+        .set_buttons(rfd::MessageButtons::OkCancel)
+        .show()
+        .await;
+    if answer == rfd::MessageDialogResult::Ok {
+        Ok(())
+    } else {
+        Err(AGENT_COMMAND_DECLINED.to_owned())
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+async fn confirm_agent_command(_window: &tauri::Window, _command: &str) -> Result<(), String> {
+    Err(
+        "this app cannot confirm an agent command here; run `roxd service --agent-command` in a terminal"
+            .to_owned(),
+    )
 }
 
 /// Start (or restart) the supervised daemon and remember to auto-start it on
@@ -429,8 +501,23 @@ pub(crate) struct MacrodStartOptions {
 #[tauri::command]
 pub(crate) async fn macrod_start(
     app: AppHandle,
+    window: tauri::Window,
     state: tauri::State<'_, MacrodState>,
-    options: MacrodStartOptions,
+    mut options: MacrodStartOptions,
+) -> Result<MacrodStatus, String> {
+    if let Some(command) = options.agent_command.take() {
+        let command = confirmable_command(&command)?.to_owned();
+        confirm_agent_command(&window, &command).await?;
+        options.agent_command = Some(command);
+    }
+    start(&app, &state, &options).await
+}
+
+/// Start (or restart) the supervised daemon with choices already confirmed.
+async fn start(
+    app: &AppHandle,
+    state: &MacrodState,
+    options: &MacrodStartOptions,
 ) -> Result<MacrodStatus, String> {
     stop_child(&state.inner).await;
     {
@@ -438,10 +525,10 @@ pub(crate) async fn macrod_start(
         inner.wanted = true;
         inner.restarts = 0;
     }
-    set_autostart(&app, true);
+    set_autostart(app, true);
     let status =
-        launch(&app, &state.inner, &options, None)?.expect("an unconditional launch always spawns");
-    emit_status(&app, &status);
+        launch(app, &state.inner, options, None)?.expect("an unconditional launch always spawns");
+    emit_status(app, &status);
     Ok(status)
 }
 
@@ -456,7 +543,10 @@ fn launch(
 ) -> Result<Option<MacrodStatus>, String> {
     let mut command = macrod_command(app)?;
     command.arg("service");
-    if let Some(agent) = &options.agent {
+    // roxd takes one or the other; the confirmed command wins.
+    if let Some(agent_command) = &options.agent_command {
+        command.arg(format!("--agent-command={agent_command}"));
+    } else if let Some(agent) = &options.agent {
         command.args(["--agent", agent]);
     }
     if let Some(workspace) = &options.workspace {
@@ -726,7 +816,7 @@ pub(crate) fn autostart(app: &AppHandle) {
             return;
         }
         let state = app.state::<MacrodState>();
-        if let Err(error) = macrod_start(app.clone(), state, MacrodStartOptions::default()).await {
+        if let Err(error) = start(&app, &state, &MacrodStartOptions::default()).await {
             tracing::warn!(target: "roxd", "autostart failed: {error}");
         }
     });
@@ -759,6 +849,25 @@ mod tests {
                 ("EMPTY".to_owned(), String::new()),
             ]
         );
+    }
+
+    #[test]
+    fn only_a_command_the_dialog_shows_whole_can_be_confirmed() {
+        assert_eq!(
+            confirmable_command("  /opt/агент acp --mode 'a b' "),
+            Ok("/opt/агент acp --mode 'a b'")
+        );
+        for hidden in [
+            "",
+            "agent\nrm -rf x",
+            "agent\tacp",
+            "agent \u{202e}pca",
+            "agent\u{200b} acp",
+            "agent acp          && other",
+        ] {
+            assert!(confirmable_command(hidden).is_err(), "{hidden:?}");
+        }
+        assert!(confirmable_command(&"a".repeat(AGENT_COMMAND_MAX_CHARS + 1)).is_err());
     }
 
     #[test]

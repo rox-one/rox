@@ -82,6 +82,8 @@ export function setupSteps(createsAgent: boolean): readonly SetupStep[] {
 export type SetupChoices = {
   /** Preset id from detection; the preferred detected agent when absent. */
   agentId?: string;
+  /** The person's own ACP agent command; used instead of a detected agent. */
+  agentCommand?: string;
   workspace?: string;
   fullAccess: boolean;
 };
@@ -108,6 +110,8 @@ export type NewLocalAgent = {
  * the agent queries; tests pass fakes.
  */
 export type SetupCapabilities = {
+  /** Whether this app can start an agent from a command the person types. */
+  supportsAgentCommand: () => Promise<boolean>;
   detectAgents: () => Promise<MacrodDetectedAgent[]>;
   startDaemon: (options: MacrodStartOptions) => Promise<MacrodStatus>;
   /**
@@ -163,6 +167,15 @@ export function chooseModel(
     return current;
   }
   return response.models[0]?.id ?? current ?? undefined;
+}
+
+/** The program an agent command starts, to call the agent by. */
+export function agentCommandName(command: string): string {
+  const [, double, single, plain] =
+    /^\s*(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(command) ?? [];
+  const program = double ?? single ?? plain ?? '';
+  const file = program.split(/[\\/]/).at(-1) ?? '';
+  return file.replace(/\.(exe|cmd|bat)$/i, '');
 }
 
 export function agentHandle(name: string): string {

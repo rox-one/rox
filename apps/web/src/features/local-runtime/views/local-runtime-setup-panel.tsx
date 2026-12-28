@@ -19,6 +19,7 @@ import {
   SetupChecklist,
 } from '../components/setup-checklist';
 import {
+  agentCommandName,
   type ReadyAgent,
   type SetupCapabilities,
   type SetupChoices,
@@ -63,11 +64,14 @@ export function LocalRuntimeSetupPanel(props: {
   });
   const [optionsOpen, setOptionsOpen] = createSignal(false);
   const [agentId, setAgentId] = createSignal<string>();
+  const [agentCommand, setAgentCommand] = createSignal('');
+  const [takesCommand, setTakesCommand] = createSignal(false);
   const [workspace, setWorkspace] = createSignal(props.defaultWorkspace ?? '');
   const [fullAccess, setFullAccess] = createSignal(false);
 
   const choices = (): SetupChoices => ({
     agentId: agentId() ?? setup.agents()?.[0]?.id,
+    agentCommand: agentCommand().trim() || undefined,
     workspace: workspace(),
     fullAccess: fullAccess(),
   });
@@ -75,7 +79,14 @@ export function LocalRuntimeSetupPanel(props: {
     const id = choices().agentId;
     return setup.agents()?.find((agent) => agent.id === id);
   };
-  const agentName = () => props.running?.agentName ?? chosenAgent()?.name ?? '';
+  const agentName = () => {
+    const command = choices().agentCommand;
+    return (
+      props.running?.agentName ??
+      (command ? agentCommandName(command) : chosenAgent()?.name) ??
+      ''
+    );
+  };
 
   const start = () => {
     const running = props.running;
@@ -95,6 +106,10 @@ export function LocalRuntimeSetupPanel(props: {
     onCleanup(() => {
       disposed = true;
     });
+    fireAndForget(
+      props.capabilities.supportsAgentCommand().then(setTakesCommand),
+      'local-runtime-setup'
+    );
     fireAndForget(
       (async () => {
         await setup.scan();
@@ -263,17 +278,37 @@ export function LocalRuntimeSetupPanel(props: {
             (setup.state().kind === 'idle' && setup.agents()?.length === 0)
           }
         >
-          <div class="flex flex-col items-start gap-2">
+          <div class="flex flex-col items-start gap-3">
             <p class="text-sm text-ink-muted">{t('localRuntime.noAgents')}</p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={setup.scanning()}
-              onClick={() => fireAndForget(setup.scan(), 'local-runtime-setup')}
-            >
-              {t('localRuntime.scanAgain')}
-            </Button>
+            <Show when={takesCommand()}>
+              <AgentCommandField
+                value={agentCommand()}
+                onInput={setAgentCommand}
+              />
+            </Show>
+            <div class="flex flex-wrap items-center gap-2">
+              <Show when={choices().agentCommand}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={start}
+                >
+                  {t('localRuntime.setUpWith', { agent: agentName() })}
+                </Button>
+              </Show>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={setup.scanning()}
+                onClick={() =>
+                  fireAndForget(setup.scan(), 'local-runtime-setup')
+                }
+              >
+                {t('localRuntime.scanAgain')}
+              </Button>
+            </div>
           </div>
         </Match>
 
@@ -295,7 +330,12 @@ export function LocalRuntimeSetupPanel(props: {
               }))}
               agentId={choices().agentId}
               onAgent={setAgentId}
-              needsInstall={chosenAgent()?.needs_install === true}
+              takesCommand={takesCommand()}
+              agentCommand={agentCommand()}
+              onAgentCommand={setAgentCommand}
+              needsInstall={
+                !choices().agentCommand && chosenAgent()?.needs_install === true
+              }
               workspace={workspace()}
               onWorkspace={setWorkspace}
               fullAccess={fullAccess()}
@@ -341,12 +381,50 @@ export function LocalRuntimeSetupPanel(props: {
   );
 }
 
+/** Any agent that speaks ACP over stdio, by the command that starts it. */
+function AgentCommandField(props: {
+  value: string;
+  onInput: (value: string) => void;
+}) {
+  return (
+    <div class="flex w-full max-w-72 flex-col gap-1.5">
+      <label
+        for="local-runtime-agent-command"
+        class="text-xs font-medium text-ink"
+      >
+        {t('localRuntime.commandLabel')}
+      </label>
+      <input
+        id="local-runtime-agent-command"
+        type="text"
+        spellcheck={false}
+        autocapitalize="off"
+        autocomplete="off"
+        aria-describedby="local-runtime-agent-command-hint"
+        class="settings-input min-w-0"
+        placeholder="my-agent acp"
+        value={props.value}
+        onInput={(event) => props.onInput(event.currentTarget.value)}
+      />
+      <p
+        id="local-runtime-agent-command-hint"
+        class="text-xs text-ink-extra-muted"
+      >
+        {t('localRuntime.commandHint')}
+      </p>
+    </div>
+  );
+}
+
 function SetupOptions(props: {
   open: boolean;
   onToggle: () => void;
   agents: { id: string; name: string }[];
   agentId: string | undefined;
   onAgent: (id: string) => void;
+  takesCommand: boolean;
+  agentCommand: string;
+  onAgentCommand: (value: string) => void;
   needsInstall: boolean;
   workspace: string;
   onWorkspace: (value: string) => void;
@@ -381,6 +459,12 @@ function SetupOptions(props: {
                 onChange={props.onAgent}
               />
             </div>
+          </Show>
+          <Show when={props.takesCommand}>
+            <AgentCommandField
+              value={props.agentCommand}
+              onInput={props.onAgentCommand}
+            />
           </Show>
           <div class="flex w-full max-w-72 flex-col gap-1.5">
             <label
