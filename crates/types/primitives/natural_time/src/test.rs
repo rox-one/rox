@@ -1,9 +1,11 @@
 //! Phrases people write, read at fixed times. Each table lists the phrase and
 //! the expected reading: `2026-11-13` is a whole day, `2026-11-13 15:00` a
 //! time, `+90m` elapsed time, `a → b` a range, and `[...]` what was assumed.
-use chrono::{NaiveDateTime, NaiveTime};
+use chrono::{NaiveDateTime, NaiveTime, Weekday};
 
 use super::*;
+
+mod repeat;
 
 /// Friday, November 6, 2026, 10am.
 const FRIDAY: &str = "2026-11-06 10:00";
@@ -49,10 +51,53 @@ fn moment(moment: Moment) -> String {
     }
 }
 
+/// `↻ weekly/2 tu,th until 2026-12-01`: frequency, interval, days or counted
+/// weekday, and ending.
+fn repeat_text(repeat: &Repeat) -> String {
+    let frequency = match repeat.frequency {
+        Frequency::Daily => "daily",
+        Frequency::Weekly => "weekly",
+        Frequency::Monthly => "monthly",
+        Frequency::Yearly => "yearly",
+    };
+    let short = |day: Weekday| {
+        day.to_string()
+            .to_lowercase()
+            .chars()
+            .take(2)
+            .collect::<String>()
+    };
+    let mut text = format!("↻ {frequency}");
+    if repeat.interval > 1 {
+        text = format!("{text}/{}", repeat.interval);
+    }
+    if !repeat.weekdays.is_empty() {
+        let days: Vec<String> = repeat.weekdays.iter().map(|day| short(*day)).collect();
+        text = format!("{text} {}", days.join(","));
+    }
+    if let Some(NthWeekday { nth, weekday }) = repeat.nth_weekday {
+        let nth = match nth {
+            1 => "1st",
+            2 => "2nd",
+            3 => "3rd",
+            4 => "4th",
+            5 => "5th",
+            _ => "last",
+        };
+        text = format!("{text} {nth} {}", short(weekday));
+    }
+    match repeat.ends {
+        RepeatEnd::Never => text,
+        RepeatEnd::After(count) => format!("{text} ×{count}"),
+        RepeatEnd::On(day) => format!("{text} until {}", day.format("%Y-%m-%d")),
+    }
+}
+
 fn show(result: Result<Reading, Error>) -> String {
     let Reading {
         start,
         end,
+        repeat,
         assumed,
     } = match result {
         Ok(reading) => reading,
@@ -61,6 +106,9 @@ fn show(result: Result<Reading, Error>) -> String {
     let mut text = moment(start);
     if let Some(end) = end {
         text = format!("{text} → {}", moment(end));
+    }
+    if let Some(repeat) = &repeat {
+        text = format!("{text} {}", repeat_text(repeat));
     }
     let guessed: Vec<&str> = [
         (assumed.meridiem, "meridiem"),
@@ -607,6 +655,7 @@ fn event_ranges_and_lengths() {
             ("tomorrow for 3 days", "2026-11-07 → 2026-11-09"),
             ("in 2 hours for 30 minutes", "+120m → +150m"),
             ("nov 14 2026 - nov 12 2026", "error: EndBeforeStart"),
+            ("tomorrow 3pm-3pm", "error: EndBeforeStart"),
             ("tomorrow for 2 hours", "error: DurationWithoutTime"),
         ],
     );
@@ -877,11 +926,16 @@ fn phrases_it_does_not_read() {
             ("next", "error: Unrecognized"),
             ("in a few days", "error: Unrecognized"),
             ("for 2 hours", "error: Unrecognized"),
-            ("every friday", "error: Repeating"),
-            ("every other tuesday", "error: Repeating"),
-            ("daily", "error: Repeating"),
-            ("mondays", "error: Repeating"),
-            ("weekdays at 9", "error: Repeating"),
+            ("hourly", "error: UnsupportedRepeat"),
+            ("every hour", "error: UnsupportedRepeat"),
+            ("every 30 minutes", "error: UnsupportedRepeat"),
+            ("twice a week", "error: UnsupportedRepeat"),
+            ("3 times a week", "error: UnsupportedRepeat"),
+            ("every", "error: Unrecognized"),
+            ("every other", "error: Unrecognized"),
+            // A list of days only reads as a repeat's days.
+            ("mon wed fri", "error: Conflict"),
+            ("weekly monthly", "error: Conflict"),
             ("tomorrow yesterday", "error: Conflict"),
             ("3pm 4pm", "error: Conflict"),
             ("next month friday", "error: Conflict"),
@@ -961,7 +1015,10 @@ fn the_other_meridiem_turns_only_a_guess() {
         ("tomorrow", "2026-11-07 09:00 [time]"),
         // A side that says am or pm still settles the other.
         ("tomorrow 2-3pm", "2026-11-07 14:00"),
-        ("every friday at 3", "error: Repeating"),
+        (
+            "every friday at 3",
+            "2026-11-13 03:00 ↻ weekly fr [meridiem]",
+        ),
     ]
     .iter()
     .filter_map(|(phrase, want)| {
