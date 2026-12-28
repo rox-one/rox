@@ -491,6 +491,8 @@ pub(crate) struct ApiContext {
         Arc<email_core::inbox_entitlement::InboxConnectionService<email_outbound::EmailPgRepo>>,
     pub github_link_service: Arc<GithubLinkServiceType>,
     pub auth_client: Arc<fusionauth::FusionAuthClient>,
+    /// Tells a person's open apps that a new device asks to be signed in.
+    pub connection_gateway: Arc<connection_gateway_client::ConnectionGatewayClient>,
     pub microsoft_auth: Option<Arc<dyn MicrosoftAuth>>,
     /// Encrypts users' Cursor API keys.
     pub cursor_api_key_cipher: Arc<CursorApiKeyCipher<rox_kms::AwsKms>>,

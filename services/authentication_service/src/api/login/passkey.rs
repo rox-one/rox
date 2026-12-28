@@ -142,7 +142,7 @@ fn authenticates_by_cookie(parts: &mut Parts) -> bool {
 
 /// Best-effort owner reporting for passkey sign-in outcomes. Never blocks the
 /// request and never changes its result; failures are only logged.
-pub(super) fn note_signin(
+pub(in crate::api) fn note_signin(
     db: &sqlx::PgPool,
     source: &'static str,
     kind: &str,
