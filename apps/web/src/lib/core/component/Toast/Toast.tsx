@@ -410,7 +410,7 @@ function ToastFrame(props: ToastContentProps & { replaced: boolean }) {
   // card resizes.
   onMount(() => {
     setHeight(surface.offsetHeight);
-    if (!props.replaced) arrive(surface, { y: 12 });
+    if (!props.replaced) arrive(surface, { y: 12, scale: 0.98 });
     const observer = new ResizeObserver(([entry]) => {
       const size = entry?.borderBoxSize[0];
       if (size) setHeight(size.blockSize);

@@ -14,6 +14,12 @@ const SELECTION_ATTRIBUTES = [
   'aria-current',
 ];
 
+/** A group inside another one keeps its choice to itself. */
+const chosenIn = (group: HTMLElement): HTMLElement | null =>
+  [...group.querySelectorAll<HTMLElement>(SELECTED)].find(
+    (option) => option.closest('[data-lens-group]') === group
+  ) ?? null;
+
 type Box = { x: number; y: number; width: number; height: number };
 
 function boxWithin(element: HTMLElement, group: HTMLElement): Box {
@@ -115,7 +121,7 @@ export function attachSelectionLens(
 
   const sizes = new ResizeObserver(settle);
   const follow = () => {
-    const chosen = group.querySelector<HTMLElement>(SELECTED);
+    const chosen = chosenIn(group);
     if (chosen === option) return;
     if (option) sizes.unobserve(option);
     option = chosen;

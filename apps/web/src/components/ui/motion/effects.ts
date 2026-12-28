@@ -82,17 +82,17 @@ export function unfoldRow(row: HTMLElement): void {
 /** Lets a floating surface arrive from the side it belongs to. */
 export function arrive(
   surface: HTMLElement,
-  from: { x?: number; y?: number }
+  from: { x?: number; y?: number; scale?: number }
 ): void {
   const engines = canMove() ? motionEngines() : undefined;
   if (!engines) return;
-  const { x = 0, y = 0 } = from;
+  const { x = 0, y = 0, scale = 1 } = from;
   const arrival = engines.move(
     surface,
     {
       // `none` has no scale to move to, so the end is spelled out.
       transform: [
-        `translate(${x}px, ${y}px) scale(0.98)`,
+        `translate(${x}px, ${y}px) scale(${scale})`,
         'translate(0px, 0px) scale(1)',
       ],
     },

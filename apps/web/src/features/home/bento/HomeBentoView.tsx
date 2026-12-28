@@ -6,6 +6,7 @@ import PulseIcon from '@icon/system/regular/pulse.svg';
 import SlidersIcon from '@icon/system/regular/sliders-horizontal.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, cn } from '@ui';
+import { arrive } from '@ui/motion/effects';
 import {
   createEffect,
   createMemo,
@@ -13,6 +14,7 @@ import {
   For,
   type JSX,
   on,
+  onMount,
   Show,
 } from 'solid-js';
 import {
@@ -107,9 +109,10 @@ function EditBanner(props: {
     );
   return (
     <section
-      ref={(element) =>
-        queueMicrotask(() => element.isConnected && heading.focus())
-      }
+      ref={(element) => {
+        onMount(() => arrive(element, { y: -12 }));
+        queueMicrotask(() => element.isConnected && heading.focus());
+      }}
       aria-label={t('home.editTitle')}
       data-testid="home-edit-banner"
       class="flex max-h-[45%] shrink-0 flex-col gap-3 overflow-y-auto border-b border-edge-muted bg-selected px-4 py-3"
@@ -353,6 +356,17 @@ export function HomeBentoView(props: HomeBentoViewProps) {
 
       <Show when={activityOpen()}>
         <aside
+          ref={(element) => {
+            // It comes from the edge it is docked to.
+            onMount(() =>
+              arrive(
+                element,
+                window.matchMedia('(width < 64rem)').matches
+                  ? { y: 32 }
+                  : { x: 24 }
+              )
+            );
+          }}
           data-testid="home-dock-panel"
           aria-label={t('home.activity')}
           class="flex w-80 shrink-0 flex-col border-l border-edge-muted bg-surface max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[65vh] max-lg:w-full max-lg:rounded-t-2xl max-lg:border-t max-lg:border-l-0 max-lg:shadow-xl"

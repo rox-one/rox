@@ -382,7 +382,7 @@ function pillStateClasses(joined: boolean, ink: boolean) {
       : 'bg-control border-edge-button',
     'not-touch:not-data-checked:hover:overlay-hover not-touch:not-data-checked:hover:text-ink',
     ink
-      ? 'data-checked:bg-ink data-checked:text-surface touch:min-h-11'
+      ? 'data-checked:bg-ink data-checked:text-surface touch:min-h-11 mercury:data-checked:bg-(--chip-checked) mercury:data-checked:shadow-(--chip-checked-shadow) mercury:data-checked:text-ink'
       : cn(
           joined && [
             'data-checked:border-edge-button',

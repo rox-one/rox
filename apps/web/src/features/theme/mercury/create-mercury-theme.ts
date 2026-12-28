@@ -266,7 +266,13 @@ export function createMercuryTheme<Mode extends ThemeColorMode>(
   const behindPanes = mix(glow, page, 0.75);
   const paneAlpha = 1 - transparency * 0.6;
   const panel = over(material.pane, paneAlpha, behindPanes);
-  const sidebar = over(material.pane, paneAlpha - 0.26, behindPanes);
+  // In the dark the glow is as light as a pane, so a side column recedes to
+  // the page instead.
+  const sidebar = over(
+    material.pane,
+    paneAlpha - 0.26,
+    mode === 'light' ? behindPanes : page
+  );
   const card = over(WHITE, material.card, panel);
   const well = over(
     BLACK,
