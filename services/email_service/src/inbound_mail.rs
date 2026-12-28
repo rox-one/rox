@@ -5,6 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use axum::http::StatusCode;
+use bytes::Bytes;
 use rox_user_id::handle::{MailboxHandle, ROX_MAIL_DOMAIN};
 use uuid::Uuid;
 
@@ -77,11 +78,18 @@ pub struct StoredInboundMessage {
 pub struct DeliveryRecord {
     pub message: StoredInboundMessage,
     pub deduplicated: bool,
+    /// Whether the message is in the recipient's mail. False for an account no
+    /// person signs in to: the delivery is recorded, but nobody can read it.
+    pub in_mailbox: bool,
 }
 
 /// Errors produced by inbound authentication, recipient lookup, anti-spoofing,
 /// and message storage.
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+///
+/// The variant's name in snake case is the `code` of the HTTP answer. The mail
+/// edge (`services/mail_edge_service`) decides by it what happens to a letter.
+#[derive(Debug, thiserror::Error, PartialEq, Eq, strum::IntoStaticStr)]
+#[strum(serialize_all = "snake_case")]
 pub enum InboundEmailError {
     #[error("unauthorized inbound email request")]
     Unauthorized,
@@ -93,6 +101,14 @@ pub enum InboundEmailError {
     InvalidPayload(String),
     #[error("recipient mailbox does not exist")]
     UnknownRecipient,
+    /// The company's own names, and addresses somebody signs in with or was
+    /// invited by: their mail stays where it went before mailboxes existed.
+    #[error("mail for this address is not delivered to a mailbox")]
+    AddressKeepsRoute,
+    #[error("message exceeds the maximum size")]
+    MessageTooLarge,
+    #[error("message body is incomplete")]
+    IncompleteBody,
     #[error("recipient mailbox is blocked")]
     RecipientBlocked,
     #[error("recipient mailbox is not ready for inbound delivery")]
@@ -116,8 +132,9 @@ impl InboundEmailError {
             Self::Unauthorized | Self::InvalidSignature | Self::ReplayDetected => {
                 StatusCode::UNAUTHORIZED
             }
-            Self::InvalidPayload(_) => StatusCode::BAD_REQUEST,
-            Self::UnknownRecipient => StatusCode::NOT_FOUND,
+            Self::InvalidPayload(_) | Self::IncompleteBody => StatusCode::BAD_REQUEST,
+            Self::MessageTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::UnknownRecipient | Self::AddressKeepsRoute => StatusCode::NOT_FOUND,
             Self::RecipientBlocked
             | Self::RecipientNotReady
             | Self::CatchAllForbidden
@@ -136,6 +153,15 @@ pub trait InboundMailboxLookup: Send + Sync {
         &'a self,
         handle: &'a str,
     ) -> BoxFuture<'a, Result<Option<InboundMailboxRecord>, InboundEmailError>>;
+
+    /// Whether somebody signs in with the handle's address or has a pending
+    /// invitation to it. Such mail holds sign-in codes: in a mailbox it would
+    /// reach another person, or the owner could no longer read a code before
+    /// signing in.
+    fn receives_sign_in_mail<'a>(
+        &'a self,
+        handle: &'a MailboxHandle,
+    ) -> BoxFuture<'a, Result<bool, InboundEmailError>>;
 
     /// Looks up the mailbox bound to `account_id`.
     fn lookup_by_account(
@@ -179,30 +205,49 @@ pub struct InboundMessageDraft {
     pub subject: String,
     pub text_body: Option<String>,
     pub html_body: Option<String>,
-    pub raw_mime: Option<String>,
+    /// The message's source, in the bytes it arrived in.
+    pub raw_mime: Option<Bytes>,
     pub from_header: Option<String>,
     pub to_headers: Vec<String>,
     pub attachments: Vec<InboundAttachmentMetadata>,
     pub received_at_unix: i64,
+    /// Goes to Spam instead of the inbox.
+    pub is_spam: bool,
 }
 
 /// Whether mailparse can decode the encoded words of `text` without stalling
 /// the worker: it reads a line from its start for every `=?` in it.
-pub(crate) fn header_decoding_is_cheap(text: &str) -> bool {
+pub(crate) fn header_decoding_is_cheap(text: &[u8]) -> bool {
     const MAX_STEPS: usize = 50_000_000;
-    let steps = |line: &str| line.match_indices("=?").map(|(at, _)| at).sum::<usize>();
-    text.lines().map(steps).sum::<usize>() <= MAX_STEPS
+    let steps = |line: &[u8]| {
+        line.windows(2)
+            .enumerate()
+            .filter(|(_, pair)| pair == b"=?")
+            .map(|(at, _)| at)
+            .sum::<usize>()
+    };
+    text.split(|byte| *byte == b'\n').map(steps).sum::<usize>() <= MAX_STEPS
 }
 
 /// Whether mailparse can parse `raw_mime` within reasonable time and memory. It
 /// builds the whole tree before a caller can count its parts.
-pub(crate) fn mime_is_cheap_to_parse(raw_mime: &str) -> bool {
+pub(crate) fn mime_is_cheap_to_parse(raw_mime: &[u8]) -> bool {
     const MAX_DELIMITER_LINES: usize = 10_000;
     let delimiter_lines = raw_mime
-        .lines()
-        .filter(|line| line.starts_with("--"))
+        .split(|byte| *byte == b'\n')
+        .filter(|line| line.starts_with(b"--"))
         .count();
     delimiter_lines <= MAX_DELIMITER_LINES && header_decoding_is_cheap(raw_mime)
+}
+
+/// Mail is text: a NUL in it is an error of the sender, and PostgreSQL can't
+/// hold one.
+pub(crate) fn remove_nul_bytes(source: Bytes) -> Bytes {
+    if source.contains(&0) {
+        source.iter().copied().filter(|byte| *byte != 0).collect()
+    } else {
+        source
+    }
 }
 
 /// PostgreSQL text can't hold U+0000, however often the sender retries.

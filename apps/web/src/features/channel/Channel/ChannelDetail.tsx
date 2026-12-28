@@ -329,15 +329,31 @@ export function ChannelDetailActions(
   );
 }
 
+type ChannelTopBarProps = ChannelDetailHeaderProps & {
+  leading?: JSX.Element;
+  /** What the host pins beside the tabs; `collapsed` when it must be small. */
+  pins?: (collapsed: Accessor<boolean>) => JSX.Element;
+};
+
+/** The host's pins, which give up their names before the tabs do. */
+function CollapsingPins(props: {
+  collapser: PriorityCollapser;
+  render: NonNullable<ChannelTopBarProps['pins']>;
+}) {
+  const collapsed = useRegisterPriorityCollapseItem(props.collapser, {
+    id: 'channel-pins',
+    priority: 0,
+  });
+  return <>{props.render(collapsed)}</>;
+}
+
 /**
  * Channel top bar: leading content and tabs share one priority-collapse row
  * so a narrow pane shrinks the tabs to icons before the title truncates.
  * `leading` replaces the default title (a host's breadcrumbs, say); the title
  * menu, tabs, and actions are the bar's own, identical for every host.
  */
-function DesktopChannelDetailTopBar(
-  props: ChannelDetailHeaderProps & { leading?: JSX.Element }
-) {
+function DesktopChannelDetailTopBar(props: ChannelTopBarProps) {
   const collapse = createPriorityCollapseController();
   const find = useChannelFind();
   const channelType = useChannelType(props.channelId);
@@ -384,6 +400,11 @@ function DesktopChannelDetailTopBar(
             collapser={collapse.collapser}
           />
         </Suspense>
+        <Show when={props.pins}>
+          {(pins) => (
+            <CollapsingPins collapser={collapse.collapser} render={pins()} />
+          )}
+        </Show>
         {/* An agent teammate's status line, right after the tabs. */}
         <Show when={channelType() === ChannelType.direct_message}>
           <Suspense fallback={null}>
@@ -405,7 +426,7 @@ function DesktopChannelDetailTopBar(
   );
 }
 
-function TouchChannelDetailTopBar(props: ChannelDetailHeaderProps) {
+function TouchChannelDetailTopBar(props: ChannelTopBarProps) {
   const teammateSidebar = useTeammateSidebar();
   const channel = useChannel(props.channelId);
   const screenHarnessId = useHeaderScreenHarnessId(props.channelId);
@@ -452,6 +473,13 @@ function TouchChannelDetailTopBar(props: ChannelDetailHeaderProps) {
           </ChannelTitleSheet>
         </Suspense>
       </HeaderIsland>
+      <Show when={props.pins}>
+        {(pins) => (
+          <HeaderIsland class="shrink-0 px-1">
+            {pins()(() => true)}
+          </HeaderIsland>
+        )}
+      </Show>
       <div class="ml-auto flex shrink-0 items-center gap-2">
         <Suspense fallback={null}>
           <Show when={screenHarnessId()}>
@@ -493,9 +521,7 @@ function TouchChannelDetailTopBar(props: ChannelDetailHeaderProps) {
   );
 }
 
-export function ChannelDetailTopBar(
-  props: ChannelDetailHeaderProps & { leading?: JSX.Element }
-) {
+export function ChannelDetailTopBar(props: ChannelTopBarProps) {
   return (
     <Show
       when={isTouchDevice()}

@@ -7,6 +7,8 @@ import { ViewSidebar } from './ViewSidebar';
 
 export function SidebarCreateHeader(props: {
   title: string;
+  /** Drawn in the title's place. */
+  heading?: JSX.Element;
   label: string;
   onCreate: () => void;
   /** View controls (e.g. filters) beside search, at the header's right. */
@@ -28,7 +30,9 @@ export function SidebarCreateHeader(props: {
       >
         <div class="flex min-w-0 items-center gap-1">
           <ViewSidebar.CloseButton class="shrink-0" />
-          <ViewSidebar.Title>{props.title}</ViewSidebar.Title>
+          {props.heading ?? (
+            <ViewSidebar.Title>{props.title}</ViewSidebar.Title>
+          )}
         </div>
       </ViewSidebar.Header>
       <ViewSidebar.Primary>

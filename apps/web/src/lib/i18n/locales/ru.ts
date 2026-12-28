@@ -48,6 +48,7 @@ import changesView from './ru/changes-view';
 import channelComposer from './ru/channel-composer';
 import channelLabels from './ru/channel-labels';
 import channelNotificationStacks from './ru/channel-notification-stacks';
+import channelPins from './ru/channel-pins';
 import channelSections from './ru/channel-sections';
 import channelUi from './ru/channel-ui';
 import channelView from './ru/channel-view';
@@ -256,6 +257,7 @@ export default {
   channelComposer,
   channelLabels,
   channelNotificationStacks,
+  channelPins,
   channelSections,
   commandMenu,
   commands,

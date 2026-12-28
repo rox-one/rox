@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1 FROM rox_user WHERE email = $1\n        ) OR EXISTS (\n            SELECT 1 FROM owner_invitations\n            WHERE email = $1 AND state = 'pending' AND ends_at > now()\n        ) AS \"receives!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "receives!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "82340ca5234c401ad885bb2a8415a38b68bbe5804b6d22b4a6653ed9c176ecd5"
+}

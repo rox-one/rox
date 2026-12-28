@@ -19,7 +19,6 @@ export default {
   startDirectMessage: 'Start direct message',
   searchConversations: 'Search conversations',
   searchChannelsAndDms: 'Search channels and direct messages',
-  chat: 'Chat',
   chatSidebarViews: 'Chat sidebar views',
   labelName: 'Label name',
   smartLabelName: 'Smart label name',

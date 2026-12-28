@@ -26,13 +26,13 @@ const WHITE_SPACE = /\p{White_Space}+/u;
 const stillMatches = (search: string) => {
   const words = search.toLowerCase().split(WHITE_SPACE).filter(Boolean);
   return (item: CombinedRecipientItem<'user'>) => {
-    const { name, email } = item.data;
+    const { name, email, shownEmail = '' } = item.data;
     const label = (name ?? email.split('@')[0])
       .split(WHITE_SPACE)
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
-    const text = `${label} | ${email.toLowerCase()}`;
+    const text = `${label} | ${email.toLowerCase()} ${shownEmail}`;
     return words.every((word) => isCharacterSubsequence(word, text));
   };
 };
@@ -126,6 +126,7 @@ export function createContactRecipientSource(
             recipientEntityMapper('user')({
               id: user.id,
               email: user.email,
+              ...(user.shownEmail ? { shownEmail: user.shownEmail } : {}),
               name: user.name,
               photoUrl: user.photoUrl,
               lastInteraction: user.lastInteraction,

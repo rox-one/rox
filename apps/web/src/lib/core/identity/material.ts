@@ -27,10 +27,6 @@ export function markMaterial(): Material {
   const choice = markChoice();
   return choice === 'theme' ? 'clear' : choice;
 }
-export const [reflections, setReflections] = makePersisted(createSignal(true), {
-  name: 'rox-mark-reflections',
-  deserialize: (value) => value !== 'false',
-});
 
 export const [loadingFlow, setLoadingFlow] = makePersisted(
   createSignal<Flow>(),

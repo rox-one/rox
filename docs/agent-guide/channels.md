@@ -32,8 +32,8 @@ detector never loads.
 
 ## Contacts inside Chat
 
-The **Chats / Contacts** switch above Chat's list replaces the conversations
-with the viewer's contacts and leaves the open conversation where it is. The
+The **Chats / Contacts** switch in the header of Chat's list (above the list on
+touch) replaces the conversations with the viewer's contacts and leaves the open conversation where it is. The
 New menu, the Direct messages section menu, and the empty detail open Contacts
 too, and `/app/contacts` redirects to Chat with `sN.channels.list=contacts`.
 
@@ -41,8 +41,8 @@ too, and `/app/contacts` redirects to Chat with `sN.channels.list=contacts`.
   the composer; a first chat is a local draft until something is sent, so
   opening one creates no channel and sends nothing. Shift-click opens a split.
   On a phone the chat covers the list and Back returns to the contacts.
-- **All / Saved / Team** filter the list, and the count is the number of rows
-  shown. The server is asked from two characters on; when that fails the loaded
+- The filter button beside the search narrows the list to **All / Saved /
+  Team** and turns accent while one applies. The server is asked from two characters on; when that fails the loaded
   contacts stay and a Retry row says so.
 - The row menu has Message, Send email, Copy email, and Save to contacts.
   **Add contact** saves an address; a name typed there stays on the device.
@@ -51,6 +51,20 @@ too, and `/app/contacts` redirects to Chat with `sN.channels.list=contacts`.
 
 With no conversation open the detail offers **Start a message**, **Create
 channel**, and **Open contacts**.
+
+## Pinned items above a conversation
+
+A conversation has one row above it. After its tabs come the documents,
+databases and links its participants pinned, up to three by name.
+
+- **+** pins a document, a database (by its app link or ID) or an external link,
+  and **Edit pinned items** reorders and unpins. With more than three pins the button
+  shows a pin and the number left over, and its menu lists them. In a narrow
+  pane every pin moves into that menu.
+- A document or database opens in the app; an external link opens a new tab.
+  Nothing opens by itself after pinning.
+- Everyone in the conversation sees the pins; only people who may edit it can
+  change them. Touch tablets show the compact menu, phones show no pins.
 
 ## Support channels
 

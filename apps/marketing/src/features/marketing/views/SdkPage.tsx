@@ -13,10 +13,10 @@ import './sdk-page.css';
 export const SDK_NPM_URL = 'https://www.npmjs.com/package/@rox-one/sdk';
 const INSTALL = 'npm install @rox-one/sdk';
 
-const FIRST_SCRIPT = `import { Macro } from '@rox-one/sdk';
+const FIRST_SCRIPT = `import { Rox } from '@rox-one/sdk';
 
-const macro = new Macro({});
-const results = macro.search.all('launch', { maxItems: 10 });
+const rox = new Rox({});
+const results = rox.search.all('launch', { maxItems: 10 });
 
 const matches = [];
 for await (const { type, entity } of results) {

@@ -63,6 +63,11 @@ export const agentHarnessExcluded = [
 
 export const agentHarnessBacklog = [
   'listTeamAgentBrowserNetworkEvents', // The teammate's Activity pane reads it in the app.
+  // Imported session archives: the app browses and continues them.
+  'continueAgentArchive',
+  'getAgentArchive',
+  'getAgentSessionArchiveContext',
+  'listAgentArchives',
 ] as const satisfies readonly (keyof AgentHarnessSdk)[];
 
 export const authExcluded = [
@@ -305,8 +310,13 @@ export const cognitionExcluded = [
   'updateToolResponse',
 ] as const satisfies readonly (keyof CognitionSdk)[];
 
-export const cognitionBacklog =
-  [] as const satisfies readonly (keyof CognitionSdk)[];
+export const cognitionBacklog = [
+  // Chat history exports from other assistants, uploaded in the onboarding.
+  'getChatExport',
+  'getLatestChatExport',
+  'uploadChatExport',
+  'rollbackAgentOnboarding', // The app's onboarding screen offers the undo.
+] as const satisfies readonly (keyof CognitionSdk)[];
 
 export const connectionExcluded = [
   'batchSendMessageHandler',
@@ -742,6 +752,7 @@ export const storageExcluded = [
 ] as const satisfies readonly (keyof StorageSdk)[];
 
 export const storageBacklog = [
+  'saveDocumentFile', // Whole-file save of an open document; not wrapped yet.
   // Extension package management (install, enable, consent, safe mode): the
   // web app's extensions surface, not yet wrapped as SDK entities.
   'extensionsAudit',

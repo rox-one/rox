@@ -46,6 +46,7 @@ import changesView from './en/changes-view';
 import channelComposer from './en/channel-composer';
 import channelLabels from './en/channel-labels';
 import channelNotificationStacks from './en/channel-notification-stacks';
+import channelPins from './en/channel-pins';
 import channelSections from './en/channel-sections';
 import channelUi from './en/channel-ui';
 import channelView from './en/channel-view';
@@ -358,6 +359,7 @@ export default {
   channelComposer,
   channelLabels,
   channelNotificationStacks,
+  channelPins,
   channelSections,
   commandMenu,
   commands,

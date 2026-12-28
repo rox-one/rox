@@ -8,6 +8,9 @@ export type { ChannelWithParticipants } from '@service-storage/channel-list-type
 export type IUser = {
   id: string;
   email: string;
+  /** The Rox address the person was found by, when they are shown by it
+   * instead of `email`, the address of their account. */
+  shownEmail?: string;
   name: string;
   photoUrl?: string;
   lastInteraction?: DateValue;

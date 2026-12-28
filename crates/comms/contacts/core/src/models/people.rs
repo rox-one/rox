@@ -1,6 +1,7 @@
 //! Ranked people search over the viewer's contacts and current team.
 
 use super::contact::Contact;
+use rox_user_id::handle::MailboxHandle;
 use subsequence_match::{
     MAX_QUERY_BYTES,
     names::{NameMatch, NameQuery},
@@ -48,6 +49,9 @@ pub struct PeopleSearchLimit(u8);
 impl PeopleSearchLimit {
     /// Limit used when the request gives none.
     pub const DEFAULT: Self = Self(DEFAULT_PEOPLE_SEARCH_LIMIT);
+
+    /// The most results a search returns.
+    pub const MAX: Self = Self(MAX_PEOPLE_SEARCH_LIMIT);
 
     /// Cap a requested limit at the maximum; None for zero.
     pub fn new(requested: u32) -> Option<Self> {
@@ -126,6 +130,13 @@ impl NamedPeopleQuery {
     /// not an address or user id.
     pub fn names_anyone(&self) -> bool {
         !self.identity && self.query.words().next().is_some()
+    }
+
+    /// The handle, when the text is a whole Rox address. A person may be shown
+    /// by it instead of the address they sign in with, which is all their user
+    /// id holds, so only storage can tell whose it is.
+    pub fn rox_handle(&self) -> Option<MailboxHandle> {
+        MailboxHandle::from_email_address(&self.text)
     }
 
     /// The text lowercased, with runs of whitespace collapsed.

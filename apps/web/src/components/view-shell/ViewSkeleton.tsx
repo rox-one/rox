@@ -60,6 +60,8 @@ const sidebarSearch = () => (
 /** The view's sidebar: its title, its search and create action if it has them, and rows. */
 function Sidebar(props: {
   title: string;
+  /** Drawn in the title's place above a create button. */
+  heading?: JSX.Element;
   createLabel?: string;
   /** Only for a sidebar that searches its own list. */
   search?: boolean;
@@ -83,6 +85,7 @@ function Sidebar(props: {
         {(label) => (
           <SidebarCreateHeader
             title={props.title}
+            heading={props.heading}
             label={label()}
             onCreate={() => {}}
             search={search()}

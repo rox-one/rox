@@ -47,6 +47,15 @@ pub struct InboundProjectionDeps {
     pub rox_event_broker: Option<ProjectionEventBroker>,
 }
 
+/// How many files of one letter are stored; the rest stay in its source.
+const MAX_STORED_ATTACHMENTS: usize = 250;
+/// How many addresses of one header become contacts and recipients.
+const MAX_ADDRESSES: usize = 500;
+/// The longest address SMTP allows; a longer one can't be written to.
+const MAX_ADDRESS_LEN: usize = 320;
+/// What the `name` columns hold.
+const MAX_NAME_CHARS: usize = 255;
+
 struct DecodedMimeAttachment {
     filename: Option<String>,
     mime_type: String,
@@ -96,8 +105,16 @@ pub async fn project_inbound_delivery(
         }));
     }
 
-    let (parsed_from, parsed_to, parsed_cc, mime_attachments) =
-        parse_addresses_and_attachments(draft);
+    let unparsed = draft.clone();
+    let ((parsed_from, parsed_to, parsed_cc, mime_attachments), body_html_sanitized) =
+        email_utils::off_async_workers::off_async_workers(1, move || {
+            let html = unparsed
+                .html_body
+                .as_deref()
+                .map(email_utils::sanitize_email_html);
+            (parse_addresses_and_attachments(&unparsed), html)
+        })
+        .await?;
     let from_email = parsed_from
         .as_ref()
         .map(|addr| addr.email_address.clone())
@@ -132,7 +149,7 @@ pub async fn project_inbound_delivery(
     if let (Some(s3), Some(bucket)) = (&deps.s3_client, &deps.attachment_bucket) {
         if let Some(raw_mime) = draft.raw_mime.as_deref() {
             let eml_key = format!("rox-eml/{link_id}/{message_db_id}.eml");
-            s3.put(bucket, &eml_key, raw_mime.as_bytes()).await?;
+            s3.put(bucket, &eml_key, raw_mime).await?;
         }
         for att in mime_attachments {
             let att_id = rox_uuid::generate_uuid_v7();
@@ -148,6 +165,11 @@ pub async fn project_inbound_delivery(
 
     let (thread_db_id, provider_thread_id, replying_to_id, is_new_thread) =
         resolve_or_create_thread(&mut tx, link_id, draft, received_at).await?;
+    let folder = if draft.is_spam {
+        system_labels::SPAM
+    } else {
+        system_labels::INBOX
+    };
 
     let headers_jsonb = build_headers_jsonb(
         draft,
@@ -162,10 +184,6 @@ pub async fn project_inbound_delivery(
         .map(|body| body.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|s| !s.is_empty())
         .map(|s| s.chars().take(300).collect::<String>());
-    let body_html_sanitized = draft
-        .html_body
-        .as_deref()
-        .map(email_utils::sanitize_email_html);
     let size_estimate = draft
         .raw_mime
         .as_ref()
@@ -249,7 +267,7 @@ pub async fn project_inbound_delivery(
     email_labels_core::state::insert_message_labels_batch(
         &mut email_labels_outbound::PgLabelState(&mut tx),
         &message_ids,
-        system_labels::INBOX,
+        folder,
         link_id,
     )
     .await?;
@@ -332,7 +350,7 @@ pub async fn project_inbound_delivery(
                     from_name,
                     to_emails,
                     attachment_count,
-                    is_spam_or_trash: false,
+                    is_spam_or_trash: draft.is_spam,
                     received_at: Some(received_at),
                     labels_gained: Vec::new(),
                 },
@@ -640,7 +658,7 @@ fn parse_addresses_and_attachments(
 
     if let Some(raw_mime) = draft.raw_mime.as_deref()
         && mime_is_cheap_to_parse(raw_mime)
-        && let Ok(mail) = mailparse::parse_mail(raw_mime.as_bytes())
+        && let Ok(mail) = mailparse::parse_mail(raw_mime)
     {
         if from.is_none()
             && let Some(val) = mail.headers.get_first_header("From")
@@ -682,6 +700,9 @@ fn parse_addresses_and_attachments(
                     || (!is_text && content_id.is_some())
                     || part.ctype.mimetype.eq_ignore_ascii_case("message/rfc822"));
             if is_attachment {
+                if attachments.len() == MAX_STORED_ATTACHMENTS {
+                    break;
+                }
                 if let Ok(bytes) = part.get_body_raw() {
                     attachments.push(DecodedMimeAttachment {
                         filename,
@@ -705,7 +726,7 @@ fn parse_addresses_and_attachments(
 
 fn parse_address_list(raw: &str) -> Vec<EmailAddress> {
     let line = raw.replace(['\r', '\n'], " ");
-    if !header_decoding_is_cheap(&line) {
+    if !header_decoding_is_cheap(line.as_bytes()) {
         return Vec::new();
     }
     let header = format!("Value: {line}");
@@ -726,11 +747,16 @@ fn parse_address_header(header: &MailHeader<'_>) -> Vec<EmailAddress> {
             MailAddr::Single(single) => vec![single],
             MailAddr::Group(group) => group.addrs.iter().collect(),
         })
+        .filter(|single| single.addr.len() <= MAX_ADDRESS_LEN)
+        .take(MAX_ADDRESSES)
         .map(|single| {
-            new_email_address(
-                single.addr.to_ascii_lowercase(),
-                single.display_name.clone().map(remove_nul),
-            )
+            let name = single.display_name.as_deref().map(|name| {
+                name.chars()
+                    .filter(|character| *character != '\0')
+                    .take(MAX_NAME_CHARS)
+                    .collect()
+            });
+            new_email_address(single.addr.to_ascii_lowercase(), name)
         })
         .collect()
 }

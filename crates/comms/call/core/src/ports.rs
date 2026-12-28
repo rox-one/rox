@@ -24,7 +24,7 @@ use permissions_types::share_permission::team_share::TeamShareFacts;
 
 use crate::models::{
     CallPeople, CallRecordPage, CustomSpeakerAssignment, DeletedCallRecordStorageKeys,
-    EditCallRecordRepoArgs, EditCallRecordRequest, EditCallTranscriptRequest,
+    EditCallRecordRepoArgs, EditCallRecordRequest, EditCallTranscriptRequest, LateTranscriptCall,
 };
 
 use super::meetings::{
@@ -524,15 +524,25 @@ pub trait CallRepository: Send + Sync + 'static {
 
     /// Insert a transcript segment for the live session in `room_name`. When
     /// `voice_id` is `Some`, it's stored on the row so the call-finished
-    /// pipeline can resolve the speaker to a macro user. A segment whose
-    /// session has ended is dropped.
+    /// pipeline can resolve the speaker to a macro user. `false` when the
+    /// session is no longer live, so the segment isn't on a live call.
     fn create_transcript_segment(
         &self,
         call_id: &Uuid,
         room_name: &str,
         segment: &TranscriptSegmentRequest,
         voice_id: Option<Uuid>,
-    ) -> impl Future<Output = Result<(), Self::Err>> + Send;
+    ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
+
+    /// Add a transcript segment to the record of the session that ran in
+    /// `room_name` and ended a moment ago: the last words of a call are
+    /// recognized after everyone has hung up. `None` when no such session
+    /// recorded what was said, or the record has the segment already.
+    fn append_ended_session_transcript(
+        &self,
+        room_name: &str,
+        segment: &TranscriptSegmentRequest,
+    ) -> impl Future<Output = Result<Option<LateTranscriptCall>, Self::Err>> + Send;
 
     /// Return a voice id already attached to this speaker in the active call,
     /// if one exists. Prefer `diarized_speaker_id` when present because a

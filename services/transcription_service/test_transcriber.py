@@ -1,14 +1,15 @@
 import asyncio
+import logging
 import unittest
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, MagicMock, patch, sentinel
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch, sentinel
 
 import transcriber
-from livekit.agents import StopResponse, UserStateChangedEvent, llm, stt
-from livekit.agents.types import TimedString
+from livekit import rtc
+from livekit.agents import stt, vad
 
 
-def make_transcriber(http_client=sentinel.http_client):
+def make_transcriber(http_client=sentinel.http_client, detector=sentinel.detector):
     with (
         patch.object(transcriber.groq, "STT", return_value=sentinel.stt) as create_stt,
         patch.object(transcriber.Agent, "__init__", return_value=None) as init_agent,
@@ -17,6 +18,7 @@ def make_transcriber(http_client=sentinel.http_client):
             participant_identity="participant-id",
             channel_id="channel-id",
             http_client=http_client,
+            vad=detector,
         )
     return agent, create_stt, init_agent
 
@@ -31,38 +33,12 @@ def posted_segments(http_client):
     return [call.kwargs["json"] for call in http_client.post.call_args_list]
 
 
-def final_transcript(text, start, end):
-    """A FINAL whose words span `start`..`end` seconds of the STT stream."""
-    words = [
-        TimedString(word, start_time=start, end_time=end) for word in text.split()
-    ]
-    return stt.SpeechEvent(
-        type=stt.SpeechEventType.FINAL_TRANSCRIPT,
-        alternatives=[stt.SpeechData(language="pt", text=text, words=words)],
-    )
+RATE = 16000
 
 
-async def receive_final(agent, event):
-    """Run one FINAL through the agent's stt_node, as the session would."""
-
-    async def provider_stt_node(self, audio, model_settings):
-        yield event
-
-    async def no_audio():
-        return
-        yield
-
-    with patch.object(transcriber.Agent, "stt_node", provider_stt_node):
-        async for _ in agent.stt_node(no_audio(), None):
-            pass
-
-
-async def complete_turn(agent, text):
-    message = llm.ChatMessage(role="user", content=[text])
-    try:
-        await agent.on_user_turn_completed(llm.ChatContext(), message)
-    except StopResponse:
-        pass
+def audio(seconds):
+    samples = int(seconds * RATE)
+    return rtc.AudioFrame(bytes(2 * samples), RATE, 1, samples)
 
 
 class Clock(datetime):
@@ -75,12 +51,92 @@ class Clock(datetime):
         return cls.current
 
 
-def heard_speech_at(agent, at):
-    agent._on_user_state_changed(
-        UserStateChangedEvent(
-            old_state="listening", new_state="speaking", created_at=at.timestamp()
+class ScriptedDetector:
+    """A voice detector that hears what the test says it does.
+
+    A step is ("silence" | "speech", seconds): one event per second, a pause
+    ends speech once it has lasted half a second. The clock follows the script.
+    """
+
+    def __init__(self, *script):
+        self.script = script
+
+    def stream(self):
+        return ScriptedStream(self.script)
+
+
+class ScriptedStream:
+    def __init__(self, script):
+        self.script = script
+
+    def push_frame(self, frame):
+        pass
+
+    def end_input(self):
+        pass
+
+    async def aclose(self):
+        pass
+
+    async def __aiter__(self):
+        kinds = vad.VADEventType
+        start = Clock.current
+        elapsed = 0.0
+        speaking = False
+
+        def event(kind, **fields):
+            Clock.current = start + timedelta(seconds=elapsed)
+            fields = {"speech_duration": 0.0, "silence_duration": 0.0, **fields}
+            return vad.VADEvent(type=kind, samples_index=0, timestamp=elapsed, **fields)
+
+        for what, seconds in self.script:
+            for _ in range(int(seconds)):
+                elapsed += 1
+                loud = what == "speech"
+                await asyncio.sleep(0)
+                yield event(
+                    kinds.INFERENCE_DONE, frames=[audio(1)], probability=float(loud)
+                )
+                if loud and not speaking:
+                    speaking = True
+                    yield event(
+                        kinds.START_OF_SPEECH, frames=[audio(1)], speech_duration=1.0
+                    )
+                elif not loud and speaking:
+                    speaking = False
+                    yield event(
+                        kinds.END_OF_SPEECH, frames=[audio(1)], silence_duration=1.0
+                    )
+
+
+def recognizer(*texts):
+    """An STT that answers `texts` in order; an exception is raised."""
+    answers = [
+        text
+        if isinstance(text, Exception)
+        else stt.SpeechEvent(
+            type=stt.SpeechEventType.FINAL_TRANSCRIPT,
+            alternatives=[stt.SpeechData(language="ru", text=text)],
         )
-    )
+        for text in texts
+    ]
+    return MagicMock(recognize=AsyncMock(side_effect=answers))
+
+
+async def one_frame():
+    yield audio(1)
+
+
+async def transcribe(agent, speech_to_text):
+    """Run a participant's audio through the agent; returns the captions."""
+    with patch.object(
+        transcriber.Transcriber, "stt", PropertyMock(return_value=speech_to_text)
+    ):
+        captions = [
+            event.alternatives[0].text async for event in agent.stt_node(one_frame(), None)
+        ]
+        await agent.finish()
+    return captions
 
 
 class TranscriberConfigurationTest(unittest.TestCase):
@@ -99,98 +155,122 @@ class TranscriberConfigurationTest(unittest.TestCase):
         )
 
 
-class SegmentTimingTest(unittest.TestCase):
+class ClockedTest(unittest.TestCase):
     def setUp(self):
-        patcher = patch.object(transcriber, "datetime", Clock)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for patcher in (
+            patch.object(transcriber, "datetime", Clock),
+            patch.object(transcriber.asyncio, "sleep", AsyncMock()),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.start = Clock.current
 
     def at(self, seconds):
-        return self.start + timedelta(seconds=seconds)
+        return (self.start + timedelta(seconds=seconds)).isoformat()
 
-    def test_segment_starts_at_the_speech_onset_not_the_stream_start(self):
-        http_client = recording_http_client()
-        agent, _, _ = make_transcriber(http_client)
 
+class SplitSpeechTest(ClockedTest):
+    def split(self, *script):
         async def run():
-            # The participant is silent for 10 s, then speaks for 2 s; the
-            # model reports the turn from the stream's offset 0.0.
-            heard_speech_at(agent, self.at(10))
-            Clock.current = self.at(12)
-            await receive_final(agent, final_transcript("bom dia a todos", 0.0, 12.0))
-            await complete_turn(agent, "bom dia a todos")
+            return [
+                (
+                    utterance.started_at.isoformat(),
+                    utterance.ended_at.isoformat(),
+                    sum(frame.duration for frame in utterance.frames),
+                )
+                async for utterance in transcriber.split_speech(
+                    one_frame(), ScriptedDetector(*script)
+                )
+            ]
 
-        asyncio.run(run())
+        return asyncio.run(run())
 
-        [segment] = posted_segments(http_client)
-        self.assertEqual(segment["startedAt"], self.at(10).isoformat())
-        self.assertEqual(segment["endedAt"], self.at(12).isoformat())
+    def test_times_are_when_it_was_said_not_when_it_was_recognized(self):
+        spoken = self.split(("silence", 10), ("speech", 3), ("silence", 5), ("speech", 2), ("silence", 1))
+        self.assertEqual(
+            [(start, end) for start, end, _ in spoken],
+            [(self.at(10), self.at(13)), (self.at(18), self.at(20))],
+        )
 
-    def test_noise_before_the_turn_does_not_become_its_start(self):
+    def test_the_last_words_before_leaving_are_kept(self):
+        [(start, end, seconds)] = self.split(("silence", 1), ("speech", 4))
+        self.assertEqual((start, end, seconds), (self.at(1), self.at(5), 4))
+
+    def test_speech_without_a_pause_is_cut_and_loses_nothing(self):
+        spoken = self.split(("speech", 70))
+        self.assertEqual(sum(seconds for _, _, seconds in spoken), 70)
+        self.assertLessEqual(
+            max(seconds for _, _, seconds in spoken), transcriber.MAX_UTTERANCE_SECONDS
+        )
+        for (_, end, _), (start, _, _) in zip(spoken, spoken[1:]):
+            self.assertEqual(end, start)
+
+    def test_silence_is_not_an_utterance(self):
+        self.assertEqual(self.split(("silence", 30)), [])
+
+
+class PostedSegmentsTest(ClockedTest):
+    def test_each_utterance_is_posted_with_its_times_and_shown(self):
         http_client = recording_http_client()
-        agent, _, _ = make_transcriber(http_client)
+        detector = ScriptedDetector(("speech", 2), ("silence", 3), ("speech", 4))
+        agent, _, _ = make_transcriber(http_client, detector)
 
-        async def run():
-            # A cough at 5 s trips VAD but yields no text; speech starts at 10 s.
-            heard_speech_at(agent, self.at(5))
-            heard_speech_at(agent, self.at(10))
-            Clock.current = self.at(12)
-            await receive_final(agent, final_transcript("bom dia a todos", 0.0, 12.0))
-            await complete_turn(agent, "bom dia a todos")
+        captions = asyncio.run(transcribe(agent, recognizer(" one ", "two")))
 
-        asyncio.run(run())
+        self.assertEqual([caption.strip() for caption in captions], ["one", "two"])
+        first, second = posted_segments(http_client)
+        self.assertEqual(first["content"], "one")
+        self.assertEqual((first["startedAt"], first["endedAt"]), (self.at(0), self.at(2)))
+        self.assertEqual((second["startedAt"], second["endedAt"]), (self.at(5), self.at(9)))
+        self.assertNotEqual(first["segmentId"], second["segmentId"])
 
-        [segment] = posted_segments(http_client)
-        self.assertEqual(segment["startedAt"], self.at(10).isoformat())
-
-    def test_next_turns_onset_heard_before_completion_is_kept_for_it(self):
+    def test_a_lost_clip_does_not_end_the_transcript(self):
         http_client = recording_http_client()
-        agent, _, _ = make_transcriber(http_client)
+        detector = ScriptedDetector(("speech", 1), ("silence", 1), ("speech", 1))
+        agent, _, _ = make_transcriber(http_client, detector)
 
-        async def run():
-            heard_speech_at(agent, self.at(10))
-            Clock.current = self.at(12)
-            await receive_final(agent, final_transcript("primeira frase", 0.0, 12.0))
-            # The second turn starts before the first turn's callback runs.
-            heard_speech_at(agent, self.at(12.5))
-            Clock.current = self.at(12.6)
-            await complete_turn(agent, "primeira frase")
+        with self.assertLogs(transcriber.logger, "ERROR") as logs:
+            asyncio.run(transcribe(agent, recognizer(RuntimeError("said this"), "two")))
 
-            # The model starts the second turn's words where the first ended.
-            Clock.current = self.at(14)
-            await receive_final(agent, final_transcript("segunda frase", 12.0, 14.0))
-            await complete_turn(agent, "segunda frase")
+        self.assertEqual([s["content"] for s in posted_segments(http_client)], ["two"])
+        self.assertNotIn("said this", "".join(logs.output))
 
-        asyncio.run(run())
+    def test_a_segment_is_sent_again_only_when_the_server_may_recover(self):
+        def refused(status):
+            request = transcriber.httpx.Request("POST", "http://api")
+            return transcriber.httpx.Response(status, request=request)
+
+        for status, attempts in ((503, transcriber.POST_ATTEMPTS), (404, 1)):
+            http_client = MagicMock(post=AsyncMock(return_value=refused(status)))
+            agent, _, _ = make_transcriber(http_client, ScriptedDetector(("speech", 1)))
+            with self.assertLogs(transcriber.logger, "ERROR"):
+                asyncio.run(transcribe(agent, recognizer("one")))
+            self.assertEqual(http_client.post.await_count, attempts)
+
+
+class DiarizedSpeakerTest(ClockedTest):
+    def test_utterance_too_short_to_embed_keeps_the_previous_speaker(self):
+        http_client = recording_http_client()
+        detector = ScriptedDetector(("speech", 5), ("silence", 1), ("speech", 1))
+        agent, _, _ = make_transcriber(http_client, detector)
+
+        with patch.object(
+            agent, "_compute_voice_embedding", AsyncMock(side_effect=[[1.0, 0.0], None])
+        ):
+            asyncio.run(transcribe(agent, recognizer("first long turn", "yeah")))
 
         first, second = posted_segments(http_client)
-        self.assertEqual(first["startedAt"], self.at(10).isoformat())
-        self.assertEqual(second["startedAt"], self.at(12.5).isoformat())
-        self.assertEqual(second["endedAt"], self.at(14).isoformat())
+        self.assertIsNotNone(first["diarizedSpeakerId"])
+        self.assertEqual(second["diarizedSpeakerId"], first["diarizedSpeakerId"])
 
 
-class DiarizedSpeakerTest(unittest.TestCase):
-    def test_turn_too_short_to_embed_keeps_the_previous_speaker(self):
-        http_client = recording_http_client()
-        agent, _, _ = make_transcriber(http_client)
-        embeddings = [[1.0, 0.0, 0.0], None]
-
-        async def complete_turns():
-            with patch.object(
-                agent,
-                "_compute_voice_embedding",
-                AsyncMock(side_effect=embeddings),
-            ):
-                for text in ("first long turn", "yeah"):
-                    await complete_turn(agent, text)
-
-        asyncio.run(complete_turns())
-
-        posted = posted_segments(http_client)
-        self.assertEqual([segment["content"] for segment in posted], ["first long turn", "yeah"])
-        self.assertIsNotNone(posted[0]["diarizedSpeakerId"])
-        self.assertEqual(posted[1]["diarizedSpeakerId"], posted[0]["diarizedSpeakerId"])
+class LogTest(unittest.TestCase):
+    def test_what_people_said_never_reaches_the_log(self):
+        with self.assertLogs("livekit.agents", "WARNING") as logs:
+            logging.getLogger("livekit.agents").warning(
+                "skipping user input", extra={"lk.pii.user_input": "said this"}
+            )
+        self.assertFalse([k for k in vars(logs.records[0]) if k.startswith("lk.pii")])
 
 
 if __name__ == "__main__":
