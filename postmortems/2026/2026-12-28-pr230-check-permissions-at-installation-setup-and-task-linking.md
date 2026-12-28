@@ -20,13 +20,12 @@ source: written
 
 ## Symptom
 
-None reported. The permission checks at installation setup and at task linking
-were less strict than the rest of the GitHub code.
+None reported.
 
 ## Root cause
 
-Setup and linking each had a check of their own instead of the shared rule that
-an installation reaches only what its sources reach.
+Setup and linking did not use the shared rule that an installation reaches
+only what its sources reach.
 
 ## Fix
 
