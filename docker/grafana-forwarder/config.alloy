@@ -1,9 +1,8 @@
 // Forwards this machine's local stacks' telemetry to the hosted Grafana.
 //
-// The lgtm collector (docker/docker-compose.yml) copies every trace, log and
-// metric it receives here while the local telemetry settings say
-// `services = true`; `just run_local` then starts this container with this file
-// and the token in a private directory. Everything is tagged with the machine's
+// Nothing starts this container: `just run_local` keeps every trace, log and
+// metric in the lgtm collector (docker/docker-compose.yml). Run by hand, it needs
+// this file and the token in a private directory. Everything is tagged with the machine's
 // name and forced to deployment.environment=local, which keeps it out of dev's
 // dashboards and alerts, and traces are sampled: the ingest route's request and
 // byte limits are shared with dev. See docs/development/running-locally.md.

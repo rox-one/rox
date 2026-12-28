@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use super::instance::{Instance, Port};
-use super::{Mode, kickstart, repo_root, resources};
+use super::{Mode, repo_root, resources};
 
 /// The emulator's Compose service.
 pub const SERVICE: &str = "outlook_emulator";
@@ -23,7 +23,7 @@ const AUTHORITY_MOUNT: &str = "/etc/outlook-emulator/ca.pem";
 const AUTHORITY_FILE: &str = "infra/local/certs/ca.pem";
 /// The workers that subscribe mailboxes to change notifications.
 pub const PUBSUB_WORKERS: &str = "email_pubsub_workers";
-/// The OAuth client the services and FusionAuth present. The emulator
+/// The OAuth client the services present. The emulator
 /// accepts any; the `local-` prefix marks it as no real application's.
 const CLIENT_ID: &str = "local-microsoft-client";
 const CLIENT_SECRET: &str = "local-microsoft-client-secret";
@@ -44,17 +44,6 @@ fn in_network(path: &str) -> String {
 /// hosted pages.
 pub fn browser_origin(instance: &Instance) -> String {
     format!("http://localhost:{}", instance.port(Port::OutlookEmulator))
-}
-
-/// The identity-provider settings that make FusionAuth treat the emulator
-/// as Microsoft. FusionAuth discovers the endpoints from the issuer, from
-/// inside its container.
-pub fn idp() -> kickstart::MicrosoftIdp {
-    kickstart::MicrosoftIdp {
-        client_id: CLIENT_ID.to_string(),
-        client_secret: CLIENT_SECRET.to_string(),
-        issuer: in_network(&format!("/{TENANT}/v2.0")),
-    }
 }
 
 /// What sends the services' Microsoft calls to the emulator and turns

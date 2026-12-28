@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use super::instance::{Instance, Port};
-use super::{Mode, kickstart, repo_root};
+use super::{Mode, repo_root};
 
 /// The emulator's Compose service.
 pub const SERVICE: &str = "gmail_emulator";
@@ -19,10 +19,6 @@ const CONTAINER_PORT: u16 = 8080;
 const SEED_MOUNT: &str = "/etc/gmail-emulator/seed.yaml";
 /// The users and mailboxes a stack starts with.
 const SEED_FILE: &str = "crates/testing/gmail_emulator/seed.example.yaml";
-/// The OAuth client the services and FusionAuth present. It matches the
-/// placeholders `BootStubEnv` gives the services; the emulator accepts any.
-const CLIENT_ID: &str = "local-google-client";
-const CLIENT_SECRET: &str = "local-google-client-secret";
 /// The calendar service's push webhook on the services network.
 const CALENDAR_WEBHOOK: &str = "http://calendar-service:8080/notifications";
 /// What the calendar service gives its channels and expects back on every
@@ -46,18 +42,6 @@ pub fn authorization_endpoint(instance: &Instance) -> String {
         "http://localhost:{}/o/oauth2/v2/auth",
         instance.port(Port::GmailEmulator)
     )
-}
-
-/// The identity-provider settings that make FusionAuth treat the emulator
-/// as Google.
-pub fn idp(instance: &Instance) -> kickstart::GoogleIdp {
-    kickstart::GoogleIdp {
-        client_id: CLIENT_ID.to_string(),
-        client_secret: CLIENT_SECRET.to_string(),
-        authorization_endpoint: authorization_endpoint(instance),
-        token_endpoint: in_network("/token"),
-        userinfo_endpoint: in_network("/v1/userinfo"),
-    }
 }
 
 /// The service URL overrides that send the services' Google calls to the

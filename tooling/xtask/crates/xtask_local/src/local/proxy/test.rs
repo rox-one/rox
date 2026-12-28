@@ -199,7 +199,8 @@ fn static_file_block_is_mode_specific() {
 }
 
 /// Drift gate across the Rust↔TypeScript seam: every proxied service's prefix
-/// must be wired into `proxyServers()` in `servers.ts`, or the frontend can't
+/// must be wired into `singleOriginServers()` in `servers.ts`, which
+/// `proxyServers()` spreads, or the frontend can't
 /// reach it through the single-origin proxy. servers.ts can't be derived from
 /// Rust, so this test is what keeps the two in sync.
 #[test]
@@ -211,11 +212,11 @@ fn frontend_wires_every_inventory_prefix() {
         let Some(prefix) = svc.path_prefix else {
             continue;
         };
-        let http = format!("${{proxyOrigin}}{prefix}");
-        let ws = format!("${{wsProxyOrigin}}{prefix}");
+        let http = format!("${{origin}}{prefix}`");
+        let ws = format!("${{wsOrigin}}{prefix}`");
         assert!(
             src.contains(&http) || src.contains(&ws),
-            "servers.ts proxyServers() is missing prefix {prefix} (for {}); \
+            "servers.ts singleOriginServers() is missing prefix {prefix} (for {}); \
              the frontend can't reach it through the proxy",
             svc.compose_name
         );

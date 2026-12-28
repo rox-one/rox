@@ -53,10 +53,4 @@ fn only_the_authorization_url_is_addressed_for_a_browser() {
         "http://calendar-service:8080/notifications"
     );
     assert!(!env["CALENDAR_WATCH_TOKEN"].is_empty());
-
-    // FusionAuth's browser redirect and the Gmail link's agree.
-    assert_eq!(
-        idp(&instance).authorization_endpoint,
-        env["OVERRIDE_GOOGLE_OAUTH_AUTHORIZATION_URL"]
-    );
 }

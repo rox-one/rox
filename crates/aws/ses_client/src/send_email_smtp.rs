@@ -8,6 +8,10 @@ use anyhow::{Context, Result};
 use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
+use nom::Parser;
+use nom::bytes::complete::{tag, take_until};
+use nom::error::Error as NomError;
+use nom::sequence::preceded;
 
 /// How the SMTP connection is encrypted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,8 +180,12 @@ fn mailbox(email: &str) -> Result<Mailbox> {
     Ok(Mailbox::new(None, address))
 }
 
+/// The text of `html` for readers that show no HTML. A web link keeps its
+/// address after its text: for some of these mails the link is the point.
 fn html_to_plain_text(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
+    // The open link's address and where its text starts in `out`.
+    let mut link: Option<(String, usize)> = None;
     let mut tag_buf = String::new();
     let mut in_tag = false;
     let mut skip_depth: usize = 0;
@@ -207,6 +215,20 @@ fn html_to_plain_text(html: &str) -> String {
                     continue;
                 }
 
+                if name == "a" && skip_depth == 0 {
+                    if !is_closing {
+                        link = web_address(&tag_buf).map(|address| (address, out.len()));
+                    } else if let Some((address, start)) = link.take() {
+                        // A link around a picture has no text and needs no address.
+                        let text = out[start..].trim();
+                        if !text.is_empty() && text != address {
+                            out.truncate(out.trim_end().len());
+                            out.push(' ');
+                            out.push_str(&address);
+                        }
+                    }
+                }
+
                 if skip_depth == 0
                     && matches!(
                         name,
@@ -230,11 +252,23 @@ fn html_to_plain_text(html: &str) -> String {
         }
     }
 
-    out.lines()
+    let text = out
+        .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+    // Last, so a decoded `<` is never read as a tag.
+    html_escape::decode_html_entities(&text).into_owned()
+}
+
+/// The `http(s)` address in an `<a …>` tag's text, still HTML-encoded.
+fn web_address(link: &str) -> Option<String> {
+    let href = (take_until(" href=\""), tag(" href=\""));
+    let (_, address) = preceded(href, take_until::<_, _, NomError<&str>>("\""))
+        .parse(link)
+        .ok()?;
+    (address.starts_with("https://") || address.starts_with("http://")).then(|| address.to_string())
 }
 
 #[cfg(test)]
@@ -326,5 +360,30 @@ mod tests {
             "<html><head><title>Hidden</title><style>.x{color:red}</style></head><body><p>Ваш код:</p><div><span>919513</span></div></body></html>",
         );
         assert_eq!(plain, "Ваш код:\n919513");
+    }
+
+    #[test]
+    fn plain_text_keeps_the_address_of_every_web_link() {
+        let plain = html_to_plain_text(
+            r##"<p>Confirm it: <a class="b" href="https://app.example.com/link?a=1&amp;b=2"> <b>Confirm</b> </a></p><p><a href="https://example.com/x">https://example.com/x</a> or <a href="mailto:a@example.com">a@example.com</a>, <a href="#top">top</a></p>"##,
+        );
+        assert_eq!(
+            plain,
+            "Confirm it: Confirm https://app.example.com/link?a=1&b=2\nhttps://example.com/x or a@example.com, top"
+        );
+    }
+
+    #[test]
+    fn plain_text_leaves_out_the_address_of_a_picture_link() {
+        let plain = html_to_plain_text(
+            r#"<div>Open this link.</div><a href="https://example.com"><img src="logo.png"></a><p>Hi</p>"#,
+        );
+        assert_eq!(plain, "Open this link.\nHi");
+    }
+
+    #[test]
+    fn plain_text_decodes_html_codes_once_and_after_the_tags() {
+        let plain = html_to_plain_text("<p>Tom &amp; &quot;Ann&quot; &lt;b&gt; &amp;lt;</p>");
+        assert_eq!(plain, r#"Tom & "Ann" <b> &lt;"#);
     }
 }
