@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 vi.mock('../../views/task-dependency-hover-card', () => ({
   TaskDependencyHoverCard: (props: {
     children: import('solid-js').JSX.Element;

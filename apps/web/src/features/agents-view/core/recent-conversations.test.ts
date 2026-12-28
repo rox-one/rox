@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { AgentSessionEntity, ChatEntity } from '@entity';
 import { describe, expect, it } from 'vitest';
 import type { AgentKind } from './agent-kind';

@@ -167,6 +167,15 @@ export function PhoneAgentsList(props: {
       )}
     </For>
   );
+  const emptyRowsText = () => {
+    if (props.search) {
+      return interfaceLanguage() === 'en'
+        ? 'No Rox conversations match.'
+        : 'Среди диалогов Rox совпадений нет.';
+    }
+    if (props.archived) return t('agentWork.noArchivedConversationsTitle');
+    return t('agentWork.noFilterMatches');
+  };
   const collectionTitle = () =>
     props.archived ? t('viewMenus.archived') : t('agentWork.conversations');
   const collectionCount = () => {
@@ -293,11 +302,7 @@ export function PhoneAgentsList(props: {
                           {renderRows(collectionRows())}
                           <Show when={exhausted() && visible().length === 0}>
                             <p class="py-8 text-center text-sm text-ink-muted">
-                              {props.search || props.archived
-                                ? interfaceLanguage() === 'en'
-                                  ? 'No Rox conversations match.'
-                                  : 'Среди диалогов Rox совпадений нет.'
-                                : t('agentWork.noFilterMatches')}
+                              {emptyRowsText()}
                             </p>
                           </Show>
                           <Show when={props.loading || props.loadingNextPage}>

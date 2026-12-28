@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 // The shell portal host is outside this collection-composition test.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
@@ -159,7 +160,7 @@ describe('phone Agents list', () => {
       )!;
       const heading = screen
         .getByRole('heading', {
-          name: archived ? 'В архиве' : 'Conversations',
+          name: archived ? 'Archived' : 'Conversations',
         })
         .closest('header')!;
       const scroller = heading.closest('[data-agents-list-scroll]')!;
@@ -349,7 +350,7 @@ describe('phone Agents list', () => {
       },
     ]);
     render(() => <Harness archived rows={rows()} />);
-    const heading = screen.getByRole('heading', { name: 'В архиве' });
+    const heading = screen.getByRole('heading', { name: 'Archived' });
     const section = heading.closest('section')!;
     const header = heading.closest('header')!;
     const row = screen
@@ -393,15 +394,15 @@ describe('phone Agents list', () => {
       screen.queryByRole('button', { name: 'Filter conversations' })
     ).toBeNull();
     expect(
-      screen.getByRole('heading', { name: 'В архиве' }).parentElement
+      screen.getByRole('heading', { name: 'Archived' }).parentElement
         ?.textContent
-    ).toBe('В архиве');
+    ).toBe('Archived');
   });
 
   it('shows the archived history without composer or Back actions', () => {
     render(() => <Harness archived />);
-    expect(screen.getByRole('heading', { name: 'В архиве' })).toBeTruthy();
-    const heading = screen.getByRole('heading', { name: 'В архиве' });
+    expect(screen.getByRole('heading', { name: 'Archived' })).toBeTruthy();
+    const heading = screen.getByRole('heading', { name: 'Archived' });
     const header = heading.closest('header');
     expect(header?.classList.contains('px-3')).toBe(true);
     expect(header?.parentElement?.tagName).toBe('SECTION');
@@ -410,7 +411,7 @@ describe('phone Agents list', () => {
       'pt-(--mobile-content-inset-top)'
     );
     expect(header?.closest('[data-mobile-list-header]')).toBeNull();
-    expect(screen.getAllByRole('heading', { name: 'В архиве' })).toHaveLength(
+    expect(screen.getAllByRole('heading', { name: 'Archived' })).toHaveLength(
       1
     );
     expect(screen.getByText('No archived conversations')).toBeTruthy();
