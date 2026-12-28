@@ -223,6 +223,20 @@ export type HeaderLink = {
   isNew?: boolean;
 };
 
+export type SiteLink = {
+  title: string;
+  href: string;
+};
+
+/** Somebody can install Rox on something. */
+export const HAS_APPS = OPEN.installers.length + OPEN.phoneApps.length > 0;
+
+/** The page always opens Rox in the browser; the apps join it once published. */
+export const DOWNLOAD_LINK: SiteLink = {
+  title: HAS_APPS ? 'Скачать' : 'Приложения',
+  href: '/download',
+};
+
 /** The sections of the header, in order. The rest lives in the footer. */
 export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
   { id: 'workspace', title: 'Единое приложение', groups: WORKSPACE_GROUPS },
@@ -235,19 +249,8 @@ export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
     title: 'Расширения',
     groups: [{ title: 'Расширения', items: EXTENSION_LINKS }],
   },
+  ...(HAS_APPS ? [DOWNLOAD_LINK] : []),
 ];
-
-export type SiteLink = {
-  title: string;
-  href: string;
-};
-
-/** The page always opens Rox in the browser; the apps join it once published. */
-export const DOWNLOAD_LINK = {
-  title:
-    OPEN.installers.length || OPEN.phoneApps.length ? 'Скачать' : 'Приложения',
-  href: '/download',
-};
 
 export const FOOTER_LINKS: readonly SiteLink[] = [
   { title: 'Тарифы', href: '/pricing' },

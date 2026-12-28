@@ -20,7 +20,9 @@ import { OPEN } from '../core/availability';
 import { MODULES } from '../core/modules';
 import {
   API_GUIDE_PATH,
+  DOWNLOAD_LINK,
   GITHUB_URL,
+  HAS_APPS,
   type SiteIconName,
 } from '../core/site-links';
 import { followPointer } from '../primitives/followPointer';
@@ -193,7 +195,17 @@ export function HomePage() {
           Почта, чаты, звонки, задачи и документы связаны между собой. Агенты
           работают в том же приложении, что и команда.
         </p>
-        <SignupButton event="hero" big />
+        <div class="rx-home-actions">
+          <SignupButton event="hero" big />
+          <Show when={HAS_APPS}>
+            <a
+              class="rx-button rx-button-big rx-button-line"
+              href={DOWNLOAD_LINK.href}
+            >
+              {DOWNLOAD_LINK.title}
+            </a>
+          </Show>
+        </div>
       </section>
 
       <section class="rx-section" aria-label="Rox в цифрах">

@@ -54,8 +54,8 @@ export function ModelCards() {
           </>
         }
         facts={[
-          { name: 'Контекст', value: '256 тыс. токенов' },
           { name: 'Где работает', value: 'приложение и API' },
+          { name: 'Имя в API', value: 'rox/rox-r1-max' },
         ]}
       >
         <SignupButton event="models" />
@@ -82,8 +82,8 @@ export function ModelCards() {
           </>
         }
         facts={[
-          { name: 'Контекст', value: '256 тыс. токенов' },
           { name: 'Повторный вход из кэша', value: '$0,14 за миллион' },
+          { name: 'Имя в API', value: 'rox/cyber-rox' },
         ]}
       >
         <a class="rx-button" href={API_GUIDE_PATH}>

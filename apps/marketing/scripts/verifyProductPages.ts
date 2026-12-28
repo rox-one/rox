@@ -12,7 +12,7 @@ const PAGES: readonly Checked[] = [
   })),
   { route: '/pricing', example: '.rx-plan' },
   { route: '/replace-apps', example: '.rx-costs' },
-  { route: '/download', example: '.rx-hero .rx-button' },
+  { route: '/download', example: '.rx-hero .rx-button:visible' },
 ];
 const AT_ONCE = 4;
 const DEVICES = {

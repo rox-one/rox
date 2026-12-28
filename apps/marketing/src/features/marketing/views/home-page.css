@@ -10,7 +10,16 @@
 .rx-home .rx-hero > p {
   max-width: 600px;
 }
+.rx-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .rx-home-actions {
+    animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
+  }
   @supports (animation-timeline: view()) {
     :is(.rx-linked, .rx-point, .rx-model, .rx-dev, .rx-code) {
       animation: rx-rise linear backwards;
@@ -244,8 +253,13 @@ li[data-state="now"] .rx-linked-item {
 li[data-state="now"] .rx-linked-time {
   animation: rx-linked-time 4600ms linear forwards;
 }
-.rx-linked:is([data-playing="false"], :hover, :focus-within) .rx-linked-time {
+.rx-linked:is([data-playing="false"], :has(:focus-visible)) .rx-linked-time {
   animation-play-state: paused;
+}
+@media (hover: hover) {
+  .rx-linked:hover .rx-linked-time {
+    animation-play-state: paused;
+  }
 }
 @keyframes rx-linked-time {
   to {

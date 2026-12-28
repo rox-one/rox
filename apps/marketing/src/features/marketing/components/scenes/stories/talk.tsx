@@ -536,7 +536,7 @@ export function BookingStory() {
             <p class="rs-side-title">
               <Avatar person="anna" doing="ждёт гостя" />
               <b>Выберите время</b>
-              <small>четверг, 15 января</small>
+              <small>четверг, 14 января</small>
             </p>
             <div class="rs-times">
               <For each={times}>

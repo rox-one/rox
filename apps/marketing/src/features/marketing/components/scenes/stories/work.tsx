@@ -45,7 +45,7 @@ export function FromMailStory() {
               <Line who="mark" title="Исполнитель" note="Марк" />
             </Fold>
             <Fold open={at(4)}>
-              <Line icon="calendar" title="Срок" note="четверг, 15 января" />
+              <Line icon="calendar" title="Срок" note="четверг, 14 января" />
             </Fold>
             <Fold open={at(5)}>
               <Line icon="link" title="Источник" note="письмо Марка" />

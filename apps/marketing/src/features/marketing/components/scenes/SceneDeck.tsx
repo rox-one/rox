@@ -43,12 +43,16 @@ async function loadVariant(id: ModuleId, index: number): Promise<Component> {
  */
 export function SceneDeck(props: { id: ModuleId }) {
   let host!: HTMLDivElement;
+  let dots!: HTMLDivElement;
   const [live, setLive] = createSignal(false);
   const [shown, setShown] = createSignal(0);
   const titles = () => SCENE_TITLES[props.id];
   let queue: number[] = [];
   let dispose: (() => void) | undefined;
   let turning = false;
+  /** A dot pressed while the scenes change. */
+  let wanted: number | undefined;
+  let current: Component | undefined;
   let gone = false;
 
   const draw = (Scene: Component, isFresh: boolean) => {
@@ -62,10 +66,16 @@ export function SceneDeck(props: { id: ModuleId }) {
       ),
       host
     );
+    current = Scene;
   };
   const show = async (index: number) => {
-    if (turning || gone) return;
+    if (gone) return;
+    if (turning) {
+      wanted = index;
+      return;
+    }
     turning = true;
+    queue = queue.filter((waiting) => waiting !== index);
     try {
       const Scene = await loadVariant(props.id, index);
       if (gone) return;
@@ -82,13 +92,20 @@ export function SceneDeck(props: { id: ModuleId }) {
         { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
     } catch {
-      // The scene on screen goes on; its next round tries again.
+      // The scene before it stays or comes back; its next round tries again.
+      if (gone) return;
+      for (const animation of host.getAnimations()) animation.cancel();
+      if (host.childElementCount === 0 && current) draw(current, false);
     } finally {
       turning = false;
+      const pressed = wanted;
+      wanted = undefined;
+      if (pressed !== undefined && pressed !== shown()) void show(pressed);
     }
   };
   function next() {
-    if (turning) return;
+    // Someone is choosing with the keyboard; the scene asks again later.
+    if (turning || dots.querySelector(':focus-visible')) return;
     if (queue.length === 0) queue = shuffled(titles().length, shown());
     const index = queue.shift();
     if (index !== undefined) void show(index);
@@ -121,7 +138,7 @@ export function SceneDeck(props: { id: ModuleId }) {
       >
         <NoHydration>{prerendered?.[props.id]({})}</NoHydration>
       </div>
-      <div class="rs-deck-dots">
+      <div ref={dots} class="rs-deck-dots">
         <Show when={live()}>
           <For each={titles()}>
             {(title, index) => (
@@ -130,7 +147,9 @@ export function SceneDeck(props: { id: ModuleId }) {
                 aria-label={`Показать: ${title}`}
                 aria-pressed={shown() === index()}
                 title={title}
-                onClick={() => shown() !== index() && void show(index())}
+                onClick={() => {
+                  if (turning || shown() !== index()) void show(index());
+                }}
               />
             )}
           </For>

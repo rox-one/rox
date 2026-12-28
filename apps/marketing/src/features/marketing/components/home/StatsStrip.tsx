@@ -31,7 +31,8 @@ export function readFigures(answer: unknown): Figures | undefined {
     online,
     registrations,
     tokens: tokensTotal,
-    isModelled: dataSource === 'demo',
+    // Anything but a clear word that the figures are live keeps the note.
+    isModelled: dataSource !== 'live',
   };
 }
 

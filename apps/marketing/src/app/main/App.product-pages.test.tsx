@@ -93,6 +93,9 @@ describe('readFigures', () => {
     expect(readFigures({ ...answer, dataSource: 'live' })?.isModelled).toBe(
       false
     );
+    expect(readFigures({ ...answer, dataSource: undefined })?.isModelled).toBe(
+      true
+    );
   });
   it.each([
     null,
