@@ -342,10 +342,10 @@ temporary directory and are removed even when the build fails. The separate
 90-day `android-release` bundle artifact), including on failed builds.
 
 The Play workflows use ephemeral GitHub-hosted runners without a separate
-Nix cache mount. Do not invoke the shared `teardown-nix` cache-volume action
-there: its `fuser -km /nix` can kill the runner when `/nix` is on the root
-filesystem, preventing GitHub from receiving the build logs. Let the hosted
-VM be discarded. The release APK build runs on a Namespace profile instead
+Nix cache mount, so they have no use for the shared `teardown-nix` cache-volume
+action: let the hosted VM be discarded. The action frees `/nix` only where it is
+a mount of its own; on the root filesystem that would kill the runner and lose
+the build logs. The release APK build runs on a Namespace profile instead
 (the hosted image ran out of disk unpacking the Nix Android toolchain), with
 `/nix` on its own cache volume, so it does end with `teardown-nix`. Namespace
 images have no JDK or Android SDK: the shared SDK step takes JDK 21 from the

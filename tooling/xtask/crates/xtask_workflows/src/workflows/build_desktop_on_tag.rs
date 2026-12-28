@@ -346,9 +346,7 @@ fn publish_desktop_job() -> Job {
             .if_condition(publish_s3_condition()),
     )
     // No Teardown Nix here. This job runs on a hosted runner with no /nix cache
-    // volume to unmount, where the teardown's `fuser -km /nix` kills the runner
-    // process itself — the job dies with "lost communication with the server"
-    // and its logs are never uploaded.
+    // volume to unmount.
 }
 
 fn publish_s3_condition() -> Expr<Bool> {
