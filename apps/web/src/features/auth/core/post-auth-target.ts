@@ -8,12 +8,13 @@ export type PostAuthTarget =
   | { t: 'navigate'; to: string };
 
 /**
- * Invite pages answer before onboarding. Joining first means onboarding opens
- * already on the team, instead of burying the invite six steps in, where
- * most invitees quit before reaching it.
+ * Pages that answer before onboarding. Joining an invite's team first means
+ * onboarding opens already on the team, instead of burying the invite six
+ * steps in, where most invitees quit before reaching it. The desktop app
+ * waits for its sign-in page only so long, and does its own onboarding.
  */
-function isInvitePath(path: string): boolean {
-  return /^\/(team|channel)-invite(\?|$)/.test(path);
+function comesBeforeOnboarding(path: string): boolean {
+  return /^\/((team|channel)-invite|desktop-sign-in)(\?|$)/.test(path);
 }
 
 /**
@@ -35,7 +36,7 @@ export function postAuthTarget(input: {
   const redirect = sanitizeNext(input.redirect);
   const needsOnboarding =
     input.onboardsOnThisDevice && !input.tutorialComplete && !input.isAgent;
-  if (needsOnboarding && !(redirect && isInvitePath(redirect))) {
+  if (needsOnboarding && !(redirect && comesBeforeOnboarding(redirect))) {
     return { t: 'onboarding', next: redirect };
   }
   return { t: 'navigate', to: redirect ?? '/' };

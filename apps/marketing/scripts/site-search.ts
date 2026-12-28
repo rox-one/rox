@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript6';
 import type { SearchPage } from '../src/features/documentation/core/page-search';
+import { LEGAL_PAGES, OPEN } from '../src/features/marketing/core/availability';
 import { FEATURE_PAGES } from '../src/features/marketing/core/navigation';
 import {
   DOWNLOAD_LINK,
@@ -15,6 +16,7 @@ const root = path.resolve(import.meta.dirname, '../src');
 export function curateSearchPages(pages: SearchPage[]): SearchPage[] {
   return pages.filter(
     (page) =>
+      (OPEN.legal || !LEGAL_PAGES.includes(page.href)) &&
       !/\/changelog(?:\/|$)|\/AI\/mcp\/tools(?:\/|$)/.test(page.href) &&
       !/^(Legal|Company)$/.test(page.context)
   );

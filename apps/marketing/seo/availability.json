@@ -3,5 +3,6 @@
 	"phoneApps": [],
 	"mcp": false,
 	"roxd": false,
-	"trustCenter": false
+	"trustCenter": false,
+	"legal": false
 }

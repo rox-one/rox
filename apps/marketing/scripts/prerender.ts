@@ -1,5 +1,6 @@
 import { openInstallerRedirects } from '../../../infra/stacks/website/edge-redirects';
 import availability from '../seo/availability.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 import downloadRedirects from '../seo/download-redirects.json';
 import redirects from '../seo/page-redirects.json';
 /**
@@ -551,7 +552,13 @@ async function main(): Promise<void> {
   const template = fs.readFileSync(templatePath, 'utf-8');
   const manifest: Manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-  const routes = [...STATIC_ROUTES, ...pluginRoutes, ...documentationRoutes];
+  const routes = [
+    ...STATIC_ROUTES.filter(
+      (route) => availability.legal || !LEGAL_PAGES.includes(route)
+    ),
+    ...pluginRoutes,
+    ...documentationRoutes,
+  ];
   const rendered: Array<{ route: string; seo: PageSeo; html: string }> = [];
 
   for (const route of routes) {

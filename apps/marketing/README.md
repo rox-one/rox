@@ -287,8 +287,12 @@ is unchanged; run `apps/web` separately when testing local signup changes.
 `seo/availability.json` is the one switch for what people can already get:
 `installers` (paths of `seo/download-redirects.json` whose file is on the
 `desktop-stable` release), `phoneApps` (`ios`, `android`, once an app is in the store
-as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release) and
-`trustCenter` (security.rox.one is up). Read it through `core/availability.ts`. A closed
+as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
+`trustCenter` (security.rox.one is up) and `legal` (the company approved the terms, the
+privacy policy, the data processing agreement, the partner program and the account
+deletion page, `LEGAL_PAGES`). While `legal` is closed, these pages are not built and nothing
+links to them, and `/start` leaves out its questions about data. Read the file
+through `core/availability.ts`. A closed
 item is marked «Скоро» or left out, and its buttons open the web app: `/download`
 becomes “Rox в браузере” with the planned apps, unpublished `/download/…` paths
 lead there, the menus and the homepage drop the MCP links and sample, and guides show
@@ -1235,8 +1239,12 @@ article. Add a guide by adding its page to `docs.json` with a `sidebarTitle`;
 the menu, the order of the previous and next links, and search follow.
 
 Every guide has exactly one address, `/docs/<slug>`. Product pages do not repeat
-it: they link to it. Menu titles and the page heading are in Russian
-(`sidebarTitle`), the text of the guides is in English and marked `lang="en"`.
+it: they link to it. Menu titles, the page heading (`sidebarTitle`) and the text
+are in Russian; the text comes from `apps/docs/ru`. "In English" next to the copy
+button opens the original on the same page with `?lang=en`, and the copy button
+takes the language that is open. A guide without a translation is shown in English
+and marked `lang="en"`. `bun run check:docs-translations` lists translations that
+are missing or older than their guide; see `apps/docs/README.md`, "Russian texts".
 
 Search (`components/SiteSearch.tsx`) is one component in the header dialog
 (Command/Control+K) and on `/docs`. It covers the website and the guides, loads

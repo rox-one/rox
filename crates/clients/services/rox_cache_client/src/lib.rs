@@ -3,6 +3,9 @@
 #[cfg(feature = "auth")]
 pub mod auth;
 
+#[cfg(feature = "auth")]
+pub mod sign_in_grants;
+
 #[cfg(feature = "auth_rate_limit")]
 pub mod passwordless_rate_limit;
 

@@ -1077,6 +1077,36 @@ export type DayConsumption = {
  */
 export type DenyReason = 'allowance_exhausted' | 'free_allowance_exhausted' | 'overage_limit_reached' | 'overage_payment_failed';
 
+export type DesktopSignInCode = {
+    /**
+     * One-time code for the desktop app that owns the secret.
+     */
+    code: string;
+};
+
+export type DesktopSignInRequest = {
+    /**
+     * Base64url SHA-256 of the secret the desktop app keeps (PKCE `S256`).
+     */
+    code_challenge: string;
+    /**
+     * The account the page named when the person agreed. Another tab may have
+     * changed the browser's account since.
+     */
+    user_id: string;
+};
+
+export type DesktopSignInTokenRequest = {
+    /**
+     * The one-time code the website handed over.
+     */
+    code: string;
+    /**
+     * The secret whose hash started this sign-in.
+     */
+    code_verifier: string;
+};
+
 /**
  * Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.
  */
@@ -2451,6 +2481,29 @@ export type MergeGithubPullRequestResponse = GithubAsyncMergeResult & {
  */
 export type OwnerTimeZone = {
     timeZone?: null | ResolvedTimeZone;
+};
+
+export type PasskeySignInChallenge = {
+    /**
+     * Names this attempt; send it back with the passkey's answer.
+     */
+    attempt_id: string;
+    /**
+     * Base64url challenge for `navigator.credentials.get`.
+     */
+    challenge: string;
+    /**
+     * The site the passkeys belong to.
+     */
+    rp_id: string;
+};
+
+export type PasskeySignInRequest = {
+    attempt_id: string;
+    authenticator_data: string;
+    client_data_json: string;
+    credential_id: string;
+    signature: string;
 };
 
 export type PasswordRequest = {
@@ -6036,6 +6089,48 @@ export type AppleLoginResponses = {
 
 export type AppleLoginResponse = AppleLoginResponses[keyof AppleLoginResponses];
 
+export type PasskeySignInData = {
+    body: PasskeySignInRequest;
+    path?: never;
+    query?: never;
+    url: '/login/passkey';
+};
+
+export type PasskeySignInErrors = {
+    400: string;
+    403: string;
+    404: string;
+    500: string;
+    502: string;
+};
+
+export type PasskeySignInError = PasskeySignInErrors[keyof PasskeySignInErrors];
+
+export type PasskeySignInResponses = {
+    200: EmptyResponse;
+};
+
+export type PasskeySignInResponse = PasskeySignInResponses[keyof PasskeySignInResponses];
+
+export type PasskeySignInChallengeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/login/passkey/challenge';
+};
+
+export type PasskeySignInChallengeErrors = {
+    500: string;
+};
+
+export type PasskeySignInChallengeError = PasskeySignInChallengeErrors[keyof PasskeySignInChallengeErrors];
+
+export type PasskeySignInChallengeResponses = {
+    200: PasskeySignInChallenge;
+};
+
+export type PasskeySignInChallengeResponse = PasskeySignInChallengeResponses[keyof PasskeySignInChallengeResponses];
+
 export type PasswordLoginData = {
     body: PasswordRequest;
     path?: never;
@@ -6520,6 +6615,51 @@ export type SessionCreationResponses = {
 };
 
 export type SessionCreationResponse = SessionCreationResponses[keyof SessionCreationResponses];
+
+export type DesktopSignInAuthorizeData = {
+    body: DesktopSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/session/desktop/authorize';
+};
+
+export type DesktopSignInAuthorizeErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DesktopSignInAuthorizeError = DesktopSignInAuthorizeErrors[keyof DesktopSignInAuthorizeErrors];
+
+export type DesktopSignInAuthorizeResponses = {
+    200: DesktopSignInCode;
+};
+
+export type DesktopSignInAuthorizeResponse = DesktopSignInAuthorizeResponses[keyof DesktopSignInAuthorizeResponses];
+
+export type DesktopSignInTokenData = {
+    body: DesktopSignInTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/session/desktop/token';
+};
+
+export type DesktopSignInTokenErrors = {
+    400: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    502: ErrorResponse;
+};
+
+export type DesktopSignInTokenError = DesktopSignInTokenErrors[keyof DesktopSignInTokenErrors];
+
+export type DesktopSignInTokenResponses = {
+    200: UserTokensResponse;
+};
+
+export type DesktopSignInTokenResponse = DesktopSignInTokenResponses[keyof DesktopSignInTokenResponses];
 
 export type SessionLoginData = {
     body?: never;

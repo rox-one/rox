@@ -6,6 +6,7 @@ import { Window } from 'happy-dom';
 import baseline from '../seo/migration-baseline.json';
 import availability from '../seo/availability.json';
 import redirects from '../seo/page-redirects.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 
 const directory = path.resolve(import.meta.dirname, '../dist');
 const origin = (process.env.VITE_APP_BASE_URL || 'https://rox.one').replace(
@@ -45,7 +46,9 @@ const linksByRoute = new Map<string, string[]>();
 const documentsByRoute = new Map<string, ReturnType<typeof parse>>();
 const indexedRoutes = baseline.routes.filter(
   ({ path }) =>
-    !baseline.retiredPaths.includes(path) && !Object.hasOwn(redirects, path)
+    !baseline.retiredPaths.includes(path) &&
+    !Object.hasOwn(redirects, path) &&
+    (availability.legal || !LEGAL_PAGES.includes(path))
 );
 for (const previous of indexedRoutes) {
   assert(
@@ -169,6 +172,16 @@ for (const route of routes.filter(
   );
   documentsByRoute.set(route, doc);
 }
+
+// A page that binds the company is built only after its approval.
+if (!availability.legal)
+  for (const route of LEGAL_PAGES) {
+    assert(!routes.includes(route), `Closed page in sitemap: ${route}`);
+    assert(
+      !fs.existsSync(path.join(directory, route.slice(1), 'index.html')),
+      `Closed page in the build: ${route}`
+    );
+  }
 
 // Include new pages such as /legal in the crawl graph, not only the migration baseline.
 for (const route of routes) {
@@ -299,7 +312,7 @@ for (const route of [
   '/agents',
   '/github',
   '/pricing',
-  '/partners',
+  ...(availability.legal ? ['/partners'] : []),
   '/docs/switch-to-macro',
 ]) {
   assert(
