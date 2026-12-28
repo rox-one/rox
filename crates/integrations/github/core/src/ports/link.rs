@@ -10,10 +10,10 @@ use crate::models::{
     GithubPullRequestMergeOptions, GithubPullRequestMergeabilityEntry, GithubPullRequestNumber,
     GithubPullRequestRef, GithubPullRequestState, GithubRepositoryMergeSettings,
     GithubStateOutcome, GithubUserInfo, MergeGithubPullRequestRequest,
-    MergeGithubPullRequestResponse, ReadGithubPullRequestMergeStatus,
-    SetGithubPullRequestAutoMergeRequest, SetGithubPullRequestDraftRequest,
-    SetGithubPullRequestDraftResponse, SetGithubPullRequestStateRequest,
-    SetGithubPullRequestStateResponse,
+    MergeGithubPullRequestResponse, ReadGithubPullRequestMergeStatus, SearchGithubIssuesRequest,
+    SearchGithubIssuesResponse, SetGithubPullRequestAutoMergeRequest,
+    SetGithubPullRequestDraftRequest, SetGithubPullRequestDraftResponse,
+    SetGithubPullRequestStateRequest, SetGithubPullRequestStateResponse,
 };
 use rox_user_id::{lowercased::Lowercase, user_id::RoxUserId};
 
@@ -242,6 +242,14 @@ pub trait GithubOauth: Send + Sync + 'static {
         access_token: &str,
         pull_requests: &[GithubPullRequestNumber],
     ) -> impl Future<Output = Result<Vec<GithubPullRequestMergeabilityEntry>, Self::Err>> + Send;
+
+    /// Reads one page of issues across repositories, as the user sees them.
+    /// Repositories the user cannot see are left out.
+    fn search_issues(
+        &self,
+        access_token: &str,
+        request: &SearchGithubIssuesRequest,
+    ) -> impl Future<Output = Result<SearchGithubIssuesResponse, Self::Err>> + Send;
 }
 
 /// Repository for handling auth related actions.
@@ -401,4 +409,16 @@ pub trait GithubLinkService: Send + Sync + 'static {
         user_id: &RoxUserId<Lowercase<'static>>,
         pull_requests: Vec<GithubPullRequestNumber>,
     ) -> impl Future<Output = Result<Vec<GithubPullRequestMergeabilityEntry>, GithubError>> + Send;
+
+    /// Reads one page of issues across several repositories with the user's
+    /// own GitHub grant, so the answer never holds more than GitHub shows
+    /// them. More than
+    /// [`SearchGithubIssuesRequest::MAX_REPOSITORIES`](crate::models::SearchGithubIssuesRequest::MAX_REPOSITORIES)
+    /// repositories, or a malformed name, is [`GithubError::InvalidIssueSearch`];
+    /// no repository the user can see is [`GithubError::RepositoryUnavailable`].
+    fn search_issues(
+        &self,
+        user_id: &RoxUserId<Lowercase<'static>>,
+        request: SearchGithubIssuesRequest,
+    ) -> impl Future<Output = Result<SearchGithubIssuesResponse, GithubError>> + Send;
 }

@@ -18,6 +18,7 @@ use axum::{
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use reqwest::StatusCode;
 use service_urls::AppServiceUrl;
+use tracing::Instrument;
 use uuid::Uuid;
 use {
     entity_access_core::models::MemberTeamRole, entity_access_core::ports::EntityAccessService,
@@ -304,7 +305,12 @@ where
 {
     tracing::info!("github_webhook");
 
-    ctx.service.process_webhook_event(&event).await?;
+    // GitHub hangs up after ten seconds, which drops this handler. The work
+    // runs on its own, so reading many pull requests is never cut short.
+    let service = ctx.service.clone();
+    tokio::spawn(async move { service.process_webhook_event(&event).await }.in_current_span())
+        .await
+        .map_err(|error| GithubError::Internal(error.into()))??;
 
     Ok(StatusCode::OK)
 }

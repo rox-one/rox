@@ -10,15 +10,16 @@ maybe_env_vars! {
 
 use super::pull_request_metadata::{
     fetch_installation_repositories, fetch_open_pull_requests_for_installation,
-    fetch_pull_request_metadata,
+    fetch_open_pull_requests_for_repositories, fetch_pull_request_metadata,
 };
 
 use github_core::{
     models::{
         AppJwt, EnrichedGithubPullRequest, GithubAuthenticatedUser, GithubError,
         GithubInstallationAccessToken, GithubPullRequestDetails, GithubRepository,
-        GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationRepositoriesPage,
-        GithubUserInstallationRepository, GithubUserInstallationsPage,
+        GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
+        GithubUserInstallationRepositoriesPage, GithubUserInstallationRepository,
+        GithubUserInstallationsPage,
     },
     ports::GithubSyncClient,
 };
@@ -556,6 +557,22 @@ impl GithubSyncClient for GithubSyncClientImpl {
         fetch_open_pull_requests_for_installation(&self.client, access_token)
             .await
             .map_err(GithubError::Internal)
+    }
+
+    #[tracing::instrument(
+        skip(self, access_token, repositories),
+        fields(repository_count = repositories.len()),
+        err
+    )]
+    async fn list_repositories_open_pull_requests(
+        &self,
+        access_token: &str,
+        repositories: &[GithubRepositoryName],
+    ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
+        Ok(
+            fetch_open_pull_requests_for_repositories(&self.client, access_token, repositories)
+                .await,
+        )
     }
 
     #[tracing::instrument(skip(self, access_token), err)]

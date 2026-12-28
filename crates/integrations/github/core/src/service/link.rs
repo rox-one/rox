@@ -22,9 +22,10 @@ use crate::{
         GithubPullRequestMergeabilityEntry, GithubPullRequestMergeabilityRequest,
         GithubPullRequestNumber, GithubPullRequestRef, GithubStateOutcome,
         MergeGithubPullRequestRequest, MergeGithubPullRequestResponse,
-        ReadGithubPullRequestMergeStatus, SetGithubPullRequestAutoMergeRequest,
-        SetGithubPullRequestDraftRequest, SetGithubPullRequestDraftResponse,
-        SetGithubPullRequestStateRequest, SetGithubPullRequestStateResponse,
+        ReadGithubPullRequestMergeStatus, SearchGithubIssuesRequest, SearchGithubIssuesResponse,
+        SetGithubPullRequestAutoMergeRequest, SetGithubPullRequestDraftRequest,
+        SetGithubPullRequestDraftResponse, SetGithubPullRequestStateRequest,
+        SetGithubPullRequestStateResponse,
     },
     ports::{Auth, GithubAutoMergeOperation, GithubLinkService, GithubOauth, GithubRepo},
 };
@@ -836,6 +837,42 @@ impl<R: GithubRepo, U: GithubOauth, F: Auth, E: GithubPullRequestService> Github
             .get_pull_request_mergeability(access_token.as_str(), &pull_requests)
             .await
             .map_err(Into::into)
+    }
+
+    #[tracing::instrument(
+        name = "github.issues.search",
+        skip_all,
+        fields(
+            repository_count = request.repositories.len(),
+            page = request.page.unwrap_or(1),
+            issue_count = tracing::field::Empty,
+        ),
+        err
+    )]
+    async fn search_issues(
+        &self,
+        rox_user_id: &RoxUserId<Lowercase<'static>>,
+        request: SearchGithubIssuesRequest,
+    ) -> Result<SearchGithubIssuesResponse, GithubError> {
+        if request.repositories.len() > SearchGithubIssuesRequest::MAX_REPOSITORIES
+            || !request.repositories.iter().all(|name| name.is_valid())
+        {
+            return Err(GithubError::InvalidIssueSearch);
+        }
+        // A search without repositories would read all of GitHub.
+        if request.repositories.is_empty() {
+            return Ok(SearchGithubIssuesResponse::default());
+        }
+
+        let access_token = self.validated_access_token(rox_user_id).await?;
+
+        let found = self
+            .oauth
+            .search_issues(access_token.as_str(), &request)
+            .await
+            .map_err(Into::into)?;
+        tracing::Span::current().record("issue_count", found.issues.len());
+        Ok(found)
     }
 
     #[tracing::instrument(skip(self, rox_user_id), err)]
