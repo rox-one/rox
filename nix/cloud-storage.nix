@@ -1344,14 +1344,22 @@
       # mj for the `ci` shell. mj measures nothing under CI, where compiling it
       # took each job with an empty store over a minute, so there it only runs
       # the command after `--`.
-      mjPassThrough = pkgs.writeShellScriptBin "mj" ''
-        for arg; do
-          shift
-          if [ "$arg" = -- ]; then exec "$@"; fi
-        done
-        echo "mj: expected a command after --" >&2
-        exit 2
-      '';
+      # It runs as `sh`: bash would source `$BASH_ENV`, the whole dev shell in CI,
+      # and put back the LD_LIBRARY_PATH that the Playwright recipes unset.
+      mjPassThrough = pkgs.writeTextFile {
+        name = "mj";
+        executable = true;
+        destination = "/bin/mj";
+        text = ''
+          #!${pkgs.runtimeShellPackage}/bin/sh
+          for arg; do
+            shift
+            if [ "$arg" = -- ]; then exec "$@"; fi
+          done
+          echo "mj: expected a command after --" >&2
+          exit 2
+        '';
+      };
 
       shellTools =
         with pkgs;
