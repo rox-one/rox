@@ -30,7 +30,7 @@ export default {
     'The task is too long to draft a routine from. Shorten it and preview the plan again.',
   otherSteps: 'This routine can’t be confirmed as a plan',
   otherStepsWhy:
-    'Its steps aren’t one code step and one Ask AI step. Use Run now to try it.',
+    'Its steps aren’t one code step and one Ask Rox step. Use Run now to try it.',
   review: 'Review plan',
   reviewAgain: 'Review again',
   confirm: 'Confirm and run once',
@@ -39,7 +39,7 @@ export default {
   loading: 'Loading the plan…',
   starting: 'Starting the run…',
   firstStep: '1. Code',
-  secondStep: '2. Ask AI, with the code’s output',
+  secondStep: '2. Ask Rox, with the code’s output',
   showCode: 'Show code',
   outdated: 'The routine changed since this plan was shown. Review it again.',
   load_failed: 'Couldn’t load the plan. Try again.',

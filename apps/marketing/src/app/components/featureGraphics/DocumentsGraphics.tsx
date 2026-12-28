@@ -1625,7 +1625,7 @@ export function HeroDocCollabWindow() {
            mobile fallback fades.
 
            The fade used to run on both, positioned at 88% so it sat over the
-           Ask AI bar rather than the editor: the editor's mention and slash
+           Ask Rox bar rather than the editor: the editor's mention and slash
            menus render fixed to the iframe's own viewport and can open
            anywhere in the document, so a fade across the editor region would
            ghost a menu opened low in the doc. With that bar gone the fade

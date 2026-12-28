@@ -86,7 +86,7 @@ export XWIN_ARCH=x86_64 XWIN_CACHE_DIR=/build/xwin
 step roxd
 # The C runtime goes into roxd here and into the app through tauri-build, which
 # fails to link when this flag is set there too.
-RUSTFLAGS="-C target-feature=+crt-static" cargo xwin build --release --package macrod_cli --target "$target"
+RUSTFLAGS="-C target-feature=+crt-static" cargo xwin build --release --package roxd_cli --target "$target"
 app=apps/web/tauri/src-tauri
 mkdir -p "$app/binaries"
 cp "target/$target/release/roxd.exe" "$app/binaries/roxd-$target.exe"

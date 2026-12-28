@@ -92,7 +92,7 @@ mock; prefer not mocking `@ui`.
   32px `TabSelector` (the routine header). A labelled action outside an island
   (`HeaderActionButton`, `ChatWithAgentButton`) is 32px, so in a detail header
   give it `grouped` inside a `HeaderActionGroup`. Only active filter chips sit
-  below the header (the redesigned Drive view's dedicated filter and Ask AI row
+  below the header (the redesigned Drive view's dedicated filter and Ask Rox row
   is the documented exception). `useViewTabHotkeys` registers beside the tabs
   on the split's own scope (`splitRootScope`, which an inline preview keeps); a
   sidebar's navigation and the rest of a view never bind Tab. Tabs atop a list

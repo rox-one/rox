@@ -131,7 +131,7 @@ export function AskAiBar(props: {
               'white-space': 'nowrap',
             }}
           >
-            {props.placeholder ?? 'Ask AI, @mention anything'}
+            {props.placeholder ?? 'Ask Rox, @mention anything'}
           </span>
           <Show when={props.model}>
             <span

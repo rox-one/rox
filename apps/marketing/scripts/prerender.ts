@@ -1,8 +1,8 @@
 import { openInstallerRedirects } from '../../../infra/stacks/website/edge-redirects';
 import availability from '../seo/availability.json';
-import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 import downloadRedirects from '../seo/download-redirects.json';
 import redirects from '../seo/page-redirects.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 /**
  * Build-time Solid SSR for the homepage and public feature pages.
  *
@@ -21,9 +21,9 @@ import redirects from '../seo/page-redirects.json';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Window as HappyWindow } from 'happy-dom';
+import type { PageSeo } from '../src/app/utils/utilSeo';
 import { PLAN_PRICES } from '../src/features/marketing/core/plan-catalog';
 import { PRODUCT_PAGES } from '../src/features/marketing/core/product-pages';
-import type { PageSeo } from '../src/app/utils/utilSeo';
 import { PageCss } from './pageCss';
 import { verifyHomepage } from './verifyHomepage';
 

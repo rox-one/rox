@@ -1,5 +1,14 @@
 import { type Finish, finishes, signalInks } from './finish';
-import { frame, holdMs, ink, type MarkState, pen, still, tile } from './motion';
+import {
+  calmFrame,
+  frame,
+  holdMs,
+  ink,
+  type MarkState,
+  pen,
+  still,
+  tile,
+} from './motion';
 import { spatial } from './spatial';
 
 // Some embedded engines can composite a PNG, but lack SVG path drawing.
@@ -73,8 +82,10 @@ export function attachFavicon(link: HTMLLinkElement) {
     window.clearTimeout(timer);
     if (!ctx) return;
     const elapsed = performance.now();
-    const moving = !motion?.matches;
-    const d = moving ? frame('idle', elapsed) : still('idle');
+    const calm = motion?.matches ? calmFrame('idle', elapsed) : undefined;
+    const d = calm?.path ?? frame('idle', elapsed);
+    // A background tab redraws about once a second. Never leave it on a fade.
+    const opacity = document.hidden ? 1 : (calm?.opacity ?? 1);
     const signal =
       state === 'success' ||
       state === 'error' ||
@@ -85,7 +96,7 @@ export function attachFavicon(link: HTMLLinkElement) {
     const stroke =
       state === 'error' ? (finish.error ?? signalInks.error) : finish.ink;
     const paper = finish.sky;
-    const key = d + signal + paper + stroke + (badge ?? '');
+    const key = d + opacity + signal + paper + stroke + (badge ?? '');
     if (key !== previous) {
       previous = key;
       ctx.setTransform(0.48, 0, 0, 0.48, 0, 0);
@@ -98,7 +109,9 @@ export function attachFavicon(link: HTMLLinkElement) {
       ctx.lineWidth = pen;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
+      ctx.globalAlpha = opacity;
       ctx.stroke(new Path2D(d));
+      ctx.globalAlpha = 1;
       if (signal) {
         // The bottom-right signal and the unread dot never obscure one another.
         ctx.beginPath();
@@ -128,13 +141,8 @@ export function attachFavicon(link: HTMLLinkElement) {
     }
     // The tab is still visible when its document is in the background.
     // Skip identical poses and let the browser throttle background timers.
-    if (moving) {
-      const delay = Math.max(
-        document.hidden ? 250 : 66,
-        holdMs('idle', elapsed)
-      );
-      timer = window.setTimeout(draw, Math.ceil(delay));
-    }
+    const delay = Math.max(document.hidden ? 250 : 66, holdMs('idle', elapsed));
+    timer = window.setTimeout(draw, Math.ceil(delay));
   }
   document.addEventListener('visibilitychange', draw);
   motion?.addEventListener?.('change', draw);

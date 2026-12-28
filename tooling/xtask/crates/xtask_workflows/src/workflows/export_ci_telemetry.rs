@@ -68,6 +68,7 @@ const OBSERVED_WORKFLOWS: &[&str] = &[
     "Reusable Deploy Service",
     "Reusable Preview Service",
     "SDK Check",
+    "Stand check",
     "Test macrod update",
     "Web App Pr Checks",
     "Web Preview",

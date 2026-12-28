@@ -136,20 +136,20 @@ export default {
   addedAsAStepThatRunsThe:
     'Добавлено как шаг, который каждый раз выполняется одинаково',
   addedAsAskAiWhichDecidesEach:
-    'Добавлено как обращение к ИИ, который решает при каждом запуске',
-  askAiEachRunInstead: 'Обращаться к ИИ при каждом запуске',
+    'Добавлено как шаг «Спросить Rox»: Rox решает при каждом запуске',
+  askAiEachRunInstead: 'Спрашивать Rox при каждом запуске',
   writeItOnceInstead: 'Записать один раз',
   undo: 'Отменить изменение',
   addStep: 'Добавить шаг',
   searchSteps: 'Поиск шагов',
   handOff: 'Передать агенту',
-  askAi: 'Спросить ИИ',
+  askAi: 'Спросить Rox',
   handTheRestToAModelOr:
     'Передать остальное модели или агенту с инструкциями. Один такой шаг на автоматизацию.',
   codeUpdateNeeded: 'Нужно обновить код',
   pausedItsCodeNeedsAnUpdate: 'На паузе: код нужно обновить',
   askAiOnThisRoutineToUpdate:
-    'Попросите ИИ обновить код этой автоматизации, затем снова включите её.',
+    'Попросите Rox обновить код этой автоматизации, затем снова включите её.',
   before: 'Было',
   proposed: 'Предложено',
   approveAndResume: 'Одобрить и возобновить',
@@ -167,7 +167,7 @@ export default {
   removeName: 'Удалить: {{name}}',
   noConnectionsAdded: 'Подключений нет',
   addAnAskAiStepToGive:
-    'Чтобы дать доступ к приложениям, добавьте шаг с обращением к ИИ.',
+    'Чтобы дать доступ к приложениям, добавьте шаг «Спросить Rox».',
   routineDescription: 'Описание автоматизации',
   addADescription: 'Добавьте описание…',
   draftingYourRoutine: 'Составляем автоматизацию',
@@ -195,7 +195,7 @@ export default {
   routineSteps: 'Шаги автоматизации',
   connections: 'Подключения',
   appsAskAiStepsCanUseOn:
-    'Приложения, доступные шагам с ИИ сверх собственных приложений агента',
+    'Приложения, доступные шагам «Спросить Rox» сверх собственных приложений агента',
   routineConnections: 'Подключения автоматизации',
   runsNotifications: 'Запуски и уведомления',
   connectGithub: 'Подключить GitHub',
@@ -373,7 +373,7 @@ export default {
   never: 'Никогда',
   invalidDate: 'Неверная дата',
   appsAreForAnAskAiStep:
-    'Приложения нужны шагу с обращением к ИИ. Добавьте такой шаг или уберите приложения.',
+    'Приложения нужны шагу «Спросить Rox». Добавьте такой шаг или уберите приложения.',
   subRoutineNameDoesnTTypeCheck:
     'Вложенная автоматизация «{{name}}» пока не проходит проверку типов. Составьте автоматизацию заново.',
   keepTheDescriptionUnderMaxCharacters:
@@ -392,13 +392,13 @@ export default {
   addAStepToTellThisRoutine: 'Добавьте шаг: что должна делать автоматизация.',
   aRoutineCanHaveAtMostMax: 'Шагов может быть не больше {{max}}.',
   aRoutineCanHandOffToOne:
-    'Обращение к ИИ может быть только одно. Удалите остальные.',
+    'Шаг «Спросить Rox» может быть только один. Удалите остальные.',
   tellTheAgentWhatToDo: 'Напишите агенту, что делать.',
   keepTheAgentSInstructionsUnderMax:
     'Инструкции агенту должны быть короче {{max}} символов.',
   giveEachCodeStepAShortTitle: 'Дайте каждому шагу с кодом короткое название.',
   aCodeStepSCodeIsEmpty:
-    'Код шага пуст или слишком длинный. Попросите ИИ переписать его.',
+    'Код шага пуст или слишком длинный. Попросите Rox переписать его.',
   titleDoesnTTypeCheckYetDraft:
     'Шаг «{{title}}» пока не проходит проверку типов. Составьте автоматизацию заново или удалите этот шаг.',
   twoStepsNameTheirOutputTheSame:
@@ -850,7 +850,7 @@ export default {
     other: 'обращений к ИИ на сообщение: {{count}}',
   },
   onePerRoutine: 'один на автоматизацию',
-  hasAskAi: 'В этой автоматизации уже есть шаг с ИИ.',
+  hasAskAi: 'В этой автоматизации уже есть шаг «Спросить Rox».',
   codeStepsHelp:
     'Шаги с кодом пишет ИИ: опишите, что нужно, или попросите его изменить автоматизацию.',
   scope_any_CHANNEL: 'Любой канал',
@@ -924,7 +924,7 @@ export default {
     many: 'Включена у {{count}} человек. Ваши запуски видите только вы.',
     other: 'Включена у {{count}} человек. Ваши запуски видите только вы.',
   },
-  askAiChip: 'Спросить ИИ',
+  askAiChip: 'Спросить Rox',
   noStepsYet: 'Шагов нет',
   selectionMissing: 'Внимание: сохранённый выбор удалён или больше недоступен.',
   composeFailed: 'Не удалось составить автоматизацию. Попробуйте ещё раз.',

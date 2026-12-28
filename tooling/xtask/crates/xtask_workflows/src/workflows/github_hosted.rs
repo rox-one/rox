@@ -34,7 +34,7 @@ const DEV_SHELL_ACTIONS: &[&str] = &[
 
 /// The flake's dev shell without the tools no check runs. A hosted job builds
 /// its shell from an empty Nix store every time.
-const CI_SHELL: &str = "ci";
+pub(crate) const CI_SHELL: &str = "ci";
 
 /// GitHub's machines have fewer cores and start without a warm volume, so a
 /// moved job gets this many times its Namespace limit.
@@ -136,7 +136,7 @@ fn in_ci_shell(mut step: StepValue) -> StepValue {
 
 /// Remove the toolchains in GitHub's Linux image that no check uses. The Nix
 /// store and a cargo `target` do not fit beside them.
-fn free_disk_space() -> Step<Run> {
+pub(crate) fn free_disk_space() -> Step<Run> {
     Step::new("Free disk space").run(
         "sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL\ndf -h /",
     )

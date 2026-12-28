@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { initial } from '../../src/lib/core/identity/motion';
+import { contour } from '../../src/lib/core/identity/geometry';
 
 const route = '/tests/functional/rox-identity/index.html';
 
@@ -35,9 +35,15 @@ test('the app mark repeats all letters without hover or pointer reflections', as
   }
   expect(poses.size).toBe(3);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(path).toHaveAttribute('d', initial);
-  await page.clock.runFor(1350);
-  expect(await path.getAttribute('d')).toBe(initial);
+  // Reduced motion: whole letters fade into each other, none of them bends.
+  const letters = (['r', 'o', 'x'] as const).map((g) => contour(g, g, 0, 1));
+  const seen = new Set<string | null>();
+  await page.clock.runFor(100);
+  for (let step = 0; step < 40; step++) {
+    seen.add(await path.getAttribute('d'));
+    await page.clock.runFor(100);
+  }
+  expect([...seen].sort()).toEqual([...letters].sort());
 });
 
 test('the pointer changes nothing on the tile and the letters go on', async ({

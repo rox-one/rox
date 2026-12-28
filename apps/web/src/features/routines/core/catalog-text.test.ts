@@ -18,6 +18,12 @@ describe('localizeCatalogEntry', () => {
     expect(templateChain(entry).actionAi).toBe(templateChain(inbox).actionAi);
   });
 
+  it('names Rox in the step it does, still marked as AI’s work', () => {
+    const brief = TEST_CATALOG.find((entry) => entry.key === 'brief')!;
+    const chain = templateChain(localizeCatalogEntry(brief));
+    expect(chain).toMatchObject({ action: 'Спросить Rox', actionAi: true });
+  });
+
   it('keeps what runs: its trigger, code and knob values', () => {
     const entry = localizeCatalogEntry(inbox);
     expect(entry.trigger).toEqual(inbox.trigger);

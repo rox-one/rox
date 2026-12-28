@@ -97,14 +97,16 @@ type TaskGridLayoutProps = Omit<LayoutProps, 'entity'> & {
  * centre of a Priority icon. The icon is a 1.5rem round button, centred in
  * the row's 2.5rem first line, 0.125rem below the row's top. Lines stop
  * 0.125rem short of the button they point at, so they stay clear of its
- * hover circle.
+ * hover circle. All of them follow the content scale, as the row does
+ * (view-shell/content-scale.css).
  */
+const scaled = (length: string) => `calc(${length} * var(--content-scale, 1))`;
 const TASK_TREE_RAIL_GEOMETRY: TreeRailGeometry = {
-  left: 'calc(0.75rem - var(--channel-rail-width) / 2)',
+  left: `calc(${scaled('0.75rem')} - var(--channel-rail-width) / 2)`,
   step: 'var(--task-tree-step)',
-  elbowWidth: 'calc(var(--task-tree-step) - 0.875rem)',
-  elbowHeight: '1.375rem',
-  startTop: '2.25rem',
+  elbowWidth: `calc(var(--task-tree-step) - ${scaled('0.875rem')})`,
+  elbowHeight: scaled('1.375rem'),
+  startTop: scaled('2.25rem'),
 };
 
 /**

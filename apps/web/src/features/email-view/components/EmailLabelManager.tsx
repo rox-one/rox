@@ -15,9 +15,14 @@ type CreatedLabel = { status: SaveResult; labelId?: string };
 /** The key a new label saves under, beside the existing labels' ids. */
 const NEW_LABEL = ':new';
 
-/** Whether nothing holds focus, as after a focused control goes away. */
+/**
+ * Whether nothing usable holds focus, as after a focused control goes away. A
+ * control that was just disabled still counts as focused until the next frame.
+ */
 const focusLost = () =>
-  !document.activeElement || document.activeElement === document.body;
+  !document.activeElement ||
+  document.activeElement === document.body ||
+  document.activeElement.matches(':disabled');
 
 /**
  * A control whose own write runs stays focusable and ignores presses: a
