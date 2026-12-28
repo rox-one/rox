@@ -15,6 +15,7 @@ import {
   saveStoredPresets,
 } from './core/delegate';
 import { runStore } from './core/run-store';
+import { startFailure, startRun } from './core/starts';
 import module from './index';
 import manifestJson from './rox-extension.json';
 import { PresetsPage } from './views/presets-page';
@@ -113,7 +114,9 @@ function makeUiHost(
   return { host, store };
 }
 
-function setup(options: { presets?: unknown[]; status?: string } = {}) {
+function setup(
+  options: { presets?: unknown[]; status?: string; start?: unknown } = {}
+) {
   const task = fixtureRef('task', 'Write the spec') as ObjectRef<'task'>;
   const sessions = new Map<string, SessionSnapshot>();
   const start = vi.fn(
@@ -173,7 +176,7 @@ function setup(options: { presets?: unknown[]; status?: string } = {}) {
         status: options.status ?? 'todo',
       })) as never,
       'tasks.update': update as never,
-      'sessions.start': start as never,
+      'sessions.start': (options.start ?? start) as never,
       'sessions.list': list as never,
       'sessions.setTask': setTask as never,
     },
@@ -395,5 +398,146 @@ describe('rox.team-tasks', () => {
         .length
     ).toBe(0);
     cardSlot.unmount();
+  });
+
+  describe('when the agent does not answer', () => {
+    const task: ObjectRef<'task'> = { type: 'task', id: 't-off', title: 'Fix' };
+    const settings = { 'delegation-presets': [PRESET] };
+
+    /** `sessions.start` that waits until the test answers it. */
+    function waitingStart() {
+      const answers: {
+        resolve: (session: SessionSnapshot) => void;
+        reject: (error: Error) => void;
+      }[] = [];
+      const start = vi.fn(
+        (_request: { idempotencyKey: string }) =>
+          new Promise<SessionSnapshot>((resolve, reject) => {
+            answers.push({ resolve, reject });
+          })
+      );
+      const keys = () => start.mock.calls.map(([r]) => r.idempotencyKey);
+      return { start, answers, keys };
+    }
+    const unavailable = () =>
+      Object.assign(new Error('host_unavailable'), {
+        code: 'host_unavailable',
+      });
+    const session: SessionSnapshot = {
+      ref: { type: 'agent-session', id: 's-1', title: 'run' },
+      status: 'no_messages',
+      taskId: task.id,
+    };
+
+    it('shows the wait, refuses a second start and repeats with the same key', async () => {
+      const { start, answers, keys } = waitingStart();
+      const { host } = makeUiHost({ start, settings });
+      runStore.open();
+      const panel = render(() => TaskRunsPanel({ host, target: task }));
+      const card = render(() =>
+        TaskCardSlot({ host, slot: 'task-card', props: { target: task } })
+      );
+      expect(panel.container.textContent).not.toContain('start_waiting');
+
+      const first = startRun(host, task, PRESET.name, 'panel:1');
+      await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+      expect(panel.container.textContent).toContain('start_waiting');
+      expect(card.container.textContent).toContain('start_waiting');
+      await expect(
+        startRun(host, task, PRESET.name, 'panel:2')
+      ).rejects.toMatchObject({ code: 'start_pending' });
+
+      answers[0]?.reject(unavailable());
+      const error = await first.catch((reason: unknown) => reason);
+      expect(startFailure(error)).toEqual(['error_agent_not_ready']);
+      expect(panel.container.textContent).not.toContain('start_waiting');
+
+      // The key outlives a reload of the page.
+      runStore.close();
+      runStore.open();
+      const second = startRun(host, task, PRESET.name, 'panel:3');
+      await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+      answers[1]?.resolve(session);
+      await second;
+      expect(keys()[1]).toBe(keys()[0]);
+
+      const third = startRun(host, task, PRESET.name, 'panel:4');
+      await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(3));
+      answers[2]?.resolve(session);
+      await third;
+      expect(keys()[2]).toMatch(/panel:4$/);
+      panel.unmount();
+      card.unmount();
+      runStore.close();
+    });
+
+    it('a failure after the start repeats that start, a refused one does not', async () => {
+      const start = vi.fn(
+        async (_request: { idempotencyKey: string }) => session
+      );
+      const setTask = vi
+        .fn(async () => {})
+        .mockRejectedValueOnce(unavailable());
+      start.mockResolvedValue({ ...session, taskId: undefined });
+      const { host } = makeUiHost({ start, setTask, settings });
+      const run = (key: string) => startRun(host, task, PRESET.name, key);
+      const lastKey = () => start.mock.lastCall?.[0].idempotencyKey;
+
+      await expect(run('panel:1')).rejects.toThrow('host_unavailable');
+      await run('panel:2');
+      expect(lastKey()).toMatch(/panel:1$/);
+
+      start.mockRejectedValueOnce(
+        Object.assign(new Error('not_found'), { code: 'not_found' })
+      );
+      await expect(run('panel:3')).rejects.toThrow('not_found');
+      await run('panel:4');
+      expect(lastKey()).toMatch(/panel:4$/);
+
+      // A person who may not change the task still gets a new run each time.
+      setTask.mockRejectedValueOnce(
+        Object.assign(new Error('forbidden'), { code: 'forbidden' })
+      );
+      await expect(run('panel:5')).rejects.toThrow('forbidden');
+      await run('panel:6');
+      expect(lastKey()).toMatch(/panel:6$/);
+
+      // Another preset has a record of its own, and an old record is ignored.
+      await saveStoredPresets(host, [PRESET, { ...PRESET, name: 'Second' }]);
+      start.mockRejectedValueOnce(unavailable());
+      await expect(run('panel:7')).rejects.toThrow('agent_not_ready');
+      await startRun(host, task, 'Second', 'panel:8');
+      expect(lastKey()).toMatch(/panel:8$/);
+      await run('panel:9');
+      expect(lastKey()).toMatch(/panel:7$/);
+      start.mockRejectedValueOnce(unavailable());
+      await expect(run('panel:10')).rejects.toThrow('agent_not_ready');
+      const later = Date.now() + 2 * 60 * 60 * 1_000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+      await run('panel:11');
+      clock.mockRestore();
+      expect(lastKey()).toMatch(/panel:11$/);
+    });
+
+    it('a menu action ends before the host stops it and tells the outcome later', async () => {
+      vi.useFakeTimers();
+      try {
+        const { start, answers } = waitingStart();
+        const { testHost, task: opened } = setup({ start });
+        const said = (key: string) =>
+          testHost.calls().filter((call) => call.args[0] === key);
+        await testHost.activate();
+        const action = testHost.runObjectAction('delegate-task', [opened]);
+        await vi.advanceTimersByTimeAsync(3_000);
+        await action;
+        expect(said('toast_delegated')).toHaveLength(0);
+
+        answers[0]?.reject(unavailable());
+        await vi.advanceTimersByTimeAsync(0);
+        expect(said('error_agent_not_ready')).toHaveLength(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
