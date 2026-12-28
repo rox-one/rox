@@ -431,10 +431,14 @@ export const authServiceClient = {
     );
   },
   /** Trades that code for the desktop app's own session. Never retried: the code works once. */
-  async desktopSignInToken(args: DesktopSignInTokenRequest) {
+  async desktopSignInToken(
+    args: DesktopSignInTokenRequest,
+    init?: Pick<SafeFetchInit, 'trace'>
+  ) {
     const result = await authApiFetch<UserTokensResponse>(
       '/session/desktop/token',
       {
+        trace: init?.trace,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(args),

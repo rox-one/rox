@@ -5302,6 +5302,11 @@ export type desktopSignInAuthorizeResponse403 = {
   status: 403;
 };
 
+export type desktopSignInAuthorizeResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
 export type desktopSignInAuthorizeResponse500 = {
   data: ErrorResponse;
   status: 500;
@@ -5315,6 +5320,7 @@ export type desktopSignInAuthorizeResponseError = (
   | desktopSignInAuthorizeResponse400
   | desktopSignInAuthorizeResponse401
   | desktopSignInAuthorizeResponse403
+  | desktopSignInAuthorizeResponse409
   | desktopSignInAuthorizeResponse500
 ) & {
   headers: Headers;

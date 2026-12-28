@@ -8,4 +8,9 @@
 export interface DesktopSignInRequest {
   /** Base64url SHA-256 of the secret the desktop app keeps (PKCE `S256`). */
   code_challenge: string;
+  /**
+   * The account the page named when the person agreed. Another tab may have
+   * changed the browser's account since.
+   */
+  user_id: string;
 }
