@@ -25,8 +25,8 @@ sit under the `.rx` class. Older pages keep their own styles, which
 300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
 Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
-file; there is no animation library, because CSS and the browser's own
-animation timelines cover what the site does.
+file. CSS and the browser's own animation timelines come first; what they cannot do
+goes through `primitives/motion.ts`, see the homepage below.
 
 The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
 `unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside
@@ -106,7 +106,7 @@ line at its lower edge shows how far the page is read.
 Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
 them after the first paint, so a page must read and work without them, and every helper
 returns a function that stops it. Small movement in its place (the mark, a scene's
-steps, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
+steps inside its panel, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
 tilting, following the pointer) stops with reduced motion: check `isCalm` in code, or
 use `prefers-reduced-motion: no-preference` in CSS. What the home page adds is in
 `components/home/animateHome.ts`.
@@ -246,9 +246,9 @@ as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 privacy policy, the data processing agreement, the partner program and the account
 deletion page, `LEGAL_PAGES`), and what the hosted app connects: `outlook`, `imports`
 (Notion, Linear and Slack), `github` (also Cursor, whose sessions need a repository) and
-`billing` (paid plans can be chosen). Three more hold terms the site already names but the
-hosted app does not deliver yet: `roxMail` (a person's @rox.one address receives and sends
-outside mail), `callNotes` (a live call transcript and a summary of what was said) and
+`billing` (paid plans can be chosen). Three more hold terms the site names whether or
+not the hosted app delivers them: `roxMail` (a person's @rox.one address receives and sends
+outside mail; open), `callNotes` (a live call transcript and a summary of what was said) and
 `routineRuns` (10,000 routine runs a month for every account). While `legal` is closed, these pages are not built and nothing
 links to them. Read the file
 through `core/availability.ts`. A closed

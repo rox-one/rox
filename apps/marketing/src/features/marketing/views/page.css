@@ -62,7 +62,6 @@
 }
 .rx-hero-icon {
   position: relative;
-  perspective: 500px;
   z-index: 1;
   border-radius: 26%;
   box-shadow:
@@ -221,7 +220,6 @@
 .rx-tile-head h3 span {
   color: var(--rx-muted);
   font-size: 0.86em;
-  opacity: 0.72;
 }
 /* The whole card follows its one link; the scene lies above it. */
 .rx-tile-head a::after {

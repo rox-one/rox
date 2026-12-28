@@ -462,8 +462,9 @@ export function ChatScene() {
             <button
               type="button"
               aria-label={`Отправить: ${room().draft}`}
-              disabled={sent().includes(room().id)}
+              aria-disabled={sent().includes(room().id)}
               onClick={() => {
+                if (sent().includes(room().id)) return;
                 take();
                 setSent((all) => [...all, room().id]);
               }}
@@ -485,9 +486,12 @@ export function ChatScene() {
               <button
                 type="button"
                 aria-label="Закрыть ветку"
-                onClick={() => {
+                onClick={(event) => {
+                  const panel = event.currentTarget.closest('.rs-chat');
                   take();
                   setThread(undefined);
+                  // The button leaves with its card; the focus goes back.
+                  panel?.querySelector<HTMLElement>('.rs-replies')?.focus();
                 }}
                 ref={hint('Закрыть ветку')}
               >

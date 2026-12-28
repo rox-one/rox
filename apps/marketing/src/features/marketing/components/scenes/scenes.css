@@ -1023,7 +1023,7 @@ html[data-palette="cream"] [data-tone] {
 .rs-panel .rs-chat-write button:hover {
   transform: translateY(-1px) rotate(-6deg);
 }
-.rs-panel .rs-chat-write button:disabled {
+.rs-panel .rs-chat-write button[aria-disabled="true"] {
   background: var(--rx-card);
   color: var(--rx-muted);
   transform: none;
@@ -1877,7 +1877,7 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   color: var(--rx-ink);
 }
 .rs-panel .rs-ways button[aria-pressed="true"] {
-  background: #3f82b0;
+  background: #35759f;
   color: #fff;
 }
 /* Rails between the steps; a second one fills when the run gets there. */
@@ -2202,7 +2202,7 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   color: var(--rx-soft-ink);
 }
 .rs-panel .rs-meeting-do .rs-join {
-  background: #2f8a60;
+  background: #28794f;
   color: #fff;
 }
 .rs-panel .rs-meeting-do .rs-join[aria-pressed="true"] {

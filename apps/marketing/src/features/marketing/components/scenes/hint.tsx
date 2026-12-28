@@ -22,7 +22,7 @@ type Source = string | Hint | (() => string | Hint);
 const DELAY_MS = 260;
 const NEXT_MS = 400;
 const EDGE_PX = 10;
-const CONTROL = 'a, button, input';
+const CONTROL = 'a, button, input, [role="slider"]';
 /** These keep what they mean to a screen reader, such as a removed text. */
 const OWN_ROLE = /^(LI|TR|TD|DEL|INS|MARK|TIME)$/;
 

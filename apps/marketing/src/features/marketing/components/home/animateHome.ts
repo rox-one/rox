@@ -118,8 +118,9 @@ function followLinks(board: HTMLElement): Stop {
 
 /** The code sample appears piece by piece, the way it would be written. */
 function writeCode(panel: HTMLElement): Stop {
-  if (panel.getBoundingClientRect().top < window.innerHeight) return () => {};
   return withAnime(({ animate, stagger, utils }) => {
+    // What is already on the screen stays as it is.
+    if (panel.getBoundingClientRect().top < window.innerHeight) return;
     const pieces = all<HTMLElement>(panel, 'pre code > span');
     utils.set(pieces, { opacity: 0 });
     let writing: ReturnType<typeof animate> | undefined;
@@ -172,7 +173,7 @@ function drawCardIcon(card: HTMLElement): Stop {
 export function animateHome(page: HTMLElement): Stop {
   const hero = page.querySelector<HTMLElement>('.rx-hero');
   const heading = page.querySelector<HTMLElement>('h1');
-  const icon = page.querySelector<HTMLElement>('.rx-hero-icon > *');
+  const icon = page.querySelector<HTMLElement>('.rx-hero-icon');
   const board = page.querySelector<HTMLElement>('.rx-linked-board');
   const code = page.querySelector<HTMLElement>('.rx-code');
   return stopAll(

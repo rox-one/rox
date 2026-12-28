@@ -289,8 +289,14 @@ export function MailScene() {
                         aria-expanded={isPicking(mail.id)}
                         aria-label={`${owner() ? `Отвечает ${nameOf(owner()!)}` : 'Назначить'}: письмо «${mail.title}»`}
                         onClick={() => {
-                          hold();
-                          setAsked(asked() === mail.id ? undefined : mail.id);
+                          const close = isPicking(mail.id);
+                          // The scene itself opens this list in one step.
+                          if (now().picking)
+                            scene.go(
+                              STEPS.findIndex((step) => step.filter === 'team')
+                            );
+                          else hold();
+                          setAsked(close ? undefined : mail.id);
                         }}
                         ref={hint(() =>
                           owner()
@@ -339,7 +345,7 @@ export function MailScene() {
                     </Show>
                   </div>
                   <Show when={mail.box === 'team'}>
-                    <Fold open={isPicking(mail.id)}>
+                    <Fold open={open() && isPicking(mail.id)}>
                       <fieldset class="rs-pick">
                         <legend class="rx-sr-only">
                           Кто ответит на письмо «{mail.title}»

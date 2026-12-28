@@ -1,6 +1,7 @@
 import Plus from '@icon/system/regular/plus.svg';
 import Video from '@icon/system/regular/video-camera.svg';
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
+import { OPEN } from '../../core/availability';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
 import { hint } from './hint';
@@ -163,6 +164,7 @@ export function CalendarScene() {
         role="slider"
         tabIndex={0}
         aria-label={`Длительность: ${props.item.title}`}
+        aria-orientation="vertical"
         aria-valuemin={SHORTEST * 60}
         aria-valuemax={roomFor(props.item) * 60}
         aria-valuenow={lengthOf(props.item) * 60}
@@ -335,7 +337,13 @@ export function CalendarScene() {
                 )}
               </Show>
               <Show when={hasAgent(item.id)}>
-                <AgentAvatar doing="Придёт на встречу и запишет договорённости" />
+                <AgentAvatar
+                  doing={
+                    OPEN.callNotes
+                      ? 'Придёт на встречу и запишет договорённости'
+                      : 'Придёт на встречу'
+                  }
+                />
               </Show>
               <small>
                 {item.people.length +
@@ -371,33 +379,36 @@ export function CalendarScene() {
                 }}
               </For>
             </fieldset>
-            <div class="rs-meeting-do">
-              <button
-                type="button"
-                aria-pressed={hasAgent(item.id)}
-                onClick={() => {
-                  scene.take();
-                  setAgents((all) =>
-                    all.includes(item.id)
-                      ? all.filter((id) => id !== item.id)
-                      : [...all, item.id]
-                  );
-                }}
-                ref={hint(() =>
-                  hasAgent(item.id)
-                    ? 'Агент придёт на звонок и пришлёт итоги'
-                    : 'Позвать агента на этот звонок'
-                )}
-              >
-                <Show
-                  when={hasAgent(item.id)}
-                  fallback={<SiteIcon name="agent" size={13} />}
+            <Show when={item.kind !== 'own'}>
+              <div class="rs-meeting-do">
+                <button
+                  type="button"
+                  aria-pressed={hasAgent(item.id)}
+                  onClick={() => {
+                    scene.take();
+                    setAgents((all) =>
+                      all.includes(item.id)
+                        ? all.filter((id) => id !== item.id)
+                        : [...all, item.id]
+                    );
+                  }}
+                  ref={hint(() =>
+                    hasAgent(item.id)
+                      ? OPEN.callNotes
+                        ? 'Агент придёт на звонок и пришлёт итоги'
+                        : 'Агент придёт на звонок'
+                      : 'Позвать агента на этот звонок'
+                  )}
                 >
-                  <Tick on={true} />
-                </Show>
-                {hasAgent(item.id) ? 'Агент придёт' : 'Позвать агента'}
-              </button>
-              <Show when={item.kind !== 'own'}>
+                  <Show
+                    when={hasAgent(item.id)}
+                    fallback={<SiteIcon name="agent" size={13} />}
+                  >
+                    <Tick on={true} />
+                  </Show>
+                  {hasAgent(item.id) ? 'Агент придёт' : 'Позвать агента'}
+                </button>
+
                 <button
                   type="button"
                   class="rs-join"
@@ -415,8 +426,8 @@ export function CalendarScene() {
                   <Video width="13" height="13" aria-hidden="true" />
                   {joined() === item.id ? 'Вы на звонке' : 'Зайти на звонок'}
                 </button>
-              </Show>
-            </div>
+              </div>
+            </Show>
           </div>
         )}
       </Show>
