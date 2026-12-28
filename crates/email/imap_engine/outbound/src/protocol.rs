@@ -240,6 +240,65 @@ impl ProtocolTransport {
         .map_err(|_| Error::ConnectionTimedOut)?
     }
 
+    /// Verify a reference-bound OAuth mailbox using a newly resolved access
+    /// token for EACH authentication. This is a trusted internal probe, not
+    /// account activation: the host must authorize the current link before
+    /// calling it and persist the returned feature snapshot only after success.
+    #[tracing::instrument(skip_all, err)]
+    pub async fn verify_oauth_reference(
+        &self,
+        grant: &imap_engine_core::oauth_credentials::OAuthGrantReference,
+        resolver: Option<&dyn imap_engine_core::oauth_credentials::OAuthAccessResolver>,
+        owner: &str,
+        binding: Binding,
+    ) -> Result<ServerFeatures, Error> {
+        timeout(IO_TIMEOUT, async {
+            let imap = grant.endpoint(true);
+            let mut session = {
+                let access = grant.fresh_access(resolver, owner, binding).await?;
+                Self::open_session_with_auth(&self.connector, &imap, Auth::Xoauth2(&access), None)
+                    .await?
+            };
+            session
+                .limit_response(ResponseLimit::Metadata)
+                .select("INBOX")
+                .await
+                .map_err(|error| imap_error(error, false))?;
+            let _ = self.folders(&mut session).await?;
+            let caps = session
+                .limit_response(ResponseLimit::Metadata)
+                .capabilities()
+                .await
+                .map_err(|error| imap_error(error, false))?;
+            let smtp = grant.endpoint(false);
+            let (mut stream, extensions) = {
+                let access = grant.fresh_access(resolver, owner, binding).await?;
+                self.smtp_with_auth(&smtp, Auth::Xoauth2(&access)).await?
+            };
+            let _ = timeout(Duration::from_secs(2), async {
+                tokio::join!(
+                    session.limit_response(ResponseLimit::Metadata).logout(),
+                    command(&mut stream, b"QUIT\r\n", 221),
+                )
+            })
+            .await;
+            Ok(ServerFeatures {
+                verified_at: Some(Utc::now()),
+                idle: caps.has_str("IDLE"),
+                condstore: caps.has_str("CONDSTORE"),
+                uid_plus: caps.has_str("UIDPLUS"),
+                move_messages: caps.has_str("MOVE"),
+                object_id: caps.has_str("OBJECTID"),
+                gmail_extensions: caps.has_str("X-GM-EXT-1"),
+                smtp_utf8: extensions.utf8,
+                eight_bit_mime: extensions.eight_bit,
+                send_limit_bytes: extensions.size,
+            })
+        })
+        .await
+        .map_err(|_| Error::ConnectionTimedOut)?
+    }
+
     async fn folders(&self, session: &mut Session<Stream>) -> Result<Vec<(Folder, String)>, Error> {
         Self::list_folders(session).await
     }

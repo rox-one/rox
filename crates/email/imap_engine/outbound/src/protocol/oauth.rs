@@ -92,10 +92,10 @@ impl async_imap::Authenticator for Xoauth2 {
     type Response = SaslResponse;
     fn process(&mut self, challenge: &[u8]) -> Self::Response {
         let initial = self.initial.take();
-        if challenge.is_empty() {
-            if let Some(payload) = initial {
-                return SaslResponse(payload);
-            }
+        if challenge.is_empty()
+            && let Some(payload) = initial
+        {
+            return SaslResponse(payload);
         }
         SaslResponse(Zeroizing::new(Vec::new()))
     }
