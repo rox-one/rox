@@ -1,0 +1,137 @@
+/* What the pages behind the home page share beyond page.css: the colour of a
+   page, cards, a row of choices with one sliding mark. How they move is in
+   ../motion. */
+[data-tone="mail"] {
+  --tone: var(--rx-mail);
+}
+[data-tone="task"] {
+  --tone: var(--rx-task);
+}
+[data-tone="call"] {
+  --tone: var(--rx-call);
+}
+[data-tone="doc"] {
+  --tone: var(--rx-doc);
+}
+
+.rx-inner .rx-hero-chip {
+  background: color-mix(
+    in oklab,
+    var(--tone, var(--rx-accent)) 8%,
+    var(--rx-raised)
+  );
+  color: var(--tone, inherit);
+}
+/* The example stands on the colour of its page, lit from above. */
+.rx-inner .rx-tile.rx-stage {
+  background:
+    radial-gradient(
+      70% 80% at 50% 0,
+      color-mix(in oklab, var(--tone, var(--rx-accent)) 9%, transparent),
+      transparent
+    ),
+    color-mix(in oklab, var(--tone, var(--rx-accent)) 13%, var(--rx-raised));
+}
+
+/* ---- Cards ---- */
+.rx-card {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  border-radius: 26px;
+  background: var(--rx-card);
+  transition: background-color 240ms ease;
+}
+/* A tint of the page over white keeps its hue; over the grey of plain cards it
+   would turn muddy. */
+[data-tone] .rx-card,
+.rx-card[data-tone] {
+  background: color-mix(in oklab, var(--tone) 6.5%, var(--rx-raised));
+}
+[data-tone] .rx-card:nth-child(-n + 2) {
+  background: color-mix(in oklab, var(--tone) 13%, var(--rx-raised));
+}
+.rx-card > * {
+  position: relative;
+}
+.rx-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 0),
+    var(--rx-shine),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.rx-card:hover::before {
+  opacity: 0.85;
+}
+
+/* ---- A row of choices ---- */
+.rx-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float);
+  opacity: 0;
+  pointer-events: none;
+}
+.rx-parts {
+  padding-top: var(--rx-gap);
+}
+.rx-parts > div {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 24px;
+}
+.rx-parts a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 17px;
+  border-radius: 999px;
+  color: var(--rx-ink);
+  font-size: 15px;
+  text-decoration: none;
+}
+.rx-parts a svg {
+  color: var(--tone);
+}
+.rx-parts a[aria-current] {
+  background: var(--rx-card);
+}
+/* Until the mark is there the choices answer by themselves. */
+.rx-parts > div:not([data-sliding]) a:hover {
+  background: var(--rx-card);
+}
+.rx-parts > [data-sliding] a[aria-current] {
+  background: none;
+}
+.rx-parts a:focus-visible {
+  outline: 2px solid var(--rx-accent);
+  outline-offset: 2px;
+}
+
+/* A number that counts keeps its width. */
+.rx-roll {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  :is([data-rise], .rx-hero-text, .changelog-day) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

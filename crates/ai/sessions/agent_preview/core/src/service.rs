@@ -136,8 +136,12 @@ impl Settings {
         let key: Vec<_> = self.host_key.split_whitespace().collect();
         let app = url::Url::parse(&self.app_origin).map_err(|_| PreviewError::Invalid)?;
         let app_host = app.host_str().ok_or(PreviewError::Invalid)?;
+        // Browsers keep every name under `localhost` on the computer itself
+        // (RFC 6761), so plain HTTP to one never crosses a network. A local
+        // installation opens the app at `http://rox.localhost`.
+        let loopback = app_host == "localhost" || app_host.ends_with(".localhost");
         let local = self.domain == "preview.localhost"
-            && (app.scheme() == "https" || (app.scheme() == "http" && app_host == "localhost"));
+            && (app.scheme() == "https" || (app.scheme() == "http" && loopback));
         if !host(&self.domain)
             || !host(&self.ssh_host)
             || self.ssh_port == 0

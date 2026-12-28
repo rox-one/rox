@@ -86,7 +86,7 @@ const CHANGE_FAILED: &str = "Couldn’t change that step. Please try again.";
 const TIMED_OUT: &str = "Drafting took too long. Try again, or describe the routine more simply.";
 /// A background draft whose host stopped before it finished.
 const INTERRUPTED: &str = "Drafting stopped before it finished. Please try again.";
-const HAS_AGENT: &str = "This routine already has its Ask AI step. Change that one instead.";
+const HAS_AGENT: &str = "This routine already has its Ask Rox step. Change that one instead.";
 const NO_CODE: &str = "Code steps can’t be written here right now.";
 /// How a routine's draft may use apps outside Macro, with `{apps}`, the ones
 /// its owner connected.
@@ -1233,12 +1233,12 @@ fn brief(
     let model = &context.agent_model;
     let steps = if code {
         format!(
-            "Steps run in order. Prefer a code step whenever code can do the job: acting, deciding with macro.ai.decide, and writing text with macro.ai.structuredCompletion all fit in one. An Ask AI step ({{type: 'agent', model: '{model}', instructions}}) hands open-ended work to AI with tools; a routine has at most one, last.\n\nHow to write a code step:\n{CODE_STEPS}\n\nThe type of `main`'s argument:\n```ts\n{STEP_CONTEXT}```\n\n{}",
+            "Steps run in order. Prefer a code step whenever code can do the job: acting, deciding with macro.ai.decide, and writing text with macro.ai.structuredCompletion all fit in one. An Ask Rox step ({{type: 'agent', model: '{model}', instructions}}) hands open-ended work to AI with tools; a routine has at most one, last.\n\nHow to write a code step:\n{CODE_STEPS}\n\nThe type of `main`'s argument:\n```ts\n{STEP_CONTEXT}```\n\n{}",
             catalog_examples(context.conditions)
         )
     } else {
         format!(
-            "Code steps can't be used: use one Ask AI step ({{type: 'agent', model: '{model}', instructions}}) for the work."
+            "Code steps can't be used: use one Ask Rox step ({{type: 'agent', model: '{model}', instructions}}) for the work."
         )
     };
     let conditions = if context.conditions {
@@ -1290,10 +1290,10 @@ fn task(request: &DraftRequest, program: &[Step], code: bool) -> Result<String, 
                 (Some(StepKind::Code), _, false) => return Err(NO_CODE),
                 (Some(StepKind::Code), _, true) | (None, true, true) => "It must be a code step.",
                 (Some(StepKind::Agent), false, _) | (None, false, false) => {
-                    "It must be an Ask AI step."
+                    "It must be an Ask Rox step."
                 }
                 (None, false, true) => {
-                    "Make it code whenever code can do it; make it Ask AI only for open-ended work whose actions depend on what it finds."
+                    "Make it code whenever code can do it; make it Ask Rox only for open-ended work whose actions depend on what it finds."
                 }
             };
             format!(

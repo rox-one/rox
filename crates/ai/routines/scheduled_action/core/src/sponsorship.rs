@@ -515,7 +515,7 @@ pub fn summarize_actions(task: &Value) -> (Vec<SponsorshipActionSummary>, bool) 
                     .filter(|line| !line.is_empty())
                     .map(|line| line.chars().take(80).collect::<String>())
                     .filter(|line| !line.is_empty())
-                    .unwrap_or_else(|| "Ask AI".to_owned());
+                    .unwrap_or_else(|| "Ask Rox".to_owned());
                 actions.push(SponsorshipActionSummary {
                     kind,
                     title,

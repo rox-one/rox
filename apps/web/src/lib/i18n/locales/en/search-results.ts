@@ -2,7 +2,7 @@ export default {
   // The Search view: its name, field, start screen and filtered states.
   viewTitle: 'Search',
   placeholder: 'Search Rox, @mention people',
-  askAi: 'Ask AI',
+  askAi: 'Ask Rox',
   startTitle: 'Search all of Rox',
   startDescription:
     'Find messages, documents, tasks, mail, calls and folders you have access to. Type a few words, or start with a type.',

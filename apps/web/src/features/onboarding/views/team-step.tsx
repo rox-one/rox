@@ -41,7 +41,7 @@ import {
 /** Set up your team: already a member → confirmation with the team's invite
  * link, pending invites → join, a work domain → create (with a domain-derived
  * name and same-domain teammates pre-added to the invite list), and a
- * personal address → refer friends instead of creating a team. */
+ * personal address → create one from scratch, or skip. */
 export function TeamStep(props: {
   finishing: boolean;
   onContinue: () => void;

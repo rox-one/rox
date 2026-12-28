@@ -85,6 +85,69 @@ pub const PASSWORDS_JWT_KMS_ALIAS: &str = "alias/macro-local-passwords-jwt";
 /// computes this name from `ENVIRONMENT` (`SessionKmsKey` in its `config.rs`).
 pub const WHATSAPP_SESSION_KMS_ALIAS: &str = "alias/whatsapp-session-service-local";
 
+/// Every symmetric key and what it is for, by alias.
+pub const SEALING_KEYS: &[(&str, &str)] = &[
+    (
+        CURSOR_API_KEY_KMS_ALIAS,
+        "Cursor API key encryption key (local)",
+    ),
+    (
+        CODEX_OAUTH_KMS_ALIAS,
+        "ChatGPT OAuth envelope encryption key (local)",
+    ),
+    (
+        MCP_OAUTH_KMS_ALIAS,
+        "MCP OAuth authorization code encryption key (local)",
+    ),
+    (
+        AGENT_BROWSER_PROXY_KMS_ALIAS,
+        "Agent browser residential proxy credential encryption key (local)",
+    ),
+    (
+        BOT_BROWSER_LOGIN_KMS_ALIAS,
+        "Bots' browser login envelope encryption key (local)",
+    ),
+    (
+        IMAP_CREDENTIAL_KMS_ALIAS,
+        "IMAP/SMTP link credential encryption key (local)",
+    ),
+    (
+        MICROSOFT_TOKEN_KMS_ALIAS,
+        "Microsoft refresh token envelope encryption key (local)",
+    ),
+    (
+        CONNECTOR_GRANT_KMS_ALIAS,
+        "Connector grant refresh token encryption key (local)",
+    ),
+    (CONNECTOR_KMS_ALIAS, "Local connector service vault key"),
+    (
+        WHATSAPP_SESSION_KMS_ALIAS,
+        "WhatsApp session data key encryption key (local)",
+    ),
+];
+
+/// What a local RoxD installation restores on each start of LocalStack, read
+/// by `crates/ai/local_services/outbound/src/queues.py`.
+pub fn manifest() -> serde_json::Value {
+    let queues = QUEUES.iter().map(|queue| {
+        let attributes: std::collections::BTreeMap<_, _> = queue
+            .attributes()
+            .into_iter()
+            .map(|(name, value)| (name.as_str().to_owned(), value))
+            .collect();
+        serde_json::json!({ "name": queue.name, "attributes": attributes })
+    });
+    let sealing = SEALING_KEYS
+        .iter()
+        .map(|(alias, _)| serde_json::json!({ "alias": alias, "use": "seal" }));
+    let signing = serde_json::json!({ "alias": PASSWORDS_JWT_KMS_ALIAS, "use": "sign" });
+    serde_json::json!({
+        "queues": queues.collect::<Vec<_>>(),
+        "buckets": BUCKETS.iter().map(|bucket| bucket.name).collect::<Vec<_>>(),
+        "keys": sealing.chain([signing]).collect::<Vec<_>>(),
+    })
+}
+
 /// The full LocalStack URL for `queue` (docker-network host — services run in
 /// containers and reach LocalStack by its compose alias).
 pub fn queue_url(queue: &str) -> String {

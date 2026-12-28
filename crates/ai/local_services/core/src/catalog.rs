@@ -276,6 +276,8 @@ impl ServiceId {
                 const {
                     Service {
                         containers: &["localstack"],
+                        // The keys that open stored credentials.
+                        keeps_data: true,
                         memory_mib: 440,
                         ..INNER
                     }
@@ -285,8 +287,11 @@ impl ServiceId {
                 const {
                     Service {
                         containers: &["kafka"],
+                        // Its own default takes a whole GiB at once, for the
+                        // events of one person.
+                        environment: &[("KAFKA_HEAP_OPTS", "-Xms64m -Xmx256m")],
                         keeps_data: true,
-                        memory_mib: 560,
+                        memory_mib: 450,
                         ..INNER
                     }
                 }
@@ -372,21 +377,20 @@ impl ServiceId {
                     Service {
                         containers: &["document_storage_service"],
                         needs: &[Self::Database],
-                        starts_with: &[
-                            Self::Cache,
-                            Self::Queues,
-                            Self::Events,
-                            Self::SearchIndex,
-                            Self::Accounts,
-                        ],
+                        starts_with: &[Self::Cache, Self::Queues, Self::Events, Self::Accounts],
                         uses: &[
                             SIGN_IN,
+                            loss(Self::Events, "open lists updating by themselves"),
+                            loss(Self::Queues, "deleting for good and other background work"),
                             loss(Self::TextFormat, "creating notes and tasks"),
                             loss(Self::LiveText, "opening and editing the text of notes"),
                             loss(Self::LiveUpdates, "sending chat messages"),
                             loss(Self::SearchIndex, "search"),
                             loss(Self::AgentEditing, "reading a note as Markdown"),
                         ],
+                        // Search is a module here: without it the server has
+                        // to start as well.
+                        environment: &[("OPENSEARCH_REQUIRED_AT_START", "false")],
                         routes: &[stripped("/dss", "document_storage_service:8080")],
                         memory_mib: 290,
                         ..INNER
@@ -454,8 +458,7 @@ impl ServiceId {
                             "storage_gate",
                             "document_upload_finalizer",
                         ],
-                        needs: &[Self::ObjectStore, Self::Documents],
-                        starts_with: &[Self::Queues],
+                        needs: &[Self::ObjectStore, Self::Documents, Self::Queues],
                         memory_mib: 60,
                         ..INNER
                     }
@@ -493,6 +496,7 @@ impl ServiceId {
                         containers: &["contacts_service"],
                         needs: &[Self::Database],
                         starts_with: &[Self::Queues],
+                        uses: &[loss(Self::Queues, "adding new people to suggest")],
                         routes: &[stripped("/contacts", "contacts_service:8080")],
                         memory_mib: 30,
                         ..INNER
@@ -505,7 +509,10 @@ impl ServiceId {
                         containers: &["notification_service"],
                         needs: &[Self::Database],
                         starts_with: &[Self::Queues, Self::Events, Self::Cache],
-                        uses: &[loss(Self::LiveUpdates, "showing a notification at once")],
+                        uses: &[
+                            loss(Self::LiveUpdates, "showing a notification at once"),
+                            loss(Self::Queues, "new notifications"),
+                        ],
                         routes: &[stripped("/notification", "notification_service:8080")],
                         offline: Offline::Partly("notifications on the phone"),
                         memory_mib: 40,

@@ -204,6 +204,7 @@ fn local_stack_accepts_https_handoff_and_loopback_http_with_docker_ssh_fallback(
     settings.local_ssh_fallback = true;
     for origin in [
         "http://localhost:3000",
+        "http://rox.localhost:8080",
         "https://localhost:8090",
         "https://coworker-dev:23109",
         "https://coworker-dev.local:23109",
@@ -213,6 +214,9 @@ fn local_stack_accepts_https_handoff_and_loopback_http_with_docker_ssh_fallback(
     }
     for origin in [
         "http://coworker-dev:3000",
+        "http://notlocalhost:3000",
+        "http://rox.localhost.example.test:3000",
+        "http://app.preview.localhost:8090",
         "https://Coworker-Dev:23109",
         "https://preview.localhost:8090",
         "https://app.preview.localhost:8090",

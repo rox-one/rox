@@ -11,9 +11,9 @@ the on-device cache (`lib/graphql-cache`), Projects (`features/projects`).
   `drive-redesign-entry.tsx`: the one `isTouchDevice()` switch.
 - `core/`: pure models (ordering, `drive-filters.ts`, optimistic folders,
   Trash, share provenance, machine definitions); `primitives/`: preferences,
-  inline edit, undo, Ask AI, browse state, `createDriveActiveSelection`.
+  inline edit, undo, Ask Rox, browse state, `createDriveActiveSelection`.
 - `drive-redesign-host.ts`: traced writes (`driveOperation`) for Move, Trash,
-  Duplicate, Undo, and Ask AI.
+  Duplicate, Undo, and Ask Rox.
 - `views/shared/use-drive-display-items.ts`: the shared display model.
 
 ## Gotchas

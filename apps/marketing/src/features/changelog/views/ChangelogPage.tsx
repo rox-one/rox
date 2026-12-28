@@ -10,6 +10,13 @@ import {
   Show,
 } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { slideMark } from '../../marketing/motion/behaviours';
+import {
+  isCalm,
+  loadSpring,
+  onEngine,
+  type SpringEngine,
+} from '../../marketing/motion/engines';
 import {
   CHANGE_AREAS,
   CHANGE_KINDS,
@@ -26,6 +33,7 @@ import {
 } from '../core/changelog';
 import published from '../data/changelog.json';
 import historyAreas from '../data/history-areas.json';
+import '../../marketing/views/inner-pages.css';
 import './changelog.css';
 
 const HISTORY = import.meta.glob<{ default: ChangelogDay[] }>(
@@ -80,9 +88,32 @@ function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
   const entries = createMemo(() =>
     props.day.entries.filter((entry) => matches(entry, props.filter))
   );
+  let article: HTMLElement | undefined;
+  // A date below the screen comes up with its point on the line of time.
+  onEngine(loadSpring, ({ animate, inView }) => {
+    if (!article || article.getBoundingClientRect().top < window.innerHeight)
+      return undefined;
+    const day = article;
+    day.style.opacity = '0';
+    return inView(
+      day,
+      () => {
+        animate(
+          day,
+          isCalm() ? { opacity: [0, 1] } : { opacity: [0, 1], y: [22, 0] },
+          { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+        ).then(() => {
+          // The date inside is sticky.
+          day.style.transform = '';
+        });
+      },
+      { margin: '0px 0px -4% 0px' }
+    );
+  });
   return (
     <Show when={entries().length > 0}>
       <article
+        ref={article}
         class="changelog-day"
         id={props.day.id}
         aria-labelledby={`${props.day.id}-title`}
@@ -150,6 +181,7 @@ export default function ChangelogPage() {
   const navigate = useNavigate();
   // The router's own search setter loses the path when the address has a hash.
   const setFilter = (key: 'type' | 'area', value: string) => {
+    engine?.animate(list, { opacity: [0.25, 1] }, { duration: 0.4 });
     const params = new URLSearchParams(location.search);
     if (value) params.set(key, value);
     else params.delete(key);
@@ -166,7 +198,26 @@ export default function ChangelogPage() {
       day.entries.some((entry) => matches(entry, filter()))
     )
   );
-  let kindFilter!: HTMLSelectElement;
+  let kindFilter!: HTMLFieldSetElement;
+  let list!: HTMLDivElement;
+  let engine: SpringEngine | undefined;
+  onEngine(loadSpring, (loaded) => {
+    engine = loaded;
+    const line = list.querySelector<HTMLElement>('.changelog-line');
+    const container = document.getElementById('app-scroll-root');
+    const stops = [slideMark(kindFilter, loaded)];
+    // The line of time fills up to where the reader is.
+    if (line && container)
+      stops.push(
+        loaded.scroll(
+          loaded.animate(line, { scaleY: [0, 1] }, { ease: 'linear' }),
+          { container, target: list, offset: ['start 0.6', 'end 0.6'] }
+        )
+      );
+    return () => {
+      for (const stop of stops) stop();
+    };
+  });
   let end!: HTMLDivElement;
 
   onMount(() => {
@@ -217,20 +268,22 @@ export default function ChangelogPage() {
         }
       >
         <div class="changelog-filters" role="group" aria-label="Фильтры">
-          <select
-            ref={kindFilter}
-            aria-label="Вид изменения"
-            onChange={(event) => setFilter('type', event.currentTarget.value)}
-          >
-            <option value="">Все изменения</option>
-            <For each={CHANGE_KINDS}>
+          <fieldset ref={kindFilter} class="changelog-kinds">
+            <legend class="rx-sr-only">Вид изменения</legend>
+            <span class="rx-slide" aria-hidden="true" />
+            <For each={[undefined, ...CHANGE_KINDS]}>
               {(kind) => (
-                <option value={kind} selected={filter().kind === kind}>
-                  {KIND_LABELS[kind]}
-                </option>
+                <button
+                  type="button"
+                  data-kind={kind}
+                  aria-pressed={filter().kind === kind}
+                  onClick={() => setFilter('type', kind ?? '')}
+                >
+                  {kind ? KIND_LABELS[kind] : 'Все'}
+                </button>
               )}
             </For>
-          </select>
+          </fieldset>
           <select
             aria-label="Раздел"
             onChange={(event) => setFilter('area', event.currentTarget.value)}
@@ -246,10 +299,13 @@ export default function ChangelogPage() {
           </select>
         </div>
 
-        <For each={DAYS}>{(day) => <Day day={day} filter={filter()} />}</For>
-        <For each={history.days()}>
-          {(day) => <Day day={day} filter={filter()} />}
-        </For>
+        <div ref={list} class="changelog-days">
+          <span class="changelog-line" aria-hidden="true" />
+          <For each={DAYS}>{(day) => <Day day={day} filter={filter()} />}</For>
+          <For each={history.days()}>
+            {(day) => <Day day={day} filter={filter()} />}
+          </For>
+        </div>
       </Show>
 
       <div class="changelog-end" ref={end} aria-live="polite">
@@ -267,7 +323,7 @@ export default function ChangelogPage() {
             onClick={() => {
               navigate(location.pathname, { replace: true, scroll: false });
               // The button disappears with the message.
-              kindFilter.focus();
+              kindFilter.querySelector('button')?.focus();
             }}
           >
             Показать все изменения

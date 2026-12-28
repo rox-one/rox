@@ -53,7 +53,7 @@ export function templateChain(template: RoutineTemplate) {
     trigger: first ? describeTrigger(first) : '',
     action: template.action,
     // The catalog marks AI's work only in the words of its action.
-    actionAi: /\bAI\b|ИИ/.test(template.action),
+    actionAi: /\bAI\b|ИИ|Ask Rox|Спросить Rox/.test(template.action),
   };
 }
 

@@ -1136,6 +1136,27 @@ test('the tree leaves a top-level task as in the list, and keeps the checkbox an
   }
 });
 
+test('thread lines meet their rows at every content size', async ({ page }) => {
+  for (const scale of ['80', '90', '110']) {
+    await page.addInitScript(
+      (value) => localStorage.setItem('rox:view:content-scale', value),
+      scale
+    );
+    await openFixture(page);
+    await layoutButton(page, 'Tree').click();
+    // The line into a subtask ends at the middle of its Priority icon.
+    const line = await taskRow(page, 'child-one')
+      .locator('[data-task-tree-line="parent"]')
+      .boundingBox();
+    const icon = await taskRow(page, 'child-one')
+      .getByLabel('Change priority')
+      .boundingBox();
+    if (!line || !icon) throw new Error('the subtask has no line or icon');
+    const middle = icon.y + icon.height / 2;
+    expect(Math.abs(line.y + line.height - middle)).toBeLessThan(2);
+  }
+});
+
 test('a thread line closes its branch and lights it in the accent color, and the Stub mark opens it again', async ({
   page,
 }) => {

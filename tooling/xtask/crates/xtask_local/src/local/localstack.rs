@@ -242,48 +242,7 @@ async fn create_kms_keys(kms: &aws_sdk_kms::Client) -> Result<()> {
         .send()
         .await
         .context("listing kms aliases")?;
-    for (alias, description) in [
-        (
-            resources::CURSOR_API_KEY_KMS_ALIAS,
-            "Cursor API key encryption key (local)",
-        ),
-        (
-            resources::CODEX_OAUTH_KMS_ALIAS,
-            "ChatGPT OAuth envelope encryption key (local)",
-        ),
-        (
-            resources::MCP_OAUTH_KMS_ALIAS,
-            "MCP OAuth authorization code encryption key (local)",
-        ),
-        (
-            resources::AGENT_BROWSER_PROXY_KMS_ALIAS,
-            "Agent browser residential proxy credential encryption key (local)",
-        ),
-        (
-            resources::BOT_BROWSER_LOGIN_KMS_ALIAS,
-            "Bots' browser login envelope encryption key (local)",
-        ),
-        (
-            resources::IMAP_CREDENTIAL_KMS_ALIAS,
-            "IMAP/SMTP link credential encryption key (local)",
-        ),
-        (
-            resources::MICROSOFT_TOKEN_KMS_ALIAS,
-            "Microsoft refresh token envelope encryption key (local)",
-        ),
-        (
-            resources::CONNECTOR_GRANT_KMS_ALIAS,
-            "Connector grant refresh token encryption key (local)",
-        ),
-        (
-            resources::CONNECTOR_KMS_ALIAS,
-            "Local connector service vault key",
-        ),
-        (
-            resources::WHATSAPP_SESSION_KMS_ALIAS,
-            "WhatsApp session data key encryption key (local)",
-        ),
-    ] {
+    for &(alias, description) in resources::SEALING_KEYS {
         if existing
             .aliases()
             .iter()

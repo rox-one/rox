@@ -12,6 +12,19 @@ import {
 } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import '../../marketing/components/light-page.css';
+import type { Tone } from '../../marketing/core/tones';
+import {
+  enterPage,
+  flyFrom,
+  glide,
+  slideMark,
+} from '../../marketing/motion/behaviours';
+import {
+  loadAnime,
+  loadSpring,
+  onEngine,
+  type SpringEngine,
+} from '../../marketing/motion/engines';
 import {
   accessSummary,
   type Catalog,
@@ -32,6 +45,7 @@ import {
   sortedPermissions,
 } from '../core/catalog';
 import published from '../data/catalog.json';
+import '../../marketing/views/inner-pages.css';
 import './plugins.css';
 
 const { packages, icons } = published as Catalog;
@@ -44,6 +58,20 @@ const GROUP_CHOICES: { id?: GroupId; title: string }[] = [
   { title: 'Все' },
   ...GROUPS,
 ];
+
+const TONES: Record<GroupId, Tone> = {
+  bots: 'mail',
+  agents: 'doc',
+  docs: 'call',
+  dev: 'task',
+  work: 'mail',
+  connect: 'call',
+  watch: 'task',
+  look: 'doc',
+};
+
+/** How far along the row the pointer lifts its neighbours, in marks. */
+const REACH = 7;
 
 function PackageIcon(props: { name: string }) {
   return (
@@ -60,7 +88,7 @@ function Cards(props: { packages: CatalogPackage[]; onOpen?: () => void }) {
     <ul class="plugins-cards">
       <For each={props.packages}>
         {(item) => (
-          <li>
+          <li data-tone={TONES[item.group]}>
             <A href={packagePath(item)} onClick={() => props.onOpen?.()}>
               <PackageIcon name={item.icon} />
               <h3>{item.name}</h3>
@@ -81,18 +109,47 @@ function Ticks(props: {
 }) {
   const [pointed, setPointed] = createSignal<CatalogPackage>();
   const narrowed = () => props.shown.size < packages.length;
+  let row!: HTMLDivElement;
+  // The marks grow out of the line, the middle first.
+  onEngine(loadAnime, ({ animate, stagger }) => {
+    const growth = animate(row.children, {
+      scaleY: [0, 1],
+      duration: 900,
+      delay: stagger(7, { from: 'center' }),
+      ease: 'outElastic(1, .7)',
+      onComplete: () => growth.revert(),
+    });
+    return () => growth.revert();
+  });
+  const lift = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    const box = row.getBoundingClientRect();
+    const at = ((event.clientX - box.left) / box.width) * packages.length;
+    [...row.children].forEach((mark, index) => {
+      const near = Math.max(0, 1 - Math.abs(index + 0.5 - at) / REACH);
+      (mark as HTMLElement).style.setProperty('--near', near.toFixed(2));
+    });
+  };
+  const rest = () => {
+    setPointed(undefined);
+    for (const mark of row.children)
+      (mark as HTMLElement).style.removeProperty('--near');
+  };
   return (
     <>
       {/* A picture of the list below, which has the same links for keyboards
           and screen readers. */}
       <div
+        ref={row}
         class="plugins-ticks"
         aria-hidden="true"
-        onPointerLeave={() => setPointed(undefined)}
+        onPointerMove={lift}
+        onPointerLeave={rest}
       >
         <For each={packages}>
           {(item) => (
             <i
+              data-tone={TONES[item.group]}
               classList={{
                 'is-on': narrowed() && props.shown.has(item),
                 'is-off': !props.shown.has(item),
@@ -138,6 +195,18 @@ function PackageList(props: { onOpen: () => void }) {
       ? matching().filter((item) => item.group === id).length
       : matching().length;
   let search!: HTMLInputElement;
+  let groups!: HTMLElement;
+  let list!: HTMLDivElement;
+  let engine: SpringEngine | undefined;
+  onEngine(loadSpring, (loaded) => {
+    engine = loaded;
+    return slideMark(groups, loaded);
+  });
+  const go = (address: string) => {
+    const change = () => navigate(address, { replace: true, scroll: false });
+    if (engine) glide(list, '.plugins-cards li', change, engine);
+    else change();
+  };
 
   const apply = (change: Partial<CatalogFilter>) => {
     const next = { ...filter(), ...change };
@@ -148,10 +217,7 @@ function PackageList(props: { onOpen: () => void }) {
     if (next.platform) params.set('platform', next.platform);
     if (next.free) params.set('free', '1');
     const query = params.toString();
-    navigate(query ? `${LIST_PATH}?${query}` : LIST_PATH, {
-      replace: true,
-      scroll: false,
-    });
+    go(query ? `${LIST_PATH}?${query}` : LIST_PATH);
   };
 
   // The address follows the field, never the other way while someone types.
@@ -162,7 +228,7 @@ function PackageList(props: { onOpen: () => void }) {
 
   const reset = () => {
     search.value = '';
-    navigate(LIST_PATH, { replace: true, scroll: false });
+    go(LIST_PATH);
     // The button disappears with the message.
     search.focus();
   };
@@ -198,7 +264,8 @@ function PackageList(props: { onOpen: () => void }) {
       </header>
 
       <div class="plugins-body">
-        <nav class="plugins-groups" aria-label="Группы">
+        <nav ref={groups} class="plugins-groups" aria-label="Группы">
+          <span class="rx-slide" aria-hidden="true" />
           <For each={GROUP_CHOICES}>
             {(group) => (
               <button
@@ -206,6 +273,7 @@ function PackageList(props: { onOpen: () => void }) {
                 aria-pressed={filter().group === group.id}
                 onClick={() => apply({ group: group.id })}
               >
+                <i data-tone={group.id && TONES[group.id]} aria-hidden="true" />
                 {group.title}
                 <span>{groupCount(group.id)}</span>
               </button>
@@ -213,7 +281,7 @@ function PackageList(props: { onOpen: () => void }) {
           </For>
         </nav>
 
-        <div>
+        <div ref={list}>
           <div class="plugins-tools" role="group" aria-label="Фильтры">
             <select
               class="plugins-group-select"
@@ -342,7 +410,7 @@ function PackageDetails(props: { item: CatalogPackage; listPath: string }) {
       .filter((item) => item.group === props.item.group && item !== props.item)
       .slice(0, 3);
   return (
-    <article class="plugins-package">
+    <article class="plugins-package" data-tone={TONES[props.item.group]}>
       <A href={props.listPath} class="plugins-back">
         ← Каталог
       </A>
@@ -503,6 +571,20 @@ export default function PluginsPage() {
   });
 
   let page!: HTMLDivElement;
+  let engine: SpringEngine | undefined;
+  onEngine(loadSpring, (loaded) => {
+    engine = loaded;
+    return undefined;
+  });
+  // The icon of the pressed card becomes the icon of the opened page.
+  let pressed: DOMRect | undefined;
+  const press = (event: MouseEvent) => {
+    if (!(event.target instanceof Element)) return;
+    pressed = event.target
+      .closest('.plugins-cards a')
+      ?.querySelector('.plugins-icon')
+      ?.getBoundingClientRect();
+  };
   createEffect(
     on(
       () => params.package,
@@ -519,11 +601,35 @@ export default function PluginsPage() {
             scrollRoot()?.scrollTo({ top: listScroll });
           }
         };
+        const parts = page.querySelector<HTMLElement>('.plugins-package');
+        const icon = parts?.querySelector<HTMLElement>('header .plugins-icon');
+        const from = pressed;
+        pressed = undefined;
+        const arriving = engine
+          ? [
+              ...(parts?.querySelectorAll<HTMLElement>(
+                '.plugins-columns, .plugins-nearby, header > div'
+              ) ?? []),
+            ]
+          : [];
+        const flying = engine && from ? icon : undefined;
+        // Kept back until the page stands where it is read from: shown at once,
+        // it would be seen finished for a moment and then start over.
+        for (const part of arriving) part.style.opacity = '0';
+        if (flying) flying.style.visibility = 'hidden';
         // The site scrolls every new page to its top in the next frame, so the
         // place in the list is set again after that.
         requestAnimationFrame(() => {
           settle();
-          requestAnimationFrame(settle);
+          requestAnimationFrame(() => {
+            settle();
+            if (!engine) return;
+            if (flying && from) {
+              flying.style.visibility = '';
+              flyFrom(flying, from, engine);
+            }
+            for (const part of arriving) enterPage(part, engine);
+          });
         });
       },
       { defer: true }
@@ -531,7 +637,7 @@ export default function PluginsPage() {
   );
 
   return (
-    <div class="light-page plugins" lang="ru" ref={page}>
+    <div class="light-page plugins" lang="ru" ref={page} onClick={press}>
       <Show when={params.package} fallback={<PackageList onOpen={leaveList} />}>
         <Show
           when={item()}

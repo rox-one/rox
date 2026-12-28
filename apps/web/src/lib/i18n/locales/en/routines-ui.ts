@@ -132,20 +132,20 @@ export default {
   writing: 'Writing…',
   add: 'Add',
   addedAsAStepThatRunsThe: 'Added as a step that runs the same way every time',
-  addedAsAskAiWhichDecidesEach: 'Added as Ask AI, which decides each run',
-  askAiEachRunInstead: 'Ask AI each run instead',
+  addedAsAskAiWhichDecidesEach: 'Added as Ask Rox, which decides each run',
+  askAiEachRunInstead: 'Ask Rox each run instead',
   writeItOnceInstead: 'Write it once instead',
   undo: 'Undo',
   addStep: 'Add step',
   searchSteps: 'Search steps',
   handOff: 'Hand off',
-  askAi: 'Ask AI',
+  askAi: 'Ask Rox',
   handTheRestToAModelOr:
     'Hand the rest to a model or agent with instructions. One per routine.',
   codeUpdateNeeded: 'Code update needed',
   pausedItsCodeNeedsAnUpdate: 'Paused: its code needs an update',
   askAiOnThisRoutineToUpdate:
-    'Ask AI on this routine to update its code, then turn it back on.',
+    'Ask Rox on this routine to update its code, then turn it back on.',
   before: 'Before',
   proposed: 'Proposed',
   approveAndResume: 'Approve and resume',
@@ -162,7 +162,7 @@ export default {
     'Not connected. Connect it before the routine runs.',
   removeName: 'Remove {{name}}',
   noConnectionsAdded: 'No connections added',
-  addAnAskAiStepToGive: 'Add an Ask AI step to give it apps.',
+  addAnAskAiStepToGive: 'Add an Ask Rox step to give it apps.',
   routineDescription: 'Routine description',
   addADescription: 'Add a description…',
   draftingYourRoutine: 'Drafting your routine',
@@ -190,7 +190,7 @@ export default {
   routineSteps: 'Routine steps',
   connections: 'Connections',
   appsAskAiStepsCanUseOn:
-    'Apps Ask AI steps can use, on top of the agent’s own',
+    'Apps Ask Rox steps can use, on top of the agent’s own',
   routineConnections: 'Routine connections',
   runsNotifications: 'Runs & notifications',
   connectGithub: 'Connect GitHub',
@@ -365,7 +365,7 @@ export default {
   never: 'Never',
   invalidDate: 'Invalid date',
   appsAreForAnAskAiStep:
-    'Apps are for an Ask AI step. Add one, or remove the apps.',
+    'Apps are for an Ask Rox step. Add one, or remove the apps.',
   subRoutineNameDoesnTTypeCheck:
     'Sub-routine “{{name}}” doesn’t type-check yet. Draft the routine again.',
   keepTheDescriptionUnderMaxCharacters:
@@ -385,13 +385,13 @@ export default {
   addAStepToTellThisRoutine: 'Add a step to tell this routine what to do.',
   aRoutineCanHaveAtMostMax: 'A routine can have at most {{max}} steps.',
   aRoutineCanHandOffToOne:
-    'A routine can hand off to one Ask AI step. Remove the others.',
+    'A routine can hand off to one Ask Rox step. Remove the others.',
   tellTheAgentWhatToDo: 'Tell the agent what to do.',
   keepTheAgentSInstructionsUnderMax:
     'Keep the agent’s instructions under {{max}} characters.',
   giveEachCodeStepAShortTitle: 'Give each code step a short title.',
   aCodeStepSCodeIsEmpty:
-    'A code step’s code is empty or too long. Ask AI to rewrite it.',
+    'A code step’s code is empty or too long. Ask Rox to rewrite it.',
   titleDoesnTTypeCheckYetDraft:
     '“{{title}}” doesn’t type-check yet. Draft the routine again or remove that step.',
   twoStepsNameTheirOutputTheSame:
@@ -812,7 +812,7 @@ export default {
     other: '{{count}} AI calls per message',
   },
   onePerRoutine: '1 per routine',
-  hasAskAi: 'This routine already has its Ask AI step.',
+  hasAskAi: 'This routine already has its Ask Rox step.',
   codeStepsHelp:
     'Code steps are written by AI: describe what you want with Draft it, or ask AI to change the routine.',
   scope_any_CHANNEL: 'Any channel',
@@ -882,7 +882,7 @@ export default {
     one: 'Active for {{count}} person. Your runs stay private.',
     other: 'Active for {{count}} people. Your runs stay private.',
   },
-  askAiChip: 'Ask AI',
+  askAiChip: 'Ask Rox',
   noStepsYet: 'No steps',
   selectionMissing:
     'Warning: the saved selection is missing or no longer accessible.',

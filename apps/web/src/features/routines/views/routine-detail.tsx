@@ -14,6 +14,7 @@ import { Button, cn, Dropdown, ToggleSwitch, Tooltip } from '@ui';
 import type { ComponentProps } from 'solid-js';
 import {
   type Accessor,
+  createMemo,
   createSignal,
   type JSX,
   lazy,
@@ -299,6 +300,9 @@ export function RoutineDetailView(props: {
       )}
     </Show>
   );
+  // One value while the routine changes: a panel read again is built again, and
+  // the board would lose its selection and the order it has just saved.
+  const flow = createMemo(() => (hasFlow() ? flowPanel : undefined));
   const plan = createPlanConfirmation({
     configurationKey: () => schedule()?.configurationKey,
     history: () => props.source.history(),
@@ -402,7 +406,7 @@ export function RoutineDetailView(props: {
           onChange={setState}
           disabled={ordering() || !isOwned() || isRunning() || !state()}
           tab={isOwned() ? activeTab() : 'settings'}
-          flow={hasFlow() ? flowPanel : undefined}
+          flow={flow()}
           showHistory={isOwned()}
           onTab={(value) => {
             if (ordering()) return;

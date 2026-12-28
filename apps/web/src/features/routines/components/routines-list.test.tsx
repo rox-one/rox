@@ -67,7 +67,7 @@ const rows: RoutineRow[] = [
     when: 'Weekdays at 9:00 AM',
     whenKind: 'schedule',
     does: 'Sum up my day',
-    ai: 'Ask AI',
+    ai: 'Ask Rox',
     group: 'schedule',
     lastRun: {
       startedAt: '2026-11-02T09:00:00Z',
@@ -88,7 +88,7 @@ const rows: RoutineRow[] = [
     when: 'New email received',
     whenKind: 'email',
     does: 'Label invoices · Archive newsletters',
-    ai: 'Ask AI',
+    ai: 'Ask Rox',
     group: 'activity',
     lastRun: {
       startedAt: '2026-11-01T09:00:00Z',

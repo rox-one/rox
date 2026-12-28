@@ -1,0 +1,128 @@
+# What a set for people adds to the local stack's Compose files.
+#
+# `cargo x local-bundle` merges it over them and then replaces every published
+# value, so the words "made by the installation" below never reach a computer.
+# Paths start at the repository root.
+
+x-made: &made made-by-the-installation
+
+x-storage: &storage
+  LOCAL_S3_ACCESS_KEY_ID: rox
+  LOCAL_S3_SECRET_ACCESS_KEY: *made
+
+services:
+  # Asked over the network: while the database is being created the server
+  # answers on its socket only, and is not ready for anyone.
+  postgres:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U user"]
+  db:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+
+  # Ready when its first setup is through, whose last step is the webhook for
+  # deleted people. Before that it answers and knows no application.
+  fusionauth:
+    environment:
+      DATABASE_PASSWORD: *made
+      FUSIONAUTH_API_KEY: *made
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 4 -H \"Authorization: $$FUSIONAUTH_API_KEY\" http://localhost:9011/api/webhook | grep -q user/delete"]
+      timeout: 5s
+      interval: 5s
+      retries: 5
+      start_period: 5m
+      start_interval: 1s
+
+  # The database alone. The image also starts a web page for developers, which
+  # downloads its contents on every start.
+  redis:
+    entrypoint: ["/opt/redis-stack/bin/redis-server"]
+    command: ["--dir", "/data", "--protected-mode", "no"]
+
+  # The first version whose mailbox refuses pages of other sites.
+  mailpit:
+    image: axllent/mailpit:v1.28.2
+
+  # Files: docs/guides/production-rox-one.md, section 9. Every bucket sets aside
+  # whole volumes. The store makes them 1 GB on a large disk, and one with only a
+  # few GB free then takes no files at all.
+  minio:
+    command: ["mini", "-dir=/data", "-master.volumeSizeLimitMB=64"]
+    environment:
+      AWS_ACCESS_KEY_ID: rox
+    volumes:
+      - ./infra/self-hosted/notification.toml:/etc/seaweedfs/notification.toml:ro
+  storage_events:
+    image: python:3-alpine
+    command: ["python3", "-I", "/app/storage_events.py"]
+    volumes:
+      - ./infra/self-hosted/storage_events.py:/app/storage_events.py:ro
+    environment:
+      BUCKET_QUEUES: "doc-storage=http://localstack:4566/000000000000/document-upload-finalizer-queue static-file-storage=http://localstack:4566/000000000000/static-file-s3-event-notification-queue docx-upload=http://localstack:4566/000000000000/docx-upload-queue"
+    networks: [services, databases]
+  storage_gate:
+    image: python:3-alpine
+    command: ["python3", "-I", "/app/storage_gate.py"]
+    volumes:
+      - ./infra/self-hosted/storage_gate.py:/app/storage_gate.py:ro
+    environment:
+      PUBLIC_URL: *made
+      S3_HOST: minio:8333
+      S3_ACCESS_KEY: rox
+      S3_SECRET_KEY: *made
+      SIGNER_KEY_1: *made
+    networks: [services]
+
+  authentication-service: { environment: *storage }
+  connection_gateway: { environment: *storage }
+  search_processing_service: { environment: *storage }
+  document_storage_service: { environment: *storage }
+  static_file_service: { environment: *storage }
+  contacts_service: { environment: *storage }
+  notification_service: { environment: *storage }
+  email_service: { environment: *storage }
+  email_pubsub_workers: { environment: *storage }
+  calendar_service: { environment: *storage }
+  document_upload_finalizer:
+    environment:
+      <<: *storage
+      OVERRIDE_SYNC_SERVICE_URL: http://sync-service:8787
+  agent_harness_service:
+    environment: *storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+  # Run after each start of what they prepare; repeating one changes nothing.
+  prepare_database:
+    image: ${ROXD_RUNTIME_IMAGE:?}
+    profiles: [prepare]
+    working_dir: /app/prepare
+    command: ["sh", "-c", "./sqlx database create && ./sqlx migrate run --source migrations"]
+    environment:
+      DATABASE_URL: postgres://user:password@postgres:5432/roxdb
+    networks: [databases]
+  prepare_events:
+    image: apache/kafka:3.9.1
+    profiles: [prepare]
+    command: ["sh", "/app/prepare_events.sh"]
+    volumes:
+      - ./infra/local/roxd/prepare_events.sh:/app/prepare_events.sh:ro
+      - ./.github/kafka-cluster-topics.json:/app/topics.json:ro
+    networks: [databases]
+  prepare_search:
+    image: ${ROXD_RUNTIME_IMAGE:?}
+    profiles: [prepare]
+    command: ["deno", "run", "--no-remote", "--allow-net", "--allow-env", "--allow-read", "--allow-sys", "/app/prepare/create_indices.mjs"]
+    environment:
+      ENVIRONMENT: local
+      DRY_RUN: "false"
+      OPENSEARCH_URL: http://search:9200
+      OPENSEARCH_USERNAME: macrouser
+      OPENSEARCH_PASSWORD: local
+    networks: [databases]
