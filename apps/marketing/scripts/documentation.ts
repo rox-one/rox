@@ -166,12 +166,16 @@ function files(directory: string): string[] {
   });
 }
 
-/** The guides in English, without their translations. */
+/**
+ * The guides in English, without their translations. The old release notes in
+ * `changelog/` are not published: their addresses lead to /changelog.
+ */
 export const guideFiles = () =>
   files(docsRoot).filter(
     (file) =>
       file.endsWith('.mdx') &&
-      !file.startsWith(`${translationsRoot}${path.sep}`)
+      !file.startsWith(`${translationsRoot}${path.sep}`) &&
+      !file.startsWith(`${path.join(docsRoot, 'changelog')}${path.sep}`)
   );
 
 const nodeText = (node: DocNode): string =>

@@ -83,6 +83,10 @@ describe('Russian texts of the guides', () => {
     expect(slugs.filter((slug) => slug.startsWith('ru/'))).toEqual([]);
   });
 
+  it('does not publish the old release notes', () => {
+    expect(slugs.filter((slug) => slug.startsWith('changelog/'))).toEqual([]);
+  });
+
   it('shows a translation only while it matches the English guide', () => {
     const english = { hash: 'now', title: 'Guide', body: '## Limits\n\n20\n' };
     const body = '## Ограничения\n\n20\n';

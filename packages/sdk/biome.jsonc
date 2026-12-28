@@ -6,6 +6,7 @@
       // orval output and copied specs are build artifacts, not style-checked.
       "!generated",
       "!dist",
+      "!release",
       "!specs",
       "!node_modules"
     ]

@@ -6,7 +6,7 @@ four strokes each have two cubic segments, so all 19 poses can interpolate
 without moving the outer plate. Clear is the default, with Frost and Prism
 as optional color treatments.
 
-The web renderer follows the pointer inside the tile. In the native SwiftUI
+The web renderer ignores the pointer. In the native SwiftUI
 view, local macOS hover moves the light by up to 36 horizontal and 34 vertical
 units. Touch an interactive iOS tile to move its highlight by the same amount.
 The surface catches 74% of that movement. The glyph uses solid ink.

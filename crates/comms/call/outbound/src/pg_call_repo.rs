@@ -3,6 +3,7 @@
 mod call_list;
 mod edit;
 mod imported;
+mod late_transcript;
 mod lifecycle;
 mod meetings;
 mod preparations;
@@ -41,8 +42,8 @@ use call_core::models::{
     CallRecordPreview, CallRecordPreviewData, CallRecordTranscriptSegment, CallRecordingPart,
     CallRecordingSettings, CallRecordingState, CustomSpeakerAssignment,
     DeletedCallRecordStorageKeys, EditCallRecordRepoArgs, EnrichedCallTranscript,
-    RecordingPartFile, RecordingPartStarted, RecordingPeriod, ResumedCallRecording,
-    StoppedCallRecording, TranscriptSegmentRequest, WithCallId,
+    LateTranscriptCall, RecordingPartFile, RecordingPartStarted, RecordingPeriod,
+    ResumedCallRecording, StoppedCallRecording, TranscriptSegmentRequest, WithCallId,
 };
 use call_core::ports::CallRepository;
 
@@ -1420,10 +1421,10 @@ impl CallRepository for PgCallRepo {
         room_name: &str,
         segment: &TranscriptSegmentRequest,
         voice_id: Option<Uuid>,
-    ) -> Result<(), Self::Err> {
+    ) -> Result<bool, Self::Err> {
         // Only while the session in this room is live: once it is archived
-        // (and perhaps resumed in another room) the line belongs to nothing.
-        sqlx::query!(
+        // (and perhaps resumed in another room) the line belongs to its record.
+        let stored = sqlx::query_scalar!(
             r#"
             INSERT INTO call_transcripts (call_id, segment_id, speaker_id, diarized_speaker_id, content, started_at, ended_at, voice_id, sequence_num)
             SELECT $1, $2, $3, $4, $5, $6, $7, $8, (
@@ -1433,7 +1434,8 @@ impl CallRepository for PgCallRepo {
             )
             FROM calls
             WHERE id = $1 AND room_name = $9
-            ON CONFLICT (call_id, segment_id) DO NOTHING
+            ON CONFLICT (call_id, segment_id) DO UPDATE SET segment_id = EXCLUDED.segment_id
+            RETURNING segment_id
             "#,
             call_id,
             segment.segment_id,
@@ -1445,8 +1447,9 @@ impl CallRepository for PgCallRepo {
             voice_id,
             room_name,
         )
-        .execute(&self.pool)
-        .await?;
+        .fetch_optional(&self.pool)
+        .await?
+        .is_some();
 
         // The agent's first-audio-frame wall-clock is a more accurate
         // recording-timeline anchor than the `egress_started` webhook's
@@ -1534,7 +1537,15 @@ impl CallRepository for PgCallRepo {
             }
         }
 
-        Ok(())
+        Ok(stored)
+    }
+
+    async fn append_ended_session_transcript(
+        &self,
+        room_name: &str,
+        segment: &TranscriptSegmentRequest,
+    ) -> Result<Option<LateTranscriptCall>, Self::Err> {
+        self.append_late_line(room_name, segment).await
     }
 
     #[tracing::instrument(err, skip(self))]

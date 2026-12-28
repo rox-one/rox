@@ -12,7 +12,6 @@ import { contour, effects, type Glyph, glyph } from '@core/identity/geometry';
 import {
   loadingFlow,
   markChoice,
-  reflections,
   setLoadingFlow,
 } from '@core/identity/material';
 import { pen } from '@core/identity/motion';
@@ -120,7 +119,6 @@ function downloadSteps(steps: Step[]) {
       version: 4,
       // Left out for a mark that follows the theme, so importing keeps that.
       material: markChoice() === 'theme' ? undefined : markChoice(),
-      reflections: reflections(),
       steps,
     },
     null,
@@ -204,7 +202,6 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
       version: 4,
       steps: next,
       material: undefined,
-      reflections: undefined,
     });
     setCursor(Math.min(at, next.length - 1));
   }

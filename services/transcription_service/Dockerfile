@@ -18,6 +18,11 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 # (e.g. the turn detector) survive the build→production COPY step.
 ENV HF_HOME=/app/.cache/huggingface
 
+# `off` leaves out voice embeddings and PyTorch: see VOICE_EMBEDDINGS in
+# transcriber.py. That image installs only locked versions.
+ARG VOICE_EMBEDDINGS=on
+ENV VOICE_EMBEDDINGS=${VOICE_EMBEDDINGS}
+
 # --- Build stage ---
 # Install dependencies, build native extensions, and prepare the application
 FROM base AS build
@@ -27,24 +32,28 @@ FROM base AS build
 # g++: C++ compiler needed for building Python packages with C++ extensions
 # python3-dev: Python development headers needed for compilation
 # We clean up the apt cache after installation to keep the image size down
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    python3-dev \
-  && rm -rf /var/lib/apt/lists/*
+# (the image without voice embeddings compiles nothing)
+RUN if [ "$VOICE_EMBEDDINGS" != off ]; then \
+    apt-get update && apt-get install -y gcc g++ python3-dev \
+    && rm -rf /var/lib/apt/lists/*; \
+  fi
 
 # Create a new directory for our application code
 # And set it as the working directory
 WORKDIR /app
 
 # Copy just the dependency files first, for more efficient layer caching
-COPY requirements.txt ./
+COPY requirements.txt requirements-light.txt ./
 
 # Create a virtual environment and install Python dependencies
 # The venv keeps dependencies in /app so they can be copied to the production stage
 RUN python -m venv .venv
 ENV PATH="/app/.venv/bin:$PATH"
-RUN pip install --no-cache-dir -r requirements.txt
+RUN if [ "$VOICE_EMBEDDINGS" = off ]; then \
+    pip install --no-cache-dir --only-binary :all: --require-hashes -r requirements-light.txt; \
+  else \
+    pip install --no-cache-dir -r requirements.txt; \
+  fi
 
 # Copy all remaining application files into the container
 # This includes source code, configuration files, and dependency specifications

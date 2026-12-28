@@ -112,14 +112,17 @@
   background: var(--rx-raised);
   box-shadow: var(--rx-float);
   font-size: 14px;
-  transition: transform 640ms var(--rx-spring);
   line-height: 20px;
+  transition:
+    box-shadow 240ms ease,
+    transform 640ms var(--rx-spring);
 }
 .rx-linked-item small {
   display: block;
 }
 .rx-linked-item:hover {
-  transform: translateY(-3px) scale(1.02);
+  box-shadow: var(--rx-float), var(--rx-shadow);
+  transform: translateY(-3px);
 }
 .rx-linked-lines path {
   stroke-dasharray: 4 6;

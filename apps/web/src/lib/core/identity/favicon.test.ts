@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachFavicon } from './favicon';
-import { finishes, isMaterial, lightPosition, materials } from './finish';
+import { finishes, isMaterial, materials } from './finish';
 import {
   durationOf,
   flowFrame,
@@ -255,9 +255,7 @@ it('exports a static fallback and a finite contour for every section', () => {
     expect(vectors.size).toBe(products.length);
   }
 });
-it('limits the reflection to the lens and treats unsupported material names as unknown', () => {
-  expect(lightPosition(-8, 6)).toEqual(lightPosition(-1, 1));
-  expect(lightPosition(NaN, Infinity)).toEqual(lightPosition(0, 0));
+it('treats unsupported material names as unknown', () => {
   expect(isMaterial('toString')).toBe(false);
   expect(isMaterial('prism')).toBe(true);
 });
@@ -273,7 +271,7 @@ it('keeps only bounded motion instructions and loops at the exact seam', () => {
   };
   const flow = readFlow(JSON.stringify(value));
   if (!flow) throw Error('missing flow');
-  expect(flow.reflections).toBe(false);
+  expect(flow).not.toHaveProperty('reflections');
   const old = JSON.stringify({ ...value, material: 'titanium' });
   expect(readFlow(old)?.material).toBe('clear');
   expect(flow.steps[0]).not.toHaveProperty('svg');

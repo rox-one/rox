@@ -172,6 +172,15 @@ impl MailboxHandle {
         self.0
     }
 
+    /// The handle a whole first-party address names, whatever its ASCII case.
+    pub fn from_email_address(address: &str) -> Option<Self> {
+        let (local, domain) = address.trim().rsplit_once('@')?;
+        if !domain.eq_ignore_ascii_case(ROX_MAIL_DOMAIN) {
+            return None;
+        }
+        Self::parse_issued_normalized(local).ok()
+    }
+
     /// Returns the first-party address owned by this handle.
     pub fn email_address(&self) -> String {
         format!("{}@{ROX_MAIL_DOMAIN}", self.0)

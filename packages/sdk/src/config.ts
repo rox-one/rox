@@ -20,7 +20,7 @@ export type ServiceName =
 
 export const WEB_APP_URLS: Record<Env, string> = {
   dev: 'https://dev.rox.one',
-  prod: 'https://rox.one',
+  prod: 'https://app.rox.one',
   local: 'http://localhost:3000',
 };
 
@@ -41,21 +41,22 @@ export const HOSTS: Record<Env, Record<ServiceName, string>> = {
     contacts: 'https://dev-gateway.rox.one/contacts',
     unfurl: 'https://dev-gateway.rox.one/unfurl',
   },
+  // One public origin serves the web app and every service, by path.
   prod: {
-    'agent-harness': 'https://gateway.rox.one/agent-harness',
-    storage: 'https://gateway.rox.one/dss',
-    auth: 'https://gateway.rox.one/auth',
-    email: 'https://gateway.rox.one/email',
-    calendar: 'https://gateway.rox.one/calendar',
-    cognition: 'https://gateway.rox.one/cognition',
-    notification: 'https://gateway.rox.one/notification',
-    properties: 'https://gateway.rox.one/dss',
-    search: 'https://gateway.rox.one/dss',
-    'scheduled-action': 'https://gateway.rox.one/scheduled-action',
-    'static-files': 'https://static-file-service.rox.one',
-    connection: 'https://gateway.rox.one/connection-gateway',
-    contacts: 'https://gateway.rox.one/contacts',
-    unfurl: 'https://gateway.rox.one/unfurl',
+    'agent-harness': 'https://app.rox.one/agent-harness',
+    storage: 'https://app.rox.one/dss',
+    auth: 'https://app.rox.one/auth',
+    email: 'https://app.rox.one/email',
+    calendar: 'https://app.rox.one/calendar',
+    cognition: 'https://app.rox.one/cognition',
+    notification: 'https://app.rox.one/notification',
+    properties: 'https://app.rox.one/dss',
+    search: 'https://app.rox.one/dss',
+    'scheduled-action': 'https://app.rox.one/scheduled-action',
+    'static-files': 'https://app.rox.one/static-file',
+    connection: 'https://app.rox.one/connection-gateway',
+    contacts: 'https://app.rox.one/contacts',
+    unfurl: 'https://app.rox.one/unfurl',
   },
   local: {
     'agent-harness': 'http://localhost:8101',
@@ -93,17 +94,15 @@ export type BotScope = 'user' | 'team';
  *
  * - `token`: a bearer token, or a `mak_` API key. The SDK picks the header
  *   from the prefix at send time.
- * - `apiKey`: a Settings → API Keys key, always sent as
- *   `x-macro-user-api-key`. Not prefix-checked, so keys that predate the
- *   `mak_` prefix work here.
+ * - `apiKey`: a Settings → API Keys key, always sent in the API key header.
+ *   Not prefix-checked, so keys that predate the `mak_` prefix work here.
  *
  * `accountManagerGrant` (with `apiKey` only) acts for the account a grant
- * lets this key's account manage: sent as `x-macro-account-manager-grant`.
+ * lets this key's account manage: the grant id goes along in its own header.
  * Get such a client from `AccountManagerGrant.asManaged()`.
  *
- * A bot uses an `mbot_` token as `x-macro-bot-token` plus
- * `x-macro-bot-scope`, defaulting to `user` when `requestedAs` is set and
- * `team` otherwise.
+ * A bot uses an `mbot_` token and an access scope, defaulting to `user` when
+ * `requestedAs` is set and `team` otherwise.
  */
 export type RoxAuth =
   | { type: 'user'; token: TokenSource; apiKey?: never }
@@ -141,9 +140,8 @@ export interface RoxOpts {
    */
   webhookSecret?: string;
   wsVerify?: string;
-  /** User id the bot acts for, sent as `x-macro-bot-for-macro-user-id` on
-   * every request. Bot auth only. Set via `macro.requestedAs(user)` rather
-   * than directly. */
+  /** User id the bot acts for, sent on every request. Bot auth only. Set via
+   * `macro.requestedAs(user)` rather than directly. */
   requestedAs?: string;
   /**
    * Send the active OpenTelemetry trace context (`traceparent`, `tracestate`)

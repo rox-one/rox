@@ -53,13 +53,13 @@ import { type VirtualizerHandle, VList } from 'virtua/solid';
 import { RecipientMenuContent } from './RecipientMenuContent';
 import { RecipientSourceControls } from './RecipientSourceControls';
 import {
-  getRecipientOptionEmail,
   getRecipientOptionFields,
   getRecipientOptionLabel,
   getRecipientOptionName,
   getRecipientOptionValue,
   getShownRecipientEmail,
   type RecipientOptionFields,
+  recipientAddresses,
   uniqueRecipientMatches,
 } from './recipient-options';
 import { listRecipients, suggestRecipients } from './recipient-search';
@@ -463,17 +463,21 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
     const values = new Set<string>();
     if (props.markAlreadyAdded) {
       for (const option of props.addedElsewhere ?? []) {
-        const { email, value } = getRecipientOptionFields(option);
-        if (email) emails.add(email.toLowerCase());
-        else values.add(value);
+        const fields = getRecipientOptionFields(option);
+        const addresses = recipientAddresses(fields);
+        for (const address of addresses) emails.add(address);
+        if (!addresses.length) values.add(fields.value);
       }
     }
     return { emails, values };
   });
   const isAddedElsewhere = (option: CombinedRecipientItem) => {
     const { emails, values } = addedElsewhere();
-    const { email, value } = fieldsOf(option);
-    return email ? emails.has(email.toLowerCase()) : values.has(value);
+    const fields = fieldsOf(option);
+    const addresses = recipientAddresses(fields);
+    return addresses.length
+      ? addresses.some((address) => emails.has(address))
+      : values.has(fields.value);
   };
   const isAdded = (option: CombinedRecipientItem) =>
     addedValues().has(fieldsOf(option).value) || isAddedElsewhere(option);
@@ -557,8 +561,8 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
   const selectedEmails = createMemo(() => {
     const set = new Set<string>();
     for (const option of props.selectedOptions) {
-      const email = getRecipientOptionEmail(option as CombinedRecipientItem);
-      if (email) set.add(email.toLowerCase());
+      const fields = getRecipientOptionFields(option as CombinedRecipientItem);
+      for (const address of recipientAddresses(fields)) set.add(address);
     }
     return set;
   });
@@ -607,9 +611,7 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
         }
       }
 
-      if (email) {
-        emails.add(email.toLowerCase());
-      }
+      for (const address of recipientAddresses(itemFields)) emails.add(address);
 
       if (item.kind === 'user' && personalIds.has(item.id)) personal.push(item);
       if (item.kind === 'user' && !personalIds.has(item.id)) {
@@ -752,9 +754,8 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
       return false;
     const known = recipients().listed.options;
     const findKnown = (email: string) =>
-      known.find(
-        (option) =>
-          getRecipientOptionEmail(option)?.toLowerCase() === email.toLowerCase()
+      known.find((option) =>
+        recipientAddresses(fieldsOf(option)).includes(email.toLowerCase())
       );
     const pending = emails.filter(
       (email) =>
