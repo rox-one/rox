@@ -18,7 +18,7 @@ const BAR_WIDTHS = ['w-[70%]', 'w-[45%]', 'w-[90%]'];
 /** The table `QueryResults` draws, with bars for its header, rows and count. */
 function TableSkeleton() {
   return (
-    <div class="overflow-hidden rounded-lg border border-edge-muted">
+    <div class="overflow-hidden rounded-lg border border-card-line bg-card-fill">
       <table class="w-full border-collapse text-left text-xs">
         <thead class="bg-hover">
           <tr>
@@ -87,7 +87,7 @@ function VerticalBars() {
 function ChartSkeleton(props: { displayMode: DatabaseQueryDisplayMode }) {
   return (
     <>
-      <div class="min-w-0 space-y-3 rounded-lg border border-edge-muted bg-panel p-3">
+      <div class="min-w-0 space-y-3 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) p-3">
         <Skeleton.Line size="sm" width={128} />
         <Switch fallback={<VerticalBars />}>
           <Match when={props.displayMode === 'bar'}>
@@ -149,7 +149,7 @@ export function QuestionCardSkeleton(props: {
   resizable: boolean;
 }) {
   return (
-    <div class="overflow-hidden rounded-lg border border-edge-muted bg-panel text-ink">
+    <div class="overflow-hidden rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) text-ink">
       <div class="flex items-center justify-between gap-2 border-b border-edge-muted px-3 py-2.5">
         <span class="flex min-w-0 items-center gap-2 text-sm font-medium">
           <LightningIcon class="size-3.5 shrink-0 text-ink-muted" />

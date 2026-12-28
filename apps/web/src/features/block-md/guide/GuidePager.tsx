@@ -32,7 +32,7 @@ export function GuidePager(props: { folderId: string; documentId: string }) {
           {(chapter) => (
             <button
               type="button"
-              class="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-md border border-edge-muted px-4 py-3 text-left hover:bg-hover"
+              class="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-md border border-card-line bg-card-fill px-4 py-3 text-left hover:bg-card-hover"
               onClick={() => open(chapter().id)}
             >
               <span class="flex items-center gap-1 text-xs text-ink-muted">
@@ -49,7 +49,7 @@ export function GuidePager(props: { folderId: string; documentId: string }) {
           {(chapter) => (
             <button
               type="button"
-              class="ml-auto flex min-w-0 flex-1 flex-col items-end gap-1 rounded-md border border-edge-muted px-4 py-3 text-right hover:bg-hover"
+              class="ml-auto flex min-w-0 flex-1 flex-col items-end gap-1 rounded-md border border-card-line bg-card-fill px-4 py-3 text-right hover:bg-card-hover"
               onClick={() => open(chapter().id)}
             >
               <span class="flex items-center gap-1 text-xs text-ink-muted">

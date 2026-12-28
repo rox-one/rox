@@ -19,7 +19,7 @@ function Notice(props: {
   return (
     <div
       role="status"
-      class="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-surface px-4 py-3"
+      class="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3"
     >
       <div class="grid min-w-0 flex-1 basis-60 gap-0.5">
         <p class="text-sm font-medium break-words text-ink">{props.title}</p>

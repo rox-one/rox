@@ -373,7 +373,7 @@ export function AvailabilityPanel(props: {
                       {({ day, hours }) => (
                         <Tooltip
                           label={`${weekdayLong(day)}: ${hoursLabel(hours, timeFormat())}`}
-                          class="flex-col justify-center gap-2 rounded-lg border border-edge-muted bg-surface-1/40 px-1 py-2 text-xs"
+                          class="flex-col justify-center gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-surface-1/40 px-1 py-2 text-xs"
                         >
                           <span class="sr-only">
                             {weekdayLong(day)}:{' '}

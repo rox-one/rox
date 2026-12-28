@@ -104,7 +104,7 @@ export function AgentSetupConnections(props: {
           when={providers.length > 0}
           fallback={<p class="text-ink-muted">{setupCopy().noProviders}</p>}
         >
-          <ul class="divide-y divide-edge-muted rounded-md border border-edge-muted">
+          <ul class="divide-y divide-edge-muted rounded-md border border-card-line bg-card-fill">
             <For each={providers}>
               {(provider) => (
                 <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2">

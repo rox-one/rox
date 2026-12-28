@@ -1,9 +1,9 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { RoxMark } from '@core/component/RoxMark';
 import { toast } from '@core/component/Toast/Toast';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { RoxMark } from '@core/component/RoxMark';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -107,7 +107,7 @@ export function InviteLinksPortal() {
 
 function Gate(props: { title: string; body: string; action?: JSX.Element }) {
   return (
-    <div class="flex flex-col items-start gap-4 rounded-xl border border-edge p-6">
+    <div class="flex flex-col items-start gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill p-6">
       <div class="flex flex-col gap-1">
         <h2 class="text-base font-semibold">{props.title}</h2>
         <p class="text-sm text-ink-muted">{props.body}</p>
@@ -248,7 +248,7 @@ function CreateLinkForm(props: { onCreated: (link: GtmInviteLink) => void }) {
 
   return (
     <form
-      class="flex flex-col gap-4 rounded-xl border border-edge p-5"
+      class="flex flex-col gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!canSubmit()) return;
@@ -338,7 +338,7 @@ function LatestLinkCard(props: { link: GtmInviteLink }) {
           Copy link
         </CopyButton>
       </div>
-      <code class="break-all rounded-lg border border-edge bg-surface px-3 py-2 text-xs text-ink select-all">
+      <code class="break-all rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-3 py-2 text-xs text-ink select-all">
         {url()}
       </code>
     </div>
@@ -381,7 +381,7 @@ function LinksTable(props: { links: GtmInviteLink[] }) {
   const revoke = useRevokeGtmInviteLinkMutation();
 
   return (
-    <div class="overflow-x-auto rounded-xl border border-edge">
+    <div class="overflow-x-auto rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill">
       <table class="w-full min-w-200 text-left text-sm">
         <thead class="bg-ink/[0.03] text-xs uppercase tracking-wide text-ink-muted">
           <tr>

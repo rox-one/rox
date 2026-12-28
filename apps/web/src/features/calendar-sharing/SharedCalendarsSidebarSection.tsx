@@ -88,7 +88,7 @@ export function SharedCalendarsSidebarSection() {
             <div class="flex flex-col gap-1.5 px-(--sidebar-item-inset) pb-1">
               <For each={pendingShares()}>
                 {(share) => (
-                  <div class="rounded-lg border border-edge bg-surface p-2.5 flex flex-col gap-2">
+                  <div class="rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-2.5 flex flex-col gap-2">
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
                         <div class="truncate text-xs font-medium text-ink">

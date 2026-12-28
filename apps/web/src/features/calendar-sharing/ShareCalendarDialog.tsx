@@ -358,7 +358,7 @@ export function ShareCalendarDialog(props: {
               >
                 <For each={settingsQuery.data?.shares ?? []}>
                   {(share) => (
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-edge bg-surface px-3 py-2.5">
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-3 py-2.5">
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
                           <span class="truncate text-sm font-medium text-ink">
@@ -427,7 +427,7 @@ export function ShareCalendarDialog(props: {
 
           <Show when={activeTab() === 'public'}>
             <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between gap-4 rounded-lg border border-edge bg-surface p-4">
+              <div class="flex items-center justify-between gap-4 rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
                 <div class="min-w-0">
                   <div class="text-sm font-medium text-ink">
                     {t('calendar.sharePublicToggleTitle')}
@@ -446,7 +446,7 @@ export function ShareCalendarDialog(props: {
               </div>
 
               <Show when={publicLink()?.enabled}>
-                <div class="flex flex-col gap-3 rounded-lg border border-edge bg-surface p-4">
+                <div class="flex flex-col gap-3 rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
                   <div class="flex items-center gap-2">
                     <input
                       type="text"
@@ -521,7 +521,7 @@ export function ShareCalendarDialog(props: {
                 </div>
               </Show>
 
-              <div class="rounded-lg border border-edge bg-surface-muted/60 p-4 flex flex-col gap-2">
+              <div class="rounded-lg border border-(color:--card-line,var(--color-edge)) bg-card-fill p-4 flex flex-col gap-2">
                 <div class="text-xs font-semibold text-ink">
                   {t('calendar.shareBookingDistinctionTitle')}
                 </div>

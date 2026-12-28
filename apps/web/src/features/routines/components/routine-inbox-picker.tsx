@@ -97,7 +97,7 @@ export function RoutineInboxPicker(props: {
                 </p>
               }
             >
-              <div class="grid max-h-64 gap-0.5 overflow-y-auto overscroll-contain rounded-lg border border-edge-muted p-1">
+              <div class="grid max-h-64 gap-0.5 overflow-y-auto overscroll-contain rounded-lg border border-card-line bg-card-fill p-1">
                 <Key each={inboxes()} by="id">
                   {(inbox) => (
                     <InboxRow

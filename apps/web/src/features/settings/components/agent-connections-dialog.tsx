@@ -57,7 +57,7 @@ function Loading() {
     <Skeleton.List
       label={t('teamAgents.loadingConnections')}
       count={3}
-      class="divide-y divide-edge-muted rounded-lg border border-edge-muted"
+      class="divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill"
     />
   );
 }
