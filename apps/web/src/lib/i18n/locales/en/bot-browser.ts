@@ -9,6 +9,8 @@ export default {
   screen: 'Live screen of the browser of {{name}}',
   site: 'On {{site}}',
   open: 'Open browser',
+  showScreen: 'Show screen',
+  hideScreen: 'Hide screen',
   close: 'Close',
   reload: 'Load the screen again',
   rowOpen: '{{name}} is using its browser',

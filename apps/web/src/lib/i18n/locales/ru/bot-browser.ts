@@ -9,6 +9,8 @@ export default {
   screen: 'Живой экран браузера бота «{{name}}»',
   site: 'Сайт: {{site}}',
   open: 'Открыть браузер',
+  showScreen: 'Показать экран',
+  hideScreen: 'Скрыть экран',
   close: 'Закрыть',
   reload: 'Загрузить экран заново',
   rowOpen: '{{name}} работает в браузере',

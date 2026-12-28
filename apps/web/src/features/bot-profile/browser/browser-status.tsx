@@ -117,11 +117,17 @@ function HelpEnded(props: { request: HelpRequest; onDismiss(): void }) {
   );
 }
 
-/** The bot has a browser open: which site, and the way to its screen. */
+/** The bot has a browser open: which site, its screen in a chat, and the way
+ *  to the full-size view. */
 function LiveRow(props: {
+  source: BrowserSource;
   session: BrowserSession;
   control: BrowserControl;
   botName: string;
+  /** Only where the screen can show in the row itself. */
+  screen?: { shown: boolean; onToggle(): void };
+  /** The full-size view shows the screen, so the row doesn't. */
+  covered: boolean;
   onOpen(): void;
 }) {
   const text = () => {
@@ -148,10 +154,34 @@ function LiveRow(props: {
         <Show when={props.control.held()}>
           <ControlButton control={props.control} />
         </Show>
+        <Show when={props.screen}>
+          {(screen) => (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-expanded={screen().shown}
+              onClick={() => screen().onToggle()}
+            >
+              {screen().shown
+                ? t('botBrowser.hideScreen')
+                : t('botBrowser.showScreen')}
+            </Button>
+          )}
+        </Show>
         <Button size="sm" variant="secondary" onClick={() => props.onOpen()}>
           {t('botBrowser.open')}
         </Button>
       </div>
+      <Show when={props.screen?.shown && !props.covered}>
+        <BrowserScreen
+          class="mr-1.5 mb-1.5 h-56 rounded-lg border border-edge-muted mobile:h-40"
+          glance
+          source={props.source}
+          control={props.control}
+          botName={props.botName}
+          onTouch={props.onOpen}
+        />
+      </Show>
       <ControlProblemLine control={props.control} />
     </section>
   );
@@ -159,8 +189,9 @@ function LiveRow(props: {
 
 /**
  * A bot's browser where its owner meets the bot. While it is open: a row that
- * leads to its screen. In a chat (`withRequests`), a request for help is a card
- * until it is answered, then one line. Nothing where there is no browser.
+ * leads to its screen. In a chat (`withRequests`), the row shows the screen
+ * itself until the person hides it, and a request for help is a card until it
+ * is answered, then one line. Nothing where there is no browser.
  */
 export function BrowserStatus(props: {
   source: BrowserSource;
@@ -170,6 +201,7 @@ export function BrowserStatus(props: {
   const control = createBrowserControl(props.source);
   const [open, setOpen] = createSignal(false);
   const [dismissed, setDismissed] = createSignal<string>();
+  const [screenShown, setScreenShown] = createSignal(true);
 
   const followed = createMemo((before: HelpRequest | undefined) =>
     followRequest(before, props.source.browser.data(), control.answered())
@@ -206,9 +238,19 @@ export function BrowserStatus(props: {
         <Match when={control.session()}>
           {(session) => (
             <LiveRow
+              source={props.source}
               session={session()}
               control={control}
               botName={props.botName}
+              screen={
+                props.withRequests && props.source.showsScreen
+                  ? {
+                      shown: screenShown(),
+                      onToggle: () => setScreenShown((shown) => !shown),
+                    }
+                  : undefined
+              }
+              covered={open()}
               onOpen={() => setOpen(true)}
             />
           )}
