@@ -40,17 +40,20 @@ export function DownloadButton() {
   );
 }
 
-/** What the offered file runs on. A browser does not reliably say which
-    processor a Mac has, so an Intel Mac is told what to do in words. */
+/** What the offered file runs on, when the platform lists requirements. */
 export function InstallerNeeds(props: { platform: DesktopPlatform }) {
   const details = () => DESKTOP_PLATFORM_DETAILS[props.platform];
   return (
-    <small class="rx-needs rx-computer-only">
-      {details().requirement}.
-      <Show when={details().otherwise}>
-        <br />
-        {details().otherwise}
-      </Show>
-    </small>
+    <Show when={details().requirement}>
+      {(requirement) => (
+        <small class="rx-needs rx-computer-only">
+          {requirement()}.
+          <Show when={details().otherwise}>
+            <br />
+            {details().otherwise}
+          </Show>
+        </small>
+      )}
+    </Show>
   );
 }

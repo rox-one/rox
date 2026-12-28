@@ -29,7 +29,7 @@ export const DESKTOP_PLATFORM_DETAILS: Record<
     label: string;
     /** The visitor's computer, as a button names it. */
     visitor: string;
-    requirement: string;
+    requirement?: string;
     /** What to do on a computer of this system the file does not run on. */
     otherwise?: string;
   }
@@ -37,8 +37,6 @@ export const DESKTOP_PLATFORM_DETAILS: Record<
   macos: {
     label: 'Mac',
     visitor: 'Mac с Apple Silicon',
-    requirement: 'Mac с процессором Apple (M1 или новее), macOS 14 или новее',
-    otherwise: 'На Mac с Intel Rox работает в браузере.',
   },
   windows: {
     label: 'Windows',

@@ -17,12 +17,9 @@
   gap: 10px;
   padding-top: 4px;
 }
-/* Room for the line about the file, which comes once the visitor's computer is
-   known, so the page below stays where it is. */
 @media (hover: hover) and (pointer: fine) {
   .rx-home-actions {
     align-content: start;
-    min-height: 92px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -334,6 +331,19 @@ li[data-state="now"] .rx-linked-time {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.rx-dev-actions .rx-button-sdk {
+  background: var(--rx-button);
+  color: var(--rx-button-ink);
+}
+.rx-dev-actions .rx-button-api {
+  border: 1px solid color-mix(in srgb, var(--rx-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--rx-accent) 10%, var(--rx-raised));
+  color: color-mix(in srgb, var(--rx-accent) 88%, var(--rx-ink));
+}
+.rx-dev-actions .rx-button-api:hover {
+  border-color: color-mix(in srgb, var(--rx-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--rx-accent) 16%, var(--rx-raised));
 }
 .rx-code {
   grid-column: span 7;
