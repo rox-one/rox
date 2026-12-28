@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { throwOnErr } from '@core/util/result';
+import { openExternalUrl } from '@core/util/url';
 import {
   type ICloudCollection,
   type ICloudConnection,
@@ -18,13 +19,17 @@ import {
   icloudKey,
   useICloudConnectionQueries,
 } from '../hooks/use-icloud-events';
+import { ICloudWriteDialog, type ICloudWriteTarget } from './ICloudWriteDialog';
 
 function CollectionRows(props: {
   connection: ICloudConnection;
   userId: string | undefined;
   refresh: () => void;
+  writesEnabled: boolean;
 }) {
   const [busy, setBusy] = createSignal<string | null>(null);
+  const [createTarget, setCreateTarget] =
+    createSignal<ICloudWriteTarget | null>(null);
   const query = useQuery(() => ({
     queryKey: [
       ...icloudKey(props.userId),
@@ -44,6 +49,18 @@ function CollectionRows(props: {
     refetchInterval: 30_000,
     retry: false,
   }));
+  const createAllowed = () => {
+    const target = createTarget();
+    return (
+      props.writesEnabled &&
+      props.connection.status === 'active' &&
+      target?.kind === 'create' &&
+      query.data?.calendars.some(
+        (c) =>
+          c.id === target.collectionId && c.selected && c.canCreate === true
+      ) === true
+    );
+  };
   const run = async (
     item: ICloudCollection,
     action: () => Promise<unknown>
@@ -86,6 +103,8 @@ function CollectionRows(props: {
         {(item) => (
           <SettingsRow
             label={item.displayName}
+            target="iCloud calendar"
+            class="ph-no-capture"
             description={
               item.selected && !item.lastSyncedAt
                 ? t('calendar.icloudPending')
@@ -93,6 +112,30 @@ function CollectionRows(props: {
             }
           >
             <div class="flex items-center gap-2">
+              <Show
+                when={
+                  item.selected &&
+                  item.canCreate === true &&
+                  props.writesEnabled
+                }
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setCreateTarget({
+                      kind: 'create',
+                      connectionId: props.connection.id,
+                      collectionId: item.id,
+                      generation: props.connection.generation,
+                      calendarName: item.displayName,
+                    })
+                  }
+                >
+                  {t('calendar.icloudCreateEvent')}
+                </Button>
+              </Show>
               <Show when={item.selected}>
                 <Button
                   size="sm"
@@ -139,6 +182,11 @@ function CollectionRows(props: {
           </SettingsRow>
         )}
       </For>
+      <ICloudWriteDialog
+        target={createTarget()}
+        enabled={createAllowed() === true}
+        onClose={() => setCreateTarget(null)}
+      />
     </Show>
   );
 }
@@ -267,7 +315,7 @@ export function ICloudCalendarSettings() {
           </SettingsRow>
           <Show when={editing()}>
             <form
-              class="flex flex-col gap-3 p-4"
+              class="ph-no-capture flex flex-col gap-3 p-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 void save();
@@ -297,14 +345,16 @@ export function ICloudCalendarSettings() {
                   required
                 />
               </label>
-              <a
-                class="text-sm text-accent underline"
-                href="https://support.apple.com/en-us/102654"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  openExternalUrl('https://support.apple.com/en-us/102654')
+                }
               >
                 {t('calendar.icloudPasswordHelp')}
-              </a>
+              </Button>
               <div class="flex justify-end gap-2">
                 <Button
                   type="button"
@@ -348,6 +398,8 @@ export function ICloudCalendarSettings() {
               <>
                 <SettingsRow
                   label={connection.login}
+                  target="iCloud connection"
+                  class="ph-no-capture"
                   description={
                     connection.status === 'active'
                       ? t('calendar.icloudPrivate')
@@ -430,6 +482,7 @@ export function ICloudCalendarSettings() {
                   connection={connection}
                   userId={userId()}
                   refresh={refresh}
+                  writesEnabled={availability.data?.writesEnabled === true}
                 />
               </>
             )}

@@ -1118,9 +1118,9 @@ export default {
     'This public calendar link has been disabled or revoked by its owner.',
   publicCalendarLoading: 'Updating…',
   shareBusyBlock: 'Busy',
-  icloudTitle: 'iCloud Calendar · Read only',
+  icloudTitle: 'iCloud Calendar',
   icloudDescription:
-    'Connect your Apple calendar privately. Selected calendars appear in the main calendar grid. Phone month and agenda views, editing, invitations, sharing and agent access are not supported yet.',
+    'Connect your Apple calendar privately. Selected calendars appear in the main grid, phone month and agenda. Simple editing is available only when enabled; complex recurrence editing, invitations, sharing and agent access are unavailable.',
   icloudConnect: 'Connect iCloud',
   icloudPasswordDescription:
     'Use a separate Apple app-specific password, not your Apple Account password.',
@@ -1134,7 +1134,7 @@ export default {
   icloudUnavailable: 'iCloud calendar unavailable. Try again later.',
   icloudRetry: 'Retry',
   icloudNoCalendars: 'No calendars found. Refresh the calendar list.',
-  icloudPrivate: 'Private · Read only',
+  icloudPrivate: 'Private',
   icloudPending: 'iCloud calendar is still syncing.',
   icloudSyncNow: 'Sync now',
   icloudSyncFailed: 'iCloud sync is unavailable or already pending.',
@@ -1152,4 +1152,27 @@ export default {
   icloudUntitled: 'Untitled iCloud event',
   icloudUnsupported: 'Some iCloud events could not be interpreted.',
   icloudPartial: 'iCloud data may be incomplete for this date range.',
+  icloudCreateEvent: 'Create iCloud event',
+  icloudEditEvent: 'Edit iCloud event',
+  icloudEventTitle: 'Title',
+  icloudAllDay: 'All day',
+  icloudStart: 'Start',
+  icloudEnd: 'End',
+  icloudLocation: 'Location',
+  icloudEventDescription: 'Description',
+  icloudSimpleWrites:
+    'Only simple events without guests or recurrence can be changed. Times use your local time zone.',
+  icloudSaveEvent: 'Save to Apple Calendar',
+  icloudDeleteEvent: 'Delete from Apple Calendar',
+  icloudDeleteConfirm:
+    'Permanently delete this event from Apple Calendar? This is not a local disconnect.',
+  icloudWriteConfirmed: 'Apple Calendar change confirmed.',
+  icloudWriteConflict:
+    'The event changed in Apple Calendar. Close and reload before editing again.',
+  icloudWriteUncertain:
+    'The change may have reached Apple. Check the same operation or reload your calendar before starting another.',
+  icloudWriteBusy:
+    'This calendar or operation is busy. Check the same operation later.',
+  icloudWriteUnsupported: 'This iCloud calendar or event cannot be changed.',
+  icloudCheckOperation: 'Check the same operation',
 };

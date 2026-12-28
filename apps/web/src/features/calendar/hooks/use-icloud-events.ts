@@ -37,7 +37,8 @@ export function useICloudConnectionQueries() {
 
 export function useICloudEvents(
   range: Accessor<ICloudRange | undefined>,
-  active: Accessor<boolean>
+  active: Accessor<boolean>,
+  preload = false
 ) {
   const { userId, availability, connections } = useICloudConnectionQueries();
   const current = createMemo(() =>
@@ -59,7 +60,7 @@ export function useICloudEvents(
         connections.isSuccess &&
         accounts.length > 0 &&
         window !== undefined &&
-        active(),
+        (active() || preload),
       queryFn: async ({ signal }): Promise<ICloudOverlayResult> => {
         if (!window) throw new Error('Missing iCloud view range');
         const result = await Promise.allSettled(
@@ -85,6 +86,9 @@ export function useICloudEvents(
   );
   return {
     result,
+    writesEnabled: () =>
+      availability.data?.enabled === true &&
+      availability.data?.writesEnabled === true,
     error: () =>
       availability.data?.enabled === true &&
       (connections.isError ||

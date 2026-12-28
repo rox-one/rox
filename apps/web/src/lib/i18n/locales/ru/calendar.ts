@@ -1197,9 +1197,9 @@ export default {
   sessionNextDay: 'На следующий день',
   sessionTimeUnavailable: 'В этот день такое время недоступно',
   forwardSearchPlaceholder: 'Кому переслать…',
-  icloudTitle: 'Календарь iCloud · Только чтение',
+  icloudTitle: 'Календарь iCloud',
   icloudDescription:
-    'Подключите календарь Apple приватно. Выбранные календари отображаются в основной сетке. Режимы месяца на телефоне и повестки, редактирование, приглашения, общий доступ и доступ агентов пока не поддерживаются.',
+    'Подключите календарь Apple приватно. Выбранные календари видны в основной сетке, режиме месяца на телефоне и повестке. Простое редактирование доступно только если включено; изменение повторяющихся событий, приглашения, общий доступ и агенты пока недоступны.',
   icloudConnect: 'Подключить iCloud',
   icloudPasswordDescription:
     'Используйте отдельный пароль приложения Apple, а не пароль Apple Account.',
@@ -1213,7 +1213,7 @@ export default {
   icloudUnavailable: 'Календарь iCloud недоступен. Повторите позже.',
   icloudRetry: 'Повторить',
   icloudNoCalendars: 'Календари не найдены. Обновите список.',
-  icloudPrivate: 'Приватно · Только чтение',
+  icloudPrivate: 'Приватно',
   icloudPending: 'Календарь iCloud ещё синхронизируется.',
   icloudSyncNow: 'Синхронизировать',
   icloudSyncFailed: 'Синхронизация iCloud недоступна или уже выполняется.',
@@ -1231,4 +1231,27 @@ export default {
   icloudUntitled: 'Событие iCloud без названия',
   icloudUnsupported: 'Некоторые события iCloud не удалось обработать.',
   icloudPartial: 'Данные iCloud за этот период могут быть неполными.',
+  icloudCreateEvent: 'Создать событие iCloud',
+  icloudEditEvent: 'Изменить событие iCloud',
+  icloudEventTitle: 'Название',
+  icloudAllDay: 'Весь день',
+  icloudStart: 'Начало',
+  icloudEnd: 'Окончание',
+  icloudLocation: 'Место',
+  icloudEventDescription: 'Описание',
+  icloudSimpleWrites:
+    'Можно изменять только простые события без гостей и повторений. Время указано в вашем часовом поясе.',
+  icloudSaveEvent: 'Сохранить в Apple Calendar',
+  icloudDeleteEvent: 'Удалить из Apple Calendar',
+  icloudDeleteConfirm:
+    'Удалить событие из Apple Calendar? Это не просто отключение календаря от ROX.',
+  icloudWriteConfirmed: 'Apple Calendar подтвердил изменение.',
+  icloudWriteConflict:
+    'Событие изменилось в Apple Calendar. Закройте окно и обновите календарь перед новой правкой.',
+  icloudWriteUncertain:
+    'Изменение могло дойти до Apple. Проверьте ту же операцию или обновите календарь, прежде чем начинать новую.',
+  icloudWriteBusy:
+    'Календарь или операция заняты. Проверьте ту же операцию позже.',
+  icloudWriteUnsupported: 'Это событие или календарь iCloud нельзя изменять.',
+  icloudCheckOperation: 'Проверить ту же операцию',
 };

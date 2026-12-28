@@ -11,6 +11,7 @@ import type { CalendarTaskItem } from '@app/features/calendar/utils/calendar-tas
 import { formatLocale, t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import PlusIcon from '@icon/system/regular/plus.svg';
+import type { ICloudEvent } from '@service-email/icloud-calendar';
 import { Button } from '@ui';
 import { For, Show } from 'solid-js';
 import { PhoneMonthEvent } from '../PhoneMonthEvent';
@@ -25,6 +26,8 @@ export function MonthDaySheet(props: {
   open: boolean;
   date: Date;
   events: PhoneMonthItem[];
+  icloudEvents?: ICloudEvent[];
+  onICloudSelect?: (event: ICloudEvent) => void;
   timeFormat: CalendarTimeFormat;
   tasks: CalendarTaskRowActions;
   onOpenChange: (open: boolean) => void;
@@ -75,9 +78,11 @@ export function MonthDaySheet(props: {
             <For
               each={props.events}
               fallback={
-                <p class="px-3 py-4 text-sm text-ink-muted">
-                  {t('calendar.agendaNoEvents')}
-                </p>
+                <Show when={(props.icloudEvents?.length ?? 0) === 0}>
+                  <p class="px-3 py-4 text-sm text-ink-muted">
+                    {t('calendar.agendaNoEvents')}
+                  </p>
+                </Show>
               }
             >
               {(item) => (
@@ -105,6 +110,32 @@ export function MonthDaySheet(props: {
                 </Show>
               )}
             </For>
+            <Show when={(props.icloudEvents?.length ?? 0) > 0}>
+              <p class="px-3 pt-2 text-xs font-medium text-ink-muted">
+                {t('calendar.icloudTitle')}
+              </p>
+              <For each={props.icloudEvents ?? []}>
+                {(event) => (
+                  <button
+                    type="button"
+                    class="ph-no-capture rounded-md border border-edge p-3 text-left"
+                    onClick={() => props.onICloudSelect?.(event)}
+                  >
+                    <span class="block text-sm font-medium text-ink">
+                      {event.title ?? t('calendar.icloudUntitled')}
+                    </span>
+                    <span class="block text-xs text-ink-muted">
+                      {event.time.kind === 'allDay'
+                        ? t('calendar.icloudAllDay')
+                        : new Date(event.time.startsAt).toLocaleTimeString(
+                            formatLocale(),
+                            { hour: '2-digit', minute: '2-digit' }
+                          )}
+                    </span>
+                  </button>
+                )}
+              </For>
+            </Show>
           </MobileDrawer.ScrollBody>
         </MobileDrawer.Content>
       </MobileDrawer.Portal>
