@@ -7,8 +7,18 @@ crates:
   - "apps/web"
 paths:
   - "apps/web/src/components/app/SessionExpiredRedirect.tsx"
-  - "apps/web/src/lib/queries/auth/user-info.ts"
+  - "apps/web/src/features/onboarding/onboarding.tsx"
+  - "apps/web/src/features/onboarding/views/onboarding-pending-view.test.tsx"
   - "apps/web/src/features/onboarding/views/onboarding-pending-view.tsx"
+  - "apps/web/src/lib/i18n/locales/en/sign-in.ts"
+  - "apps/web/src/lib/i18n/locales/ru/sign-in.ts"
+  - "apps/web/src/lib/i18n/locales/translated-from.json"
+  - "apps/web/src/lib/queries/auth/user-info.test.ts"
+  - "apps/web/src/lib/queries/auth/user-info.ts"
+  - "apps/web/src/lib/service-clients/service-auth/client.ts"
+  - "apps/web/src/routes/BasePath.test.tsx"
+  - "apps/web/tests/ui/auth/fixture.tsx"
+  - "docs/agent-guide/login.md"
 severity: user-facing
 source: written
 ---
