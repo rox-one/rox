@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 207
 title: "fix(ses): keep link addresses in the plain text part of mail"
 date: 2026-12-28
 area: ses
@@ -13,7 +13,7 @@ source: written
 
 # Keep link addresses in the plain text part of mail
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#207](https://github.com/rox-one/rox/pull/207)
 
 ## Symptom
 
