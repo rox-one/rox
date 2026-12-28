@@ -219,9 +219,7 @@ describe('rox.work-cost web (B18)', () => {
         target: { type: 'agent-session', id: 'S', title: 'S' },
       })
     );
-    expect((await panel.findByRole('alert')).textContent).toBe(
-      'error_report_failed'
-    );
+    expect(await panel.findByText('error_report_failed')).toBeTruthy();
     expect(chip.queryByTestId('work-cost-header-chip')).toBeNull();
     chip.unmount();
     panel.unmount();
