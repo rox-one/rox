@@ -2399,6 +2399,24 @@ export type MemberDisk = {
 };
 
 /**
+ * Someone's part of a team's recent consumption.
+ */
+export type MemberRecentConsumption = {
+    /**
+     * Whether they still are on the team.
+     */
+    seat: MemberSeat;
+    /**
+     * What they used while they were on the team.
+     */
+    used: Consumption;
+    /**
+     * Who.
+     */
+    userId: string;
+};
+
+/**
  * Whether someone is still on the team.
  */
 export type MemberSeat = 'current' | 'former';
@@ -2473,6 +2491,32 @@ export type MergeGithubPullRequestRequest = {
  */
 export type MergeGithubPullRequestResponse = GithubAsyncMergeResult & {
     pullRequest?: null | EnrichedGithubPullRequest;
+};
+
+/**
+ * What one person consumed lately, on every team and on none.
+ */
+export type OwnRecentConsumption = {
+    /**
+     * When this was read. Later usage isn't in it.
+     */
+    readAt: string;
+    /**
+     * The first instant counted.
+     */
+    since: string;
+    /**
+     * What `used.steps` are.
+     */
+    step: RecentStep;
+    /**
+     * What they used.
+     */
+    used: RecentBreakdown;
+    /**
+     * How far back it goes.
+     */
+    window: RecentWindow;
 };
 
 /**
@@ -2973,6 +3017,35 @@ export type ReadGithubPullRequestMergeStatus = {
 };
 
 /**
+ * The same consumption three ways: `steps` and `resources` each add up to
+ * `total`.
+ */
+export type RecentBreakdown = {
+    /**
+     * By resource, the most expensive first.
+     */
+    resources: Array<ResourceConsumption>;
+    /**
+     * By hour or day, oldest first, without those nothing was used in.
+     */
+    steps: Array<StepConsumption>;
+    /**
+     * The whole window.
+     */
+    total: Consumption;
+};
+
+/**
+ * How wide the parts of a window are, in UTC.
+ */
+export type RecentStep = 'hour' | 'day';
+
+/**
+ * How far back to look.
+ */
+export type RecentWindow = '24h' | '7d' | '30d';
+
+/**
  * Request body to redeem a link.
  */
 export type RedeemGtmInviteLinkRequest = {
@@ -3437,6 +3510,21 @@ export type StatusUpdate = SystemStatus & {
      * The staff member who set it.
      */
     userId: string;
+};
+
+/**
+ * The consumption of one step of a window.
+ */
+export type StepConsumption = {
+    /**
+     * When the UTC hour or day starts. The first one may start before the
+     * window and then holds only what is in the window.
+     */
+    start: string;
+    /**
+     * What was used in it.
+     */
+    used: Consumption;
 };
 
 /**
@@ -4363,6 +4451,42 @@ export type TeamMemberBotLimit = {
  * Team plans
  */
 export type TeamPlan = 'idea' | 'pre_seed' | 'seed' | 'series_a' | 'growth';
+
+/**
+ * A team's recent consumption, for its owner.
+ */
+export type TeamRecentConsumption = {
+    /**
+     * Everyone who used something, the most tokens first. They add up to the
+     * team.
+     */
+    members: Array<MemberRecentConsumption>;
+    /**
+     * When this was read. Later usage isn't in it.
+     */
+    readAt: string;
+    /**
+     * Since when it is recorded who is on the team. Earlier usage can't be
+     * told apart from people's own and isn't counted.
+     */
+    recordedSince?: string | null;
+    /**
+     * The first instant counted.
+     */
+    since: string;
+    /**
+     * What `used.steps` are.
+     */
+    step: RecentStep;
+    /**
+     * The whole team.
+     */
+    used: RecentBreakdown;
+    /**
+     * How far back it goes.
+     */
+    window: RecentWindow;
+};
 
 /**
  * Ordered from least to most access top -> bottom
@@ -7271,6 +7395,37 @@ export type GetTeamConsumptionResponses = {
 
 export type GetTeamConsumptionResponse = GetTeamConsumptionResponses[keyof GetTeamConsumptionResponses];
 
+export type GetTeamRecentConsumptionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * How far back to look.
+         */
+        window: '24h' | '7d' | '30d';
+    };
+    url: '/team/consumption/recent';
+};
+
+export type GetTeamRecentConsumptionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * The window is too long to add up in time
+     */
+    503: ErrorResponse;
+};
+
+export type GetTeamRecentConsumptionError = GetTeamRecentConsumptionErrors[keyof GetTeamRecentConsumptionErrors];
+
+export type GetTeamRecentConsumptionResponses = {
+    200: TeamRecentConsumption;
+};
+
+export type GetTeamRecentConsumptionResponse = GetTeamRecentConsumptionResponses[keyof GetTeamRecentConsumptionResponses];
+
 export type PatchTeamCrmSettingsData = {
     body: PatchTeamCrmSettingsRequest;
     path?: never;
@@ -8374,6 +8529,37 @@ export type AgentSetupResponses = {
 };
 
 export type AgentSetupResponse2 = AgentSetupResponses[keyof AgentSetupResponses];
+
+export type GetOwnConsumptionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * How far back to look.
+         */
+        window: '24h' | '7d' | '30d';
+    };
+    url: '/user/consumption';
+};
+
+export type GetOwnConsumptionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * The window is too long to add up in time
+     */
+    503: ErrorResponse;
+};
+
+export type GetOwnConsumptionError = GetOwnConsumptionErrors[keyof GetOwnConsumptionErrors];
+
+export type GetOwnConsumptionResponses = {
+    200: OwnRecentConsumption;
+};
+
+export type GetOwnConsumptionResponse = GetOwnConsumptionResponses[keyof GetOwnConsumptionResponses];
 
 export type GetDailyBriefData = {
     body?: never;

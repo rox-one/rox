@@ -53,9 +53,11 @@ import type {
   InitOutlookLinkResponse,
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
+  OwnRecentConsumption,
   PatchUserTutorialRequest,
   PutCursorDefaultModelRequest,
   ReadGithubPullRequestMergeStatus,
+  RecentWindow,
   SendMobileWelcomeEmailResponse,
   SetGithubPullRequestAutoMergeRequest,
   SetGithubPullRequestDraftRequest,
@@ -63,6 +65,7 @@ import type {
   SetGithubPullRequestStateRequest,
   SetGithubPullRequestStateResponse,
   TeamConsumption,
+  TeamRecentConsumption,
   TeamUsage,
   TrialEligibility,
   UserQuota,
@@ -139,6 +142,20 @@ const authApiFetch = <T extends ObjectLike>(
 const fetchWithAuth = ENABLE_BEARER_TOKEN_AUTH
   ? (_fetchWithAuth as typeof fetchWithToken)
   : fetchWithToken;
+
+/** Reads consumption, which the server gives up on when it takes too long. */
+const readConsumption = <T extends ObjectLike>(
+  path: string,
+  init?: Pick<SafeFetchInit, 'signal'>
+) =>
+  fetchWithAuth<T, 'TOO_SLOW'>(`${authHost}${path}`, {
+    method: 'GET',
+    signal: init?.signal,
+    errorResponseHandler: async (response) =>
+      response.status === 503
+        ? { code: 'TOO_SLOW', message: 'The period took too long to add up' }
+        : statusError(response.status),
+  });
 
 type Token = {
   accessToken: string;
@@ -698,19 +715,29 @@ export const authServiceClient = {
     period: { from: string; to: string },
     init?: Pick<SafeFetchInit, 'signal'>
   ) {
-    return fetchWithAuth<TeamConsumption, 'TOO_SLOW'>(
-      `${authHost}/team/consumption?${new URLSearchParams(period)}`,
-      {
-        method: 'GET',
-        signal: init?.signal,
-        errorResponseHandler: async (response) =>
-          response.status === 503
-            ? {
-                code: 'TOO_SLOW',
-                message: 'The period took too long to add up',
-              }
-            : statusError(response.status),
-      }
+    return readConsumption<TeamConsumption>(
+      `/team/consumption?${new URLSearchParams(period)}`,
+      init
+    );
+  },
+  /** What the caller's own team consumed lately. For the team's owner only. */
+  async getTeamRecentConsumption(
+    window: RecentWindow,
+    init?: Pick<SafeFetchInit, 'signal'>
+  ) {
+    return readConsumption<TeamRecentConsumption>(
+      `/team/consumption/recent?${new URLSearchParams({ window })}`,
+      init
+    );
+  },
+  /** What the caller consumed lately, on every team and on none. */
+  async getOwnConsumption(
+    window: RecentWindow,
+    init?: Pick<SafeFetchInit, 'signal'>
+  ) {
+    return readConsumption<OwnRecentConsumption>(
+      `/user/consumption?${new URLSearchParams({ window })}`,
+      init
     );
   },
   async getUserNames(args: PostGetNamesRequestBody) {

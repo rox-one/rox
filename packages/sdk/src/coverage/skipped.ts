@@ -132,6 +132,9 @@ export const authExcluded = [
   // Names people and what was spent on each: the owner reads it in the app,
   // and the server refuses every program.
   'getTeamConsumption',
+  'getTeamRecentConsumption',
+  // A person's own spending, for their settings page: no program reads it.
+  'getOwnConsumption',
   'getTeamUsage',
   'getSystemStatus',
   // Introductory offers belong to the app's subscription checkout flow.
