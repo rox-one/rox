@@ -446,7 +446,9 @@ pub(super) async fn load_user_display_names(
 
     let mut lookup = NameLookup::with_capacity(rows.len());
     for row in rows {
-        let Some(name) = display_name(row.first_name.as_deref(), row.last_name.as_deref()) else {
+        let Some(name) = display_name(row.first_name.as_deref(), row.last_name.as_deref())
+            .filter(|name| !name.trim().is_empty())
+        else {
             continue;
         };
         let Some(user_id) = user_ids_by_string.get(&row.user_profile_id) else {
@@ -465,20 +467,24 @@ pub(super) async fn load_user_display_names(
     if nameless.is_empty() {
         return Ok(lookup);
     }
-    let handles: Vec<(String, String)> = sqlx::query_as(
-        "SELECT user_profile_id, split_part(address, '@', 1)
-         FROM person_shown_addresses WHERE user_profile_id = ANY($1)",
-    )
-    .bind(&nameless)
-    .fetch_all(pool)
-    .await?;
-    for (id, handle) in handles {
+    for (id, handle) in shown_handles(pool, &nameless).await? {
         if let Some(user_id) = user_ids_by_string.get(&id) {
             lookup.insert(user_id.clone(), handle);
         }
     }
 
     Ok(lookup)
+}
+
+/// The handle of each person in `ids` who is shown by their Rox address.
+async fn shown_handles(pool: &PgPool, ids: &[&str]) -> Result<Vec<(String, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT user_profile_id, split_part(address, '@', 1)
+         FROM person_shown_addresses WHERE user_profile_id = ANY($1)",
+    )
+    .bind(ids)
+    .fetch_all(pool)
+    .await
 }
 
 fn display_name(first_name: Option<&str>, last_name: Option<&str>) -> Option<String> {
@@ -2302,7 +2308,7 @@ impl ChannelListUserRepo for PgChannelsRepo {
         ids: HashSet<RoxUserIdStr<'_>>,
     ) -> Result<Vec<UserName>, rootcause::Report> {
         let ids = ids.into_iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        Ok(sqlx::query!(
+        let mut names = sqlx::query!(
             r#"
         SELECT
             u.id as user_profile_id,
@@ -2324,7 +2330,31 @@ impl ChannelListUserRepo for PgChannelsRepo {
             })
         })
         .fetch_all(&self.pool)
-        .await?)
+        .await?;
+
+        // As in `load_user_display_names`: a list falls back to the address a
+        // nameless person signs in with, which may not be theirs to show.
+        names.retain(|name| {
+            name.display_name()
+                .is_some_and(|name| !name.trim().is_empty())
+        });
+        let named: HashSet<&str> = names.iter().map(|name| name.id.as_ref()).collect();
+        let nameless: Vec<&str> = ids
+            .iter()
+            .map(String::as_str)
+            .filter(|id| !named.contains(id))
+            .collect();
+        if nameless.is_empty() {
+            return Ok(names);
+        }
+        for (id, handle) in shown_handles(&self.pool, &nameless).await? {
+            names.push(UserName {
+                id: RoxUserIdStr::parse_from_str(&id)?.into_owned(),
+                first_name: Some(handle),
+                last_name: None,
+            });
+        }
+        Ok(names)
     }
 
     async fn get_teammate_ids(
