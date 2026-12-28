@@ -45,6 +45,7 @@ rox_authorization_inbound = {workspace = true, default-features = false}
 rox_event_broker_core = {workspace = true, default-features = false}
 rox_event_broker_inbound = { workspace = true }
 messages_core = {workspace = true, features = ["broker"], default-features = false}
+notification_core = {workspace = true, default-features = false}
 properties_core = {workspace = true, default-features = false}
 suggestions_core = {workspace = true, default-features = false}
 agent_session_core = {workspace = true, features = ["admission"], default-features = false}
@@ -54,4 +55,6 @@ documents_core = {workspace = true,  default-features = false}
 async-trait = { workspace = true }
 scheduled_action_core = { workspace = true, default-features = false, features = ["test-utils"] }
 bot_id = { workspace = true, features = ["test-utils"] }
+model_notifications = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
 tower = {workspace = true, features = ["util"]}

@@ -34,7 +34,7 @@ use rox_event_broker_core::NoopMacroEventBroker;
 use scheduled_action_core::{
     block_reasons::{BlockReason, BlockScope, BotRoutine, BotRoutineRepo, RoutinePriority},
     event_rollout::EventRoutinesOn,
-    initiative::InitiativeStore as _,
+    initiative::{InitiativeStore as _, settings::InitiativePlan},
     models::ScheduledAction,
     ports::ScheduledActionRepo,
 };
@@ -417,7 +417,9 @@ async fn deleting_a_bot_removes_what_it_kept_and_nothing_of_its_owners(
     let skill_id = Uuid::from_u128(1);
     let initiatives = PgInitiatives::new(pool.clone());
     for bot_id in BOTS {
-        initiatives.set_enabled(&owner(), bot_id, true).await?;
+        initiatives
+            .set(&owner(), bot_id, true, &InitiativePlan::default())
+            .await?;
         initiatives
             .proposed(bot_id, "1. Answer Bea.", chrono::Utc::now())
             .await?;

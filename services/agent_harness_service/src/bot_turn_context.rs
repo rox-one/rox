@@ -52,7 +52,8 @@ const APPS_UNREAD: &str =
 /// Heads what a bot last proposed on its own, which its owner may answer with
 /// a number alone.
 const PROPOSED: &str = "What you last proposed to your owner in your chat, by number. None of it \
-is done or approved until your owner asks for it there:";
+is done or approved until your owner asks for it there. When they say that they don't want \
+something like it again, or want more of it, remember that, so that your next proposals fit:";
 
 /// What a bot's background work may still spend.
 #[async_trait]
