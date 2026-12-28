@@ -11,6 +11,7 @@ pub mod folder_health;
 pub mod ids;
 pub mod inbound_ports;
 pub mod models;
+pub mod oauth_credentials;
 pub mod ports;
 pub mod server_features;
 pub mod service;

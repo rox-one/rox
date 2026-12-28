@@ -325,6 +325,47 @@ describe('inbox consent callback', () => {
   });
 });
 
+describe('Yandex consent callback', () => {
+  it('reports pending activation, restores the layout and never calls init', async () => {
+    mocks.searchParams = {
+      provider: 'yandex',
+      link_id: 'oauth-link',
+      email_link_notice: 'yandex_activation_pending',
+    };
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.alert).toHaveBeenCalledOnce());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.init).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+  });
+
+  it('requires a completion token instead of guessing success', async () => {
+    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link' };
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.init).not.toHaveBeenCalled();
+  });
+
+  it('requires the token even if the provider query was omitted from a Yandex return', async () => {
+    mocks.searchParams = { link_id: 'oauth-link' };
+    mocks.restore.mockReturnValue({ url: '/email', provider: 'YANDEX' });
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.init).not.toHaveBeenCalled();
+  });
+
+  it('passes a completion token to the normal server-side activation', async () => {
+    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
+    expect(mocks.init).toHaveBeenCalledExactlyOnceWith({
+      linkId: 'oauth-link', completionToken: 'completion', forceShare: false,
+    });
+  });
+});
+
 describe('consent that ended without a grant', () => {
   it('explains admin approval with the tenant-wide link and never provisions', async () => {
     mocks.searchParams = {

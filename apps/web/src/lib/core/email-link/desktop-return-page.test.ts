@@ -77,6 +77,24 @@ describe('desktop inbox connect return page', () => {
     }
   );
 
+  it('passes Yandex pending activation without saying authorization is finished', () => {
+    const { root, returnToApp } = mountAt(
+      `?link_id=${LINK_ID}&provider=yandex&email_link_notice=yandex_activation_pending`
+    );
+    expect(root.textContent).toContain('mailbox activation is not yet complete');
+    expect(root.textContent).not.toContain('Authorization finished');
+    const callback = new URL(root.querySelector('a')!.href);
+    expect(callback.searchParams.get('provider')).toBe('yandex');
+    expect(callback.searchParams.get('email_link_notice')).toBe('yandex_activation_pending');
+    expect(callback.searchParams.get('token')).toBeNull();
+    expect(returnToApp).toHaveBeenCalledExactlyOnceWith(callback.href);
+  });
+
+  it('does not present a tokenless Yandex return as authorization finished', () => {
+    const { root } = mountAt(`?link_id=${LINK_ID}&provider=yandex`);
+    expect(root.textContent).toContain('The account was not connected');
+  });
+
   it('passes on only the callback keys', () => {
     const { root } = mountAt(
       `?link_id=${LINK_ID}&token=${LINK_ID}&next=https%3A%2F%2Fexample.com`

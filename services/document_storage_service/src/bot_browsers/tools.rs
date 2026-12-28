@@ -37,6 +37,10 @@ const MOST_OF_A_PAGE: usize = 60_000;
 /// The most a tool answers with: a page, escaped, and what is said about it.
 const MOST_OF_AN_ANSWER: usize = 256 * 1024;
 
+/// How a bot gets to a site that is not on its list.
+const ANOTHER_SITE: &str = "To visit another site, open it: your owner is asked in the chat to \
+allow it with one tap, and you are told their answer.";
+
 /// What a bot reads when its owner has to act first.
 const WAITS: &str = "waiting_for_owner: your owner was told. Do whatever doesn't need the browser, \
 then end your turn. You will be told here when they are done; don't ask again or use the browser \
@@ -47,6 +51,16 @@ const WAITS_TO_BE_WATCHED: &str = "waiting_for_owner: on this site you work only
 watches your browser's screen, and they were told. Do whatever doesn't need the browser, then end \
 your turn. You will be told here when they watch: then go to the address with browser-read in this \
 same browser.";
+
+/// What a bot reads when its owner has to allow a site first.
+fn waits_for_site(site: &str) -> String {
+    format!(
+        "waiting_for_owner: your owner hasn't allowed {site} yet. A card with an Allow button is \
+         in your chat with them now; tell them to press it. Don't send them to any settings. Do \
+         whatever doesn't need that site, then end your turn. You will be told here what they \
+         answered; don't ask again before that."
+    )
+}
 
 /// The tools a bot gets. A picture tells a model nothing as text, and its owner
 /// has the live screen.
@@ -124,6 +138,10 @@ impl<R: BrowserRuntime + 'static> PackageToolHandler for BrowserToolHandler<R> {
                 text: WAITS.to_owned(),
                 data: None,
             },
+            Some(StepEnd::WaitsForSite(site)) => PackageToolResult {
+                text: waits_for_site(site.as_str()),
+                data: None,
+            },
             Some(StepEnd::WaitsToBeWatched(opened)) => PackageToolResult {
                 text: WAITS_TO_BE_WATCHED.to_owned(),
                 data: opened,
@@ -194,9 +212,9 @@ impl<R: BrowserRuntime + 'static> BotTools for BrowserTools<R> {
         };
         let names: Vec<&str> = sites.iter().map(|site| site.as_str()).collect();
         let listed = if names.is_empty() {
-            "The list is empty now.".to_owned()
+            format!("The list is empty now. {ANOTHER_SITE}")
         } else {
-            format!("On the list now: {}.", names.join(", "))
+            format!("On the list now: {}. {ANOTHER_SITE}", names.join(", "))
         };
         Ok(offered()
             .map(|tool| registration(&caller.user_id, tool, &listed))

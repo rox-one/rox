@@ -75,6 +75,67 @@ Any auth-key rotation resets owner buckets once, while host buckets remain
 unchanged. Earlier rows are left to the
 existing bounded age-based cleanup.
 
+## Provider OAuth transport foundation
+
+The password credential schema and encrypted documents remain unchanged. The
+protocol adapter has distinct ephemeral password and XOAUTH2 modes. Its
+Yandex probe takes a server-held access token after identity verification,
+uses fixed verified TLS Yandex IMAP/SMTP endpoints, and verifies both transports
+without creating a link or persisting an access token. XOAUTH2 sends the token
+only once and never falls back to password authentication. Callers must keep
+async-imap raw protocol logging disabled as the email service does today.
+The OAuth IMAP path additionally refuses authentication if the log facade's
+global maximum is above Warn; an arbitrary tracing filter is not sufficient.
+
+This is not yet a connectable OAuth provider. A later host-side flow must
+register its own OAuth application, verify the authenticated ROX owner and
+Yandex identity on callback, use signed single-use state/PKCE, store the
+refresh grant in KMS-encrypted owner-bound storage, refresh access before
+authentication, handle expiry/revocation/reconnect and preserve generation
+fencing. Only after these steps can the UI expose OAuth enrollment. Never
+accept access tokens from a public password request or send them to
+autodiscovered/custom hosts.
+
+## Yandex mailbox OAuth grant layer
+
+The authentication service now defines a server-side provider client for the
+registered mailbox-only Yandex app. It requires the pair
+`YANDEX_MAIL_CLIENT_ID` / `YANDEX_MAIL_CLIENT_SECRET` and a dedicated
+`YANDEX_MAIL_TOKEN_KMS_KEY_ID` for refresh envelopes. The callback URL is
+`https://app.rox.one/auth/oauth2/yandex/callback`. This client is separate
+from ROX SSO. Authorization requests require `login:email`, `mail:imap_full`
+and `mail:smtp`; if Yandex reports fewer permissions, the grant is rejected.
+
+Signed Yandex-only state names an authenticated ROX owner and attempt, expires
+in ten minutes, carries no verifier or provider token, and cannot be consumed
+as Gmail/Outlook state. PKCE S256 verifier stays with the attempt repository.
+The repository port requires an atomic owner-bound one-use claim before
+exchanging the code. Yandex userinfo must identify our client ID and a valid
+mailbox/address and subject; the browser cannot select the linked address.
+A stable per-connection device ID allows provider token revocation. The
+provider client never follows redirects and errors expose no provider bodies.
+Refresh verifies that the provider subject and address are unchanged; the
+refresh token is sealed using a dedicated envelope key with owner, link,
+grant generation, device and hashed account identity in its context.
+
+Host staging persists a KMS-encrypted PKCE verifier with one-use claims and
+pending encrypted Yandex grants behind the shared pending-inbox cap. The
+separate account-link callback is mounted, but enrollment stays **unavailable**
+until an actual email activation port is installed; credentials or a flag
+alone cannot reveal the Yandex button. A staged grant is never active and no
+email link is created before the email domain verifies and adopts the exact
+candidate UUID and generations with authenticated owner completion. Runtime
+refresh claims join the current canonical owner and active IMAP row, and
+validate both sync and grant generations with an exclusive durable lease;
+rotated token commit repeats those checks before access is returned.
+
+No user-visible success is emitted by this staging layer. The production host still needs the actual activation RPC, protocol verification,
+authenticated completion and durable OAuth credential binding in the email
+engine before exposing the UI. Recheck entitlement at activation. Disconnect must fence the existing generation and delete locally even
+if provider revocation fails; never treat an OAuth error as a password prompt.
+Do not start a consent screen until enrollment can commit successfully. Existing
+password credentials and Gmail/Outlook flows are not changed.
+
 ## Move identity
 
 Locations are typed rows in `imap_message_locations`, keyed by

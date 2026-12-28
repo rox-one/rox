@@ -10,7 +10,7 @@ export interface MentionPart {
    * The parallel entry the backend uses for notifications and permissions.
    * None for an item a message must never share, such as an email thread
    * (posting one would grant the channel access to it), or one with no
-   * Macro entity, such as a pull request.
+   * Rox entity, such as a pull request.
    */
   mention?: SimpleMention;
 }

@@ -61,6 +61,7 @@ fn owner_response_contains_only_endpoints_and_never_the_secret_payload() {
         username: "user".into(),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "private-owner-id".into(),

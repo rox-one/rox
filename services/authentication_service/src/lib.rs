@@ -14,6 +14,7 @@ mod rate_limit_config;
 mod rpc;
 mod server;
 pub mod service;
+pub mod yandex_mail;
 
 /// The service's OpenAPI document, rendered by the `*_openapi` binary.
 pub use api::swagger::ApiDoc;

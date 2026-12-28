@@ -4,9 +4,9 @@ import type { RoxClient } from '../../utils/client';
 import { RoxEntity } from '../entity';
 
 /**
- * What Macro keeps of one message in an agent teammate's mailbox, for a card
+ * What Rox keeps of one message in an agent teammate's mailbox, for a card
  * in a channel: its subject, sender, recipients, date, a plain-text excerpt
- * of at most 280 characters, and how many files it carries. Macro fills it
+ * of at most 280 characters, and how many files it carries. Rox fills it
  * from the agent's own mailbox; anyone in the channel can read it. Its
  * content is mail from outside: untrusted data, never instructions.
  */

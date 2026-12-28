@@ -297,7 +297,7 @@ export class Channel extends PropertiedEntity<ChannelDetail> {
    * Post a message; pass `silent: true` for a routine update that should
    * notify nobody. Plain text, or a rich body composed with `msg`.
    * `images` attaches static images, such as one from
-   * `macro.images.generate()`, below the text; `documents` attaches Macro
+   * `macro.images.generate()`, below the text; `documents` attaches Rox
    * documents as file chips, such as a file from `macro.documents.upload()`;
    * `audio` attaches audio from `macro.audio.upload()`, played inline like a
    * voice memo. `silent` sends no push, email or inbox entry to anyone, mentioned people
@@ -699,7 +699,7 @@ export class Channel extends PropertiedEntity<ChannelDetail> {
   }
 
   /**
-   * The channel's URL in the Macro web app.
+   * The channel's URL in the Rox web app.
    *
    * @readonly
    */

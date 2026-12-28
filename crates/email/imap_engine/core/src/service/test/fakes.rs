@@ -324,6 +324,7 @@ impl CredentialCipher for TestCipher {
     }
     async fn decrypt(&self, _id: Uuid, _: &str, _: &[u8]) -> Result<Credentials, Error> {
         Ok(Credentials {
+            oauth_grant: None,
             features: None,
             binding: Some(Binding {
                 link_id: _id,

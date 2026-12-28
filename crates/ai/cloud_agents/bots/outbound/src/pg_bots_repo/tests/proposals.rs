@@ -1,11 +1,14 @@
 use super::{personal_bots::personal_req, *};
+use crate::{browser_access::PgBrowserAccess, browser_sessions::PgBrowserSessions};
 use bots_core::{
+    browser_access::{BrowserAccess, RoxHosts, models::Site},
     models::{AgentChannelSelection, MAX_PERSONAL_BOTS},
     ports::PersonalBotRefusal,
     proposals::{
         BotCaller, BotChangeGate, BotProposal, BotProposalService, BotProposals, BotRoutineChanges,
-        BotRoutinePriority, BotSkillChanges, ProposalRefusal, ProposalStatus, ProposalSubject,
-        ProposeBotChangeRequest, ProposedChange, RequestedChange, RoutineChange,
+        BotRoutinePriority, BotSkillChanges, MAX_WAITING_SITES, ProposalRefusal, ProposalStatus,
+        ProposalSubject, ProposeBotChangeRequest, ProposedChange, RequestedChange, RoutineChange,
+        SiteAsk, ask_for_site,
     },
 };
 
@@ -77,12 +80,20 @@ impl BotRoutineChanges for Shared {
     }
 }
 
+fn site_access(pool: &PgPool) -> BrowserAccess<PgBrowserAccess> {
+    BrowserAccess::new(
+        PgBrowserAccess::new(pool.clone()),
+        RoxHosts::new(["rox.one".to_owned()]),
+    )
+}
+
 fn proposals(pool: &PgPool, abilities: &Arc<Abilities>) -> BotProposalService<Bots, PgBotsRepo> {
     BotProposalService::new(
         service(pool),
         PgBotsRepo::new(pool.clone()),
         Arc::new(Shared(abilities.clone())),
         Arc::new(Shared(abilities.clone())),
+        Arc::new(site_access(pool)),
     )
 }
 
@@ -102,6 +113,129 @@ async fn propose_instructions(bots: &Bots, bot_id: BotId, text: &str) -> BotProp
     .await
     .expect("the change is proposed")
     .expect("a program's change is held")
+}
+
+async fn ask_site(
+    pool: &PgPool,
+    bot: BotId,
+    agent_session: Option<Uuid>,
+    host: &str,
+) -> anyhow::Result<Option<BotProposal>> {
+    let site: Site = site_access(pool)
+        .site_to_allow(bot, host)
+        .await?
+        .expect("a site the owner may allow");
+    ask_for_site(
+        &PgBotsRepo::new(pool.clone()),
+        SiteAsk {
+            owner: &user_id(USER_OWNER),
+            bot,
+            agent_session,
+            site: &site,
+        },
+    )
+    .await
+}
+
+/// Only the owner lets a bot onto a site, and its conversation hears the answer
+/// once.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_site_is_allowed_by_the_owner_and_the_answer_told_once(
+    pool: PgPool,
+) -> anyhow::Result<()> {
+    insert_user(&pool, USER_OWNER).await?;
+    let bots = service(&pool);
+    let proposals = proposals(&pool, &Arc::default());
+    let owner = user_id(USER_OWNER);
+    let bot = bots
+        .create_agent(owner.clone(), personal_req("web"))
+        .await?
+        .bot
+        .id;
+    let session = Uuid::from_u128(0xa1);
+    let answers = PgBrowserSessions::new(pool.clone());
+
+    let asked = ask_site(&pool, bot, Some(session), "example.com")
+        .await?
+        .expect("a card");
+    let again = ask_site(&pool, bot, Some(session), "example.com")
+        .await?
+        .expect("a card");
+    assert_eq!(again.id, asked.id);
+    let refused = ask_site(&pool, bot, Some(session), "example.org")
+        .await?
+        .expect("a card");
+    // A routine's run is over long before an answer.
+    let of_a_run = ask_site(&pool, bot, None, "example.net")
+        .await?
+        .expect("a card");
+    assert!(answers.take_answered_sites(10).await?.is_empty());
+
+    let by_a_program = proposals.apply(owner.clone(), PROGRAM, asked.id).await;
+    assert!(matches!(by_a_program, Err(BotError::OwnerOnly(_))));
+    for applied in [asked.id, of_a_run.id] {
+        proposals
+            .apply(owner.clone(), BotCaller::Owner, applied)
+            .await?;
+    }
+    proposals
+        .reject(owner.clone(), BotCaller::Owner, refused.id)
+        .await?;
+
+    let access = site_access(&pool);
+    for allowed in ["example.com", "example.net"] {
+        assert!(access.site_to_allow(bot, allowed).await?.is_none());
+    }
+    assert!(access.site_to_allow(bot, "example.org").await?.is_some());
+
+    let mut told: Vec<_> = answers
+        .take_answered_sites(10)
+        .await?
+        .into_iter()
+        .map(|answer| {
+            assert_eq!((answer.bot, answer.agent_session), (bot, session));
+            (answer.site, answer.allowed)
+        })
+        .collect();
+    told.sort();
+    assert_eq!(
+        told,
+        [
+            ("example.com".to_owned(), true),
+            ("example.org".to_owned(), false)
+        ]
+    );
+    assert!(answers.take_answered_sites(10).await?.is_empty());
+    Ok(())
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_bot_cannot_fill_its_chat_with_sites(pool: PgPool) -> anyhow::Result<()> {
+    insert_user(&pool, USER_OWNER).await?;
+    let bot = service(&pool)
+        .create_agent(user_id(USER_OWNER), personal_req("web"))
+        .await?
+        .bot
+        .id;
+    for number in 0..MAX_WAITING_SITES {
+        let host = format!("site{number}.example.com");
+        assert!(ask_site(&pool, bot, None, &host).await?.is_some());
+    }
+    assert!(
+        ask_site(&pool, bot, None, "one-more.example.com")
+            .await?
+            .is_none()
+    );
+    // One that waits already stays.
+    assert!(
+        ask_site(&pool, bot, None, "site0.example.com")
+            .await?
+            .is_some()
+    );
+    // Rox's own hosts are never offered.
+    let own = site_access(&pool).site_to_allow(bot, "app.rox.one").await?;
+    assert!(own.is_none());
+    Ok(())
 }
 
 fn owner_only(result: Result<Option<BotProposal>, BotError>) -> bool {

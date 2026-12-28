@@ -39,4 +39,9 @@ export type ProposedChange =
       priority: BotRoutinePriority;
       /** The routine. */
       routine_id: string;
+    }
+  | {
+      kind: 'allow_site';
+      /** The site, with everything under it. */
+      site: string;
     };

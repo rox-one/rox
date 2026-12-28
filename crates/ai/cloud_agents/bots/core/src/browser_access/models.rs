@@ -21,9 +21,23 @@ pub struct InvalidSite;
 
 /// A website: a domain name in lowercase ASCII, standing for itself and
 /// everything under it. Never an address, a port or a single label.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, ToSchema)]
-#[serde(transparent)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, ToSchema)]
+#[serde(into = "String", try_from = "String")]
 pub struct Site(String);
+
+impl TryFrom<String> for Site {
+    type Error = InvalidSite;
+
+    fn try_from(host: String) -> Result<Self, InvalidSite> {
+        Self::parse(&host)
+    }
+}
+
+impl From<Site> for String {
+    fn from(site: Site) -> Self {
+        site.0
+    }
+}
 
 impl Site {
     /// Read a host name. A name with a trailing dot is the same site as one

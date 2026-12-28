@@ -435,6 +435,140 @@ fn a_missing_sdk_member_lists_what_the_type_has() {
     assert!(!suggested.message.contains("has:"), "{}", suggested.message);
 }
 
+/// An unknown property in an object literal for an SDK type (TS2353) lists
+/// the members the type accepts, without duplicating TS2561's own suggestion.
+#[test]
+fn an_excess_property_in_an_sdk_object_literal_lists_known_members() {
+    let standalone = type_errors(
+        &[Diagnostic {
+            file: Some("main.ts".into()),
+            message: "TS2353 [ERROR]: Object literal may only specify known properties, and 'name' does not exist in type 'WorkspaceTag'.\n    at main.ts:4:12".into(),
+        }],
+        IN_SESSION,
+        false,
+    );
+    assert!(
+        standalone
+            .message
+            .contains("    at main.ts:4:12\n  WorkspaceTag has: label, scope.\n"),
+        "{}",
+        standalone.message
+    );
+
+    // Generic and intersection types parse the same way as TS2339.
+    let generic_intersection = type_errors(
+        &[Diagnostic {
+            file: Some("main.ts".into()),
+            message: "TS2353 [ERROR]: Object literal may only specify known properties, and 'unknownProp' does not exist in type 'WorkspaceEntry<\"call\", \"call\", CallRecord> & { createdBy: string; }'.\n    at main.ts:6:5".into(),
+        }],
+        IN_SESSION,
+        false,
+    );
+    assert!(
+        generic_intersection.message.contains(
+            "    at main.ts:6:5\n  WorkspaceEntry has: type, id, entity, snapshot, tags.\n"
+        ),
+        "{}",
+        generic_intersection.message
+    );
+
+    // Nested excess-property line under TS2345 also yields a member hint.
+    let nested = type_errors(
+        &[Diagnostic {
+            file: Some("main.ts".into()),
+            message: "TS2345 [ERROR]: Argument of type '{ name: string; }' is not assignable to parameter of type 'WorkspaceTag | null'.\n  Object literal may only specify known properties, and 'name' does not exist in type 'WorkspaceTag'.\n    at main.ts:7:9".into(),
+        }],
+        IN_SESSION,
+        false,
+    );
+    assert!(
+        nested
+            .message
+            .contains("    at main.ts:7:9\n  WorkspaceTag has: label, scope.\n"),
+        "{}",
+        nested.message
+    );
+
+    // Multi-level nested excess-property line (4/6+ spaces) also yields a hint.
+    let deep_nested = type_errors(
+        &[Diagnostic {
+            file: Some("main.ts".into()),
+            message: "TS2345 [ERROR]: Argument of type '{ tag: { name: string; }; }' is not assignable to parameter of type 'Wrapper'.\n  Types of property 'tag' are incompatible.\n    Type '{ name: string; }' is not assignable to type 'WorkspaceTag'.\n      Object literal may only specify known properties, and 'name' does not exist in type 'WorkspaceTag'.\n    at main.ts:7:15".into(),
+        }],
+        IN_SESSION,
+        false,
+    );
+    assert!(
+        deep_nested
+            .message
+            .contains("    at main.ts:7:15\n  WorkspaceTag has: label, scope.\n"),
+        "{}",
+        deep_nested.message
+    );
+
+    // TS2561 already carries the checker's own `Did you mean to write` suggestion.
+    let suggested = type_errors(
+        &[Diagnostic {
+            file: Some("main.ts".into()),
+            message: "TS2561 [ERROR]: Object literal may only specify known properties, but 'labl' does not exist in type 'WorkspaceTag'. Did you mean to write 'label'?\n    at main.ts:8:5".into(),
+        }],
+        IN_SESSION,
+        false,
+    );
+    assert!(!suggested.message.contains("has:"), "{}", suggested.message);
+
+    // Union tails are rejected.
+    let union = type_errors(
+        &[Diagnostic {
+            file: Some("main.ts".into()),
+            message: "TS2353 [ERROR]: Object literal may only specify known properties, and 'name' does not exist in type 'WorkspaceTag | undefined'.\n    at main.ts:9:5".into(),
+        }],
+        IN_SESSION,
+        false,
+    );
+    assert!(!union.message.contains("has:"), "{}", union.message);
+}
+
+/// Types exceeding MAX_HINTED_MEMBERS fall back to up to MAX_SIMILAR_MEMBERS
+/// fuzzy matches instead of dropping the hint altogether.
+#[test]
+fn a_missing_member_on_a_large_type_suggests_similar_members() {
+    let mut owned: Vec<String> = vec![
+        "createdAt".into(),
+        "updatedAt".into(),
+        "displayName".into(),
+        "email".into(),
+        "emailAddress".into(),
+        "sendEmail".into(),
+        "id".into(),
+    ];
+    for index in 1..=MAX_HINTED_MEMBERS {
+        owned.push(format!("field{index:02}"));
+    }
+    let members: Vec<&str> = owned.iter().map(String::as_str).collect();
+    assert!(members.len() > MAX_HINTED_MEMBERS);
+
+    assert_eq!(
+        format_member_hint("LargeType", "email", &members).as_deref(),
+        Some("  LargeType has similar members: email, emailAddress, sendEmail.")
+    );
+    assert_eq!(
+        format_member_hint("LargeType", "emial", &members).as_deref(),
+        Some("  LargeType has similar members: email.")
+    );
+    assert_eq!(
+        format_member_hint("LargeType", "field", &members).as_deref(),
+        Some(
+            "  LargeType has similar members: field01, field02, field03, field04, field05, field06."
+        )
+    );
+    assert_eq!(
+        format_member_hint("LargeType", "zzzCompletelyUnrelated", &members),
+        None
+    );
+    assert_eq!(format_member_hint("LargeType", "cix", &members), None);
+}
+
 /// A string the SDK's union type doesn't take comes back with the values it
 /// does, since the checker names only the type.
 #[test]

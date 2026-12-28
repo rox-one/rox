@@ -782,6 +782,10 @@ pub struct AccountState {
 /// Sensitive account settings decrypted only while opening provider sessions.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Credentials {
+    /// Reference-only OAuth mode, populated exclusively by trusted internal
+    /// verification and the versioned KMS decoder. Password mode has None.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oauth_grant: Option<super::oauth_credentials::OAuthGrantReference>,
     /// Sanitized capabilities captured at verification. Older ciphertext has no snapshot.
     #[serde(default)]
     pub features: Option<super::server_features::ServerFeatures>,

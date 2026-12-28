@@ -80,6 +80,7 @@ async fn real_tls_missing_sent_folder_cannot_prove_delivery() {
         password: Secret("synthetic-test-password".into()),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(Binding {
             link_id: uuid::Uuid::now_v7(),
@@ -136,6 +137,7 @@ async fn real_sent_reconciliation_requires_an_exact_message_id_and_never_appends
         password: Secret("pass".into()),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(Binding {
             link_id: nonce,

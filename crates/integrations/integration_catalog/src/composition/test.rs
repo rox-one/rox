@@ -75,6 +75,13 @@ impl ProviderTokens for UnreachableAuthService {
         Err(unreachable())
     }
 
+    async fn yandex_mail_access_token(
+        &self,
+        _: authentication_service_rpc::api::YandexMailGrantBinding,
+    ) -> Result<authentication_service_rpc::api::YandexMailAccessToken, ErrorResponse> {
+        Err(unreachable())
+    }
+
     async fn github_link(&self, _: RoxUserIdStr<'static>) -> Result<GithubLink, ErrorResponse> {
         Err(unreachable())
     }
