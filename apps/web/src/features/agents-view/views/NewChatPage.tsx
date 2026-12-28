@@ -659,6 +659,10 @@ export function NewChatPage(props: {
       'agents-view'
     );
 
+  // Files stay in the field until the session has them. Another send in
+  // between would start a second session with the same files.
+  const [deliveringFiles, setDeliveringFiles] = createSignal(false);
+
   const send = (
     prompt: string,
     attachments: InputAttachmentData[],
@@ -669,7 +673,8 @@ export function NewChatPage(props: {
       (!prompt.trim() && attachments.length === 0) ||
       !selected() ||
       blocked() ||
-      attachmentTracker().hasPending()
+      attachmentTracker().hasPending() ||
+      deliveringFiles()
     )
       return delivery?.();
     if (auto())
@@ -760,26 +765,30 @@ export function NewChatPage(props: {
     }
     const submittedTracker = attachmentTracker();
     const submittedUserId = userId();
+    let returned: string | undefined;
+    setDeliveringFiles(attachments.length > 0);
     props.onStart({
       prompt,
       ...(delivery && { onLibraryDelivery: delivery }),
       onFailure: () => {
-        if (userId() === submittedUserId)
-          setDraft(draftAfterFailedSend(draft(), prompt));
+        setDeliveringFiles(false);
+        if (userId() !== submittedUserId) return;
+        returned = draftAfterFailedSend(draft(), prompt);
+        setDraft(returned);
+      },
+      onDelivered: () => {
+        setDeliveringFiles(false);
+        const sameUser = userId() === submittedUserId;
+        // A retry delivered the prompt that a failure had put back, so what
+        // still stands untouched in the field was already sent.
+        if (sameUser && returned === prompt && draft() === prompt) setDraft('');
+        const tracker = sameUser ? attachmentTracker() : submittedTracker;
+        for (const attachment of attachments) {
+          tracker.removeAttachment(attachment.id);
+        }
       },
       ...(attachments.length > 0
-        ? {
-            attachments: promptActionOf(prompt, attachments).attachments,
-            onDelivered: () => {
-              const tracker =
-                userId() === submittedUserId
-                  ? attachmentTracker()
-                  : submittedTracker;
-              for (const attachment of attachments) {
-                tracker.removeAttachment(attachment.id);
-              }
-            },
-          }
+        ? { attachments: promptActionOf(prompt, attachments).attachments }
         : {}),
       botId: persona.botId,
       repoUrl: repo,
@@ -1234,6 +1243,7 @@ export function NewChatPage(props: {
       draft={draft()}
       onDraftChange={setDraft}
       blockedReason={blocked()}
+      deliveringFiles={deliveringFiles()}
       selector={
         // Auto picks the agent per prompt, so it has no agent, model, or effort to choose.
         <div class="flex min-w-0 items-center gap-1">

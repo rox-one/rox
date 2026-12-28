@@ -82,6 +82,8 @@ export function ChatComposer(props: {
   draft: string;
   onDraftChange: (draft: string) => void;
   blockedReason?: string;
+  /** The shown files belong to a request that is still being sent. */
+  deliveringFiles?: boolean;
   supportsImages?: boolean | null;
   modelName?: string;
   selector: JSX.Element;
@@ -116,7 +118,7 @@ export function ChatComposer(props: {
   const attachments = () => props.attachments ?? [];
   const hasContent = () => !!props.draft.trim() || attachments().length > 0;
   const hasPendingAttachments = () =>
-    attachments().some((file) => file.pending);
+    !!props.deliveringFiles || attachments().some((file) => file.pending);
   const hasUnsupportedImages = () =>
     props.supportsImages === false &&
     attachments().some((file) => file.kind === 'image');
@@ -590,6 +592,7 @@ export function ChatComposer(props: {
               appearance="composer"
               class="touch:bg-transparent touch:text-ink touch:data-disabled:bg-transparent"
               aria-label={props.sendLabel ?? t('agentsView.send')}
+              tooltip={props.sendLabel ?? t('agentsView.send')}
               actionLabel={props.sendLabel}
               title={props.blockedReason}
               disabled={
