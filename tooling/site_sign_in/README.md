@@ -6,8 +6,9 @@ The sites stay open to everyone. A site learns the visitor's name and never gets
 a session or a token.
 
 1. The page appears as for a guest, or with the name known from before.
-2. The script asks `/auth/session/site/ready`. No answer within 3 seconds, or a
-   visitor who already uses the page: nothing happens.
+2. The script asks `/auth/session/site/ready`. An error, no answer within 3
+   seconds, or a visitor who already uses the page: nothing happens. A press on
+   "Войти" then opens Rox's own login page.
 3. The browser goes through `/auth/session/site/start` on app.rox.one, which
    sends it back to `/rox-sso` on the site, with a one-time code or with
    `login_required`. A page cannot ask in the background: browsers withhold one
@@ -45,5 +46,7 @@ no redirect. "Выйти на этом сайте" forgets the visitor there unt
 
 The profile in `localStorage` is for display. Never let a visitor do or see
 anything because of it: they can edit it.
+
+Never add a site to `rox_cors`: it would open the whole API to it.
 
 Publish the auth service and the web app (`/site-sign-in`) before a site.

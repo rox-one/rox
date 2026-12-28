@@ -4,6 +4,7 @@
 (() => {
   const APP = 'https://app.rox.one';
   const SERVICE = `${APP}/auth/session/site`;
+  const LOGIN = `${APP}/app/login`;
   const MINUTE = 60_000;
   /** How often a known visitor and a guest are looked up again. */
   const KNOWN_FOR = 12 * 60 * MINUTE;
@@ -71,7 +72,7 @@
       !write('sessionStorage', 'rox-sso', attempt)
     ) {
       // Without storage nobody can be brought back. A press still leads to Rox.
-      if (prompt) location.assign(`${APP}/app/login`);
+      if (prompt) location.assign(LOGIN);
       return;
     }
     const query = new URLSearchParams({
@@ -109,6 +110,19 @@
     return age > (comesFromRox() ? FROM_ROX_FOR : GUEST_FOR);
   }
 
+  /** `null` when Rox is down, blocked or too old. The site does not depend on it. */
+  async function ready() {
+    try {
+      const response = await fetch(`${SERVICE}/ready`, {
+        credentials: 'include',
+        signal: AbortSignal.timeout(PATIENCE),
+      });
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Looks the visitor up without being asked, when nothing speaks against it. */
   async function lookUp() {
     if (
@@ -123,17 +137,8 @@
       await new Promise((seen) =>
         document.addEventListener('prerenderingchange', seen, { once: true })
       );
-    let answer;
-    try {
-      const response = await fetch(`${SERVICE}/ready`, {
-        credentials: 'include',
-        signal: AbortSignal.timeout(PATIENCE),
-      });
-      if (!response.ok) return;
-      answer = await response.json();
-    } catch {
-      return; // Rox is down or blocked. The site does not depend on it.
-    }
+    const answer = await ready();
+    if (!answer) return;
     // Browsers send Rox's cookies from its own subdomains, so there the answer
     // is final. From another domain "no" can also mean "withheld".
     if (!answer.signed_in && location.hostname.endsWith('.rox.one')) {
@@ -193,9 +198,10 @@
     show();
   }
 
-  const signIn = () => {
+  const signIn = async () => {
     write('localStorage', 'rox-sso-off', null);
-    return ask('login');
+    if (await ready()) await ask('login');
+    else location.assign(LOGIN);
   };
   /** Forgets the visitor on this site only. Rox itself stays signed in. */
   const signOut = () => {
