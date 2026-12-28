@@ -24,6 +24,7 @@ import {
   type ConnectedCalendarAccount,
   ConnectedCalendars,
 } from './components/connected-calendars';
+import { ICloudCalendarSettings } from './components/ICloudCalendarSettings';
 import { NextMeetingCountdownSetting } from './components/next-meeting-countdown-setting';
 import {
   TurnOffCalendarDialog,
@@ -270,6 +271,7 @@ export function CalendarSettings(props: { hideCountdown?: boolean } = {}) {
       description={t('calendar.settingsPageDescription')}
     >
       <CalendarConnectionSettings />
+      <ICloudCalendarSettings />
       <CalendarDisplaySettingsSection />
       <CalendarTimeZoneSettings />
       <Show when={!props.hideCountdown}>
