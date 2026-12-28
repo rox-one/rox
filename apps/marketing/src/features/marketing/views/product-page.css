@@ -120,14 +120,37 @@
   grid-column: span 4;
 }
 
-/* Next to shorter cards the list of tasks and the agent's note are enough. */
+/* Next to shorter cards the list of tasks, the talk and the agent's note are
+   enough. */
 .rx-related .rs-tasks .rs-card,
+.rx-related :is(.rs-chat-tools, .rs-chat-write),
 .rx-related .rs-call-text > :not(:first-child, :last-child) {
   display: none;
 }
 
-.rx-related .rs-call .rs-call-text {
+.rx-related :is(.rs-call .rs-call-text, .rs-tasks) {
   min-height: 0;
+}
+
+/* The room the home page keeps for its larger scenes would stand empty here. */
+.rx-related .rs-host[data-scene="task"] {
+  min-height: 420px;
+}
+.rx-related .rs-host[data-scene="call"] {
+  min-height: 445px;
+}
+/* The talk fills the card from its first message; the thread covers the rest. */
+.rx-related .rs-host[data-scene="chat"],
+.rx-related .rs-chat[data-thread] {
+  min-height: 470px;
+}
+.rx-related .rs-chat-main {
+  min-height: 0;
+}
+.rx-related .rs-chat-talk {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* ---- Questions ---- */
@@ -217,6 +240,21 @@
 @media (prefers-reduced-motion: no-preference) {
   .rx-faq__item[open] .rx-faq__answer {
     animation: rx-rise 480ms var(--rx-ease);
+  }
+}
+
+/* Three features stand in one row, or the third would be left alone. */
+@media (min-width: 1024px) {
+  .rx-features:not(:has(> :nth-child(4))) > .rx-feature {
+    grid-column: span 4;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: none;
+    align-items: stretch;
+    gap: 22px;
+    padding: 28px;
+  }
+  .rx-features:not(:has(> :nth-child(4))) > .rx-feature .rx-glyph {
+    order: 0;
   }
 }
 
