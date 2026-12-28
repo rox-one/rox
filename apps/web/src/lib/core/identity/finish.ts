@@ -53,9 +53,9 @@ export const signalInks = { error: '#A33957', approval: '#844278' };
 /** The Clear tile on a dark page. The boot screen needs it before any theme
  * code loads; the default dark theme resolves to the same colors. */
 export const night: Finish = {
-  sky: '#232f3c',
-  base: '#15202d',
-  ink: '#8ec3fa',
+  sky: '#2b3848',
+  base: '#1c2939',
+  ink: '#8ac1ff',
   opacity: 0.97,
   glow: 0.1,
   error: '#F597A9',

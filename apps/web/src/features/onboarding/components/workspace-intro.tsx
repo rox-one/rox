@@ -72,7 +72,7 @@ export function WorkspaceIntro(props: {
   const submit = () => {
     if (!canContinue()) return;
     if (!props.requiresHandle) {
-      void props.onContinue(accent().color);
+      fireAndForget(props.onContinue(accent().color), 'onboarding');
       return;
     }
     const value = cleanHandle();
