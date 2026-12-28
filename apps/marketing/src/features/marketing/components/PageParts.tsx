@@ -4,7 +4,6 @@ import { followPointer } from '../primitives/followPointer';
 import { PageHeading } from './PageHeading';
 import { RoxAppIcon } from './RoxAppIcon';
 import { SignupButton } from './SignupButton';
-import { scenesMoving } from './scenes/motion';
 import '../views/page.css';
 import '../views/product-page.css';
 
@@ -13,12 +12,7 @@ export function Page(props: ParentProps<{ class?: string }>) {
   let page!: HTMLElement;
   onMount(() => followPointer(page));
   return (
-    <main
-      ref={page}
-      class={`rx rx-page ${props.class ?? ''}`}
-      lang="ru"
-      data-still={!scenesMoving()}
-    >
+    <main ref={page} class={`rx rx-page ${props.class ?? ''}`} lang="ru">
       {props.children}
     </main>
   );

@@ -184,7 +184,7 @@ export function HeroWindow() {
   );
   return (
     <section
-      class="rx-section rx-stage"
+      class="rx-section rx-opening"
       aria-label="Пример работы в Rox"
       ref={scene.ref}
     >

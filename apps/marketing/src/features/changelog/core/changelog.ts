@@ -1,4 +1,4 @@
-/** The badge of an entry, in the order entries are listed inside a release. */
+/** The badge of an entry, in the order entries are listed inside an area. */
 export const CHANGE_KINDS = ['new', 'improved', 'fixed'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 
@@ -8,7 +8,10 @@ export const KIND_LABELS: Record<ChangeKind, string> = {
   fixed: 'Исправлено',
 };
 
-/** Parts of the product a reader can filter by. Notes may use no other names. */
+/**
+ * Parts of the product, in the order a date lists them. Readers can filter by
+ * them, and notes may use no other names.
+ */
 export const CHANGE_AREAS = [
   'Главная',
   'Почта',
@@ -39,6 +42,15 @@ export interface ChangeEntry {
   pull: number;
 }
 
+/** One date on the page, whatever its entries were collected from. */
+export interface ChangelogDay {
+  /** A link target that stays the same when later days are added. */
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  entries: Omit<ChangeEntry, 'pull'>[];
+}
+
 export interface ChangelogRelease {
   /** The commit the live app reported when the release was first seen. */
   sha: string;
@@ -62,31 +74,35 @@ export interface ChangeFilter {
   area?: ChangeArea;
 }
 
-/** Releases with the entries that match, without the ones left empty. */
-export function filterReleases(
-  releases: ChangelogRelease[],
+export const matches = (
+  entry: ChangelogDay['entries'][number],
   filter: ChangeFilter
-): ChangelogRelease[] {
-  return releases
-    .map((release) => ({
-      ...release,
-      entries: release.entries.filter(
-        (entry) =>
-          (!filter.kind || entry.kind === filter.kind) &&
-          (!filter.area || entry.areas.includes(filter.area))
-      ),
-    }))
-    .filter((release) => release.entries.length > 0);
+): boolean =>
+  (!filter.kind || entry.kind === filter.kind) &&
+  (!filter.area || entry.areas.includes(filter.area));
+
+export interface AreaGroup {
+  area: ChangeArea;
+  kinds: { kind: ChangeKind; entries: ChangelogDay['entries'] }[];
 }
 
-/** Areas that have at least one entry, in the fixed order of the product. */
-export function usedAreas(releases: ChangelogRelease[]): ChangeArea[] {
-  const used = new Set(
-    releases.flatMap((release) =>
-      release.entries.flatMap((entry) => entry.areas)
-    )
-  );
-  return CHANGE_AREAS.filter((area) => used.has(area));
+/**
+ * The entries of one day, by area and then by kind. An entry with several areas
+ * is listed once, under the first of them or under the one the reader chose.
+ */
+export function groupEntries(
+  entries: ChangelogDay['entries'],
+  chosen?: ChangeArea
+): AreaGroup[] {
+  return CHANGE_AREAS.flatMap((area) => {
+    const own = entries.filter((entry) => (chosen ?? entry.areas[0]) === area);
+    if (own.length === 0) return [];
+    const kinds = CHANGE_KINDS.map((kind) => ({
+      kind,
+      entries: own.filter((entry) => entry.kind === kind),
+    })).filter((group) => group.entries.length > 0);
+    return [{ area, kinds }];
+  });
 }
 
 /** Reads the filter from the page address; unknown values are ignored. */
@@ -109,14 +125,6 @@ export function countChanges(count: number): string {
   return `${count} ${forms[PLURAL.select(count)] ?? 'изменений'}`;
 }
 
-/** The heading of a release: its first entry, and how many more there are. */
-export function releaseHeading(release: ChangelogRelease): string {
-  const [first, ...rest] = release.entries;
-  if (!first) return '';
-  if (rest.length === 0) return first.title;
-  return `${first.title} и ещё ${countChanges(rest.length)}`;
-}
-
 const DAY = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
   month: 'long',
@@ -129,7 +137,8 @@ export function formatDay(day: string): string {
   return DAY.format(new Date(`${day}T00:00:00Z`)).replace(/\s*г\.$/, '');
 }
 
-/** A link target that stays the same when later releases are added. */
-export function releaseAnchor(release: ChangelogRelease): string {
-  return `${release.date}-${release.sha.slice(0, 7)}`;
-}
+export const releaseDay = (release: ChangelogRelease): ChangelogDay => ({
+  id: `${release.date}-${release.sha.slice(0, 7)}`,
+  date: release.date,
+  entries: release.entries,
+});

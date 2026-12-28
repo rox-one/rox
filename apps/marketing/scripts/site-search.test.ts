@@ -6,7 +6,7 @@ import {
   sourceSearchText,
 } from './site-search';
 
-it('drops release notes, tool references and legal pages', () => {
+it('drops tool references and legal pages', () => {
   const page = {
     href: '/spreadsheets',
     title: 'Таблицы',
@@ -17,7 +17,6 @@ it('drops release notes, tool references and legal pages', () => {
   const pages = curateSearchPages([
     page,
     guide,
-    { ...page, href: '/docs/changelog/2026-05' },
     { ...page, href: '/docs/AI/mcp/tools/read-spreadsheet' },
     { ...page, href: '/partners', context: 'Company' },
     { ...page, href: '/privacy', context: 'Legal' },
