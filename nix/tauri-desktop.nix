@@ -521,6 +521,7 @@
           # cache-core embeds its unrecorded-schema marker with `include_bytes!`.
           ../crates/local_cache/cache_core/src/schema_change/unrecorded.schema
           ../crates/local_cache/soup_filter_cache_adapter/src/mail/trash_restore.graphql
+          ../apps/web/tauri/src-tauri/tauri.linux.conf.json
           ../apps/web/tauri/src-tauri/tauri.macos.conf.json
         ];
         inherit frontend;
@@ -558,6 +559,7 @@
         rm -rf apps/web/dist
         cp -r ${frontend} apps/web/dist
         cd apps/web/tauri
+        ${installMacrodSidecar}
       '';
 
       tauriDesktopUnwrapped = tauri.app.overrideAttrs {
@@ -1596,7 +1598,6 @@
           preBuild = ''
             test -e ${tauriAppImagePackagingTests}
             ${tauriDesktopPreBuild}
-            ${installMacrodSidecar}
 
             runtime_library_path="$(while IFS= read -r store_path; do
               if [ -d "$store_path/lib" ]; then

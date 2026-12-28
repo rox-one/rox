@@ -199,6 +199,34 @@ bundle mode:
     trap - EXIT
     bun scripts/cache-wasm/cli.ts package-dist --dist dist --precompressed "$sidecar"
 
+# Build and stage the roxd sidecar for Tauri desktop bundling.
+stage-roxd target="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="$(cd "{{justfile_directory()}}/../.." && pwd)"
+    target="{{target}}"
+    if [ -z "$target" ]; then
+        target="$(rustc -vV | sed -n 's/^host: //p')"
+    fi
+    ext=""
+    case "$target" in
+        *windows*) ext=".exe" ;;
+    esac
+    if [ -n "{{target}}" ]; then
+        (cd "$root" && SQLX_OFFLINE=true cargo build --release -p roxd_cli --bin roxd --target "$target")
+        bin="$root/target/$target/release/roxd${ext}"
+    else
+        (cd "$root" && SQLX_OFFLINE=true cargo build --release -p roxd_cli --bin roxd)
+        bin="$root/target/release/roxd${ext}"
+    fi
+    dest="{{justfile_directory()}}/tauri/src-tauri/binaries/roxd-${target}${ext}"
+    install -Dm0755 "$bin" "$dest"
+    echo "Staged $dest"
+
+# Build the desktop Tauri app with the bundled roxd sidecar.
+build-desktop *ARGS: stage-roxd
+    cd tauri/src-tauri && cargo tauri build "$@"
+
 # Tauri build hook (run automatically via beforeBuildCommand) — not meant to be run directly.
 # Tauri embeds every file in dist, so source maps are deleted: native crash
 # frames point at the public web copies, whose maps stay published.
@@ -206,6 +234,11 @@ bundle mode:
 # too: the apps stream them from the web deploy.
 [private]
 build-tauri: build-wasm
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "${TAURI_ENV_PLATFORM:-}" in
+        darwin|macos|linux|windows) just --justfile "{{justfile()}}" stage-roxd ;;
+    esac
     printf production > tauri/src-tauri/.macro-tauri-env
     MODE=production NODE_ENV=production NODE_OPTIONS="{{node_heap}}" mj --name web-build-tauri --cpus 8 --mem 16G --io 1 --placement any -- bun run --bun build
     bun scripts/cache-wasm/cli.ts package-dist --dist dist

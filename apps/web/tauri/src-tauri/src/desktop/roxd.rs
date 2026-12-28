@@ -298,29 +298,50 @@ fn macrod_path_env() -> String {
     directories.join(if cfg!(windows) { ";" } else { ":" })
 }
 
-/// Locate the macrod binary: an explicit override, the bundled copy next to
-/// this executable, the resource directory, then the development `PATH`.
+/// Check explicit daemon path overrides in priority order: `ROXD_PATH`, then
+/// the legacy `MACROD_PATH`.
+fn binary_override(roxd_path: Option<&str>, macrod_path: Option<&str>) -> Option<PathBuf> {
+    [roxd_path, macrod_path]
+        .into_iter()
+        .flatten()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
+}
+
+/// Candidate paths for the bundled daemon binary, in lookup order.
+fn bundled_binary_candidates(
+    exe_dir: Option<&std::path::Path>,
+    resource_dir: Option<&std::path::Path>,
+    name: &str,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::with_capacity(3);
+    if let Some(dir) = exe_dir {
+        candidates.push(dir.join(name));
+        candidates.push(dir.join("binaries").join(name));
+    }
+    if let Some(dir) = resource_dir {
+        candidates.push(dir.join(name));
+    }
+    candidates
+}
+
+/// Locate the roxd binary: `ROXD_PATH`, legacy `MACROD_PATH`, the bundled copy
+/// next to this executable or under its `binaries/` directory, the resource
+/// directory, then the development `PATH`.
 fn macrod_binary(app: &AppHandle) -> Option<PathBuf> {
     let name = if cfg!(windows) { "roxd.exe" } else { "roxd" };
-    if let Ok(path) = std::env::var("MACROD_PATH") {
-        let path = PathBuf::from(path);
-        if path.is_file() {
-            return Some(path);
-        }
-    }
-    if let Some(path) = std::env::current_exe()
-        .ok()
-        .and_then(|exe| Some(exe.parent()?.join(name)))
-        .filter(|path| path.is_file())
-    {
+    let roxd_override = std::env::var("ROXD_PATH").ok();
+    let macrod_override = std::env::var("MACROD_PATH").ok();
+    if let Some(path) = binary_override(roxd_override.as_deref(), macrod_override.as_deref()) {
         return Some(path);
     }
-    if let Some(path) = app
-        .path()
-        .resource_dir()
+    let exe_dir = std::env::current_exe()
         .ok()
-        .map(|resources| resources.join(name))
-        .filter(|path| path.is_file())
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
+    let resource_dir = app.path().resource_dir().ok();
+    if let Some(path) = bundled_binary_candidates(exe_dir.as_deref(), resource_dir.as_deref(), name)
+        .into_iter()
+        .find(|path| path.is_file())
     {
         return Some(path);
     }
@@ -331,7 +352,7 @@ fn macrod_binary(app: &AppHandle) -> Option<PathBuf> {
 
 fn macrod_command(app: &AppHandle) -> Result<tokio::process::Command, String> {
     let binary =
-        macrod_binary(app).ok_or_else(|| "macrod is not bundled with this build".to_owned())?;
+        macrod_binary(app).ok_or_else(|| "roxd is not bundled with this build".to_owned())?;
     let mut command = tokio::process::Command::new(binary);
     command.envs(
         login_shell_env()
@@ -353,7 +374,7 @@ fn macrod_command(app: &AppHandle) -> Result<tokio::process::Command, String> {
     Ok(command)
 }
 
-/// Run a one-shot macrod query and parse its stdout as JSON.
+/// Run a one-shot roxd query and parse its stdout as JSON.
 async fn macrod_query(app: &AppHandle, args: &[&str]) -> Result<serde_json::Value, String> {
     let output = macrod_command(app)?
         .args(args)
@@ -363,17 +384,17 @@ async fn macrod_query(app: &AppHandle, args: &[&str]) -> Result<serde_json::Valu
         .kill_on_drop(true)
         .output()
         .await
-        .map_err(|error| format!("could not run macrod: {error}"))?;
+        .map_err(|error| format!("could not run roxd: {error}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!(
-            "macrod {} failed: {}",
+            "roxd {} failed: {}",
             args.join(" "),
             stderr.trim().lines().last().unwrap_or("no output")
         ));
     }
     serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("macrod {} returned invalid JSON: {error}", args.join(" ")))
+        .map_err(|error| format!("roxd {} returned invalid JSON: {error}", args.join(" ")))
 }
 
 /// Whether this build can run a local agent runtime, and the daemon facts the
@@ -401,7 +422,11 @@ pub(crate) fn macrod_support(app: AppHandle) -> MacrodSupport {
     MacrodSupport {
         supported,
         default_workspace,
-        custom_agents: cfg!(any(target_os = "macos", target_os = "windows")),
+        custom_agents: cfg!(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux"
+        )),
     }
 }
 
@@ -588,7 +613,63 @@ async fn ask_to_run(
     .map_err(|error| format!("the question could not be shown: {error}"))
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+/// Uses the app's existing GTK main loop rather than rfd's separate GTK
+/// thread. The refusing button is both default and focused so Enter refuses.
+#[cfg(target_os = "linux")]
+async fn ask_to_run(
+    window: &tauri::Window,
+    title: &str,
+    description: String,
+) -> Result<bool, String> {
+    use gtk::prelude::{DialogExt as _, GtkWindowExt as _, WidgetExt as _};
+
+    let (tx, rx) = tokio::sync::oneshot::channel::<Result<bool, String>>();
+    let tx = Arc::new(Mutex::new(Some(tx)));
+    let window_for_ui = window.clone();
+    let title = title.to_owned();
+    let result_tx = tx.clone();
+
+    window
+        .run_on_main_thread(move || {
+            let parent = match window_for_ui.gtk_window() {
+                Ok(parent) => parent,
+                Err(error) => {
+                    if let Some(sender) = result_tx.lock().expect("dialog sender lock").take() {
+                        let _ = sender.send(Err(format!("the window is gone: {error}")));
+                    }
+                    return;
+                }
+            };
+            let dialog = gtk::MessageDialog::builder()
+                .transient_for(&parent)
+                .modal(true)
+                .message_type(gtk::MessageType::Warning)
+                .text(&title)
+                .secondary_text(&description)
+                .build();
+            dialog.add_button("Don’t Run", gtk::ResponseType::Cancel);
+            dialog.add_button("Run", gtk::ResponseType::Accept);
+            dialog.set_default_response(gtk::ResponseType::Cancel);
+
+            let response_tx = result_tx.clone();
+            dialog.connect_response(move |dialog, response| {
+                if let Some(sender) = response_tx.lock().expect("dialog sender lock").take() {
+                    let _ = sender.send(Ok(response == gtk::ResponseType::Accept));
+                }
+                dialog.close();
+            });
+            dialog.show_all();
+            if let Some(cancel) = dialog.widget_for_response(gtk::ResponseType::Cancel) {
+                cancel.grab_focus();
+            }
+            dialog.present();
+        })
+        .map_err(|error| format!("the question could not be shown: {error}"))?;
+
+    rx.await.unwrap_or(Ok(false))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 async fn ask_to_run(
     _window: &tauri::Window,
     _title: &str,
@@ -697,11 +778,11 @@ fn launch(
     }
     let mut child = command
         .spawn()
-        .map_err(|error| format!("could not start macrod: {error}"))?;
+        .map_err(|error| format!("could not start roxd: {error}"))?;
     let stdout = child
         .stdout
         .take()
-        .ok_or_else(|| "macrod started without stdout".to_owned())?;
+        .ok_or_else(|| "roxd started without stdout".to_owned())?;
     if let Some(stderr) = child.stderr.take() {
         tauri::async_runtime::spawn(async move {
             let mut lines = tokio::io::BufReader::new(stderr).lines();
@@ -1046,5 +1127,44 @@ mod tests {
     #[test]
     fn shell_env_without_markers_is_empty() {
         assert!(parse_shell_env("PATH=/usr/bin\n").is_empty());
+    }
+
+    #[test]
+    fn roxd_path_override_precedes_macrod_path_and_falls_back_when_missing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let roxd_bin = dir.path().join("roxd");
+        let legacy_bin = dir.path().join("legacy-daemon");
+        std::fs::write(&roxd_bin, b"").expect("write roxd");
+        std::fs::write(&legacy_bin, b"").expect("write legacy daemon");
+        let missing = dir.path().join("missing");
+
+        assert_eq!(
+            binary_override(roxd_bin.to_str(), legacy_bin.to_str()),
+            Some(roxd_bin.clone())
+        );
+        assert_eq!(
+            binary_override(missing.to_str(), legacy_bin.to_str()),
+            Some(legacy_bin.clone())
+        );
+        assert_eq!(binary_override(None, legacy_bin.to_str()), Some(legacy_bin));
+        assert_eq!(binary_override(missing.to_str(), None), None);
+    }
+
+    #[test]
+    fn bundled_binary_candidates_check_exe_dir_binaries_then_resources() {
+        let exe_dir = std::path::Path::new("/app/bin");
+        let resource_dir = std::path::Path::new("/app/resources");
+        assert_eq!(
+            bundled_binary_candidates(Some(exe_dir), Some(resource_dir), "roxd"),
+            vec![
+                PathBuf::from("/app/bin/roxd"),
+                PathBuf::from("/app/bin/binaries/roxd"),
+                PathBuf::from("/app/resources/roxd"),
+            ]
+        );
+        assert_eq!(
+            bundled_binary_candidates(None, Some(resource_dir), "roxd.exe"),
+            vec![PathBuf::from("/app/resources/roxd.exe")]
+        );
     }
 }
