@@ -91,7 +91,10 @@ export interface Storage {
   get<T = unknown>(
     key: string
   ): Promise<{ value: T; revision: number } | undefined>;
-  /** With `ifRevision`, refuses with `invalid_input` when the stored revision differs. */
+  /**
+   * With `ifRevision`, refuses with `invalid_input` when the stored revision differs.
+   * An absent key has revision 0, so `ifRevision: 0` creates it and never replaces a value.
+   */
   set(
     key: string,
     value: unknown,
