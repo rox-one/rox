@@ -43,7 +43,7 @@ export const navMenuPlacement = (
 /** Shape and colours of a button in each look, shared with the settings preview. */
 export function navLookClass(look: SidebarLook, state: NavButtonState) {
   return cn(
-    look === 'free' ? 'rounded-xl' : 'rounded-full',
+    look === 'free' ? 'rounded-xl mercury:rounded-control' : 'rounded-full',
     // Only the sections are pills; actions around them stay quieter.
     look === 'pills' &&
       !state.action &&

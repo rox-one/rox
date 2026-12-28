@@ -18,6 +18,7 @@ import {
   iconControlSizes as sharedIconControlSizes,
 } from '../utils/control-sizes';
 import { Layer } from './Layer';
+import { SelectionLens } from './SelectionLens';
 import { Tooltip } from './Tooltip';
 
 export type TabOption<T extends string> = {
@@ -250,8 +251,9 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
           }
         >
           <div
+            data-lens-group
             class={cn(
-              'inline-flex min-w-0 items-stretch overflow-hidden rounded-control border border-edge-button bg-control gap-0.5',
+              'relative inline-flex min-w-0 items-stretch overflow-hidden rounded-control border border-edge-button bg-control gap-0.5',
               'mercury:border-transparent mercury:bg-(--segment-track)',
               touchStyle() === 'grouped'
                 ? 'p-0'
@@ -262,6 +264,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
               props.fullWidth && 'w-full'
             )}
           >
+            <SelectionLens />
             <For each={props.options}>
               {(option) => (
                 <PillOption
@@ -383,7 +386,7 @@ function pillStateClasses(joined: boolean, ink: boolean) {
       : cn(
           joined && [
             'data-checked:border-edge-button',
-            'mercury:data-checked:border-transparent mercury:data-checked:bg-(--segment-thumb) mercury:data-checked:bg-none mercury:data-checked:shadow-(--segment-thumb-shadow)',
+            'mercury:data-checked:border-transparent',
           ],
           'data-checked:overlay-active data-checked:text-ink touch:min-h-8'
         )
