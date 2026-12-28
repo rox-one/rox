@@ -22,7 +22,7 @@ wrapping it in a second rounded clip, outline or inset shadow.
 ink. The finish reaches the SVG as CSS variables, so a new theme fades over
 420 ms without restarting the letters. The browser tab waits until the theme is
 committed; a hover preview does not change it. Light themes with a blue accent
-keep #4F91BC. The sign-in, desktop sign-in and license screens always look
+keep #4F91BC. The sign-in, onboarding, invite and license screens always look
 light, so they pin Clear. The live mark shows its state as a badge on the
 tile’s corner and no badge when idle.
 

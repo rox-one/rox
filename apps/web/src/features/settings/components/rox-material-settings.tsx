@@ -89,7 +89,7 @@ export function RoxMaterialSettings() {
         setInvalid(true);
         return;
       }
-      if (flow.material) setMarkChoice(flow.material);
+      if (flow.material) choose(flow.material);
       if (flow.reflections !== undefined) setReflections(flow.reflections);
       setLoadingFlow(flow);
     } catch {

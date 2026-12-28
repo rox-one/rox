@@ -49,12 +49,12 @@ export function RoxMark(props: MarkProps) {
   const detailed = () => !props.monochrome && (props.size ?? 48) >= 32;
   const classes = () =>
     [
-      'rox-mark',
+      !props.monochrome && 'rox-mark',
       (props.cover || props.fit === 'cover') && 'rox-mark-cover',
       props.class,
     ]
       .filter(Boolean)
-      .join(' ');
+      .join(' ') || undefined;
   const fraction = () =>
     Number.isFinite(props.progress)
       ? Math.min(1, Math.max(0, props.progress ?? 0))

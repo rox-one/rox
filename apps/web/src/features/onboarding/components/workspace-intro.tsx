@@ -209,7 +209,7 @@ export function WorkspaceIntro(props: {
           onClick={celebrateAccent}
           class="workspace-intro-icon base-header-logo relative flex size-20 items-center justify-center bg-transparent drop-shadow-[0_5px_10px_rgba(74,125,160,0.12)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
         >
-          <RoxMark cover state="intro" class="size-full" />
+          <RoxMark material="clear" cover state="intro" class="size-full" />
         </button>
       </div>
       <fieldset class="mt-6 w-full max-w-[270px]">

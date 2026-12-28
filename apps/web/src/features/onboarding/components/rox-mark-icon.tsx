@@ -6,11 +6,19 @@ export function RoxMarkIcon(props: {
   class?: string;
 }) {
   return (
-    <RoxMark cover state="intro" class={props.class} style={props.style} />
+    <RoxMark
+      material="clear"
+      cover
+      state="intro"
+      class={props.class}
+      style={props.style}
+    />
   );
 }
 
 /** The Rox mark on its raised tile, heading sign-in and invite cards. */
 export function RoxMarkTile() {
-  return <RoxMarkIcon class="size-16 drop-shadow-[0_5px_10px_rgba(74,125,160,0.12)]" />;
+  return (
+    <RoxMarkIcon class="size-16 drop-shadow-[0_5px_10px_rgba(74,125,160,0.12)]" />
+  );
 }
