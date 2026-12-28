@@ -27,6 +27,9 @@ service ProviderTokens {
   rpc GetMicrosoftAccessToken(GetMicrosoftAccessTokenRequest) returns (GetMicrosoftAccessTokenResponse);
   // An Outlook access token only for cleaning up an already frozen inbox.
   rpc GetMicrosoftDisconnectToken(GetMicrosoftDisconnectTokenRequest) returns (GetMicrosoftDisconnectTokenResponse);
+  // An access token for the exact active Yandex IMAP link and both generations.
+  // Refresh may rotate the provider's refresh token; callers do not retry an uncertain call.
+  rpc YandexMailAccessToken(YandexMailAccessTokenRequest) returns (YandexMailAccessTokenResponse);
   // Where a user's GitHub link stands, with its token when GitHub accepts it.
   rpc GetGithubLink(GetGithubLinkRequest) returns (GetGithubLinkResponse);
 }
@@ -107,6 +110,26 @@ message GetMicrosoftDisconnectTokenRequest {
 
 message GetMicrosoftDisconnectTokenResponse {
   MicrosoftAccessToken token = 1;
+}
+
+message YandexMailGrantBinding {
+  string owner_user_id = 1;
+  string link_id = 2;
+  int64 sync_generation = 3;
+  int64 grant_generation = 4;
+}
+
+message YandexMailAccessTokenRequest {
+  YandexMailGrantBinding binding = 1;
+}
+
+message YandexMailAccessTokenResponse {
+  // Scope and identity of the actual authorized grant, not request echoes.
+  YandexMailGrantBinding binding = 1;
+  string provider_subject = 2;
+  string provider_email = 3;
+  string access_token = 4;
+  google.protobuf.Timestamp expires_at = 5;
 }
 
 message GetGithubLinkRequest {

@@ -250,6 +250,16 @@ where
     }
 
     #[tracing::instrument(skip_all)]
+    async fn yandex_mail_access_token(
+        &self,
+        _: authentication_service_rpc::api::YandexMailGrantBinding,
+    ) -> Result<authentication_service_rpc::api::YandexMailAccessToken, ErrorResponse> {
+        Err(ErrorResponse::new(
+            authentication_service_rpc::ErrorCode::Unavailable,
+            "Yandex mail not configured",
+        ))
+    }
+
     async fn github_link(&self, user: RoxUserIdStr<'static>) -> Result<GithubLink, ErrorResponse> {
         match self.github.user_link_token(&user).await {
             Ok(GithubLinkToken::Linked { link_id, token }) => Ok(GithubLink::Linked {

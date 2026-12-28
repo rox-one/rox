@@ -12,7 +12,8 @@ use crate::api::{
     AgentEnrollment, CompletedMicrosoftGrant, ComputerId, EnrollmentGeneration, FusionAuthUserId,
     GithubAccessToken, GithubLink, GoogleAccessToken, IdentityProviderName, InboxGrantRelocation,
     LinkedEmail, MicrosoftAccessToken, MicrosoftGrantBinding, ReleasedMicrosoftGrant, RoxUserIdStr,
-    StripeCustomerId, SubscriptionPeriod, SubscriptionScope,
+    StripeCustomerId, SubscriptionPeriod, SubscriptionScope, YandexMailAccessToken,
+    YandexMailGrantBinding,
 };
 use crate::generated as proto;
 
@@ -120,6 +121,89 @@ pub(crate) fn microsoft_token(
     token: Option<proto::MicrosoftAccessToken>,
 ) -> Result<MicrosoftAccessToken, ConversionError> {
     required(token, "token")?.try_into()
+}
+
+impl From<YandexMailGrantBinding> for proto::YandexMailGrantBinding {
+    fn from(binding: YandexMailGrantBinding) -> Self {
+        Self {
+            owner_user_id: binding.owner_user_id.into(),
+            link_id: binding.link_id.to_string(),
+            sync_generation: binding.sync_generation,
+            grant_generation: binding.grant_generation,
+        }
+    }
+}
+
+impl TryFrom<proto::YandexMailGrantBinding> for YandexMailGrantBinding {
+    type Error = ConversionError;
+
+    fn try_from(binding: proto::YandexMailGrantBinding) -> Result<Self, ConversionError> {
+        let owner_user_id = rox_user_id(&binding.owner_user_id, "owner_user_id")?;
+        if owner_user_id.to_string() != binding.owner_user_id {
+            return Err(invalid("owner_user_id", "not canonical"));
+        }
+        let link_id = uuid(&binding.link_id, "link_id")?;
+        if link_id.is_nil() || binding.sync_generation <= 0 || binding.grant_generation <= 0 {
+            return Err(invalid("binding", "invalid link or generation"));
+        }
+        Ok(Self {
+            owner_user_id,
+            link_id,
+            sync_generation: binding.sync_generation,
+            grant_generation: binding.grant_generation,
+        })
+    }
+}
+
+pub(crate) fn yandex_binding(
+    binding: Option<proto::YandexMailGrantBinding>,
+) -> Result<YandexMailGrantBinding, ConversionError> {
+    required(binding, "binding")?.try_into()
+}
+
+impl From<YandexMailAccessToken> for proto::YandexMailAccessTokenResponse {
+    fn from(mut token: YandexMailAccessToken) -> Self {
+        Self {
+            binding: Some(token.binding.into()),
+            provider_subject: token.provider_subject,
+            provider_email: token.provider_email,
+            access_token: std::mem::take(&mut *token.access_token),
+            expires_at: Some(timestamp(token.expires_at)),
+        }
+    }
+}
+
+impl TryFrom<proto::YandexMailAccessTokenResponse> for YandexMailAccessToken {
+    type Error = ConversionError;
+
+    fn try_from(token: proto::YandexMailAccessTokenResponse) -> Result<Self, ConversionError> {
+        let access_token = zeroize::Zeroizing::new(token.access_token);
+        if access_token.is_empty()
+            || access_token.len() > 4096
+            || !access_token.bytes().all(|byte| byte.is_ascii_graphic())
+        {
+            return Err(invalid("access_token", "invalid"));
+        }
+        if token.provider_subject.is_empty() || token.provider_subject.chars().any(char::is_control)
+        {
+            return Err(invalid("provider_subject", "invalid"));
+        }
+        if !token.provider_email.contains('@')
+            || token
+                .provider_email
+                .chars()
+                .any(|c| c.is_control() || c.is_whitespace())
+        {
+            return Err(invalid("provider_email", "invalid"));
+        }
+        Ok(Self {
+            binding: yandex_binding(token.binding)?,
+            provider_subject: token.provider_subject,
+            provider_email: token.provider_email,
+            access_token,
+            expires_at: date_time(token.expires_at, "expires_at")?,
+        })
+    }
 }
 
 impl From<GoogleAccessToken> for proto::GetGoogleAccessTokenResponse {

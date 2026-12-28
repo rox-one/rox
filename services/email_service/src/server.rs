@@ -224,6 +224,7 @@ async fn run_server() -> anyhow::Result<()> {
     ));
     let imap_engine = crate::composition::imap_engine(
         &config,
+        auth_service_client.clone(),
         std::sync::Arc::new(crate::outbound::imap_notifier::InProcessImapNotifier::new(
             db.clone(),
         )),

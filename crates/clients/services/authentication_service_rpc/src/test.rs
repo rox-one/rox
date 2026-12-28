@@ -18,7 +18,8 @@ use crate::api::{
     AgentEnrollment, CompletedMicrosoftGrant, ComputerId, EnrollmentGeneration, FusionAuthUserId,
     GithubAccessToken, GithubLink, GoogleAccessToken, IdentityProviderName, InboxGrantRelocation,
     LinkedEmail, MicrosoftAccessToken, MicrosoftGrantBinding, ReleasedMicrosoftGrant, RoxUserIdStr,
-    StripeCustomerId, SubscriptionPeriod, SubscriptionScope,
+    StripeCustomerId, SubscriptionPeriod, SubscriptionScope, YandexMailAccessToken,
+    YandexMailGrantBinding,
 };
 use crate::caller::{CallerService, Rpc, allows};
 use crate::client::AuthRpcClient;
@@ -82,6 +83,20 @@ impl ProviderTokens for FakeAuth {
             access_token: "ms.disconnect".to_owned(),
             scopes: vec!["Mail.Read".to_owned()],
             cached: None,
+        })
+    }
+
+    async fn yandex_mail_access_token(
+        &self,
+        binding: YandexMailGrantBinding,
+    ) -> Result<YandexMailAccessToken, ErrorResponse> {
+        self.mark_invoked()?;
+        Ok(YandexMailAccessToken {
+            binding,
+            provider_subject: "verified-subject".into(),
+            provider_email: "yandex@example.com".into(),
+            access_token: zeroize::Zeroizing::new("synthetic-token".into()),
+            expires_at: Utc.timestamp_opt(2_000_000_000, 0).unwrap(),
         })
     }
 
@@ -285,6 +300,20 @@ async fn call_rpc(client: &AuthRpcClient, rpc: Rpc) -> Result<(), AuthRpcError> 
             let token = client.microsoft_disconnect_token(binding).await?;
             assert_eq!(token.access_token, "ms.disconnect");
             assert_eq!(token.cached, None);
+        }
+        Rpc::ProviderTokensYandexMailAccessToken => {
+            let scope = YandexMailGrantBinding {
+                owner_user_id: user,
+                link_id: binding.link_id,
+                sync_generation: binding.sync_generation,
+                grant_generation: binding.generation,
+            };
+            let token = client.yandex_mail_access_token(scope.clone()).await?;
+            assert_eq!(token.binding, scope);
+            assert_eq!(token.provider_subject, "verified-subject");
+            assert_eq!(token.provider_email, "yandex@example.com");
+            assert_eq!(token.access_token.as_str(), "synthetic-token");
+            assert!(!format!("{token:?}").contains("synthetic-token"));
         }
         Rpc::ProviderTokensGetGithubLink => {
             let link = client.github_link(user).await?;

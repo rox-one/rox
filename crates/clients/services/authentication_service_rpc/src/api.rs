@@ -105,6 +105,45 @@ impl std::fmt::Debug for MicrosoftAccessToken {
     }
 }
 
+/// The exact owner and both current generations of an active Yandex IMAP mailbox.
+#[derive(Clone, PartialEq, Eq)]
+pub struct YandexMailGrantBinding {
+    /// Canonical ROX user identifier, not the provider email.
+    pub owner_user_id: RoxUserIdStr<'static>,
+    /// Exact mailbox link.
+    pub link_id: Uuid,
+    /// Synchronization generation.
+    pub sync_generation: i64,
+    /// Durable grant generation.
+    pub grant_generation: i64,
+}
+
+impl std::fmt::Debug for YandexMailGrantBinding {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("YandexMailGrantBinding([REDACTED])")
+    }
+}
+
+/// Ephemeral Yandex access token and independently authorized provider/link identity.
+pub struct YandexMailAccessToken {
+    /// Actual current binding, as checked by the authentication service.
+    pub binding: YandexMailGrantBinding,
+    /// Verified provider subject.
+    pub provider_subject: String,
+    /// Verified provider mailbox address.
+    pub provider_email: String,
+    /// Bearer token; zeroized on drop and excluded from Debug.
+    pub access_token: zeroize::Zeroizing<String>,
+    /// Provider-reported expiry.
+    pub expires_at: DateTime<Utc>,
+}
+
+impl std::fmt::Debug for YandexMailAccessToken {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("YandexMailAccessToken([REDACTED])")
+    }
+}
+
 /// Non-secret, owner-bound result of a completed Microsoft OAuth attempt.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompletedMicrosoftGrant {

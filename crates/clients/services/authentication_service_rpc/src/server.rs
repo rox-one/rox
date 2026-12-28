@@ -132,6 +132,19 @@ where
         }))
     }
 
+    async fn yandex_mail_access_token(
+        &self,
+        request: Request<proto::YandexMailAccessTokenRequest>,
+    ) -> Result<Response<proto::YandexMailAccessTokenResponse>, Status> {
+        let binding = convert::yandex_binding(request.into_inner().binding).map_err(malformed)?;
+        let token = self
+            .inner
+            .yandex_mail_access_token(binding)
+            .await
+            .map_err(status)?;
+        Ok(Response::new(token.into()))
+    }
+
     async fn get_github_link(
         &self,
         request: Request<proto::GetGithubLinkRequest>,
