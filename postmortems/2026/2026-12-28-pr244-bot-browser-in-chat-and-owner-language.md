@@ -1,5 +1,5 @@
 ---
-pr: 240
+pr: 244
 title: "fix(bots): show the bot's browser in the chat and answer in the owner's language"
 date: 2026-12-28
 area: "bots"
@@ -15,7 +15,7 @@ source: written
 
 # fix(bots): show the bot's browser in the chat and answer in the owner's language
 
-[#240](https://github.com/rox-one/rox/pull/240).
+[#244](https://github.com/rox-one/rox/pull/244).
 
 ## Symptom
 
