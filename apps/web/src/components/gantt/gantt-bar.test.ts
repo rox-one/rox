@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { ClockFormat } from '@app/components/date-time-range/clock-format';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createComponent, createSignal } from 'solid-js';

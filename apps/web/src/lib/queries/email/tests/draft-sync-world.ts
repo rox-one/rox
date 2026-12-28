@@ -757,6 +757,8 @@ export async function createDraftSyncWorld() {
   });
   vi.stubGlobal('indexedDB', new IDBFactory());
   localStorage.clear();
+  // The scenarios read what the user is told in English.
+  localStorage.setItem('interface-language-v1', 'en');
   let activity = 0;
   const active = () => {
     activity += 1;
