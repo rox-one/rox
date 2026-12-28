@@ -19,6 +19,8 @@ const ACCOUNT_ID: &str = "000000000000";
 /// The doc-storage bucket — referenced by the upload-finalizer wiring and the
 /// seed env, so it is named rather than inlined.
 pub const DOC_STORAGE_BUCKET: &str = "doc-storage";
+/// The bucket of chat images, pictures and voice memos, read without a signature.
+pub const STATIC_FILE_BUCKET: &str = "static-file-storage";
 /// The bucket of email attachments: drafts' uploads and received files.
 pub const EMAIL_ATTACHMENTS_BUCKET: &str = "macro-email-attachments";
 /// The bucket of teammate runtime releases the harness's rollout reads and
@@ -351,7 +353,7 @@ pub const BUCKETS: &[Bucket] = &[
         env_key: "DOCX_DOCUMENT_UPLOAD_BUCKET",
     },
     Bucket {
-        name: "static-file-storage",
+        name: STATIC_FILE_BUCKET,
         env_key: "STATIC_STORAGE_BUCKET",
     },
     Bucket {

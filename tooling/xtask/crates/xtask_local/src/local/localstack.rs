@@ -10,7 +10,7 @@ use aws_sdk_dynamodb::types as ddb_types;
 use aws_sdk_s3::types as s3_types;
 
 use super::instance::{Instance, Port};
-use super::resources;
+use super::{repo_root, resources};
 
 /// Provision all LocalStack resources idempotently. Blocking entry point: spins
 /// up a Tokio runtime so the orchestrator stays synchronous.
@@ -90,6 +90,7 @@ fn try_create_minio_buckets(instance: &Instance) -> Result<()> {
         create_minio_bucket(&container, bucket.name)?;
         put_minio_bucket_cors(&container, bucket.name)?;
     }
+    put_static_file_policy(&container)?;
     Ok(())
 }
 
@@ -150,6 +151,29 @@ fn put_minio_bucket_cors(container: &str, bucket: &str) -> Result<()> {
         return Ok(());
     }
     anyhow::bail!("CORS on {bucket}: {}", command_text(&output))
+}
+
+/// Browsers read static files by id with no signature, as from the CDN. The
+/// storage has a key pair, so it refuses such a read unless the bucket allows it.
+fn put_static_file_policy(container: &str) -> Result<()> {
+    let path = repo_root().join("infra/self-hosted/static-files-policy.json");
+    let policy =
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    let output = minio_aws(
+        container,
+        &[
+            "s3api",
+            "put-bucket-policy",
+            "--bucket",
+            resources::STATIC_FILE_BUCKET,
+            "--policy",
+            &policy,
+        ],
+    )?;
+    if output.status.success() {
+        return Ok(());
+    }
+    anyhow::bail!("static file policy: {}", command_text(&output))
 }
 
 fn minio_aws(container: &str, args: &[&str]) -> Result<std::process::Output> {

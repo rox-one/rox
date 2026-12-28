@@ -9,7 +9,9 @@ Pieces a single-server Rox stack needs in place of managed cloud services.
 - Owns: `storage_gate.py`, which checks CloudFront-style signed file links and
   redirects a valid one to a short-lived S3 link; `storage_events.py`, which
   turns the storage's webhook (`notification.toml`) into the S3 upload messages
-  the services wait for; `storage-routes.caddy`, the proxy routes for both.
+  the services wait for; `storage-routes.caddy`, the proxy routes for both and
+  for static files; `static-files-policy.json`, which lets a static file be read
+  by id without a signature (`xtask_local` applies it to local stacks too).
 - Not here: link signing → `services/document_storage_service`,
   `crates/documents/documents/outbound`; the storage key pair →
   `crates/aws/rox_aws_config`.
@@ -27,6 +29,9 @@ Pieces a single-server Rox stack needs in place of managed cloud services.
   full record in `s3_message`.
 - The signed resource is the public URL, so `PUBLIC_URL` must match the
   distribution URL the services sign, including the path prefix.
+- Static file ids are the only protection of chat images, as on the CDN: the
+  policy must never allow listing or another bucket, and the route must keep
+  its sandboxing headers, because users choose the bytes it serves.
 - The proxy must pass the untouched request URI in `X-Original-Uri`; a decoded
   or rewritten one fails the signature check.
 - `S3_HOST` is the host the storage sees after the proxy, not the public one.
