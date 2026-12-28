@@ -41,16 +41,11 @@ Opening a company or contact link that the viewer cannot load (for example an ar
 
 `app-middleware.ts` routes touch record URLs to standalone `CompanyBlockAdapter` and `ContactBlockAdapter` pages instead of `CrmRecordDetail`, and both block definitions intentionally return `ok({ id })` without fetching in `load()`. On desktop, `CrmRecordDetail` wrapped `<Company>` and `<Contact>` in `RecordContent`, which checked `!query.isError` and mounted an `ErrorBoundary` with `DetailError`. `CompanyContent` and `ContactContent` only gated team-level CRM access (`context.canAccess()`) and never gated `query.isError` / `contactQuery.isError` or wrapped `<RecordLayout>` in an `ErrorBoundary`, so `CompanyHeader`, `ContactHeader`, and section views stayed on `!record` loading skeletons after the record query settled in error.
 
-The review also found that a chosen section moved among the others left its
-backing behind: the observer reports sizes, and a move changes none.
-
 ## Fix
 
 - Extracted a shared `RecordDetailError` component (`apps/web/src/features/crm/components/record-error.tsx`) with `role="alert"`, mobile top and bottom content inset padding, responsive action wrapping, and English i18n keys in `apps/web/src/lib/i18n/locales/en/crm-record.ts`.
 - Replaced `CrmRecordDetail`'s private `DetailError` with `RecordDetailError`, added shared `hasRecordData`/`withReadyGate` (`queries/record-ready-gate.ts`) used by both `useCompanyQuery` (`queries/companies.ts`) and `createContactSource` (`crm-adapter.ts`), and added `ErrorBoundary` plus no-data load-error gates (`!(query.isError && !company())`, `!(contactQuery.isError && !contact())`, and matching `RecordContent` gating) so initial load failures and access/not-found refetch failures (`401`/`403`/`404`/`410`) show `RecordDetailError` and keep rejected snapshots hidden through subsequent transient retries until a read succeeds, while transient background refetch errors (network, 5xx, timeout) on non-rejected records keep already-loaded records visible.
-- Added `crmListContent` (`crm-hosted-content.ts`) and `createRecordBackAction` (`crm-record-block.ts`), wired into `CompanyBlockAdapter` and `ContactBlockAdapter` so Back steps back in split history (`Go back`) when available and replaces cold deep links with Companies (`Back to Companies`) or People (`Back to People`). When
-the options of a group change, the chosen one is observed anew, which reports its
-place.
+- Added `crmListContent` (`crm-hosted-content.ts`) and `createRecordBackAction` (`crm-record-block.ts`), wired into `CompanyBlockAdapter` and `ContactBlockAdapter` so Back steps back in split history (`Go back`) when available and replaces cold deep links with Companies (`Back to Companies`) or People (`Back to People`).
 
 ## How it was found
 
