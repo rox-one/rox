@@ -6,6 +6,7 @@ use ai_usage_core::financial::{FinancialError, FinancialResult};
 use chrono::{DateTime, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
 use serde::{Deserialize, Serialize};
+use stored_time::StoredTime;
 
 use super::models::{BillingPeriod, Result, UsagePolicy};
 
@@ -62,7 +63,7 @@ impl std::fmt::Display for BillingIdentity {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsageRollout {
     /// Prospective rollout instant. Never derive this from process startup time.
-    pub effective_at: DateTime<Utc>,
+    pub effective_at: StoredTime,
     /// Explicit verified $40 price; not the purchasable catalog or a role mapping.
     pub price_id: BillingIdentity,
     /// Product owning that price.
@@ -74,10 +75,6 @@ impl UsageRollout {
     pub fn validate(&self) -> FinancialResult<()> {
         if !self.price_id.as_str().starts_with("price_")
             || !self.product_id.as_str().starts_with("prod_")
-            || !self
-                .effective_at
-                .timestamp_subsec_nanos()
-                .is_multiple_of(1000)
         {
             return Err(FinancialError::InvalidIdentifier);
         }
@@ -265,8 +262,8 @@ pub fn transition(
     let inventory = facts.evidence == PeriodEvidence::RolloutBaseline
         && period.start <= facts.event_at
         && facts.event_at < period.end
-        && facts.event_at <= rollout.effective_at;
-    if (facts.event_at < rollout.effective_at && !inventory)
+        && facts.event_at <= rollout.effective_at.get();
+    if (facts.event_at < rollout.effective_at.get() && !inventory)
         || facts.event_at < period.start
         || facts.event_at >= period.end
     {
@@ -275,7 +272,7 @@ pub fn transition(
     if state.latest_start.is_some_and(|start| period.start < start) {
         return PeriodDecision::Exception(Exception::Stale);
     }
-    if period.start < rollout.effective_at && rollout.effective_at <= period.end {
+    if period.start < rollout.effective_at.get() && rollout.effective_at.get() <= period.end {
         if state.baseline_end.is_some_and(|end| end != period.end) {
             return PeriodDecision::Exception(Exception::Stale);
         }
@@ -295,7 +292,7 @@ pub fn transition(
     {
         return PeriodDecision::Activate;
     }
-    if facts.subscription_created_at < rollout.effective_at {
+    if facts.subscription_created_at < rollout.effective_at.get() {
         let Some(end) = state.baseline_end else {
             return PeriodDecision::Exception(Exception::MissingBaseline);
         };
@@ -305,7 +302,7 @@ pub fn transition(
         if facts.evidence != PeriodEvidence::Renewal {
             return PeriodDecision::Exception(Exception::UnverifiedRenewal);
         }
-    } else if period.start < rollout.effective_at
+    } else if period.start < rollout.effective_at.get()
         || !matches!(
             facts.evidence,
             PeriodEvidence::Initial | PeriodEvidence::Renewal

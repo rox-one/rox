@@ -1404,7 +1404,7 @@ fn grant(action: &ScheduledAction) -> crate::sponsorship::SponsorshipGrant {
         team_id: None,
         ceiling_micro_usd: 5_000_000,
         term: crate::sponsorship::SponsorshipTerm {
-            starts_at: Utc::now(),
+            starts_at: stored_time::StoredTime::floor(Utc::now()),
             ends_at: None,
         },
     }

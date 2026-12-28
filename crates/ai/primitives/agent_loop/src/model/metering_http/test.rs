@@ -100,7 +100,7 @@ fn admission(request: BeginInvocation) -> AuthorizedInvocation {
     let rate = RateSnapshot {
         version: RateVersion::new(),
         model: request.model.clone(),
-        effective_at: request.occurred_at,
+        effective_at: stored_time::StoredTime::floor(request.occurred_at),
         tokens: TokenRates {
             input: 1,
             output: 1,
