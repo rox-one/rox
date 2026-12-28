@@ -1,5 +1,5 @@
-import { MatchCode } from '@app/features/device-sign-in/components/match-code';
 import { createDeviceApproval } from '@app/features/device-sign-in/primitives/device-approval';
+import { ThisDeviceCode } from '@app/features/device-sign-in/components/this-device-code';
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, type JSX, Match, onMount, Show, Switch } from 'solid-js';
@@ -129,7 +129,7 @@ export function LinkDeviceView(props: {
             title={t('deviceSignIn.joinWaitTitle')}
             body={t('deviceSignIn.joinWaitBody')}
           >
-            <MatchCode value={value()} />
+            <ThisDeviceCode value={value()} />
           </SignInCard>
         )}
       </Match>

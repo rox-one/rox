@@ -1,5 +1,9 @@
+-- The foreign key locks accounts for a moment. Fail instead of queueing the
+-- writes to accounts behind a long transaction.
+SET LOCAL lock_timeout = '5s';
+
 -- One new device asking to be signed in by a device that already is. Rows are
--- short-lived: later requests of the same account delete the expired ones.
+-- short-lived: each new request deletes the expired ones.
 CREATE TABLE device_sign_in_requests (
     id UUID PRIMARY KEY,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -25,3 +29,5 @@ CREATE TABLE device_sign_in_requests (
 
 CREATE INDEX device_sign_in_requests_account
     ON device_sign_in_requests (account_id, created_at);
+CREATE INDEX device_sign_in_requests_expires
+    ON device_sign_in_requests (expires_at);

@@ -20,7 +20,6 @@ use axum::{
 use chrono::{DateTime, Duration, Utc};
 use entity_kind::EntityType;
 use rand::RngExt;
-use rox_auth::constant::ROX_REGISTRATION_SESSION_COOKIE;
 use rox_authorization_inbound::{OptionalMacroAuthorizationExtractor, UserOnly, is_in_person};
 use sha2::{Digest, Sha256};
 use shared_types::response::{ErrorResponse, UserTokensResponse};
@@ -32,7 +31,7 @@ use crate::{
     api::{
         account_cabinet::shown_names,
         context::{ApiContext, AuthorizationService},
-        login::passkey::note_signin,
+        login::passkey::{note_signin, registration_session_token},
         new_session::{ensure_may_sign_in, set_session_cookies, start_session},
         utils::{clear_registration_session_cookie, generate_session_code},
     },
@@ -342,11 +341,6 @@ pub(in crate::api) async fn claim_link(
     }))
 }
 
-fn registration_token(cookies: &Cookies) -> Option<String> {
-    let token = cookies.get(ROX_REGISTRATION_SESSION_COOKIE)?;
-    Some(token.value().to_owned()).filter(|token| !token.trim().is_empty())
-}
-
 /// The session held for a device whose emailed code was right and whose
 /// account asks for a passkey as well.
 async fn held_session(token: &str) -> Result<HeldRegistrationSession, Response> {
@@ -378,7 +372,7 @@ pub(in crate::api) async fn ask_by_email_code(
     headers: HeaderMap,
 ) -> Result<Json<EmailCodeDeviceRequest>, Response> {
     let expired = || refusal(StatusCode::UNAUTHORIZED, "enter the emailed code again");
-    let token = registration_token(&cookies).ok_or_else(expired)?;
+    let token = registration_session_token(&cookies).ok_or_else(expired)?;
     let held = held_session(&token).await?;
     let owner = Owner {
         account_id: held.account_id.ok_or_else(expired)?,
@@ -401,6 +395,20 @@ pub(in crate::api) async fn ask_by_email_code(
         match_code,
         expires_at: device.expires_at,
     }))
+}
+
+/// Ends the request made with a registration session: its device signed in with
+/// a passkey, or starts over with a new code. The question then leaves the
+/// signed-in devices. A failure only leaves it there until it expires.
+pub(in crate::api) async fn withdraw_email_code_request(ctx: &ApiContext, token: &str) {
+    match DeviceSignInRequests::new(ctx.db.clone())
+        .withdraw(&hash(token))
+        .await
+    {
+        Ok(Some(owner)) => tell_open_apps(ctx, &owner),
+        Ok(None) => {}
+        Err(error) => tracing::error!(?error, "unable to withdraw a device sign-in"),
+    }
 }
 
 /// The new devices that wait for the caller's answer.
@@ -535,14 +543,15 @@ pub(in crate::api) async fn complete(
     cookies: Cookies,
     Json(request): Json<CompleteDeviceSignInRequest>,
 ) -> Result<Json<DeviceSignInState>, Response> {
-    let token = registration_token(&cookies);
+    let token = registration_session_token(&cookies);
     let Some(secret) = request.secret.as_deref().or(token.as_deref()) else {
         return Err(refusal(
             StatusCode::UNAUTHORIZED,
             "enter the emailed code again",
         ));
     };
-    let taken = DeviceSignInRequests::new(ctx.db.clone())
+    let requests = DeviceSignInRequests::new(ctx.db.clone());
+    let taken = requests
         .take(&hash(secret))
         .await
         .map_err(storage_failed)?;
@@ -553,16 +562,28 @@ pub(in crate::api) async fn complete(
         Taken::Declined => DeviceSignInStatus::Declined,
         Taken::Gone => DeviceSignInStatus::Expired,
         Taken::Approved { kind, owner } => {
-            let tokens = match kind {
+            let made = match kind {
                 RequestKind::Link => start_session(&ctx.db, &ctx.auth_client, email_of(&owner))
                     .await
-                    .map_err(IntoResponse::into_response)?,
-                RequestKind::EmailCode => {
-                    let tokens = release_held_session(&ctx, secret).await?;
-                    cookies.add(clear_registration_session_cookie());
-                    tokens
+                    .map_err(IntoResponse::into_response),
+                RequestKind::EmailCode => release_held_session(&ctx, secret).await,
+            };
+            let tokens = match made {
+                Ok(tokens) => tokens,
+                Err(refused) => {
+                    if refused.status().is_server_error() {
+                        // The person already said yes: the next ask tries again.
+                        requests
+                            .give_back(&hash(secret))
+                            .await
+                            .map_err(storage_failed)?;
+                    }
+                    return Err(refused);
                 }
             };
+            // An older emailed code may have left one; it would stand in the
+            // way of adding a passkey to this session.
+            cookies.add(clear_registration_session_cookie());
             set_session_cookies(&cookies, &tokens);
             note_signin(
                 &ctx.db,

@@ -52,6 +52,7 @@ use crate::{
         context::{ApiContext, AuthorizationService},
         inference_keys::{AccountIdResolver, PgAccountIdResolver},
     },
+    outbound::device_sign_in::end_all_requests,
     service::{
         account_state::{self, AccountState},
         activation::record_team_created_outbox_in_tx,
@@ -1992,6 +1993,11 @@ where
     {
         return CabinetError::internal("failed to invalidate pending challenges", err)
             .into_response();
+    }
+
+    // A device that waits to be let in, or was just let in, is another one too.
+    if let Err(err) = end_all_requests(&mut tx, caller.account_id).await {
+        return CabinetError::internal("failed to end device sign-ins", err).into_response();
     }
 
     if let Err(err) = tx.commit().await {

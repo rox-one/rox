@@ -204,3 +204,55 @@ async fn a_username_names_its_active_account_only(db: PgPool) {
         None
     );
 }
+
+/// A request made with an emailed code, and its id.
+async fn asked(requests: &DeviceSignInRequests, owner: &Owner) -> Uuid {
+    let asking = device(SECRET);
+    requests.ask_by_email_code(owner, &asking).await.unwrap();
+    requests.waiting(owner.account_id).await.unwrap()[0].id
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn an_approval_outlives_a_session_that_could_not_be_made(db: PgPool) {
+    let requests = DeviceSignInRequests::new(db.clone());
+    let owner = owner(&db, PROFILE).await;
+    let id = asked(&requests, &owner).await;
+    // Nothing to give back before the person said yes.
+    requests.give_back(&SECRET).await.unwrap();
+    assert_eq!(requests.take(&SECRET).await.unwrap(), Taken::Waiting);
+
+    let approved = requests.decide(owner.account_id, id, Decision::Approve);
+    assert!(approved.await.unwrap());
+    for _ in 0..2 {
+        let taken = requests.take(&SECRET).await.unwrap();
+        assert!(matches!(taken, Taken::Approved { .. }));
+        requests.give_back(&SECRET).await.unwrap();
+    }
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_withdrawn_request_leaves_the_signed_in_devices(db: PgPool) {
+    let requests = DeviceSignInRequests::new(db.clone());
+    let owner = owner(&db, PROFILE).await;
+    let id = asked(&requests, &owner).await;
+    let withdrawn = requests.withdraw(&SECRET).await.unwrap();
+    assert_eq!(withdrawn.as_ref(), Some(&owner));
+    assert!(requests.waiting(owner.account_id).await.unwrap().is_empty());
+    let late = requests.decide(owner.account_id, id, Decision::Approve);
+    assert!(!late.await.unwrap());
+    assert_eq!(requests.withdraw(&SECRET).await.unwrap(), None);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn signing_other_devices_out_ends_an_approved_request(db: PgPool) {
+    let requests = DeviceSignInRequests::new(db.clone());
+    let owner = owner(&db, PROFILE).await;
+    let id = asked(&requests, &owner).await;
+    let approved = requests.decide(owner.account_id, id, Decision::Approve);
+    assert!(approved.await.unwrap());
+    let mut connection = db.acquire().await.unwrap();
+    end_all_requests(&mut connection, owner.account_id)
+        .await
+        .unwrap();
+    assert_eq!(requests.take(&SECRET).await.unwrap(), Taken::Gone);
+}

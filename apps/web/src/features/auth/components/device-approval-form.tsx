@@ -1,5 +1,5 @@
-import { MatchCode } from '@app/features/device-sign-in/components/match-code';
 import type { DeviceApprovalState } from '@app/features/device-sign-in/primitives/device-approval';
+import { ThisDeviceCode } from '@app/features/device-sign-in/components/this-device-code';
 import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import { Match, Show, Switch } from 'solid-js';
@@ -32,7 +32,7 @@ export function DeviceApprovalForm(props: {
                   {t('deviceSignIn.waitBody')}
                 </p>
                 <div class="mt-5">
-                  <MatchCode value={code()} />
+                  <ThisDeviceCode value={code()} />
                 </div>
                 <p
                   role="status"

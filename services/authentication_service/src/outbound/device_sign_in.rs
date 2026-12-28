@@ -3,7 +3,7 @@
 //! concurrent callers can't both take it.
 
 use chrono::{DateTime, Duration, Utc};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 #[cfg(test)]
@@ -11,6 +11,9 @@ mod test;
 
 /// SHA-256 of a code or a device's secret. Only hashes are stored.
 pub(crate) type SecretHash = [u8; 32];
+
+/// How many expired requests one new request clears away.
+const EXPIRED_BATCH: i64 = 100;
 
 /// How many waiting requests a person is shown at once.
 const SHOWN_REQUESTS: i64 = 5;
@@ -81,8 +84,24 @@ impl DeviceSignInRequests {
         Self(db)
     }
 
-    /// Stores a link code for `owner` in place of their unclaimed one, and
-    /// drops their expired requests.
+    /// Drops requests that ran out, whoever made them.
+    async fn drop_expired(tx: &mut PgConnection) -> Result<(), sqlx::Error> {
+        sqlx::query!(
+            "DELETE FROM device_sign_in_requests WHERE id IN (
+                 SELECT id FROM device_sign_in_requests
+                 WHERE expires_at <= now()
+                 ORDER BY expires_at
+                 LIMIT $1
+                 FOR UPDATE SKIP LOCKED
+             )",
+            EXPIRED_BATCH,
+        )
+        .execute(tx)
+        .await?;
+        Ok(())
+    }
+
+    /// Stores a link code for `owner` in place of their unclaimed one.
     pub(crate) async fn offer_link(
         &self,
         owner: &Owner,
@@ -90,14 +109,12 @@ impl DeviceSignInRequests {
         lifetime: Duration,
     ) -> Result<(Uuid, DateTime<Utc>), sqlx::Error> {
         let id = Uuid::now_v7();
-        let now = Utc::now();
-        let expires_at = now + lifetime;
+        let expires_at = Utc::now() + lifetime;
         let mut tx = self.0.begin().await?;
+        Self::drop_expired(&mut tx).await?;
         sqlx::query!(
-            "DELETE FROM device_sign_in_requests
-             WHERE account_id = $1 AND (status = 'offered' OR expires_at <= $2)",
+            "DELETE FROM device_sign_in_requests WHERE account_id = $1 AND status = 'offered'",
             owner.account_id,
-            now,
         )
         .execute(&mut *tx)
         .await?;
@@ -164,12 +181,7 @@ impl DeviceSignInRequests {
         device: &NewDevice,
     ) -> Result<(String, bool), sqlx::Error> {
         let mut tx = self.0.begin().await?;
-        sqlx::query!(
-            "DELETE FROM device_sign_in_requests WHERE account_id = $1 AND expires_at <= now()",
-            owner.account_id,
-        )
-        .execute(&mut *tx)
-        .await?;
+        Self::drop_expired(&mut tx).await?;
         let made = sqlx::query_scalar!(
             "INSERT INTO device_sign_in_requests
                  (id, account_id, kind, user_id, status, device_secret_hash,
@@ -278,6 +290,51 @@ impl DeviceSignInRequests {
             _ => Taken::Gone,
         })
     }
+
+    /// Gives back an approval that [`Self::take`] spent on a session that
+    /// could not be made, so that the device's next ask gets it.
+    pub(crate) async fn give_back(&self, secret_hash: &SecretHash) -> Result<(), sqlx::Error> {
+        sqlx::query!(
+            "UPDATE device_sign_in_requests SET status = 'approved'
+             WHERE device_secret_hash = $1 AND status = 'used' AND expires_at > now()",
+            secret_hash.as_slice(),
+        )
+        .execute(&self.0)
+        .await?;
+        Ok(())
+    }
+
+    /// Ends the request of a device that no longer needs an answer. Returns
+    /// whose it was, when it still waited for one.
+    pub(crate) async fn withdraw(
+        &self,
+        secret_hash: &SecretHash,
+    ) -> Result<Option<Owner>, sqlx::Error> {
+        sqlx::query_as!(
+            Owner,
+            "DELETE FROM device_sign_in_requests
+             WHERE device_secret_hash = $1 AND status IN ('waiting', 'approved')
+             RETURNING account_id, user_id",
+            secret_hash.as_slice(),
+        )
+        .fetch_optional(&self.0)
+        .await
+    }
+}
+
+/// Ends every open code and request of the account, for a person who signs
+/// their other devices out.
+pub(crate) async fn end_all_requests(
+    tx: &mut PgConnection,
+    account_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "DELETE FROM device_sign_in_requests WHERE account_id = $1",
+        account_id,
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
 }
 
 /// The profile that signs in for a `handle@rox.one` address, for a person who

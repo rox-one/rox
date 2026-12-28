@@ -326,9 +326,7 @@ export function createEmailLogin(
   const send = async (withHandle: boolean): Promise<boolean> => {
     const typed = email().trim();
     const name =
-      options.intent === 'login' && !typed.includes('@', 1)
-        ? typedUsername(typed)
-        : undefined;
+      options.intent === 'login' ? typedUsername(typed) : undefined;
     if (typed && !name && !typed.includes('@')) {
       setSendError(inEnglish(() => t('deviceSignIn.emailOrUsernameInvalid')));
       return false;

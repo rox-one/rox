@@ -19,8 +19,9 @@ use uuid::Uuid;
 use crate::{
     api::{
         context::ApiContext,
-        login::passwordless::allowed_return_page,
+        login::{passkey::registration_session_token, passwordless::allowed_return_page},
         login_code_email::LoginCodeEmail,
+        session::device_sign_in::withdraw_email_code_request,
         utils::{
             append_signed_up_param_if_new_user, clear_legacy_domain_session_cookies_for,
             create_access_token_cookie, create_refresh_token_cookie,
@@ -313,6 +314,10 @@ pub async fn handler(
         owner_reporting::capture_signin(&ctx.db, attempt_event(Some(reason.to_owned())));
     }
     refuse_unless_matched(check).map_err(IntoResponse::into_response)?;
+    // This browser starts over: its earlier question needs no answer.
+    if let Some(earlier) = registration_session_token(&cookies) {
+        withdraw_email_code_request(&ctx, &earlier).await;
+    }
 
     let passwordless_response = ctx
         .auth_client
