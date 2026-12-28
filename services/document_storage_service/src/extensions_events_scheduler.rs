@@ -962,11 +962,12 @@ pub(crate) async fn load_session_edges(
     Ok(edges)
 }
 
-/// Computes and stores the `rox.work-cost` report of a session for one person:
-/// its own usage and that of the child sessions [`load_session_edges`] lets
-/// them open. The header, the agent tool and the end of a turn all use it, so
-/// they show the same numbers. With `access`, a child session the package's
-/// grant does not cover is left out, with the sessions it started.
+/// The `rox.work-cost` report of a session as of now, for one person: its own
+/// usage and that of the child sessions [`load_session_edges`] lets them open.
+/// The header and the agent tool both use it, so they show the same numbers. A
+/// child session the package's grant does not cover is left out, with the
+/// sessions it started. Nothing is stored: a stored report would still show
+/// what its reader has since lost access to.
 pub(crate) async fn compute_work_cost_report_with_edges(
     access: &ToolAccess,
     profile_id: Uuid,

@@ -266,6 +266,19 @@ export function buildAttributionChartData(
   };
 }
 
+const ACCESS_ERRORS = new Set<unknown>([
+  'permission_denied',
+  'permission_revoked',
+  'forbidden',
+]);
+
+/** Whether a report is missing for lack of access, not because of a failure. */
+export function isAccessError(error: unknown): boolean {
+  return (
+    error instanceof Error && 'code' in error && ACCESS_ERRORS.has(error.code)
+  );
+}
+
 export async function loadWorkCostReport(
   host: Host,
   sessionId: string
