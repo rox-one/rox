@@ -432,68 +432,203 @@ pub(crate) struct MacrodStartOptions {
 
 /// What [`macrod_start`] fails with when the person refuses the command; the
 /// webview matches on it.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
 const AGENT_COMMAND_DECLINED: &str = "agent-command-declined";
 
-/// The longest agent command that a confirmation can show whole.
-const AGENT_COMMAND_MAX_CHARS: usize = 400;
+/// The longest text that a confirmation can show whole.
+const CONFIRMABLE_MAX_CHARS: usize = 400;
 
-/// The command as the confirmation shows it, refused when the dialog could
-/// show something else than what would run: line breaks and other control
-/// characters, invisible or direction-changing ones, or too much text.
-fn confirmable_command(command: &str) -> Result<&str, String> {
-    let command = command.trim();
-    if command.is_empty() {
-        return Err("the agent command is empty".to_owned());
+/// A command or folder as the confirmation shows it, refused when the dialog
+/// could show something else than what would run: line breaks, invisible or
+/// direction-changing characters, or too much text.
+fn confirmable(text: &str) -> Result<&str, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err("it is empty".to_owned());
     }
-    if command.chars().count() > AGENT_COMMAND_MAX_CHARS {
+    if text.chars().count() > CONFIRMABLE_MAX_CHARS {
         return Err(format!(
-            "the agent command is longer than {AGENT_COMMAND_MAX_CHARS} characters; put it in a script"
+            "it is longer than {CONFIRMABLE_MAX_CHARS} characters"
         ));
     }
-    let hidden = |c: char| {
-        c.is_control()
-            || matches!(c,
-                '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
-                | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'
-                | '\u{e0000}'..='\u{e007f}')
-            || (c.is_whitespace() && c != ' ')
+    // Letters of any script, but not the blank ones among them.
+    let blank_letter = |c: char| {
+        matches!(
+            c,
+            '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}' | '\u{3164}' | '\u{ffa0}'
+        )
     };
-    if command.contains(hidden) || command.contains("    ") {
-        return Err("the agent command contains characters that would not be visible".to_owned());
+    let shown =
+        |c: char| c == ' ' || c.is_ascii_graphic() || (c.is_alphanumeric() && !blank_letter(c));
+    if !text.chars().all(shown) || text.contains("    ") {
+        return Err("it contains characters that a dialog would not show".to_owned());
     }
-    Ok(command)
+    Ok(text)
 }
 
+/// How long the page may not ask again after the person refused.
+const REFUSED_COOLDOWN: Duration = Duration::from_secs(10);
+
+/// Keeps the page from wearing the person down: one question at a time, and
+/// none right after a refusal.
+#[derive(Default)]
+struct Questions {
+    open: bool,
+    refused_at: Option<std::time::Instant>,
+}
+
+impl Questions {
+    fn ask(&mut self, now: std::time::Instant) -> bool {
+        let cooling = self
+            .refused_at
+            .is_some_and(|refused| now.duration_since(refused) < REFUSED_COOLDOWN);
+        let may_ask = !self.open && !cooling;
+        self.open |= may_ask;
+        may_ask
+    }
+
+    fn answered(&mut self, allowed: bool, now: std::time::Instant) {
+        self.open = false;
+        self.refused_at = (!allowed).then_some(now);
+    }
+}
+
+static QUESTIONS: Mutex<Questions> = Mutex::new(Questions {
+    open: false,
+    refused_at: None,
+});
+
 /// Ask the person, in a dialog the webview cannot draw or answer, whether to
-/// run `command`. The page may be a bundle this app did not ship with, so its
-/// word alone never starts a program of its choosing.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-async fn confirm_agent_command(window: &tauri::Window, command: &str) -> Result<(), String> {
+/// run `command` in `workspace`. The page may be a bundle this app did not
+/// ship with, so its word alone never starts a program of its choosing.
+async fn confirm_agent_command(
+    window: &tauri::Window,
+    command: &str,
+    workspace: &str,
+) -> Result<(), String> {
+    let refused = || AGENT_COMMAND_DECLINED.to_owned();
+    if !QUESTIONS
+        .lock()
+        .expect("questions lock")
+        .ask(std::time::Instant::now())
+    {
+        return Err(refused());
+    }
+    let answer = ask_to_run(
+        window,
+        "Run this agent on your computer?",
+        format!(
+            "Rox will start this command now and whenever Rox opens. It can read and change \
+             your files.\n\nCommand: {command}\n\nFolder: {workspace}\n\n\
+             Allow it only if you typed it yourself."
+        ),
+    )
+    .await;
+    QUESTIONS
+        .lock()
+        .expect("questions lock")
+        .answered(answer == Ok(true), std::time::Instant::now());
+    if answer? { Ok(()) } else { Err(refused()) }
+}
+
+/// The refusing button comes first, which makes it the one Enter presses: a
+/// dialog that appears while the person types must not be accepted by that.
+#[cfg(target_os = "macos")]
+async fn ask_to_run(
+    window: &tauri::Window,
+    title: &str,
+    description: String,
+) -> Result<bool, String> {
+    const RUN: &str = "Run";
     let answer = rfd::AsyncMessageDialog::new()
         .set_parent(window)
         .set_level(rfd::MessageLevel::Warning)
-        .set_title("Run this agent on your computer?")
-        .set_description(format!(
-            "Rox will start this command now and whenever Rox opens. It can read and change \
-             your files.\n\n{command}\n\nAllow it only if you typed it yourself."
+        .set_title(title)
+        .set_description(description)
+        .set_buttons(rfd::MessageButtons::OkCancelCustom(
+            "Don’t Run".to_owned(),
+            RUN.to_owned(),
         ))
-        .set_buttons(rfd::MessageButtons::OkCancel)
         .show()
         .await;
-    if answer == rfd::MessageDialogResult::Ok {
-        Ok(())
-    } else {
-        Err(AGENT_COMMAND_DECLINED.to_owned())
-    }
+    Ok(answer == rfd::MessageDialogResult::Custom(RUN.to_owned()))
+}
+
+/// As on macOS, Enter refuses. rfd cannot choose the default button here.
+#[cfg(target_os = "windows")]
+async fn ask_to_run(
+    window: &tauri::Window,
+    title: &str,
+    description: String,
+) -> Result<bool, String> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_YESNO, MessageBoxW,
+    };
+    use windows::core::HSTRING;
+
+    let owner = window
+        .hwnd()
+        .map_err(|error| format!("the window is gone: {error}"))?
+        .0 as isize;
+    let title = HSTRING::from(title);
+    let description = HSTRING::from(description);
+    tauri::async_runtime::spawn_blocking(move || {
+        // SAFETY: both strings outlive the call, and Windows checks the owner.
+        let answer = unsafe {
+            MessageBoxW(
+                Some(HWND(owner as *mut _)),
+                &description,
+                &title,
+                MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+            )
+        };
+        answer == IDYES
+    })
+    .await
+    .map_err(|error| format!("the question could not be shown: {error}"))
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-async fn confirm_agent_command(_window: &tauri::Window, _command: &str) -> Result<(), String> {
+async fn ask_to_run(
+    _window: &tauri::Window,
+    _title: &str,
+    _description: String,
+) -> Result<bool, String> {
     Err(
         "this app cannot confirm an agent command here; run `roxd service --agent-command` in a terminal"
             .to_owned(),
     )
+}
+
+/// What the page asks to run, once the person agreed to it. A command is
+/// confirmed together with its folder, which decides what its relative
+/// arguments mean, so neither changes alone afterwards.
+async fn confirmed(
+    app: &AppHandle,
+    window: &tauri::Window,
+    mut options: MacrodStartOptions,
+) -> Result<MacrodStartOptions, String> {
+    if let Some(command) = &options.agent_command {
+        let command = confirmable(command)
+            .map_err(|reason| format!("The agent command cannot be used: {reason}."))?
+            .to_owned();
+        let workspace = confirmable(options.workspace.as_deref().unwrap_or_default())
+            .map_err(|reason| format!("The workspace folder cannot be used: {reason}."))?
+            .to_owned();
+        confirm_agent_command(window, &command, &workspace).await?;
+        options.agent = None;
+        options.agent_command = Some(command);
+        options.workspace = Some(workspace);
+    } else if options.agent.is_none() && options.workspace.is_some() {
+        let inspection = macrod_query(app, &["inspect"]).await?;
+        if inspection.get("agent_id").and_then(|id| id.as_str()) == Some("custom") {
+            return Err(
+                "To change the folder of your own agent, set it up again with its command."
+                    .to_owned(),
+            );
+        }
+    }
+    Ok(options)
 }
 
 /// Start (or restart) the supervised daemon and remember to auto-start it on
@@ -503,13 +638,9 @@ pub(crate) async fn macrod_start(
     app: AppHandle,
     window: tauri::Window,
     state: tauri::State<'_, MacrodState>,
-    mut options: MacrodStartOptions,
+    options: MacrodStartOptions,
 ) -> Result<MacrodStatus, String> {
-    if let Some(command) = options.agent_command.take() {
-        let command = confirmable_command(&command)?.to_owned();
-        confirm_agent_command(&window, &command).await?;
-        options.agent_command = Some(command);
-    }
+    let options = confirmed(&app, &window, options).await?;
     start(&app, &state, &options).await
 }
 
@@ -880,7 +1011,7 @@ mod tests {
     #[test]
     fn only_a_command_the_dialog_shows_whole_can_be_confirmed() {
         assert_eq!(
-            confirmable_command("  /opt/агент acp --mode 'a b' "),
+            confirmable("  /opt/агент acp --mode 'a b' "),
             Ok("/opt/агент acp --mode 'a b'")
         );
         for hidden in [
@@ -890,10 +1021,26 @@ mod tests {
             "agent \u{202e}pca",
             "agent\u{200b} acp",
             "agent acp          && other",
+            "agent\u{3164}.js",
+            "agent\u{2800}.js",
+            "agent\u{fe0f}.js",
         ] {
-            assert!(confirmable_command(hidden).is_err(), "{hidden:?}");
+            assert!(confirmable(hidden).is_err(), "{hidden:?}");
         }
-        assert!(confirmable_command(&"a".repeat(AGENT_COMMAND_MAX_CHARS + 1)).is_err());
+        assert!(confirmable(&"a".repeat(CONFIRMABLE_MAX_CHARS + 1)).is_err());
+    }
+
+    #[test]
+    fn the_page_asks_one_question_at_a_time_and_none_after_a_refusal() {
+        let start = std::time::Instant::now();
+        let mut questions = Questions::default();
+        assert!(questions.ask(start));
+        assert!(!questions.ask(start), "one is open");
+        questions.answered(false, start);
+        assert!(!questions.ask(start + REFUSED_COOLDOWN / 2));
+        assert!(questions.ask(start + REFUSED_COOLDOWN));
+        questions.answered(true, start + REFUSED_COOLDOWN);
+        assert!(questions.ask(start + REFUSED_COOLDOWN));
     }
 
     #[test]
