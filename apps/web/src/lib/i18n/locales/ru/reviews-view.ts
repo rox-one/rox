@@ -145,6 +145,7 @@ export default {
     'Не удалось начать повторное подключение GitHub. Повторите попытку.',
   linksLoadError: 'Не удалось загрузить связи запросов на слияние',
   loadMorePullRequests: 'Загрузить ещё',
+  loadMoreIssues: 'Загрузить ещё',
   boardLoadMoreError: 'Не удалось загрузить остальные запросы на слияние.',
   boardNoneLoaded: 'Среди загруженных запросов на слияние подходящих нет',
   boardNoneLoadedDescription: 'Загружены ещё не все запросы.',

@@ -52,11 +52,13 @@ import { makePersisted } from '@solid-primitives/storage';
 import { Button, EmptyStatePanel } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import {
+  createEffect,
   createMemo,
   createRenderEffect,
   createSignal,
   type JSX,
   Match,
+  on,
   onMount,
   Show,
   Suspense,
@@ -82,6 +84,7 @@ import {
   ReviewsStatusTabs,
 } from './components/ReviewsStatusTabs';
 import { repositoryFullName } from './core/connected-repositories';
+import { githubLinkStatusOf } from './core/github-link-error';
 import {
   reviewsStatusTab,
   reviewsStatusTabSelection,
@@ -207,7 +210,8 @@ function ReviewsRoot() {
     },
   });
   const viewer = useUserContext();
-  const githubLink = useGithubLinkStatusQuery({ enabled: listVisible });
+  // The sidebar connects repositories beside an open pull request too.
+  const githubLink = useGithubLinkStatusQuery();
   const authorLogin = () =>
     githubLink.isPending ? undefined : githubLink.data?.username;
   const authorId = () =>
@@ -517,6 +521,21 @@ function ReviewsRoot() {
       issueRepositories().length > 0
   );
   usePending('reviews.issues', issues.isLoading);
+  // A search GitHub refused for the account itself says so until it runs
+  // again, which nothing else asks for once the account is connected anew.
+  createEffect(
+    on(
+      () => githubLink.dataUpdatedAt,
+      () => {
+        if (
+          githubAccountStatus() === 'linked' &&
+          githubLinkStatusOf(issues.error())
+        )
+          fireAndForget(issues.retry(), 'reviews-view.issues');
+      },
+      { defer: true }
+    )
+  );
   const issueControls = () => ({
     repositories: repositoryOptions(),
     selectedRepositories: repositories.ids(),

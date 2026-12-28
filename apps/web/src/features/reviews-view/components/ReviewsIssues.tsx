@@ -13,6 +13,7 @@ import type { GithubIssue } from '@service-auth/generated/schemas';
 import { Button, EmptyStatePanel } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import { For, Match, Show, Switch } from 'solid-js';
+import { githubLinkStatusOf } from '../core/github-link-error';
 import {
   MAX_ISSUE_REPOSITORIES,
   type useGithubIssuesQuery,
@@ -28,14 +29,6 @@ function issuesErrorText(error: unknown): string {
   if (thrownResultErrorHasCode(error, 'HTTP_ERROR'))
     return t('reviewsView.issuesThrottled');
   return t('reviewsView.issuesLoadError');
-}
-
-/** The link status an error reveals before the status read catches up. */
-function linkStatusOf(error: unknown): GithubLinkStatus | undefined {
-  if (thrownResultErrorHasCode(error, 'REAUTHENTICATION_REQUIRED'))
-    return 'reauthentication_required';
-  if (thrownResultErrorHasCode(error, 'NOT_FOUND')) return 'unlinked';
-  return undefined;
 }
 
 function IssueRow(props: { issue: GithubIssue }) {
@@ -135,7 +128,7 @@ export function ReviewsIssues(props: {
 }) {
   const source = props.source;
   const accountStatus = () =>
-    linkStatusOf(source.error()) ?? props.githubAccountStatus;
+    githubLinkStatusOf(source.error()) ?? props.githubAccountStatus;
   const LoadError = (error: { text: string; retry: () => void }) => (
     <div
       role="alert"
@@ -243,18 +236,21 @@ export function ReviewsIssues(props: {
                       total: source.totalCount(),
                     })}
               </span>
-              <Show when={source.hasMore()}>
+              <Show when={source.hasMore() || source.error()}>
                 <Button
                   variant="secondary"
                   size="sm"
                   loading={source.isLoadingMore()}
                   onClick={() =>
-                    fireAndForget(source.loadMore(), 'reviews-view.issues')
+                    fireAndForget(
+                      source.hasMore() ? source.loadMore() : source.retry(),
+                      'reviews-view.issues'
+                    )
                   }
                 >
                   {source.error()
                     ? t('reviewsView.tryAgain')
-                    : t('reviewsView.loadMorePullRequests')}
+                    : t('reviewsView.loadMoreIssues')}
                 </Button>
               </Show>
             </div>

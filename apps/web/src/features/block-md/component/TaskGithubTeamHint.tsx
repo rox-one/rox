@@ -3,7 +3,7 @@ import { useDocumentShareModal } from '@core/component/TopBar/shareModal';
 import { fireAndForget } from '@core/util/fireAndForget';
 import GithubIcon from '@icon/mcp-github.svg';
 import { useGithubLinkStatusQuery } from '@queries/auth';
-import { useDocumentTeamAccessQuery } from '@queries/storage/document-metadata';
+import { useTaskTeamAccessQuery } from '@queries/storage/document-metadata';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import { Button } from '@ui';
 import { type JSX, Show } from 'solid-js';
@@ -22,7 +22,7 @@ export function TaskGithubTeamHint(props: { documentId: string }): JSX.Element {
     githubLink.data.status === 'linked' &&
     team.isSuccess &&
     !!team.data;
-  const teamAccess = useDocumentTeamAccessQuery(documentId, isLinkedMember);
+  const teamAccess = useTaskTeamAccessQuery(documentId, isLinkedMember);
   const openShare = useDocumentShareModal(
     () => ({ documentId: props.documentId, blockAlias: 'task' }),
     {
@@ -31,8 +31,10 @@ export function TaskGithubTeamHint(props: { documentId: string }): JSX.Element {
   );
   const visible = () =>
     isLinkedMember() &&
+    team.isSuccess &&
+    !!team.data &&
     teamAccess.isSuccess &&
-    teamGithubSkipsTask(teamAccess.data);
+    teamGithubSkipsTask(teamAccess.data, team.data.team.id);
 
   return (
     <Show when={visible()}>

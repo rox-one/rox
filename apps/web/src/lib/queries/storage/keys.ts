@@ -116,7 +116,7 @@ export const entityKeys = createQueryKeys('entity', {
   documentAccessLevel: (documentId: string) => ({
     queryKey: [documentId, 'accessLevel'],
   }),
-  documentTeamAccess: (documentId: string) => ({
+  taskTeamAccess: (documentId: string) => ({
     queryKey: [documentId, 'teamAccess'],
   }),
   projectData: (projectId: string) => ({

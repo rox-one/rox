@@ -201,7 +201,7 @@ function InlineTaskGithubPullRequestsContent(props: {
           icon={<GitBranch class="size-3 shrink-0" />}
         ></CopyButton>
         <Show when={props.isOwner}>
-          <Suspense>
+          <Suspense fallback={null}>
             <TaskGithubTeamHint documentId={props.blockId} />
           </Suspense>
         </Show>

@@ -1,9 +1,16 @@
-import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel';
+import type { TaskTeamAccess } from '@queries/storage/document-metadata';
 
 /**
  * Whether a GitHub connection made for a team skips a task: it links only
- * tasks the team can edit.
+ * tasks numbered in the team or that the team can edit.
  */
-export function teamGithubSkipsTask(teamAccess: AccessLevel | null): boolean {
-  return teamAccess !== 'edit' && teamAccess !== 'owner';
+export function teamGithubSkipsTask(
+  access: TaskTeamAccess,
+  teamId: string
+): boolean {
+  return (
+    access.numberedInTeam !== teamId &&
+    access.accessLevel !== 'edit' &&
+    access.accessLevel !== 'owner'
+  );
 }

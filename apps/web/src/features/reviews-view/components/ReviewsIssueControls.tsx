@@ -9,7 +9,7 @@ import { t } from '@app/lib/i18n';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { Accordion } from '@kobalte/core/accordion';
-import { GithubIssueInvolvement } from '@service-auth/generated/schemas';
+import { GithubIssueInvolvement } from '@service-auth/generated/schemas/githubIssueInvolvement';
 import { createSignal, For } from 'solid-js';
 
 type IssueFilterId = 'involvement' | 'repository';

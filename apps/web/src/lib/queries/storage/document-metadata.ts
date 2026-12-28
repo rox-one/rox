@@ -128,30 +128,46 @@ export function useDocumentAccessLevelQuery(documentId: Accessor<string>) {
   return useQuery(() => documentAccessLevelQueryOptions(documentId()));
 }
 
-async function fetchDocumentTeamAccess(
+/** How a team reaches a task. */
+export type TaskTeamAccess = {
+  /** What the owner's team may do with it; null when it is not shared. */
+  accessLevel: AccessLevel | null;
+  /** The team the task is numbered in, which it can be without being shared. */
+  numberedInTeam: string | null;
+};
+
+async function fetchTaskTeamAccess(
   documentId: string
-): Promise<AccessLevel | null> {
-  const result = await storageServiceClient.getDocumentPermissions({
-    document_id: documentId,
-  });
-  if (result.isErr()) {
-    throw new Error('Failed to fetch document team access');
+): Promise<TaskTeamAccess> {
+  const [permissions, metadata] = await Promise.all([
+    storageServiceClient.getDocumentPermissions({ document_id: documentId }),
+    storageServiceClient.getDocumentMetadata({ documentId }),
+  ]);
+  if (permissions.isErr() || metadata.isErr()) {
+    throw new Error('Failed to fetch task team access');
   }
-  return result.value.teamShareAccessLevel ?? null;
+  return {
+    accessLevel: permissions.value.teamShareAccessLevel ?? null,
+    numberedInTeam: metadata.value.documentMetadata.teamId ?? null,
+  };
 }
 
-/** What the owner's team may do with a document; null when it is not shared. */
-export function useDocumentTeamAccessQuery(
+function taskTeamAccessQueryOptions(documentId: string, enabled: boolean) {
+  return queryOptions({
+    queryKey: entityKeys.taskTeamAccess(documentId).queryKey,
+    queryFn: () => fetchTaskTeamAccess(documentId),
+    staleTime: STALE_TIME,
+    gcTime: GC_TIME,
+    enabled: enabled && !!documentId,
+  });
+}
+
+/** How the owner's team reaches a task. */
+export function useTaskTeamAccessQuery(
   documentId: Accessor<string>,
   enabled: Accessor<boolean>
 ) {
-  return useQuery(() => ({
-    queryKey: entityKeys.documentTeamAccess(documentId()).queryKey,
-    queryFn: () => fetchDocumentTeamAccess(documentId()),
-    staleTime: STALE_TIME,
-    gcTime: GC_TIME,
-    enabled: enabled() && !!documentId(),
-  }));
+  return useQuery(() => taskTeamAccessQueryOptions(documentId(), enabled()));
 }
 
 /** One shared query per unique document, even when a board renders several occurrences. */

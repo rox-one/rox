@@ -140,6 +140,7 @@ export default {
   reconnectGithubFailed: 'Couldn’t start reconnecting GitHub. Try again.',
   linksLoadError: 'Pull request links couldn’t be loaded',
   loadMorePullRequests: 'Load more pull requests',
+  loadMoreIssues: 'Load more issues',
   boardLoadMoreError: 'Couldn’t load more pull requests.',
   boardNoneLoaded: 'None of the pull requests loaded so far match',
   boardNoneLoadedDescription: 'There are more to look through.',
