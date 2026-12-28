@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 209
 title: "fix(extensions): show that an agent has not answered and start it once"
 date: 2026-12-28
 area: extensions
@@ -14,7 +14,7 @@ source: written
 
 # Show that an agent has not answered and start it once
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#209](https://github.com/rox-one/rox/pull/209)
 
 ## Symptom
 
