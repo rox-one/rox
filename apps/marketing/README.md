@@ -67,8 +67,15 @@ link.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
 waits while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion. The pause button above the cards stops all
-movement of the page where it is.
+visitor asked for reduced motion. After three rounds its steps stop on
+that one by themselves, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
+Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
+pressed, or moved with the arrows, and a finger can still scroll the page.
+
+The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
+floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
+an icon grows a little. Change these for all of them, not for one page.
+
 `SceneHost` puts that resting step into the prerendered page and loads the
 scenes' code shortly before the first one is reached, so a new scene must draw
 the same resting step on the server and in the browser. Register it in
@@ -78,8 +85,9 @@ the same resting step on the server and in the browser. Register it in
 icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
 every menu link in the prerendered HTML, hidden until opened. The «New» badge
-above Changelog is always shown. The one action is `SignupButton`; there
-is no public installer yet, so nothing offers a download. Page actions use
+above Changelog is always shown. The one action of the header is `SignupButton`,
+and the footer has none; there is no public installer yet, so nothing offers a
+download. Page actions use
 `.rx-button`.
 
 ### Product pages
@@ -312,12 +320,26 @@ and native previews.
 
 ## Changelog
 
-`/changelog` is a Russian page with an English name, built from merged pull requests of
-`rox-one/rox`. It lists only what already runs in the app, so it is empty until
-the first release that qualifies. The page follows the light and dark
-theme of the site and stays out of search results while it is empty.
+`/changelog` is a Russian page with an English name and the only page of changes: one
+list of all dates, newest first. A date is grouped by area of the app
+(`CHANGE_AREAS` sets the order) and inside an area by kind: Новое, Улучшено,
+Исправлено. An entry with several areas is listed once, under the first one.
 
-An entry is published when all of this holds:
+The list has two sources:
+
+- Releases since December 2026 are built from merged pull requests of
+  `rox-one/rox` and are part of the prerendered page. Only what already runs in
+  the app is listed.
+- Older dates come from `changelog/history.md`, one line per change with the
+  numbers of its lines in `apps/docs/changelog/*.mdx`. The file is closed: correct
+  a text there, but add nothing new. `bun run changelog` turns it into one data
+  file per month, and the page loads the next month before the reader reaches the
+  end of the list. A link to an older date loads the months up to it.
+
+The English release notes in `apps/docs/changelog` stay in the repository as that
+source and are not published; their addresses redirect to `/changelog`.
+
+A new entry is published when all of this holds:
 
 1. The pull request is merged and has a note for readers: the section
    `Что нового` in its description, or an entry in `changelog/notes.md`, which

@@ -2065,6 +2065,11 @@
       "permanent": true
     },
     {
+      "source": "/changelog/:path*",
+      "destination": "https://rox.one/changelog",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "destination": "https://rox.one/docs/:path*",
       "permanent": true

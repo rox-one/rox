@@ -89,8 +89,10 @@ html[data-palette="cream"] {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    opacity 160ms ease,
-    transform 240ms var(--rx-ease);
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 320ms var(--rx-ease),
+    transform 320ms var(--rx-ease);
 }
 .rx-button-big {
   height: 46px;
@@ -103,7 +105,15 @@ html[data-palette="cream"] {
   color: var(--rx-ink);
 }
 .rx-button:hover {
-  opacity: 0.85;
+  background: color-mix(in srgb, var(--rx-button) 84%, var(--rx-accent));
+  box-shadow: 0 10px 24px -12px
+    color-mix(in srgb, var(--rx-accent) 70%, transparent);
+  transform: translateY(-1px);
+}
+.rx-button-line:hover {
+  border-color: var(--rx-muted);
+  background: var(--rx-card);
+  box-shadow: none;
 }
 .rx-button:active {
   transform: scale(0.97);
@@ -151,5 +161,8 @@ html[data-palette="cream"] {
   .rx-app-icon,
   .rx-button {
     transition: none;
+  }
+  .rx-button:is(:hover, :active) {
+    transform: none;
   }
 }

@@ -8,12 +8,12 @@ import { DOWNLOAD_LINK } from '../src/features/marketing/core/site-links';
 
 const root = path.resolve(import.meta.dirname, '../src');
 
-/** Keep discovery focused: no release notes, tool references or legal texts. */
+/** Keep discovery focused: no tool references or legal texts. */
 export function curateSearchPages(pages: SearchPage[]): SearchPage[] {
   return pages.filter(
     (page) =>
       (OPEN.legal || !LEGAL_PAGES.includes(page.href)) &&
-      !/\/changelog(?:\/|$)|\/AI\/mcp\/tools(?:\/|$)/.test(page.href) &&
+      !/\/AI\/mcp\/tools(?:\/|$)/.test(page.href) &&
       !/^(Legal|Company)$/.test(page.context)
   );
 }

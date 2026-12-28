@@ -4,11 +4,13 @@ import {
   createSignal,
   onCleanup,
   onMount,
+  untrack,
 } from 'solid-js';
-import { scenesMoving } from './motion';
 
 /** How long a scene waits after a visitor has pressed something in it. */
 const HOLD_MS = 7000;
+/** After this many rounds a scene rests until it comes into view again. */
+const ROUNDS = 3;
 
 /**
  * Plays a drawn piece of the product as numbered steps.
@@ -16,7 +18,8 @@ const HOLD_MS = 7000;
  * The prerendered page, a page without scripts and a visitor who asked for
  * less motion all get `rest`, so that step has to show the finished picture.
  * Steps advance only while the scene is on screen, and they wait while someone
- * points at it or has the focus inside it.
+ * points at it or has the focus inside it. After a few rounds a scene stops on
+ * `rest` by itself; pages have no switch for movement.
  */
 export function createScene(options: {
   steps: number;
@@ -36,6 +39,7 @@ export function createScene(options: {
   let element!: HTMLElement;
   let pointed = false;
   let holdUntil = 0;
+  let ticks = 0;
 
   onMount(() => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,10 +65,14 @@ export function createScene(options: {
   });
 
   createEffect(() => {
-    if (!playing() || !scenesMoving() || taken()) return;
+    if (!playing() || taken()) return;
+    ticks = 0;
     const timer = window.setInterval(() => {
       if (pointed || document.hidden || performance.now() < holdUntil) return;
       if (element.querySelector(':focus-visible')) return;
+      if (ticks >= ROUNDS * options.steps && untrack(step) === options.rest)
+        return;
+      ticks += 1;
       setStep((current) => (current + 1) % options.steps);
     }, options.interval);
     onCleanup(() => window.clearInterval(timer));
@@ -77,6 +85,7 @@ export function createScene(options: {
     step,
     go: (next) => {
       holdUntil = performance.now() + HOLD_MS;
+      ticks = 0;
       setStep(next);
     },
     take: () => setTaken(true),

@@ -3,12 +3,10 @@ import { setPageSeo } from '../../../app/utils/utilSeo';
 import { HeroWindow } from '../components/home/HeroWindow';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModuleTile } from '../components/ModuleTile';
-import { MotionSwitch } from '../components/MotionSwitch';
 import { PageHeading } from '../components/PageHeading';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
-import { scenesMoving } from '../components/scenes/motion';
 import { OPEN } from '../core/availability';
 import { MODULES } from '../core/modules';
 import { GITHUB_URL, type SiteIconName } from '../core/site-links';
@@ -126,12 +124,7 @@ export function HomePage() {
   let page!: HTMLElement;
   onMount(() => followPointer(page));
   return (
-    <main
-      ref={page}
-      class="rx rx-page rx-home"
-      lang="ru"
-      data-still={!scenesMoving()}
-    >
+    <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
           <RoxAppIcon size={64} />
@@ -151,10 +144,9 @@ export function HomePage() {
       <HeroWindow />
 
       <section class="rx-section" aria-labelledby="rx-inside">
-        <div class="rx-inside">
-          <h2 id="rx-inside">Всё работает вместе</h2>
-          <MotionSwitch />
-        </div>
+        <h2 id="rx-inside" class="rx-inside">
+          Всё работает вместе
+        </h2>
         <div class="rx-bento">
           <For each={MODULES}>{(module) => <ModuleTile module={module} />}</For>
         </div>

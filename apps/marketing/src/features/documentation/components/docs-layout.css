@@ -51,6 +51,13 @@
   font-size: 15px;
   white-space: nowrap;
 }
+/* Everything that answers the pointer in the guides does it at one pace. */
+:where(.docs-tabs, .docs-layout, .docs-home) :where(a, button, summary) {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
 .docs-tabs nav a:hover {
   color: var(--rx-ink);
 }

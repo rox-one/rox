@@ -1,5 +1,6 @@
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
+import { createKanban, type Lanes } from './createKanban';
 import { createScene } from './createScene';
 import { Avatar, type Person, Pills } from './parts';
 
@@ -13,78 +14,70 @@ const STAGES = ['Идея', 'В работе', 'Готово'] as const;
 
 const RECORDS: readonly {
   title: string;
-  stage: 0 | 1 | 2;
   who: Person;
   /** Start and length on the timeline, in percent. */
   span: readonly [number, number];
-  /** Place inside its column on the board. */
-  place: number;
   tone: string;
 }[] = [
   {
     title: 'Страница',
-    stage: 1,
     who: 'lena',
     span: [8, 42],
-    place: 0,
     tone: 'blue',
   },
   {
     title: 'Договор',
-    stage: 1,
     who: 'mark',
     span: [0, 34],
-    place: 1,
     tone: 'violet',
   },
   {
     title: 'Рассылка',
-    stage: 0,
     who: 'anna',
     span: [46, 34],
-    place: 0,
     tone: 'orange',
   },
   {
     title: 'Цены',
-    stage: 2,
     who: 'oleg',
     span: [22, 32],
-    place: 0,
     tone: 'green',
   },
   {
     title: 'Обзор',
-    stage: 0,
     who: 'anna',
     span: [62, 38],
-    place: 1,
     tone: 'yellow',
   },
 ];
+const FIRST: Lanes = [['Рассылка', 'Обзор'], ['Страница', 'Договор'], ['Цены']];
 const ROW = 38;
 
 function spot(record: (typeof RECORDS)[number], index: number, view: View) {
-  if (view === 'board')
-    return {
-      left: `calc(${(record.stage * 100) / 3}% + 4px)`,
-      width: 'calc(33.333% - 8px)',
-      top: `${record.place * 50}px`,
-      height: '42px',
-    };
   const [start, length] = view === 'time' ? record.span : [0, 100];
   return {
     left: `${start}%`,
     width: `${length}%`,
     top: `${index * ROW}px`,
     height: view === 'time' ? '28px' : `${ROW}px`,
+    translate: '0px 0px',
   };
 }
 
-/** The same five records glide from a table to a board and a timeline. */
+/** The same five records glide from a table to a board and a timeline. A stage
+    changed in one view is changed in all of them. */
 export function DatabaseScene() {
   const scene = createScene({ steps: VIEWS.length, rest: 0, interval: 3200 });
   const view = (): View => VIEWS[scene.step()]?.id ?? 'table';
+  const board = createKanban({
+    titles: STAGES,
+    first: FIRST,
+    height: 196,
+    card: 42,
+    step: 50,
+    onTake: scene.take,
+    draggable: () => view() === 'board',
+  });
   return (
     <div class="rs-panel rs-base" ref={scene.ref} data-view={view()}>
       <div class="rs-head">
@@ -110,19 +103,41 @@ export function DatabaseScene() {
           {(title) => <span>{title}</span>}
         </For>
       </p>
-      <ul>
+      <div class="rs-base-rows">
+        <Show when={board.slot()}>
+          {(slot) => <i class="rs-slot" style={slot()} />}
+        </Show>
         <For each={RECORDS}>
           {(record, index) => (
-            <li data-tone={record.tone} style={spot(record, index(), view())}>
+            <button
+              type="button"
+              class="rs-drag"
+              data-tone={record.tone}
+              data-held={board.held()?.id === record.title}
+              style={
+                view() === 'board'
+                  ? {
+                      width: 'calc(33.333% - 8px)',
+                      height: '42px',
+                      ...board.place(record.title),
+                    }
+                  : spot(record, index(), view())
+              }
+              aria-label={`${record.title}, этап «${STAGES[board.lane(record.title)]}». Стрелки двигают запись`}
+              {...board.handlers(record.title)}
+            >
               <b>{record.title}</b>
               <span class="rs-tag" data-tone={record.tone}>
-                {STAGES[record.stage]}
+                {STAGES[board.lane(record.title)]}
               </span>
               <Avatar person={record.who} />
-            </li>
+            </button>
           )}
         </For>
-      </ul>
+      </div>
+      <span class="rx-sr-only" role="status">
+        {board.said()}
+      </span>
     </div>
   );
 }
