@@ -38,6 +38,9 @@ export type CatalogPlan<Id extends string = string> = {
   cta: string;
   event: string;
   features: readonly string[];
+  /** How much AI it holds next to Pro, for the drawing on the card. Free has
+      a limited amount without a published size. */
+  aiShare?: number;
 };
 
 /** `true` is included, `false` is not, a string is shown as written. */
@@ -81,6 +84,40 @@ export function planPriceLabel(plan: CatalogPlan): {
           };
   }
 }
+
+export type BillingPeriod = 'month' | 'year';
+
+/** The amount and terms under a chosen way of paying. A plan that is not sold
+    for a year says so instead of showing a made-up price. */
+export function planPriceAt(
+  plan: CatalogPlan,
+  period: BillingPeriod
+): { cents: number | null; terms: string } {
+  const { price } = plan;
+  if (price.status === 'unconfirmed') return { cents: null, terms: '' };
+  if (price.status === 'free')
+    return { cents: 0, terms: 'за человека в месяц' };
+  const { monthlyCents, annualMonthlyCents } = price;
+  if (period === 'month')
+    return { cents: monthlyCents, terms: 'за человека в месяц' };
+  return annualMonthlyCents === undefined
+    ? {
+        cents: monthlyCents,
+        terms: 'за человека в месяц, только помесячная оплата',
+      }
+    : { cents: annualMonthlyCents, terms: planPriceLabel(plan).terms };
+}
+
+/** The most a year's payment saves on any plan, in whole percent. */
+export const annualSaving = (catalog: PlanCatalog) =>
+  Math.max(
+    0,
+    ...catalog.plans.map(({ price }) =>
+      price.status === 'confirmed' && price.annualMonthlyCents !== undefined
+        ? Math.floor((1 - price.annualMonthlyCents / price.monthlyCents) * 100)
+        : 0
+    )
+  );
 
 /** Only an available plan with a known price has a signup or purchase action. */
 export function canPurchase(plan: CatalogPlan): boolean {
@@ -213,6 +250,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       service: 'Своими силами',
       cta: 'Попробовать Pro',
       event: 'pricing_paid_connect_google',
+      aiShare: 1,
       features: [
         'Всё, что есть в Free',
         `${LIMITS.pro.usage} объём ИИ, все модели`,
@@ -233,6 +271,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       service: 'С помощью специалиста',
       cta: 'Выбрать Business',
       event: 'pricing_business_connect_google',
+      aiShare: 3,
       features: [
         'Всё, что есть в Pro',
         'В 3 раза больше ИИ, чем в Pro',
@@ -253,6 +292,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       service: 'С помощью специалиста',
       cta: 'Выбрать Max',
       event: 'pricing_max_connect_google',
+      aiShare: 10,
       features: [
         'Всё, что есть в Business',
         'В 10 раз больше ИИ, чем в Pro',

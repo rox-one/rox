@@ -1,59 +1,51 @@
 import { createEffect, on, onCleanup } from 'solid-js';
 import { loadAnime } from './engines';
 
-/**
- * A number that counts to its new value. The final text is in the page at
- * once for the prerendered HTML and for screen readers, which never hear the
- * numbers in between.
- */
+/** A number that counts to its new value. */
 export function Roll(props: {
   value: number;
   format: (value: number) => string;
 }) {
   let shown!: HTMLSpanElement;
-  let current = props.value;
-  let stop: (() => void) | undefined;
+  const state = { value: props.value };
+  const write = (value: number) => {
+    state.value = value;
+    shown.textContent = props.format(value);
+  };
+  let stop = () => {};
   createEffect(
     on(
       () => props.value,
       async (value) => {
-        stop?.();
-        const state = { value: current };
+        stop();
         let isStopped = false;
         stop = () => {
           isStopped = true;
         };
         const anime = await loadAnime().catch(() => undefined);
         if (isStopped) return;
-        if (!anime) {
-          shown.textContent = props.format(value);
-          return;
-        }
+        if (!anime) return write(value);
         const run = anime.animate(state, {
           value,
           duration: 620,
           ease: 'outExpo',
+          // Whole dollars on the way, the exact amount at the end.
           onUpdate: () => {
-            current = state.value;
-            shown.textContent = props.format(Math.round(current));
+            shown.textContent = props.format(
+              Math.round(state.value / 100) * 100
+            );
           },
-          onComplete: () => {
-            current = value;
-            shown.textContent = props.format(value);
-          },
+          onComplete: () => write(value),
         });
         stop = () => run.cancel();
       },
       { defer: true }
     )
   );
-  onCleanup(() => stop?.());
+  onCleanup(() => stop());
   return (
-    <span class="rx-roll">
-      <span class="rx-sr-only">{props.format(props.value)}</span>
-      <span ref={shown} aria-hidden="true">
-        {props.format(current)}
-      </span>
+    <span ref={shown} class="rx-roll">
+      {props.format(state.value)}
     </span>
   );
 }

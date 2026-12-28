@@ -1,6 +1,6 @@
 /* Colors come from light-page.css. The cards need more room than an article. */
 html:has(.plugins) {
-	--light-page: #f3f6f9;
+	--light-page: #fff;
 	--page-max: 1200px;
 	--plugins-tick: #aebac6;
 }
@@ -80,12 +80,21 @@ html:has(.plugins) {
 .plugins-ticks i {
 	flex: 1;
 	min-width: 0;
-	background: linear-gradient(var(--plugins-tick), var(--plugins-tick))
+	--mark: color-mix(in oklab, var(--tone) 46%, #fff);
+	background: linear-gradient(var(--mark), var(--mark))
 		center / 2px 100% no-repeat;
-	transition: opacity 0.15s;
+	transform: scaleY(calc(1 + var(--near, 0) * 0.34));
+	transform-origin: bottom;
+	transition:
+		opacity 0.2s,
+		transform 0.18s ease-out;
+}
+/* Around the pointer the marks take the colour of their group. */
+.plugins-ticks i[style*="--near"]:not([style*="--near: 0.00"]) {
+	background-image: linear-gradient(var(--tone), var(--tone));
 }
 .plugins-ticks i.is-on {
-	background-image: linear-gradient(var(--light-accent), var(--light-accent));
+	background-image: linear-gradient(var(--tone), var(--tone));
 }
 .plugins-ticks i.is-off {
 	opacity: 0.35;
@@ -123,15 +132,17 @@ html:has(.plugins) {
 }
 .plugins-groups {
 	position: sticky;
+	margin: -4px 0 0 -14px;
 	top: 88px;
 }
 .plugins-groups button {
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	position: relative;
 	width: 100%;
-	min-height: 44px;
-	padding: 0;
+	min-height: 42px;
+	padding: 0 14px;
 	border: 0;
 	background: none;
 	font: inherit;
@@ -139,11 +150,12 @@ html:has(.plugins) {
 	text-align: left;
 	cursor: pointer;
 }
-.plugins-groups button::before {
+.plugins-groups button i {
 	flex: none;
-	width: 7px;
-	height: 7px;
-	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 3px;
+	background: var(--tone, var(--light-ink));
 }
 #app-scroll-root .plugins-groups button {
 	color: var(--light-muted);
@@ -153,10 +165,11 @@ html:has(.plugins) {
 	button:is(:hover, [aria-pressed="true"]) {
 	color: var(--light-ink);
 }
-.plugins-groups [aria-pressed="true"]::before {
-	background: var(--light-accent);
+.plugins-groups:not([data-sliding]) [aria-pressed="true"] {
+	border-radius: 999px;
+	background: var(--light-raised);
 }
-.plugins-groups span {
+.plugins-groups button span {
 	margin-left: auto;
 	font-size: 14px;
 	font-variant-numeric: tabular-nums;
@@ -236,14 +249,20 @@ html:has(.plugins) {
 	flex-direction: column;
 	height: 100%;
 	padding: 20px;
-	border: 1px solid transparent;
-	border-radius: 16px;
-	background: #fff;
+	border-radius: 20px;
+	background: color-mix(in oklab, var(--tone) 6%, #fff);
 	color: var(--light-ink);
+	transition: background-color 0.24s;
 }
 #app-scroll-root .plugins-cards a:hover {
-	border-color: var(--plugins-tick);
+	background: color-mix(in oklab, var(--tone) 12%, #fff);
 	text-decoration: none;
+}
+.plugins-cards .plugins-icon {
+	transition: transform 0.64s var(--rx-spring);
+}
+.plugins-cards a:hover .plugins-icon {
+	transform: rotate(-6deg) scale(1.1);
 }
 .plugins-icon {
 	display: grid;
@@ -251,10 +270,10 @@ html:has(.plugins) {
 	place-items: center;
 	width: 44px;
 	height: 44px;
-	border: 1px solid var(--light-line);
-	border-radius: 12px;
+	border-radius: 13px;
 	background: #fff;
-	color: var(--light-accent);
+	box-shadow: var(--rx-float);
+	color: var(--tone, var(--light-accent));
 }
 .plugins-icon svg {
 	width: 22px;
@@ -283,8 +302,8 @@ html:has(.plugins) {
 .plugins-empty {
 	margin-top: 24px;
 	padding: 40px;
-	border-radius: 16px;
-	background: #fff;
+	border-radius: 20px;
+	background: var(--light-raised);
 }
 .plugins-empty :is(h1, h2) {
 	outline: none;
@@ -364,8 +383,8 @@ html:has(.plugins) {
 }
 .plugins-box {
 	padding: 28px;
-	border-radius: 16px;
-	background: #fff;
+	border-radius: 20px;
+	background: var(--light-raised);
 }
 .plugins-box + .plugins-box {
 	margin-top: 12px;

@@ -1,4 +1,4 @@
-import { isCalm, loadSpring, type SpringEngine } from './engines';
+import { isCalm, type SpringEngine } from './engines';
 
 const SPRING = { type: 'spring', stiffness: 190, damping: 24 } as const;
 
@@ -234,58 +234,91 @@ export function unfoldDetails(root: HTMLElement, { animate }: SpringEngine) {
 }
 
 /** A page opened from another one comes in softly instead of jumping in. */
-export async function enterPage(page: HTMLElement) {
-  const { animate } = await loadSpring();
+export function enterPage(page: HTMLElement, { animate }: SpringEngine) {
   animate(
     page,
-    isCalm()
-      ? { opacity: [0, 1] }
-      : { opacity: [0, 1], y: [14, 0], filter: ['blur(4px)', 'blur(0px)'] },
-    { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+    isCalm() ? { opacity: [0, 1] } : { opacity: [0, 1], y: [16, 0] },
+    { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
   ).then(() => {
-    // The menus and sticky parts inside measure themselves from the page.
+    // A leftover transform would pin what is `fixed` inside.
     page.style.transform = '';
-    page.style.filter = '';
   });
 }
 
+const gliding = new WeakMap<Element, { stop: () => void }>();
+
 /**
- * Cards that stay after a filter glide to their new places; new ones appear.
- * Call it around the change: `glide(list, 'a', () => setFilter(...))`.
+ * Cards that stay after a filter glide to their new places, new ones appear.
+ * `change` may show its result a moment later, as a new address does.
  */
-export async function glide(
+export function glide(
   root: HTMLElement,
   selector: string,
-  change: () => void
+  change: () => void,
+  { animate }: SpringEngine
 ) {
   const isNear = (box: DOMRect) =>
     box.bottom > -200 && box.top < window.innerHeight + 200;
   const before = new Map<Element, DOMRect>();
-  for (const item of root.querySelectorAll(selector)) {
-    const box = item.getBoundingClientRect();
-    if (isNear(box)) before.set(item, box);
+  const cards = () => root.querySelectorAll<HTMLElement>(selector);
+  for (const card of cards()) {
+    const box = card.getBoundingClientRect();
+    if (isNear(box)) before.set(card, box);
   }
-  change();
-  if (typeof IntersectionObserver === 'undefined') return;
-  const { animate } = await loadSpring().catch(() => ({ animate: undefined }));
-  if (!animate) return;
   const calm = isCalm();
-  let order = 0;
-  for (const item of root.querySelectorAll<HTMLElement>(selector)) {
-    const box = item.getBoundingClientRect();
-    if (!isNear(box)) continue;
-    const old = before.get(item);
-    if (!old)
-      animate(
-        item,
-        calm ? { opacity: [0, 1] } : { opacity: [0, 1], scale: [0.94, 1] },
-        { duration: 0.32, delay: Math.min(order++, 12) * 0.02 }
-      );
-    else if (!calm && (old.top !== box.top || old.left !== box.left))
-      animate(
-        item,
-        { x: [old.left - box.left, 0], y: [old.top - box.top, 0] },
-        { type: 'spring', stiffness: 260, damping: 30 }
-      );
-  }
+  // Runs before the changed list is painted.
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    clearTimeout(limit);
+    for (const card of cards()) {
+      gliding.get(card)?.stop();
+      card.style.transform = '';
+    }
+    let order = 0;
+    const moves = [...cards()]
+      .map((card) => ({ card, box: card.getBoundingClientRect() }))
+      .filter(({ box }) => isNear(box));
+    for (const { card, box } of moves) {
+      const old = before.get(card);
+      if (!old) {
+        animate(
+          card,
+          calm ? { opacity: [0, 1] } : { opacity: [0, 1], scale: [0.94, 1] },
+          { duration: 0.32, delay: Math.min(order++, 12) * 0.02 }
+        );
+      } else if (!calm && (old.top !== box.top || old.left !== box.left)) {
+        gliding.set(
+          card,
+          animate(
+            card,
+            { x: [old.left - box.left, 0], y: [old.top - box.top, 0] },
+            { type: 'spring', stiffness: 260, damping: 30 }
+          )
+        );
+      }
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  const limit = setTimeout(() => observer.disconnect(), 500);
+  change();
+}
+
+/** An element of a new page continues from the place `from` of the old one. */
+export function flyFrom(
+  target: HTMLElement,
+  from: DOMRect,
+  { animate }: SpringEngine
+) {
+  if (isCalm()) return;
+  const to = target.getBoundingClientRect();
+  target.style.transformOrigin = '0 0';
+  animate(
+    target,
+    {
+      x: [from.left - to.left, 0],
+      y: [from.top - to.top, 0],
+      scale: [from.width / to.width, 1],
+    },
+    { type: 'spring', stiffness: 230, damping: 26 }
+  );
 }

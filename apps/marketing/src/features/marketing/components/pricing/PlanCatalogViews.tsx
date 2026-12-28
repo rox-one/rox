@@ -1,22 +1,83 @@
 import Check from '@icon/system/regular/check.svg';
 import Minus from '@icon/system/regular/minus.svg';
 import Plus from '@icon/system/regular/plus.svg';
-import { For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { ctaHref, handleCtaClick } from '../../../../app/utils/utilCta';
 import { OPEN } from '../../core/availability';
+import type { Tone } from '../../core/tones';
+import { formatUsd } from '../../core/format-usd';
+import { slideMark } from '../../motion/behaviours';
+import { loadAnime, loadSpring, onEngine } from '../../motion/engines';
+import { Roll } from '../../motion/Roll';
 import {
+  annualSaving,
+  type BillingPeriod,
   type CatalogPlan,
   canPurchase,
   PLAN_UNAVAILABLE,
   type PlanCatalog,
   type PlanValue,
-  planPriceLabel,
+  PRICE_UNCONFIRMED,
+  planPriceAt,
   planValueLabel,
 } from '../../core/plan-catalog';
 import './plans.css';
 
-function PlanCard(props: { plan: CatalogPlan }) {
-  const price = () => planPriceLabel(props.plan);
+const TONES: Record<string, Tone> = {
+  pro: 'mail',
+  business: 'task',
+  max: 'doc',
+};
+
+/** Ten bars, as many of them full as the plan has AI next to Pro. */
+function AiShare(props: { share: number | undefined }) {
+  return (
+    <span class="rx-plan-ai" aria-hidden="true">
+      <For each={Array.from({ length: 10 }, (_, index) => index)}>
+        {(index) => (
+          <i
+            classList={{
+              full: index < (props.share ?? 0),
+              some: index === 0 && props.share === undefined,
+            }}
+          />
+        )}
+      </For>
+    </span>
+  );
+}
+
+function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
+  let card!: HTMLElement;
+  // The bars fill and the marks are drawn when the card comes into view.
+  onEngine(loadAnime, ({ createTimeline, stagger, svg }) => {
+    let time: ReturnType<typeof createTimeline> | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        time = createTimeline({ defaults: { ease: 'outQuint' } })
+          .add(card.querySelectorAll('.rx-plan-ai .full'), {
+            scaleY: [0.15, 1],
+            duration: 700,
+            ease: 'outBack(2)',
+            delay: stagger(55),
+          })
+          .add(
+            svg.createDrawable(card.querySelectorAll('li path')),
+            { draw: ['0 0', '0 1'], duration: 420, delay: stagger(80) },
+            160
+          );
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(card);
+    return () => {
+      observer.disconnect();
+      time?.revert();
+    };
+  });
+  const price = () => planPriceAt(props.plan, props.period);
   /** A paid plan cannot be chosen until the app takes payments. */
   const buyable = () =>
     canPurchase(props.plan) &&
@@ -30,8 +91,10 @@ function PlanCard(props: { plan: CatalogPlan }) {
   };
   return (
     <article
-      class="rx-plan rx-tile"
+      ref={card}
+      class="rx-plan rx-card"
       data-plan={props.plan.id}
+      data-tone={TONES[props.plan.id]}
       aria-labelledby={`plan-${props.plan.id}`}
     >
       <div>
@@ -39,7 +102,11 @@ function PlanCard(props: { plan: CatalogPlan }) {
         <Show when={note()}>{(text) => <p>{text()}</p>}</Show>
       </div>
       <p class="rx-plan-price" data-price-status={props.plan.price.status}>
-        <strong>{price().amount}</strong>
+        <strong>
+          <Show when={price().cents !== null} fallback={PRICE_UNCONFIRMED}>
+            <Roll value={price().cents ?? 0} format={formatUsd} />
+          </Show>
+        </strong>
         <Show when={price().terms}>
           <small>{price().terms}</small>
         </Show>
@@ -57,11 +124,19 @@ function PlanCard(props: { plan: CatalogPlan }) {
           {props.plan.cta}
         </a>
       </Show>
+      <AiShare share={props.plan.aiShare} />
       <ul>
         <For each={props.plan.features}>
           {(feature) => (
             <li>
-              <Check width="14" height="14" aria-hidden="true" />
+              <svg
+                viewBox="0 0 16 16"
+                width="15"
+                height="15"
+                aria-hidden="true"
+              >
+                <path d="M3 8.6l3.3 3.3L13.2 5" />
+              </svg>
               {feature}
             </li>
           )}
@@ -71,11 +146,49 @@ function PlanCard(props: { plan: CatalogPlan }) {
   );
 }
 
-export function PlanCards(props: { catalog: PlanCatalog }) {
+function Periods(props: {
+  period: BillingPeriod;
+  saving: number;
+  onChoose: (period: BillingPeriod) => void;
+}) {
+  let row!: HTMLFieldSetElement;
+  onEngine(loadSpring, (engine) => slideMark(row, engine));
   return (
-    <div class="rx-plans">
-      <For each={props.catalog.plans}>{(plan) => <PlanCard plan={plan} />}</For>
-    </div>
+    <fieldset ref={row} class="rx-switch">
+      <legend class="rx-sr-only">Как платить</legend>
+      <span class="rx-slide" aria-hidden="true" />
+      <button
+        type="button"
+        aria-pressed={props.period === 'month'}
+        onClick={() => props.onChoose('month')}
+      >
+        Помесячно
+      </button>
+      <button
+        type="button"
+        aria-pressed={props.period === 'year'}
+        onClick={() => props.onChoose('year')}
+      >
+        За год <small>до −{props.saving}%</small>
+      </button>
+    </fieldset>
+  );
+}
+
+export function PlanCards(props: { catalog: PlanCatalog }) {
+  const [period, setPeriod] = createSignal<BillingPeriod>('year');
+  const saving = () => annualSaving(props.catalog);
+  return (
+    <>
+      <Show when={saving()}>
+        <Periods period={period()} saving={saving()} onChoose={setPeriod} />
+      </Show>
+      <div class="rx-plans">
+        <For each={props.catalog.plans}>
+          {(plan) => <PlanCard plan={plan} period={period()} />}
+        </For>
+      </div>
+    </>
   );
 }
 

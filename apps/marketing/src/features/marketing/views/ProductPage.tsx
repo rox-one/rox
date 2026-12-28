@@ -18,7 +18,7 @@ import { toneOf } from '../core/tones';
 import { slideMark } from '../motion/behaviours';
 import { loadSpring, onEngine } from '../motion/engines';
 import { Glyph } from '../motion/Glyph';
-import { HeroThreads } from '../motion/HeroThreads';
+import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 import { forwardGuideHash } from '../primitives/forwardGuideHash';
 
 function Link(props: { title: string; href: string; class?: string }) {
@@ -90,7 +90,7 @@ export default function ProductPage() {
         heading={page.heading}
         lead={page.lead}
         soon={page.soon}
-        behind={<HeroThreads icons={neighbours(page)} />}
+        behind={<HeroThreads ends={neighbours(page).map(iconEnd)} />}
       >
         <SignupButton event="hero" big />
         <Link class="rx-button rx-button-big rx-button-line" {...action} />

@@ -44,7 +44,8 @@
 }
 /* A tint of the page over white keeps its hue; over the grey of plain cards it
    would turn muddy. */
-[data-tone] .rx-card {
+[data-tone] .rx-card,
+.rx-card[data-tone] {
   background: color-mix(in oklab, var(--tone) 6.5%, var(--rx-raised));
 }
 [data-tone] .rx-card:nth-child(-n + 2) {
