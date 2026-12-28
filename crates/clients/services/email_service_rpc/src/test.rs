@@ -15,15 +15,15 @@ use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
 use crate::api::{
-    AddressDependents, AddressRevocation, ContactInfo, DependentRoutine, DraftAheadOutcome, ExistingMailbox, InboxWindow, IndexCursor, IndexPage,
-    IndexedMessage, InjectionRisk, MailCommand, MailMessage, MailOutcome, MailboxSetup,
-    MessageDirection, MessageList, MessagePage, OverseenMessage, RecentInboxMessage,
-    RecentInboxMessagesResponse, RecentMailFolder, RecentRead, RoxUserIdStr, UnreadableMailbox,
-    UnreadableMailboxReason,
+    AddressDependents, AddressRevocation, ContactInfo, DependentRoutine, DraftAheadOutcome,
+    ExistingMailbox, InboxWindow, IndexCursor, IndexPage, IndexedMessage, InjectionRisk,
+    MailCommand, MailMessage, MailOutcome, MailboxSetup, MessageDirection, MessageList,
+    MessagePage, OverseenMessage, RecentInboxMessage, RecentInboxMessagesResponse,
+    RecentMailFolder, RecentRead, RoxUserIdStr, UnreadableMailbox, UnreadableMailboxReason,
 };
 use crate::client::EmailRpcClient;
 use crate::errors::{ErrorCode, ErrorResponse};
-use crate::service::{AgentMailboxes, DraftReplies, MailAdmin, RecentMail};
+use crate::service::{AgentMailboxes, DraftReplies, MailAdmin, RecentMail, YandexMailConsent};
 
 const AGENT: &str = "macro|ada-1@agents.macro.invalid";
 const OWNER: &str = "macro|ada@example.com";
@@ -276,6 +276,26 @@ impl DraftReplies for FakeEmail {
     }
 }
 
+impl YandexMailConsent for FakeEmail {
+    type Error = ErrorResponse;
+    async fn verify_yandex_consent(
+        &self,
+        request: crate::api::YandexMailConsentRequest,
+    ) -> Result<crate::api::YandexMailConsentReceipt, ErrorResponse> {
+        assert_eq!(request.owner_user_id, user(OWNER));
+        assert_eq!(request.link_id, Uuid::from_u128(42));
+        assert_eq!(request.sync_generation, 7);
+        assert_eq!(request.grant_generation, 3);
+        assert_eq!(request.provider_subject, "synthetic-subject");
+        assert_eq!(request.provider_email, "yandex@example.com");
+        assert_eq!(&*request.access_token, "synthetic-access-token");
+        self.record("yandex verify".into());
+        Ok(crate::api::YandexMailConsentReceipt {
+            verification_id: Uuid::from_u128(43),
+            expires_at: at("2027-01-01T10:00:00Z"),
+        })
+    }
+}
 /// A client of `email` over an in-memory connection whose certificate named
 /// `identity` (none: a connection that established no caller), and the raw
 /// channel for calls the SDK never makes.
@@ -283,11 +303,14 @@ async fn connect(
     email: Arc<FakeEmail>,
     identity: Option<&str>,
 ) -> (EmailRpcClient, tonic::transport::Channel) {
-    let server = crate::server::add_services(
-        ServerBuilder::new(ServerSettings::default()),
-        Arc::clone(&email),
-        Arc::clone(&email),
-        Arc::clone(&email),
+    let server = crate::server::add_yandex_mail_consent(
+        crate::server::add_services(
+            ServerBuilder::new(ServerSettings::default()),
+            Arc::clone(&email),
+            Arc::clone(&email),
+            Arc::clone(&email),
+            Arc::clone(&email),
+        ),
         email,
     )
     .build()
@@ -560,10 +583,7 @@ async fn a_caller_the_policy_does_not_list_is_refused_without_reaching_the_servi
         harness.provision(user(AGENT)).await.unwrap_err(),
         harness.release(user(AGENT)).await.unwrap_err(),
         harness.address_dependents(user(AGENT)).await.unwrap_err(),
-        harness
-            .revoke(user(AGENT), user(OWNER))
-            .await
-            .unwrap_err(),
+        harness.revoke(user(AGENT), user(OWNER)).await.unwrap_err(),
         focus.run(MailCommand::List).await.unwrap_err(),
         harness
             .draft_ahead(user(OWNER), THREAD.parse().unwrap())
@@ -577,4 +597,70 @@ async fn a_caller_the_policy_does_not_list_is_refused_without_reaching_the_servi
         assert_eq!(refused.grpc_code(), tonic::Code::PermissionDenied);
     }
     assert!(email.calls().is_empty());
+}
+
+fn yandex_request() -> crate::api::YandexMailConsentRequest {
+    crate::api::YandexMailConsentRequest {
+        owner_user_id: user(OWNER),
+        link_id: Uuid::from_u128(42),
+        sync_generation: 7,
+        grant_generation: 3,
+        provider_subject: "synthetic-subject".into(),
+        provider_email: "yandex@example.com".into(),
+        access_token: zeroize::Zeroizing::new("synthetic-access-token".to_owned()),
+        expires_at: at("2027-01-01T10:00:00Z"),
+    }
+}
+
+#[tokio::test]
+async fn yandex_consent_rpc_only_auth_may_verify_and_receipt_round_trips() {
+    let fake = Arc::new(FakeEmail::default());
+    let (auth, _) = connect(Arc::clone(&fake), Some(AUTH)).await;
+    let (harness, _) = connect(Arc::clone(&fake), Some(HARNESS)).await;
+    let request = yandex_request();
+    let debug = format!("{request:?}");
+    assert!(!debug.contains("synthetic-access-token"));
+    assert!(!debug.contains("yandex@example.com"));
+    let receipt = auth.verify_yandex_consent(request).await.unwrap();
+    assert_eq!(receipt.verification_id, Uuid::from_u128(43));
+    assert_eq!(receipt.expires_at, at("2027-01-01T10:00:00Z"));
+    let refusal = harness
+        .verify_yandex_consent(yandex_request())
+        .await
+        .unwrap_err();
+    assert_eq!(refusal.grpc_code(), tonic::Code::PermissionDenied);
+    assert_eq!(fake.calls(), vec!["yandex verify"]);
+}
+
+#[tokio::test]
+async fn yandex_consent_rpc_malformed_token_and_generation_never_reach_verifier() {
+    let fake = Arc::new(FakeEmail::default());
+    let (auth, channel) = connect(Arc::clone(&fake), Some(AUTH)).await;
+    let mut invalid = yandex_request();
+    invalid.sync_generation = 0;
+    assert_eq!(
+        code(auth.verify_yandex_consent(invalid).await),
+        Some(ErrorCode::InvalidRequest)
+    );
+    let mut raw =
+        crate::generated::yandex_mail_consent_client::YandexMailConsentClient::new(channel);
+    let status = raw
+        .verify(crate::generated::VerifyYandexMailConsentRequest {
+            owner_user_id: OWNER.to_owned(),
+            link_id: Uuid::from_u128(42).to_string(),
+            sync_generation: 7,
+            grant_generation: 3,
+            provider_subject: "synthetic-subject".into(),
+            provider_email: "yandex@example.com".into(),
+            access_token: "bad\nsynthetic-token".into(),
+            expires_at: Some(rox_rpc::convert::timestamp(at("2027-01-01T10:00:00Z"))),
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(
+        RpcError::<crate::EmailErrors>::from_status(&status, false).code(),
+        Some(ErrorCode::InvalidRequest)
+    );
+    assert!(!status.message().contains("synthetic-token"));
+    assert!(fake.calls().is_empty());
 }

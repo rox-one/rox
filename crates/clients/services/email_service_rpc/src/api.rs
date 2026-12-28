@@ -440,6 +440,7 @@ impl std::fmt::Debug for YandexMailConsentRequest {
     }
 }
 /// Non-secret reference-only engine verification receipt.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct YandexMailConsentReceipt {
     /// Engine verification identifier.
     pub verification_id: Uuid,
