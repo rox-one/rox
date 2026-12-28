@@ -235,8 +235,9 @@ are not on the hosted OAuth redirect allowlist.
 Signed out, the desktop app opens `/app/desktop-sign-in` in the system browser
 once per launch and shows **Open the browser again** while it waits (up to 10
 minutes). The page shows **Continue as** with the browser's account; one press
-signs the app in, brings its window forward and leaves the tab on `You are
-signed in`. A signed-out browser goes to `/app/login` first and comes back.
+signs the app in, brings its window forward and leaves the tab on `Return to the
+Rox app`. **Use another account** signs the browser out, opens `/app/login` and
+comes back to the same request. A signed-out browser goes there first as well.
 **Continue in browser** starts it again, and **Continue with email** still
 works; its passkey step also continues in the browser, because the system does
 not offer the site's passkeys to the app. After **Sign out** the app waits for a
@@ -249,7 +250,8 @@ link does not work` and no button.
 
 In browsers, `/app/login` offers **Sign in with a passkey**: no email address
 and no code. It asks the device for any passkey of the site and requires its
-unlock (Touch ID, PIN). A dismissed prompt says the passkey was not used.
+unlock (Touch ID, PIN). A dismissed prompt says the passkey was not used. An
+address that an organization manages has to sign in through it instead.
 
 ## Native iOS 27
 

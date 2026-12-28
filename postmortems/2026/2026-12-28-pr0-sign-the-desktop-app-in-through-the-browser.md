@@ -52,7 +52,11 @@ existing one was asked for.
   through a loopback port (RFC 8252). The code is useless without a secret that
   never leaves the app (PKCE), lives a minute and works once.
 - The website signs in with a passkey alone. The request names no address, so it
-  tells nobody whether an address has an account.
+  tells nobody whether an address has an account. It follows the same rules as the
+  other sign-ins: a blocked address and one its organization manages are refused.
+- The page names the account it hands over and can switch to another. If the
+  browser's account changed meanwhile, the server refuses.
+- The emailed code returns to the same pages as the other sign-ins.
 - Asking for a passkey and creating one have their own error texts.
 
 ## How it was found
@@ -64,7 +68,7 @@ against a local stack.
 
 - `desktop_sign_in/test.rs`: a code works once, and a wrong secret spends it.
 - `passkey_sign_in/test.rs`: holding the device is not enough, and a revoked
-  passkey is refused.
+  passkey, a blocked address and an organization's address are refused.
 - `browser_sign_in/test.rs`: the app ignores a callback without its own state.
 - `auth-view.test.tsx` and `desktop-sign-in-view.test.tsx`: the desktop sign-in
   leads to the browser, and nothing is sent before the press.
