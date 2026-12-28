@@ -1,9 +1,11 @@
 # Local installation of RoxD
 
 Status: the services' catalog, the choice of modules, the gateway, the status
-report and the `roxd local` commands are built (`crates/ai/local_services`,
-`crates/ai/roxd/cli/src/local_services.rs`). The installer, published images
-and the app's side are not; see [What is left](#what-is-left).
+report, the installer and the `roxd local` commands are built
+(`crates/ai/local_services`, `crates/ai/roxd/cli/src/local_services.rs`), and
+so is the tool that makes a set to install (`cargo x local-bundle`). No set is
+published, and the app has no screen for it yet; see
+[What is left](#what-is-left).
 
 A person runs Rox's own services on their computer. Notes are always there,
 every other module is loaded by choice, each service has its own address, one
@@ -102,61 +104,85 @@ start: a new key could not open them.
 
 ## Installing
 
-A set of services is a directory with a manifest, `~/.macrod/local/bundle/bundle.json`:
-
-```json
-{
-  "schema": 1,
-  "version": "2027.1.0",
-  "project": "rox-local",
-  "composeFiles": ["compose.yml"],
-  "envFiles": ["local.env"],
-  "projectDirectory": ".",
-  "resources": "resources.json",
-  "gateway": {
-    "image": "caddy:2@sha256:…",
-    "network": "rox-local_default",
-    "httpsPort": 443,
-    "httpPort": 80,
-    "appDirectory": "app",
-    "routesDirectory": "routes"
-  },
-  "dataFormats": { "database": "1416", "live-text": "wrangler-4.102" }
-}
+```sh
+roxd local install <directory of the set> [--load <module>]… [--no-start]
+roxd local uninstall
 ```
 
-1. The installer checks for a program that runs Linux containers and answers
-   `docker compose`. On macOS and Windows that means a virtual machine. Other
-   programs fit behind the `ServiceRuntime` port without touching the rest.
-2. It downloads the set, checks its signature, unpacks it into a versioned
-   directory and points `bundle` at it. Secrets are generated on the computer.
-   The published values of the development stack must never be used.
-3. It asks which modules to load, with their memory, and runs `roxd local load`
-   for each.
-4. Only if the person wants `rox.local` addresses it shows the hosts lines and
-   the certificate to trust, each as its own question with administrator
-   rights. Without them everything works at `rox.localhost`.
+The installer changes nothing outside `~/.macrod` and Docker. In this order it
 
-**Update.** Unpack beside the old set, move the link, `roxd local up`. If the
-new version writes a service's data in another format, `up` refuses before it
-starts anything, until that data is copied and `roxd local accept-data
-<service>` is run. The report keeps showing the format the data is in. This is
-a real trap: a newer Wrangler rewrites a table of `live-text`, after which the
-older one does not open it.
+1. checks every file of the set against the checksums in its manifest and
+   refuses unlisted, changed or missing ones, and paths that lead outside;
+2. checks the computer: a program that runs Linux containers and answers
+   `docker compose`, enough memory for the chosen modules, free ports. On macOS
+   and Windows that program is a virtual machine; others fit behind the
+   `ServiceRuntime` port;
+3. loads the images from the set, or names the ones that are missing;
+4. makes the secrets on the computer (`local/secrets.env`, readable by its
+   owner only). A newer set adds the ones it needs and keeps the rest. When the
+   volumes hold data and the file is gone it stops: new secrets could not open
+   that data;
+5. copies the set to `local/bundles/<version>` and points `local/bundle` at it
+   in one step;
+6. removes the containers and networks of the earlier version, starts the
+   loaded modules, and then removes the earlier version's images and copy.
 
-**Going back.** Point the link at the old set and run `up`. Safe while no data
-format has changed; otherwise restore the copy first.
+Only `rox.local` addresses need more: `roxd local hosts` shows the lines, and
+the person adds them and trusts the certificate. Without them everything works
+at `rox.localhost`.
 
-**Removing.** `roxd local down`, then remove the containers, the hosts lines
-and the certificate. The volumes hold the person's notes, so they are deleted
-only on a separate yes.
+**Going back.** Install the earlier set over the newer one. If a version writes
+a service's data in another format, `up` refuses before it starts anything,
+until that data is copied and `roxd local accept-data <service>` is run. This
+is a real trap: a newer Wrangler rewrites a table of `live-text`, after which
+the older one does not open it.
+
+**Removing.** `uninstall` removes the containers, networks, images and the set.
+The volumes, the secrets and the choice of modules stay, and installing again
+brings everything back. The secrets and the volumes are only of use together,
+so a backup needs both. Nothing deletes a person's volumes.
+
+**After the computer restarts** run `roxd local up`. Docker brings back a part
+of the containers by itself, and `up` stops those that keep failing before it
+starts the rest in order.
+
+### A set
+
+A directory with `bundle.json`; the fields are described in
+[`bundle.rs`](../../crates/ai/local_services/core/src/bundle.rs). `cargo x
+local-bundle` makes it from the local stack's own Compose files:
+
+```sh
+cargo x local-bundle --version 2027.1.0 --binaries <dir> --app <built site> \
+  --image <container>=<image>… --archive --output <new dir>
+```
+
+- Every value published in this repository is replaced by a secret of the
+  installation. One the tool does not know stops the build, and so does a
+  setting nobody decided about.
+- Only the gateway has a port. The other networks are closed (`internal`);
+  only `links` reaches the internet, for previews and outside pictures.
+- `local/secrets.env` ends with settings for the person's own keys, for example
+  of a model provider. Once one is filled in, the next `up` lets the containers
+  named by `connections` reach the internet as well.
+- The features are those a local stack has (`local` in `feature-flags.json`),
+  answered inside the installation.
+- **For people**, build the server programs without the local stack's features
+  (`return_passwordless_code`, `no_rate_limit`):
+  [guide, section 8](../guides/production-rox-one.md). The tool cannot see it.
+- The site has to be built with `VITE_ROX_SELF_HOSTED_ORIGIN=same-origin`, or
+  it asks the hosted servers.
+- Files are kept in volumes of 64 MB. The store would make them 1 GB on a large
+  disk, and with a few GB free it then takes no uploads.
 
 ### Files
 
 | Path in `~/.macrod` | Contents | Written by |
 | --- | --- | --- |
 | `local-modules.json` | loaded modules, services stopped by hand, on or off | `roxd local` |
-| `local/bundle/` | the installed set, or a link to it | the installer |
+| `local/bundle` | a link to the installed set | `roxd local install` |
+| `local/bundles/<version>/` | the copy of the set | `roxd local install` |
+| `local/secrets.env` | the installation's own secrets and the person's keys | `roxd local install`, the person |
 | `local/data-formats.json` | the format each service's data last ran with | `roxd local` |
 | `local/status/status.json` | the report below | `roxd local` |
 | `local/status/index.html` | the status page | `roxd local` |
@@ -167,7 +193,7 @@ only on a separate yes.
 
 | Address | What | Needs |
 | --- | --- | --- |
-| `https://rox.local` | the app, services under the same paths as on the site | hosts lines, trusted certificate |
+| `https://rox.local` | the app under `/app/`, services under the same paths as on the site | hosts lines, trusted certificate |
 | `https://<service>.rox.local` | one service, for example `documents.rox.local` | the same |
 | `http://rox.localhost`, `http://<service>.rox.localhost` | the same without encryption | nothing |
 | `services.` before either name, or `/services/` | the status page | |
@@ -192,12 +218,13 @@ only on a separate yes.
 | `roxd local status [--json]` | `rox:///services`, `rox:///services/<service>` |
 | `roxd local start <service>`, `stop <service>` | `rox:///services/<service>/start`, `…/stop` |
 | `roxd local load <module>`, `unload <module>` | `rox:///services/modules/<module>/load`, `…/unload` |
-| `roxd local up`, `down`, `plan`, `watch`, `hosts`, `accept-data` | none |
+| `roxd local install`, `uninstall`, `up`, `down`, `plan`, `watch`, `hosts`, `accept-data` | none |
 
 Any page can open a link, so one that changes something is never carried out
 at once. `roxd local open <link>` answers with a question that names what stops
 working, and only `--confirmed` runs it. Links take no parameters; anything
-unknown is refused, not guessed. `down` and `accept-data` have no link.
+unknown is refused, not guessed. `install`, `uninstall`, `down` and
+`accept-data` have no link.
 
 `up` keeps a service that was stopped by hand stopped. `stop` stops only the
 named service. After `down`, `up` and `load` start every loaded module again,
@@ -300,22 +327,41 @@ minutes for an update check and held everything after it.
 Cloudflare's documentation, so check a cold start without the internet after
 every Wrangler update.
 
-Not checked: an answer from a model, macOS and Windows, a real installer, code in an agent's sandbox,
-a real phone.
+The installer, on the same stand with a set of development builds and the real
+site, in Chromium:
+
+| Check | Result |
+| --- | --- |
+| Install from nothing, notes alone | 69 s, 15 containers, 2.4 GB of memory |
+| A new person signs up through the app's screens and writes a note | a second tab shows it; every request goes to the installation's address |
+| The other eight modules loaded | 124 s, all `available`; 20 of 20 actions |
+| Newer set over an older one | 64 to 66 s; the older containers, networks, images and copy are gone, the data is there |
+| Uninstall, then install again | 13 s and 49 s; the person signs in with the same passkey and reads the old note |
+| Containers' way to the internet cut | cold start 70 s, 20 of 20 actions, a note in the app, no packet tried to leave |
+| The same open, listened to for 75 s | no container asked for anything outside |
+| Computer restarted | one `up`, 88 s |
+| `live-text` stopped by link | 16 of 20 actions go on, the cause is named, `start` brings the rest back |
+
+Not checked: an answer from a model, macOS and Windows, code in an agent's
+sandbox, a real phone, a set with release builds.
 
 ## Security
 
 - The gateway listens on `127.0.0.1` only, has a read-only file system and no
   extra rights, and refuses other host names, so an outside page cannot reach
   the services by pointing its name at this computer.
-- The development Compose files also publish ports of the database, the search
-  index and others. The set for people must publish the gateway alone.
+- A set publishes the gateway's ports alone; the development Compose files also
+  publish those of the database, the search index and others.
 - Other users of the same computer can open the local addresses.
   `sign-in-mail` shows sign-in codes to them, so on a shared computer codes
   are no protection. The gateway refuses other pages there with `403`:
   Mailpit before 1.28.2 accepts WebSockets from any page
-  ([CVE-2026-22689](https://osv.dev/vulnerability/CVE-2026-22689)). The
-  development stack still has 1.20; the set for people needs a fixed one.
+  ([CVE-2026-22689](https://osv.dev/vulnerability/CVE-2026-22689)). A set has
+  1.28.2; the development stack still has 1.20.
+- The servers accept plain HTTP for the installation's own address only when
+  its host ends in `.localhost`, which browsers treat as secure.
+- The checksums find a damaged set, not a forged one: they are in the set
+  itself. A published set needs a signature.
 - `live-text` has a fixed list of origins. The gateway replaces the origin only
   for the installation's own page; any other keeps its own and is refused.
 - Nothing trusts a certificate, edits the hosts file or changes a firewall by
@@ -323,14 +369,19 @@ a real phone.
 
 ## What is left
 
-1. Published, pinned images and a Compose set that publishes only the gateway.
-   Where they are published and who signs them is open.
-2. The installer with generated secrets, and `roxd local watch` as a part of
-   the daemon.
+1. Publishing a set: where, who signs it, and whether the licences of FusionAuth
+   and Redis Stack allow passing their images on.
+2. Release builds. The server image is about 2.4 GB with development builds.
 3. The app: `rox:///services…` handed to `roxd local open` with a question
    (`apps/web/tauri/navigation_plugin/src/scheme.rs`), and a settings screen
-   that reads the report. The app has no such screen yet.
-4. A health check of its own for `agent`: `load agent` returns about 10 s
+   that reads the report. Without the `agent` and `mail` modules the app's setup
+   shows their steps as unavailable, and one can go on.
+4. `roxd local watch` as a part of the daemon, and `up` after a restart.
+5. A health check of its own for `agent`: `load agent` returns about 10 s
    before the first session can start.
-5. Notes without any server on the desktop. Today only the native mobile app
+6. One broken module makes every later `load` report a failure, although the
+   new module is loaded.
+7. Passkeys belong to `rox.localhost`; at `rox.local` they are registered again.
+8. Agents run code only with a key of a sandbox provider.
+9. Notes without any server on the desktop. Today only the native mobile app
    opens notes with nothing running.

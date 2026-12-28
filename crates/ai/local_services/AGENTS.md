@@ -32,3 +32,11 @@ measurements in [`docs/design/roxd-local-install.md`](../../../docs/design/roxd-
 - After a Wrangler update repeat a cold start without the internet
   (`WRANGLER_OFFLINE`).
 - The storage mode belongs to an account, not to the computer: do not read it.
+- A set to install is made by `cargo x local-bundle`
+  (`tooling/xtask/crates/xtask_local/src/local/roxd_set.rs`). A container added
+  to the catalog has to be in the local stack's Compose files as well.
+- `install` and `uninstall` never touch volumes or existing secrets: either one
+  is useless without the other.
+- The networks of a set are `internal`. A container that needs the internet for
+  a person's own keys belongs in `connections`, one that always needs it in
+  `FETCHERS` of the set's builder.
