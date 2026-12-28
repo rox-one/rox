@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO call_record_transcripts (call_record_id, segment_id, speaker_id, diarized_speaker_id, content, started_at, ended_at, sequence_num)\n            SELECT cr.id, $2, $3, $4, $5, $6, $7, (\n                SELECT COALESCE(MAX(sequence_num), 0) + 1\n                FROM call_record_transcripts\n                WHERE call_record_id = cr.id\n            )\n            FROM call_records cr\n            WHERE cr.id = $1\n              AND NOT EXISTS (\n                SELECT 1 FROM call_record_transcripts\n                WHERE call_record_id = cr.id AND segment_id = $2\n              )\n              AND CASE\n                WHEN EXISTS (SELECT 1 FROM call_recording_parts WHERE call_id = cr.id) THEN EXISTS (\n                    SELECT 1 FROM call_recording_parts part\n                    WHERE part.call_id = cr.id\n                      AND part.started_at <= $6\n                      AND (\n                        $8 <= part.stopped_at\n                        OR part.stopped_at IS NULL\n                        OR (\n                            cr.recording_stopped_at IS NULL\n                            AND NOT EXISTS (\n                                SELECT 1 FROM call_recording_parts later\n                                WHERE later.call_id = cr.id AND later.part_index > part.part_index\n                            )\n                        )\n                      )\n                )\n                ELSE cr.recording_stopped_at IS NULL OR $8 <= cr.recording_stopped_at\n              END\n            RETURNING id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f2ea520472c48cb750c63bde45b51215e85ed7eab71fdcbb7a297343072f8295"
+}

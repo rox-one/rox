@@ -10,6 +10,9 @@ LiveKit calls. Keep start/join/leave policy in `core/src/`.
 - Late writers (recorder attach, egress webhooks, transcript ingest) find
   their session by room or egress id, never by call id alone. Room names are
   never reused, and empty rooms are always torn down.
+- The last words are recognized after everyone has left: a transcript line for a
+  session that ended within 10 minutes joins its record, and the summary waits
+  10 s for them.
 - RTC tokens live 6 h and can't be revoked, and LiveKit recreates a deleted
   room on connect; only rooms of archived sessions with no live session are
   orphans. Leave meeting preparations and candidate rooms alone.
