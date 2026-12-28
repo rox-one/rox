@@ -13,7 +13,11 @@ import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { SceneHost } from '../components/scenes/SceneHost';
 import { MODULES } from '../core/modules';
-import { PRODUCT_PAGES, type ProductPageText } from '../core/product-pages';
+import {
+  PART_GROUPS,
+  PRODUCT_PAGES,
+  type ProductPageText,
+} from '../core/product-pages';
 import { DOCS_PATH, isExternal, type SiteIconName } from '../core/site-links';
 import { toneOf } from '../core/tones';
 import { slideMark } from '../motion/behaviours';
@@ -47,10 +51,17 @@ function neighbours(page: ProductPageText): SiteIconName[] {
   return [...near, ...(more ? [more] : [])].map((module) => module.icon);
 }
 
-/** Every other part one press away, in the order of the menu. */
+/** Every part one press away: four cards in the colours of the home page. */
 function AllParts(props: { path: string }) {
   let row!: HTMLDivElement;
-  onEngine(loadSpring, (engine) => slideMark(row, engine));
+  onEngine(loadSpring, (engine) => {
+    const stops = [...row.querySelectorAll<HTMLElement>('ul')].map((list) =>
+      slideMark(list, engine)
+    );
+    return () => {
+      for (const stop of stops) stop();
+    };
+  });
   // Their icons are drawn one after another once the row is reached.
   onMount(() => {
     if (row.getBoundingClientRect().top < window.innerHeight) return;
@@ -73,18 +84,32 @@ function AllParts(props: { path: string }) {
         <Words text="Все части Rox" />
       </h2>
       <div ref={row}>
-        <span class="rx-slide" aria-hidden="true" />
-        <For each={Object.entries(PRODUCT_PAGES)}>
-          {([href, part], index) => (
-            <a
-              style={{ '--i': index() }}
-              href={href}
-              data-tone={toneOf(part.icon)}
-              aria-current={href === props.path ? 'page' : undefined}
+        <For each={PART_GROUPS}>
+          {(group) => (
+            <div
+              class="rx-parts-group rx-card"
+              data-tone={group.tone}
+              data-rise
             >
-              <SiteIcon name={part.icon} />
-              {part.name}
-            </a>
+              <h3>{group.title}</h3>
+              <ul>
+                <li class="rx-slide" aria-hidden="true" />
+                <For each={group.paths}>
+                  {(href, index) => (
+                    <li>
+                      <a
+                        style={{ '--i': index() }}
+                        href={href}
+                        aria-current={href === props.path ? 'page' : undefined}
+                      >
+                        <SiteIcon name={PRODUCT_PAGES[href]!.icon} />
+                        {PRODUCT_PAGES[href]!.name}
+                      </a>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </div>
           )}
         </For>
       </div>

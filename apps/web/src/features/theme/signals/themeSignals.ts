@@ -122,6 +122,9 @@ export const [liveThemeFinish, setLiveThemeFinish] = createSignal<
   ThemeFinish | undefined
 >();
 
+/** Whether the window shows Mercury now, for parts that differ beyond style. */
+export const isMercuryLive = () => liveThemeFinish()?.material === 'mercury';
+
 /** Shared concrete colors for integrations which cannot inherit CSS tokens. */
 export const resolvedThemeColors = createRoot(() =>
   createMemo(() => resolveThemeColors(themeColorTokens(), liveThemeMode()))

@@ -51,7 +51,7 @@ function Fact(props: {
     <button
       type="button"
       data-enter
-      class="group flex min-w-0 items-center gap-3 rounded-xl border border-edge-muted px-3 py-3 text-left outline-none transition-colors duration-150 hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+      class="group flex min-w-0 items-center gap-3 rounded-xl border border-card-line bg-card-fill px-3 py-3 text-left outline-none transition-colors duration-150 hover:bg-card-hover focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
       onClick={() => props.onOpen()}
     >
       <span

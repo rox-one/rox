@@ -247,6 +247,91 @@ async fn unpaid_additional_connection_does_not_probe_credentials() {
     assert_eq!(fake.0.lock().unwrap().verifies, 0);
 }
 
+#[test]
+fn pilot_configuration_is_exact_and_errors_are_redacted() {
+    let policy = ImapEnrollmentPolicy::from_config(Some(r#"["macro|pilot@example.com"]"#)).unwrap();
+    assert!(policy.allowed.contains("macro|pilot@example.com"));
+    assert!(!policy.allowed.contains("rox|pilot@example.com"));
+    assert!(
+        ImapEnrollmentPolicy::from_config(None)
+            .unwrap()
+            .allowed
+            .is_empty()
+    );
+    assert!(
+        ImapEnrollmentPolicy::from_config(Some("[]"))
+            .unwrap()
+            .allowed
+            .is_empty()
+    );
+    let bad =
+        ImapEnrollmentPolicy::from_config(Some(r#"["macro|pilot@example.com","private-value"]"#));
+    let err = bad
+        .err()
+        .expect("invalid entry must reject entire configuration");
+    assert!(!err.to_string().contains("private-value"));
+    assert!(!err.to_string().contains("pilot@example.com"));
+}
+
+struct PilotTestEnrollment {
+    policy: ImapEnrollmentPolicy,
+    global_flag: bool,
+}
+impl feature_flags_core::FeatureFlags for PilotTestEnrollment {
+    async fn load(
+        &self,
+        _: &RoxUserIdStr<'_>,
+    ) -> Result<feature_flags_core::FlagSnapshot, rootcause::Report> {
+        Ok(feature_flags_core::FlagSnapshot::new([(
+            feature_flags_core::flags::ENABLE_IMAP_CONNECTIONS.into(),
+            feature_flags_core::FlagValue::Boolean(self.global_flag),
+        )]))
+    }
+}
+impl ImapConnectionEnrollment for PilotTestEnrollment {
+    async fn enabled(&self, actor: &RoxUserIdStr<'_>) -> bool {
+        self.policy.enabled(Some(self), actor).await
+    }
+}
+
+#[tokio::test]
+async fn pilot_policy_gates_discovery_and_connection_for_authenticated_actor() {
+    for (actor, global_flag, allowed) in [
+        ("macro|pilot@example.com", false, true),
+        ("macro|other@example.com", false, false),
+        ("rox|pilot@example.com", false, false),
+        ("macro|other@example.com", true, true),
+    ] {
+        let fake = Fake::default();
+        let service = ImapConnectionService {
+            repository: fake.clone(),
+            gateway: fake.clone(),
+            enrollment: PilotTestEnrollment {
+                policy: ImapEnrollmentPolicy::from_config(Some(r#"["macro|pilot@example.com"]"#))
+                    .unwrap(),
+                global_flag,
+            },
+        };
+        let actor = RoxUserIdStr::try_from(actor).unwrap();
+        let discovery = service
+            .discover(
+                &actor,
+                &ImapDiscoverRequest {
+                    email_address: EmailStr::try_from("owner@example.com".to_owned()).unwrap(),
+                },
+            )
+            .await;
+        assert_eq!(discovery.is_ok(), allowed);
+        // Keep the address and credential owner identical across actors: only
+        // the authenticated actor's identity determines enrollment.
+        let connected = service.connect(actor, "owner", request()).await;
+        assert_eq!(connected.is_ok(), allowed);
+        let state = fake.0.lock().unwrap();
+        assert_eq!(state.verifies, u32::from(allowed));
+        assert_eq!(state.discoveries.len(), usize::from(allowed));
+    }
+}
+
 #[tokio::test]
 async fn disabled_rollout_does_not_attempt_credentials() {
     let fake = Fake::default();
@@ -255,17 +340,25 @@ async fn disabled_rollout_does_not_attempt_credentials() {
         gateway: fake.clone(),
         enrollment: fake.clone(),
     };
-    assert!(matches!(
-        service
-            .connect(
-                RoxUserIdStr::try_from("macro|owner@example.com").unwrap(),
-                "owner",
-                request()
-            )
-            .await,
-        Err(ImapConnectionError::Disabled)
-    ));
-    assert_eq!(fake.0.lock().unwrap().verifies, 0);
+    let actor = RoxUserIdStr::try_from("macro|owner@example.com").unwrap();
+    let discovery = service
+        .discover(
+            &actor,
+            &ImapDiscoverRequest {
+                email_address: EmailStr::try_from("owner@example.com".to_owned()).unwrap(),
+            },
+        )
+        .await;
+    assert!(matches!(discovery, Err(ImapConnectionError::Disabled)));
+    let denied = service
+        .connect(actor, "owner", request())
+        .await
+        .unwrap_err();
+    assert!(matches!(denied, ImapConnectionError::Disabled));
+    assert!(!denied.to_string().contains("secret"));
+    let state = fake.0.lock().unwrap();
+    assert_eq!(state.verifies, 0);
+    assert!(state.discoveries.is_empty());
 }
 #[tokio::test]
 async fn interrupted_promotion_recovers_the_same_verified_binding_and_completed_retries_do_not_login()

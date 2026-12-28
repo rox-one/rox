@@ -18,6 +18,7 @@ import {
   iconControlSizes as sharedIconControlSizes,
 } from '../utils/control-sizes';
 import { Layer } from './Layer';
+import { SelectionLens } from './SelectionLens';
 import { Tooltip } from './Tooltip';
 
 export type TabOption<T extends string> = {
@@ -196,7 +197,8 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
                 (props.size === 'xs' || props.size === 'sm'
                   ? 'gap-1'
                   : 'gap-1.5'),
-              props.variant === 'choices-filled' && 'gap-2',
+              props.variant === 'choices-filled' &&
+                'gap-2 not-touch:gap-0 not-touch:rounded-control not-touch:bg-(--segment-track) not-touch:p-0.5',
               props.fullWidth && 'w-full'
             )}
           >
@@ -249,9 +251,9 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
           }
         >
           <div
+            data-lens-group
             class={cn(
-              'inline-flex min-w-0 items-stretch overflow-hidden rounded-control border border-edge-button bg-control gap-0.5',
-              'mercury:border-transparent mercury:bg-(--segment-track)',
+              'relative inline-flex min-w-0 items-stretch overflow-hidden rounded-control border border-transparent bg-(--segment-track) gap-0.5',
               touchStyle() === 'grouped'
                 ? 'p-0'
                 : props.size === 'composer'
@@ -261,6 +263,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
               props.fullWidth && 'w-full'
             )}
           >
+            <SelectionLens />
             <For each={props.options}>
               {(option) => (
                 <PillOption
@@ -378,13 +381,13 @@ function pillStateClasses(joined: boolean, ink: boolean) {
       : 'bg-control border-edge-button',
     'not-touch:not-data-checked:hover:overlay-hover not-touch:not-data-checked:hover:text-ink',
     ink
-      ? 'data-checked:bg-ink data-checked:text-surface touch:min-h-11'
+      ? 'data-checked:bg-ink data-checked:text-surface touch:min-h-11 mercury:data-checked:bg-(--chip-checked) mercury:data-checked:shadow-(--chip-checked-shadow) mercury:data-checked:text-ink'
       : cn(
-          joined && [
-            'data-checked:border-edge-button',
-            'mercury:data-checked:border-transparent mercury:data-checked:bg-(--segment-thumb) mercury:data-checked:bg-none mercury:data-checked:shadow-(--segment-thumb-shadow)',
-          ],
-          'data-checked:overlay-active data-checked:text-ink touch:min-h-8'
+          joined && 'data-checked:border-transparent',
+          !joined && 'not-touch:border-transparent not-touch:bg-transparent',
+          'data-checked:overlay-active data-checked:text-ink touch:min-h-8',
+          !joined &&
+            'not-touch:data-checked:bg-(--segment-thumb) not-touch:data-checked:bg-none not-touch:data-checked:shadow-(--segment-thumb-shadow)'
         )
   );
 }
@@ -414,7 +417,7 @@ function PillOption<T extends string>(props: {
         props.choices
           ? 'group/choice h-6 touch:h-11 border-transparent text-ink-muted'
           : pillStateClasses(props.joined ?? false, props.ink ?? false),
-        props.filledChoices && 'h-7',
+        props.filledChoices && 'h-7 not-touch:h-6',
         'shadow-none forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-current forced-colors:has-focus-visible:-outline-offset-2',
         props.focusIndicator === 'border'
           ? 'keyboard-focus:has-focus-visible:border-edge-focus'
@@ -445,7 +448,7 @@ function PillOption<T extends string>(props: {
                   tabContentClasses(props.size)
               ),
           props.filledChoices &&
-            'h-7 bg-button-secondary-bg border-transparent text-ink-muted group-data-checked/choice:bg-accent-bg group-data-checked/choice:border-accent/50 group-data-checked/choice:text-accent-ink',
+            'h-7 bg-button-secondary-bg border-transparent text-ink-muted not-touch:h-6 not-touch:rounded-segment not-touch:bg-transparent group-data-checked/choice:border-transparent group-data-checked/choice:bg-(--segment-thumb) group-data-checked/choice:text-ink group-data-checked/choice:shadow-(--segment-thumb-shadow)',
           props.joined && 'py-0'
         )}
       >

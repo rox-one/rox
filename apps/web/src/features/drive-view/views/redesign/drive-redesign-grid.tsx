@@ -1220,7 +1220,7 @@ export function DriveRedesignGrid(props: { onStartInlineFolder: () => void }) {
                     >
                       <section class="mb-5">
                         <div class="mb-2 flex items-center justify-between">
-                          <h2 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                          <h2 class="text-xs font-semibold text-ink-muted">
                             {t('drive.folders')}
                           </h2>
                           <span class="text-xs tabular-nums text-ink-subtle">
@@ -1274,7 +1274,7 @@ export function DriveRedesignGrid(props: { onStartInlineFolder: () => void }) {
                       <section>
                         <Show when={splitBands().folders.length > 0}>
                           <div class="mb-2 flex items-center justify-between">
-                            <h2 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                            <h2 class="text-xs font-semibold text-ink-muted">
                               {t('drive.filesSection')}
                             </h2>
                             <span class="text-xs tabular-nums text-ink-subtle">

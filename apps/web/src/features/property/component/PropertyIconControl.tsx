@@ -3,13 +3,15 @@ import {
   resolveTaskStatusId,
   TaskStatusIcon,
 } from '@core/component/TaskStatusIcon';
-import { Match, Switch } from 'solid-js';
+import { popMark } from '@ui/motion/effects';
+import { createEffect, Match, on, Switch } from 'solid-js';
 import type { PropertySaveFn } from '../core/context';
 import { isOpenStatus } from '../core/task-dependencies';
 import { PropertyEmptyIcon } from '../extractors/PropertyEmpty';
-import { SYSTEM_PROPERTY_IDS } from '../identifiers';
+import { PROPERTY_OPTION_IDS, SYSTEM_PROPERTY_IDS } from '../identifiers';
 import { Property } from '../property';
 import type { Property as PropertyValue } from '../types';
+import type { TaskStatus } from '../utils/task-status';
 import { getSelectedTaskStatus, hasValue } from '../utils/typeGuards';
 import { TaskDependencyHoverCard } from '../views/task-dependency-hover-card';
 
@@ -24,6 +26,9 @@ export function PropertyIconControl(props: {
 }) {
   const isStatus = () =>
     props.property.propertyDefinitionId === SYSTEM_PROPERTY_IDS.STATUS;
+  const isDone = (status: TaskStatus | undefined) =>
+    resolveTaskStatusId(status, props.completed) ===
+    PROPERTY_OPTION_IDS.STATUS.COMPLETED;
   return (
     <Property.Root
       property={props.property}
@@ -33,6 +38,19 @@ export function PropertyIconControl(props: {
     >
       {(shown) => {
         const status = () => getSelectedTaskStatus(shown());
+        let mark: HTMLSpanElement | undefined;
+        // Only this task turning done is news, not a row that now shows another.
+        createEffect(
+          on(
+            [() => props.taskId, () => isStatus() && isDone(status())],
+            ([taskId, done], previous) => {
+              const [previousId, wasDone] = previous ?? [];
+              if (mark && done && !wasDone && taskId === previousId)
+                popMark(mark);
+            },
+            { defer: true }
+          )
+        );
         return (
           <>
             <Property.Tooltip property={shown()}>
@@ -58,14 +76,16 @@ export function PropertyIconControl(props: {
                       }
                       class="size-4"
                     >
-                      <TaskStatusIcon
-                        status={status()}
-                        completed={props.completed ?? false}
-                        blocked={props.blocked}
-                        size="fill"
-                        badgeSize="md"
-                        decorative
-                      />
+                      <span ref={mark} class="block size-full">
+                        <TaskStatusIcon
+                          status={status()}
+                          completed={props.completed ?? false}
+                          blocked={props.blocked}
+                          size="fill"
+                          badgeSize="md"
+                          decorative
+                        />
+                      </span>
                     </TaskDependencyHoverCard>
                   </Match>
                   <Match when={hasValue(shown())}>

@@ -132,6 +132,8 @@ export type StartPendingSessionOptions = {
   onLibraryDelivery?: LibraryDelivery;
   /** Restore the submitting draft when creation, configuration, or first delivery fails. */
   onFailure?: () => void;
+  /** The person sends a failed first prompt again from the session. */
+  onRetry?: () => void;
   /**
    * Explicit GitHub repository for the managed Cursor session.
    */
@@ -231,6 +233,7 @@ export function startPendingSession(
       if (error() === undefined || created()) return undefined;
       return () => {
         setError(undefined);
+        options.onRetry?.();
         trace = startTrace();
         run();
       };

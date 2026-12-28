@@ -168,7 +168,7 @@ export function BookingReceiptView(props: {
         props.embedded ? 'py-4' : 'py-10 sm:py-16'
       )}
     >
-      <div class="mx-auto max-w-xl rounded-2xl border border-edge-muted bg-surface-1 p-6 sm:p-9">
+      <div class="mx-auto max-w-xl rounded-2xl border border-card-line bg-(--card-fill,var(--color-surface-1)) p-6 sm:p-9">
         <Show
           when={props.receipt}
           fallback={

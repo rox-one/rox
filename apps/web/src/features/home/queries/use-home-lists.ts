@@ -1,6 +1,7 @@
 import { DEFAULT_TASK_FACET_SELECTION } from '@app/features/tasks-view/filters/task-facets';
 import { taskMatchesView } from '@app/features/tasks-view/filters/task-predicates';
 import { buildFlatTaskSoupInput } from '@app/features/tasks-view/queries/task-query';
+import { access, type MaybeAccessor } from '@app/lib/signals/access';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type EntityData, isTaskEntity } from '@entity';
 import type { TaskEntityWithProperties } from '@entity/types/entity';
@@ -35,14 +36,19 @@ export type HomeEntities = {
   retry: () => void;
 };
 
+/** Chats with whether each holds unread messages. */
+export const UNREAD_CHATS_OPTIONS: SoupItemsQueryOptions = {
+  graphqlProjection: 'channel-list',
+};
+
 /** One Home list: the entities of its kinds and whether they are an answer. */
 export function useHomeEntities(
   input: Accessor<SoupItemsInput | undefined>,
   belongs: Accessor<SoupEntityFilter>,
-  options: SoupItemsQueryOptions = QUICK_ACCESS_FEED_OPTIONS
+  options: MaybeAccessor<SoupItemsQueryOptions> = QUICK_ACCESS_FEED_OPTIONS
 ): HomeEntities {
   const query = useSoupItemsQuery(input, () => ({
-    ...options,
+    ...access(options),
     enabled: input() !== undefined,
     meta: { itemFilter: belongs() },
   }));

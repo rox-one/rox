@@ -361,7 +361,7 @@ function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
       <ul
         ref={list}
         aria-label={t('settingsNavigation.order')}
-        class="flex flex-col divide-y divide-edge-muted rounded-xl border border-edge-muted"
+        class="flex flex-col divide-y divide-edge-muted rounded-xl border border-card-line bg-card-fill"
       >
         <For each={items()}>
           {(item, index) => {

@@ -67,7 +67,7 @@
       /* The website's dialog and saved themes without a finish. */
       html[data-site-color-scheme] #boot-shell {
         --bs-backdrop: none;
-        --bs-radius: 8px;
+        --bs-radius: 1rem;
       }
       html[data-site-color-scheme="light"] #boot-shell {
         --bs-page: oklch(0.964 0 0);
@@ -75,8 +75,8 @@
         --bs-ink: oklch(0.16 0 0);
       }
       html[data-site-color-scheme="dark"] #boot-shell {
-        --bs-page: #0e0e0e;
-        --bs-panel: #121212;
+        --bs-page: #000000;
+        --bs-panel: #0a0d10;
         --bs-ink: oklch(1 0 0);
       }
       #boot-shell[data-leaving] {
@@ -125,7 +125,7 @@
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="boot-shell" aria-hidden="true">
-      <img class="bs-mark" src="/rox-mark.svg?v=4ac02daccfc0" fetchpriority="high" alt="" />
+      <img class="bs-mark" src="/rox-mark.svg?v=9fe0ffaf6504" fetchpriority="high" alt="" />
     </div>
     <script>
       // Paint the boot shell in the saved theme. Signed-out visitors land on a
@@ -151,7 +151,7 @@
             shell.style.setProperty("--bs-radius", `${theme.radius + 2}px`);
             shell.style.setProperty("--bs-glow", theme.backdropTop);
           } else {
-            shell.style.setProperty("--bs-radius", "8px");
+            shell.style.setProperty("--bs-radius", "1rem");
             shell.style.setProperty(
               "--bs-backdrop",
               `linear-gradient(${theme.backdropTop || "transparent"}, ${theme.backdropBottom || "transparent"})`,
@@ -178,7 +178,7 @@
           if (page < 0.5 && !pinned) {
             // Vite adds the /app base to the tag, not to paths in this script.
             const mark = shell.querySelector(".bs-mark");
-            mark.src = mark.src.replace(/rox-mark\.svg.*/, "rox-mark-night.svg?v=a5abd8c15913");
+            mark.src = mark.src.replace(/rox-mark\.svg.*/, "rox-mark-night.svg?v=b41b2e5fc8be");
           }
         }
       } catch (err) {

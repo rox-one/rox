@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./components/icon/system/icon-styles.css";
 @import "./features/theme/mercury/mercury.css";
+@import "./features/theme/site/site.css";
 
 @font-face {
   font-family: 'Roboto Slab Variable';
@@ -159,6 +160,16 @@
 [data-invert]::selection,
 .no-highlight-inheritance ::selection {
   background-color: oklch(from var(--color-ink) l c h / 0.1);
+}
+
+/* A finger's 44px around a control that is drawn smaller. The control has to be
+   positioned and must not clip. */
+@utility touch-reach {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
 }
 
 /* For a subtree whose `--color-ink` follows each element (`currentColor`):
@@ -455,8 +466,8 @@ body.tauri-ios {
   --default-ring-width: var(--app-ring-width);
 
   /* Input tokens: the only raw colors stored by a VNext theme. */
-  --color-surface-0: #0e0e0e;
-  --color-surface-1: #121212;
+  --color-surface-0: #000000;
+  --color-surface-1: #0a0d10;
   --color-surface-2: color-mix(in oklch, var(--color-surface-0) 95%, var(--color-content-0));
   --color-surface-3: color-mix(in oklch, var(--color-surface-0) 93%, var(--color-content-0));
   --color-surface-4: color-mix(in oklch, var(--color-surface-0) 91%, var(--color-content-0));
@@ -957,6 +968,10 @@ body.tauri-ios {
   }
 }
 @theme inline {
+  /* The line and fill of a card that lies on a page; the site look sets them. */
+  --color-card-line: var(--card-line, var(--color-edge-muted));
+  --color-card-fill: var(--card-fill, transparent);
+  --color-card-hover: var(--card-hover, var(--color-hover));
   --color-border-primary: var(--border-primary);
   --color-border-secondary: var(--border-secondary);
   --color-border-tertiary: var(--border-tertiary);

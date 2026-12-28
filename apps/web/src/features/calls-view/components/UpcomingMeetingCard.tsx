@@ -48,7 +48,7 @@ export function UpcomingMeetingCard(props: {
   return (
     <section
       aria-label={t('callsView.nextMeeting')}
-      class="flex h-full min-h-42 flex-col justify-between gap-4 rounded-xl border border-edge-muted bg-panel p-4"
+      class="flex h-full min-h-42 flex-col justify-between gap-4 rounded-xl border border-card-line bg-(--card-fill,var(--color-panel)) p-4"
     >
       <Switch>
         <Match when={props.meeting}>

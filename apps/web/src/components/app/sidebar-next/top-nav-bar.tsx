@@ -5,7 +5,7 @@ import {
 } from '@core/dom-selectors';
 import { interfaceScale } from '@core/util/interfaceScale';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
-import { cn } from '@ui';
+import { cn, SelectionLens } from '@ui';
 import {
   createEffect,
   createMemo,
@@ -138,7 +138,12 @@ export const TopNavBar = (props: {
               navSectionsClass(style().look)
             )}
           >
-            <ul ref={list} class="flex w-max items-center gap-1">
+            <ul
+              ref={list}
+              data-lens-group
+              class="relative flex w-max items-center gap-1"
+            >
+              <SelectionLens />
               <For each={navItems()}>
                 {(item, index) => (
                   <li

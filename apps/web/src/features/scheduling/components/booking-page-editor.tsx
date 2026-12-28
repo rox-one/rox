@@ -89,7 +89,7 @@ export function BookingPageEditor(props: {
       class={
         props.headerTitle
           ? 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
-          : 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-edge-muted bg-panel'
+          : 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-panel))'
       }
       onSubmit={(event) => {
         event.preventDefault();
@@ -132,7 +132,7 @@ export function BookingPageEditor(props: {
         aria-label={t('scheduling.pageEditorPreview')}
         class={
           props.headerTitle
-            ? 'mx-4 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-edge-muted bg-panel'
+            ? 'mx-4 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-panel))'
             : 'flex min-h-0 flex-1 flex-col'
         }
       >

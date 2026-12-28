@@ -28,7 +28,7 @@ pub(crate) mod wire;
 #[cfg(test)]
 mod test;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(crate) use hub::Hub;
 
@@ -97,7 +97,20 @@ pub(crate) fn instance_directory(id: impl std::fmt::Display) -> rootcause::Resul
     let home = environment::Home::new()
         .and_then(|value| value.value().map(PathBuf::from))
         .ok_or_else(|| rootcause::report!("HOME is required for Herdr storage"))?;
-    Ok(home.join(".macrod/herdr").join(id.to_string()))
+    Ok(instance_directory_in(&home, &id.to_string()))
+}
+
+/// `~/.roxd/herdr/<id>`, or the directory of a pairing made before RoxD had
+/// its own folder: git records its worktrees by absolute path, so they work
+/// only where they are.
+fn instance_directory_in(home: &Path, id: &str) -> PathBuf {
+    let own = home.join(".roxd/herdr").join(id);
+    let earlier = home.join(".macrod/herdr").join(id);
+    if !own.exists() && earlier.is_dir() {
+        earlier
+    } else {
+        own
+    }
 }
 
 /// The variables [`HerdrSession::detect`] reads.
