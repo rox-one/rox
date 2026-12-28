@@ -77,12 +77,24 @@ export function HeroThreads(props: { ends: readonly ThreadEnd[] }) {
           loop: true,
           loopDelay: 1500,
           onLoop: () => {
-            if (chip)
-              animate(chip, {
-                scale: [1.07, 1],
-                duration: 700,
-                ease: 'outElastic(1, .6)',
-              });
+            if (!chip) return;
+            animate(chip, {
+              scale: [1.07, 1],
+              duration: 700,
+              ease: 'outElastic(1, .6)',
+            });
+            // A ring in the colour of the part the light came from.
+            const { tone } = threads()[index];
+            chip.animate(
+              [
+                {
+                  outline: `2px solid var(--rx-${tone})`,
+                  outlineOffset: '0px',
+                },
+                { outline: '2px solid transparent', outlineOffset: '16px' },
+              ],
+              { duration: 900, easing: 'ease-out' }
+            );
           },
         });
       }

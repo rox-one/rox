@@ -64,11 +64,53 @@ export function RouteDownload() {
   );
 }
 
-const PLANNED_APPS: readonly { name: string; detail: string; tone: Tone }[] = [
-  { name: 'Mac', detail: 'Apple Silicon', tone: 'mail' },
-  { name: 'Linux', detail: 'x86_64', tone: 'call' },
-  { name: 'iPhone', detail: 'App Store', tone: 'doc' },
-  { name: 'Android', detail: 'Google Play', tone: 'task' },
+const PLANNED_APPS: readonly {
+  name: string;
+  detail: string;
+  tone: Tone;
+  /** The lines of its picture, on a sheet of 96 by 64. */
+  lines: readonly string[];
+}[] = [
+  {
+    name: 'Mac',
+    detail: 'Apple Silicon',
+    tone: 'mail',
+    lines: [
+      'M20 48V14a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v34',
+      'M8 48h80l-4 7H12z',
+      'M42 9h12v4H42z',
+    ],
+  },
+  {
+    name: 'Linux',
+    detail: 'x86_64',
+    tone: 'call',
+    lines: [
+      'M17 8h62a5 5 0 0 1 5 5v38a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z',
+      'M26 24l9 8-9 8',
+      'M42 41h17',
+    ],
+  },
+  {
+    name: 'iPhone',
+    detail: 'App Store',
+    tone: 'doc',
+    lines: [
+      'M39 4h18a7 7 0 0 1 7 7v42a7 7 0 0 1-7 7H39a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7z',
+      'M43 10h10',
+      'M41 32l5 5 9-10',
+    ],
+  },
+  {
+    name: 'Android',
+    detail: 'Google Play',
+    tone: 'task',
+    lines: [
+      'M37 4h22a4 4 0 0 1 4 4v48a4 4 0 0 1-4 4H37a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z',
+      'M48 9.9v.2',
+      'M42 26h12M42 34h12M42 42h7',
+    ],
+  },
 ];
 
 /** The page while no app is published: Rox in the browser, the apps to come. */
@@ -102,6 +144,23 @@ function BrowserOnly() {
           <For each={PLANNED_APPS}>
             {(app) => (
               <li class="rx-card" data-tone={app.tone} data-rise>
+                <svg
+                  class="rx-lines"
+                  viewBox="0 0 96 64"
+                  width="96"
+                  height="64"
+                  aria-hidden="true"
+                >
+                  <For each={app.lines}>
+                    {(line, index) => (
+                      <path
+                        d={line}
+                        pathLength="1"
+                        style={{ '--i': index() }}
+                      />
+                    )}
+                  </For>
+                </svg>
                 <strong>{app.name}</strong>
                 <small>{app.detail}</small>
                 <span class="rx-soon">Скоро</span>
