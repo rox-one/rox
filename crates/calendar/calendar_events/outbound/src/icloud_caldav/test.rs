@@ -49,6 +49,7 @@ fn namespace_aware_principal_and_calendar_list() {
     let found = collections(&home, &list).unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].display_name, "Work & Personal");
+    assert_eq!(found[0].privileges, CalendarPrivileges::default());
 }
 #[test]
 fn etag_ics_preserved_and_incomplete_never_signifies_deletion() {
@@ -91,4 +92,20 @@ fn xml_dtd_external_entity_and_namespace_spoof_are_rejected() {
     assert!(xml::parse(b"<multistatus xmlns='urn:spoof'/>").is_err());
     assert!(xml::parse(b"<d:multistatus xmlns:d='DAV:'>&unknown;</d:multistatus>").is_err());
     assert!(xml::parse(b"<d:multistatus xmlns:d='DAV:'><d:response>").is_err());
+}
+
+#[test]
+fn privilege_set_is_explicit_and_never_guessed() {
+    let response = root(
+        r#"<d:response><d:href>/</d:href><d:propstat><d:prop><d:current-user-privilege-set><d:privilege><d:bind/></d:privilege><d:privilege><d:write-content/></d:privilege></d:current-user-privilege-set></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#,
+    );
+    let result =
+        privileges(&successful_properties(response.child(DAV, b"response").unwrap()).unwrap());
+    assert!(result.can_create && result.can_update && !result.can_delete);
+    let aggregate = root(
+        r#"<d:response><d:href>/</d:href><d:propstat><d:prop><d:current-user-privilege-set><d:privilege><d:write/></d:privilege></d:current-user-privilege-set></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#,
+    );
+    let result =
+        privileges(&successful_properties(aggregate.child(DAV, b"response").unwrap()).unwrap());
+    assert!(result.can_create && result.can_update && result.can_delete);
 }
