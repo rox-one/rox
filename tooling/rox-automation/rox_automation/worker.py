@@ -47,6 +47,18 @@ ALLOWED_WORKSPACE_TOP_LEVEL_DIRS: frozenset[str] = frozenset(
 REPO_BRAND_CHECK_CMD = "bash scripts/check-old-brand.sh"
 REPO_PII_CHECK_CMD = "python3 tooling/pii/scan.py --skip-gitleaks --changed"
 REPO_GUARDRAIL_COMMANDS: frozenset[str] = frozenset({REPO_BRAND_CHECK_CMD, REPO_PII_CHECK_CMD})
+# Checks run model-written commands and code, so they inherit no credential, whatever its name.
+# This is no sandbox: a child of the same user can still read the daemon's /proc environment.
+CHECK_ENV_NAMES = ("PATH", "HOME", "LANG")
+# The agent command needs its own settings; only the daemon talks to these services.
+DAEMON_CREDENTIAL_NAMES = (
+    "GITHUB_TOKEN",
+    "GITHUB_WEBHOOK_SECRET",
+    "LINEAR_API_KEY",
+    "LINEAR_WEBHOOK_SECRET",
+    "SLACK_ROX_APP_TOKEN",
+    "SLACK_ROX_BOT_TOKEN",
+)
 PRIVATE_TRACKER_URL = re.compile(r"https?://(?:[a-z0-9-]+\.)*(?:linear\.app|slack\.com)(?![a-z0-9.-])", re.IGNORECASE)
 GIT_COMMIT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
@@ -320,7 +332,8 @@ class WorktreeWorker:
         context = worker_context(worktree, title, spec_md)
         spec_file.write_text(f"# {title}\n\n{spec_md}{context}\n", encoding="utf-8")
         env = os.environ.copy()
-        env.pop("ROX_DEFINITION_CONTEXT", None)
+        for name in ("ROX_DEFINITION_CONTEXT", *DAEMON_CREDENTIAL_NAMES):
+            env.pop(name, None)
         env.update(
             {
                 "WORKTREE_DIR": str(worktree),
@@ -393,8 +406,9 @@ class WorktreeWorker:
             run_list.append(REPO_PII_CHECK_CMD)
         if not run_list:
             run_list.append("git diff --check")
+        env = {name: os.environ[name] for name in CHECK_ENV_NAMES if name in os.environ}
         for cmd in run_list:
-            rc, out, err, dur = _run_cmd(["bash", "-lc", cmd], cwd=worktree, timeout=300)
+            rc, out, err, dur = _run_cmd(["bash", "-lc", cmd], cwd=worktree, timeout=300, env=env)
             snippet = (out.strip().splitlines()[-1] if out.strip() else (err.strip().splitlines()[-1] if err.strip() else f"exit {rc}"))
             proofs.append(CommandProof(command=cmd, exit_code=rc, duration_s=dur, summary=snippet[:240]))
         return proofs

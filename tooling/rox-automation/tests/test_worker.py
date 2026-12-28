@@ -417,6 +417,40 @@ class DefinitionContextTests(unittest.TestCase):
                 self.assertEqual(json.loads(prompt.splitlines()[-1]), packet)
 
 
+class ChildEnvironmentTests(unittest.TestCase):
+    CREDENTIALS = {
+        name: "daemon-secret"
+        for name in (
+            "GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "LINEAR_API_KEY", "LINEAR_WEBHOOK_SECRET",
+            "SLACK_ROX_APP_TOKEN", "SLACK_ROX_BOT_TOKEN",
+        )
+    }
+
+    def _worker(self, **config) -> WorktreeWorker:
+        return WorktreeWorker(config=Config(**config), store=Mock(), linear=Mock(), github=Mock(), slack=Mock())
+
+    def test_checks_run_without_any_daemon_setting(self) -> None:
+        daemon = {**self.CREDENTIALS, "ROX_API_KEY": "daemon-secret", "ANY_LATER_KEY": "daemon-secret"}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, daemon):
+            worker = self._worker(test_command="env > operator.txt")
+            proofs = worker._run_verification_commands(Path(tmp), ["env > model.txt"])
+            self.assertEqual([proof.exit_code for proof in proofs], [0, 0])
+            for name in ("model.txt", "operator.txt"):
+                seen = (Path(tmp) / name).read_text()
+                self.assertIn("PATH=", seen)
+                self.assertNotIn("daemon-secret", seen)
+
+    def test_agent_command_keeps_its_settings_but_not_the_service_credentials(self) -> None:
+        daemon = {**self.CREDENTIALS, "ROX_WORKER_AGENT_CLI": "agent-setting"}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, daemon):
+            task = Mock(linear_identifier="", github_issue_number=None, branch_name="")
+            ok, _, _ = self._worker(worker_cmd="env > agent.txt")._run_external_worker(Path(tmp), task, "Task", "Work")
+            seen = (Path(tmp) / "agent.txt").read_text()
+        self.assertTrue(ok)
+        self.assertIn("ROX_WORKER_AGENT_CLI=agent-setting", seen)
+        self.assertNotIn("daemon-secret", seen)
+
+
 class AgentWorkerRunnerScriptTests(unittest.TestCase):
     def test_run_agent_worker_executes_mock_cli_and_writes_results_json(self) -> None:
         self.assertTrue(SCRIPT_PATH.is_file(), f"Missing {SCRIPT_PATH}")
