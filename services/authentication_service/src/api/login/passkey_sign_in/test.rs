@@ -197,7 +197,7 @@ async fn an_address_its_organization_manages_is_refused() {
         (
             ResponseTemplate::new(500),
             "upstream_unavailable",
-            StatusCode::INTERNAL_SERVER_ERROR,
+            StatusCode::BAD_GATEWAY,
         ),
     ] {
         let server = identity_providers(response).await;

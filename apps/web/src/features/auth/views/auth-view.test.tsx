@@ -793,7 +793,7 @@ function Journey(props: SignupJourneySlots) {
 
 describe('desktop sign-up', () => {
   it('hands onboarding’s slides a Google sign-up and no email form until chosen', async () => {
-    const { fake } = setup({
+    setup({
       intent: 'signup',
       signupJourney: (slots) => <Journey {...slots} />,
     });

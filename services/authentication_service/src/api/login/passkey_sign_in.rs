@@ -211,8 +211,8 @@ impl IntoResponse for ManagedAddress {
                 (StatusCode::FORBIDDEN, "sign in through your organization")
             }
             ManagedAddress::Lookup(_) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "unable to lookup identity providers",
+                StatusCode::BAD_GATEWAY,
+                "unable to look up identity providers",
             ),
         }
         .into_response()
