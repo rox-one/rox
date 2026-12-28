@@ -7,7 +7,7 @@ import { isTauri } from '@core/util/platform';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { authKeys, invalidateUserInfo } from '@queries/auth/user-info';
 import { queryClient } from '@queries/client';
-import { Navigate, useLocation, useNavigate } from '@solidjs/router';
+import { Navigate, useLocation } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
 
 export function getCurrentQueryString(routerSearch: string) {
@@ -24,7 +24,6 @@ export function getCurrentQueryString(routerSearch: string) {
  */
 export function SessionExpiredRedirect() {
   const location = useLocation();
-  const navigate = useNavigate();
   const welcome = () => `/welcome${getCurrentQueryString(location.search)}`;
   // The UNAUTHORIZED that got us here can come from a latched refresh failure
   // without the server ever being consulted, so confirm with a fresh refresh
@@ -48,7 +47,10 @@ export function SessionExpiredRedirect() {
     // locked. The clear can unmount this component, so this cannot wait for
     // an effect.
     if (isTauri()) {
-      navigate(destination, { replace: true });
+      // Write the address directly, as sign-out does: the router commits a
+      // navigation only after its transition settles, which lands after the
+      // reload has already restarted the page that lost its session.
+      window.history.replaceState(null, '', `#${destination}`);
       reloadApp('logout');
     } else {
       window.location.replace(`${ROUTER_BASE}${destination}`);

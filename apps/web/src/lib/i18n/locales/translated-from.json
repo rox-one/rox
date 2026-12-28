@@ -20818,6 +20818,8 @@
     "desktopSignIn.invalidBody": "6318b676f6",
     "desktopSignIn.invalidTitle": "8fb8ff23ce",
     "desktopSignIn.otherAccount": "fdce40f797",
+    "desktopSignIn.slow": "beda94e911",
+    "desktopSignIn.startAgain": "d8b8392e2c",
     "desktopSignIn.title": "ebf33e2f41"
   },
   "exceptions": {

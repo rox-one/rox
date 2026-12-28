@@ -309,18 +309,17 @@ describe('BasePathComponent', () => {
     window.history.replaceState({}, '', `/#/${mocks.routerSearch()}`);
     mocks.fetchUserInfo.mockRejectedValue(UNAUTHORIZED_ERROR());
     mocks.confirmSessionExpired.mockResolvedValue(true);
+    let reloadedAt = '';
+    mocks.reloadApp.mockImplementation(() => {
+      reloadedAt = window.location.hash;
+    });
 
     renderRoute();
 
     await vi.waitFor(() => {
-      expect(mocks.navigate).toHaveBeenCalledWith(
-        '/welcome?referral_code=invite',
-        {
-          replace: true,
-        }
-      );
-      expect(mocks.reloadApp).toHaveBeenCalledWith('logout');
+      expect(mocks.reloadApp).toHaveBeenCalledExactlyOnceWith('logout');
     });
+    expect(reloadedAt).toBe('#/welcome?referral_code=invite');
   });
 
   it('keeps browser query forwarding unchanged', async () => {
@@ -471,16 +470,17 @@ describe('BasePathComponent', () => {
     mocks.clearLocalAuthSession.mockImplementation(signedOutClear);
     mocks.fetchUserInfo.mockRejectedValue(UNAUTHORIZED_ERROR());
     mocks.confirmSessionExpired.mockResolvedValue(true);
+    let reloadedAt = '';
+    mocks.reloadApp.mockImplementation(() => {
+      reloadedAt = window.location.hash;
+    });
 
     renderRoute();
 
     await vi.waitFor(() => {
-      expect(mocks.navigate).toHaveBeenCalledWith(
-        '/welcome?referral_code=invite',
-        { replace: true }
-      );
-      expect(mocks.reloadApp).toHaveBeenCalledWith('logout');
+      expect(mocks.reloadApp).toHaveBeenCalledExactlyOnceWith('logout');
     });
+    expect(reloadedAt).toBe('#/welcome?referral_code=invite');
   });
 
   it('keeps a cookie-backed session off welcome when the confirm refresh fails transiently', async () => {

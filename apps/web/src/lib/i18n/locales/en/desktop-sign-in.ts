@@ -10,4 +10,6 @@ export default {
   doneBody: 'The sign-in finishes there. You can close this tab.',
   invalidTitle: 'This link does not work',
   invalidBody: 'Go back to the Rox app and choose “Continue in browser” again.',
+  slow: 'This is taking longer than usual.',
+  startAgain: 'Try again',
 };

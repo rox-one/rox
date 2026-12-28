@@ -11,4 +11,6 @@ export default {
   invalidTitle: 'Ссылка не работает',
   invalidBody:
     'Вернитесь в приложение Rox и снова нажмите «Continue in browser».',
+  slow: 'Вход занимает больше времени, чем обычно.',
+  startAgain: 'Попробовать снова',
 };
