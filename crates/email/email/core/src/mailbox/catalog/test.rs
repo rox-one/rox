@@ -73,6 +73,7 @@ impl InboxCatalogRepository for Fake {
                     alias_signatures: Vec::new(),
                 },
                 link,
+                uses_yandex_oauth: false,
                 latest_backfill_status: None,
                 photo_url: None,
                 granted_scopes: Vec::new(),
