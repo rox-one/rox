@@ -9,6 +9,8 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import { createSignal, type JSX } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const [userInfoReady, setUserInfoReady] = createSignal(true);
+
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   init: vi.fn(),
@@ -78,6 +80,9 @@ vi.mock('@queries/auth/user-info', () => ({
   invalidateAllAfterLogin: vi.fn(),
   useUserInfoQuery: () => ({
     data: { tutorialComplete: mocks.tutorialComplete },
+    get isSuccess() { return userInfoReady(); },
+    isError: false,
+    error: null,
   }),
 }));
 vi.mock('@ui', () => ({
@@ -118,6 +123,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.linkId = 'oauth-link';
   mocks.tutorialComplete = true;
+  setUserInfoReady(true);
   mocks.searchParams = { link_id: mocks.linkId, token: 'consent-token' };
   mocks.fetchProviders.mockReturnValue({
     gmail: true,
@@ -366,6 +372,16 @@ describe('Yandex consent callback', () => {
     expect(mocks.finishYandex).toHaveBeenCalledExactlyOnceWith('oauth-link', 'completion');
     expect(mocks.init).not.toHaveBeenCalled();
     expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+  });
+
+  it('waits for the authenticated identity on a fresh browser callback', async () => {
+    setUserInfoReady(false);
+    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+    render(() => <EmailLinkCallback />);
+    expect(mocks.finishYandex).not.toHaveBeenCalled();
+    setUserInfoReady(true);
+    await waitFor(() => expect(mocks.finishYandex).toHaveBeenCalledOnce());
+    expect(mocks.init).not.toHaveBeenCalled();
   });
 
   it.each(['Unavailable', 'Changed', 'PaymentRequired'] as const)(
