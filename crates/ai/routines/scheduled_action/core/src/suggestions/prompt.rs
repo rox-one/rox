@@ -210,11 +210,11 @@ pub fn brief(data: &BriefData<'_>) -> String {
     let timezone = data.timezone;
     let steps = if data.code {
         format!(
-            "Steps run in order. Prefer a code step whenever code can do the job. An Ask AI step ({{type: 'agent', model: '{model}', instructions}}) hands open-ended work to AI with tools; a routine has at most one, last.\n\nHow to write a code step:\n{CODE_STEPS}\n\nThe type of `main`'s argument:\n```ts\n{STEP_CONTEXT}```"
+            "Steps run in order. Prefer a code step whenever code can do the job. An Ask Rox step ({{type: 'agent', model: '{model}', instructions}}) hands open-ended work to AI with tools; a routine has at most one, last.\n\nHow to write a code step:\n{CODE_STEPS}\n\nThe type of `main`'s argument:\n```ts\n{STEP_CONTEXT}```"
         )
     } else {
         format!(
-            "Code steps can't be used: a routine you write has one Ask AI step ({{type: 'agent', model: '{model}', instructions}})."
+            "Code steps can't be used: a routine you write has one Ask Rox step ({{type: 'agent', model: '{model}', instructions}})."
         )
     };
     let catalog: Vec<Value> = CATALOG

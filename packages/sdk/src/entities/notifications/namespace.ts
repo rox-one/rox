@@ -145,7 +145,7 @@ export class NotificationNamespace {
    * the item they named: now, call it directly, with no routine; at a later
    * time, create a routine with a `once` trigger (a `cron` one when it
    * repeats) whose code step calls it, the item in an `entity` knob, never an
-   * Ask AI step that messages them.
+   * Ask Rox step that messages them.
    *
    * Nobody is given access, and nobody gets a ping their inbox would not
    * show: a recipient who cannot open `link` is returned in `skipped` with

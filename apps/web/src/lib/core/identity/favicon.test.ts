@@ -150,14 +150,30 @@ describe('shared mark clock', () => {
     expect(frame('idle', signatureMs)).toBe(initial);
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
-    expect(mark.getAttribute('d')).toBe(initial);
     const mounted = play('intro');
-    expect(pending.size).toBe(0);
-    expect(vi.getTimerCount()).toBe(0);
+    const upload = play('download');
+    // Reduced motion keeps the letters changing, without moving a contour.
+    for (const [t, letter, opacity] of [
+      [7300, 'r', '1'],
+      [8110, 'o', '0'],
+      [8255, 'o', '0.5'],
+      [8400, 'o', '1'],
+      [9600, 'x', '1'],
+      [10800, 'r', '1'],
+    ] as const) {
+      vi.advanceTimersByTime(t - performance.now());
+      paint(t);
+      for (const path of [mark, small, mounted]) {
+        expect(path.getAttribute('d')).toBe(contour(letter, letter, 0, 1));
+        expect(path.getAttribute('opacity')).toBe(opacity);
+      }
+      expect(upload.getAttribute('d')).toBe(still('download'));
+    }
     motion.matches = false;
     motion.dispatchEvent(new Event('change'));
     expect(pending.size).toBe(1);
-    paint(8100);
+    expect(mark.hasAttribute('opacity')).toBe(false);
+    paint(11700);
     expect(mounted.getAttribute('d')).toBe(mark.getAttribute('d'));
     expect(mark.getAttribute('d')).not.toBe(initial);
   });
@@ -216,8 +232,12 @@ describe('shared mark clock', () => {
     expect(fill).toBe('#abcdef');
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
-    expect(shape).toBe(initial);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(shape).toBe(contour('x', 'x', 0, 1));
+    vi.advanceTimersByTime(1200);
+    expect(shape).toBe(contour('r', 'r', 0, 1));
+    vi.advanceTimersByTime(2400);
+    expect(shape).toBe(contour('x', 'x', 0, 1));
+    expect(vi.getTimerCount()).toBe(1);
     motion.matches = false;
     motion.dispatchEvent(new Event('change'));
     expect(shape).toBe(letter);

@@ -469,9 +469,9 @@ acting user's AI allowance first (402 when exhausted). Post the result with
 `channel.send(text, { images: [image] })`: it arrives as a sized `static/image`
 attachment in the attachment grid, not as message markdown.
 
-## Ask AI entry points
+## Ask Rox entry points
 
-**Ask AI** in desktop search (its button, or Cmd+Enter, Ctrl+Enter
+**Ask Rox** in desktop search (its button, or Cmd+Enter, Ctrl+Enter
 elsewhere, even from the search field) and the command menu opens
 an agent session. A nonempty search query is sent as the first prompt once the
 session is ready. With the Agents workspace enabled, an empty search replaces its
@@ -1104,7 +1104,7 @@ email, channel or task event adds **Open item**. Each code step has
 Runs recorded before this change have neither, and runs recorded with the
 removed tool or decision steps show their outcome without per-step detail.
 
-**Draft it** on a new routine writes code and Ask AI steps. The
+**Draft it** on a new routine writes code and Ask Rox steps. The
 scheduler drafts on the server (`POST /scheduled-actions/drafts`, one request
 while the button shows **Drafting…**, at most two minutes): the request carries
 only the description and settings (time zone, model, decisions, code steps).
@@ -1202,12 +1202,12 @@ the step is unchanged until **Keep**. **Show code** in the step's ⋯ menu shows
 the code under the sentence; code steps never fold. Under the steps, one box (**Then… say what should happen next**)
 adds a step at the end: AI writes it as code whenever code can do it
 (sending a message, changing items, with AI judging or writing the text
-inside the code) and as Ask AI only for open-ended work such as research,
-and a line says which and why, with **Ask AI each run instead** / **Write it once instead**
+inside the code) and as Ask Rox only for open-ended work such as research,
+and a line says which and why, with **Ask Rox each run instead** / **Write it once instead**
 and **Undo**. A closed step's line reads its sentence with the values
 filled in. The starters that sort email, set task priorities and
 post updates come from the scheduler as code; where code can't be saved they
-start with an Ask AI step instead. When an SDK release
+start with an Ask Rox step instead. When an SDK release
 breaks a routine's code and AI's update fails its checks, the routine pauses
 and its Overview leads with **Paused: its code needs an update**: the reason,
 **Review the update** (each changed step before and after) and **Approve and
@@ -1288,9 +1288,9 @@ in the native iPhone app; it does not open a Macro file browser. Select supporte
 files to upload and attach them, or cancel to return to the unchanged draft.
 Existing Macro documents can still be attached through an `@mention`.
 On touch devices, the accessory hides whenever an editable field outside its
-Ask AI composer is focused, including email recipients, subject, and body fields.
+Ask Rox composer is focused, including email recipients, subject, and body fields.
 It returns with the same draft when focus leaves that field. While typing in
-Ask AI itself, the composer stays above the software keyboard; the list reserves
+Ask Rox itself, the composer stays above the software keyboard; the list reserves
 space for it so its last row remains reachable. This also follows focus when a
 hardware keyboard is attached.
 The area behind the composer is transparent, without a bottom gradient overlay.
@@ -1298,7 +1298,7 @@ The composer has one editable field. Its placeholder appears only while empty;
 placeholder updates and disabled-state changes preserve the editor and draft.
 
 Mobile search uses the dock solely for entity and explicit full-text search;
-it has no Ask AI button.
+it has no Ask Rox button.
 
 On desktop, list surfaces (Agents, Files, Tasks, Customers, Email) have the
 same compact agent composer at the bottom. Type the message and press Enter —
@@ -1803,7 +1803,7 @@ and uses Whisper's per-minute model pricing without charging user credits.
 Desktop composer and conversation body text use 15px type. Mobile keeps its
 existing text sizing.
 
-- Contenteditable composer (placeholder `Ask AI, @mention anything` / `Describe the edit…`).
+- Contenteditable composer (placeholder `Ask Rox, @mention anything` / `Describe the edit…`).
 - Model picker button showing the current model (e.g. `Gemini 4 Hydrogen`). Paid plans list
   `Sonnet 5.5`, `Opus 5.5`, `Haiku 5.5`, `GPT-6 Astra`, `GPT-6.2 Sol`, `GPT-6 Luna`,
   and `Gemini 4 Hydrogen`;
@@ -1821,7 +1821,7 @@ an additional 2px of space below them; mobile dock spacing is unchanged.
 
 On mobile the production AI, new agent, and channel composers share rounded
 glass chrome, text padding, and a footer toolbar with a circular Send button.
-The production AI composer has an `Attach files` paperclip, `Ask AI…` placeholder,
+The production AI composer has an `Attach files` paperclip, `Ask Rox…` placeholder,
 and compact model picker. On desktop, `Attach files` opens the file picker directly; use `@` to reference existing workspace items. Both AI systems keep model selection in the toolbar
 and expand with longer drafts. The new agent editor supports context via `@`
 mentions; its existing attachment capabilities are unchanged. Stop and queued
@@ -2131,7 +2131,7 @@ sits on top and a footer row holds only + on the left, with the model
 (as a provider logo and name), dictation, and **Send** on the right. On touch devices Enter on the
 virtual keyboard inserts a newline and never sends; only **Send** submits, the
 same as channel composers. This also applies to the Agents workspace session
-and new-conversation inputs and to the mobile **Ask AI** composer. On desktop
+and new-conversation inputs and to the mobile **Ask Rox** composer. On desktop
 Enter still sends and Shift+Enter inserts a newline. Tapping the model opens a
 bottom sheet listing every model the same way, with a check on the current one
 — pick a row to switch. Models read as names even when the runtime reports
@@ -3080,7 +3080,7 @@ it can or else in its reply, when a name has no exact match or several; then
 `macro.routines.check` and `create` or `update`; then a one- or two-sentence
 reply with the routine's link. The routine is saved switched on. A code step
 takes each item from an entity knob holding the item, and never messages the
-routine's owner: an Ask AI step tells them, as in the routine drafter. The
+routine's owner: an Ask Rox step tells them, as in the routine drafter. The
 exception is a ping or reminder about an item ("ping me on the Q3 plan at 9am
 tomorrow"): a once routine whose code step calls `macro.notifications.send`
 with the item as its link, so the owner gets a notification on that item. A

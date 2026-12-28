@@ -19,7 +19,11 @@ import { LanguageSettings } from '../../../src/features/settings/LanguageSetting
 import { macroLightTheme } from '../../../src/features/theme/themes/rox-light';
 import { themeCssVars } from '../../../src/features/theme/utils/themeCssVars';
 import type { TranslationKey } from '../../../src/lib/i18n/dictionary';
-import { setInterfaceLanguage, t } from '../../../src/lib/i18n/i18n';
+import {
+  interfaceLanguageReady,
+  setInterfaceLanguage,
+  t,
+} from '../../../src/lib/i18n/i18n';
 import { isLanguage } from '../../../src/lib/i18n/languages';
 import en from '../../../src/lib/i18n/locales/en';
 import { authKeys } from '../../../src/lib/queries/auth/keys';
@@ -321,4 +325,8 @@ for (const [key, token] of Object.entries(themeCssVars(macroLightTheme)))
 const requested = new URLSearchParams(location.search).get('lang');
 setInterfaceLanguage(isLanguage(requested) ? requested : 'en');
 const root = document.getElementById('root');
-if (root) render(() => <Fixture />, root);
+// Until its translation has loaded, a page shows the starting language.
+if (root)
+  void interfaceLanguageReady(120_000).then(() =>
+    render(() => <Fixture />, root)
+  );

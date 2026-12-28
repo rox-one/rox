@@ -35,6 +35,19 @@ export const LOCAL_ONLY_FLAGS = [
 
 type Flags = Record<string, boolean>;
 
+/**
+ * `flags` under each key the app may read them by: a switch reads its own key,
+ * a product capability `<key>-v2` (`remoteReadKey` in `featureFlags.ts`).
+ */
+function underReadKeys(flags: Flags): Flags {
+  return Object.fromEntries(
+    Object.entries(flags).flatMap(([key, on]) => [
+      [key, on],
+      [`${key}-v2`, on],
+    ])
+  );
+}
+
 /** The app's `FLAGPIG_STORAGE_KEY`: the flagPig source starts from it. */
 const STORAGE_KEY = 'macro:flagpig-flags';
 
@@ -58,7 +71,7 @@ export function suiteFlags(flags: Flags, localOnly: boolean): Flags {
   return Object.fromEntries([
     ...DEVELOPMENT_FLAGS.map((key) => [key, true]),
     ...(localOnly ? LOCAL_ONLY_FLAGS : []).map((key) => [key, true]),
-    ...Object.entries(flags),
+    ...Object.entries(underReadKeys(flags)),
   ]);
 }
 
@@ -161,7 +174,7 @@ export async function routeFlagPig(
   const served: Flags = options.only
     ? {}
     : (await (await page.request.get('/flagpig/api/flags')).json()).flags;
-  const flags = { ...served, ...overrides };
+  const flags = { ...served, ...underReadKeys(overrides) };
 
   // `null` is not an answer, but it keeps `seedScript` from storing one.
   const stored = options.after ? null : { flags };

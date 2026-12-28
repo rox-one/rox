@@ -237,7 +237,7 @@ describe('templateDraftFor', () => {
     });
   });
 
-  it('keeps an Ask AI step’s agent only when the viewer can run it', () => {
+  it('keeps an Ask Rox step’s agent only when the viewer can run it', () => {
     const onAgent = {
       ...TEMPLATE,
       task: {
@@ -379,7 +379,7 @@ describe('templateDraftFor', () => {
 });
 
 describe('templateShareBody', () => {
-  it('shares references from the Ask AI step’s text', () => {
+  it('shares references from the Ask Rox step’s text', () => {
     const draft = {
       ...createEmptyDraft(''),
       triggers: [

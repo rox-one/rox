@@ -54,5 +54,5 @@ export default {
   notSpawned: 'Sub-routines no step starts yet',
   unnamed: 'Unnamed routine',
   inlineNote:
-    'Created in this step’s code. Ask AI to define it as a sub-routine to change it here.',
+    'Created in this step’s code. Ask Rox to define it as a sub-routine to change it here.',
 };

@@ -35,6 +35,51 @@ fn native_deadlines_skip_holds_and_never_drift_after_a_slow_paint() {
 }
 
 #[test]
+fn reduced_motion_fades_between_whole_letters_on_the_same_deadlines() {
+    let letters = [0, PERIOD_MS / 3, 2 * PERIOD_MS / 3].map(frame_index);
+    let mut shown = BTreeSet::new();
+    let mut lowest = 255;
+    let mut ms = 0;
+    while ms < PERIOD_MS {
+        let now = pose(ms, true);
+        assert!(letters.contains(&now.index), "bent letter at {ms}");
+        shown.insert(now.index);
+        lowest = lowest.min(now.opacity);
+        let wake = ms + next_change(ms);
+        for t in ms..wake {
+            assert_eq!(pose(t, true), now, "missed change at {t}");
+        }
+        // A letter is replaced only while it is almost invisible.
+        let next = pose(wake, true);
+        assert!(next.index == now.index || next.opacity.max(now.opacity) < 40);
+        ms = wake;
+    }
+    assert_eq!(shown.len(), 3);
+    assert!(lowest < 40);
+    for t in [0, 600, 1200, 1800, 2400, 3000, PERIOD_MS] {
+        assert_eq!(pose(t, true), pose(t, false), "resting letter at {t}");
+    }
+}
+
+#[test]
+fn a_fading_letter_never_changes_the_tile_around_it() {
+    // Ink, plate, outside the tile.
+    let mask = [0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 0];
+    let mut half = mask;
+    fade(&mut half, 128, false);
+    assert_eq!(
+        half,
+        [127, 127, 127, 255, 255, 255, 255, 255, 255, 255, 255, 0]
+    );
+    let mut letter = [0, 0, 0, 255, 0, 0, 0, 0];
+    fade(&mut letter, 128, true);
+    assert_eq!(letter, [0, 0, 0, 128, 0, 0, 0, 0]);
+    let mut full = mask;
+    fade(&mut full, 255, false);
+    assert_eq!(full, mask);
+}
+
+#[test]
 fn all_generated_frames_and_badges_fit_the_native_packs() {
     let mut seen = BTreeSet::new();
     for (slot, expected) in SAMPLES.iter().enumerate() {
@@ -82,6 +127,7 @@ fn reflections_never_shade_the_letter_or_add_a_dark_border() {
         let surface = glass::Surface {
             material,
             reflections: true,
+            fade: false,
         };
         for ms in [0, 860, 1200, 2400, 3000] {
             let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 255];

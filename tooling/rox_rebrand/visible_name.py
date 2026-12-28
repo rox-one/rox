@@ -209,6 +209,42 @@ TS_TOKEN_RE = re.compile(
 )
 
 
+# People ask Rox, the product's assistant, so the action has its name wherever
+# it is offered or spoken of: "Ask Rox", never "Ask AI".
+ASK_RE = re.compile(r"\bAsk (?:Rox )?AI\b")
+# The assistant reads the comments of the SDK as its guide.
+ASK_SCOPES: tuple[str, ...] = ("docs/agent-guide/", "packages/sdk/README.md", "packages/sdk/src/")
+# Tables that say which competing products can do the same, and descriptions the
+# API reference is generated from.
+ASK_KEPT: frozenset[str] = frozenset({
+    "apps/marketing/src/app/components/featureGraphics/CallsGraphics.tsx",
+    "apps/marketing/src/features/marketing/components/calls/CallsComparison.tsx",
+    "crates/ai/routines/scheduled_action/inbound/src/axum_router.rs",
+})
+
+
+def rename_ask(rel: str, text: str) -> str:
+    if rel in ASK_KEPT or ASK_RE.search(text) is None:
+        return text
+    suffix = Path(rel).suffix.lower()
+    if in_source_prose(rel) or (rel.startswith(ASK_SCOPES) and suffix in {".md", ".ts"}):
+        return ASK_RE.sub("Ask Rox", text)
+    if in_scope(rel):
+        return "\n".join(
+            line if _is_comment(line, suffix) else ASK_RE.sub("Ask Rox", line) for line in text.split("\n")
+        )
+    if not in_source_scope(rel):
+        return text
+
+    def rename(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if token.startswith(("//", "/*")) or SQL_RE.search(token):
+            return token
+        return ASK_RE.sub("Ask Rox", token)
+
+    return (RUST_TOKEN_RE if suffix == ".rs" else TS_TOKEN_RE).sub(rename, text)
+
+
 def in_scope(rel: str) -> bool:
     return (
         rel.startswith(SCOPES)
@@ -293,7 +329,7 @@ def _rename_line(line: str, suffix: str) -> str:
 
 
 def rename_visible_name(rel: str, text: str) -> str:
-    text = rename_program(rel, text)
+    text = rename_ask(rel, rename_program(rel, text))
     if "Macro" not in text:
         return text
     suffix = Path(rel).suffix.lower()
@@ -316,8 +352,12 @@ def leftovers(root: Path) -> list[str]:
         ["git", "-C", str(root), "grep", "-lzw", "macrod", "--", *(f"{scope}*" for scope in PROGRAM_SCOPES)],
         capture_output=True, text=True,
     ).stdout.split("\0")
-    for rel in sorted({*files, *programs} - {""}):
-        if not (in_scope(rel) or in_source_scope(rel) or in_source_prose(rel) or rel in programs):
+    asks = subprocess.run(
+        ["git", "-C", str(root), "grep", "-lzE", "Ask (Rox )?AI", "--", *(f"{scope}*" for scope in (*SCOPES, *SOURCE_SCOPES, *SOURCE_PROSE_FILES, *ASK_SCOPES))],
+        capture_output=True, text=True,
+    ).stdout.split("\0")
+    for rel in sorted({*files, *programs, *asks} - {""}):
+        if not (in_scope(rel) or in_source_scope(rel) or in_source_prose(rel) or rel in programs or rel in asks):
             continue
         path = root / rel
         if path.is_symlink() or not path.is_file():

@@ -21,7 +21,7 @@ describe('summarizeWork', () => {
         undefined,
         'Summarize my day: today’s meetings and tasks due today.'
       )
-    ).toEqual({ chip: 'Ask AI', text: 'Summarize my day' });
+    ).toEqual({ chip: 'Ask Rox', text: 'Summarize my day' });
     expect(
       instructionsGist(
         'Read <m-document-mention>{"documentId":"d","documentName":"Q3 plan","blockName":"md"}</m-document-mention> and post a summary.'
@@ -29,7 +29,7 @@ describe('summarizeWork', () => {
     ).toBe('Read Q3 plan and post a summary');
   });
 
-  it('names what the code steps do, with the Ask AI chip when AI follows', () => {
+  it('names what the code steps do, with the Ask Rox chip when AI follows', () => {
     expect(
       summarizeWork(
         steps([code('Label invoices'), code('Archive newsletters')]),
@@ -44,7 +44,7 @@ describe('summarizeWork', () => {
         ]),
         ''
       )
-    ).toEqual({ chip: 'Ask AI', text: 'Find stuck tasks' });
+    ).toEqual({ chip: 'Ask Rox', text: 'Find stuck tasks' });
     expect(
       summarizeWork(
         steps([
@@ -52,7 +52,7 @@ describe('summarizeWork', () => {
         ]),
         ''
       )
-    ).toEqual({ chip: 'Ask AI', text: 'Write a summary' });
+    ).toEqual({ chip: 'Ask Rox', text: 'Write a summary' });
     expect(summarizeWork([], '')).toEqual({ text: 'No steps' });
   });
 });
