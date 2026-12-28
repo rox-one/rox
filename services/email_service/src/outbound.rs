@@ -51,6 +51,8 @@ pub mod resend_transport;
 pub mod rox_inbound_projection;
 /// Existing Rox mail-host provisioning, without a broker-token source.
 pub mod rox_provisioning;
+/// Daily limits on `@rox.one` mail to the outside.
+pub mod send_limits;
 
 /// Atomic message-label batch persistence and undo.
 pub mod message_labels;

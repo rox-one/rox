@@ -2,7 +2,8 @@
 
 The email backend separates HTTP and queue delivery from use-case policy and
 infrastructure. The [frontend architecture](email.md) describes the view,
-composer, and rendering boundaries.
+composer, and rendering boundaries. [Mail for @rox.one](rox-mail.md) describes
+the first-party mailboxes.
 
 ## Ownership
 
