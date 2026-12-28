@@ -3,6 +3,7 @@ import { DEFAULT_LANGUAGE, setInterfaceLanguage } from '@app/lib/i18n';
 import type * as AuthorizeGithub from '@core/auth/authorize-github';
 import type * as Platform from '@core/util/platform';
 import { ThrownResultError } from '@core/util/result';
+import type { TooManyPendingLinksError } from '@service-auth/pending-links-refusal';
 import { cleanup, render, screen } from '@solidjs/testing-library';
 import {
   afterAll,
@@ -110,7 +111,7 @@ describe('the GitHub connect page', () => {
           code: 'TOO_MANY_PENDING_LINKS',
           message: 'too many in progress links',
           retryAt,
-        },
+        } as TooManyPendingLinksError,
       ])
     );
     render(() => <GithubConnectPage />);
