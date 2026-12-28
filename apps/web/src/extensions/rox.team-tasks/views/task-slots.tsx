@@ -19,10 +19,11 @@ import {
   useHostData,
   useHostTranslate,
 } from '@rox-one/extension-sdk/ui';
-import { createMemo, type JSX, Show } from 'solid-js';
-import { delegate, resolvePresets } from '../core/delegate';
+import { createEffect, createMemo, type JSX, on, Show } from 'solid-js';
+import { resolvePresets } from '../core/delegate';
 import { runStatusOf } from '../core/lifecycle';
 import { runStore } from '../core/run-store';
+import { isStarting, startFailure, startRun } from '../core/starts';
 
 type SlotOrPanelProps = ComponentProps & {
   readonly slot?: string;
@@ -108,6 +109,16 @@ export function TaskCardSlot(
   const runs = createMemo(() => runsState.data() ?? []);
   const latest = createMemo(() => runs()[0]);
 
+  // A start from the menu or the panel can end while this card is shown.
+  createEffect(
+    on(
+      () => isStarting(task()?.id),
+      (now, before) => {
+        if (before && !now) void runsState.refetch();
+      }
+    )
+  );
+
   const handleQuickDelegate = async () => {
     const ref = task();
     if (!ref) return;
@@ -118,13 +129,11 @@ export function TaskCardSlot(
         toast.alert(t('error_preset_not_found'));
         return;
       }
-      await delegate(props.host, ref, first.name, `card:${ref.id}`);
+      await startRun(props.host, ref, first.name, `card:${ref.id}`);
       toast.success(t('toast_delegated', { preset: first.name }));
-      await runsState.refetch();
     } catch (err) {
-      const reason =
-        err instanceof Error && err.message ? err.message : 'unknown';
-      toast.failure(t('error_host_action_failed', { reason }));
+      if (props.host.context.signal.aborted) return;
+      toast.failure(t(...startFailure(err)));
     }
   };
 
@@ -165,6 +174,11 @@ export function TaskCardSlot(
                 </>
               )}
             </Show>
+            <Show when={isStarting(ref().id)}>
+              <span class="text-ink-muted" role="status">
+                {t('start_waiting')}
+              </span>
+            </Show>
           </Card.Body>
           <Card.Footer class="mt-2 flex items-center justify-end gap-1.5 border-t border-edge-divider p-0 pt-2">
             <Button
@@ -179,6 +193,7 @@ export function TaskCardSlot(
             <Button
               size="xs"
               variant="secondary"
+              loading={isStarting(ref().id)}
               onClick={() => {
                 void handleQuickDelegate();
               }}

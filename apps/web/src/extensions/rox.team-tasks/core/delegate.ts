@@ -112,6 +112,84 @@ export function buildSeedPrompt(
   return sections.join('\n\n');
 }
 
+/** Starts without a known answer, kept over a reload of the page. */
+type OpenStarts = Record<string, { key: string; at: number }>;
+
+/** Longer than an unanswered start can still send its prompt by itself. */
+const OPEN_START_MS = 60 * 60 * 1_000;
+
+/** Codes that settle a call; after any other the work may still happen. */
+const REFUSALS = new Set<unknown>([
+  'permission_denied',
+  'permission_revoked',
+  'forbidden',
+  'policy_denied',
+  'quota_exceeded',
+  'capability_unavailable',
+  'invalid_input',
+  'idempotency_key_reused',
+  'not_found',
+]);
+
+function codeOf(error: unknown): unknown {
+  return error instanceof Error && 'code' in error ? error.code : undefined;
+}
+
+/**
+ * The record of a start. A repeat after a start without a known answer sends
+ * its key again: the first prompt may still be on its way, and a new key would
+ * do the work twice.
+ */
+async function openStart(
+  host: Host,
+  taskId: string,
+  preset: DelegationPreset,
+  newKey: string
+) {
+  const place = `open-starts/${taskId}`;
+  const slot = JSON.stringify([preset.agentId, preset.name]);
+  const stored = await host.storage.get<OpenStarts>(place);
+  const open = Object.fromEntries(
+    Object.entries(stored?.value ?? {}).filter(
+      ([, start]) => Date.now() - start.at < OPEN_START_MS
+    )
+  );
+  const key = open[slot]?.key ?? newKey;
+  if (!open[slot]) {
+    open[slot] = { key, at: Date.now() };
+    await host.storage.set(place, open);
+  }
+  return {
+    key,
+    /** A record left behind only makes the next start answer with this run. */
+    async close(): Promise<void> {
+      const { [slot]: _, ...others } = open;
+      try {
+        if (Object.keys(others).length > 0) {
+          await host.storage.set(place, others);
+        } else {
+          await host.storage.delete(place);
+        }
+      } catch (error) {
+        host.log.warn('open start was not removed', { error: String(error) });
+      }
+    },
+  };
+}
+
+async function startSession(
+  host: Host,
+  request: Parameters<Host['data']['sessions']['start']>[0]
+): Promise<SessionSnapshot> {
+  try {
+    return await host.data.sessions.start(request);
+  } catch (error) {
+    throw codeOf(error) === 'host_unavailable'
+      ? new ExtensionHostError('agent_not_ready')
+      : error;
+  }
+}
+
 /**
  * Starts at most one run for (task, preset, key). The idempotency key makes a
  * repeated click, command or event delivery return the same session.
@@ -126,27 +204,34 @@ export async function delegate(
   const preset = presets.find((p) => p.name === presetName);
   if (!preset) throw new ExtensionHostError('preset_not_found');
   const current = await host.data.tasks.get(task.id);
-  const session = await host.data.sessions.start({
-    agentId: preset.agentId,
-    taskId: task.id,
-    instructions: buildSeedPrompt(task, preset),
-    idempotencyKey: `rox.team-tasks:delegate:${task.id}:${preset.name}:${key}`,
-  });
-  // `sessions.start` with `taskId` must write agent_session.task_id; the
-  // explicit link below repeats it so an older host still links the run.
-  if (session.taskId !== task.id) {
-    await teamTasksHost(host).sessions.setTask({
-      sessionId: session.ref.id,
+  const open = await openStart(host, task.id, preset, key);
+  try {
+    const session = await startSession(host, {
+      agentId: preset.agentId,
       taskId: task.id,
+      instructions: buildSeedPrompt(task, preset),
+      idempotencyKey: `rox.team-tasks:delegate:${task.id}:${preset.name}:${open.key}`,
     });
+    // `sessions.start` with `taskId` must write agent_session.task_id; the
+    // explicit link below repeats it so an older host still links the run.
+    if (session.taskId !== task.id) {
+      await teamTasksHost(host).sessions.setTask({
+        sessionId: session.ref.id,
+        taskId: task.id,
+      });
+    }
+    if (
+      host.settings.get<boolean>(ADVANCE_KEY) !== false &&
+      ADVANCING.has(current.status.toLowerCase())
+    ) {
+      await host.data.tasks.update(task.id, { status: IN_PROGRESS });
+    }
+    await open.close();
+    return session;
+  } catch (error) {
+    if (REFUSALS.has(codeOf(error))) await open.close();
+    throw error;
   }
-  if (
-    host.settings.get<boolean>(ADVANCE_KEY) !== false &&
-    ADVANCING.has(current.status.toLowerCase())
-  ) {
-    await host.data.tasks.update(task.id, { status: IN_PROGRESS });
-  }
-  return session;
 }
 
 /** The newest session linked to the task, or undefined. */

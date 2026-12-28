@@ -9,13 +9,19 @@ export type RunStore = ReturnType<typeof createRunStore>;
 
 export function createRunStore() {
   const [status, setStatus] = createStore<Record<string, RunStatus>>({});
+  const [starting, setStarting] = createStore<Record<string, boolean>>({});
   return {
     status,
+    /** Tasks whose start has no answer yet. */
+    starting,
+    setStarting: (taskId: string, waiting: boolean) =>
+      setStarting(taskId, waiting),
     apply(sessionId: string, incoming: RunStatus) {
       setStatus(sessionId, nextRunStatus(status[sessionId], incoming));
     },
     clear() {
       setStatus(reconcile({}));
+      setStarting(reconcile({}));
     },
     size: () => Object.keys(status).length,
   };

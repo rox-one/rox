@@ -60,6 +60,11 @@ export default {
     'Enter a preset name (up to 60 characters) and an agent ID.',
   error_preset_duplicate: 'A preset with this name already exists.',
   error_preset_limit: 'You can keep up to 20 presets.',
+  start_waiting:
+    'Starting the agent. If its computer is off, this takes up to two minutes.',
+  error_agent_not_ready:
+    'The agent has not answered yet. Its computer may be off. Try again: the work will not run twice.',
+  error_start_pending: 'The agent is already starting on this task.',
   error_host_action_failed: 'Action failed: {{reason}}',
   error_load_runs_failed: 'Could not load linked agent runs.',
 } as const;

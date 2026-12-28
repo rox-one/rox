@@ -9,10 +9,11 @@ import {
   type HostEvent,
   type ObjectRef,
 } from '@rox-one/extension-sdk';
-import { delegate, latestRun, resolvePresets } from './core/delegate';
+import { latestRun, resolvePresets } from './core/delegate';
 import { ExtensionHostError, teamTasksHost } from './core/host-ports';
 import { runStatusOf } from './core/lifecycle';
 import { runStore } from './core/run-store';
+import { settledSoon, startFailure, startRun } from './core/starts';
 import manifest from './rox-extension.json';
 import { PresetsPage } from './views/presets-page';
 import { TaskRunsPanel } from './views/task-runs-panel';
@@ -20,6 +21,17 @@ import { TaskCardSlot, TaskRowBadgeSlot } from './views/task-slots';
 
 /** The task the user opened last in this activation; the command and attach act on it. */
 let lastTask: ObjectRef<'task'> | undefined;
+
+async function tellLater(host: Host, run: Promise<unknown>, done: () => void) {
+  try {
+    await run;
+    if (!host.context.signal.aborted) done();
+  } catch (error) {
+    // Switched off while waiting: the person asked for no more of it.
+    if (host.context.signal.aborted) return;
+    host.ui.toast(...startFailure(error));
+  }
+}
 
 async function delegateWithDefault(
   host: Host,
@@ -31,8 +43,14 @@ async function delegateWithDefault(
     host.ui.toast('error_preset_not_found');
     return;
   }
-  await delegate(host, task, preset.name, key);
-  host.ui.toast('toast_delegated', { preset: preset.name });
+  const run = startRun(host, task, preset.name, key);
+  const done = () => host.ui.toast('toast_delegated', { preset: preset.name });
+  if (await settledSoon(run)) {
+    done();
+  } else {
+    // The panel shows the wait; the start goes on after this handler ends.
+    void tellLater(host, run, done);
+  }
   await host.ui.open('task-runs', task);
 }
 
