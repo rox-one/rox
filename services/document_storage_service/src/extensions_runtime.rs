@@ -8,7 +8,6 @@
 #[cfg(test)]
 mod test;
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -41,10 +40,6 @@ use extension_packages::agent_traces::{
     Host as AgentTracesHost, JournalEntry as TracesJournalEntry,
     SessionSnapshot as TracesSessionSnapshot, Stored as TracesStored,
 };
-use extension_packages::work_cost::{
-    ModelRate, PricingTable, SessionEdge, TokenUsage, UsageCall, WorkCost, WorkCostCache,
-    WorkCostHost,
-};
 use extensions::compose::Platform;
 use extensions::domain::authority::capability::{Capability, ObjectKind, Target};
 use extensions::domain::authority::decide::{Authorized, Decision, DenyCode};
@@ -65,6 +60,7 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::extensions_dispatcher::ToolAccess;
+use crate::extensions_events_scheduler::compute_work_cost_report_with_edges;
 use crate::extensions_journal::{JournalPage, load_projected_journal, load_trace_journal};
 
 const CSRF_HEADER: &str = "x-rox-extensions";
@@ -538,43 +534,52 @@ async fn storage_get<A: RoxAuthorizationService>(
     verify_live_install(&state.pool, profile, &package, query.install, &user_id).await?;
     let key = decode_key(&raw_key)?;
 
-    if let Some((value, revision)) =
-        fetch_stored_value(&state.pool, profile, &package, &user_id, &key).await?
-    {
-        return Ok(Json(StorageGetResponse { value, revision }));
-    }
-
-    // On-demand hydration for `rox.work-cost` report/<sessionId>.
-    if package == extension_packages::work_cost::PACKAGE_ID
-        && let Some(sid_str) = key.strip_prefix("report/")
-        && let Ok(sid) = Uuid::parse_str(sid_str)
-    {
-        ToolAccess {
-            pool: state.pool.clone(),
-            platform: state.host_calls.platform.clone(),
+    let report_of = key
+        .strip_prefix("report/")
+        .filter(|_| package == extension_packages::work_cost::PACKAGE_ID)
+        .and_then(|session| Uuid::parse_str(session).ok());
+    let found = match report_of {
+        Some(session) => {
+            let access = ToolAccess {
+                pool: state.pool.clone(),
+                platform: state.host_calls.platform.clone(),
+            };
+            current_work_cost_report(&access, profile, query.install, &user_id, session)
+                .await?
+                .map(|report| (report, WORK_COST_REPORT_REVISION))
         }
-        .require_session(profile, &user_id, &package, sid)
+        None => fetch_stored_value(&state.pool, profile, &package, &user_id, &key).await?,
+    };
+    let (value, revision) =
+        found.ok_or_else(|| RuntimeError::new(StatusCode::NOT_FOUND, "not_found"))?;
+    Ok(Json(StorageGetResponse { value, revision }))
+}
+
+/// A cost report is made on each read and never stored, so it has one revision.
+const WORK_COST_REPORT_REVISION: i64 = 1;
+
+/// The cost report of a session as of now, for a person and a grant that still
+/// cover the session. `None` when the grant does not: the header reads this key
+/// and shows nothing for a missing report.
+async fn current_work_cost_report(
+    access: &ToolAccess,
+    profile_id: Uuid,
+    install_id: Uuid,
+    user_id: &str,
+    session_id: Uuid,
+) -> Result<Option<Value>, RuntimeError> {
+    let package = extension_packages::work_cost::PACKAGE_ID;
+    match access
+        .require_session(profile_id, user_id, package, session_id)
         .await
-        // The session header reads this key and shows nothing for a missing report.
-        .map_err(|err| {
-            if leaves_row_out(&err) {
-                RuntimeError::new(StatusCode::NOT_FOUND, "not_found")
-            } else {
-                err
-            }
-        })?;
-        if let Ok((report_val, rev)) =
-            compute_and_store_work_cost_report(&state.pool, profile, query.install, &user_id, sid)
-                .await
-        {
-            return Ok(Json(StorageGetResponse {
-                value: report_val,
-                revision: rev,
-            }));
-        }
+    {
+        Ok(()) => {}
+        Err(err) if leaves_row_out(&err) => return Ok(None),
+        Err(err) => return Err(err),
     }
-
-    Err(RuntimeError::new(StatusCode::NOT_FOUND, "not_found"))
+    compute_work_cost_report_with_edges(access, profile_id, install_id, user_id, session_id)
+        .await
+        .map(Some)
 }
 
 #[derive(Debug, Deserialize)]
@@ -950,7 +955,7 @@ async fn authorize_empty_collection_probe(
 
 /// A refusal of one row, which leaves it out of a collection. `permission_revoked` is one too:
 /// a revoked grant that covered this row says nothing about the live grants of the others.
-fn leaves_row_out(err: &RuntimeError) -> bool {
+pub(crate) fn leaves_row_out(err: &RuntimeError) -> bool {
     matches!(
         err.code,
         "permission_denied" | "permission_revoked" | "forbidden"
@@ -1349,8 +1354,12 @@ async fn handle_broker_call<A: RoxAuthorizationService>(
             state.host_calls.verify_proof_current(&proof).await?;
             let row = sqlx::query(
                 "SELECT COALESCE(SUM(total), 0)::double precision AS total, COUNT(*)::bigint AS rows
-                 FROM ai_usage
-                 WHERE agent_session_id = $1 OR entity = $1",
+                 FROM (
+                     SELECT total FROM ai_usage WHERE agent_session_id = $1
+                     UNION ALL
+                     SELECT total FROM ai_usage
+                     WHERE agent_session_id IS NULL AND entity = $1
+                 ) calls",
             )
             .bind(sid)
             .fetch_one(&state.pool)
@@ -1720,177 +1729,6 @@ async fn load_visible_tasks_json(
     .map_err(RuntimeError::db)?;
 
     rows.iter().map(row_to_task_snapshot_json).collect()
-}
-
-struct PgWorkCostHost {
-    has_permission: bool,
-    display_currency: String,
-    exchange_rate: f64,
-    pricing: PricingTable,
-    edges: Vec<SessionEdge>,
-    calls: Vec<UsageCall>,
-    cache: WorkCostCache,
-}
-
-impl WorkCostHost for PgWorkCostHost {
-    fn has_usage_permission(&self) -> bool {
-        self.has_permission
-    }
-    fn display_currency(&self) -> String {
-        self.display_currency.clone()
-    }
-    fn exchange_rate(&self) -> f64 {
-        self.exchange_rate
-    }
-    fn load_pricing(&self) -> Result<PricingTable, extension_packages::work_cost::PackageError> {
-        Ok(self.pricing.clone())
-    }
-    fn load_session_edges(
-        &self,
-    ) -> Result<Vec<SessionEdge>, extension_packages::work_cost::PackageError> {
-        Ok(self.edges.clone())
-    }
-    fn load_usage_for_sessions(
-        &self,
-        _session_ids: &[String],
-    ) -> Result<Vec<UsageCall>, extension_packages::work_cost::PackageError> {
-        Ok(self.calls.clone())
-    }
-    fn cache(&self) -> &WorkCostCache {
-        &self.cache
-    }
-}
-
-pub(crate) async fn compute_and_store_work_cost_report(
-    pool: &PgPool,
-    profile_id: Uuid,
-    install_id: Uuid,
-    user_id: &str,
-    session_id: Uuid,
-) -> Result<(Value, i64), RuntimeError> {
-    let settings = sqlx::query_scalar::<_, Value>(
-        "SELECT settings FROM extension_install_settings WHERE install_id = $1",
-    )
-    .bind(install_id)
-    .fetch_optional(pool)
-    .await
-    .map_err(RuntimeError::db)?;
-
-    let display_currency = settings
-        .as_ref()
-        .and_then(|s| s.get("display-currency"))
-        .and_then(Value::as_str)
-        .unwrap_or("USD")
-        .to_ascii_uppercase();
-    let exchange_rate = settings
-        .as_ref()
-        .and_then(|s| s.get("exchange-rate"))
-        .and_then(Value::as_f64)
-        .filter(|r| *r > 0.0)
-        .unwrap_or(1.0);
-
-    let pricing_rows = sqlx::query(
-        "SELECT model, price_per_million_in::double precision AS price_in, price_per_million_out::double precision AS price_out FROM ai_pricing",
-    )
-    .fetch_all(pool)
-    .await
-    .map_err(RuntimeError::db)?;
-
-    let mut models = BTreeMap::new();
-    for row in pricing_rows {
-        let model: String = row.try_get("model").map_err(RuntimeError::db)?;
-        let price_in: f64 = row.try_get("price_in").map_err(RuntimeError::db)?;
-        let price_out: f64 = row.try_get("price_out").map_err(RuntimeError::db)?;
-        models.insert(
-            model,
-            ModelRate {
-                input_per_million: price_in,
-                output_per_million: price_out,
-                cache_read_per_million: Some(price_in * 0.1),
-                cache_write_per_million: Some(price_in * 1.25),
-            },
-        );
-    }
-    // Include free/gateway aliases for Rox R1 Max so usage calls price transparently.
-    models
-        .entry("rox/rox-r1-max".to_owned())
-        .or_insert(ModelRate {
-            input_per_million: 0.0,
-            output_per_million: 0.0,
-            cache_read_per_million: Some(0.0),
-            cache_write_per_million: Some(0.0),
-        });
-    models.entry("rox-r1-max".to_owned()).or_insert(ModelRate {
-        input_per_million: 0.0,
-        output_per_million: 0.0,
-        cache_read_per_million: Some(0.0),
-        cache_write_per_million: Some(0.0),
-    });
-
-    let usage_rows = sqlx::query(
-        "SELECT id, model, input_tokens, output_tokens, cache_read_input_tokens, cache_write_input_tokens
-         FROM ai_usage
-         WHERE agent_session_id = $1 OR entity = $1
-         ORDER BY created_at ASC",
-    )
-    .bind(session_id)
-    .fetch_all(pool)
-    .await
-    .map_err(RuntimeError::db)?;
-
-    let calls: Vec<UsageCall> = usage_rows
-        .into_iter()
-        .enumerate()
-        .map(|(idx, row)| {
-            let id: Uuid = row.try_get("id").unwrap_or_default();
-            let model: String = row.try_get("model").unwrap_or_default();
-            let input: i64 = row.try_get("input_tokens").unwrap_or(0);
-            let output: i64 = row.try_get("output_tokens").unwrap_or(0);
-            let cache_read: i64 = row.try_get("cache_read_input_tokens").unwrap_or(0);
-            let cache_write: i64 = row.try_get("cache_write_input_tokens").unwrap_or(0);
-            UsageCall {
-                call_id: id.to_string(),
-                session_id: session_id.to_string(),
-                step_index: (idx + 1) as u32,
-                model,
-                tokens: TokenUsage {
-                    input: input.max(0) as u64,
-                    output: output.max(0) as u64,
-                    cache_read: cache_read.max(0) as u64,
-                    cache_write: cache_write.max(0) as u64,
-                },
-            }
-        })
-        .collect();
-
-    let host = PgWorkCostHost {
-        has_permission: true,
-        display_currency,
-        exchange_rate,
-        pricing: PricingTable {
-            version: 1,
-            currency: "USD".to_owned(),
-            models,
-        },
-        edges: Vec::new(),
-        calls,
-        cache: WorkCostCache::default(),
-    };
-
-    let report = WorkCost::on_turn_finished(&host, &session_id.to_string())
-        .map_err(|e| RuntimeError::new(StatusCode::BAD_REQUEST, e.code))?;
-    let rev = upsert_user_data(
-        pool,
-        profile_id,
-        extension_packages::work_cost::PACKAGE_ID,
-        user_id,
-        &format!("report/{session_id}"),
-        &report,
-        None,
-    )
-    .await?;
-
-    Ok((report, rev))
 }
 
 rox_event_broker_core::declare_topics!(
