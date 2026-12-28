@@ -132,7 +132,9 @@ pub struct DiscoverConnectorsResponse {
     pub connect_markup: Option<String>,
     /// Apps Rox serves itself. Use each as it says, never connect it, and do
     /// not read a missing connection as missing access.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    // `default` keeps it optional in the schema the web app reads saved
+    // answers with; those from before it have none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub built_in: Vec<BuiltInApp>,
 }
 

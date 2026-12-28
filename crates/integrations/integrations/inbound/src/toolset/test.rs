@@ -198,6 +198,34 @@ async fn an_app_rox_serves_itself_is_never_offered_for_connecting() {
     assert!(other.connect_markup.is_some());
 }
 
+/// A search that is no app's name still finds them in the catalog.
+#[tokio::test]
+async fn a_broad_search_says_where_to_read_the_apps_rox_serves() {
+    let (context, _) = context(
+        &FakeConnectors::new()
+            .with_catalog_app("google_calendar")
+            .with_catalog_app("google_drive"),
+    );
+
+    let search = discover(
+        &context,
+        "owner",
+        DiscoveryRequest::Search {
+            query: "google".to_owned(),
+        },
+    )
+    .await
+    .unwrap();
+
+    let DiscoveryResult::Search { apps, .. } = &search.result else {
+        panic!("expected a search");
+    };
+    let slugs: Vec<_> = apps.iter().map(|app| app.app_slug.as_str()).collect();
+    assert_eq!(slugs, ["google_drive"]);
+    assert_eq!(search.built_in.len(), 1);
+    assert_eq!(search.built_in[0].app_slug, "google_calendar");
+}
+
 /// A deployment without connectors still syncs mail and calendars.
 #[tokio::test]
 async fn an_app_rox_serves_itself_is_answered_without_a_catalog() {

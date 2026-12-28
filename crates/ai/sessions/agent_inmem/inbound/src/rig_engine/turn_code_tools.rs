@@ -26,6 +26,11 @@ const EXECUTE_CODE: &str = "mcp__rox_internal__ExecuteCode";
 /// send. This process made the call, so it knows the turn and sends its own
 /// ID whatever the model wrote. A call that outlives its turn still names
 /// that turn, so the harness still refuses it.
+///
+/// A call with its own `execution_id` guards a write against running twice.
+/// Resent from an earlier turn, it keeps the turn it names, and the harness
+/// refuses it: under this turn's ID it would count as a new program and
+/// write again.
 pub(super) fn call_in_turn<'a, Context: Send + Sync + 'static>(
     tools: &'a RemoteMcpToolSet,
     turn: Option<AgentActionId>,
@@ -37,6 +42,7 @@ pub(super) fn call_in_turn<'a, Context: Send + Sync + 'static>(
     let arguments = match (turn, json) {
         (Some(turn), serde_json::Value::Object(arguments))
             if tool_name == EXECUTE_CODE
+                && !guards_a_write(arguments)
                 && tools.server_of(tool_name) == Some(ROX_INTERNAL_MCP_NAME) =>
         {
             let mut arguments = arguments.clone();
@@ -49,6 +55,18 @@ pub(super) fn call_in_turn<'a, Context: Send + Sync + 'static>(
         tools
             .dispatch_tool_call(context, request_context, tool_name, &arguments)
             .await
+    })
+}
+
+/// Whether an `ExecuteCode` call names both the execution it may repeat and a
+/// turn.
+fn guards_a_write(arguments: &serde_json::Map<String, serde_json::Value>) -> bool {
+    ["execution_id", "turn_id"].iter().all(|name| {
+        arguments
+            .get(*name)
+            .and_then(serde_json::Value::as_str)
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+            .is_some_and(|id| !id.is_nil())
     })
 }
 

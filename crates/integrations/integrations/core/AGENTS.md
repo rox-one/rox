@@ -5,7 +5,7 @@ The domain: models, the source contract, the connection rules, the services and 
 ## Map
 
 - `catalog_admin`: The catalog tables' one write path (`CatalogAdmin`, over the registered `SourceSet`): refuses a serving row its source does not list, a change that hands an integration a serving row without an endpoint the one it had provided, two serving rows of one integration, nested `part_of`, and a row part of another serving while its parent does not; moves are one change. Tables: `integration_catalog/src/store.rs`; never hand-edit them (`docs/runbooks/connector-catalog.md`).
-- `built_in`: Apps Rox serves itself (Gmail, Outlook, their calendars): discovery says where to read them and never offers to connect them.
+- `built_in`: Apps Rox serves itself (Gmail, calendars).
 - `discovery`: Browsing the catalog (`ConnectorCatalogService`): one entry per integration, display data from its source's `apps()`.
 - `mcp_runtime`: `RmcpRuntime` and the services as composed (`Connectors`, ...), which consumers name.
 - `models`: The public types: ids, `Connector`, handles, errors.

@@ -117,7 +117,7 @@ impl Program {
     /// execution.
     pub(crate) fn ambiguous(revision: &Revision) -> CodeModeError {
         CodeModeError::Invalid(format!(
-            "This call has both a whole program (source) and a revision of execution {}, so nothing ran. Call again with one of them and leave the other argument out: source to run that program as it is, or revise to run the earlier one with its edits.",
+            "This call has both a whole program (source) and a revision of execution {}, so nothing ran. Call again with one of them: source alone to run that program as it is, or revise with an empty source to run the earlier one with its edits.",
             revision.execution_id
         ))
     }
@@ -353,7 +353,7 @@ pub enum CodeModeError {
     /// The call names a turn other than the session's current one: the agent
     /// copied a wrong ID, or the turn ended before the call arrived.
     #[error(
-        "turn_id is not this session's current turn; nothing ran. Copy turn_id from the execution context of the newest message. If it is the one you sent, that turn has ended"
+        "turn_id is not this session's current turn; nothing ran. If you wrote this call for an earlier message, that turn has ended: do not resend it. If you wrote it for the message you are answering, copy turn_id exactly from that message's execution context"
     )]
     StaleTurn,
     /// No record belongs to this session and execution pair.

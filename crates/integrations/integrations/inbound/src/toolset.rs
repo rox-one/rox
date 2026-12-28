@@ -214,6 +214,27 @@ impl DiscoverConnectors {
             },
         };
 
+        // A search such as "Google" finds apps Rox serves among others: say
+        // where to read them rather than drop them unsaid.
+        let mut built_in = built_in;
+        let result = match result {
+            DiscoveryResult::Search { apps, more_results } => {
+                let mut offered = Vec::with_capacity(apps.len());
+                for app in apps {
+                    match built_in::by_slug(&app.app_slug) {
+                        Some(native) if !built_in.contains(&native) => built_in.push(native),
+                        Some(_) => {}
+                        None => offered.push(app),
+                    }
+                }
+                DiscoveryResult::Search {
+                    apps: offered,
+                    more_results,
+                }
+            }
+            inspected @ DiscoveryResult::Inspect { .. } => inspected,
+        };
+
         Ok(DiscoverConnectorsResponse::with_built_in(result, built_in))
     }
 
@@ -260,13 +281,12 @@ impl DiscoverConnectors {
                     .await
                     .map_err(|error| tool_error(error, "Could not search the catalog."))?;
                 // An app that cannot be connected now is no answer to an
-                // agent looking for one, nor is one Rox serves itself.
+                // agent looking for one.
                 Ok(DiscoveryResult::Search {
                     apps: page
                         .apps
                         .into_iter()
                         .filter(|app| app.availability.is_available())
-                        .filter(|app| built_in::by_slug(app.id.as_str()).is_none())
                         .map(DiscoveredApp::from)
                         .collect(),
                     more_results: page.next_cursor.is_some(),

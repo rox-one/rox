@@ -84,7 +84,7 @@ where
 }
 
 /// An optional revision. One that names no execution (its ID is missing,
-/// all-zero or not a UUID) or changes nothing (no edit has any `old_text`)
+/// blank or all-zero) or changes nothing (no edit has any `old_text`)
 /// could never run, so it reads as absent.
 pub(super) fn revision<'de, D>(deserializer: D) -> Result<Option<Revision>, D::Error>
 where
@@ -104,10 +104,13 @@ fn is_placeholder(value: &Value) -> bool {
     let Some(revision) = value.as_object() else {
         return value.as_str().is_some_and(|text| text.trim().is_empty());
     };
-    let names_execution = revision
-        .get("execution_id")
-        .and_then(|id| ExecutionId::deserialize(id).ok())
-        .is_some_and(|id| !id.as_uuid().is_nil());
+    // A mistyped ID names an execution: it fails with its own error, so its
+    // edits are never dropped unsaid.
+    let names_execution = match revision.get("execution_id") {
+        None | Some(Value::Null) => false,
+        Some(Value::String(id)) if id.trim().is_empty() => false,
+        Some(id) => !ExecutionId::deserialize(id).is_ok_and(|id| id.as_uuid().is_nil()),
+    };
     let changes_text = match revision.get("edits") {
         None | Some(Value::Null) => false,
         Some(Value::Array(edits)) => edits

@@ -92,7 +92,8 @@ async fn a_turn_shows_its_own_kinds_code_tools() {
 }
 
 /// `ExecuteCode` runs in the turn the model is answering, whatever turn the
-/// model wrote. Other tools' arguments go out as written.
+/// model wrote, unless the call may repeat an earlier turn's write. Other
+/// tools' arguments go out as written.
 #[tokio::test]
 async fn execute_code_is_sent_with_the_turn_the_model_is_answering() {
     let (server, remote) = listed(&["ExecuteCode", "link_task"]).await;
@@ -124,6 +125,23 @@ async fn execute_code_is_sent_with_the_turn_the_model_is_answering() {
             );
         }
     }
+
+    let guarded = serde_json::json!({
+        "source": "x",
+        "execution_id": rox_uuid::Uuid::from_u128(9),
+        "turn_id": rox_uuid::Uuid::from_u128(1),
+    });
+    let sent = ToolSet::<()>::dispatch_tool_call(
+        &conversation,
+        (),
+        RequestContext::new(user.clone()),
+        "mcp__rox_internal__ExecuteCode",
+        &guarded,
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(sent, guarded);
 
     let written = serde_json::json!({"turn_id": "kept"});
     let sent = ToolSet::<()>::dispatch_tool_call(

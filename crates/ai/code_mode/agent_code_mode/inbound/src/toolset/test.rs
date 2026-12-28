@@ -268,6 +268,7 @@ fn session_execute_code_takes_a_source_or_a_revision() {
     let required = schema["required"].as_array().unwrap();
     assert!(required.iter().any(|name| name == "source"));
     assert_eq!(schema["properties"]["source"]["type"], "string");
+    assert!(schema["properties"]["source"].get("default").is_none());
     let call = |extra: serde_json::Value| -> ExecuteCode {
         let mut call = serde_json::json!({
             "acting_as": "requester",
@@ -302,6 +303,23 @@ fn session_execute_code_takes_a_source_or_a_revision() {
         Ok(Program::SourceWithRevision { .. })
     ));
     assert!(call(serde_json::json!({})).program().is_err());
+}
+
+/// The same ID in both arguments is the call's own, so its retry reads as the
+/// same program and gets the saved receipt.
+#[test]
+fn a_revision_of_the_call_itself_is_not_a_revision() {
+    let id = "00000000-0000-0000-0000-000000000002";
+    let call: ExecuteCode = serde_json::from_value(serde_json::json!({
+        "acting_as": "requester",
+        "turn_id": "00000000-0000-0000-0000-000000000001",
+        "execution_id": id,
+        "source": "export async function main() { return {data: 1}; }",
+        "revise": {"execution_id": id, "edits": [{"old_text": "1", "new_text": "2"}]},
+    }))
+    .unwrap();
+
+    assert!(matches!(call.program(), Ok(Program::Source(_))));
 }
 
 /// A model that fills in every optional argument still runs its program:
@@ -372,6 +390,11 @@ fn a_malformed_revision_is_refused() {
         }));
         assert!(call.is_err(), "{edits}");
     }
+    let mistyped = serde_json::from_value::<UserExecuteCode>(serde_json::json!({
+        "source": "export async function main() { return {data: 1}; }",
+        "revise": {"execution_id": "0000-2", "edits": [{"old_text": "1", "new_text": "2"}]},
+    }));
+    assert!(mistyped.is_err());
 }
 
 #[test]

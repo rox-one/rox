@@ -163,9 +163,15 @@ pub struct ExecuteCode {
     pub timeout_ms: u64,
 }
 
-/// Lists `source` as required: its `serde(default)`, there so that a revision
-/// may leave it out, would make it optional.
+/// Lists `source` as required and without a default: its `serde(default)`,
+/// there so that a revision may leave it out, would make it optional.
 fn require_source(schema: &mut schemars::Schema) {
+    if let Some(source) = schema
+        .pointer_mut("/properties/source")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        source.remove("default");
+    }
     if let Some(serde_json::Value::Array(required)) = schema.get_mut("required") {
         required.push("source".into());
     }
@@ -178,7 +184,13 @@ fn default_timeout() -> u64 {
 impl ExecuteCode {
     /// The module this call names: a whole one, or edits to an earlier one.
     fn program(&self) -> Result<Program, CodeModeError> {
-        program(&self.source, &self.revise)
+        // A revision of this very call is the argument filled in, not a
+        // revision: read as one, a retry of the call would be refused
+        // instead of answered with its receipt.
+        let revise = self.revise.clone().filter(|revise| {
+            self.source.is_none() || Some(revise.execution_id) != self.execution_id
+        });
+        program(&self.source, &revise)
     }
 }
 
@@ -195,7 +207,7 @@ fn program(source: &Option<String>, revise: &Option<Revision>) -> Result<Program
             revision: revision.clone(),
         }),
         (None, None) => Err(CodeModeError::Invalid(
-            "This call has no program, so nothing ran. Call again with source, a whole TypeScript module, and leave revise out. To change an earlier program instead, send only revise, with the executionId its receipt reported and at least one edit whose old_text is copied from it.".into(),
+            "This call has no program, so nothing ran. Call again with source, a whole TypeScript module, and leave revise out. To change an earlier program instead, send revise and an empty source, with the executionId its receipt reported and at least one edit whose old_text is copied from it.".into(),
         )),
     }
 }
