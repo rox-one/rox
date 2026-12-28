@@ -5,12 +5,13 @@ import {
 } from '@core/auth/automatic-browser-sign-in';
 import { GOOGLE_GMAIL_IDP, MICROSOFT_IDP } from '@core/auth/email';
 import { toast } from '@core/component/Toast/Toast';
-import { deriveIsAuthenticated } from '@core/context/user';
+import { createSteadyIsAuthenticated } from '@core/context/user';
 import { useEmailLinks } from '@core/email-link';
 import { syncLoginStorage } from '@core/util/cookies';
 import { unsetTokenPromise } from '@core/util/fetchWithToken';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isDesktopPlatform, isTauri } from '@core/util/platform';
+import { queryAccountSessionPending } from '@queries/auth/account-scope';
 import {
   invalidateAllAfterLogin,
   useUserInfoQuery,
@@ -45,16 +46,15 @@ export function createAppAuthContext(): AuthContext {
   const signupSso = useSsoLogin({ signupMode: true });
   const agentSignupSso = useSsoLogin({ signupMode: true, isAgent: true });
 
+  // A signed-out visitor's request 401s rather than answering unauthenticated.
+  const isAuthenticated = createSteadyIsAuthenticated(
+    userInfo,
+    queryAccountSessionPending
+  );
+
   const session = (): AuthSession => {
+    if (isAuthenticated() === false) return { t: 'signed-out' };
     const data = queryReadyGate(userInfo) ? userInfo.data : undefined;
-    // A signed-out visitor's request 401s rather than answering unauthenticated.
-    const authenticated = deriveIsAuthenticated({
-      isLoading: userInfo.isLoading,
-      isError: userInfo.isError,
-      error: userInfo.error,
-      data,
-    });
-    if (authenticated === false) return { t: 'signed-out' };
     if (!data?.userId) return { t: 'loading' };
     return {
       t: 'signed-in',

@@ -45,6 +45,31 @@ export function deriveIsAuthenticated(
   return false;
 }
 
+/**
+ * Whether the person is signed in, for a page that shows a sign-in form.
+ * The account query has no data to keep after a 401, so asking again, as when
+ * the network returns, reads as a first load. A form stays through that; only
+ * a sign-in under way or its answer replaces it.
+ */
+export function createSteadyIsAuthenticated(
+  query: Pick<
+    ReturnType<typeof useUserInfoQuery>,
+    'isPending' | 'isLoading' | 'isLoadingError' | 'isError' | 'error' | 'data'
+  >,
+  signingIn: Accessor<boolean>
+): Accessor<boolean | undefined> {
+  return createMemo<boolean | undefined>((previous) => {
+    const current = deriveIsAuthenticated({
+      isLoading: query.isLoading,
+      isError: query.isError,
+      error: query.error,
+      data: queryReadyGate(query) ? query.data : undefined,
+    });
+    const asksAgain = current === undefined && previous === false;
+    return asksAgain && !signingIn() ? false : current;
+  });
+}
+
 export const [UserContextProvider, useUserContext, useOptionalUserContext] =
   createAssertedContextProvider('UserContext', (): UserContextValue => {
     const query = useUserInfoQuery({ enabled: shouldQueryUserInfo });
