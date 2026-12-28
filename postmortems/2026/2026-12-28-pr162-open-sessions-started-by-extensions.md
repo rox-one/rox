@@ -20,7 +20,7 @@ source: written
 
 ## Symptom
 
-- A session that an extension started or forked answered 401 to its own owner.
+- On a test stand, a session that an extension started or forked answered 401 to its own owner.
 - In a personal profile `sessions.start` was refused with `forbidden`.
 - `tasks.list` answered 200 with an empty list to everyone.
 
@@ -46,6 +46,10 @@ grants, and no test used the real rights or a task as the product stores it.
 - An agent that is not built in, the caller's, or their team's answers
   `not_found`. The check was missing, and an openable session made it matter.
 - `tasks.list` starts from the documents the person can open and keeps the tasks.
+- Nothing runs a session that an extension creates, and the task package reports
+  a started session as handed over and moves the task to in progress. Until
+  something does, `sessions.start` and `sessions.fork` answer
+  `capability_unavailable` before they write anything (`runs_sessions`).
 
 ## Prior art
 
@@ -61,4 +65,5 @@ the result the way the product does.
 
 ## Still open
 
-A started session has the harness `pending`, and nothing launches a run for it.
+Running these sessions through the harness service, which then turns
+`runs_sessions` on.
