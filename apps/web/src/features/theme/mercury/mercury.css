@@ -551,4 +551,21 @@ html[data-theme-finish='mercury'][data-theme-light]:not([data-touch-device='true
   html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/80 {
     color: var(--color-ink-extra-muted);
   }
+
+  /* A control that asks for a keyboard outline next to `outline-none` gets none:
+     the reset also clears the style the width relies on. A text field shows its
+     focus by its own edge, because it matches after a click as well. */
+  html:where([data-theme-finish='mercury'])
+    .focus-visible\:outline-2:focus-visible:not(input, textarea, [contenteditable]) {
+    outline-style: solid;
+  }
+}
+
+/* A bare control has no focus style of its own, and the app resets the
+   browser's. Any utility on the control still wins over this layer. */
+@layer base {
+  html:where([data-theme-finish='mercury'])
+    :is(button, a[href], summary, [role='button']):focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
 }

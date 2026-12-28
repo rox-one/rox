@@ -84,7 +84,7 @@ export function TutorialRowView(props: EntryProps) {
         onClick={props.onOpen}
         aria-haspopup="dialog"
         data-owns-enter
-        class="grid min-h-[inherit] w-full grid-cols-[var(--soup-row-indicator-width)_minmax(0,1fr)_auto_8ch] items-center gap-x-(--soup-row-column-gap) rounded-xl pr-2 pl-[calc(var(--soup-row-padding-l)+var(--tutorial-row-inset,0px))] text-left text-sm outline-none [--title-width:10rem] focus-visible:bg-list-hover"
+        class="grid min-h-[inherit] w-full grid-cols-[var(--soup-row-indicator-width)_minmax(0,1fr)_auto_8ch] items-center gap-x-(--soup-row-column-gap) rounded-xl pr-2 pl-[calc(var(--soup-row-padding-l)+var(--tutorial-row-inset,0px))] text-left text-sm outline-none [--title-width:10rem] focus-visible:bg-list-hover mercury:focus-visible:outline-2 mercury:focus-visible:-outline-offset-2 mercury:focus-visible:outline-accent mercury:focus-visible:outline-solid"
       >
         <span aria-hidden="true" />
         {/* The title truncates (after the snippet has given up its space)
