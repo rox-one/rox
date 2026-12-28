@@ -1121,3 +1121,90 @@ async fn sign_in_on_server_returning_401_for_oauth_discovery_is_oauth_not_suppor
         .unwrap_err();
     assert_eq!(refusal(&err), Some(&SourceRefusal::OAuthNotSupported));
 }
+
+/// Tana's two hosted products are distinct per-user custom MCP server URLs,
+/// not interchangeable REST apps. These fixtures exercise ROX routing only;
+/// neither vendor's authorization server nor real data is contacted.
+#[tokio::test]
+async fn tana_hosted_products_keep_distinct_custom_oauth_connections() {
+    const TANA: &str = "https://home.tana.inc/mcp";
+    const OUTLINER: &str = "https://app.tana.inc/mcp";
+    let other = RoxUserIdStr::parse_from_str("macro|other@example.com")
+        .unwrap()
+        .into_owned();
+    let fixture = with(
+        vec![
+            McpServerRecord {
+                server_name: "Tana".to_owned(),
+                credentials: Some(granted("synthetic-tana")),
+                ..row(TANA, true)
+            },
+            McpServerRecord {
+                server_name: "Tana Outliner".to_owned(),
+                credentials: Some(granted("synthetic-outliner")),
+                ..row(OUTLINER, true)
+            },
+            McpServerRecord {
+                user_id: other.clone(),
+                credentials: Some(granted("different-owner")),
+                ..row(TANA, true)
+            },
+        ],
+        Overlays::default(),
+        FakeOAuth::pending_for("tana-state", user(), TANA),
+    );
+
+    let connections = fixture.source.connections(&user()).await.unwrap();
+    assert_eq!(connections.len(), 2);
+    assert_ne!(connections[0].id, connections[1].id);
+    for (address, token) in [(TANA, "synthetic-tana"), (OUTLINER, "synthetic-outliner")] {
+        let connection = connections
+            .iter()
+            .find(|connection| connection.key == server(address))
+            .unwrap();
+        assert_eq!(connection.grant, GrantState::Working);
+        assert!(connection.apps.is_empty() && connection.api.is_none());
+        let upstream = connection.mcp.as_ref().unwrap().upstream().await.unwrap();
+        assert_eq!(upstream.url().as_str(), address);
+        assert_eq!(upstream.bearer(), Some(token));
+    }
+    let refused = fixture
+        .source
+        .finish(Finish::Redirect {
+            redirect: &redirect("tana-state"),
+            may_finish: Some(&[other.clone()]),
+        })
+        .await
+        .unwrap();
+    assert_eq!(refused, None);
+    assert!(fixture.oauth.redeemed.lock().unwrap().is_empty());
+    let finished = fixture
+        .source
+        .finish(Finish::Redirect {
+            redirect: &redirect("tana-state"),
+            may_finish: Some(&[user()]),
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        finished,
+        Some(Finished {
+            user: user(),
+            key: server(TANA)
+        })
+    );
+    fixture.remove(&server(TANA)).await.unwrap();
+    let remaining = fixture.source.connections(&user()).await.unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].key, server(OUTLINER));
+    let other_connections = fixture.source.connections(&other).await.unwrap();
+    assert_eq!(other_connections.len(), 1);
+    let other_upstream = other_connections[0]
+        .mcp
+        .as_ref()
+        .unwrap()
+        .upstream()
+        .await
+        .unwrap();
+    assert_eq!(other_upstream.bearer(), Some("different-owner"));
+}

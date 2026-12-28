@@ -23,6 +23,9 @@ pub mod audit;
 /// Read-only provider transport for personal cloud files.
 #[doc(hidden)]
 pub mod cloud_files;
+/// Read-only Figma REST file metadata transport.
+#[doc(hidden)]
+pub mod figma_files;
 /// Address-guarded HTTP clients for user-chosen servers.
 #[doc(hidden)]
 pub mod guarded_http;
