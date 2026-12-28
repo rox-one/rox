@@ -54,6 +54,10 @@ export function navLookClass(look: SidebarLook, state: NavButtonState) {
   );
 }
 
+/** The surface of an action that stands out from the ones around it. */
+export const NAV_ACTION_SURFACE =
+  'bg-[var(--color-rail-create-bg)] ring-1 ring-inset ring-[var(--color-rail-edge)]';
+
 /** The surface around all sections; only a capsule has one. */
 export const navSectionsClass = (look: SidebarLook): string | undefined =>
   look === 'capsule'
@@ -189,7 +193,8 @@ export function NavButtonContent(props: {
           data-nav-caption
           class={cn(
             // The caption clips its overflow, so it must keep a whole line.
-            'pointer-events-none truncate leading-tight font-medium',
+            // It stands above the button's own surface, which would veil it.
+            'pointer-events-none relative truncate leading-tight font-medium',
             beside()
               ? 'min-w-0 text-left'
               : 'max-w-full shrink-0 text-center tracking-tight',

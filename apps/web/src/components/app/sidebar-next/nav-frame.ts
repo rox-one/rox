@@ -29,6 +29,11 @@ export type NavFrame = {
   top: Accessor<TopNavSpec>;
   /** Whether Create and Search on the bar say their name and key inside. */
   namedActions: Accessor<boolean>;
+  /**
+   * Whether Create and Search have a tooltip. Under a bar it would cover the
+   * page's heading, so it shows only where no button has a name.
+   */
+  actionTooltips: Accessor<boolean>;
 };
 
 /** Below this width the bar's room goes to the sections. */
@@ -59,6 +64,7 @@ export function createNavFrame(
     sections: createMemo(() => fit(left())),
     top: createMemo(() => topNavSpec(style())),
     namedActions: () => wide() && style().labels !== 'none',
+    actionTooltips: () => position === 'left' || style().labels === 'none',
   };
 }
 

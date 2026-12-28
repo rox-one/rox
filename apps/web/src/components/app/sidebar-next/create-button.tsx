@@ -12,6 +12,7 @@ import { tourTarget } from '@ui/components/Tour';
 import { ACTION_GLYPH_SIZE, scaled } from './density-config';
 import {
   isNavRow,
+  NAV_ACTION_SURFACE,
   NavButtonContent,
   navButton,
   navTooltipPlacement,
@@ -31,8 +32,7 @@ export const SidebarRailCreateButton = () => {
   const row = () => isNavRow(frame) || frame.namedActions();
   const box = () => (frame.namedActions() ? ACTION_GLYPH_SIZE : CREATE_BOX);
   const outline = (on: boolean) =>
-    on &&
-    'bg-[var(--color-rail-create-bg)] text-[var(--color-rail-create-ink)] ring-1 ring-inset ring-[var(--color-rail-edge)]';
+    on && cn(NAV_ACTION_SURFACE, 'text-[var(--color-rail-create-ink)]');
 
   return (
     <Button
@@ -42,8 +42,7 @@ export const SidebarRailCreateButton = () => {
         content: t('nav.create'),
         placement: navTooltipPlacement(frame),
         hotkey: TOKENS.global.createCommand,
-        // A named button already says all of it.
-        disabled: frame.namedActions(),
+        disabled: !frame.actionTooltips(),
       }}
       ref={createMenuTarget}
       aria-haspopup="dialog"

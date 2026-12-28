@@ -195,35 +195,36 @@ test('keeps the top menu in the middle when window tabs move under it', async ({
 });
 
 for (const labels of ['none', 'below', 'beside'])
-  test(`Create and Search stay as they are under the pointer, names ${labels}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 700 });
-    await open(page, { position: 'top', labels });
-    const boxes = () =>
-      page.locator('[data-ui="top-nav-bar"] button').evaluateAll((buttons) =>
-        buttons.map((button) => {
-          const { x, width } = button.getBoundingClientRect();
-          return [Math.round(x), Math.round(width)];
-        })
-      );
-    const before = await boxes();
-    for (const button of ['create', 'search']) {
-      await page.locator(`[data-sidebar-next-${button}]`).hover();
-      // A name in the button leaves nothing for a tooltip to say.
-      const tooltip = page.getByRole('tooltip');
-      if (labels === 'none') await expect(tooltip).toBeVisible();
-      else {
-        await expect(
-          page.locator(`[data-sidebar-next-${button}] [data-nav-caption]`)
-        ).toBeVisible();
-        await page.waitForTimeout(1200);
-        await expect(tooltip).toHaveCount(0);
+  for (const width of [800, 1440])
+    test(`Create and Search stay as they are under the pointer, names ${labels}, ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, { position: 'top', labels });
+      const boxes = () =>
+        page.locator('[data-ui="top-nav-bar"] button').evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { x, width } = button.getBoundingClientRect();
+            return [Math.round(x), Math.round(width)];
+          })
+        );
+      const before = await boxes();
+      for (const button of ['create', 'search']) {
+        await page.locator(`[data-sidebar-next-${button}]`).hover();
+        // A tooltip under the bar would cover the page's heading.
+        const tooltip = page.getByRole('tooltip');
+        if (labels === 'none') await expect(tooltip).toBeVisible();
+        else {
+          await expect(
+            page.locator(`[data-sidebar-next-${button}] [data-nav-caption]`)
+          ).toHaveCount(width === 800 ? 0 : 1);
+          await page.waitForTimeout(1200);
+          await expect(tooltip).toHaveCount(0);
+        }
+        expect(await boxes()).toEqual(before);
+        expect(await cutTexts(page)).toEqual([]);
       }
-      expect(await boxes()).toEqual(before);
-      expect(await cutTexts(page)).toEqual([]);
-    }
-  });
+    });
 
 test('keeps help, settings and the account on the top bar', async ({
   page,
