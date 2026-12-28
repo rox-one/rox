@@ -253,5 +253,5 @@ pub(crate) fn parse_rox_recipient_handle(
         return Err(InboundEmailError::CatchAllForbidden);
     }
 
-    MailboxHandle::parse(&local_lower).map_err(|_| InboundEmailError::CatchAllForbidden)
+    MailboxHandle::parse_issued(&local_lower).map_err(|_| InboundEmailError::CatchAllForbidden)
 }

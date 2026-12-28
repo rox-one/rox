@@ -72,10 +72,15 @@ async fn a_grant_is_linked_to_the_account_the_address_belongs_to(db: PgPool) {
         .unwrap();
     assert_eq!(by_login["account_id"], json!(login));
 
-    let handle = MailboxHandle::parse("ada.example").unwrap();
-    rox_db_client::user::handles::claim_handle_for_account_in_tx(&mut tx, holder, &handle, None)
-        .await
-        .unwrap();
+    // Claimed before claiming an address somebody signs in with was refused.
+    sqlx::query(
+        "INSERT INTO handles (normalized, owner_kind, account_id, state)
+         VALUES ('ada.example', 'account', $1, 'active')",
+    )
+    .bind(holder)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
     // The grant is in use: a later claim of the address doesn't move it.
     let again = apply(&mut tx, &grant("ada.example@rox.one", "admin"))
         .await

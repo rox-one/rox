@@ -182,7 +182,8 @@ pub(crate) async fn read(conn: &mut PgConnection, query: Value) -> Result<Value,
         View::Invitations if q.company_id.is_none() => sqlx::query_scalar!(
             r#"SELECT jsonb_build_object('invitation_id',invitation_id,'display_name',display_name,
                      'recipient',left(email,1)||'***@'||split_part(email,'@',2),'team_id',team_id,
-                     'plan_tier',plan_tier,'account_id',account_id,'created_at',created_at,
+                     'plan_tier',plan_tier,'team_role',team_role,'platform_admin',platform_admin,
+                     'account_id',account_id,'created_at',created_at,
                      'ends_at',ends_at,'resolved_at',resolved_at,'sent_at',sent_at,'delivery_state',delivery_state,
                      'signup_verified',signup_account_id IS NOT NULL OR state='accepted',
                      'state',CASE WHEN state='pending' AND ends_at<=now() THEN 'expired' ELSE state END) AS "item!"

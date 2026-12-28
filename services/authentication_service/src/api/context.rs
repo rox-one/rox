@@ -582,10 +582,12 @@ pub(crate) struct ApiContext {
     /// An agent teammate's read of its owner's time zone.
     pub team_agent_owner_time_zone: Arc<TeamAgentOwnerTimeZoneType>,
     /// The address shown beside each account's name: an agent teammate's
-    /// mailbox address, never its placeholder.
+    /// mailbox address, never its placeholder, and a person's Rox address
+    /// when they chose to be shown by it.
     pub shown_emails: Arc<
         crate::domain::shown_emails::ShownEmails<
             agent_mailbox_outbound::pg::PgAgentMailboxRepository,
+            crate::outbound::person_addresses::PgPersonAddresses,
         >,
     >,
     /// AI allowances, credits, and overage

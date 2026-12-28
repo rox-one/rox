@@ -1,13 +1,13 @@
 import { t } from '@app/lib/i18n';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import type { IUser } from '@core/user';
-import { idToDisplayName, idToEmail } from '@core/user/util';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 
 /** A user known only by id, named from it. */
 export function userFromId(id: string): IUser {
   return {
     id,
-    email: isBotPrincipalId(id) ? '' : idToEmail(id),
+    email: isBotPrincipalId(id) ? '' : idToShownEmail(id),
     name: isBotPrincipalId(id)
       ? t('taskProperties.agent')
       : idToDisplayName(id),

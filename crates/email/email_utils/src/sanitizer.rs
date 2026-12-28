@@ -11,7 +11,8 @@ use ammonia::Builder;
 use regex::Regex;
 use scraper::{Html, Selector};
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 #[cfg(test)]
@@ -31,7 +32,7 @@ const CLIPPED_NOTICE: &str =
 /// it all could take gigabytes, and ends with a notice that it was clipped.
 pub fn sanitize_email_html(raw_html: &str) -> String {
     let (content_to_clean, clipped) = reconstruct_body(raw_html);
-    let mut sanitized = sanitize_style_blocks(&CLEANER.clean(&content_to_clean).to_string());
+    let mut sanitized = clean_html(&CLEANER, &content_to_clean);
     if clipped {
         tracing::info!(
             html_len = raw_html.len(),
@@ -70,7 +71,7 @@ fn reconstruct_body(raw_html: &str) -> (String, bool) {
 /// reconstruction `sanitize_email_html` applies to whole messages — a fragment
 /// has no `<head>`/`<body>` to extract, so we just clean it in place.
 pub fn sanitize_html_fragment(raw_html: &str) -> String {
-    sanitize_style_blocks(&CLEANER.clean(raw_html).to_string())
+    clean_html(&CLEANER, raw_html)
 }
 
 /// Sanitizes an HTML body composed inside Macro (draft save / send).
@@ -81,7 +82,13 @@ pub fn sanitize_html_fragment(raw_html: &str) -> String {
 /// script surface — the point is that locally-authored HTML is no more trusted
 /// than inbound HTML: it is attacker-controlled the moment a thread is shared.
 pub fn sanitize_authored_html(raw_html: &str) -> String {
-    sanitize_style_blocks(&AUTHORED_CLEANER.clean(raw_html).to_string())
+    clean_html(&AUTHORED_CLEANER, raw_html)
+}
+
+fn clean_html(cleaner: &Builder<'static>, html: &str) -> String {
+    let cleaned = cleaner.clean(html).to_string();
+    CLEANED_STYLES.with_borrow_mut(HashMap::clear);
+    sanitize_style_blocks(&cleaned)
 }
 
 /// Extracts all <style> tags and the <body> tag from a parsed document,
@@ -166,8 +173,6 @@ fn sanitize_style_content(css: &str) -> String {
 }
 
 fn filter_css_declarations(declarations: &str) -> String {
-    let safe_properties = get_safe_css_properties();
-
     declarations
         .split(';')
         .filter_map(|declaration| {
@@ -179,7 +184,7 @@ fn filter_css_declarations(declarations: &str) -> String {
             let value_is_inert = !value_lower.contains("url(")
                 && !value_lower.contains("expression(")
                 && !value_lower.contains('\\');
-            (safe_properties.contains(property.as_str()) && value_is_inert)
+            (SAFE_CSS_PROPERTIES.contains(property.as_str()) && value_is_inert)
                 .then(|| format!("{}:{};", property, value.trim()))
         })
         .collect()
@@ -199,14 +204,42 @@ const ALLOWED_URL_SCHEMES: [&str; 6] = ["http", "https", "mailto", "cid", "tel",
 static STYLE_ATTRIBUTE_CLEANER: LazyLock<Builder<'static>> = LazyLock::new(|| {
     let mut cleaner = Builder::default();
     cleaner.add_generic_attributes(&["style"]);
-    cleaner.filter_style_properties(get_safe_css_properties());
+    cleaner.filter_style_properties(SAFE_CSS_PROPERTIES.clone());
     cleaner.url_schemes(HashSet::from(ALLOWED_URL_SCHEMES));
     cleaner
 });
 static STYLE_ATTRIBUTE_SELECTOR: LazyLock<Selector> =
     LazyLock::new(|| Selector::parse("div").expect("static selector is valid"));
 
+/// The most cleaned styles kept while one body is sanitized, and the longest
+/// one kept: about half a megabyte at most.
+const MAX_CLEANED_STYLES: usize = 256;
+const MAX_CLEANED_STYLE_BYTES: usize = 1024;
+
+thread_local! {
+    /// The styles cleaned so far in the body this thread is sanitizing.
+    /// Cleaning one parses it as a document of its own, and mail repeats a few
+    /// styles on every cell. Ammonia's filter cannot carry state, so they are
+    /// kept here, and [`clean_html`] drops them with the body.
+    static CLEANED_STYLES: RefCell<HashMap<String, String>> = RefCell::default();
+}
+
 fn sanitize_style_attribute(value: &str) -> String {
+    if let Some(cleaned) = CLEANED_STYLES.with_borrow(|styles| styles.get(value).cloned()) {
+        return cleaned;
+    }
+    let cleaned = clean_style_attribute(value);
+    if value.len() <= MAX_CLEANED_STYLE_BYTES {
+        CLEANED_STYLES.with_borrow_mut(|styles| {
+            if styles.len() < MAX_CLEANED_STYLES {
+                styles.insert(value.to_owned(), cleaned.clone());
+            }
+        });
+    }
+    cleaned
+}
+
+fn clean_style_attribute(value: &str) -> String {
     let escaped = value
         .replace('&', "&amp;")
         .replace('"', "&quot;")
@@ -360,7 +393,7 @@ fn build_cleaner(allow_editor_round_trip: bool) -> Builder<'static> {
 }
 
 /// a wild guess based on what the internet told me
-fn get_safe_css_properties() -> HashSet<&'static str> {
+static SAFE_CSS_PROPERTIES: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
     HashSet::from([
         // Text Formatting & Appearance
         "color",
@@ -487,4 +520,4 @@ fn get_safe_css_properties() -> HashSet<&'static str> {
         // List shorthand is often used instead of list-style-type
         "list-style",
     ])
-}
+});

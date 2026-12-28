@@ -9,6 +9,7 @@ import {
   getDisplayNameParts,
   getInitials,
   getInitialsFromName,
+  getShownEmail,
   getShownEmailFor,
   roxIdToEmail,
   tryRoxId,
@@ -50,14 +51,14 @@ function ProfileImage(props: {
   photoUrl?: string;
   initials?: string;
 }) {
-  const roxId = createMemo(() =>
-    props.id ? tryRoxId(props.id) : undefined
-  );
+  const roxId = createMemo(() => (props.id ? tryRoxId(props.id) : undefined));
 
   const email = createMemo(() => {
     if (props.id) {
       const id = tryRoxId(props.id);
-      return id ? roxIdToEmail(id) : props.email || 'User';
+      return id
+        ? (getShownEmail(id) ?? roxIdToEmail(id))
+        : props.email || 'User';
     }
     return props.email || 'User';
   });
@@ -157,9 +158,7 @@ function UserIconContent(props: {
 export function UserIcon(props: UserIconProps) {
   const size = () => props.size ?? 'md';
 
-  const roxId = createMemo(() =>
-    props.id ? tryRoxId(props.id) : undefined
-  );
+  const roxId = createMemo(() => (props.id ? tryRoxId(props.id) : undefined));
 
   const displayName = () => props.name ?? getDisplayName(roxId());
 

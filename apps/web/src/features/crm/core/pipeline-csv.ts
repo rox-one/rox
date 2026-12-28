@@ -1,6 +1,7 @@
 import { type PluralKey, t } from '@app/lib/i18n';
 import type { CellWrite } from '@core/database-sql/generated/types';
-import { emailToRoxId, isRoxId, roxIdToEmail } from '@core/user/roxId';
+import { getDisplayName, getShownEmail } from '@core/user/displayName';
+import { emailToRoxId, isRoxId } from '@core/user/roxId';
 import { err, ok, type Result } from 'neverthrow';
 import { match } from 'ts-pattern';
 import { cellValue } from '../../database/core/cell-ops';
@@ -145,7 +146,9 @@ function entries(
 function exportedCell(column: DatabaseViewColumn, value: DatabaseCellValue) {
   return isPersonColumn(column)
     ? entries(column, value)
-        .map((id) => (isRoxId(id) ? roxIdToEmail(id) : id))
+        .map((id) =>
+          isRoxId(id) ? (getShownEmail(id) ?? getDisplayName(id)) : id
+        )
         .join(', ')
     : exportedValue(column, value);
 }

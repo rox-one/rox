@@ -3,7 +3,7 @@ import type {
   MentionPeople,
 } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/hooks/useUsersMention';
 import type { IUser } from '@core/user/types';
-import { idToDisplayName, idToEmail } from '@core/user/util';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 import { queryReadyGate } from '@queries/gate';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import type { MessageParent } from '@service-storage/messages';
@@ -52,7 +52,7 @@ export function useMessageParticipants(
     queryReadyGate(team) && team.data
       ? team.data.members.map((member) => ({
           id: member.user_id,
-          email: idToEmail(member.user_id),
+          email: idToShownEmail(member.user_id),
           name: idToDisplayName(member.user_id),
         }))
       : [];
