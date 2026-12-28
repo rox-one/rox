@@ -35,6 +35,10 @@ before treating a gap as unintentional. Layers: [`core`](core/AGENTS.md), [`inbo
   `jsonb` writes of run or agent output go through `outbound/stored_json.rs`.
 - The active-routine cap takes a per-owner advisory lock and a bounded count on
   `scheduled_action_active_owner_idx`; only writes that activate are checked.
+- `PgRunLog::begin` counts a run for its owner's UTC month and marks the first
+  `FREE_MONTHLY_ROUTINE_RUNS` `free_ai`; a new way to start a run must begin
+  there. Trials and a retry of a counted firing aren't counted, and `postpone`
+  gives the count back.
 - A past `once` trigger runs on save unless the stored routine consumed it, so
   edits and re-enabling never re-run it.
 - Stops reach every instance through Postgres `NOTIFY`; one sent while a

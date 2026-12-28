@@ -106,6 +106,7 @@ impl Fixture {
             run_id,
             started_at: at,
             dry_run: None,
+            monthly_limit: None,
         };
         PgRunLog::new(self.pool.clone()).begin(run).await.unwrap();
         run_id
@@ -318,6 +319,7 @@ async fn a_repeat_of_a_firing_whose_attempt_died_is_admitted_anew(pool: PgPool) 
             run_id,
             started_at: Utc::now(),
             dry_run: None,
+            monthly_limit: None,
         };
         log.begin(run).await.unwrap();
         run_id

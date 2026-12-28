@@ -5,12 +5,14 @@ mod waiting;
 use std::{sync::Arc, time::Duration};
 
 use ai_admission::bot_limit::BotLimitReached;
+use ai_admission::bot_runs::in_session;
 use ai_billing_core::{AiAdmissionError, AiAdmissionService, DisabledAiAdmissionService};
 use ai_usage_core::AiFeature;
 use anyhow::{Context, Result};
 use bot_id::BotId;
 use chrono::{DateTime, Utc};
 use routine_program::{RoutineProgram, StepRecord};
+use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::{Uuid, generate_uuid_v7};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 use tracing::Instrument;
@@ -28,6 +30,7 @@ use crate::models::{
     ExecutionResult, InProgressExecution, MAX_ACTION_TIME, ResolvedTaskTarget, RoutineAppsError,
     RunHistory, RunInfo, ScheduledAction, ScheduledActionUpdate,
 };
+use crate::monthly_runs::MonthlyRunLimits;
 use crate::ports::{
     FinishedRoutineRun, RoutineRun, RoutineRunObserver, RunEnd, RunTarget, RunTrigger,
     ScheduledActionExecutor, ScheduledActionLiveUpdate, ScheduledActionRepo, ScheduledAgentRunner,
@@ -144,6 +147,7 @@ pub struct InProcessExecutor<Rpo, Live, Runner> {
     sponsorship: Arc<dyn ScheduledSponsorshipGate>,
     observer: Arc<dyn RoutineRunObserver>,
     runs: Arc<dyn RunLog>,
+    monthly_limits: Option<Arc<dyn MonthlyRunLimits>>,
     waiting: Option<WaitingStores>,
     permissions: Option<Arc<dyn RoutinePermissions>>,
     stops: RunStops,
@@ -168,6 +172,7 @@ impl<Rpo, Live, Runner> Clone for InProcessExecutor<Rpo, Live, Runner> {
             sponsorship: self.sponsorship.clone(),
             observer: self.observer.clone(),
             runs: self.runs.clone(),
+            monthly_limits: self.monthly_limits.clone(),
             waiting: self.waiting.clone(),
             permissions: self.permissions.clone(),
             stops: self.stops.clone(),
@@ -200,6 +205,7 @@ where
             sponsorship: Arc::new(DisabledSponsorshipGate),
             observer: Arc::new(()),
             runs: Arc::new(NoRunLog),
+            monthly_limits: None,
             waiting: None,
             permissions: None,
             stops: RunStops::default(),
@@ -234,6 +240,13 @@ where
     /// tells a repeated firing from a new one.
     pub fn with_run_log(mut self, runs: Arc<dyn RunLog>) -> Self {
         self.runs = runs;
+        self
+    }
+
+    /// Refuse runs past the month's limit `limits` gives their owner. Without
+    /// it nothing bounds them; the run log counts them either way.
+    pub fn with_monthly_limits(mut self, limits: Arc<dyn MonthlyRunLimits>) -> Self {
+        self.monthly_limits = Some(limits);
         self
     }
 
@@ -287,7 +300,12 @@ where
             )
         });
         if runs_model {
-            self.admission.admit(&owner, AiFeature::Automation).await?;
+            // As the run's work: the AI of a free run isn't the allowance's to
+            // refuse.
+            in_session(handle.session_id, async {
+                self.admission.admit(&owner, AiFeature::Automation).await
+            })
+            .await?;
         }
         // Code reads when the routine last ran; without it, it reads none.
         handle.history = self
@@ -353,22 +371,61 @@ where
     /// Record that run `run_id` of `action` starts under `key`.
     async fn begin(
         &self,
-        action_id: Uuid,
+        action: &ScheduledAction,
         key: RunKey,
         run_id: Uuid,
         started_at: DateTime<Utc>,
         dry_run: Option<DryRun>,
-    ) -> Result<BeginRun> {
+    ) -> Result<Begun> {
+        // Trials aren't counted.
+        let monthly_limit = match dry_run {
+            Some(_) => None,
+            None => self.monthly_limit(action.owner_user()?).await,
+        };
         let run = NewRun {
-            action_id,
+            action_id: action.id.context("persisted action required")?,
             key,
             run_id,
             started_at,
             dry_run,
+            monthly_limit,
         };
-        tokio::time::timeout(BOOKKEEPING_TIMEOUT, self.runs.begin(run))
+        let begun = tokio::time::timeout(BOOKKEEPING_TIMEOUT, self.runs.begin(run))
             .await
-            .context("recording a routine run timed out")?
+            .context("recording a routine run timed out")??;
+        Ok(match begun {
+            BeginRun::Started => Begun::Run {
+                acted_before: Vec::new(),
+            },
+            BeginRun::ActedBefore(acted_before) => Begun::Run { acted_before },
+            BeginRun::AlreadyRan => Begun::AlreadyRan,
+            BeginRun::MonthlyLimitReached { first } => {
+                Begun::Refused(ActionPolicyError::MonthlyRunsUsedUp {
+                    limit: monthly_limit.unwrap_or_default(),
+                    first,
+                })
+            }
+        })
+    }
+
+    /// The most runs `owner` may start this month. One that can't be read
+    /// bounds nothing: a billing outage must not stop everyone's routines.
+    async fn monthly_limit(&self, owner: &RoxUserIdStr<'static>) -> Option<u32> {
+        let limits = self.monthly_limits.as_ref()?;
+        match tokio::time::timeout(BOOKKEEPING_TIMEOUT, limits.max_runs(owner)).await {
+            Ok(Ok(limit)) => limit,
+            Ok(Err(error)) => {
+                tracing::error!(
+                    ?error,
+                    "could not read a routine owner's monthly runs limit"
+                );
+                None
+            }
+            Err(_) => {
+                tracing::error!("reading a routine owner's monthly runs limit timed out");
+                None
+            }
+        }
     }
 
     /// The refusal of run `run_id` of `action`, which began and did nothing
@@ -596,6 +653,16 @@ struct PutOff;
 #[error("Stopped")]
 struct RunStopped;
 
+/// How a run that was to be recorded began.
+enum Begun {
+    /// It may run, unless an attempt that died had taken these actions.
+    Run { acted_before: Vec<ExternalAction> },
+    /// It is on record and ends with this refusal.
+    Refused(ActionPolicyError),
+    /// Its firing is done.
+    AlreadyRan,
+}
+
 /// Fail a run whose firing had already acted outside Rox, saying what it did.
 fn refuse_repeat(acted_before: Vec<ExternalAction>) -> Result<()> {
     if acted_before.is_empty() {
@@ -672,7 +739,12 @@ fn finished_run(
             _ if matches!(error.downcast_ref(), Some(RunHalted::SpendCapReached)) => {
                 RunEnd::AiLimitReached
             }
-            _ => RunEnd::Failed,
+            _ => match error.downcast_ref() {
+                Some(ActionPolicyError::MonthlyRunsUsedUp { first, .. }) => {
+                    RunEnd::MonthlyRunsUsedUp { first: *first }
+                }
+                _ => RunEnd::Failed,
+            },
         },
     };
     let apps_to_connect = match result {
@@ -885,21 +957,25 @@ where
             };
             // Versioned previews were recorded atomically with their claim.
             let begun = if request.is_some() {
-                Ok(BeginRun::Started)
+                Ok(Begun::Run {
+                    acted_before: Vec::new(),
+                })
             } else {
                 executor
-                    .begin(id, key, token.as_uuid(), start_time, dry_run)
+                    .begin(&action, key, token.as_uuid(), start_time, dry_run)
                     .await
             };
-            let acted_before = match begun {
-                Ok(BeginRun::Started) => Vec::new(),
-                Ok(BeginRun::ActedBefore(actions)) => actions,
-                Ok(BeginRun::AlreadyRan) if confirmation.is_some() => {
+            // A refused run goes on to its end: its firing is consumed, and it
+            // is in the routine's history with the reason.
+            let (acted_before, refused) = match begun {
+                Ok(Begun::Run { acted_before }) => (acted_before, None),
+                Ok(Begun::Refused(refusal)) => (Vec::new(), Some(refusal)),
+                Ok(Begun::AlreadyRan) if confirmation.is_some() => {
                     executor.give_back(id, token).await;
                     let _ = ready_tx.send(Err(ActionPolicyError::PlanAlreadyRan.into()));
                     return;
                 }
-                Ok(BeginRun::AlreadyRan) => {
+                Ok(Begun::AlreadyRan) => {
                     // Its time was never moved on; do that now.
                     if let Err(error) = executor.repo.update_next_run_at(&id).await {
                         tracing::error!(?error, action_id = %id, "failed to pass a firing that ran");
@@ -919,6 +995,7 @@ where
             };
             // Put off before its firing is consumed: it is tried again soon.
             if matches!(firing, RoutineRun::Scheduled { .. })
+                && refused.is_none()
                 && acted_before.is_empty()
                 && let Some(refusal) = executor.put_off(&action, token.as_uuid()).await
             {
@@ -972,6 +1049,9 @@ where
                 ..ExecutionHandle::for_run(token)
             };
             let execution = async {
+                if let Some(refusal) = refused {
+                    return Err(refusal.into());
+                }
                 refuse_repeat(acted_before)?;
                 let resource = executor.prepare(&action, &mut handle).await?;
                 if let Some(ready_tx) = ready_tx.take() {
@@ -1014,7 +1094,14 @@ where
             if let Err(error) = result {
                 // The error can quote step content; it is kept in the
                 // owner's run history, not in logs.
-                tracing::error!(action_id = %id, "scheduled action execution failed");
+                if matches!(
+                    error.downcast_ref(),
+                    Some(ActionPolicyError::MonthlyRunsUsedUp { .. })
+                ) {
+                    tracing::info!(action_id = %id, "refused a run past its owner's month");
+                } else {
+                    tracing::error!(action_id = %id, "scheduled action execution failed");
+                }
                 if let Some(ready_tx) = ready_tx {
                     let _ = ready_tx.send(Err(error));
                 }
@@ -1056,7 +1143,7 @@ where
         let execution = async {
             let begun = self
                 .begin(
-                    run.run.pending.action_id,
+                    &run.action,
                     RunKey::of(&RoutineRun::Event(&run.run), run.token.as_uuid()),
                     run.token.as_uuid(),
                     run.started_at,
@@ -1064,7 +1151,8 @@ where
                 )
                 .await?;
             match begun {
-                BeginRun::Started => {
+                Begun::Refused(refusal) => return Err(refusal.into()),
+                Begun::Run { acted_before } if acted_before.is_empty() => {
                     if self
                         .put_off(&run.action, run.token.as_uuid())
                         .await
@@ -1073,8 +1161,8 @@ where
                         return Err(PutOff.into());
                     }
                 }
-                BeginRun::ActedBefore(actions) => refuse_repeat(actions)?,
-                BeginRun::AlreadyRan => anyhow::bail!("this event already ran its routine"),
+                Begun::Run { acted_before } => refuse_repeat(acted_before)?,
+                Begun::AlreadyRan => anyhow::bail!("this event already ran its routine"),
             }
             handle.sponsorship = self.sponsorship.authorize_queue_start(&run.action).await?;
             self.prepare(&run.action, &mut handle).await?;

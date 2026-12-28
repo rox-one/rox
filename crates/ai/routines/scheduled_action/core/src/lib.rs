@@ -19,6 +19,7 @@ pub mod knob_entities;
 pub mod lambda;
 pub mod missing_apps;
 pub mod models;
+pub mod monthly_runs;
 mod nul_characters;
 pub mod ports;
 pub mod program_runner;

@@ -322,6 +322,16 @@ pub enum ActionPolicyError {
         .0.max_active()
     )]
     RoutineLimitReached(RoutineLimit),
+    #[error(
+        "You've used this month's {limit} automation runs. They start again on the 1st, or \
+         upgrade to run more now."
+    )]
+    MonthlyRunsUsedUp {
+        /// The plan's runs in a month.
+        limit: u32,
+        /// Whether this is the first run refused for it this month.
+        first: bool,
+    },
     #[error("{0}")]
     InvalidAppearance(String),
     #[error("only a routine suggestion session may suggest routines")]

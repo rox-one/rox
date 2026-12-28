@@ -2,13 +2,15 @@
 //! each did outside Rox, in `scheduled_action_run_external_action`.
 
 use anyhow::{Context, Result};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
+use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::{Uuid, generate_uuid_v7};
 use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::pg_scheduled_action_repo::{stored_schedule, stored_trigger};
 use scheduled_action_core::block_reasons::BlockReason;
 use scheduled_action_core::dry_run::{DefinitionDigest, DryRunRecords, StoredDryRun};
+use scheduled_action_core::monthly_runs::{FREE_MONTHLY_ROUTINE_RUNS, RunCounts, month_of};
 use scheduled_action_core::run_lifecycle::{
     BeginRun, ExternalAction, FAILURES_BEFORE_STOP, NewRun, RecordActionError, RunKey, RunLog,
     RunStatus,
@@ -52,7 +54,7 @@ impl PgRunLog {
         )
         .execute(&mut **tx)
         .await?;
-        let begun = sqlx::query_scalar!(
+        let recorded = sqlx::query_scalar!(
             r#"
             INSERT INTO scheduled_action_run
                 (run_id, action_id, run_key, status, started_at,
@@ -63,7 +65,7 @@ impl PgRunLog {
                 reserved_micros = NULL, resumed_at = NULL, waiting_until = NULL,
                 waiting_state = NULL, stop_requested_at = NULL
             WHERE scheduled_action_run.finished_at IS NULL AND $8
-            RETURNING run_id
+            RETURNING counted_month
             "#,
             run.run_id,
             run.action_id,
@@ -76,8 +78,15 @@ impl PgRunLog {
         )
         .fetch_optional(&mut **tx)
         .await?;
-        if begun.is_none() {
+        let Some(counted_month) = recorded else {
             return Ok(BeginRun::AlreadyRan);
+        };
+        // An attempt that died was counted when it began.
+        if run.dry_run.is_none()
+            && counted_month.is_none()
+            && let Some(first) = count_run(tx, run).await?
+        {
+            return Ok(BeginRun::MonthlyLimitReached { first });
         }
 
         let acted = sqlx::query_as!(
@@ -129,9 +138,24 @@ impl RunLog for PgRunLog {
         .fetch_optional(&mut *tx)
         .await?
         .context("the run lost its routine")?;
-        sqlx::query!("DELETE FROM scheduled_action_run WHERE run_id = $1", run_id)
-            .execute(&mut *tx)
-            .await?;
+        // It is counted again when it does start.
+        sqlx::query!(
+            r#"
+            WITH put_off AS (
+                DELETE FROM scheduled_action_run WHERE run_id = $1
+                RETURNING action_id, counted_month
+            )
+            UPDATE scheduled_action_run_month AS month
+            SET runs = month.runs - 1
+            FROM put_off
+            JOIN scheduled_action AS routine ON routine.id = put_off.action_id
+            WHERE month.user_id = routine.owner AND month.month = put_off.counted_month
+              AND month.runs > 0
+            "#,
+            run_id,
+        )
+        .execute(&mut *tx)
+        .await?;
         // A run takes only events its routine's conditions hold for.
         sqlx::query!(
             r#"
@@ -270,6 +294,80 @@ impl RunLog for PgRunLog {
         }
         Ok(())
     }
+}
+
+#[async_trait::async_trait]
+impl RunCounts for PgRunLog {
+    async fn count(&self, owner: &RoxUserIdStr<'static>, month: NaiveDate) -> Result<u32> {
+        let runs = sqlx::query_scalar!(
+            "SELECT runs FROM scheduled_action_run_month WHERE user_id = $1 AND month = $2",
+            owner.as_ref(),
+            month,
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(u32::try_from(runs.unwrap_or(0))?)
+    }
+}
+
+/// Count `run`, which is on record, for its owner's month, and mark it when its
+/// AI is free. When the month's runs are used up it isn't counted, and this
+/// says whether it is the first one refused for that. The month's row stays
+/// locked until `tx` ends, so an owner's runs are counted one after another.
+async fn count_run(tx: &mut Transaction<'_, Postgres>, run: NewRun) -> Result<Option<bool>> {
+    let month = month_of(run.started_at);
+    // Nobody's allowance stands behind an owner without an account.
+    let owner = sqlx::query_scalar!(
+        r#"
+        SELECT account.id FROM scheduled_action AS routine
+        JOIN "User" AS account ON account.id = routine.owner
+        WHERE routine.id = $1
+        "#,
+        run.action_id,
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    let Some(owner) = owner else {
+        return Ok(None);
+    };
+    let limit = run.monthly_limit.map(i32::try_from).transpose()?;
+    let runs = sqlx::query_scalar!(
+        r#"
+        INSERT INTO scheduled_action_run_month AS month (user_id, month, runs)
+        VALUES ($1, $2, 1)
+        ON CONFLICT (user_id, month) DO UPDATE SET runs = month.runs + 1
+        WHERE $3::int IS NULL OR month.runs < $3
+        RETURNING runs
+        "#,
+        owner,
+        month,
+        limit,
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    let Some(runs) = runs else {
+        let first = sqlx::query!(
+            r#"
+            UPDATE scheduled_action_run_month SET limit_reached_at = $3
+            WHERE user_id = $1 AND month = $2 AND limit_reached_at IS NULL
+            "#,
+            owner,
+            month,
+            run.started_at,
+        )
+        .execute(&mut **tx)
+        .await?;
+        return Ok(Some(first.rows_affected() > 0));
+    };
+    sqlx::query!(
+        "UPDATE scheduled_action_run SET counted_month = $2, free_ai = $3 WHERE run_id = $1",
+        run.run_id,
+        month,
+        u32::try_from(runs)? <= FREE_MONTHLY_ROUTINE_RUNS,
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(None)
 }
 
 #[async_trait::async_trait]

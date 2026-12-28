@@ -3029,6 +3029,7 @@ dependencies = [
 name = "ai_billing_outbound"
 version = "0.1.0"
 dependencies = [
+ "ai_admission",
  "ai_billing_core",
  "ai_usage_core",
  "ai_usage_outbound",
