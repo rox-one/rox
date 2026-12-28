@@ -22,7 +22,7 @@ export function HomeLedgerRow(props: { item: HomeListItem }) {
         {(lead) => (
           <span
             class={cn(
-              'absolute top-0 left-1 z-1 flex h-8 w-6 items-center justify-center text-ink-muted touch:h-11',
+              'absolute top-0 left-1 z-1 flex h-(--ledger-row-height,2rem) w-6 items-center justify-center text-ink-muted touch:h-11',
               !parts()?.leadActs && 'pointer-events-none'
             )}
           >
@@ -35,7 +35,7 @@ export function HomeLedgerRow(props: { item: HomeListItem }) {
         disabled={!props.item.onClick}
         onClick={() => props.item.onClick?.()}
         class={cn(
-          'flex min-h-8 w-full items-center gap-2.5 rounded-lg py-1 pr-2 text-left outline-none enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus touch:min-h-11',
+          'flex min-h-(--ledger-row-height,2rem) w-full items-center gap-2.5 rounded-lg py-1 pr-2 text-left outline-none enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus touch:min-h-11',
           parts()?.lead ? 'pl-8' : 'pl-2'
         )}
       >
@@ -93,7 +93,7 @@ export function HomeLedgerSkeleton() {
     <Skeleton.Root label={t('home.loading')} class="flex flex-col">
       <For each={SKELETON_NAMES}>
         {(width) => (
-          <div class="flex h-8 items-center gap-3 px-2 touch:h-11">
+          <div class="flex h-(--ledger-row-height,2rem) items-center gap-3 px-2 touch:h-11">
             <Skeleton.Box radius="full" class="size-4 shrink-0" />
             <Skeleton.Box class={cn('h-3', width)} />
           </div>

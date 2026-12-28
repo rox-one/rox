@@ -65,6 +65,10 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --card-gap: 0.625rem;
   }
 
+  &[data-theme-density='loose']:not([data-touch-device='true']) {
+    --ledger-row-height: 2.375rem;
+  }
+
   &[data-theme-density='compact']:not([data-touch-device='true']) {
     --control-height-sm: 1.625rem;
     --control-height-md: 1.75rem;
@@ -359,6 +363,14 @@ html[data-theme-finish='mercury'][data-theme-character='prism'] {
     transparent 60%,
     var(--color-refraction, transparent)
   );
+  --lens-lip: 72%;
+
+  /* A menu catches the same two hues, above its first row and below its last. */
+  .menu-surface {
+    background-image:
+      linear-gradient(to bottom, color-mix(in oklab, var(--color-reflection, transparent) 16%, transparent), transparent 2.5rem),
+      linear-gradient(to top, color-mix(in oklab, var(--color-refraction, transparent) 13%, transparent), transparent 2.5rem);
+  }
 }
 
 /* The shell of a desktop: the tinted navigation and the matte window. */
