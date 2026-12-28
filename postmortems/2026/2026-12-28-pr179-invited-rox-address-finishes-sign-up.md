@@ -1,5 +1,5 @@
 ---
-pr: 178
+pr: 179
 title: "fix(auth): let an invited Rox address finish sign-up and hide more sign-in addresses"
 date: 2026-12-28
 area: auth
