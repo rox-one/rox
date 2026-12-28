@@ -217,7 +217,10 @@ as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 privacy policy, the data processing agreement, the partner program and the account
 deletion page, `LEGAL_PAGES`), and what the hosted app connects: `outlook`, `imports`
 (Notion, Linear and Slack), `github` (also Cursor, whose sessions need a repository) and
-`billing` (paid plans can be chosen). While `legal` is closed, these pages are not built and nothing
+`billing` (paid plans can be chosen). Three more hold terms the site already names but the
+hosted app does not deliver yet: `roxMail` (a person's @rox.one address receives and sends
+outside mail), `callNotes` (a live call transcript and a summary of what was said) and
+`routineRuns` (10,000 routine runs a month for every account). While `legal` is closed, these pages are not built and nothing
 links to them. Read the file
 through `core/availability.ts`. A closed
 item is marked «Скоро» or left out, and its buttons open the web app: `/download`
