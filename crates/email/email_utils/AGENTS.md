@@ -12,7 +12,7 @@ checks. Used across email crates, `services/email_service` and `services/calenda
 
 ## Checks
 
-- `just rust-test -p email_utils` (`tests/text_conversion_memory.rs` measures the memory peak
+- `just rust-test -p email_utils --all-features` (`tests/text_conversion_memory.rs` measures the memory peak
   of each parse and conversion limit).
 
 ## Gotchas
@@ -38,6 +38,9 @@ checks. Used across email crates, `services/email_service` and `services/calenda
   email workers out of memory).
 - Walk parsed messages with loops, not recursion; reply stripping checks depth before it
   recurses.
+- Async code cleans or reads a batch of bodies through `off_async_workers` (a feature, as
+  browser builds have no blocking pool). It holds one limit for the whole process;
+  `join_all` over futures that never await runs them one by one on the async worker.
 - Gather a body's text once, never per element: that costs text times nesting depth.
 - Keep the `reparent_children` override in `bounded_html`'s sink until ego-tree fixes
   child reparenting (plain scraper drops nodes).

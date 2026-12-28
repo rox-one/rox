@@ -290,3 +290,48 @@ async fn raw_message_decodes_and_maps_missing_to_not_found() {
         Err(EmailApiError::NotFound)
     ));
 }
+
+/// The pool's only thread is taken, so a conversion that finishes ran on the
+/// async worker.
+#[test]
+fn messages_convert_off_the_async_worker() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (server, repository) = repository().await;
+        for (route, body) in [
+            (
+                "/users/me/threads/thread-1",
+                include_str!("fixtures/thread_full.json"),
+            ),
+            (
+                "/users/me/messages/message-1",
+                include_str!("fixtures/message_full.json"),
+            ),
+        ] {
+            Mock::given(method("GET"))
+                .and(path(route))
+                .respond_with(ResponseTemplate::new(200).set_body_raw(body, "application/json"))
+                .mount(&server)
+                .await;
+        }
+        let token = AccessToken::new("token");
+        let (release, taken) = std::sync::mpsc::channel::<()>();
+        let holder = tokio::task::spawn_blocking(move || taken.recv());
+
+        let thread = repository.get_thread(&token, Uuid::nil(), "thread-1");
+        let message = repository.get_message(&token, Uuid::nil(), "message-1");
+        let (mut thread, mut message) = (Box::pin(thread), Box::pin(message));
+        let wait = std::time::Duration::from_millis(300);
+        assert!(tokio::time::timeout(wait, &mut thread).await.is_err());
+        assert!(tokio::time::timeout(wait, &mut message).await.is_err());
+
+        drop(release);
+        assert!(holder.await.unwrap().is_err());
+        assert_eq!(thread.await.unwrap().len(), 1);
+        assert!(message.await.unwrap().is_some());
+    });
+}

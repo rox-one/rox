@@ -1,4 +1,3 @@
-use crate::off_async_workers::off_async_workers;
 use email_labels_core::statements::LabelStatements;
 use email_labels_outbound::PgLabelState;
 use email_types::parse::db_to_service::{self};
@@ -7,6 +6,7 @@ use chrono::{DateTime, Utc};
 use email_types::email::service::message;
 use email_types::email::{db, service};
 use email_types::service::message::{MessageWithBodyReplyless, ParsedMessage};
+use email_utils::off_async_workers::off_async_workers;
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
@@ -221,6 +221,7 @@ pub async fn get_parsed_messages_by_id_batch(
             .collect()
     })
     .await
+    .map_err(anyhow::Error::from)
 }
 
 /// get a paginated number of messages for a given thread.
@@ -325,4 +326,5 @@ pub async fn get_paginated_parsed_messages_by_thread_id(
             .collect()
     })
     .await
+    .map_err(anyhow::Error::from)
 }
