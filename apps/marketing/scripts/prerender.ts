@@ -21,6 +21,7 @@ import redirects from '../seo/page-redirects.json';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Window as HappyWindow } from 'happy-dom';
+import { PLAN_PRICES } from '../src/features/marketing/core/plan-catalog';
 import { PRODUCT_PAGES } from '../src/features/marketing/core/product-pages';
 import type { PageSeo } from '../src/app/utils/utilSeo';
 import { PageCss } from './pageCss';
@@ -351,10 +352,13 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       applicationCategory: 'BusinessApplication',
       operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
-      // Calls are the one page about a paid feature, so it has no free offer.
-      ...(route === '/calls'
-        ? {}
-        : { offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }),
+      offers: {
+        '@type': 'Offer',
+        // Calls start with the Pro plan; the other pages have a free plan.
+        price:
+          route === '/calls' ? String(PLAN_PRICES.pro.monthlyCents / 100) : '0',
+        priceCurrency: 'USD',
+      },
       isPartOf: {
         '@type': 'SoftwareApplication',
         name: 'Rox',

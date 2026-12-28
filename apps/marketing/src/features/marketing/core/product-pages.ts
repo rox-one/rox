@@ -456,9 +456,14 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Можно ли подключить своего агента?',
-        a: OPEN.github
-          ? 'Да, Cursor: его агенты запускаются из Rox на вашем тарифе. Claude Code, Codex и другие появятся позже.'
-          : 'Пока нет. Подключение Cursor, Claude Code, Codex и других агентов появится позже.',
+        a: [
+          OPEN.github
+            ? 'Cursor подключается в настройках, его агенты запускаются из Rox на вашем тарифе.'
+            : 'Подключение Cursor появится позже.',
+          OPEN.mcp
+            ? 'Claude Code, Codex и другие агенты подключаются по MCP.'
+            : 'Claude Code, Codex и другие агенты появятся позже.',
+        ].join(' '),
       },
     ],
     guide: '/docs/product/agents',
