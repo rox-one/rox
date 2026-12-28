@@ -128,6 +128,32 @@ export function useDocumentAccessLevelQuery(documentId: Accessor<string>) {
   return useQuery(() => documentAccessLevelQueryOptions(documentId()));
 }
 
+async function fetchDocumentTeamAccess(
+  documentId: string
+): Promise<AccessLevel | null> {
+  const result = await storageServiceClient.getDocumentPermissions({
+    document_id: documentId,
+  });
+  if (result.isErr()) {
+    throw new Error('Failed to fetch document team access');
+  }
+  return result.value.teamShareAccessLevel ?? null;
+}
+
+/** What the owner's team may do with a document; null when it is not shared. */
+export function useDocumentTeamAccessQuery(
+  documentId: Accessor<string>,
+  enabled: Accessor<boolean>
+) {
+  return useQuery(() => ({
+    queryKey: entityKeys.documentTeamAccess(documentId()).queryKey,
+    queryFn: () => fetchDocumentTeamAccess(documentId()),
+    staleTime: STALE_TIME,
+    gcTime: GC_TIME,
+    enabled: enabled() && !!documentId(),
+  }));
+}
+
 /** One shared query per unique document, even when a board renders several occurrences. */
 export function useDocumentAccessLevelsQuery(
   documentIds: Accessor<readonly string[]>
