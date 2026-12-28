@@ -178,7 +178,8 @@ fn github_error_kind(error: &GithubError) -> &'static str {
         GithubError::Forbidden | GithubError::RepositoryUnavailable => "refused",
         GithubError::PullRequestMergeRejected { .. }
         | GithubError::PullRequestUpdateRejected { .. }
-        | GithubError::TooManyPullRequests => "pull_request_rejected",
+        | GithubError::TooManyPullRequests
+        | GithubError::InvalidIssueSearch => "pull_request_rejected",
     }
 }
 

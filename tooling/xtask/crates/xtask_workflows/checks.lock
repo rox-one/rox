@@ -241,6 +241,7 @@ check	pr-ci.yml	rox-box-vm/vm-tests	Macro box VM tests / macro box VM tests
 check	pr-ci.yml	macrod-update/linux	macrod update / macrod update (linux)
 check	pr-ci.yml	macrod-update/macos	macrod update / macrod update (macos)
 check	pr-ci.yml	macrod-update/windows	macrod update / macrod update (windows)
+check	pr-ci.yml	code-graph-advisory	Code graph advisory
 check	pr-ci.yml	gate	CI gate
 check	pr-privacy-check.yml	check	PR text has no personal or support-channel details
 check	publish-android-play.yml	publish	Upload to internal testing

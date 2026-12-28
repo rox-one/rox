@@ -158,6 +158,7 @@ const postLinkFallbackRoute = () =>
  * after they approve Macro for their Microsoft 365 tenant.
  */
 const ADMIN_CONSENT_GRANTED_NOTICE = 'admin_consent_granted';
+const YANDEX_PENDING_NOTICE = 'yandex_activation_pending';
 
 /**
  * The `email_link_error` values the auth service redirects back with when a
@@ -382,6 +383,10 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
   // plain add, the inboxes already connected when it started. It is cleared
   // only on leaving, so a reload while init runs can still use it.
   const stashed = linkId ? readInboxLinkReturn(linkId) : undefined;
+  const isYandex =
+    stringParam(searchParams.provider) === 'yandex' ||
+    stashed?.provider === 'YANDEX' ||
+    stashed?.addition?.provider === 'YANDEX';
 
   // Reports true when it navigated, so callers can fall through otherwise.
   const restoreLayoutBeforeConsent = () => {
@@ -481,7 +486,11 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
         }
         if (err.tag === 'IdentityConflict') {
           track('identity_conflict');
-          toast.failure(INBOX_IDENTITY_CONFLICT_MESSAGE);
+          toast.failure(
+            isYandex
+              ? t('emailConnect.yandexIdentityConflict')
+              : INBOX_IDENTITY_CONFLICT_MESSAGE
+          );
           navigateAfterLink();
           return;
         }
@@ -560,7 +569,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
       navigateAfterLink();
       return;
     }
-    if (error === GMAIL_NOT_GRANTED_ERROR) {
+    if (error === GMAIL_NOT_GRANTED_ERROR && !isYandex) {
       trackOutcome('gmail_not_granted');
       // The retry asks for what this flow asked for: a calendar entry point
       // wants email and calendar together, not email alone.
@@ -570,11 +579,15 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     }
     if (error === IDENTITY_CONFLICT_ERROR) {
       trackOutcome('identity_conflict');
-      toast.failure(INBOX_IDENTITY_CONFLICT_MESSAGE);
+      toast.failure(
+        isYandex
+          ? t('emailConnect.yandexIdentityConflict')
+          : INBOX_IDENTITY_CONFLICT_MESSAGE
+      );
       navigateAfterLink();
       return;
     }
-    if (error !== ADMIN_CONSENT_REQUIRED_ERROR) {
+    if (isYandex || error !== ADMIN_CONSENT_REQUIRED_ERROR) {
       trackOutcome('failed');
       toast.failure('Failed to connect your account. Please try again.');
       navigateAfterLink();
@@ -596,18 +609,29 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     );
     if (linkId) {
       span.setAttr('email.link.id', linkId);
-      markInboxLinkHandled(linkId);
+      // A pending Yandex return must not suppress a later completed callback
+      // for the same attempt if activation subsequently issues its token.
+      if (
+        !isYandex ||
+        linkError ||
+        (notice !== YANDEX_PENDING_NOTICE && completionToken?.trim())
+      ) {
+        markInboxLinkHandled(linkId);
+      }
     }
     if (linkError) {
       const code = telemetryCode(linkError, KNOWN_LINK_ERRORS);
       span.setAttr('email.link.callback.error', code);
     }
     if (notice) {
-      const code = telemetryCode(notice, [ADMIN_CONSENT_GRANTED_NOTICE]);
+      const code = telemetryCode(notice, [
+        ADMIN_CONSENT_GRANTED_NOTICE,
+        YANDEX_PENDING_NOTICE,
+      ]);
       span.setAttr('email.link.callback.notice', code);
     }
 
-    if (notice === ADMIN_CONSENT_GRANTED_NOTICE) {
+    if (!isYandex && notice === ADMIN_CONSENT_GRANTED_NOTICE) {
       toast.success('Approved. Try connecting again.');
       openAddInboxFlow();
       navigateAfterLink();
@@ -624,6 +648,20 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
       return;
     }
 
+    // A positive Yandex OAuth return can still be awaiting mailbox activation.
+    // Never call init or claim success until the server issues its completion
+    // token. The token must still be validated by init like other providers.
+    if (isYandex && notice === YANDEX_PENDING_NOTICE) {
+      toast.alert(t('emailConnect.yandexPending'));
+      navigateAfterLink();
+      return;
+    }
+    if (isYandex && !completionToken?.trim()) {
+      trackOutcome('failed');
+      toast.failure(t('emailConnect.yandexNotCompleted'));
+      navigateAfterLink();
+      return;
+    }
     fireAndForget(runInit(linkId, completionToken), 'email-auth');
   });
 

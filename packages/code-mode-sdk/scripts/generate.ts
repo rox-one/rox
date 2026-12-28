@@ -140,6 +140,7 @@ const postReads = new Set([
   'auth.getTeamByInviteLink',
   'auth.getUserNames',
   'auth.getUserNamesWithEmail',
+  'auth.searchGithubIssues',
   'cognition.decisions',
   'cognition.decisionsBatch',
   'cognition.getBatchPreview',

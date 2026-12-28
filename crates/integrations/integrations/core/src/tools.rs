@@ -2,6 +2,7 @@
 //! Mode exchange. Declared here so a domain core can name them; the tools that
 //! run them are in `integrations_inbound`, which re-exports each at its old path.
 
+use crate::built_in::BuiltInApp;
 use crate::discovery::{AppDetails, CatalogApp};
 use crate::models::{Connector, ServerUrl, Status};
 use ai_tool_annotations::{ToolAnnotated, ToolAnnotations};
@@ -129,6 +130,29 @@ pub struct DiscoverConnectorsResponse {
     pub result: DiscoveryResult,
     /// Include verbatim only if an advertised tool supports the requested task.
     pub connect_markup: Option<String>,
+    /// Apps Rox serves itself. Use each as it says, never connect it, and do
+    /// not read a missing connection as missing access.
+    // `default` keeps it optional in the schema the web app reads saved
+    // answers with; those from before it have none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub built_in: Vec<BuiltInApp>,
+}
+
+impl DiscoverConnectorsResponse {
+    /// The answer about apps Rox serves itself: `result` without an offer to
+    /// connect any of them.
+    pub fn with_built_in(result: DiscoveryResult, built_in: Vec<BuiltInApp>) -> Self {
+        let mut response = Self::from(result);
+        if let DiscoveryResult::Inspect { app, .. } = &response.result
+            && built_in
+                .iter()
+                .any(|native| native.app_slug == app.app_slug)
+        {
+            response.connect_markup = None;
+        }
+        response.built_in = built_in;
+        response
+    }
 }
 
 impl From<DiscoveryResult> for DiscoverConnectorsResponse {
@@ -151,6 +175,7 @@ impl From<DiscoveryResult> for DiscoverConnectorsResponse {
         Self {
             result,
             connect_markup,
+            built_in: Vec::new(),
         }
     }
 }

@@ -12,6 +12,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+use crate::direct_policy::requires_direct;
+use crate::error::AgentError;
 use crate::model::metering::{MeteringContext, WireProtocol};
 use crate::model::router::{ModelRouter, RoutedModel};
 use crate::model::usage_amount::usage_amount;
@@ -72,7 +74,7 @@ async fn complete_inner<M: ToString>(
     let metering = MeteringContext::for_operation(recorder, &ctx);
     MeteringContext::carry(metering, async {
         let model = model.to_string();
-        let routed = ModelRouter::shared()?.route_or_default(&model)?;
+        let (routed, served) = route(&model, &ctx).await?;
         let telemetry = telemetry_for(&ctx, &routed);
         let protocol = routed.protocol();
         let finished = Arc::new(AtomicBool::new(false));
@@ -129,13 +131,28 @@ async fn complete_inner<M: ToString>(
         record_and_finish(
             recorder,
             ctx,
-            model,
+            served,
             protocol,
             response,
             require_complete.then(|| finished.load(Ordering::Relaxed)),
         )
     })
     .await
+}
+
+/// The model serving `ctx`'s call for `model`, and the id its usage is recorded
+/// under.
+async fn route<'a>(
+    model: &'a str,
+    ctx: &UsageContext,
+) -> Result<(RoutedModel<'a>, String), AgentError> {
+    let router = ModelRouter::shared()?;
+    if requires_direct(ctx).await {
+        let routed = router.route_direct(model)?;
+        let served = routed.id();
+        return Ok((routed, served));
+    }
+    Ok((router.route_or_default(model)?, model.to_owned()))
 }
 
 /// Send a system prompt + conversation history and return the model's text
@@ -171,7 +188,7 @@ pub async fn complete_with_history_and_params<M: ToString>(
     let metering = MeteringContext::for_operation(recorder, &ctx);
     MeteringContext::carry(metering, async {
         let model = model.to_string();
-        let routed = ModelRouter::shared()?.route_or_default(&model)?;
+        let (routed, served) = route(&model, &ctx).await?;
         let telemetry = telemetry_for(&ctx, &routed);
         let protocol = routed.protocol();
         let response = match routed {
@@ -216,7 +233,7 @@ pub async fn complete_with_history_and_params<M: ToString>(
                 .await?
             }
         };
-        record(recorder, ctx, model, protocol, &response);
+        record(recorder, ctx, served, protocol, &response);
         Ok(response.output)
     })
     .await

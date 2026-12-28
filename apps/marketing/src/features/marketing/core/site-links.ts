@@ -249,7 +249,6 @@ export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
     title: 'Расширения',
     groups: [{ title: 'Расширения', items: EXTENSION_LINKS }],
   },
-  ...(HAS_APPS ? [DOWNLOAD_LINK] : []),
 ];
 
 export const FOOTER_LINKS: readonly SiteLink[] = [

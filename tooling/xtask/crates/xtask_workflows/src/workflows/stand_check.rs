@@ -1,7 +1,8 @@
 //! `Stand check` — every backend service, built from the commit under test,
 //! started on one GitHub machine with made-up data and tested through its real
-//! gateway and sign-in (`just local-e2e-rust`). Generated into
-//! `stand_check.yml`.
+//! gateway and sign-in (`just local-e2e-rust`). A manual browser-smoke option
+//! adds the authenticated document and channel UI tests on that same stand.
+//! Generated into `stand_check.yml`.
 //!
 //! It runs code from pull requests of a public repository, so it reads no
 //! secret, asks only to read the repository and keeps no credential in the
@@ -12,9 +13,10 @@
 //! whole length. So only a change to the stack itself or to its tests starts
 //! it; any other branch starts it by hand. `CI gate` does not wait for it.
 
-use gh_workflow::expr::typed::{always, cancelled, failure, github};
+use gh_workflow::expr::typed::{Bool, Expr, always, cancelled, failure, github, input};
 use gh_workflow::{
-    Concurrency, Event, Job, Level, Permissions, PullRequest, Run, Step, Workflow, WorkflowDispatch,
+    Concurrency, Event, Job, Level, Permissions, PullRequest, Run, Step, Workflow,
+    WorkflowDispatch, WorkflowInput,
 };
 use xtask_paths::RepoGlob;
 
@@ -30,6 +32,9 @@ mod test;
 
 /// The stack instance the job starts: its own Compose project and ports.
 const INSTANCE: &str = "stand-check";
+
+/// An explicit manual request; ordinary pull requests remain Rust-only.
+const BROWSER_SMOKE: &str = "browser_smoke";
 
 /// Where the stack's logs are written when a test fails.
 const STACK_LOGS: xtask_paths::RuntimePath<'static> =
@@ -61,7 +66,16 @@ pub fn stand_check() -> Workflow {
         })
         .on(Event::default()
             .pull_request(pull_request)
-            .workflow_dispatch(WorkflowDispatch::default()))
+            .workflow_dispatch(
+                WorkflowDispatch::default().add_input(
+                    BROWSER_SMOKE,
+                    WorkflowInput::boolean()
+                        .description(
+                            "Also run authenticated Chromium document and channel smoke tests",
+                        )
+                        .default(false),
+                ),
+            ))
         // A newer push makes the run of the older one worthless.
         .concurrency(
             Concurrency::new(format!("stand-check-{}", github().git_ref()))
@@ -69,6 +83,22 @@ pub fn stand_check() -> Workflow {
         )
         .map(vars::with_global_env)
         .add_job("stand", stand())
+}
+
+/// Chromium and its dependencies are installed only for the manual smoke.
+fn browser_smoke_requested() -> Expr<Bool> {
+    github()
+        .event_name()
+        .eq("workflow_dispatch")
+        .and(input::<Bool>(BROWSER_SMOKE).eq(true))
+}
+
+fn install_browser() -> Step<Run> {
+    Step::new("Install Chromium for browser smoke")
+        .run("env -u LD_LIBRARY_PATH bunx playwright install --with-deps chromium")
+        .working_directory(xtask_paths::repo_dir!("apps/web"))
+        .timeout_minutes(10u32)
+        .if_condition(browser_smoke_requested())
 }
 
 /// Build the services, start the stack, run its tests and remove it.
@@ -93,9 +123,14 @@ fn stand() -> Job {
         .add_step(allow_sandbox())
         .add_step(steps::setup_nix())
         .add_step(LocalSetupReqsWeb::new("Setup").shell(github_hosted::CI_SHELL))
+        .add_step(install_browser())
         .add_step(
             Step::new("Build, start and test the stand")
                 .run(include_str!("scripts/stand_check.sh"))
+                .add_env((
+                    "STAND_BROWSER_SMOKE",
+                    browser_smoke_requested().then_else("true", "false"),
+                ))
                 .shell("bash"),
         )
         .add_step(stack_logs())

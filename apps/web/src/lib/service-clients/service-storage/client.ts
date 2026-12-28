@@ -208,6 +208,7 @@ import type { TeamAvailability } from './generated/schemas/teamAvailability';
 import type { TeamAvailabilityRequest } from './generated/schemas/teamAvailabilityRequest';
 import type { TeamOutOfOfficeResponse } from './generated/schemas/teamOutOfOfficeResponse';
 import type { TypedSuccessResponse } from './generated/schemas/typedSuccessResponse';
+import type { TypedSuccessResponseGetDocumentResponseDataData } from './generated/schemas/typedSuccessResponseGetDocumentResponseDataData';
 import type { UpdateAgentRequest } from './generated/schemas/updateAgentRequest';
 import type { UpdateCrmTeamSettingsRequest } from './generated/schemas/updateCrmTeamSettingsRequest';
 import type { UpdateSharePermissionRequestV2 } from './generated/schemas/updateSharePermissionRequestV2';
@@ -1683,7 +1684,7 @@ export const storageServiceClient = {
     };
     return (
       await dssFetch<{
-        data: GetDocumentResponseData;
+        data: TypedSuccessResponseGetDocumentResponseDataData;
       }>(`/documents/${params.documentId}${versionSuffix}`, fetchOptions)
     ).map((result) => {
       const data = result.data;

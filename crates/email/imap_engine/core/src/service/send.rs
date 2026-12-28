@@ -95,8 +95,7 @@ impl Engine {
             self.repository.save_health(a).await?;
         }
         let credentials = self
-            .cipher
-            .decrypt(a.binding.link_id, &a.user_id, &a.ciphertext)
+            .decrypt_bound_credentials(a.binding, &a.user_id, &a.ciphertext)
             .await?;
         let draft = a.state.drafts.get(&id).ok_or(Error::NotFound)?;
         if draft.sent_copy_pending {
@@ -277,8 +276,7 @@ impl Engine {
         )
         .map_err(|_| Error::Invalid)?;
         let c = self
-            .cipher
-            .decrypt(a.binding.link_id, &a.user_id, &a.ciphertext)
+            .decrypt_bound_credentials(a.binding, &a.user_id, &a.ciphertext)
             .await?;
         if !send.from.email.eq_ignore_ascii_case(&c.email) {
             return Err(Error::Forbidden);

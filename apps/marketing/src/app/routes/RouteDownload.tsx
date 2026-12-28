@@ -1,4 +1,5 @@
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { InstallerNeeds } from '../../features/marketing/components/DownloadButton';
 import {
   Page,
   PageEnd,
@@ -11,12 +12,13 @@ import {
   DESKTOP_PLATFORM_DETAILS,
   DESKTOP_RELEASE_URL,
   type DesktopPlatform,
-  detectVisitorPlatform,
   type InstallerFile,
   installerFile,
   PHONE_STORE_URLS,
   type PhonePlatform,
   publishedInstallers,
+  takeAskedInstaller,
+  visitorInstaller,
 } from '../../features/marketing/core/desktopDownloads';
 import type { Tone } from '../../features/marketing/core/tones';
 import { analytics } from '../utils/utilAnalytic';
@@ -116,6 +118,15 @@ const labelled = (platforms: readonly DesktopPlatform[]) =>
 export function RouteDownload() {
   const installers = publishedInstallers();
   const systems = labelled(installers);
+  const asked = takeAskedInstaller();
+  const [started, setStarted] = createSignal(false);
+  onMount(() => {
+    if (!asked) return;
+    setStarted(true);
+    trackDownload(asked);
+    // The site answers with a file, so the page stays open.
+    window.location.assign(DESKTOP_DOWNLOAD_URLS[asked]);
+  });
   setPageSeo({
     title: systems
       ? 'Скачать Rox'
@@ -145,7 +156,7 @@ export function RouteDownload() {
           heading="Скачайте Rox"
           lead={`Приложение для ${systems}. На любом другом устройстве Rox работает в браузере.`}
         >
-          <HeroDownloads installers={installers} />
+          <HeroDownloads installers={installers} started={started()} />
         </PageHero>
         <OlderAppWarning />
         <Installers installers={installers} />
@@ -166,33 +177,37 @@ export function RouteDownload() {
  * The page as it is built offers every file; once it knows the visitor, a
  * device without a file of its own gets only the browser.
  */
-function HeroDownloads(props: { installers: readonly DesktopPlatform[] }) {
+function HeroDownloads(props: {
+  installers: readonly DesktopPlatform[];
+  /** The homepage button has already started the file. */
+  started: boolean;
+}) {
   const [offered, setOffered] = createSignal(props.installers);
   onMount(() => {
-    const visitor = detectVisitorPlatform(
-      navigator.userAgent,
-      navigator.maxTouchPoints
-    );
-    setOffered(props.installers.filter((name) => name === visitor));
+    const visitor = visitorInstaller(props.installers);
+    setOffered(visitor ? [visitor] : []);
   });
   return (
     <>
       <For each={offered()}>
         {(platform) => (
           <InstallerLink platform={platform} big>
-            Скачать для {DESKTOP_PLATFORM_DETAILS[platform].label}
+            Скачать для {DESKTOP_PLATFORM_DETAILS[platform].visitor}
           </InstallerLink>
         )}
       </For>
       <OpenInBrowser line={offered().length > 0}>
         Открыть в браузере
       </OpenInBrowser>
-      {/* A browser does not reliably say which processor a Mac has. */}
       <Show when={offered().length === 1}>
-        <small class="rx-needs rx-computer-only">
-          {DESKTOP_PLATFORM_DETAILS[offered()[0]!].requirement}
-        </small>
+        <InstallerNeeds platform={offered()[0]!} />
       </Show>
+      {/* Here before its text, so a screen reader announces it. */}
+      <small class="rx-needs" role="status">
+        <Show when={props.started}>
+          Загрузка началась. Если файла нет, нажмите кнопку ещё раз.
+        </Show>
+      </small>
     </>
   );
 }
@@ -332,6 +347,12 @@ function OpenInBrowser(props: { line?: boolean; children: JSX.Element }) {
   );
 }
 
+const trackDownload = (platform: DesktopPlatform) =>
+  analytics.trackPosthog('desktop_download_clicked', {
+    platform,
+    source: 'marketing',
+  });
+
 /** A tracked link to an installer. */
 function InstallerLink(props: {
   platform: DesktopPlatform;
@@ -345,12 +366,7 @@ function InstallerLink(props: {
       href={DESKTOP_DOWNLOAD_URLS[props.platform]}
       // A full request, so the site redirects it to the file.
       target="_self"
-      onClick={() =>
-        analytics.trackPosthog('desktop_download_clicked', {
-          platform: props.platform,
-          source: 'marketing',
-        })
-      }
+      onClick={() => trackDownload(props.platform)}
     >
       {props.children}
     </a>
