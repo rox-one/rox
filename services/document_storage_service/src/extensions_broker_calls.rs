@@ -462,6 +462,7 @@ async fn handle_sessions_start(
     )
     .await?;
     backends.verify_proof_current(&proof).await?;
+    backends.require_session_runs()?;
 
     let existing = sqlx::query_scalar::<_, Uuid>(
         "SELECT id FROM agent_session WHERE id = $1 AND owner_id = $2",
@@ -666,6 +667,7 @@ async fn handle_sessions_fork(
     .await?;
     backends.verify_proof_current(&read_proof).await?;
     backends.verify_proof_current(&start_proof).await?;
+    backends.require_session_runs()?;
 
     let source_row = sqlx::query(
         "SELECT bot_id, model, harness, workspace, task_id, instructions, name

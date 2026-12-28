@@ -166,6 +166,7 @@ fn backends(pool: &PgPool, posts: Arc<Posts>) -> HostCallBackends {
             Arc::new(AnyRights),
         )),
         recorder: ai_usage_outbound::composition::pg_recorder(pool.clone()),
+        runs_sessions: true,
     }
 }
 
@@ -612,6 +613,62 @@ async fn a_started_or_forked_session_belongs_to_its_person(pool: PgPool) {
         Err("forbidden")
     );
     assert_eq!(start("broken", json!("mine")).await, Err("invalid_input"));
+}
+
+/// A package reports a started session as work handed over, so none is made in vain.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn no_session_is_created_while_nothing_runs_it(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    let source = Uuid::from_u128(0xe1);
+    session(&pool, source, "source", 0).await;
+    for capability in ["sessions.start", "sessions.read"] {
+        let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+        grant(&pool, MEMBER, capability, scope).await;
+    }
+    let backends = HostCallBackends {
+        runs_sessions: false,
+        ..backends(&pool, Arc::default())
+    };
+    for (method, request) in [
+        (
+            "sessions.start",
+            json!({
+                "agentId": "00000000-0000-0000-0000-00000000b001",
+                "idempotencyKey": "daily",
+            }),
+        ),
+        (
+            "sessions.fork",
+            json!({
+                "sourceSessionId": source,
+                "teamId": "00000000-0000-0000-0000-0000000000a1",
+            }),
+        ),
+    ] {
+        let refused = handle_broker_extension(
+            &pool,
+            &backends,
+            PROFILE,
+            "rox.agent-traces",
+            INSTALL,
+            MEMBER,
+            method,
+            &[request],
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            (refused.status, refused.code),
+            (StatusCode::CONFLICT, "capability_unavailable"),
+            "{method}"
+        );
+    }
+    let sessions: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM agent_session")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(sessions, [source]);
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]

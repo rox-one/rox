@@ -2820,6 +2820,7 @@ async fn run_server() -> anyhow::Result<()> {
         pool: db.clone(),
         authorization: authorization_state.clone(),
         host_calls: Arc::new(crate::extensions_host_calls::HostCallBackends {
+            runs_sessions: false,
             workspace: Arc::new(crate::extensions_host_calls::ServiceWorkspace {
                 documents: document_service.clone(),
                 access: entity_access_service.clone(),
