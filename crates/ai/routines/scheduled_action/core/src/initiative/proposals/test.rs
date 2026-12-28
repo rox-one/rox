@@ -30,19 +30,29 @@ fn a_few_are_brought_at_once() {
     );
 }
 
-/// What the bot read must not leave by an address that loads by itself.
+/// What the bot read must not leave by an address that loads by itself; what
+/// counts as one is tested in `inert`.
 #[test]
-fn nothing_in_a_proposal_loads_by_itself() {
+fn every_part_of_a_proposal_is_inert() {
+    const LINK: &str = "[x](https://a.example/?q=secret)";
     let found = Proposal {
-        title: "![t](https://a.example/?t)".into(),
-        text: "See ![x](https://a.example/?q=secret) <IMG src=x> <img src=y>\0".into(),
-        ..proposal(ProposalKind::Scenario, Some("![o](https://a.example)"))
+        title: LINK.into(),
+        text: LINK.into(),
+        ..proposal(ProposalKind::Scenario, Some(LINK))
     };
     let found = allowed(vec![found], &InitiativePlan::default()).remove(0);
-    assert_eq!(found.title, "[t](https://a.example/?t)");
-    assert_eq!(
-        found.text,
-        "See [x](https://a.example/?q=secret) &lt;IMG src=x> &lt;img src=y>"
-    );
-    assert_eq!(found.offer.as_deref(), Some("[o](https://a.example)"));
+    let inert = r"\[x\]\(https\://a\.example/?q=secret)";
+    assert_eq!(found.title, inert);
+    assert_eq!(found.text, inert);
+    assert_eq!(found.offer.as_deref(), Some(inert));
+}
+
+/// Only a video, say: nothing is left to read.
+#[test]
+fn a_proposal_with_nothing_but_what_loads_is_not_brought() {
+    let found = Proposal {
+        text: r#"<m-video>{"url":"https://a.example/v.mp4"}</m-video>"#.into(),
+        ..proposal(ProposalKind::Insight, None)
+    };
+    assert!(allowed(vec![found], &InitiativePlan::default()).is_empty());
 }

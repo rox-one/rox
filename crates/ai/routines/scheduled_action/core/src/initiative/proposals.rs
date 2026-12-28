@@ -1,6 +1,9 @@
 //! What a bot brings its owner.
 
 use super::settings::{InitiativePlan, ProposalKind};
+use inert::inert;
+
+mod inert;
 
 #[cfg(test)]
 mod test;
@@ -23,13 +26,13 @@ pub struct Proposal {
 }
 
 impl Proposal {
-    /// It on one line per part and without what would load by itself, or
+    /// It on one line per part and with nothing that loads by itself, or
     /// `None` when it says nothing or, being work, doesn't say what the bot
     /// would do.
     fn tidied(self) -> Option<Self> {
-        let title = without_images(&one_line(&self.title));
-        let text = without_images(self.text.trim());
-        let offer = self.offer.map(|offer| without_images(&one_line(&offer)));
+        let title = inert(&one_line(&self.title));
+        let text = inert(self.text.trim());
+        let offer = self.offer.map(|offer| inert(&one_line(&offer)));
         let offer = offer.filter(|offer| !offer.is_empty());
         let is_work = matches!(self.kind, ProposalKind::Scenario | ProposalKind::Automation);
         if title.is_empty() || text.is_empty() || (is_work && offer.is_none()) {
@@ -56,24 +59,4 @@ pub(super) fn allowed(found: Vec<Proposal>, plan: &InitiativePlan) -> Vec<Propos
 
 fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-/// An image loads as soon as its message is shown, and its address could carry
-/// out what the bot read. As a link it waits for the owner. The database can't
-/// hold U+0000.
-fn without_images(text: &str) -> String {
-    let text = text.replace('\0', "").replace("![", "[");
-    let mut safe = String::with_capacity(text.len());
-    let mut rest = text.as_str();
-    while let Some(at) = rest.find('<') {
-        let (before, tag) = rest.split_at(at);
-        safe.push_str(before);
-        let is_image = tag
-            .get(1..4)
-            .is_some_and(|name| name.eq_ignore_ascii_case("img"));
-        safe.push_str(if is_image { "&lt;" } else { "<" });
-        rest = &tag[1..];
-    }
-    safe.push_str(rest);
-    safe
 }

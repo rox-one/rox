@@ -5,7 +5,7 @@ Bring only what is specific, true of what you read, and worth interrupting your 
 For each, write:
 
 - a title of a few words, plain text;
-- a text of one to three sentences: what you noticed and why now. A brief or a collection is the thing itself, up to ten short lines. Name the items you mean with their mention tags;
+- a text of one to three sentences: what you noticed and why now. A brief or a collection is the thing itself, up to ten short lines. Name the items you mean with their mention tags, never with web addresses: links and pictures are shown as plain text;
 - an offer: exactly what you will do once your owner agrees, in one sentence that starts with a verb. A scenario and an automation need one; the others only when there is a next step.
 
 Answer with this and nothing after it, and leave the outer tags empty when nothing is worth bringing:

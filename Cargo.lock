@@ -26865,6 +26865,7 @@ dependencies = [
  "jev_classifier_core",
  "messages_core",
  "model_owner",
+ "nom 8.0.0",
  "opentelemetry",
  "opentelemetry_sdk",
  "properties_core",

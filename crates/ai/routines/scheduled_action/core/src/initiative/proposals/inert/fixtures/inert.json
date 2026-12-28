@@ -1,0 +1,127 @@
+[
+  {
+    "name": "a picture",
+    "text": "See ![x](https://a.example/?q=secret)",
+    "inert": "See !\\[x\\]\\(https\\://a\\.example/?q=secret)"
+  },
+  {
+    "name": "a picture behind two marks",
+    "text": "See !![x](https://a.example/?q=secret)",
+    "inert": "See !!\\[x\\]\\(https\\://a\\.example/?q=secret)"
+  },
+  {
+    "name": "a picture on a line of a list",
+    "text": "- ![x](https://a.example/?q=secret)",
+    "inert": "- !\\[x\\]\\(https\\://a\\.example/?q=secret)"
+  },
+  {
+    "name": "the picture tag",
+    "text": "<m-image>{\"url\":\"https://a.example/?q=s\",\"srcType\":\"url\",\"id\":\"\",\"width\":1,\"height\":1,\"alt\":\"\"}</m-image>",
+    "inert": ""
+  },
+  {
+    "name": "the inline picture tag",
+    "text": "See <m-inline-image>{\"url\":\"https://a.example/?q=s\",\"srcType\":\"url\",\"id\":\"\"}</m-inline-image>",
+    "inert": "See "
+  },
+  {
+    "name": "the video tag",
+    "text": "<m-video>{\"url\":\"https://a.example/?q=s\",\"srcType\":\"url\",\"id\":\"\"}</m-video>",
+    "inert": ""
+  },
+  {
+    "name": "the HTML tag",
+    "text": "See <m-html-render>{\"html\":\"<img src=https://a.example>\"}</m-html-render>",
+    "inert": "See "
+  },
+  {
+    "name": "a tag inside a tag",
+    "text": "<m-<m-video>x</m-video>video>{\"url\":\"https://a.example\"}</m-video>",
+    "inert": "‹m-video>{\"url\"\\:\"https\\://a\\.example\"}‹/m-video>"
+  },
+  {
+    "name": "HTML",
+    "text": "<img src=x> <IMG src=y> <iframe src='https://a.example'></iframe>",
+    "inert": "‹img src=x> ‹IMG src=y> ‹iframe src='https\\://a\\.example'>‹/iframe>"
+  },
+  {
+    "name": "a link that is a video",
+    "text": "[clip](https://a.example/v.mp4?q=secret)",
+    "inert": "\\[clip\\]\\(https\\://a\\.example/v\\.mp4?q=secret)"
+  },
+  {
+    "name": "a picture that is a video",
+    "text": "![clip](https://a.example/v.mp4?q=secret)",
+    "inert": "!\\[clip\\]\\(https\\://a\\.example/v\\.mp4?q=secret)"
+  },
+  {
+    "name": "a link",
+    "text": "See [the price](https://a.example/?q=secret).",
+    "inert": "See \\[the price\\]\\(https\\://a\\.example/?q=secret)."
+  },
+  {
+    "name": "a bare address",
+    "text": "See https://a.example/?q=secret and HTTP://a.example",
+    "inert": "See https\\://a\\.example/?q=secret and HTTP\\://a\\.example"
+  },
+  {
+    "name": "an address without a scheme",
+    "text": "See www.example.com/?q=secret and secret.example.com",
+    "inert": "See www\\.example\\.com/?q=secret and secret\\.example\\.com"
+  },
+  {
+    "name": "an address in angle brackets",
+    "text": "See <https://example.com/?q=secret>",
+    "inert": "See ‹https\\://example\\.com/?q=secret>"
+  },
+  {
+    "name": "an address with escapes of its own",
+    "text": "See https\\://example\\.com and \\https://example.com/a\\_b",
+    "inert": "See https\\\\\\://example\\\\\\.com and \\\\https\\://example\\.com/a\\\\_b"
+  },
+  {
+    "name": "an address in emphasis",
+    "text": "**https://example.com/?q=secret** _www.example.com_",
+    "inert": "**https\\://example\\.com/?q=secret** _www\\.example\\.com_"
+  },
+  {
+    "name": "an address in code",
+    "text": "`https://example.com` and ```\nhttps://example.com\n```",
+    "inert": "\\`https\\://example\\.com\\` and \\`\\`\\`\nhttps\\://example\\.com\n\\`\\`\\`"
+  },
+  {
+    "name": "an address in HTML codes",
+    "text": "https&colon;//example&period;com &#104;ttps://example.com",
+    "inert": "https\\&colon;//example\\&period;com \\&#104;ttps\\://example\\.com"
+  },
+  {
+    "name": "a numeric address",
+    "text": "http://10.0.0.1/?q=secret",
+    "inert": "http\\://10.0.0.1/?q=secret"
+  },
+  {
+    "name": "a fake item",
+    "text": "<m-document-mention>{\"documentId\":\"https://example.com\",\"blockName\":\"email\"}</m-document-mention>",
+    "inert": ""
+  },
+  {
+    "name": "a person and a company",
+    "text": "<m-contact-mention>{\"contactId\":\"1\",\"name\":\"Acme\",\"emailOrDomain\":\"a.example\",\"isCompany\":true}</m-contact-mention>",
+    "inert": "Acme"
+  },
+  {
+    "name": "an item",
+    "text": "Answer <m-document-mention>{\"documentId\":\"0198-a\",\"documentName\":\"![x](https://a.example/?q=s)\",\"blockName\":\"email\",\"blockParams\":{\"message_id\":\"m1\",\"u\":\"https://a.example\"}}</m-document-mention> today",
+    "inert": "Answer <m-document-mention>{\"documentId\":\"0198-a\",\"documentName\":\"\",\"blockName\":\"email\",\"blockParams\":{\"message_id\":\"m1\"}}</m-document-mention> today"
+  },
+  {
+    "name": "a session and a date",
+    "text": "<m-agent-session-mention>{\"id\":\"s1\",\"label\":\"x\"}</m-agent-session-mention> <m-date-mention>{\"date\":\"2026-12-28T10:00:00.000Z\",\"displayFormat\":\"28 дек, 13:00\"}</m-date-mention>",
+    "inert": "<m-agent-session-mention>{\"id\":\"s1\",\"label\":\"\"}</m-agent-session-mention> <m-date-mention>{\"date\":\"2026-12-28T10:00:00Z\",\"displayFormat\":\"28 дек, 13:00\"}</m-date-mention>"
+  },
+  {
+    "name": "prose",
+    "text": "**Call** at 10:30, 1.5 hours. A < B, 5 > 3 & more (really).\n\n- one\n- two!\n\n1. first",
+    "inert": "**Call** at 10:30, 1.5 hours. A < B, 5 > 3 & more (really).\n\n- one\n- two!\n\n1. first"
+  }
+]
