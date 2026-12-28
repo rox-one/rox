@@ -91,6 +91,7 @@ vi.mock('@core/user', () => ({
 }));
 vi.mock('@core/user/util', () => ({
   idToEmail: (id: string) => id.replace('macro|', ''),
+  idToShownEmail: (id: string) => id.replace('macro|', ''),
   idToDisplayName: (id: string) => {
     if (id === 'macro|alice@example.com') return 'Alice';
     if (id === 'macro|teammate@example.com') return 'Teammate';
