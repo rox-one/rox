@@ -11,14 +11,14 @@ import { createEffect, createSignal, onMount } from 'solid-js';
 import { DEFAULT_THEMES } from '../constants';
 import {
   currentThemeId,
+  liveThemeFinish,
   liveThemeMode,
   setIsThemeSaved,
-  setLiveThemeMode,
   themeColorTokens,
 } from '../signals/themeSignals';
 import { paletteTokens, type ThemeV3 } from '../types/themeTypes';
-import { setLiveThemeColorTokens } from '../utils/themeUtils';
-import { isThemeV3 } from '../utils/themeValidation';
+import { showTheme } from '../utils/themeUtils';
+import { isThemeV3, parseThemeFinish } from '../utils/themeValidation';
 import { ThemeTokenEditor } from './ThemeTokenEditor';
 
 type SystemTheme = (typeof DEFAULT_THEMES)[number];
@@ -74,8 +74,7 @@ export default function ThemeEdit3() {
     setSelectedTheme(theme);
     setName(`${theme.name} custom`);
     setDraftId(`${theme.id}-custom`);
-    setLiveThemeMode(theme.mode);
-    setLiveThemeColorTokens({ ...theme.colorTokens });
+    showTheme(theme);
     setIsThemeSaved(false);
   };
 
@@ -101,8 +100,11 @@ export default function ThemeEdit3() {
       setSelectedTheme(source);
       setName(stored.theme.name);
       setDraftId(stored.theme.id);
-      setLiveThemeMode(stored.theme.mode);
-      setLiveThemeColorTokens(restoredTokens);
+      showTheme({
+        mode: stored.theme.mode,
+        finish: parseThemeFinish(stored.theme.finish),
+        colorTokens: restoredTokens,
+      });
       setIsThemeSaved(false);
     } else {
       loadSystemTheme(initial);
@@ -121,6 +123,7 @@ export default function ThemeEdit3() {
         name: name(),
         version: 3,
         mode: liveThemeMode(),
+        finish: liveThemeFinish(),
         colorTokens: { ...themeColorTokens() },
       },
     };
@@ -138,6 +141,7 @@ export default function ThemeEdit3() {
       name: name().trim() || 'Custom theme',
       version: 3,
       mode: liveThemeMode(),
+      finish: liveThemeFinish(),
       colorTokens: { ...themeColorTokens() },
     };
     try {

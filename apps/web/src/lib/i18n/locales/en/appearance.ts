@@ -39,6 +39,7 @@ export default {
   roxLight: 'Reflections',
   roxLightHint:
     'Move your pointer or touch a glass tile to shift the light. Reduced motion keeps the light still.',
+  roxTheme: 'Match the theme',
   roxMaterial: 'Match the material',
   roxExport: 'Product icon',
   roxExportHint:
@@ -59,14 +60,9 @@ export default {
   roxBooking: 'Booking links',
   roxMark: 'Rox icon',
   roxMarkHint:
-    'The fourth tile shows current activity. Choose how the other three symbols move.',
+    'The mark moves through R, O and X everywhere in Rox and takes the colors of your theme. A badge on its corner shows what Rox is doing.',
   roxPalette: 'Palette',
-  roxAuto: 'Auto · {{value}}',
-  roxCross: 'X shape',
-  roxMotion: 'Symbol motion',
-  roxHover: 'On hover',
   roxLoop: 'Loop',
-  roxStatic: 'Still',
   title: 'Change icon',
   shared: 'Everyone with access sees this icon',
   source: 'Icon source',

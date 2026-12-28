@@ -1,7 +1,7 @@
 use super::*;
 use crate::event_runs::ConfigurationRevision;
 use crate::models::{ActionKind, RunVisibility};
-use chrono::{Duration, SubsecRound, Timelike, Utc};
+use chrono::{Duration, Utc};
 use entity_kind::EntityAppearance;
 use model_owner::Owner;
 use rox_user_id::user_id::RoxUserIdStr;
@@ -58,7 +58,7 @@ fn record_for(action: &ScheduledAction, ceiling_micro_usd: i64) -> SponsorshipRe
     let scope_digest = compute_scope_digest(action);
     let owner = action.owner_user().unwrap();
     let term = SponsorshipTerm {
-        starts_at: now - Duration::minutes(1),
+        starts_at: StoredTime::floor(now - Duration::minutes(1)),
         ends_at: None,
     };
     let terms_digest = compute_terms_digest(
@@ -121,38 +121,19 @@ fn evaluate_sponsorship_counts_held_micro_usd_against_the_ceiling() {
     );
 }
 
-/// Postgres stores a consent's term to the microsecond; the clock that
-/// confirmed it is finer.
+/// Confirmed terms keep their digest forever, so its bytes may not change.
 #[test]
-fn a_consent_still_holds_once_its_term_is_read_back_from_the_store() {
-    let action = action();
-    let owner = action.owner_user().unwrap().clone();
-    let now = Utc::now();
-    let mut record = record_for(&action, 1_000);
-    record.term = SponsorshipTerm {
-        starts_at: (now - Duration::minutes(1))
-            .with_nanosecond(123_456_789)
-            .unwrap(),
-        ends_at: (now + Duration::days(1)).with_nanosecond(987_654_321),
+fn the_terms_digest_of_stored_consents_stays_the_same() {
+    let term = SponsorshipTerm {
+        starts_at: StoredTime::floor(DateTime::from_timestamp(1_800_000_000, 123_456_789).unwrap()),
+        ends_at: Some(StoredTime::floor(
+            DateTime::from_timestamp(1_800_086_400, 0).unwrap(),
+        )),
     };
-    record.terms_digest = compute_terms_digest(
-        &record.scope_digest,
-        &record.payer_user_id,
-        None,
-        0,
-        None,
-        record.term,
-        record.ceiling_micro_usd,
+    assert_eq!(
+        compute_terms_digest("scope", USER, None, 4, None, term, 1_000),
+        "40dec8eb861c16b27c08399c3ad8fa34ccf1a1ec168d3b13d5188e3b6bba68b9"
     );
-
-    record.term = SponsorshipTerm {
-        starts_at: record.term.starts_at.trunc_subsecs(6),
-        ends_at: record.term.ends_at.map(|at| at.trunc_subsecs(6)),
-    };
-
-    evaluate_sponsorship(&action, Some(&record), &payer(&owner, 0, 0), now)
-        .expect("the consent the owner gave")
-        .expect("a sponsored routine");
 }
 
 /// A routine whose code was checked against `sdk`, as the store holds it.

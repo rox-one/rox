@@ -17,6 +17,7 @@ export function EmailThreadSkeleton() {
       <div class="macro-message-width macro-message-padding shrink-0 pt-4 touch:pt-0 mobile:px-0">
         <ComposerSurface
           as="div"
+          resting
           class="flex flex-col gap-3 p-4 touch:rounded-lg touch:border touch:border-edge-muted touch:bg-surface-1 mobile:rounded-none mobile:border-0 mobile:border-t mobile:bg-transparent mobile:ring-0 mobile:shadow-none"
         >
           <div class="flex items-center gap-2">

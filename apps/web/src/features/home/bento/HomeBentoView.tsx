@@ -220,7 +220,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
   return (
     <div
       data-testid="home-bento-view"
-      class="flex size-full min-h-0 min-w-0 bg-panel theme-backdrop text-ink"
+      class="flex size-full min-h-0 min-w-0 bg-panel theme-backdrop text-ink mercury:not-touch:bg-none mercury:touch:bg-(--color-view-sidebar)"
     >
       <div class="@container/home flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-1 touch:pt-(--mobile-content-inset-top)">
@@ -275,7 +275,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
           }}
         >
           <Show when={!props.page} fallback={props.page?.()}>
-            <div class="mx-auto grid max-w-[1440px] grid-cols-1 items-stretch gap-3 @3xl/home:grid-cols-6">
+            <div class="mx-auto grid max-w-[1440px] grid-cols-1 items-stretch gap-(--card-gap) @3xl/home:grid-cols-6">
               <For
                 each={visibleIds()}
                 fallback={

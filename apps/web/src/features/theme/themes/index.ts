@@ -1,3 +1,5 @@
+import { createMercuryTheme } from '../mercury/create-mercury-theme';
+import { DEFAULT_MERCURY_SETTINGS } from '../mercury/settings';
 import type { ThemeV3 } from '../types/themeTypes';
 import { decepticonTheme } from './decepticon';
 import { emberTheme } from './ember';
@@ -17,9 +19,10 @@ import { voidTheme } from './void';
 export type { RoxThemeCollectionMeta } from './rox-collections';
 export { ROX_EXTENDED_THEMES, ROX_THEME_COLLECTIONS } from './rox-collections';
 
-// Ordered for the theme picker: dark themes first (led by Rox Dark), then
-// light themes (led by Rox Sky).
+// Ordered for the theme picker: dark themes first, then light ones, both led by
+// Mercury.
 export const DEFAULT_THEMES = [
+  createMercuryTheme('dark', DEFAULT_MERCURY_SETTINGS),
   macroDarkTheme,
   macroGruvboxTheme,
   voidTheme,
@@ -27,6 +30,7 @@ export const DEFAULT_THEMES = [
   spiritTheme,
   moonTheme,
   rainTheme,
+  createMercuryTheme('light', DEFAULT_MERCURY_SETTINGS),
   roxSkyTheme,
   macroLightTheme,
   satsumaTheme,

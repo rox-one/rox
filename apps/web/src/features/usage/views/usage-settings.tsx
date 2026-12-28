@@ -225,7 +225,7 @@ export function UsageSettingsView(props: { context: UsageContext }) {
                                 }}
                                 variant="secondary"
                                 size="sm"
-                                class="rounded-full px-4"
+                                class="px-4"
                                 onClick={() => setPurchaseOpen(true)}
                               >
                                 {t('settingsUsage.addMore')}
@@ -309,7 +309,7 @@ export function UsageSettingsView(props: { context: UsageContext }) {
                           }}
                           variant="secondary"
                           size="sm"
-                          class="rounded-full px-4"
+                          class="px-4"
                           disabled={props.context.creditPurchase
                             .supportedAmounts()
                             .every(

@@ -354,11 +354,8 @@ export default defineConfig({
         },
       },
       {
-        extends: false,
-        plugins: [tsconfigPaths(), sandboxedFrameBundleForTests()],
+        extends: './src/lib/core/vitest.config.ts',
         test: {
-          environment: 'jsdom',
-          globals: true,
           include: ['src/features/theme/**/*.{test,spec}.{ts,tsx}'],
           name: 'theme',
         },

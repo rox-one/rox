@@ -1,3 +1,4 @@
+import { markFinish, themeMarkFinish } from '@theme/signals/rox-mark';
 import {
   createEffect,
   createUniqueId,
@@ -5,12 +6,13 @@ import {
   onCleanup,
   Show,
 } from 'solid-js';
-import { finishes, type Material } from '../identity/finish';
+import { finishes } from '../identity/finish';
 import { presets, transitionFrame } from '../identity/flow';
-import { loadingFlow, markMaterial } from '../identity/material';
-import { inkFor, type MarkState, pen } from '../identity/motion';
+import { loadingFlow, type MarkChoice } from '../identity/material';
+import { type MarkState, pen } from '../identity/motion';
 import { animateMark } from '../identity/player';
 import { MarkSurface } from './MarkSurface';
+import { markPaint, markVars } from './mark-paint';
 
 const assetBase = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -25,7 +27,8 @@ type MarkProps = {
   cover?: boolean;
   fit?: 'contain' | 'cover';
   state?: MarkState;
-  material?: Material;
+  /** Fixes the colors. Omit to follow the person's icon setting. */
+  material?: MarkChoice;
   monochrome?: boolean;
   /** Actual fraction transferred. Omit when the total is unknown. */
   progress?: number;
@@ -37,12 +40,21 @@ type MarkProps = {
 /** Decorative unless labelled. The artwork has no baked-in transparent margin. */
 export function RoxMark(props: MarkProps) {
   const id = createUniqueId();
-  const material = () => props.material ?? markMaterial();
+  const finish = () => {
+    if (!props.material) return markFinish();
+    return props.material === 'theme'
+      ? themeMarkFinish()
+      : finishes[props.material];
+  };
   const detailed = () => !props.monochrome && (props.size ?? 48) >= 32;
   const classes = () =>
-    props.cover || props.fit === 'cover'
-      ? `rox-mark-cover ${props.class ?? ''}`.trim()
-      : props.class;
+    [
+      !props.monochrome && 'rox-mark',
+      (props.cover || props.fit === 'cover') && 'rox-mark-cover',
+      props.class,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const fraction = () =>
     Number.isFinite(props.progress)
       ? Math.min(1, Math.max(0, props.progress ?? 0))
@@ -69,7 +81,11 @@ export function RoxMark(props: MarkProps) {
     <svg
       xmlns="http://www.w3.org/2000/svg"
       class={classes()}
-      style={props.style}
+      style={
+        props.monochrome
+          ? props.style
+          : { ...markVars(finish()), ...props.style }
+      }
       width={props.size}
       height={props.size}
       viewBox={
@@ -81,20 +97,19 @@ export function RoxMark(props: MarkProps) {
       role={props.label ? 'img' : undefined}
       aria-label={props.label}
       data-rox-state={state()}
-      data-rox-material={material()}
       fill="none"
       stroke={
         props.monochrome
           ? 'currentColor'
           : state() === 'error'
-            ? inkFor('error')
-            : finishes[material()].ink
+            ? markPaint.error
+            : markPaint.ink
       }
       stroke-linecap="round"
       stroke-linejoin="round"
     >
       <Show when={!props.monochrome}>
-        <MarkSurface id={id} material={material()} small={!detailed()} />
+        <MarkSurface id={id} small={!detailed()} />
       </Show>
       <path ref={connect} id={`${id}-form`} stroke-width={pen} />
       <Show when={fraction() !== undefined}>

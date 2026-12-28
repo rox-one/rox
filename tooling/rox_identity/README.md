@@ -1,20 +1,30 @@
 # Rox identity
 
-The installed icon uses Liquid Glass Clear. The Appearance panel can switch the in-app
-mark, tab, web notification icon, colored status icon and running Dock tile to
-Clear, Frost or Prism. Installed launchers and system monochrome templates
-remain stable. Explicit palette choices for the four-cell mark take precedence
-over the material. Select “Match the material” to follow the main icon.
+The installed icon uses Liquid Glass Clear. Inside the app the mark follows the
+theme by default: the tile takes its shade from the panel and the letters their
+color from the accent, with at least 3:1 contrast. The Appearance panel can pin
+Clear, Frost or Prism instead, or a named palette. The web notification icon,
+colored status icon, running Dock tile, widgets and exports always use a real
+material, Clear while the mark follows the theme. Installed launchers and system
+monochrome templates remain stable.
 
 ## Shared mark
 
 The default logo loops R → O → X → R without hover. Each letter holds for
 620 ms and changes shape for 580 ms. Boot, sign-in, onboarding, the workspace,
-the live mark’s first cell, browser tab, running desktop icons and website
+the live mark, browser tab, running desktop icons and website
 artwork share the same 3.6 s sequence. The Clear glyph uses a solid #4F91BC
 stroke with round ends, 9.2 units wide in a 100-unit tile. Only the background
 catches light. The tile itself draws its continuous 26-unit radius. Avoid
 wrapping it in a second rounded clip, outline or inset shadow.
+
+`features/theme/utils/mark-finish.ts` turns a theme into a finish: sky, base and
+ink. The finish reaches the SVG as CSS variables, so a new theme fades over
+420 ms without restarting the letters. The browser tab waits until the theme is
+committed; a hover preview does not change it. Light themes with a blue accent
+keep #4F91BC. The sign-in, onboarding, invite and license screens always look
+light, so they pin Clear. The live mark shows its state as a badge on the
+tile’s corner and no badge when idle.
 
 Browser components share a clock and sleep during holds and while hidden.
 The favicon advances separately, throttled in the background. Unread and
@@ -25,7 +35,8 @@ icons, pinned shortcuts, push icons and widget snapshots use the same geometry.
 
 ## Edit a sequence
 
-Open **Appearance → Rox icon**. Choose Clear, Frost or Prism. Under Loading
+Open **Appearance → Rox icon**. Choose By theme, Clear, Frost
+or Prism. Under Loading
 animation choose a loop and expand Edit steps. Select a tile to change its
 symbol, outgoing effect, hold or move time in milliseconds. The horizontal
 controls move the selected step in the sequence. Add inserts Play after it.
@@ -85,7 +96,8 @@ widget build, use `--signed PATH.app` to check the embedded extensions.
 
 Run `bun tooling/rox_identity/export.ts` first. It writes the no-script
 animated SVGs, the website tab controller, the loading preview and the
-launcher master. When mark bytes change, refresh the version on public SVG
+launcher master. `rox-mark-night.svg` is the boot mark for a signed-in session
+with a saved dark theme; `apps/web/index.html` picks it. When mark bytes change, refresh the version on public SVG
 references in the entry HTML, marketing components, prerenderer and tests
 using the first 12 hex characters of the file SHA-256. Propagate matching
 assets to the standalone rox.one and screens.rox.one repositories.

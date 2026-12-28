@@ -27,7 +27,7 @@ export type InputGroupSize = Exclude<InputSize, 'toolbar' | 'row'>;
 const INPUT_GROUP_SIZE_VARIANTS: Record<InputGroupSize, string> = {
   xs: 'h-5 text-xs',
   sm: 'h-6 text-xs',
-  md: 'h-8 text-base',
+  md: 'h-(--control-height-md) text-base',
   lg: 'h-9 text-base',
   xl: 'h-12 text-base',
   field: 'h-9 text-base',
@@ -203,7 +203,7 @@ function InputGroupRoot(props: InputGroupProps) {
             size: size(),
             variant: grouped() ? 'bare' : variant(),
           }),
-          isTouchDevice() ? 'rounded-lg' : 'rounded-full',
+          isTouchDevice() ? 'rounded-lg' : 'rounded-control',
           grouped() &&
             'flex-1 rounded-none border-0 bg-transparent outline-none has-[[data-slot=input-group-control]:focus-visible]:ring-0',
           grouped() &&

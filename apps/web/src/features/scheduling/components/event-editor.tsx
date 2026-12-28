@@ -516,7 +516,7 @@ export function EventEditor(props: EventEditorProps) {
                               (option.kind === 'google' &&
                                 videoMeetingUnavailable())
                             }
-                            class={`rounded-full border px-4 ${
+                            class={`border px-4 ${
                               selected()
                                 ? 'border-accent/30 bg-accent/10 text-accent not-touch:not-disabled:hover:bg-accent/15 not-touch:not-disabled:hover:text-accent'
                                 : 'border-edge-frame text-ink-muted not-touch:not-disabled:hover:text-ink-muted'

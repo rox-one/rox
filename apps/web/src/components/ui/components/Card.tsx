@@ -21,6 +21,7 @@ function RaisedRoot(props: CardRootProps) {
   return (
     <ComposerSurface
       as="div"
+      resting
       class={cn(
         'bg-composer text-composer-ink touch:border touch:border-edge-muted',
         local.class

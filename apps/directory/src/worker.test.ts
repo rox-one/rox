@@ -105,6 +105,9 @@ describe('headers', () => {
     expect((await get('/')).headers.get('cache-control')).toBe(
       'public, max-age=300, no-transform'
     );
+    expect((await get('/no-such-page')).headers.get('cache-control')).toBe(
+      'no-store, no-transform'
+    );
   });
 
   test('every answer carries the content policy', async () => {

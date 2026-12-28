@@ -225,7 +225,7 @@ export function OnboardingFlowView(props: {
                     if (!claimedHandle) return;
                     await context.claimHandle(claimedHandle);
                   }
-                  context.applyAccent(color, viewer.viewer.id);
+                  context.applyAccent(color);
                   advance();
                 }}
               >

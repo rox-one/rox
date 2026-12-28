@@ -90,7 +90,7 @@ export function MobileModelSelector() {
           />
           <Popover.Content
             ref={card}
-            class="portal-scope menu-surface z-modal w-[358px] max-w-[calc(100vw-var(--safe-left,0px)-var(--safe-right,0px)-32px)] rounded-[28px] p-0 outline-none"
+            class="portal-scope menu-surface z-modal w-[358px] max-w-[calc(100vw-var(--safe-left,0px)-var(--safe-right,0px)-32px)] rounded-composer p-0 outline-none"
             style={{
               // Keep the custom cast shadow without replacing the shared rim.
               '--glass-shadow': 'var(--shadow-menu)',

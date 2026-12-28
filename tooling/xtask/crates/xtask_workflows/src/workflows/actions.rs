@@ -1449,6 +1449,368 @@ impl From<DornyPathsFilter> for Step<Use> {
     }
 }
 
+/// `github/codeql-action/analyze` v4.39.7: Finalize CodeQL database
+#[must_use]
+pub struct GithubCodeqlActionAnalyze(Step<Use>);
+
+impl GithubCodeqlActionAnalyze {
+    /// A step named `name` that runs `github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c`.
+    pub fn new(name: &str) -> Self {
+        let step = Step::new(name).uses("github", "codeql-action/analyze", "536ab0cf61cdc964bbc218ac93b5274e7c297b2c");
+        Self(step)
+    }
+
+    /// The name of the check run to add text to.
+    pub fn check_name(self, value: impl ToString) -> Self {
+        self.with("check_name", value)
+    }
+
+    /// The path of the directory in which to save the SARIF results from the CodeQL CLI.
+    ///
+    /// Default: `../results`.
+    pub fn output(self, value: impl ToString) -> Self {
+        self.with("output", value)
+    }
+
+    /// Upload the SARIF file to Code Scanning. Defaults to 'always' which uploads the SARIF file to Code Scanning for successful and failed runs. 'failure-only' only uploads debugging information to Code Scanning if the workflow run fails, for users post-processing the SARIF file before uploading it to Code Scanning. 'never' avoids uploading the SARIF file to Code Scanning, even if the code scanning run fails. This is not recommended for external users since it complicates debugging.
+    ///
+    /// Default: `always`.
+    pub fn upload(self, value: impl ToString) -> Self {
+        self.with("upload", value)
+    }
+
+    /// DEPRECATED. This option is ignored since, for performance reasons, the CodeQL Action automatically manages cleanup of intermediate results.
+    pub fn cleanup_level(self, value: impl ToString) -> Self {
+        self.with("cleanup-level", value)
+    }
+
+    /// The amount of memory in MB that can be used by CodeQL for database finalization and query execution. By default, this action will use the same amount of memory as previously set in the "init" action. If the "init" action also does not have an explicit "ram" input, this action will use most of the memory available in the system (which for GitHub-hosted runners is 6GB for Linux, 5.5GB for Windows, and 13GB for macOS).
+    pub fn ram(self, value: impl ToString) -> Self {
+        self.with("ram", value)
+    }
+
+    /// Does not have any effect.
+    #[deprecated = "The input \"add-snippets\" has been removed and no longer has any effect."]
+    pub fn add_snippets(self, value: impl ToString) -> Self {
+        self.with("add-snippets", value)
+    }
+
+    /// If this option is set, the CodeQL database will be built but no queries will be run on it. Thus, no results will be produced.
+    ///
+    /// Default: `false`.
+    pub fn skip_queries(self, value: impl ToString) -> Self {
+        self.with("skip-queries", value)
+    }
+
+    /// The number of threads that can be used by CodeQL for database finalization and query execution. By default, this action will use the same number of threads as previously set in the "init" action. If the "init" action also does not have an explicit "threads" input, this action will use all the hardware threads available in the system (which for GitHub-hosted runners is 2 for Linux and Windows and 3 for macOS).
+    pub fn threads(self, value: impl ToString) -> Self {
+        self.with("threads", value)
+    }
+
+    /// The path at which the analyzed repository was checked out. Used to relativize any absolute paths in the uploaded SARIF file.
+    ///
+    /// Default: `${{ github.workspace }}`.
+    pub fn checkout_path(self, value: impl ToString) -> Self {
+        self.with("checkout_path", value)
+    }
+
+    /// The ref where results will be uploaded. If not provided, the Action will use the GITHUB_REF environment variable. If provided, the sha input must be provided as well. This input is ignored for pull requests from forks. Expected format: refs/heads/<branch name>, refs/tags/<tag>, refs/pull/<number>/merge, or refs/pull/<number>/head.
+    pub fn r#ref(self, value: impl ToString) -> Self {
+        self.with("ref", value)
+    }
+
+    /// The sha of the HEAD of the ref where results will be uploaded. If not provided, the Action will use the GITHUB_SHA environment variable. If provided, the ref input must be provided as well. This input is ignored for pull requests from forks.
+    pub fn sha(self, value: impl ToString) -> Self {
+        self.with("sha", value)
+    }
+
+    /// String used by Code Scanning for matching the analyses
+    pub fn category(self, value: impl ToString) -> Self {
+        self.with("category", value)
+    }
+
+    /// Whether to upload the resulting CodeQL database
+    ///
+    /// Default: `true`.
+    pub fn upload_database(self, value: impl ToString) -> Self {
+        self.with("upload-database", value)
+    }
+
+    /// Before uploading the SARIF files produced by the CodeQL CLI, the CodeQL Action may perform some post-processing on them. Ordinarily, these post-processed SARIF files are not saved to disk. However, if a path is provided as an argument for this input, they are written to the specified directory.
+    pub fn post_processed_sarif_path(self, value: impl ToString) -> Self {
+        self.with("post-processed-sarif-path", value)
+    }
+
+    /// If true, the Action will wait for the uploaded SARIF to be processed before completing.
+    ///
+    /// Default: `true`.
+    pub fn wait_for_processing(self, value: impl ToString) -> Self {
+        self.with("wait-for-processing", value)
+    }
+
+    /// GitHub token to use for authenticating with this instance of GitHub. The token must be the built-in GitHub Actions token, and the workflow must have the `security-events: write` permission. Most of the time it is advisable to avoid specifying this input so that the workflow falls back to using the default value.
+    ///
+    /// Default: `${{ github.token }}`.
+    pub fn token(self, value: impl ToString) -> Self {
+        self.with("token", value)
+    }
+
+    /// Default: `${{ toJson(matrix) }}`.
+    pub fn matrix(self, value: impl ToString) -> Self {
+        self.with("matrix", value)
+    }
+
+    /// [Internal] It is an error to use this input outside of integration testing of the codeql-action.
+    ///
+    /// Default: `false`.
+    pub fn expect_error(self, value: impl ToString) -> Self {
+        self.with("expect-error", value)
+    }
+
+    /// Output `db-locations` of the step with id `step`: A map from language to absolute path for each database created by CodeQL.
+    pub const fn db_locations_output(step: &'static str) -> StepOutput<Str> {
+        StepOutput::new(step, "db-locations")
+    }
+
+    /// Output `sarif-output` of the step with id `step`: Absolute, local path to the directory containing the generated SARIF file.
+    pub const fn sarif_output_output(step: &'static str) -> StepOutput<Str> {
+        StepOutput::new(step, "sarif-output")
+    }
+
+    /// Output `sarif-id` of the step with id `step`: The ID of the uploaded SARIF file.
+    pub const fn sarif_id_output(step: &'static str) -> StepOutput<Str> {
+        StepOutput::new(step, "sarif-id")
+    }
+
+    /// The step, to set its id, condition or env.
+    pub fn step(self) -> Step<Use> {
+        self.0
+    }
+
+    fn with(self, name: &str, value: impl ToString) -> Self {
+        Self(self.0.add_with(Input::default().add(name, value.to_string())))
+    }
+}
+
+impl From<GithubCodeqlActionAnalyze> for Step<Use> {
+    fn from(action: GithubCodeqlActionAnalyze) -> Self {
+        action.step()
+    }
+}
+
+/// `github/codeql-action/init` v4.39.7: Set up CodeQL
+#[must_use]
+pub struct GithubCodeqlActionInit(Step<Use>);
+
+impl GithubCodeqlActionInit {
+    /// A step named `name` that runs `github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c`.
+    pub fn new(name: &str) -> Self {
+        let step = Step::new(name).uses("github", "codeql-action/init", "536ab0cf61cdc964bbc218ac93b5274e7c297b2c");
+        Self(step)
+    }
+
+    /// By default, the Action will use the recommended version of the CodeQL Bundle to analyze your project. You can override this choice using this input. One of:
+    /// - A local path to a CodeQL Bundle tarball, or - The URL of a CodeQL Bundle tarball GitHub release asset, or - A special value `linked` which uses the version of the CodeQL tools
+    ///   that the Action has been bundled with.
+    /// - A special value `nightly` which uses the latest nightly version of the
+    ///   CodeQL tools. Note that this is unstable and not recommended for
+    ///   production use.
+    ///
+    /// If not specified, the Action will check in several places until it finds the CodeQL tools.
+    pub fn tools(self, value: impl ToString) -> Self {
+        self.with("tools", value)
+    }
+
+    /// A comma-separated list of CodeQL languages to analyze.
+    /// Due to the performance benefit of parallelizing builds, we recommend specifying languages to analyze using a matrix and providing `\$\{{ matrix.language }}` as this input.
+    /// For more information, see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/customizing-your-advanced-setup-for-code-scanning#changing-the-languages-that-are-analyzed.
+    pub fn languages(self, value: impl ToString) -> Self {
+        self.with("languages", value)
+    }
+
+    /// The build mode that will be used to analyze the language. This input is only available when analyzing a single CodeQL language per job, for example using a matrix.
+    /// Available build modes will differ based on the language being analyzed. One of:
+    /// - `none`:      The database will be created without building the source code.
+    ///                Available for all interpreted languages and some compiled languages.
+    /// - `autobuild`: The database will be created by attempting to automatically build the source
+    ///                code. Available for all compiled languages.
+    /// - `manual`:   The database will be created by building the source code using a manually
+    ///                specified build command. To use this build mode, specify manual build steps in
+    ///                your workflow between the `init` and `analyze` steps. Available for all
+    ///                compiled languages.
+    pub fn build_mode(self, value: impl ToString) -> Self {
+        self.with("build-mode", value)
+    }
+
+    /// [Internal] A comma-separated list of analysis kinds to enable. This input is intended for internal-use only at this time and the behaviour is subject to changes. Some features may not be available depending on which analysis kinds are enabled.
+    /// Available options are:
+    /// - `code-scanning`: The default, security-focused analysis. - `code-quality`: Analysis focused on code quality. This must be enabled in conjunction
+    ///                   with `code-scanning`.
+    ///
+    /// Default: `code-scanning`.
+    pub fn analysis_kinds(self, value: impl ToString) -> Self {
+        self.with("analysis-kinds", value)
+    }
+
+    /// GitHub token to use for authenticating with this instance of GitHub. To download custom packs from multiple registries, use the registries input.
+    ///
+    /// Default: `${{ github.token }}`.
+    pub fn token(self, value: impl ToString) -> Self {
+        self.with("token", value)
+    }
+
+    /// Use this input only when you need to download CodeQL packages from another instance of GitHub. If you only need to download packages from this GitHub instance, use the token input instead.
+    ///
+    /// A YAML string that defines the list of GitHub container registries to use for downloading packs. The string is in the following form (the | is required on the first line):
+    ///
+    /// registries: |
+    ///     - url: https://containers.GHEHOSTNAME1/v2/
+    ///       packages:
+    ///         - my-company/*
+    ///         - my-company2/*
+    ///       token: \$\{{ secrets.GHEHOSTNAME1_TOKEN }}
+    ///
+    ///     - url: https://ghcr.io/v2/
+    ///       packages: */*
+    ///       token: \$\{{ secrets.GHCR_TOKEN }}
+    ///
+    /// The `url` property contains the URL to the container registry you want to connect to.
+    ///
+    /// The `packages` property contains a single glob string or a list of glob strings, specifying which packages should be retrieved from this particular container registry. Order is important. Earlier entries will match before later entries.
+    ///
+    /// The `token` property contains a connection token for this registry.    required: false
+    pub fn registries(self, value: impl ToString) -> Self {
+        self.with("registries", value)
+    }
+
+    /// Default: `${{ toJson(matrix) }}`.
+    pub fn matrix(self, value: impl ToString) -> Self {
+        self.with("matrix", value)
+    }
+
+    /// Path of the config file to use
+    pub fn config_file(self, value: impl ToString) -> Self {
+        self.with("config-file", value)
+    }
+
+    /// Path where CodeQL databases should be created. If not specified, a temporary directory will be used.
+    pub fn db_location(self, value: impl ToString) -> Self {
+        self.with("db-location", value)
+    }
+
+    /// Configuration passed as a YAML string in the same format as the config-file input. This takes precedence over the config-file input.
+    pub fn config(self, value: impl ToString) -> Self {
+        self.with("config", value)
+    }
+
+    /// Comma-separated list of additional queries to run. By default, this overrides the same setting in a configuration file; prefix with "+" to use both sets of queries.
+    pub fn queries(self, value: impl ToString) -> Self {
+        self.with("queries", value)
+    }
+
+    /// [Internal] DEPRECATED. Comma-separated list of code quality queries to run.
+    pub fn quality_queries(self, value: impl ToString) -> Self {
+        self.with("quality-queries", value)
+    }
+
+    /// Comma-separated list of packs to run. Reference a pack in the format <address> If `version` is not specified, then the latest version of the pack is used. By default, this overrides the same setting in a configuration file; prefix with "+" to use both sets of packs.
+    /// This input is only available in single-language analyses. To use packs in multi-language analyses, you must specify packs in the codeql-config.yml file.
+    pub fn packs(self, value: impl ToString) -> Self {
+        self.with("packs", value)
+    }
+
+    /// A token for fetching external config files and queries if they reside in a private repository in the same GitHub instance that is running this action.
+    pub fn external_repository_token(self, value: impl ToString) -> Self {
+        self.with("external-repository-token", value)
+    }
+
+    /// DEPRECATED. This option is ignored since CodeQL Action no longer installs Python dependencies as of versions 3.25.0 and 2.25.0.
+    pub fn setup_python_dependencies(self, value: impl ToString) -> Self {
+        self.with("setup-python-dependencies", value)
+    }
+
+    /// Path of the root source code directory, relative to $GITHUB_WORKSPACE.
+    pub fn source_root(self, value: impl ToString) -> Self {
+        self.with("source-root", value)
+    }
+
+    /// The amount of memory in MB that can be used by CodeQL extractors. By default, CodeQL extractors will use most of the memory available in the system (which for GitHub-hosted runners is 6GB for Linux, 5.5GB for Windows, and 13GB for macOS). This input also sets the amount of memory that can later be used by the "analyze" action.
+    pub fn ram(self, value: impl ToString) -> Self {
+        self.with("ram", value)
+    }
+
+    /// The number of threads that can be used by CodeQL extractors. By default, CodeQL extractors will use all the hardware threads available in the system (which for GitHub-hosted runners is 2 for Linux and Windows and 3 for macOS). This input also sets the number of threads that can later be used by the "analyze" action.
+    pub fn threads(self, value: impl ToString) -> Self {
+        self.with("threads", value)
+    }
+
+    /// Enable debugging mode. This will result in more output being produced which may be useful when debugging certain issues. Debugging mode is enabled automatically when step debug logging is turned on.
+    ///
+    /// Default: `false`.
+    pub fn debug(self, value: impl ToString) -> Self {
+        self.with("debug", value)
+    }
+
+    /// The name of the artifact to store debugging information in. This is only used when debug mode is enabled.
+    pub fn debug_artifact_name(self, value: impl ToString) -> Self {
+        self.with("debug-artifact-name", value)
+    }
+
+    /// The name of the database uploaded to the debugging artifact. This is only used when debug mode is enabled.
+    pub fn debug_database_name(self, value: impl ToString) -> Self {
+        self.with("debug-database-name", value)
+    }
+
+    /// Explicitly enable or disable TRAP caching instead of using the automatically determined default. TRAP caching is disabled by default when overlay analysis is enabled, because overlay analysis of a pull request only extracts changed files, which rarely benefit from TRAP caching.
+    pub fn trap_caching(self, value: impl ToString) -> Self {
+        self.with("trap-caching", value)
+    }
+
+    /// Explicitly enable or disable caching of project build dependencies.
+    pub fn dependency_caching(self, value: impl ToString) -> Self {
+        self.with("dependency-caching", value)
+    }
+
+    /// [Internal] The ID of the check run, as provided by the Actions runtime environment. Do not set this value manually.
+    ///
+    /// Default: `${{ job.check_run_id }}`.
+    pub fn check_run_id(self, value: impl ToString) -> Self {
+        self.with("check-run-id", value)
+    }
+
+    /// [Internal] The status of the job, as provided by the Actions runtime environment. This is how the post step learns whether the job as a whole succeeded, failed, or was cancelled. Do not set this value manually.
+    ///
+    /// Default: `${{ job.status }}`.
+    pub fn job_status(self, value: impl ToString) -> Self {
+        self.with("job-status", value)
+    }
+
+    /// Output `codeql-path` of the step with id `step`: The path of the CodeQL binary used for analysis
+    pub const fn codeql_path_output(step: &'static str) -> StepOutput<Str> {
+        StepOutput::new(step, "codeql-path")
+    }
+
+    /// Output `codeql-version` of the step with id `step`: The version of the CodeQL binary used for analysis
+    pub const fn codeql_version_output(step: &'static str) -> StepOutput<Str> {
+        StepOutput::new(step, "codeql-version")
+    }
+
+    /// The step, to set its id, condition or env.
+    pub fn step(self) -> Step<Use> {
+        self.0
+    }
+
+    fn with(self, name: &str, value: impl ToString) -> Self {
+        Self(self.0.add_with(Input::default().add(name, value.to_string())))
+    }
+}
+
+impl From<GithubCodeqlActionInit> for Step<Use> {
+    fn from(action: GithubCodeqlActionInit) -> Self {
+        action.step()
+    }
+}
+
 /// `google-github-actions/auth` v3.0.0: Authenticate to Google Cloud from GitHub Actions via Workload Identity
 /// Federation or service account keys.
 #[must_use]

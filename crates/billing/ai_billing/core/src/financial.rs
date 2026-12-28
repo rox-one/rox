@@ -7,6 +7,7 @@ use ai_usage_core::financial_service::validate_final_record;
 use ai_usage_core::ports::{FinancialFuture, InvocationFunding};
 use chrono::{DateTime, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
+use stored_time::StoredTime;
 
 use super::models::{BillingPeriod, NON_BILLABLE_AI_FEATURES, UsagePolicy};
 use super::policy::{FundingAvailability, PolicyError, UsageAllocation};
@@ -55,16 +56,8 @@ impl FundingPeriod {
     /// Reject ambiguous timestamp precision and invalid intervals.
     pub fn validate(&self) -> FinancialResult<()> {
         if self.period.start >= self.period.end
-            || !self
-                .period
-                .start
-                .timestamp_subsec_nanos()
-                .is_multiple_of(1000)
-            || !self
-                .period
-                .end
-                .timestamp_subsec_nanos()
-                .is_multiple_of(1000)
+            || StoredTime::try_from(self.period.start).is_err()
+            || StoredTime::try_from(self.period.end).is_err()
         {
             return Err(FinancialError::FundingDenied);
         }

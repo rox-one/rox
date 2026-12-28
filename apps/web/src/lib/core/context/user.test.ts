@@ -4,8 +4,10 @@
 
 import { ThrownResultError } from '@core/util/result';
 import type { UserInfoData } from '@queries/auth/user-info';
-import { describe, expect, test, vi } from 'vitest';
-import { deriveIsAuthenticated } from './user';
+import { QueryClient, useQuery } from '@tanstack/solid-query';
+import { createRoot, createSignal } from 'solid-js';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { createSteadyIsAuthenticated, deriveIsAuthenticated } from './user';
 
 vi.mock('@queries/auth/user-info', () => ({
   useUserInfoQuery: vi.fn(),
@@ -88,5 +90,77 @@ describe('deriveIsAuthenticated', () => {
 
   test('settled with no data and no error is signed out', () => {
     expect(deriveIsAuthenticated(queryState({}))).toBe(false);
+  });
+});
+
+describe('createSteadyIsAuthenticated', () => {
+  let dispose = () => {};
+  afterEach(() => dispose());
+
+  /** The account query as the app runs it, with answers given by hand. */
+  function setup() {
+    const answers: PromiseWithResolvers<UserInfoData>[] = [];
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const [signingIn, setSigningIn] = createSignal(false);
+    const isAuthenticated = createRoot((stop) => {
+      dispose = stop;
+      return createSteadyIsAuthenticated(
+        useQuery(
+          () => ({
+            queryKey: ['account'],
+            queryFn: () => {
+              const answer = Promise.withResolvers<UserInfoData>();
+              answers.push(answer);
+              return answer.promise;
+            },
+          }),
+          () => client
+        ),
+        signingIn
+      );
+    });
+    const askAgain = () => client.refetchQueries();
+    return { answers, isAuthenticated, askAgain, setSigningIn };
+  }
+
+  async function signedOut() {
+    const page = setup();
+    expect(page.isAuthenticated()).toBe(undefined);
+    page.answers[0].reject(thrownError('UNAUTHORIZED'));
+    await vi.waitFor(() => expect(page.isAuthenticated()).toBe(false));
+    return page;
+  }
+
+  test('stays signed out while a repeated request has no answer', async () => {
+    const { answers, isAuthenticated, askAgain } = await signedOut();
+    const answered = askAgain();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    expect(isAuthenticated()).toBe(false);
+    answers[1].reject(thrownError('NETWORK_ERROR'));
+    await answered;
+    expect(isAuthenticated()).toBe(false);
+  });
+
+  test('takes an account the repeated request finds', async () => {
+    const { answers, isAuthenticated, askAgain } = await signedOut();
+    const answered = askAgain();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1].resolve(authenticated);
+    await answered;
+    expect(isAuthenticated()).toBe(true);
+  });
+
+  test('is unknown while a sign-in loads its account', async () => {
+    const { answers, isAuthenticated, askAgain, setSigningIn } =
+      await signedOut();
+    setSigningIn(true);
+    expect(isAuthenticated()).toBe(false);
+    const answered = askAgain();
+    await vi.waitFor(() => expect(isAuthenticated()).toBe(undefined));
+    answers[1].resolve(authenticated);
+    await answered;
+    expect(isAuthenticated()).toBe(true);
   });
 });
