@@ -498,7 +498,7 @@ async fn departure_releases_capacity_reveals_orphans_and_keeps_usage_with_old_te
     let (owner, admin) = person(&mut db).await;
     let (member, profile) = person(&mut db).await;
     let (_, agent) = person(&mut db).await;
-    let team = create(&mut db, owner, "projects").await;
+    let team = create(&mut db, owner, "site-projects").await;
     let channel = Uuid::now_v7();
     sqlx::query!(
         "INSERT INTO comms_channels(id, name, channel_type, owner_id, team_id, auto_join_team)
