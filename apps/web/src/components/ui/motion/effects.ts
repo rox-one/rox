@@ -1,7 +1,7 @@
 import { onCleanup } from 'solid-js';
 import { canMove } from './can-move';
 import { motionEngines } from './engines';
-import { APPEAR_EASE, MOTION_MS } from './timing';
+import { APPEAR_EASE, MOTION_MS, MOVE_EASE } from './timing';
 
 /*
  * Short effects that say what just happened. Each starts from a state that is
@@ -102,4 +102,61 @@ export function arrive(
     surface.style.transform = '';
   });
   onCleanup(() => arrival.stop());
+}
+
+/** Where a picture of that shape lies inside a frame that shows all of it. */
+function containedIn(frame: DOMRect, picture: HTMLImageElement): DOMRect {
+  const ratio = picture.naturalWidth / picture.naturalHeight || 16 / 9;
+  const width = Math.min(frame.width, frame.height * ratio);
+  const height = width / ratio;
+  return new DOMRect(
+    frame.x + (frame.width - width) / 2,
+    frame.y + (frame.height - height) / 2,
+    width,
+    height
+  );
+}
+
+/**
+ * Carries a picture between its thumbnail and the frame that shows it large,
+ * on a copy above both. A thumbnail that has left the page has no way to go:
+ * the frame then only fades with its dialog.
+ */
+export function carryPicture(
+  thumbnail: HTMLImageElement | undefined,
+  frame: HTMLElement,
+  direction: 'open' | 'close'
+): void {
+  const engines = canMove() ? motionEngines() : undefined;
+  if (!engines || !thumbnail?.isConnected) return;
+  const small = thumbnail.getBoundingClientRect();
+  if (small.width === 0) return;
+  const large = containedIn(frame.getBoundingClientRect(), thumbnail);
+  const copy = new Image();
+  copy.src = thumbnail.src;
+  copy.alt = '';
+  copy.setAttribute('aria-hidden', 'true');
+  copy.className =
+    'pointer-events-none fixed z-drag origin-top-left rounded-xl object-cover';
+  copy.style.left = `${large.x}px`;
+  copy.style.top = `${large.y}px`;
+  copy.style.width = `${large.width}px`;
+  copy.style.height = `${large.height}px`;
+  document.body.append(copy);
+  const atThumbnail = `translate(${small.x - large.x}px, ${small.y - large.y}px) scale(${small.width / large.width}, ${small.height / large.height})`;
+  const atFrame = 'translate(0px, 0px) scale(1, 1)';
+  const flight = engines.move(
+    copy,
+    {
+      transform:
+        direction === 'open' ? [atThumbnail, atFrame] : [atFrame, atThumbnail],
+      opacity: [1, 1, 0],
+    },
+    {
+      duration: MOTION_MS.panel / 1000,
+      ease: MOVE_EASE,
+      opacity: { times: [0, 0.75, 1], duration: MOTION_MS.panel / 1000 },
+    }
+  );
+  void flight.then(() => copy.remove());
 }
