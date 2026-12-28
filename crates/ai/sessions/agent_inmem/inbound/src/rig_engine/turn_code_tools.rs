@@ -14,6 +14,61 @@ use ai_toolset::{RequestContext, SearchableTool, ToolCallFuture, ToolInfo, ToolS
 use mcp_toolset::RemoteMcpToolSet;
 
 use agent_inmem_core::mcp::{CODE_MODE_MCP_TOOLS, ROX_INTERNAL_MCP_NAME};
+use agent_runtime_protocol_core::action::AgentActionId;
+
+const EXECUTE_CODE: &str = "mcp__rox_internal__ExecuteCode";
+
+/// Calls a session's MCP tool in the turn the model is answering.
+///
+/// `ExecuteCode` names its turn, and the harness runs it only in the session's
+/// current one. The model copies that ID from its prompt, and some models
+/// write another turn's or an invented one, which refuses every program they
+/// send. This process made the call, so it knows the turn and sends its own
+/// ID whatever the model wrote. A call that outlives its turn still names
+/// that turn, so the harness still refuses it.
+///
+/// A call with its own `execution_id` guards a write against running twice.
+/// Resent from an earlier turn, it keeps the turn it names, and the harness
+/// refuses it: under this turn's ID it would count as a new program and
+/// write again.
+pub(super) fn call_in_turn<'a, Context: Send + Sync + 'static>(
+    tools: &'a RemoteMcpToolSet,
+    turn: Option<AgentActionId>,
+    context: Context,
+    request_context: RequestContext,
+    tool_name: &'a str,
+    json: &'a serde_json::Value,
+) -> ToolCallFuture<'a> {
+    let arguments = match (turn, json) {
+        (Some(turn), serde_json::Value::Object(arguments))
+            if tool_name == EXECUTE_CODE
+                && !guards_a_write(arguments)
+                && tools.server_of(tool_name) == Some(ROX_INTERNAL_MCP_NAME) =>
+        {
+            let mut arguments = arguments.clone();
+            arguments.insert("turn_id".to_owned(), turn.to_string().into());
+            serde_json::Value::Object(arguments)
+        }
+        _ => return tools.dispatch_tool_call(context, request_context, tool_name, json),
+    };
+    Box::pin(async move {
+        tools
+            .dispatch_tool_call(context, request_context, tool_name, &arguments)
+            .await
+    })
+}
+
+/// Whether an `ExecuteCode` call names both the execution it may repeat and a
+/// turn.
+fn guards_a_write(arguments: &serde_json::Map<String, serde_json::Value>) -> bool {
+    ["execution_id", "turn_id"].iter().all(|name| {
+        arguments
+            .get(*name)
+            .and_then(serde_json::Value::as_str)
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+            .is_some_and(|id| !id.is_nil())
+    })
+}
 
 /// The permission tools as a turn's model sees them.
 pub(super) const PERMISSION_MCP_TOOLS: &[&str] = &[
@@ -26,12 +81,18 @@ pub(super) const PERMISSION_MCP_TOOLS: &[&str] = &[
 pub(super) struct TurnCodeTools {
     tools: RemoteMcpToolSet,
     kind: CodeModeKind,
+    /// The turn the model is answering.
+    turn: Option<AgentActionId>,
     /// `kind`'s code-mode tools, by their mangled names.
     code_tools: Vec<SearchableTool>,
 }
 
 impl TurnCodeTools {
-    pub(super) fn new(tools: RemoteMcpToolSet, kind: CodeModeKind) -> Self {
+    pub(super) fn new(
+        tools: RemoteMcpToolSet,
+        kind: CodeModeKind,
+        turn: Option<AgentActionId>,
+    ) -> Self {
         let code_tools = agent_code_mode_inbound::toolset::session_toolset(kind)
             .tools
             .iter()
@@ -44,6 +105,7 @@ impl TurnCodeTools {
         Self {
             tools,
             kind,
+            turn,
             code_tools,
         }
     }
@@ -61,8 +123,14 @@ impl<Context: Send + Sync + 'static> ToolSet<Context> for TurnCodeTools {
         tool_name: &'a str,
         json: &'a serde_json::Value,
     ) -> ToolCallFuture<'a> {
-        self.tools
-            .dispatch_tool_call(context, request_context, tool_name, json)
+        call_in_turn(
+            &self.tools,
+            self.turn,
+            context,
+            request_context,
+            tool_name,
+            json,
+        )
     }
 
     fn request_schemas(&self) -> Option<Vec<ai_toolset::RequestSchema>> {

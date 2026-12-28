@@ -72,6 +72,23 @@ impl ToolResultLimit {
         ))
     }
 
+    /// What to tell a model that asked for the result of call `id`, which was
+    /// not cut: the calls whose results it can read on in, if any.
+    pub(crate) fn unknown(&self, id: &str) -> String {
+        let kept = self.kept.lock().expect("kept tool results poisoned");
+        if kept.is_empty() {
+            return format!(
+                "No cut result for tool call {id}. No tool result was cut, so each one you have is already whole; read it above instead of calling this tool."
+            );
+        }
+        let mut ids: Vec<&str> = kept.keys().map(String::as_str).collect();
+        ids.sort_unstable();
+        format!(
+            "No cut result for tool call {id}. The results that were cut are of these tool calls: {}.",
+            ids.join(", ")
+        )
+    }
+
     /// Up to `limit` characters of call `id`'s result from character
     /// `offset`. `None` when no result of that call was cut.
     pub(crate) fn read(&self, id: &str, offset: usize, limit: usize) -> Option<ToolResultPage> {
@@ -141,10 +158,7 @@ impl AsyncTool<ToolResultLimit> for ReadToolResult {
         context
             .read(&self.tool_call_id, self.offset, limit)
             .ok_or_else(|| ToolCallError {
-                description: format!(
-                    "No cut result for tool call {}. Use the tool_call_id from a truncation note.",
-                    self.tool_call_id
-                ),
+                description: context.unknown(&self.tool_call_id),
                 internal_error: anyhow::anyhow!("no kept tool result"),
             })
     }

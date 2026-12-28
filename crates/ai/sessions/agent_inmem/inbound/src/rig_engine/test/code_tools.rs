@@ -144,7 +144,7 @@ async fn unseen_turns_get_only_code_mode() {
     .await;
     let set = mcp_toolset::CombinedToolSet::new(
         Arc::new(AsyncToolCollection::<()>::new()),
-        unseen::CodeModeOnly::new(tools),
+        unseen::CodeModeOnly::new(tools, None),
     )
     .with_eager_mcp_tools(agent_inmem_core::mcp::CODE_MODE_MCP_TOOLS);
 

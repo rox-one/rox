@@ -4,12 +4,18 @@
  * agent_harness_service
  * OpenAPI spec version: 0.1.0
  */
+import type { BuiltInApp } from './builtInApp.ts';
 import type { DiscoveryResult } from './discoveryResult.ts';
 
 /**
  * Discovery metadata and optional markup for a user-controlled auth flow.
  */
 export interface DiscoverConnectorsResponse {
+  /**
+   * Apps Rox serves itself. Use each as it says, never connect it, and do
+   * not read a missing connection as missing access.
+   */
+  built_in?: BuiltInApp[];
   /**
    * Include verbatim only if an advertised tool supports the requested task.
    * @nullable

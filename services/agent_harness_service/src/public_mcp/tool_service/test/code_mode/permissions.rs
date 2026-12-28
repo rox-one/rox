@@ -23,7 +23,7 @@ impl UserCodeMode for PermissionRuns {
         let program = match request.program {
             Program::Sdk(program) => format!("sdk:{}", program.sdk),
             Program::Source(source) => format!("source:{source}"),
-            Program::Revision(_) => "revise".into(),
+            Program::Revision(_) | Program::SourceWithRevision { .. } => "revise".into(),
         };
         self.0.lock().unwrap().push((session, program));
         Ok(UserExecutionReceipt {
