@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 212
 title: "fix(extensions): show one, current cost report of a session"
 date: 2026-12-28
 area: extensions
@@ -20,7 +20,7 @@ source: written
 
 # Show one, current cost report of a session
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#212](https://github.com/rox-one/rox/pull/212)
 
 ## Symptom
 
