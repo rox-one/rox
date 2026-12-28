@@ -1,4 +1,6 @@
-use anyhow::Context;
+//! Parses mail away from the threads that serve requests, a limited number of
+//! batches at a time in the whole process.
+
 use std::sync::{Arc, LazyLock};
 use tokio::sync::Semaphore;
 use tracing::Instrument;
@@ -16,22 +18,33 @@ fn parser_count() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
 }
 
+/// The parser gave no result. It leaves out why, as a panic can quote the mail.
+#[derive(Debug, thiserror::Error)]
+#[error("the mail parser stopped before it finished")]
+pub struct ParserStopped;
+
 /// Parses a batch of `messages` mail bodies on Tokio's blocking pool, in the
 /// caller's trace.
 ///
 /// Finding the reply in a mail body and turning it into text takes
 /// milliseconds a message. A batch of them run on an async worker holds up
 /// every other request and consumer waiting for that worker.
+///
+/// Give back database connections first: the batch may wait for a place.
 #[tracing::instrument(name = "email.parse_messages", skip(parse), err)]
-pub(crate) async fn off_async_workers<T: Send + 'static>(
+pub async fn off_async_workers<T: Send + 'static>(
     messages: usize,
     parse: impl FnOnce() -> T + Send + 'static,
-) -> anyhow::Result<T> {
+) -> Result<T, ParserStopped> {
+    // Nothing to parse is no reason to wait for those who parse.
+    if messages == 0 {
+        return Ok(parse());
+    }
     let permit = Arc::clone(&PARSERS)
         .acquire_owned()
         .instrument(tracing::info_span!("email.wait_for_parser"))
         .await
-        .context("the mail parser gate closed")?;
+        .map_err(|_| ParserStopped)?;
     let span = tracing::info_span!("email.parse_bodies");
     tokio::task::spawn_blocking(move || {
         // Held by the work: a caller that stops waiting does not stop it.
@@ -39,5 +52,5 @@ pub(crate) async fn off_async_workers<T: Send + 'static>(
         span.in_scope(parse)
     })
     .await
-    .context("the mail parser failed")
+    .map_err(|_| ParserStopped)
 }

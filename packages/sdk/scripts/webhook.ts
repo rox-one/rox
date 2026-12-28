@@ -81,8 +81,7 @@ ROX_WEBHOOK_SECRET="${secret}" bun run webhook receive ${webhook.id} --env ${env
 async function receive(id: string): Promise<void> {
   const env = parseEnv(values.env) ?? fail('--env is required');
   const secret =
-    process.env.ROX_WEBHOOK_SECRET ??
-    fail('ROX_WEBHOOK_SECRET is required');
+    process.env.ROX_WEBHOOK_SECRET ?? fail('ROX_WEBHOOK_SECRET is required');
   const port = Number(
     values.port ?? resolveLocalPortmap()?.sdkWebhookHostReceiverPort ?? 8787,
   );
@@ -101,7 +100,7 @@ async function receive(id: string): Promise<void> {
       const bodyPromise = request.clone().text();
       try {
         const response = await receiver(request);
-        const event = request.headers.get('x-macro-event') ?? 'unknown';
+        const event = request.headers.get('x-rox-event') ?? 'unknown';
         console.log(`[${event}] ${await bodyPromise}`);
         return response;
       } catch (error) {

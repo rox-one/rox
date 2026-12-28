@@ -417,6 +417,7 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
           'key',
           'token',
           'authentication',
+          'x-rox-user-api-key',
           'x-macro-user-api-key',
           'доступ к приложению',
         ],

@@ -168,7 +168,7 @@ export default {
     'Ключи Bearer для OpenAI-совместимых клиентов на https://api.rox.one/v1. Отдельно от ключей доступа к приложению.',
   inferenceKeysEndpointLabel: 'Базовый URL API',
   inferenceKeysAuthHeaderNotice:
-    'Передавайте ключ моделей в заголовке Authorization: Bearer на https://api.rox.one/v1. Не используйте его в x-macro-user-api-key.',
+    'Передавайте ключ моделей в заголовке Authorization: Bearer на https://api.rox.one/v1. Не используйте его в x-rox-user-api-key.',
   inferenceKeysListSection: 'Ключи моделей',
   inferenceKeysCreateNameLabel: 'Название ключа',
   inferenceKeysCreateNamePlaceholder: 'Например: Cursor, локальный CLI',
@@ -193,9 +193,9 @@ export default {
   inferenceKeysTestSuccess:
     'Подключение успешно · ориентировочная цена: {{cost}}',
   inferenceKeysTestFailed: 'Проверка подключения не удалась',
-  appApiKeysBadge: 'Доступ к приложению (x-macro-user-api-key)',
+  appApiKeysBadge: 'Доступ к приложению Rox',
   appApiKeysSignpost:
-    'Нужны ключи моделей для https://api.rox.one/v1 (Authorization: Bearer)?',
+    'Для https://api.rox.one/v1 эти ключи не подходят. Там нужен ключ моделей.',
   appApiKeysOpenModelKeys: 'Открыть ключи моделей',
   inferenceUsageTitle: 'Модели · Расход',
   inferenceUsageDescription:

@@ -1,4 +1,3 @@
-use crate::off_async_workers::off_async_workers;
 use email_labels_core::statements::LabelStatements;
 use email_labels_outbound::PgLabelState;
 use email_messages_core::pages::{ThreadMessageKey, ThreadMessagesPage};
@@ -7,6 +6,7 @@ use email_types::parse::db_to_service;
 use email_types::db;
 use email_types::service::message;
 use email_types::service::message::{MessageWithBodyReplyless, ParsedSearchMessage};
+use email_utils::off_async_workers::off_async_workers;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
 use std::collections::HashSet;
@@ -165,6 +165,7 @@ pub async fn get_parsed_search_messages_by_thread_ids(
             .collect()
     })
     .await
+    .map_err(anyhow::Error::from)
 }
 
 /// Up to `limit` messages of a thread, newest first, after `after` (from the
