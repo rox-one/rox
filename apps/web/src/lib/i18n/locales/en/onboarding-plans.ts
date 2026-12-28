@@ -3,7 +3,7 @@ export default {
   names: 'Free, Pro, Business & Max',
   choose: 'Choose what works for you.',
   intro:
-    'Start with Free, with no credit card needed. Pro unlocks every AI model and team features. Business and Max add more AI, SSO, a signed DPA, and white-glove onboarding for larger teams.',
+    'Start with Free, with no credit card needed. Pro unlocks every AI model and team features. Business and Max add more AI, a signed DPA, and white-glove onboarding for larger teams.',
   pricesFailed:
     'We couldn’t load plan prices. You can continue with Free or try again.',
   tryAgain: 'Try again',
@@ -24,7 +24,8 @@ export default {
   featureRoutines: 'Active routines',
   featureStorage: 'Storage',
   featureCalls: 'Calls, recording & transcription',
-  featureSecurity: 'SSO/SAML, signed DPA & IT reviews',
+  featureSecurity: 'Signed DPA & IT reviews',
+  featureCompanySignIn: 'SSO/SAML sign-in',
   featureSupport: 'Onboarding & support',
   featureOnboarding: 'Onboarding',
   usageFree: 'Limited usage',
@@ -39,6 +40,7 @@ export default {
   noWatermark: 'No watermark',
   allModels: 'All models',
   included: 'Included',
+  soon: 'Coming soon',
   notIncluded: 'Not included',
   selfServe: 'Self-serve',
   whiteGlove: 'White-glove',
