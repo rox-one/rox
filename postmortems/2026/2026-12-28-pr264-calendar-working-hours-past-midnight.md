@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 264
 title: "fix(calendar): mark working hours that end at or after midnight"
 date: 2026-12-28
 area: calendar
@@ -14,7 +14,7 @@ source: written
 
 # fix(calendar): mark working hours that end at or after midnight
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#264](https://github.com/rox-one/rox/pull/264)
 
 ## Symptom
 
