@@ -27,6 +27,7 @@ function capabilities(
   canUseRuntime = true
 ) {
   return {
+    supportsAgentCommand: async () => false,
     detectAgents: async () => [
       {
         id: 'claude-code',

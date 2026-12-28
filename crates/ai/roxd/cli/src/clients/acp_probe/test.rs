@@ -129,3 +129,34 @@ async fn subprocess_exit_after_stdio_closes_is_a_process_failure() {
 
     assert!(matches!(error, ProbeError::Process(_)), "got {error:?}");
 }
+
+#[tokio::test]
+async fn a_signed_out_agent_is_reported_and_never_signed_in() {
+    const SIGNED_OUT_AGENT: &str = r#"
+import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    answer = {"jsonrpc": "2.0", "id": request["id"]}
+    if request["method"] == "initialize":
+        answer["result"] = {"protocolVersion": 1, "authMethods": [{"id": "login", "name": "Log in"}]}
+    elif request["method"] == "session/new":
+        answer["error"] = {"code": -32000, "message": "Authentication required"}
+    else:
+        sys.exit("unexpected " + request["method"])
+    print(json.dumps(answer), flush=True)
+"#;
+    let cwd = tempfile::tempdir().expect("temporary cwd");
+    let process = ProbeSubprocess {
+        command: "python3".into(),
+        args: vec!["-c".to_owned(), SIGNED_OUT_AGENT.to_owned()],
+        cwd: cwd.path().to_owned(),
+        env: BTreeMap::new(),
+    };
+
+    let result = probe_subprocess(&process, Duration::from_secs(5)).await;
+
+    assert!(
+        matches!(result, Err(ProbeError::SignInRequired)),
+        "got {result:?}"
+    );
+}
