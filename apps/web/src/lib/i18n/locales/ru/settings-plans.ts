@@ -126,7 +126,6 @@ export default {
   storageTb: '{{count}} ТБ хранилища',
   everythingIn: 'Всё, что есть в {{plan}}',
   security: 'Подписанный DPA, проверки безопасности и ИТ',
-  companySignIn: 'Вход через SSO/SAML (скоро)',
   invoicing: 'Годовые договоры и оплата по счёту',
   support: 'Помощь при подключении и приоритетная поддержка',
   activated: 'Тариф подключён',

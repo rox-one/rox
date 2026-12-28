@@ -321,7 +321,6 @@ export function planBenefits(
       usage,
       routines,
       t('settingsPlans.security'),
-      t('settingsPlans.companySignIn'),
       t('settingsPlans.invoicing'),
       t('settingsPlans.support'),
       storageBenefit('business', catalog),

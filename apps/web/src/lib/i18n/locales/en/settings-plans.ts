@@ -109,7 +109,6 @@ export default {
   storageTb: '{{count}} TB storage',
   everythingIn: 'Everything in {{plan}}',
   security: 'Signed DPA, security and IT reviews',
-  companySignIn: 'SSO/SAML sign-in (coming soon)',
   invoicing: 'Annual contracts and invoicing',
   support: 'White-glove onboarding and priority support',
   activated: 'Your plan has been activated',
