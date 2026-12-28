@@ -25,7 +25,7 @@ const painted = () =>
 let anime: Promise<Anime> | undefined;
 let springs: Promise<Springs> | undefined;
 /** A failed download is not kept, so the next call tries again. */
-const loadAnime = () => {
+export const loadAnime = () => {
   anime ??= painted()
     .then(() => import('./motionAnime'))
     .catch((error) => {
@@ -34,7 +34,7 @@ const loadAnime = () => {
     });
   return anime;
 };
-const loadSprings = () => {
+export const loadSprings = () => {
   springs ??= painted()
     .then(() => import('./motionSprings'))
     .catch((error) => {
@@ -44,7 +44,7 @@ const loadSprings = () => {
   return springs;
 };
 
-function withLibrary<Library>(
+export function withLibrary<Library>(
   load: () => Promise<Library>,
   start: (library: Library) => Stop | undefined
 ): Stop {

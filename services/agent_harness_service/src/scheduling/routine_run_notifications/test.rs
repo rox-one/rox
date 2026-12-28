@@ -213,6 +213,23 @@ async fn a_sub_routines_run_names_the_routine_that_created_it() {
 }
 
 #[tokio::test]
+async fn an_owner_hears_once_a_month_that_the_runs_are_used_up() {
+    let told = sent(RunEnd::MonthlyRunsUsedUp { first: true }).await;
+    assert_eq!(told.len(), 1);
+    let body = told[0]["req"]["notification"]["content"]["body"]
+        .as_str()
+        .unwrap();
+    assert!(body.contains("10000"), "{body}");
+    assert!(body.contains("Morning brief"), "{body}");
+
+    assert!(
+        sent(RunEnd::MonthlyRunsUsedUp { first: false })
+            .await
+            .is_empty()
+    );
+}
+
+#[tokio::test]
 async fn a_run_its_owner_stopped_sends_nothing() {
     assert!(sent(RunEnd::Stopped).await.is_empty());
 }

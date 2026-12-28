@@ -872,22 +872,13 @@ impl ImapConnectionGateway for ImapConnectionClient {
 }
 
 #[derive(Clone)]
-pub struct ImapEnrollment(pub Option<feature_flags_outbound::FeatureFlagsClient>);
+pub struct ImapEnrollment {
+    pub flags: Option<feature_flags_outbound::FeatureFlagsClient>,
+    pub policy: ImapEnrollmentPolicy,
+}
 impl ImapConnectionEnrollment for ImapEnrollment {
     async fn enabled(&self, actor: &RoxUserIdStr<'_>) -> bool {
-        use feature_flags_core::FeatureFlags;
-        let Some(flags) = &self.0 else { return false };
-        flags
-            .load(actor)
-            .await
-            .inspect_err(|_| {
-                tracing::warn!(
-                    feature_flag = feature_flags_core::flags::ENABLE_IMAP_CONNECTIONS.key(),
-                    "IMAP enrollment flag unavailable; new connections remain disabled"
-                );
-            })
-            .map(|snapshot| snapshot.is_enabled(feature_flags_core::flags::ENABLE_IMAP_CONNECTIONS))
-            .unwrap_or(false)
+        self.policy.enabled(self.flags.as_ref(), actor).await
     }
 }
 

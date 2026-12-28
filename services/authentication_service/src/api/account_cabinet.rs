@@ -964,9 +964,48 @@ async fn load_account_handle(db: &PgPool, account_id: Uuid) -> Result<String, Ca
     Ok(legacy_claimed.unwrap_or_default())
 }
 
+/// The names an account shows to others: its handle, when it has one, and its
+/// display name, which is never an email address.
+pub(in crate::api) struct ShownNames {
+    pub(in crate::api) handle: Option<String>,
+    pub(in crate::api) display_name: String,
+}
+
+/// Reads the names account `account_id` shows. The failure is already logged.
+pub(in crate::api) async fn shown_names(
+    db: &PgPool,
+    account_id: Uuid,
+    user_id: &str,
+) -> Result<ShownNames, ShownNamesUnavailable> {
+    let read = async {
+        let handle = load_account_handle(db, account_id).await?;
+        let profile_name = sqlx::query_scalar::<_, Option<String>>(
+            "SELECT display_name FROM public_profiles
+             WHERE owner_kind = 'account' AND owner_id = $1",
+        )
+        .bind(account_id)
+        .fetch_optional(db)
+        .await
+        .map_err(|err| CabinetError::internal("failed to load public profile name", err))?
+        .flatten();
+        let display_name =
+            resolve_safe_display_name(db, user_id, profile_name.as_deref(), &handle).await?;
+        Ok::<_, CabinetError>(ShownNames {
+            handle: Some(handle).filter(|handle| !handle.is_empty()),
+            display_name,
+        })
+    };
+    read.await.map_err(|_| ShownNamesUnavailable)
+}
+
+/// The account's names could not be read.
+#[derive(Debug, thiserror::Error)]
+#[error("unable to read the account's names")]
+pub(in crate::api) struct ShownNamesUnavailable;
+
 async fn resolve_safe_display_name(
     db: &PgPool,
-    caller: &AuthenticatedAccount,
+    user_id: &str,
     profile_display_name: Option<&str>,
     handle: &str,
 ) -> Result<String, CabinetError> {
@@ -987,7 +1026,7 @@ async fn resolve_safe_display_name(
         LIMIT 1
         "#,
     )
-    .bind(&caller.user_id)
+    .bind(user_id)
     .fetch_optional(db)
     .await
     .map_err(|err| CabinetError::internal("failed to load user display name", err))?
@@ -1123,8 +1162,13 @@ async fn load_overview_snapshot(
         None => (ProfileVisibility::Private, None, None, false),
     };
 
-    let display_name =
-        resolve_safe_display_name(db, caller, profile_display_name.as_deref(), &handle).await?;
+    let display_name = resolve_safe_display_name(
+        db,
+        &caller.user_id,
+        profile_display_name.as_deref(),
+        &handle,
+    )
+    .await?;
 
     let passkey_count = sqlx::query_scalar::<_, i64>(
         r#"
@@ -1512,7 +1556,8 @@ async fn load_profile_snapshot(
     };
 
     let display_name =
-        resolve_safe_display_name(db, caller, raw_display_name.as_deref(), &handle).await?;
+        resolve_safe_display_name(db, &caller.user_id, raw_display_name.as_deref(), &handle)
+            .await?;
 
     let channel_rows = sqlx::query(
         r#"

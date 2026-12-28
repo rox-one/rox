@@ -8,8 +8,10 @@ import {
   pen,
   still,
   tile,
+  toneAt,
 } from './motion';
 import { spatial } from './spatial';
+import { toneHex } from './tone';
 
 // Some embedded engines can composite a PNG, but lack SVG path drawing.
 // Reuse the installed artwork so that unread alerts survive that downgrade.
@@ -95,8 +97,13 @@ export function attachFavicon(link: HTMLLinkElement) {
         : '';
     const stroke =
       state === 'error' ? (finish.error ?? signalInks.error) : finish.ink;
+    const tone = calm ? calm.tone : toneAt('idle', elapsed);
+    const letter =
+      state !== 'error' && finish.tones && tone
+        ? toneHex(finish.tones, tone)
+        : stroke;
     const paper = finish.sky;
-    const key = d + opacity + signal + paper + stroke + (badge ?? '');
+    const key = d + opacity + signal + paper + stroke + letter + (badge ?? '');
     if (key !== previous) {
       previous = key;
       ctx.setTransform(0.48, 0, 0, 0.48, 0, 0);
@@ -105,7 +112,7 @@ export function attachFavicon(link: HTMLLinkElement) {
       ctx.beginPath();
       ctx.roundRect(0, 0, 100, 100, spatial.radius);
       ctx.fill();
-      ctx.strokeStyle = stroke;
+      ctx.strokeStyle = letter;
       ctx.lineWidth = pen;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';

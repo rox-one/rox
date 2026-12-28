@@ -31,6 +31,8 @@ export const PAID_OPERATIONS: ReadonlySet<string> = new Set([
   'cognition.structuredCompletion',
   'email.draftReply',
   'scheduled-action.draftRoutine',
+  // A model turns the task into the plan it shows.
+  'scheduled-action.previewTaskPlan',
   'scheduled-action.startRoutineDraftJob',
   'storage.editCanvasWithAi',
   'storage.editDocumentWithAi',
@@ -55,10 +57,13 @@ export const OTHER_PAYMENT_OPERATIONS: ReadonlySet<string> = new Set([
   'email.imapConnect',
   'email.initUser',
   'scheduled-action.activateScheduledActionTemplate',
+  'scheduled-action.confirmScheduledActionSponsorship',
   'scheduled-action.createScheduledAction',
+  'scheduled-action.executeRoutinePlan',
   'scheduled-action.executeScheduledActionNow',
   'scheduled-action.setScheduledActionEnabled',
   'scheduled-action.spawnSubRoutine',
+  'scheduled-action.startScheduledActionDryRun',
   'scheduled-action.updateScheduledAction',
 ]);
 

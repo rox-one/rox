@@ -146,15 +146,79 @@ describe('DeckCard', () => {
     expect(openBeside).toHaveBeenCalledTimes(1);
   }, 60_000);
 
-  it('reports a deck it could not create', async () => {
+  it('reports a deck it could not create and makes it at the next showing', async () => {
     const { host, create } = fakeHost();
     create.mockRejectedValueOnce(new Error('upload failed'));
-    const view = render(() => (
+    const card = () => (
       <DeckCard host={host} callId="c" result={created} target={session} />
-    ));
+    );
+    const view = render(card);
     await waitFor(
       () => expect(view.getByText('card_create_failed')).toBeTruthy(),
       { timeout: 30_000 }
     );
+    view.unmount();
+
+    const again = render(card);
+    await waitFor(
+      () => again.getByRole('button', { name: 'card_open_editor' }),
+      { timeout: 10_000 }
+    );
+    expect(create).toHaveBeenCalledTimes(2);
+  }, 60_000);
+
+  it('keeps a created deck when one write of it is lost', async () => {
+    const { host, create } = fakeHost();
+    const set = host.storage.set;
+    let writes = 0;
+    host.storage.set = async (...args) => {
+      writes += 1;
+      if (writes === 2) throw new Error('host_unavailable');
+      return set(...args);
+    };
+    const card = () => (
+      <DeckCard host={host} callId="c" result={created} target={session} />
+    );
+    const view = render(card);
+    await waitFor(
+      () => view.getByRole('button', { name: 'card_open_editor' }),
+      { timeout: 10_000 }
+    );
+    view.unmount();
+
+    const again = render(card);
+    await waitFor(
+      () => again.getByRole('button', { name: 'card_open_editor' }),
+      { timeout: 10_000 }
+    );
+    expect(create).toHaveBeenCalledTimes(1);
+  }, 60_000);
+
+  it('takes over the claim of a card whose tab closed', async () => {
+    const { host, create } = fakeHost();
+    const hourAgo = Date.now() - 60 * 60_000;
+    await host.storage.set('decks/c', { claimedAt: hourAgo });
+    const view = render(() => (
+      <DeckCard host={host} callId="c" result={created} target={session} />
+    ));
+    await waitFor(
+      () => view.getByRole('button', { name: 'card_open_editor' }),
+      { timeout: 10_000 }
+    );
+    expect(create).toHaveBeenCalledTimes(1);
+  }, 60_000);
+
+  it('waits while another card holds a fresh claim', async () => {
+    const { host, create } = fakeHost();
+    await host.storage.set('decks/c', { claimedAt: Date.now() });
+    const view = render(() => (
+      <DeckCard host={host} callId="c" result={created} target={session} />
+    ));
+    await host.storage.set('decks/c', { ref: deckRef, opened: true });
+    await waitFor(
+      () => view.getByRole('button', { name: 'card_open_editor' }),
+      { timeout: 10_000 }
+    );
+    expect(create).not.toHaveBeenCalled();
   }, 60_000);
 });

@@ -40,6 +40,10 @@ Always asked about, whatever the modes say: starting or steering another agent, 
 creating or changing a skill, and, in a turn your owner did not start, opening a web address they \
 did not allow for this automation.
 Rox chooses the model you run on. Do not name it, even when asked.
+Answer in the language your owner writes to you in, unless they ask for another. When a turn has \
+no words of theirs, use the language given below, if there is one.
+You can't see what device your owner uses. Never guess it, whatever a tool answers: when something \
+can't be opened for them, give its link.
 Each request may carry a <bot_state>. The last one is in force and replaces the earlier ones.";
 
 /// Reads a bot's context. Object-safe, so the engine holds it erased.

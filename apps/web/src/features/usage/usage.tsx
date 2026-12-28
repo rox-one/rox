@@ -16,6 +16,7 @@ import {
 } from '@queries/auth';
 import { createSignal, onMount, Suspense } from 'solid-js';
 import { useAiUsagePreview } from '../paywall/ai-usage-preview';
+import { useMonthlyRuns } from '../routines/queries/monthly-runs';
 import type { UsageContext } from './context/usage-context';
 import {
   type PublicStatsVisibility,
@@ -34,6 +35,7 @@ export function Usage() {
   const overage = useUpdateAiOverageMutation();
   const autoReloadMutation = useUpdateAiAutoReloadMutation();
   const usagePreview = useAiUsagePreview();
+  const monthlyRuns = useMonthlyRuns();
   const { showUsageLimit, hideUsageLimit } = useAiUsageLimitState();
   const { openSettings } = useSettingsState();
   const autoReloadPreview = () => usagePreview.plan() === 'paid';
@@ -203,6 +205,7 @@ export function Usage() {
     openPlans: () => {
       if (available()) openSettings('Billing');
     },
+    monthlyRuns,
     publicStats: {
       visibility: statsVisibility,
       handle: statsHandle,

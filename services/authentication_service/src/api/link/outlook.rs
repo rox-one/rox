@@ -5,6 +5,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use email_core::mailbox::imap_connection::ImapEnrollmentPolicy;
 use feature_flags_core::FeatureFlags;
 use rox_authorization_inbound::{AccountHolderOrInternal, RoxAuthorizationExtractor};
 use rox_middleware::tracking::ClientIp;
@@ -245,6 +246,7 @@ pub async fn email_connection_providers(
             original_url,
             ctx.calendar_scope_enabled,
             ctx.email_connection_flags.as_ref(),
+            &ctx.imap_enrollment_policy,
         )
         .await,
     ))
@@ -256,6 +258,7 @@ async fn connection_providers(
     original_url: Option<Url>,
     calendar_scope_enabled: bool,
     flags: Option<&impl FeatureFlags>,
+    imap_policy: &ImapEnrollmentPolicy,
 ) -> EmailConnectionProviders {
     // The consent URL is an optional extra; a failure to sign it must not hide
     // which providers are available. It stays independent of the flag: an
@@ -280,18 +283,7 @@ async fn connection_providers(
                 None => false,
             }
         },
-        async {
-            match flags {
-                Some(flags) => flags
-                    .load(user)
-                    .await
-                    .inspect_err(|_| tracing::warn!("IMAP connection rollout unavailable"))
-                    .is_ok_and(|snapshot| {
-                        snapshot.is_enabled(feature_flags_core::flags::ENABLE_IMAP_CONNECTIONS)
-                    }),
-                None => false,
-            }
-        }
+        imap_policy.enabled(flags, user)
     );
     EmailConnectionProviders {
         gmail: true,

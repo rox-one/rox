@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub mod owner;
 #[cfg(test)]
 mod test;
 
@@ -253,6 +254,9 @@ pub enum ConfigError {
         /// The key to delete, e.g. `[identity]`.
         key: &'static str,
     },
+    /// The file is another program's; see [`owner`].
+    #[error(transparent)]
+    Foreign(#[from] owner::ForeignConfig),
     /// The file is not a valid daemon config.
     #[error("invalid config at {path}")]
     Parse {
@@ -276,6 +280,7 @@ impl Config {
             source,
         };
         let table: toml::Table = toml::from_str(&raw).map_err(parse)?;
+        owner::check(path, &raw, &table, owner::Proof::WhereShared)?;
         if let Some(key) = web_setting_in(&table) {
             return Err(ConfigError::WebSetting {
                 path: path.to_owned(),
@@ -283,6 +288,29 @@ impl Config {
             });
         }
         table.try_into().map_err(parse)
+    }
+}
+
+/// Refuse a settings file that is another program's, before anything is locked,
+/// started, or written beside it. A missing file is free to take, and one that
+/// does not read or parse is for [`Config::load`] to report.
+pub fn refuse_foreign(path: &Path) -> Result<(), owner::ForeignConfig> {
+    check_owner(path, owner::Proof::WhereShared)
+}
+
+/// Whether the settings file at `path`, which roxd came across by itself,
+/// shows that it is Rox's.
+pub fn is_shown_to_be_rox(path: &Path) -> bool {
+    check_owner(path, owner::Proof::Always).is_ok()
+}
+
+fn check_owner(path: &Path, proof: owner::Proof) -> Result<(), owner::ForeignConfig> {
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return Ok(());
+    };
+    match toml::from_str::<toml::Table>(&raw) {
+        Ok(table) => owner::check(path, &raw, &table, proof),
+        Err(_) => Ok(()),
     }
 }
 

@@ -18,6 +18,7 @@ use serde::Serialize;
 use tokio::io::AsyncReadExt as _;
 
 use crate::clients::pairing::{ClaimStatus, PairingClient, machine_name};
+use crate::config::owner::ForeignConfig;
 use crate::config::{self, Config, ConfigLock, HarnessCredentials};
 use crate::daemon::Daemon;
 use crate::profiles::{ConfigSelection, ProfileName};
@@ -88,7 +89,12 @@ enum Event {
     /// The serving core is up on the stored credential.
     Running { harness_id: String },
     /// The service is exiting on an error; the message is user-facing.
-    Fatal { message: String },
+    Fatal {
+        message: String,
+        /// Starting again would end the same way until the person acts.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        needs_action: bool,
+    },
 }
 
 /// Write one event line. stdout is the embedder's only view of this
@@ -107,13 +113,28 @@ fn emit(event: &Event) -> std::io::Result<()> {
 pub fn emit_fatal(error: &rootcause::Report) -> std::io::Result<()> {
     emit(&Event::Fatal {
         message: error.format_current_context().to_string(),
+        needs_action: needs_action(error),
     })
+}
+
+/// Whether only the person can end the state `error` reports.
+fn needs_action(error: &rootcause::Report) -> bool {
+    error.downcast_current_context::<ForeignConfig>().is_some()
 }
 
 /// Run headless until signaled or the monitored stdin closes.
 pub async fn run(options: ServiceOptions) -> rootcause::Result<()> {
     let selection = ConfigSelection::resolve(options.config.clone(), options.profile.clone())?;
     let path = selection.path.clone();
+    // Before the lock: another program may be holding it, and an exit with an
+    // error here is not one that a restart mends.
+    if let Err(foreign) = config::refuse_foreign(&path) {
+        if options.ignore_stdin_eof && !options.wants_setup() {
+            tracing::warn!(path = %path.display(), reason = %foreign.reason, "not a Rox config; exiting cleanly");
+            return Ok(());
+        }
+        return Err(foreign.into());
+    }
 
     // When launched by an OS background service manager (`--ignore-stdin-eof`
     // without setup flags), exit cleanly (status 0) if the profile has not been
@@ -449,6 +470,8 @@ pub fn detect_agents_json() -> String {
 #[derive(Debug, Serialize)]
 struct Inspection {
     config_path: String,
+    /// Whether there is a config roxd can serve: `false` for another
+    /// program's file, so an embedder does not start on it.
     exists: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
@@ -483,6 +506,10 @@ pub fn inspect_json(
         workspace: None,
         web_url: None,
     };
+    if let Err(foreign) = config::refuse_foreign(&path) {
+        inspection.exists = false;
+        inspection.error = Some(foreign.to_string());
+    }
     if inspection.exists {
         match Config::load(&path) {
             Ok(config) => {

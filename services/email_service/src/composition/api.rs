@@ -362,7 +362,10 @@ pub(crate) async fn api_context(deps: ApiDependencies) -> anyhow::Result<ApiCont
                 engine.clone(),
                 crate::composition::imap_provider_hints(),
             ),
-            enrollment: crate::composition::imap_enrollment(flags.clone()),
+            enrollment: crate::composition::imap_enrollment(
+                flags.clone(),
+                config.imap_enrollment_allowlist.as_deref(),
+            )?,
         },
     );
     Ok(ApiContext {

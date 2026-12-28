@@ -5,13 +5,12 @@ publish = false
 version = "0.1.0"
 
 [dependencies]
+ai_chat_outbound = { workspace = true }
 anyhow = { workspace = true }
 aws_lambda_events = { workspace = true, features = ["sqs"] }
 lambda_runtime = { workspace = true }
 rox_entrypoint = { workspace = true }
 rox_env_var = { workspace = true }
-entity_registry_db_utils = { workspace = true }
-rox_uuid = { workspace = true }
 sqlx = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
@@ -19,5 +18,6 @@ workspace-hack = { version = "0.1", path = "../../crates/workspace_hack" }
 
 [dev-dependencies]
 rox_db_migrator = { workspace = true }
+rox_uuid = { workspace = true }
 tokio = { workspace = true }
 

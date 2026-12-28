@@ -294,13 +294,17 @@ pub enum AdoptError {
 /// It becomes the default config when there is none yet; otherwise a profile
 /// named after the folder (numbered when that name is taken), so the runtime it
 /// paired keeps its identity. Nothing happens when the folder has no
-/// `macrod.toml` or it is the default config itself.
+/// `macrod.toml`, it is the default config itself, or it does not show that it
+/// is Rox's: another program read a file of this name from folders too.
 pub fn adopt_folder_config(
     folder: &Path,
     home: &MacrodHome,
 ) -> Result<Option<AdoptedFolderConfig>, AdoptError> {
     let from = folder.join(CONFIG_FILE);
-    if !from.is_file() || is_same_file(&from, &home.default_config()) {
+    if !from.is_file()
+        || is_same_file(&from, &home.default_config())
+        || !config::is_shown_to_be_rox(&from)
+    {
         return Ok(None);
     }
     // Held across the move: a macrod already serving this file with
@@ -454,6 +458,8 @@ pub enum Pairing {
     Paired(HarnessId),
     /// The file does not load; `macrod` on it shows why.
     Invalid,
+    /// The file is another program's.
+    Foreign,
 }
 
 /// Whether a macrod is serving a listed config.
@@ -476,15 +482,20 @@ pub fn list(home: &MacrodHome) -> std::io::Result<Vec<ListedConfig>> {
     });
     Ok(default
         .chain(profiles)
-        .map(|(profile, path)| ListedConfig {
-            pairing: pairing_of(&path),
-            serving: match config::is_served(&path) {
-                Ok(true) => Serving::Running,
-                Ok(false) => Serving::Stopped,
-                Err(_) => Serving::Unknown,
-            },
-            profile,
-            path,
+        .map(|(profile, path)| {
+            let pairing = pairing_of(&path);
+            ListedConfig {
+                serving: match config::is_served(&path) {
+                    // Whoever serves another program's file is not a roxd.
+                    _ if pairing == Pairing::Foreign => Serving::Stopped,
+                    Ok(true) => Serving::Running,
+                    Ok(false) => Serving::Stopped,
+                    Err(_) => Serving::Unknown,
+                },
+                pairing,
+                profile,
+                path,
+            }
         })
         .collect())
 }
@@ -500,6 +511,7 @@ fn pairing_of(path: &Path) -> Pairing {
             .map_or(Pairing::NotPaired, |credentials| {
                 Pairing::Paired(credentials.harness_id)
             }),
+        Err(config::ConfigError::Foreign(_)) => Pairing::Foreign,
         Err(_) => Pairing::Invalid,
     }
 }
@@ -525,6 +537,7 @@ pub fn render(configs: &[ListedConfig]) -> String {
                     Pairing::NotPaired => "not paired".to_owned(),
                     Pairing::Paired(harness_id) => harness_id.to_string(),
                     Pairing::Invalid => "invalid config".to_owned(),
+                    Pairing::Foreign => "not a Rox config".to_owned(),
                 },
                 listed.path.display().to_string(),
             ]

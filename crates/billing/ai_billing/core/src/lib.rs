@@ -85,10 +85,11 @@ pub use models::{
     AllowanceStore, AutoReloadSnapshot, AutoReloadThresholds, BillingError, BillingPeriod,
     BillingSettings, CREDIT_PACKS_CENTS, CreditPurchase, CreditPurchaseSnapshot,
     CreditPurchaseStatus, CreditReloadKind, CreditReloadStatus, DailyUsageCost, DenyReason,
-    Entitlement, MIN_STRIPE_CHARGE_CENTS, OVERAGE_CHARGE_THRESHOLD_CENTS, OVERAGE_LIMIT_MAX_CENTS,
-    OVERAGE_LIMIT_MIN_CENTS, OpenPeriodStart, OverageChargeStatus, PayerScope, PeriodAllowance,
-    PeriodLedger, PlanTier, Result, SeatAllowance, SeatGeneration, SeatUsage, SubscriptionScope,
-    UsagePolicy, UsageSnapshot, UserPlan,
+    Entitlement, FREE_MONTHLY_ROUTINE_RUNS, MIN_STRIPE_CHARGE_CENTS,
+    OVERAGE_CHARGE_THRESHOLD_CENTS, OVERAGE_LIMIT_MAX_CENTS, OVERAGE_LIMIT_MIN_CENTS,
+    OpenPeriodStart, OverageChargeStatus, PayerScope, PeriodAllowance, PeriodLedger, PlanTier,
+    Result, SeatAllowance, SeatGeneration, SeatUsage, SubscriptionScope, UsagePolicy,
+    UsageSnapshot, UserPlan,
 };
 pub use plan_terms::{BuiltInPlanTerms, PlanTerms, PlanTermsByTier, PlanTermsSource};
 pub use ports::{

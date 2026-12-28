@@ -1,10 +1,12 @@
 //! Safe mode: one record per user that switches off every package for that user, in the web host and on the
 //! server, until a person turns it off.
 //!
-//! The record lives in Postgres, so it survives a restart. Readers gate on it in four places that both runtimes
+//! The record lives in Postgres, so it survives a restart. Readers gate on it in places that both runtimes
 //! pass through: `EffectiveInstalls::effective_install`, the `/effective` handler, `Broker::evaluate_install` and
-//! `Broker::is_current`, and `LeaseService::open`. Package flags are untouched: leaving safe mode brings back
-//! exactly the packages that ran before.
+//! `Broker::is_current`, `LeaseService::open`, and the package tools, agent context and surfaces that
+//! `AgentManagement` gives an agent's turn. A new reader of enabled installs needs its own check.
+//!
+//! Package flags are untouched: leaving safe mode brings back exactly the packages that ran before.
 //!
 //! Entering narrows rights, so anyone may enter, an agent included. Leaving widens them again, so only a person
 //! in a signed-in session may leave; a program gets `confirmation_required`.

@@ -17,6 +17,28 @@ impl SQS {
                 &self.inner,
                 document_delete_queue,
                 documents,
+                None,
+            )
+            .await;
+        }
+
+        Err(anyhow::anyhow!("document_delete_queue is not configured"))
+    }
+
+    /// Bulk enqueues deletes that hold only for documents still in trash since
+    /// `trashed_before`: the worker skips one that was restored while queued.
+    #[tracing::instrument(skip(self, documents), fields(document.count = documents.len() as i64), err)]
+    pub async fn bulk_enqueue_trashed_document_delete(
+        &self,
+        documents: Vec<String>,
+        trashed_before: chrono::DateTime<chrono::Utc>,
+    ) -> anyhow::Result<()> {
+        if let Some(document_delete_queue) = &self.document_delete_queue {
+            return enqueue_delete_document::bulk_enqueue_document_delete(
+                &self.inner,
+                document_delete_queue,
+                documents,
+                Some(trashed_before),
             )
             .await;
         }

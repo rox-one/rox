@@ -3,6 +3,7 @@ import { Button, cn } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import { createSignal, Show } from 'solid-js';
 import { match } from 'ts-pattern';
+import { MonthlyRunsMeter } from '../../routines/components/monthly-runs';
 import {
   SettingsCard,
   SettingsPage,
@@ -331,6 +332,15 @@ export function UsageSettingsView(props: { context: UsageContext }) {
           )}
         </Show>
       </fieldset>
+      <Show when={props.context.monthlyRuns?.()}>
+        {(runs) => (
+          <SettingsSection title={t('settingsUsage.routinesTitle')}>
+            <SettingsCard>
+              <MonthlyRunsMeter runs={runs()} class="p-6" />
+            </SettingsCard>
+          </SettingsSection>
+        )}
+      </Show>
       <Show when={props.context.publicStats}>
         {(stats) => (
           <SettingsSection

@@ -43,6 +43,21 @@ const links = (current?: ProductId) =>
 const state = (product: Product) =>
   `<span class="state ${product.state}">${STATES[product.state]}</span>`;
 
+/** Recognizes a visitor who is signed in to Rox: tooling/site_sign_in. */
+const signIn = (version: string) =>
+  `<script defer src="/rox-sso.js?v=${version}" data-rox-site="directory"></script>`;
+
+/** Where app.rox.one sends the visitor back. The script leaves it at once. */
+export const SIGN_IN_RETURN = (version: string) => `<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Rox Directory</title>
+${signIn(version)}
+</html>
+`;
+
 /** `version` changes with the styles and the script, so browsers may keep both. */
 export function layout(
   page: Page,
@@ -75,6 +90,7 @@ ${
 <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css?v=${version}">
 <script defer src="/site.js?v=${version}"></script>
+${signIn(version)}
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -82,6 +98,7 @@ ${
   <a class="brand" href="/">${MARK}<span>Rox Directory</span></a>
   <nav class="menu" aria-label="Продукты">${links(current)}</nav>
   <a class="one" href="https://rox.one">Rox One</a>
+  <span class="visitor" data-rox-visitor data-rox-compact></span>
   <details class="phone-menu"><summary>Меню</summary><nav aria-label="Продукты">${links(current)}<a href="${CATALOG}">Расширения и боты</a><a href="https://rox.one">Rox One</a></nav></details>
 </div></header>
 <main id="main" class="wide">

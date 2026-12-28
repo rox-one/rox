@@ -8,6 +8,8 @@ use crate::pg_scheduled_action_repo::test::{
 };
 use scheduled_action_core::ports::ScheduledActionRepo;
 
+mod monthly;
+
 struct Fixture {
     log: PgRunLog,
     pool: PgPool,
@@ -35,6 +37,7 @@ impl Fixture {
             run_id,
             started_at: Utc::now(),
             dry_run: None,
+            monthly_limit: None,
         };
         (run_id, self.log.begin(run).await.unwrap())
     }
@@ -222,6 +225,7 @@ async fn an_owners_finished_trial_of_the_routine_as_it_is_lifts_the_dry_run(pool
                     by_person,
                     definition,
                 }),
+                monthly_limit: None,
             })
             .await
             .unwrap();
@@ -394,6 +398,7 @@ async fn a_run_put_off_leaves_its_firing_due_a_little_later(pool: PgPool) {
         run_id: token.as_uuid(),
         started_at: Utc::now(),
         dry_run: None,
+        monthly_limit: None,
     };
     f.log.begin(run).await.unwrap();
     let polled = async || {

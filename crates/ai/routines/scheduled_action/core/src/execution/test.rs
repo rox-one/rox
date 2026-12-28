@@ -1256,6 +1256,84 @@ async fn a_firing_that_already_ran_is_passed_over() {
     assert!(executor.repo.records.lock().unwrap().is_empty());
 }
 
+struct TenThousand;
+
+#[async_trait::async_trait]
+impl MonthlyRunLimits for TenThousand {
+    async fn max_runs(&self, _: &RoxUserIdStr<'static>) -> Result<Option<u32>> {
+        Ok(Some(10_000))
+    }
+}
+
+struct PlansDown;
+
+#[async_trait::async_trait]
+impl MonthlyRunLimits for PlansDown {
+    async fn max_runs(&self, _: &RoxUserIdStr<'static>) -> Result<Option<u32>> {
+        anyhow::bail!("billing is away")
+    }
+}
+
+#[tokio::test]
+async fn a_run_past_the_months_limit_does_nothing_and_says_why() {
+    let log = Log::answering(BeginRun::MonthlyLimitReached { first: true }, false);
+    let limited = || {
+        observed(
+            executor(Repo::default(), Runner::default())
+                .with_run_log(log.clone())
+                .with_monthly_limits(Arc::new(TenThousand)),
+        )
+    };
+    let used_up = |error: &anyhow::Error| {
+        matches!(
+            error.downcast_ref(),
+            Some(ActionPolicyError::MonthlyRunsUsedUp { limit: 10_000, .. })
+        )
+    };
+
+    let (scheduled, told) = limited();
+    let refusal = scheduled.execute_action(action()).await.unwrap_err();
+    assert!(used_up(&refusal), "{refusal}");
+    drain(&scheduled).await;
+    assert_eq!(ends(&told)[0].2, RunEnd::MonthlyRunsUsedUp { first: true });
+    // Its firing is consumed as a run's is, or it would come up every few
+    // seconds.
+    assert_eq!(scheduled.repo.rescheduled.load(Ordering::SeqCst), 2);
+
+    let (by_event, told) = limited();
+    let result = by_event.execute(&event_run(), std::future::pending()).await;
+    assert_eq!(result.outcome, EventRunOutcome::Failed);
+    assert_eq!(ends(&told)[0].2, RunEnd::MonthlyRunsUsedUp { first: true });
+
+    let records = scheduled.repo.records.lock().unwrap();
+    for record in [&records[0], &result.record.unwrap()] {
+        assert_eq!(record.result["error"], refusal.to_string());
+    }
+    for executor in [&scheduled, &by_event] {
+        assert_eq!(executor.runner.preparations.load(Ordering::SeqCst), 0);
+        assert_eq!(executor.runner.calls.load(Ordering::SeqCst), 0);
+    }
+    for run in log.begun.lock().unwrap().iter() {
+        assert_eq!(run.monthly_limit, Some(10_000));
+    }
+    for (_, status) in log.finished.lock().unwrap().iter() {
+        assert_eq!(*status, RunStatus::LimitReached);
+    }
+}
+
+#[tokio::test]
+async fn an_owner_whose_plan_cannot_be_read_still_runs() {
+    let log = Log::answering(BeginRun::Started, false);
+    let executor = executor(Repo::default(), Runner::default())
+        .with_run_log(log.clone())
+        .with_monthly_limits(Arc::new(PlansDown));
+    executor.runner.finish.cancel();
+    executor.execute_action(action()).await.unwrap();
+    drain(&executor).await;
+    assert_eq!(log.begun.lock().unwrap()[0].monthly_limit, None);
+    assert_eq!(log.finished.lock().unwrap()[0].1, RunStatus::Completed);
+}
+
 /// What an observer was told: the plain runs, the quiet ones and the stops.
 #[derive(Default)]
 struct Told {

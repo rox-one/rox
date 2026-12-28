@@ -269,6 +269,10 @@ impl Modify for StableTags {
                 session::session_creation::handler,
                 session::desktop_sign_in::authorize,
                 session::desktop_sign_in::token,
+                session::site_sign_in::authorize,
+                session::site_sign_in::token,
+                session::site_sign_in::start,
+                session::site_sign_in::ready,
 
                 /// /email
                 email::verify_fusionauth_user_email::handler,

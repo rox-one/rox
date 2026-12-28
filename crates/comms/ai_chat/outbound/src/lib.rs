@@ -5,3 +5,4 @@
 
 /// Postgres-backed implementation of [`ai_chat_core::ports::ChatRepo`].
 pub mod postgres;
+pub mod purge;

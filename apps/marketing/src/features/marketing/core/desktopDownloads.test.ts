@@ -1,23 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import downloadRedirects from '../../../../seo/download-redirects.json';
 import {
   DESKTOP_DOWNLOAD_URLS,
-  detectPhonePlatform,
   detectVisitorPlatform,
-  installerLabel,
-  installerPlatform,
-  phonePlatformOrder,
+  installerFile,
   publishedInstallers,
-  readMacArchitecture,
-  visitorInstaller,
+  readInstallerFile,
 } from './desktopDownloads';
-
-describe('DESKTOP_DOWNLOAD_URLS', () => {
-  it('links every installer to an edge redirect', () => {
-    for (const url of Object.values(DESKTOP_DOWNLOAD_URLS))
-      expect(Object.keys(downloadRedirects)).toContain(url);
-  });
-});
 
 describe('detectVisitorPlatform', () => {
   it.each([
@@ -32,106 +20,50 @@ describe('detectVisitorPlatform', () => {
   ])('detects %s', (userAgent, platform) => {
     expect(detectVisitorPlatform(userAgent)).toBe(platform);
   });
-});
 
-describe('iPad', () => {
-  // iPadOS Safari's default, desktop-class user agent.
-  const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
-
-  it('is a phone platform, not a Mac, when the screen is touch', () => {
+  it('tells an iPad from a Mac by its touch screen', () => {
+    // iPadOS Safari's default, desktop-class user agent.
+    const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
     expect(detectVisitorPlatform(IPAD, 5)).toBeUndefined();
-    expect(detectPhonePlatform(IPAD, 5)).toBe('ios');
     expect(detectVisitorPlatform(IPAD, 0)).toBe('macos');
   });
 });
 
-describe('phone platforms', () => {
-  it.each([
-    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'ios'],
-    ['Mozilla/5.0 (Linux; Android 14; Pixel 8)', 'android'],
-    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', undefined],
-    ['Mozilla/5.0 (X11; Linux x86_64)', undefined],
-  ])('detects %s', (userAgent, platform) => {
-    expect(detectPhonePlatform(userAgent)).toBe(platform);
-  });
-
-  it('lists the visitor phone first, iOS by default', () => {
-    const both = ['ios', 'android'];
-    expect(phonePlatformOrder('android', both)).toEqual(['android', 'ios']);
-    expect(phonePlatformOrder('ios', both)).toEqual(['ios', 'android']);
-    expect(phonePlatformOrder(undefined, both)).toEqual(['ios', 'android']);
-  });
-
-  it('lists only the published apps', () => {
-    expect(phonePlatformOrder('android', ['ios'])).toEqual(['ios']);
-    expect(phonePlatformOrder('ios', [])).toEqual([]);
-  });
-});
-
-describe('installerPlatform', () => {
-  it('names the installer for a computer Rox publishes one for', () => {
-    expect(installerPlatform('macos', ['macos', 'linux'])).toBe('macos');
-    expect(installerPlatform('linux', ['macos', 'linux'])).toBe('linux');
-    expect(installerPlatform('linux', ['macos'])).toBeUndefined();
-  });
-
-  it('has none for other computers', () => {
-    for (const visitor of ['windows', undefined] as const)
-      expect(installerPlatform(visitor, ['macos', 'linux'])).toBeUndefined();
-  });
-});
-
-describe('Intel Mac installer', () => {
-  it('is offered, like every installer, only once it is published', () => {
+describe('publishedInstallers', () => {
+  it('offers only what the switch opens, in one order', () => {
     expect(publishedInstallers([])).toEqual([]);
-    expect(publishedInstallers(['/download/linux', '/download/mac'])).toEqual([
-      'macos',
-      'linux',
-    ]);
+    expect(publishedInstallers(['/download/windows', '/download/mac'])).toEqual(
+      ['macos', 'windows']
+    );
     expect(publishedInstallers(Object.values(DESKTOP_DOWNLOAD_URLS))).toEqual([
       'macos',
-      'macos-intel',
+      'windows',
       'linux',
     ]);
   });
+});
 
-  it('is the Mac visitor installer only when the browser reports Intel', () => {
-    expect(visitorInstaller('macos', 'x86', true)).toBe('macos-intel');
-    expect(visitorInstaller('macos', 'arm', true)).toBe('macos');
-    expect(visitorInstaller('macos', undefined, true)).toBe('macos');
-    expect(visitorInstaller('macos', 'x86', false)).toBe('macos');
-    expect(visitorInstaller('linux', 'x86', true)).toBe('linux');
+describe('the file behind an installer link', () => {
+  it.each([
+    ['desktop-v2.6.0/Rox-2.6.0-macos-arm64.dmg', 'dmg', '2.6.0'],
+    ['desktop-v2.5.0/Rox-2.5.0-macos-arm64.zip', 'zip', '2.5.0'],
+    ['desktop-v2.5.0/Rox-2.5.0-x86_64-windows-setup.exe', 'exe', '2.5.0'],
+    ['desktop-stable/Rox-macos-arm64.dmg', 'dmg', undefined],
+  ])('reads %s', (name, kind, version) => {
+    expect(
+      readInstallerFile(
+        `https://github.com/rox-one/rox/releases/download/${name}`
+      )
+    ).toEqual({ kind, version });
   });
 
-  it('names both Mac installers by chip, and as a Mac off one', () => {
-    expect(installerLabel('macos', false, true)).toBe('macOS');
-    expect(installerLabel('macos', true, true)).toBe('Apple Silicon');
-    expect(installerLabel('macos-intel', true, true)).toBe('Intel');
-    expect(installerLabel('macos', true, false)).toBe('Mac (Apple Silicon)');
-    expect(installerLabel('macos-intel', true, false)).toBe('Mac (Intel)');
-    expect(installerLabel('linux', true, false)).toBe('Linux');
-  });
-
-  it("reads the architecture only from Chromium's hint", async () => {
-    const answering = (value: Promise<{ architecture?: string }>) => ({
-      getHighEntropyValues: () => value,
-    });
-    expect(
-      await readMacArchitecture(
-        answering(Promise.resolve({ architecture: 'x86' }))
-      )
-    ).toBe('x86');
-    expect(
-      await readMacArchitecture(
-        answering(Promise.resolve({ architecture: 'arm' }))
-      )
-    ).toBe('arm');
-    expect(
-      await readMacArchitecture(answering(Promise.resolve({})))
-    ).toBeUndefined();
-    expect(
-      await readMacArchitecture(answering(Promise.reject(new Error('denied'))))
-    ).toBeUndefined();
-    expect(await readMacArchitecture(undefined)).toBeUndefined();
+  it('is one the page can explain for every published system', () => {
+    const kinds = {
+      macos: ['dmg', 'zip'],
+      windows: ['exe'],
+      linux: ['AppImage'],
+    };
+    for (const platform of publishedInstallers())
+      expect(kinds[platform]).toContain(installerFile(platform).kind);
   });
 });

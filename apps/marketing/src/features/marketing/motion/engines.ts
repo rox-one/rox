@@ -1,15 +1,13 @@
 import { onCleanup, onMount } from 'solid-js';
+import { type Stop, withLibrary } from '../primitives/motion';
 
-export type AnimeEngine = typeof import('./anime-engine');
-export type SpringEngine = typeof import('./spring-engine');
-
-/** Both libraries come after the page is shown and only once. */
-export const loadAnime = () => import('./anime-engine');
-export const loadSpring = () => import('./spring-engine');
-
-/** Asked at the moment of moving, so a changed setting counts at once. */
-export const isCalm = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export {
+  isCalm,
+  loadAnime,
+  loadSprings as loadSpring,
+} from '../primitives/motion';
+export type AnimeEngine = typeof import('../primitives/motionAnime');
+export type SpringEngine = typeof import('../primitives/motionSprings');
 
 /**
  * Runs an animation of a mounted component once its library is there. `run`
@@ -18,21 +16,10 @@ export const isCalm = () =>
  */
 export function onEngine<Engine>(
   load: () => Promise<Engine>,
-  run: (engine: Engine) => (() => void) | undefined
+  run: (engine: Engine) => Stop | undefined
 ) {
   onMount(() => {
     if (typeof IntersectionObserver === 'undefined') return;
-    let isGone = false;
-    let stop: (() => void) | undefined;
-    onCleanup(() => {
-      isGone = true;
-      stop?.();
-    });
-    load().then(
-      (engine) => {
-        if (!isGone) stop = run(engine);
-      },
-      () => {}
-    );
+    onCleanup(withLibrary(load, run));
   });
 }

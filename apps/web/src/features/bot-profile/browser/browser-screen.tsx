@@ -39,6 +39,7 @@ function ScreenFrame(props: {
   mode: ScreenMode;
   round: number;
   tab: string | null | undefined;
+  glance: boolean | undefined;
   botName: string;
   onTouch(): void;
 }) {
@@ -52,7 +53,9 @@ function ScreenFrame(props: {
       tab: tab(),
     }),
     open: (sessionId, mode) => props.source.openScreen(sessionId, mode),
-    watching: (sessionId) => props.source.watching(sessionId),
+    watching: async (sessionId) => {
+      if (!props.glance) await props.source.watching(sessionId);
+    },
   });
 
   return (
@@ -104,6 +107,9 @@ export function BrowserScreen(props: {
   botName: string;
   /** Whether the owner's clicks and typing reach the page while they hold it. */
   interactive?: boolean;
+  /** Shown without the person asking for it. It doesn't count as watching: a
+   *  bot may go on with a bank's site only while its owner watches. */
+  glance?: boolean;
   /** Loads the screen again each time it changes. */
   round?: number;
   /** The person pressed a screen they only watch. */
@@ -144,6 +150,7 @@ export function BrowserScreen(props: {
                 mode={mode()}
                 round={props.round ?? 0}
                 tab={session().tab}
+                glance={props.glance}
                 botName={props.botName}
                 onTouch={props.onTouch}
               />

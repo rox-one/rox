@@ -150,6 +150,12 @@ import type {
   SetGithubPullRequestStateRequest,
   SetGithubPullRequestStateResponse,
   SetTeamBotLimit,
+  SiteSignInCode,
+  SiteSignInReady,
+  SiteSignInRequest,
+  SiteSignInStartParams,
+  SiteSignInTokenRequest,
+  SiteVisitor,
   SsoLoginParams,
   SsoRequiredResponse,
   StatusUpdate,
@@ -5578,6 +5584,236 @@ export const sessionLogin = async (
     status: res.status,
     headers: res.headers,
   } as sessionLoginResponse;
+};
+
+export type siteSignInAuthorizeResponse200 = {
+  data: SiteSignInCode;
+  status: 200;
+};
+
+export type siteSignInAuthorizeResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type siteSignInAuthorizeResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type siteSignInAuthorizeResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type siteSignInAuthorizeResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type siteSignInAuthorizeResponseSuccess =
+  siteSignInAuthorizeResponse200 & {
+    headers: Headers;
+  };
+export type siteSignInAuthorizeResponseError = (
+  | siteSignInAuthorizeResponse400
+  | siteSignInAuthorizeResponse401
+  | siteSignInAuthorizeResponse403
+  | siteSignInAuthorizeResponse500
+) & {
+  headers: Headers;
+};
+
+export type siteSignInAuthorizeResponse =
+  | siteSignInAuthorizeResponseSuccess
+  | siteSignInAuthorizeResponseError;
+
+export const getSiteSignInAuthorizeUrl = () => {
+  return `/session/site/authorize`;
+};
+
+/**
+ * Takes JSON, which another site's page cannot send with the person's cookies
+ * without a preflight that CORS refuses.
+ * @summary Issues a one-time code that tells one site who the caller is.
+ */
+export const siteSignInAuthorize = async (
+  siteSignInRequest: SiteSignInRequest,
+  options?: RequestInit
+): Promise<siteSignInAuthorizeResponse> => {
+  const res = await fetch(getSiteSignInAuthorizeUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', siteSignInRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: siteSignInAuthorizeResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as siteSignInAuthorizeResponse;
+};
+
+export type siteSignInReadyResponse200 = {
+  data: SiteSignInReady;
+  status: 200;
+};
+
+export type siteSignInReadyResponseSuccess = siteSignInReadyResponse200 & {
+  headers: Headers;
+};
+
+export type siteSignInReadyResponse = siteSignInReadyResponseSuccess;
+
+export const getSiteSignInReadyUrl = () => {
+  return `/session/site/ready`;
+};
+
+/**
+ * @summary Answers a site that asks whether it may send the visitor to [`start`], so a
+site never sends anyone to a service that is down.
+ */
+export const siteSignInReady = async (
+  options?: RequestInit
+): Promise<siteSignInReadyResponse> => {
+  const res = await fetch(getSiteSignInReadyUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: siteSignInReadyResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as siteSignInReadyResponse;
+};
+
+export type siteSignInStartResponse400 = {
+  data: void;
+  status: 400;
+};
+export type siteSignInStartResponseError = siteSignInStartResponse400 & {
+  headers: Headers;
+};
+
+export type siteSignInStartResponse = siteSignInStartResponseError;
+
+export const getSiteSignInStartUrl = (params: SiteSignInStartParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/session/site/start?${stringifiedParams}`
+    : `/session/site/start`;
+};
+
+/**
+ * @summary The page a site sends the visitor through. It shows nothing unless it takes
+long, and always goes back to the site's own address.
+ */
+export const siteSignInStart = async (
+  params: SiteSignInStartParams,
+  options?: RequestInit
+): Promise<siteSignInStartResponse> => {
+  const res = await fetch(getSiteSignInStartUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: siteSignInStartResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as siteSignInStartResponse;
+};
+
+export type siteSignInTokenResponse200 = {
+  data: SiteVisitor;
+  status: 200;
+};
+
+export type siteSignInTokenResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type siteSignInTokenResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type siteSignInTokenResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type siteSignInTokenResponseSuccess = siteSignInTokenResponse200 & {
+  headers: Headers;
+};
+export type siteSignInTokenResponseError = (
+  | siteSignInTokenResponse400
+  | siteSignInTokenResponse403
+  | siteSignInTokenResponse500
+) & {
+  headers: Headers;
+};
+
+export type siteSignInTokenResponse =
+  | siteSignInTokenResponseSuccess
+  | siteSignInTokenResponseError;
+
+export const getSiteSignInTokenUrl = () => {
+  return `/session/site/token`;
+};
+
+/**
+ * @summary Trades a one-time code and the secret behind its challenge for the
+visitor's names. Gives no session.
+ */
+export const siteSignInToken = async (
+  siteSignInTokenRequest: SiteSignInTokenRequest,
+  options?: RequestInit
+): Promise<siteSignInTokenResponse> => {
+  const formUrlEncoded = new URLSearchParams();
+  formUrlEncoded.append(`client`, siteSignInTokenRequest.client);
+  formUrlEncoded.append(`code`, siteSignInTokenRequest.code);
+  formUrlEncoded.append(`code_verifier`, siteSignInTokenRequest.code_verifier);
+
+  const res = await fetch(getSiteSignInTokenUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/x-www-form-urlencoded' },
+      options?.headers
+    ),
+    body: formUrlEncoded,
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: siteSignInTokenResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as siteSignInTokenResponse;
 };
 
 export type getSystemStatusResponse200 = {

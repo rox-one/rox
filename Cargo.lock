@@ -3029,6 +3029,7 @@ dependencies = [
 name = "ai_billing_outbound"
 version = "0.1.0"
 dependencies = [
+ "ai_admission",
  "ai_billing_core",
  "ai_usage_core",
  "ai_usage_outbound",
@@ -9638,6 +9639,45 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a4ae5f15dda3c708c0ade84bfee31ccab44a3da4f88015ed22f63732abe300c8"
 
 [[package]]
+name = "data_cleanup"
+version = "0.1.0"
+dependencies = [
+ "ai_chat_core",
+ "ai_chat_outbound",
+ "chrono",
+ "clap",
+ "crm_outbound",
+ "databases_outbound",
+ "documents_core",
+ "entity_access_core",
+ "entity_access_outbound",
+ "folder_core",
+ "futures",
+ "model_owner",
+ "notification_core",
+ "notification_outbound",
+ "rootcause",
+ "rox_aws_config",
+ "rox_db_client",
+ "rox_db_migrator",
+ "rox_env",
+ "rox_env_var",
+ "rox_event_broker_core",
+ "rox_event_broker_outbound",
+ "rox_queues",
+ "rox_uuid",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "sqs_client",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "workspace-hack",
+]
+
+[[package]]
 name = "database_id"
 version = "0.1.0"
 dependencies = [
@@ -10098,9 +10138,9 @@ dependencies = [
 name = "delete_chat_handler"
 version = "0.1.0"
 dependencies = [
+ "ai_chat_outbound",
  "anyhow",
  "aws_lambda_events",
- "entity_registry_db_utils",
  "lambda_runtime",
  "rox_db_migrator",
  "rox_entrypoint",
@@ -26347,6 +26387,7 @@ dependencies = [
  "base64 0.22.1",
  "hex",
  "rustix 1.1.6",
+ "serde",
  "serde_json",
  "tempfile",
  "uuid",

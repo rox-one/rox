@@ -11,7 +11,7 @@ steps:
     args:
       - -ceu
       - |
-        git clone --quiet https://github.com/id-2/0-macro /workspace/repo
+        git clone --quiet https://github.com/rox-one/rox /workspace/repo
         cd /workspace/repo
         git fetch --quiet origin "${_REF}"
         git checkout --quiet --detach FETCH_HEAD

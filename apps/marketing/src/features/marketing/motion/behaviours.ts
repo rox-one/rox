@@ -1,11 +1,79 @@
 import { isCalm, type SpringEngine } from './engines';
 
+/**
+ * Colour spreads over a card from a point and fades: the card answers without
+ * leaving its place. The styles are in views/inner-pages.css.
+ */
+export function wash(card: HTMLElement, x = '12%', y = '0%') {
+  clearTimeout(washing.get(card));
+  card.style.setProperty('--wash-x', x);
+  card.style.setProperty('--wash-y', y);
+  card.removeAttribute('data-wash');
+  // Read, so that the same animation starts once more.
+  void card.offsetWidth;
+  card.setAttribute('data-wash', '');
+  washing.set(
+    card,
+    setTimeout(() => card.removeAttribute('data-wash'), WASH_MS)
+  );
+}
+const washing = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+/** The colour and the lines drawn on a card are over by then. */
+const WASH_MS = 1600;
+
+const washed = new WeakSet<Element>();
+
+/** Cards take their colour in turn, each when it is first scrolled to. */
+export function washWhenSeen(cards: Iterable<HTMLElement>) {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  const waiting = new Set<ReturnType<typeof setTimeout>>();
+  const seen = new IntersectionObserver(
+    (entries) => {
+      let order = 0;
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        washed.add(target);
+        const timer = setTimeout(() => {
+          waiting.delete(timer);
+          wash(target as HTMLElement);
+        }, order++ * 70);
+        waiting.add(timer);
+      }
+    },
+    { threshold: 0.3 }
+  );
+  for (const card of cards) if (!washed.has(card)) seen.observe(card);
+  return () => {
+    seen.disconnect();
+    for (const timer of waiting) clearTimeout(timer);
+  };
+}
+
+/** A press on a card spreads colour from the place that was pressed. */
+export function washOnPress(root: HTMLElement) {
+  const press = (event: MouseEvent) => {
+    if (!(event.target instanceof Element)) return;
+    const card = event.target.closest<HTMLElement>(
+      '.rx-card, .rx-cost, .plugins-cards a'
+    );
+    if (!card) return;
+    // A press on the keyboard has no place of its own.
+    if (!event.detail) return wash(card);
+    const box = card.getBoundingClientRect();
+    wash(card, `${event.clientX - box.left}px`, `${event.clientY - box.top}px`);
+  };
+  root.addEventListener('click', press);
+  return () => root.removeEventListener('click', press);
+}
+
 const SPRING = { type: 'spring', stiffness: 190, damping: 24 } as const;
 
 /**
  * Parts marked `data-rise` come up when they are scrolled to, neighbours one
  * after another. What is on screen at the start stays as it is: hiding it
- * first would make the page show later. Less motion keeps only the fade.
+ * first would make the page show later. Less motion keeps the fade and the
+ * colour that spreads over a card.
  */
 export function riseIntoView(
   root: HTMLElement,
@@ -22,15 +90,15 @@ export function riseIntoView(
     return inView(
       part,
       () => {
+        const delay = (order % 4) * 0.07;
+        setTimeout(() => wash(part), delay * 1000);
         const from = isCalm() ? {} : { y: [36, 0], scale: [0.975, 1] };
-        animate(
-          part,
-          { opacity: [0, 1], ...from },
-          { ...SPRING, delay: (order % 4) * 0.07 }
-        ).then(() => {
-          // A leftover transform would pin what is `fixed` inside.
-          part.style.transform = '';
-        });
+        animate(part, { opacity: [0, 1], ...from }, { ...SPRING, delay }).then(
+          () => {
+            // A leftover transform would pin what is `fixed` inside.
+            part.style.transform = '';
+          }
+        );
       },
       { margin: '0px 0px -8% 0px' }
     );
@@ -44,27 +112,30 @@ export function riseIntoView(
 /**
  * The opening of a page gives way to its example: the texts sink and fade, the
  * example leans back when it leaves. Both start from their resting state, so
- * nothing jumps when the library arrives.
+ * nothing jumps when the library arrives. Less motion keeps only the fading.
  */
 export function giveWay(
   { hero, stage }: { hero?: HTMLElement | null; stage?: HTMLElement | null },
   { animate, scroll }: SpringEngine
 ) {
   const container = document.getElementById('app-scroll-root');
-  if (isCalm() || !container || container.clientWidth < 768) return () => {};
+  if (!container || container.clientWidth < 768) return () => {};
+  const calm = isCalm();
   const stops: (() => void)[] = [];
   if (hero)
     stops.push(
       scroll(
         animate(
           hero,
-          { y: [0, 70], opacity: [1, 0.15], scale: [1, 0.96] },
+          calm
+            ? { opacity: [1, 0.15] }
+            : { y: [0, 70], opacity: [1, 0.15], scale: [1, 0.96] },
           { ease: 'linear' }
         ),
         { container, target: hero, offset: ['start start', 'end start'] }
       )
     );
-  if (stage) {
+  if (stage && !calm) {
     // The turn needs a depth to turn in.
     if (stage.parentElement) stage.parentElement.style.perspective = '1400px';
     stops.push(
@@ -85,7 +156,7 @@ export function giveWay(
 
 /** Buttons lean a little towards the pointer and spring back. */
 export function pullToPointer(root: HTMLElement, { animate }: SpringEngine) {
-  if (!window.matchMedia('(hover: hover)').matches) return () => {};
+  if (isCalm() || !window.matchMedia('(hover: hover)').matches) return () => {};
   const buttons = [
     ...root.querySelectorAll<HTMLElement>(
       '.rx-hero-actions a, .rx-end .rx-button'
@@ -217,7 +288,7 @@ export function unfoldDetails(root: HTMLElement, { animate }: SpringEngine) {
       details,
       { height: [`${from}px`, `${to}px`] },
       isCalm()
-        ? { duration: 0.001 }
+        ? { duration: 0.24, ease: 'easeOut' }
         : { type: 'spring', stiffness: 260, damping: 30 }
     );
     running.set(details, move);
@@ -295,7 +366,14 @@ export function glide(
           calm ? { opacity: [0, 1] } : { opacity: [0, 1], scale: [0.94, 1] },
           { duration: 0.32, delay: Math.min(order++, 12) * 0.02 }
         );
-      } else if (!calm && isMoved) {
+      } else if (calm && isMoved) {
+        // In a new place at once, and seen to be new there.
+        animate(
+          card,
+          { opacity: [0.35, 1] },
+          { duration: 0.42, delay: Math.min(order++, 12) * 0.025 }
+        );
+      } else if (isMoved) {
         const move = animate(
           card,
           { x: [old.left - box.left, 0], y: [old.top - box.top, 0] },

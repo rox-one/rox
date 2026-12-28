@@ -5,6 +5,7 @@ import {
   recordEmailCodeSignup,
 } from '@app/features/onboarding/onboarding';
 import { useLogout } from '@core/auth/logout';
+import { SERVER_HOSTS } from '@core/constant/servers';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { deepEqual } from '@core/util/compareUtils';
@@ -25,6 +26,7 @@ import {
   readRedirectParam,
   SSO_ATTEMPT_PARAM,
 } from './core/post-auth-target';
+import { siteSignInUrl } from './core/site-sign-in';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AccountAvatar } from './views/account-avatar';
@@ -149,6 +151,20 @@ export function DesktopSignIn() {
       />
     </AuthProvider>
   );
+}
+
+/**
+ * /site-sign-in: where the login page sends a person whom another Rox site
+ * sent to sign in. It leaves at once for the auth service's page.
+ */
+export function SiteSignIn() {
+  const [params] = useSearchParams();
+  onMount(() =>
+    window.location.replace(
+      siteSignInUrl(SERVER_HOSTS['auth-service'], { ...params }) ?? '/app'
+    )
+  );
+  return <OnboardingPending />;
 }
 
 function agentSignupDestination(user: AuthUser, teamInvite?: string) {

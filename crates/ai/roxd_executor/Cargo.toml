@@ -15,3 +15,6 @@ workspace-hack = { version = "0.1", path = "../../workspace_hack" }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+serde = { workspace = true }

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-REPOSITORY = "id-2/0-macro"
+REPOSITORY = "rox-one/rox"
 # Hosted runner label -> image. A job on any other label (macOS, Windows) is skipped.
 PLATFORMS = {"ubuntu-latest": "catthehacker/ubuntu:act-latest"}
 # Call in `PR CI` -> its jobs that cannot pass here, and why.

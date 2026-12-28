@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { contour } from '../../src/lib/core/identity/geometry';
+import { signature, signatureMs } from '../../src/lib/core/identity/signature';
 
 const route = '/tests/functional/rox-identity/index.html';
 
@@ -18,32 +18,40 @@ async function save(page: Page, name: string) {
   return readFile(await (await event).path(), 'utf8');
 }
 
-test('the app mark repeats all letters without hover or pointer reflections', async ({
+test('the app mark repeats all symbols and colors without hover or pointer reflections', async ({
   page,
 }) => {
   await page.clock.install();
   await page.goto(route);
   const path = page.locator('svg[data-rox-state="idle"] > path[id]').first();
   await expect(path).toHaveAttribute('d', /^M/);
-  // Cross the first seam before sampling. Separate holds rule out a
-  // highlight moving across an otherwise motionless glyph.
-  const poses = new Set<string | null>();
-  await page.clock.runFor(3800);
-  for (let step = 0; step < 3; step++) {
-    poses.add(await path.getAttribute('d'));
-    await page.clock.runFor(1200);
-  }
-  expect(poses.size).toBe(3);
+  const symbols = signature.map((beat) => beat.path(0));
+  const watch = async () => {
+    const poses = new Set<string | null>();
+    const colors = new Set<string | null>();
+    for (let ms = 0; ms < signatureMs; ms += 40) {
+      const [pose, color] = await path.evaluate((node) => [
+        node.getAttribute('d'),
+        node.getAttribute('stroke'),
+      ]);
+      poses.add(pose);
+      colors.add(color);
+      await page.clock.runFor(40);
+    }
+    return { poses, colors };
+  };
+  // Cross the first seam before sampling.
+  await page.clock.runFor(signatureMs + 200);
+  const moving = await watch();
+  for (const symbol of symbols) expect(moving.poses).toContain(symbol);
+  // Every tone at rest, and mixes of two on the way.
+  expect(moving.colors.size).toBeGreaterThan(8);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Reduced motion: whole letters fade into each other, none of them bends.
-  const letters = (['r', 'o', 'x'] as const).map((g) => contour(g, g, 0, 1));
-  const seen = new Set<string | null>();
+  // Reduced motion: whole symbols fade into each other, none of them bends.
   await page.clock.runFor(100);
-  for (let step = 0; step < 40; step++) {
-    seen.add(await path.getAttribute('d'));
-    await page.clock.runFor(100);
-  }
-  expect([...seen].sort()).toEqual([...letters].sort());
+  const calm = await watch();
+  expect([...calm.poses].sort()).toEqual([...symbols].sort());
+  expect(calm.colors.size).toBe(4);
 });
 
 test('the pointer changes nothing on the tile and the letters go on', async ({
@@ -71,12 +79,34 @@ test('the mark takes a new theme in place and shows a failure on its corner', as
   const mark = page.locator('svg.rox-live-mark');
   const letter = mark.locator('path[id]');
   const signal = mark.locator('.rox-live-signal');
-  const color = () => letter.evaluate((node) => getComputedStyle(node).stroke);
-  await expect.poll(color).toBe('rgb(79, 145, 188)');
+  // The stroke changes with every symbol, the theme's own colors do not.
+  const color = () =>
+    letter.evaluate((node) =>
+      getComputedStyle(node).getPropertyValue('--rox-mark-tone-0')
+    );
+  const blue = 'rgb(37, 134, 221)';
+  await expect.poll(color).toBe(blue);
   await expect(signal).toHaveCSS('opacity', '0');
   const node = await letter.elementHandle();
+  // Sampled on every frame: the letter fades with the tile and never jumps.
+  const steps = letter.evaluate(
+    (path) =>
+      new Promise<number>((done) => {
+        const seen = new Set<string>();
+        const from = performance.now();
+        const look = () => {
+          seen.add(
+            getComputedStyle(path).getPropertyValue('--rox-mark-tone-0')
+          );
+          if (performance.now() - from < 1500) requestAnimationFrame(look);
+          else done(seen.size);
+        };
+        look();
+      })
+  );
   await page.getByRole('button', { name: 'Dark theme' }).click();
-  await expect.poll(color).toBe('rgb(139, 193, 255)');
+  expect(await steps).toBeGreaterThan(3);
+  expect(await color()).not.toBe(blue);
   // The same letter goes on: a theme change must not restart the loop.
   expect(await letter.evaluate((now, before) => now === before, node)).toBe(
     true
@@ -88,7 +118,7 @@ test('the mark takes a new theme in place and shows a failure on its corner', as
   await expect(signal).toHaveCSS('opacity', '0');
   // A chosen finish no longer follows the theme.
   await page.getByRole('button', { name: /Clear/ }).click();
-  await expect.poll(color).toBe('rgb(79, 145, 188)');
+  await expect.poll(color).toBe(blue);
 });
 
 test('switches loops, scrubs the closing transition and reopens an edited project', async ({

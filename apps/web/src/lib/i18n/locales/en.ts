@@ -222,6 +222,7 @@ import routineCatalog from './en/routine-catalog';
 import routineDrafts from './en/routine-drafts';
 import routineFilters from './en/routine-filters';
 import routineMenu from './en/routine-menu';
+import routineRunLimit from './en/routine-run-limit';
 import routineSuggestions from './en/routine-suggestions';
 import routineTemplates from './en/routine-templates';
 import routinesList from './en/routines-list';
@@ -485,6 +486,7 @@ export default {
   routineDrafts,
   routineFilters,
   routineMenu,
+  routineRunLimit,
   routineSuggestions,
   routineTemplates,
   routinesList,

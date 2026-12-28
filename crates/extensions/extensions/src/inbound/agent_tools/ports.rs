@@ -896,7 +896,7 @@ pub trait ExtensionManagement: Send + Sync + 'static {
 
     /// Package tools of the caller's effective profile: enabled installs, the
     /// pinned release, enabled parts, current generation. Disabled, revoked and
-    /// foreign installs are absent. Writes nothing.
+    /// foreign installs are absent, and safe mode leaves none. Writes nothing.
     async fn package_tools(
         &self,
         caller: &Caller,
@@ -920,8 +920,8 @@ pub trait ExtensionManagement: Send + Sync + 'static {
     ) -> Result<PackageToolResult, ManagementError>;
 
     /// Skills, instructions and MCP servers of the caller's effective profile:
-    /// enabled installs, the pinned release, enabled parts. Writes nothing. A
-    /// platform without agent context gives none.
+    /// enabled installs, the pinned release, enabled parts. Safe mode and a
+    /// platform without agent context give none. Writes nothing.
     async fn package_agent_context(
         &self,
         caller: &Caller,

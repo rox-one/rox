@@ -69,6 +69,9 @@ function show(session: BrowserSession | null, withRequests = true) {
   return browser;
 }
 
+/** Outside the chat the row shows no screen, so the full view's is the only one. */
+const showAlone = (session: BrowserSession) => show(session, false);
+
 const card = () => screen.queryByRole('region', { name: 'Shopper needs you' });
 const press = (name: string, within_: HTMLElement = document.body) =>
   fireEvent.click(within(within_).getByRole('button', { name }));
@@ -97,6 +100,43 @@ describe('in the chat', () => {
     expect(within(row).queryByRole('button', { name: 'Take control' })).toBe(
       null
     );
+  });
+
+  it('does not count a screen nobody asked for as watching', async () => {
+    const browser = show(SESSION);
+    const row = screen.getByRole('region', { name: 'Browser of Shopper' });
+    fireEvent.load(await frame(row));
+    await waitFor(() => expect(row.querySelector('[role=status]')).toBeNull());
+    expect(browser.watched).toEqual([]);
+
+    const dialog = await openScreen();
+    fireEvent.load(await frame(dialog));
+    await waitFor(() => expect(browser.watched).toEqual(['s1']));
+  });
+
+  it('shows the screen of an open browser until the person hides it', async () => {
+    const browser = show(SESSION);
+    const row = screen.getByRole('region', { name: 'Browser of Shopper' });
+    expect((await frame(row)).src).toBe('https://live.browser.run/view/1');
+
+    press('Hide screen', row);
+    expect(row.querySelector('iframe')).toBeNull();
+    // The bot goes on to another page, and the screen stays hidden.
+    browser.setSession({ ...SESSION, host: 'other.example.com' });
+    expect(row.querySelector('iframe')).toBeNull();
+
+    press('Show screen', row);
+    expect((await frame(row)).src).toBe('https://live.browser.run/view/2');
+  });
+
+  it('shows the screen once, in the full view while that is open', async () => {
+    const browser = show(SESSION);
+    const row = screen.getByRole('region', { name: 'Browser of Shopper' });
+    await frame(row);
+    const dialog = await openScreen();
+    await frame(dialog);
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+    expect(browser.screens).toEqual(['view', 'view']);
   });
 
   it('says what the bot needs, with its screen to look at', async () => {
@@ -175,6 +215,19 @@ it('asks for no link and offers no control where a screen can’t be shown', () 
   expect(document.querySelector('iframe')).toBeNull();
 });
 
+it('keeps an open browser to its row where a screen can’t be shown', () => {
+  const browser = createFakeBrowser(
+    { available: true, session: SESSION },
+    false
+  );
+  render(() => (
+    <BrowserStatus source={browser.source} botName="Shopper" withRequests />
+  ));
+  const row = screen.getByRole('region', { name: 'Browser of Shopper' });
+  expect(row.textContent).not.toContain('screen');
+  expect(browser.screens).toEqual([]);
+});
+
 it('shows a waiting bot as one row outside its chat', () => {
   show(WAITING, false);
   expect(card()).toBeNull();
@@ -185,7 +238,7 @@ it('shows a waiting bot as one row outside its chat', () => {
 
 describe('the full view', () => {
   it('only watches until control is taken, in a frame that is kept apart', async () => {
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     const dialog = await openScreen();
     const live = await frame(dialog);
     expect(browser.screens).toEqual(['view']);
@@ -204,7 +257,7 @@ describe('the full view', () => {
   });
 
   it('asks for a new link each time it opens and when told to load again', async () => {
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     let dialog = await openScreen();
     await frame(dialog);
     press('Load the screen again', dialog);
@@ -219,7 +272,7 @@ describe('the full view', () => {
   });
 
   it('offers another try when the screen can’t be shown', async () => {
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     browser.setScreensDown(true);
     const dialog = await openScreen();
     expect((await within(dialog).findByRole('alert')).textContent).toContain(
@@ -232,7 +285,7 @@ describe('the full view', () => {
   });
 
   it('is watched before a page is open, which a bank’s site waits for', async () => {
-    const browser = show({ ...SESSION, host: null, url: null });
+    const browser = showAlone({ ...SESSION, host: null, url: null });
     const dialog = await openScreen();
     expect(dialog.textContent).toContain(
       "Nothing is open in the bot's browser right now."
@@ -247,7 +300,7 @@ describe('the full view', () => {
   });
 
   it('follows a sign-in into its own window and back', async () => {
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     const dialog = await openScreen();
     await frame(dialog);
     browser.setSession({ ...SESSION, tab: 'sign-in' });
@@ -260,7 +313,7 @@ describe('the full view', () => {
   });
 
   it('says when the browser closes, stops answering or loads', async () => {
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     const dialog = await openScreen();
     browser.setSession(null);
     expect(dialog.textContent).toContain('The browser is closed.');
@@ -276,7 +329,7 @@ describe('the full view', () => {
   });
 
   it('drops the controlling screen and says so when control ends by itself', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     const dialog = await openScreen();
     await frame(dialog);
     expect(browser.screens).toEqual(['control']);
@@ -287,7 +340,7 @@ describe('the full view', () => {
   });
 
   it('drops the controlling screen once handed back, even if the browser is not read again', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     browser.source.handBack = async () => ({ ok: true });
     const dialog = await openScreen();
     expect((await frame(dialog)).src).toContain('/control/');
@@ -298,7 +351,7 @@ describe('the full view', () => {
   });
 
   it('says where the browser can be handed back when it is refused', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     const dialog = await openScreen();
     browser.refuseNext(409);
     press('Hand back', dialog);
@@ -315,7 +368,7 @@ describe('the full view', () => {
   });
 
   it('asks before leaving with control', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     const dialog = await openScreen();
     press('Close', dialog);
     const question = await screen.findByRole('dialog', {
@@ -329,7 +382,7 @@ describe('the full view', () => {
   });
 
   it('says control had ended, not that the page is wrong, when handed back too late', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     browser.source.handBack = async () => {
       // The server took it back before the press; the read after it says so.
       browser.setSession(SESSION);
@@ -344,7 +397,7 @@ describe('the full view', () => {
   });
 
   it('says nothing of lost control when another browser takes the place of one that was held', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     const dialog = await openScreen();
     browser.setSession({ ...SESSION, id: 's2' });
     expect(dialog.textContent).toContain('Shopper has control');
@@ -352,7 +405,7 @@ describe('the full view', () => {
   });
 
   it('asks before closing the browser of a bot at work', async () => {
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     const dialog = await openScreen();
     press('Close browser', dialog);
     const question = await screen.findByRole('dialog', {
@@ -380,7 +433,7 @@ describe('the full view', () => {
   });
 
   it('closes at once while the owner has it, even if the browser is not read again', async () => {
-    const browser = show({ ...SESSION, state: 'taken' });
+    const browser = showAlone({ ...SESSION, state: 'taken' });
     const closed: string[] = [];
     browser.source.close = async (id) => {
       closed.push(id);
@@ -396,7 +449,7 @@ describe('the full view', () => {
   });
 
   it('gives the focus back to the button that opened it', async () => {
-    show(SESSION);
+    showAlone(SESSION);
     const opener = screen.getByRole('button', { name: 'Open browser' });
     opener.focus();
     press('Close', await openScreen());
@@ -405,7 +458,7 @@ describe('the full view', () => {
 
   it('stays open on a phone when a question over it is answered', async () => {
     phone.value = true;
-    const browser = show(SESSION);
+    const browser = showAlone(SESSION);
     const dialog = await openScreen();
     press('Close browser', dialog);
     const keep = await screen.findByRole('button', { name: 'Keep it open' });
