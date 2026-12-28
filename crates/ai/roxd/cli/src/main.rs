@@ -207,7 +207,7 @@ enum Command {
         uninstall: bool,
         /// Restrict to a comma-separated list of harnesses (claude,codex,cursor,windsurf,opencode,antigravity,gemini).
         #[arg(long, value_delimiter = ',')]
-        only: Option<Vec<macrod_core::setup_mcp::McpHarness>>,
+        only: Option<Vec<roxd_core::setup_mcp::McpHarness>>,
         /// Suppress routine output (useful for installer and post-pairing hooks).
         #[arg(long)]
         quiet: bool,

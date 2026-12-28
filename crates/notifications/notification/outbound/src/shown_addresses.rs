@@ -4,18 +4,27 @@
 //! bodies, reply addresses and push titles. This is the last step every letter
 //! and push passes, so the login address of a person who is shown by their Rox
 //! address is replaced here, whoever wrote the text.
+//!
+//! A digest letter calls a sender by the first part of the address alone, which
+//! no longer reads as an address in the finished text. Its notifications get the
+//! ids of the shown addresses before the letter is written.
 
 #[cfg(test)]
 mod test;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::time::Duration;
 
 use lazy_regex::{Lazy, Regex, regex};
 use notification_core::models::android::FCMMessage;
 use notification_core::models::apple::{APNSPushNotification, Alert, Aps};
+use notification_core::models::email_notification_digest::ports::{
+    ClaimResult, DigestBatch, DigestBatcher,
+};
 use notification_core::models::mobile::MessageAttributes;
 use notification_core::models::queue_message::EmailContent;
+use notification_core::models::{TaggedContent, UserNotificationRow};
 use notification_core::ports::{EmailSender, NotificationSender};
 use rootcause::Report;
 use rox_user_id::cowlike::CowLike;
@@ -44,12 +53,17 @@ impl<S> ShownAddresses<S> {
 
     /// The address to show for each hidden login address in `texts`.
     async fn read(&self, texts: &[Option<&str>]) -> Result<Shown, Report> {
-        let mut profiles: Vec<String> = texts
+        let profiles = texts
             .iter()
             .flatten()
             .flat_map(|text| ADDRESS.find_iter(text))
             .map(|address| format!("macro|{}", address.as_str().to_lowercase()))
             .collect();
+        self.read_profiles(profiles).await
+    }
+
+    /// The address to show for each of `profiles` that hides its login address.
+    async fn read_profiles(&self, mut profiles: Vec<String>) -> Result<Shown, Report> {
         if profiles.is_empty() {
             return Ok(Shown::default());
         }
@@ -107,6 +121,13 @@ impl Shown {
                 .cloned()
                 .unwrap_or_else(|| found[0].to_owned())
         })
+    }
+
+    /// The user id made of the address to show, if `id` is a person's who hides
+    /// their login address.
+    fn write_id(&self, id: &str) -> Option<String> {
+        let address = self.0.get(&id.strip_prefix("macro|")?.to_lowercase())?;
+        Some(format!("macro|{address}"))
     }
 
     fn write_optional(&self, text: Option<&String>) -> Option<String> {
@@ -230,5 +251,74 @@ impl<S: NotificationSender> NotificationSender for ShownAddresses<S> {
         self.inner
             .send_android_push_notification(endpoint_arn, &notification, attributes)
             .await
+    }
+}
+
+/// Calls `f` on every text in `value`, at any depth.
+fn each_text(value: &mut serde_json::Value, f: &mut impl FnMut(&mut String)) {
+    match value {
+        serde_json::Value::String(text) => f(text),
+        serde_json::Value::Array(items) => items.iter_mut().for_each(|item| each_text(item, f)),
+        serde_json::Value::Object(fields) => {
+            fields.values_mut().for_each(|field| each_text(field, f));
+        }
+        _ => {}
+    }
+}
+
+impl<D: DigestBatcher> DigestBatcher for ShownAddresses<D> {
+    async fn add_to_digest(
+        &self,
+        notification: &UserNotificationRow<serde_json::Value>,
+        send_after: Duration,
+    ) -> Result<(), Report> {
+        self.inner.add_to_digest(notification, send_after).await
+    }
+
+    /// The claimed notifications are only read to write the letter, so their
+    /// ids can change; what is stored keeps the real ones.
+    async fn claim_ready_digest(&self) -> Result<ClaimResult<DigestBatch>, Report> {
+        let batch = match self.inner.claim_ready_digest().await? {
+            ClaimResult::Ready(batch) => batch,
+            other => return Ok(other),
+        };
+        let mut notifications: Vec<UserNotificationRow<serde_json::Value>> = batch
+            .notifications
+            .into_iter()
+            .map(|notification| notification.map(TaggedContent::into_content))
+            .collect();
+
+        let mut profiles = Vec::new();
+        for notification in &mut notifications {
+            profiles.extend(notification.sender_id.as_ref().map(|id| id.to_string()));
+            each_text(&mut notification.notification_metadata, &mut |text| {
+                if RoxUserIdStr::parse_from_str(text).is_ok() {
+                    profiles.push(text.to_lowercase());
+                }
+            });
+        }
+        let shown = self
+            .read_profiles(profiles)
+            .await?
+            .except(Some(batch.user_id.email_part().email_str()));
+
+        for notification in &mut notifications {
+            let sender = notification.sender_id.as_ref();
+            if let Some(id) = sender.and_then(|id| shown.write_id(id.as_ref())) {
+                notification.sender_id = Some(RoxUserIdStr::parse_from_str(&id)?.into_owned());
+            }
+            each_text(&mut notification.notification_metadata, &mut |text| {
+                if let Some(id) = shown.write_id(text) {
+                    *text = id;
+                }
+            });
+        }
+        Ok(ClaimResult::Ready(DigestBatch {
+            user_id: batch.user_id,
+            notifications: notifications
+                .into_iter()
+                .map(UserNotificationRow::into_tagged)
+                .collect(),
+        }))
     }
 }

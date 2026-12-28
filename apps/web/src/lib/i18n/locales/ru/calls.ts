@@ -147,7 +147,6 @@ export default {
   openInChannel: 'Открыть в канале',
   openPanel: 'Открыть чат и участников',
   closePanel: 'Закрыть чат и участников',
-  participants: 'Участники',
   people: 'Люди',
   participantsCount: {
     one: 'Участники ({{count}})',

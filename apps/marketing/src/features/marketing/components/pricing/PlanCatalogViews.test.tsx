@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from '@solidjs/testing-library';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanComparison } from '../../../setup/components/PlanComparison';
 import {
   type CatalogPlan,
@@ -11,7 +11,13 @@ import {
 } from '../../core/plan-catalog';
 import { PlanCards, PlanMatrix } from './PlanCatalogViews';
 
-afterEach(cleanup);
+const open = vi.hoisted(() => ({ billing: true }));
+vi.mock('../../core/availability', () => ({ OPEN: open }));
+
+afterEach(() => {
+  cleanup();
+  open.billing = true;
+});
 
 const plan = (
   id: PlanId,
@@ -22,7 +28,7 @@ const plan = (
   price: { status: 'confirmed', monthlyCents: 1250 },
   availability: 'available',
   note: 'Fixture note',
-  service: 'White-glove',
+  service: 'С помощью специалиста',
   cta: `Get ${id}`,
   event: `fixture_${id}`,
   features: ['Fixture feature'],
@@ -53,9 +59,7 @@ const FIXTURE: PlanCatalog<PlanId> = {
 };
 
 const card = (id: PlanId) =>
-  within(
-    document.querySelector<HTMLElement>(`.pricing-plan[data-plan="${id}"]`)!
-  );
+  within(document.querySelector<HTMLElement>(`.rx-plan[data-plan="${id}"]`)!);
 
 describe('plan views', () => {
   it('show the same plans, in the same order, in cards and matrix', () => {
@@ -69,30 +73,36 @@ describe('plan views', () => {
       [...document.querySelectorAll<HTMLElement>(selector)].map(
         (element) => element.dataset.plan
       );
-    expect(ids('.pricing-plan')).toEqual(['free', 'pro', 'business', 'max']);
-    expect(ids('.pricing-comparison thead th[data-plan]')).toEqual(
-      ids('.pricing-plan')
-    );
+    expect(ids('.rx-plan')).toEqual(['free', 'pro', 'business', 'max']);
+    expect(ids('.rx-matrix thead th[data-plan]')).toEqual(ids('.rx-plan'));
   });
 
   it('show the published prices with a signup action', () => {
     render(() => <PlanCards catalog={PLAN_CATALOG} />);
-    const amounts = [
-      ...document.querySelectorAll('.pricing-plan-price strong'),
-    ].map((element) => element.textContent);
+    const amounts = [...document.querySelectorAll('.rx-plan-price strong')].map(
+      (element) => element.textContent
+    );
     expect(amounts).toEqual(['$0', '$40', '$80', '$200']);
     for (const { id, cta } of PLAN_CATALOG.plans)
       expect(card(id).getByRole('link', { name: cta })).toBeTruthy();
   });
 
+  it('offer only the free plan until the app takes payments', () => {
+    open.billing = false;
+    render(() => <PlanCards catalog={PLAN_CATALOG} />);
+    expect(card('free').getByRole('link')).toBeTruthy();
+    for (const id of ['pro', 'business', 'max'] as const) {
+      expect(card(id).queryByRole('link')).toBeNull();
+      expect(card(id).getByText('Скоро')).toBeTruthy();
+    }
+    expect(card('pro').queryByText(/дней бесплатно/)).toBeNull();
+  });
+
   it('never show an unconfirmed price as an amount or as free', () => {
     render(() => <PlanCards catalog={FIXTURE} />);
-    expect(card('pro').getByText('Price not confirmed')).toBeTruthy();
+    expect(card('pro').getByText('Цена уточняется')).toBeTruthy();
     expect(card('pro').queryByText(/\$|free/i)).toBeNull();
-    expect(card('pro').queryByRole('link', { name: 'Get pro' })).toBeNull();
-    expect(
-      card('pro').getByRole('link', { name: 'Talk to sales' })
-    ).toBeTruthy();
+    expect(card('pro').queryByRole('link')).toBeNull();
   });
 
   it('give an unavailable plan no action', () => {
@@ -103,10 +113,10 @@ describe('plan views', () => {
       </>
     ));
     expect(card('business').queryAllByRole('link')).toEqual([]);
-    expect(card('business').getByText('Not available')).toBeTruthy();
+    expect(card('business').getByText('Недоступен')).toBeTruthy();
     expect(
       document.querySelector('thead th[data-plan="business"]')?.textContent
-    ).toContain('Not available');
+    ).toContain('Недоступен');
     expect(card('max').getByRole('link', { name: 'Get max' })).toBeTruthy();
   });
 
@@ -114,9 +124,9 @@ describe('plan views', () => {
     render(() => <PlanMatrix catalog={FIXTURE} />);
     const cells = document.querySelectorAll('tr[data-row="storage"] td');
     expect(cells[0]?.textContent).toBe('storage free');
-    expect(cells[1]?.textContent).toBe('Not confirmed');
-    expect(cells[2]?.querySelector('[aria-label="Not included"]')).toBeTruthy();
-    expect(cells[3]?.querySelector('[aria-label="Included"]')).toBeTruthy();
+    expect(cells[1]?.textContent).toBe('Уточняется');
+    expect(cells[2]?.querySelector('[aria-label="Не входит"]')).toBeTruthy();
+    expect(cells[3]?.querySelector('[aria-label="Входит"]')).toBeTruthy();
   });
 });
 
@@ -154,7 +164,7 @@ describe('signup comparison', () => {
 
   it('has no Pro action or amount while its price is unconfirmed', () => {
     show(FIXTURE);
-    expect(screen.getByText('Price not confirmed')).toBeTruthy();
+    expect(screen.getByText('Цена уточняется')).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: 'Continue with Pro' })
     ).toBeNull();

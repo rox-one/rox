@@ -14,7 +14,6 @@ it('keeps the automatic open shut while the panel would cover the stage', () => 
     expect(panel.state.open).toBe(false);
     setWide(true);
     expect(panel.state.open).toBe(true);
-    expect(panel.state.tab).toBe('chat');
     setWide(false);
     expect(panel.state.open).toBe(false);
     dispose();
@@ -47,10 +46,9 @@ it('keeps an automatic panel the viewer used open when the call narrows', () => 
       wide
     );
     expect(panel.state.open).toBe(true);
-    panel.selectTab('participants');
+    panel.claim();
     setWide(false);
     expect(panel.state.open).toBe(true);
-    expect(panel.state.tab).toBe('participants');
     dispose();
   });
 });

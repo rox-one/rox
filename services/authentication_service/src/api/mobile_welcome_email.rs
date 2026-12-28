@@ -458,7 +458,8 @@ mod tests {
         assert!(!is_personal_email("someone@googlemail.com"));
         assert!(is_personal_email("someone@icloud.com"));
         assert!(is_personal_email(" Someone@Yahoo.com "));
-        assert!(!is_personal_email("someone@rox.one"));
+        // Issued to people who already have an account; public signup refuses it.
+        assert!(is_personal_email("someone@rox.one"));
         assert!(!is_personal_email("someone@acme.co"));
     }
 }

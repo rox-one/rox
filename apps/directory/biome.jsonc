@@ -1,0 +1,6 @@
+{
+  "root": true,
+  "extends": ["../../biome.base.jsonc"],
+  "vcs": { "useIgnoreFile": false },
+  "files": { "includes": ["src/**", "scripts/**"] }
+}

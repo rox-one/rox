@@ -68,8 +68,8 @@ describe('savings calculator', () => {
 
   it('formats whole dollars without cents', () => {
     expect(formatUsd(14700)).toBe('$147');
-    expect(formatUsd(5225)).toBe('$52.25');
-    expect(formatUsd(4689000)).toBe('$46,890');
+    expect(formatUsd(5225)).toBe('$52,25');
+    expect(formatUsd(4689000)).toBe('$46\u00a0890');
   });
 });
 

@@ -105,6 +105,9 @@ export function attachCameraControls(
         id: number;
         x: number;
         y: number;
+        /** Where the press was. */
+        from: Point;
+        touch: boolean;
         mode: 'pan' | 'shape' | 'transform' | 'box' | 'select';
         cursor?: string;
       }
@@ -170,21 +173,45 @@ export function attachCameraControls(
   };
 
   const updateCursor = () => {
-    element.style.cursor =
+    const cursor =
+      space || options.tool?.() === 'pan'
+        ? 'grab'
+        : isShapeKind(options.tool?.())
+          ? 'crosshair'
+          : originalCursor;
+    if (element.style.cursor !== cursor) element.style.cursor = cursor;
+  };
+  // Every drawn item inherits the surface's cursor, so setting it for a gesture
+  // would restyle the whole scene and hold up the first movements. An empty
+  // sheet over the scene shows it instead, and spares the browser the search
+  // for the item under the pointer.
+  let sheet: HTMLElement | undefined;
+  const showGestureCursor = () => {
+    const cursor =
       drag?.mode === 'pan'
         ? 'grabbing'
         : drag?.mode === 'transform'
           ? (drag.cursor ?? 'move')
-          : space || options.tool?.() === 'pan'
-            ? 'grab'
-            : isShapeKind(options.tool?.())
-              ? 'crosshair'
-              : originalCursor;
+          : undefined;
+    // A finger has no cursor, and a second one must find what is under it.
+    if (sheet || !drag || drag.touch || !cursor) return;
+    sheet = document.createElement('div');
+    Object.assign(sheet.style, {
+      position: 'absolute',
+      inset: '0',
+      zIndex: '2',
+      cursor,
+    });
+    element.append(sheet);
+    // The browser shows the cursor of the element that holds the pointer.
+    sheet.setPointerCapture(drag.id);
   };
   const cancel = () => {
     clearHover();
     const id = drag?.id;
     drag = undefined;
+    sheet?.remove();
+    sheet = undefined;
     pendingSelection = undefined;
     window.removeEventListener('pointermove', pointerMove, true);
     window.removeEventListener('pointerup', pointerUp, true);
@@ -474,6 +501,8 @@ export function attachCameraControls(
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      from: { x: event.clientX, y: event.clientY },
+      touch: event.pointerType === 'touch',
       mode: pan
         ? 'pan'
         : pendingSelection
@@ -490,17 +519,17 @@ export function attachCameraControls(
     window.addEventListener('pointermove', pointerMove, true);
     window.addEventListener('pointerup', pointerUp, true);
     window.addEventListener('pointercancel', pointerEnd, true);
-    updateCursor();
+    // Neither a pan nor a handle can turn out to be a click on an item.
+    if (pan || (transforming && cursor !== 'move')) showGestureCursor();
   };
   const pointerMove = (event: PointerEvent) => {
     if (!drag || drag.id !== event.pointerId) return;
+    // Below this it may still be a click, which belongs to what is under it.
+    const travelled =
+      Math.hypot(event.clientX - drag.from.x, event.clientY - drag.from.y) >= 3;
     if (drag.mode === 'select') {
       const pending = pendingSelection;
-      if (
-        !pending ||
-        Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 3
-      )
-        return;
+      if (!pending || !travelled) return;
       if (!editor.getSession().selectedIds.includes(pending.id))
         editor.toggleSelection(pending.id);
       if (
@@ -516,8 +545,8 @@ export function attachCameraControls(
       }
       pendingSelection = undefined;
       drag = { ...drag, mode: 'transform' };
-      updateCursor();
     }
+    if (travelled) showGestureCursor();
     if (drag.mode === 'shape') updateDrawing(event);
     else if (drag.mode === 'box') editor.updateBoxSelection(worldPoint(event));
     else if (drag.mode === 'transform')

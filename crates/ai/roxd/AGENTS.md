@@ -7,19 +7,19 @@ a terminal panel. See `docs/architecture/macro-computers.md`.
 
 ## Checks
 
-- `just rust-nextest -p macrod_core -p macrod_cli` (~20 s; kills tests past 2m).
+- `just rust-nextest -p roxd_core -p roxd_cli -p roxd_executor` (~20 s; kills tests past 2m).
 - `just run` here serves `<repo root>/macrod.toml`, not `~/.macrod/macrod.toml`.
 - Release: `just build-static` (Nix devshell); after panel, relay or allocator
   changes run `e2e/memory_soak.py --binary` on it.
-- `cargo tree -p macrod_cli -e normal -i rdkafka-sys --target
+- `cargo tree -p roxd_cli -e normal -i rdkafka-sys --target
   x86_64-unknown-linux-musl` and `-i openssl-sys` must both be empty.
 
 ## Gotchas
 
-- Hexagonal split: `core/` (`macrod_core`) is pure zero-I/O newtypes,
-  `HarnessAdapter`, `MuxRouter`, and transcript framing; `cli/` (`macrod_cli`,
-  bin and lib `roxd`; `lib.rs` exports only `executor`) hosts async I/O, TUI, and Herdr/FS adapters. Keep
-  all harness-specific branching in `macrod_core::adapter`.
+- Hexagonal split: `core/` (`roxd_core`) is pure zero-I/O newtypes,
+  `HarnessAdapter`, `MuxRouter`, and transcript framing; `cli/` (`roxd_cli`,
+  bin `roxd`) hosts async I/O, TUI, and Herdr/FS adapters. Lease executor:
+  `../roxd_executor`. Keep all harness-specific branching in `roxd_core::adapter`.
 - `macrod.toml` is machine-local only; name, ownership and permission bypass
   live on the web harness row (never put a launch command here). `[harness]` is
   optional (omitting it runs remote-control-only mode for adopted sessions).
@@ -36,9 +36,9 @@ a terminal panel. See `docs/architecture/macro-computers.md`.
 - `cli/src/herdr/` is `#[cfg(unix)]`. Route herdr calls through `HerdrCli`,
   add capabilities to both backends in `cli/src/herdr/cli/`, and find `hc` via
   `HC_BIN`, never `PATH`.
-- `AcpMux` (`cli/src/acp_mux.rs` + `macrod_core::mux`) routes `adopted:<uuid>`
+- `AcpMux` (`cli/src/acp_mux.rs` + `roxd_core::mux`) routes `adopted:<uuid>`
   sessions; `NativeSessionId`/`AdoptedSessionId` reject traversal by type.
-- `roxd mcp` (`cli/src/mcp_server/` + `macrod_core::mcp`) speaks MCP over
+- `roxd mcp` (`cli/src/mcp_server/` + `roxd_core::mcp`) speaks MCP over
   stdio to owner-only local IPC (`~/.macrod/run/<profile>.sock`, `0700`/`0600`
   + peer UID; owner-only Named Pipe on Windows); `[mcp] auto_start` defaults on.
 - Spawn bare commands through `launchable` for Windows `.cmd` shims; kill the

@@ -31,19 +31,17 @@ export const DESKTOP_PLATFORM_DETAILS: Record<
 > = {
   macos: {
     label: 'macOS',
-    requirement:
-      'Requires macOS 14 (Sonoma) or later on a Mac with Apple silicon.',
+    requirement: 'macOS 14 Sonoma или новее, Mac с Apple Silicon',
   },
   'macos-intel': {
     label: 'Intel',
-    requirement:
-      'Requires macOS 14 (Sonoma) or later on a Mac with an Intel processor.',
+    requirement: 'macOS 14 Sonoma или новее, Mac с процессором Intel',
   },
-  linux: { label: 'Linux', requirement: 'x86_64 AppImage' },
+  linux: { label: 'Linux', requirement: 'AppImage для x86_64' },
 };
 
 export const MAC_CHIP_HINT =
-  'Not sure? Apple menu → About This Mac shows your chip.';
+  'Не знаете, какой у вас чип? Откройте меню Apple и пункт «Об этом Mac».';
 
 export type MacArchitecture = 'arm' | 'x86';
 
@@ -107,7 +105,7 @@ export function installerLabel(
 ): string {
   if (installer === 'linux' || !intel)
     return DESKTOP_PLATFORM_DETAILS[installer].label;
-  const chip = installer === 'macos' ? 'Apple silicon' : 'Intel';
+  const chip = installer === 'macos' ? 'Apple Silicon' : 'Intel';
   return onMac ? chip : `Mac (${chip})`;
 }
 
@@ -151,20 +149,16 @@ export type PhonePlatform = (typeof PHONE_PLATFORMS)[number];
 
 export const PHONE_PLATFORM_DETAILS: Record<
   PhonePlatform,
-  { label: string; device: string; store: string; prompt: string; url: string }
+  { device: string; store: string; url: string }
 > = {
   ios: {
-    label: 'iOS',
     device: 'iPhone',
     store: 'App Store',
-    prompt: 'Download Rox on the App Store',
     url: IOS_APP_STORE_URL,
   },
   android: {
-    label: 'Android',
     device: 'Android',
     store: 'Google Play',
-    prompt: 'Get Rox on Google Play',
     url: ANDROID_PLAY_STORE_URL,
   },
 };

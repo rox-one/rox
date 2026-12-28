@@ -2,7 +2,7 @@
 //! discovery, and liveness checks for [`AdoptedSessionManager`].
 //!
 //! Zero harness-specific branches: every transcript fold, tool-tracking rule,
-//! and discovery search plan delegates to [`macrod_core::adapter::adapter_for`].
+//! and discovery search plan delegates to [`roxd_core::adapter::adapter_for`].
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,11 +13,11 @@ use agent_client_protocol::Error;
 use agent_client_protocol::schema::v1::StopReason;
 use agent_fold_core::transcript::LogEvent;
 use agent_runtime_protocol_core::turn::TurnOutcome;
-use macrod_core::adapter::{OpenTool, adapter_for};
-use macrod_core::adopted::AdoptedRecord;
-use macrod_core::domain::{NativeSessionId, TranscriptTurn, TurnPollingPolicy, finished_as};
-use macrod_core::permission::apply_tool_track_action;
-use macrod_core::ports::AdoptedStorePort as _;
+use roxd_core::adapter::{OpenTool, adapter_for};
+use roxd_core::adopted::AdoptedRecord;
+use roxd_core::domain::{NativeSessionId, TranscriptTurn, TurnPollingPolicy, finished_as};
+use roxd_core::permission::apply_tool_track_action;
+use roxd_core::ports::AdoptedStorePort as _;
 use tokio_util::sync::CancellationToken;
 
 use super::{AdoptedSession, AdoptedSessionManager, LiveState, internal_error, lock};

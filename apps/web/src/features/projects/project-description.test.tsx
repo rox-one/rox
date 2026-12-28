@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import type { ParentProps } from 'solid-js';
 import { createSignal, Show } from 'solid-js';

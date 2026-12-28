@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { MessageData } from '@core/messages/types';
 import type { MessageListItem, MessageParent } from '@service-storage/messages';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';

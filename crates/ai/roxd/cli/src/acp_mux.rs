@@ -1,4 +1,4 @@
-//! Thin async Tokio shell around [`macrod_core::mux::MuxRouter`].
+//! Thin async Tokio shell around [`roxd_core::mux::MuxRouter`].
 //!
 //! Multiplexes ACP traffic between an optional primary ACP subprocess and
 //! in-process adopted sessions (`adopted:<uuid>`), merging `session/list`
@@ -14,8 +14,8 @@ use agent_client_protocol::{Error, ErrorCode, JsonRpcMessage as _, RawJsonRpcMes
 use agent_runtime_protocol_core::credential::{
     SESSION_CREDENTIAL_METHOD, SessionCredentialResponse,
 };
-use macrod_core::domain::TurnPollingPolicy;
-use macrod_core::mux::{InboundDecision, MuxRouter, PrimaryIntercept, merge_session_list_values};
+use roxd_core::domain::TurnPollingPolicy;
+use roxd_core::mux::{InboundDecision, MuxRouter, PrimaryIntercept, merge_session_list_values};
 use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;

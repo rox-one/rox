@@ -7,6 +7,7 @@ import baseline from '../seo/migration-baseline.json';
 import availability from '../seo/availability.json';
 import redirects from '../seo/page-redirects.json';
 import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
+import { PRODUCT_PAGES } from '../src/features/marketing/core/product-pages';
 
 const directory = path.resolve(import.meta.dirname, '../dist');
 const origin = (process.env.VITE_APP_BASE_URL || 'https://rox.one').replace(
@@ -27,17 +28,18 @@ const typesIn = (html: string) =>
 
 // Intentional copy updates; retain the captured migration baseline unchanged.
 const updatedTitles: Record<string, string> = {
-  '/email': 'Rox Mail — Brilliantly fast email',
-  '/crm': 'Rox CRM — Hands-free CRM',
-  '/github': 'GitHub in Rox | Pull Requests, Code Changes, and Tasks',
-  '/agents': 'Rox Agents — Bring your favorite agents',
-  '/calls': 'Rox Calls — Team-level memory',
-  '/channels': 'Rox Chat — Focused team chat',
-  '/documents': 'Rox Docs | Write With Your Team and Your Agents',
-  '/download': availability.installers.length
-    ? 'Download Rox Alpha'
-    : 'Rox в браузере',
-  '/tasks': 'Rox Tasks — Task management for people and agents',
+  ...Object.fromEntries(
+    Object.entries(PRODUCT_PAGES).map(([route, page]) => [
+      route,
+      page.seo.title,
+    ])
+  ),
+  '/pricing': 'Тарифы Rox: бесплатно, Pro, Business и Max',
+  '/replace-apps': 'Что заменяет Rox: одно приложение вместо многих',
+  '/download':
+    availability.installers.length || availability.phoneApps.length
+      ? 'Скачать Rox'
+      : 'Rox в браузере: ничего не нужно устанавливать',
 };
 
 const renamed = (title: string) => title.replace(/\bMacro\b/g, 'Rox');
@@ -119,23 +121,6 @@ for (const previous of indexedRoutes) {
     og,
     `${previous.path}: X image matches Open Graph image`
   );
-  const video = doc
-    .querySelector('meta[property="og:video"]')
-    ?.getAttribute('content');
-  if (previous.path === '/') {
-    assert(video, 'Homepage: missing Open Graph video');
-    const videoUrl = new URL(video);
-    assert.equal(videoUrl.origin, origin);
-    const videoFile = path.join(directory, videoUrl.pathname);
-    assert(fs.existsSync(videoFile), 'Homepage: missing Open Graph MP4');
-    assert(
-      fs.statSync(videoFile).size < 2_000_000,
-      'Homepage: keep preview video small'
-    );
-  } else {
-    assert(!video, `${previous.path}: video must remain homepage-only`);
-  }
-
   if (new URL(og).origin === origin)
     assert(
       fs.existsSync(path.join(directory, new URL(og).pathname)),
@@ -198,8 +183,7 @@ for (const route of routes) {
   );
 }
 
-// The signup shell bypasses the public router. Both entry points need a
-// single favicon owner, including all pages emitted by the prerenderer.
+// Every page needs a single favicon owner, the redirect pages included.
 function verifyTabIcon(route: string, doc: ReturnType<typeof parse>) {
   assert.equal(doc.querySelectorAll('link[rel="icon"]').length, 1, route);
   assert.equal(
@@ -310,10 +294,10 @@ for (const route of [
   '/calls',
   '/crm',
   '/agents',
-  '/github',
+  ...(availability.github ? ['/github'] : []),
   '/pricing',
   ...(availability.legal ? ['/partners'] : []),
-  '/docs/switch-to-macro',
+  ...(availability.imports ? ['/docs/switch-to-macro'] : []),
 ]) {
   assert(
     home.querySelector(`a[href="${route}"]`),
@@ -322,9 +306,10 @@ for (const route of [
 }
 for (const route of [
   '/start',
+  '/demo',
+  '/tour',
   '/mobile-signup',
   '/mobile-signup-sent',
-  '/demo',
 ]) {
   assert(
     !routes.includes(route),

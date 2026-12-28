@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import '@app/lib/i18n/vitest.setup';
 
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';

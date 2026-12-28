@@ -25,6 +25,7 @@ const V2: &str = "v2020.1.1.2";
 /// Files whose change makes `PR CI` call this workflow.
 pub const PATHS: &[RepoGlob<'static>] = &[
     xtask_paths::repo_glob!("crates/ai/roxd/**"),
+    xtask_paths::repo_glob!("crates/ai/roxd_executor/**"),
     xtask_paths::repo_glob!(".github/workflows/test_macrod_update.yml"),
 ];
 
