@@ -1,10 +1,8 @@
 import { For, type JSX } from 'solid-js';
-import { API_GUIDE_PATH, STATS_URL } from '../../core/site-links';
+import { API_GUIDE_PATH } from '../../core/site-links';
 import { SignupButton } from '../SignupButton';
 import './model-cards.css';
 
-/** The prices are those of stats.rox.one and of the guide to Rox API,
-    `apps/docs/developers/api.mdx`; change them together. */
 function ModelCard(props: {
   id: string;
   name: string;
@@ -16,7 +14,6 @@ function ModelCard(props: {
 }) {
   return (
     <article class="rx-model" data-model={props.id}>
-      <i class="rx-model-field" aria-hidden="true" />
       <header>
         <h3>{props.name}</h3>
         <span>{props.badge}</span>
@@ -38,56 +35,53 @@ function ModelCard(props: {
   );
 }
 
-/** The own models of Rox: one is free in the app, one is paid by use. */
+/** Two core AI advantages of Rox: a free unlimited model and an agent harness
+    that cuts standard AI spend by 70%+ while preserving quality. */
 export function ModelCards() {
   return (
     <div class="rx-models">
       <ModelCard
-        id="max"
-        name="Rox R1 Max"
-        badge="Основная модель"
-        text="Для чатов, агентов и длинных задач с кодом. Уже выбрана в Rox, настраивать ничего не нужно."
+        id="free"
+        name="Бесплатная безлимитная модель"
+        badge="Включена сразу"
+        text="Полноценный ИИ для чатов, писем, документов, задач и агентов уже встроен в Rox. Работает без лимитов на сообщения и без привязки карты."
         price={
           <>
-            <b>Бесплатно</b>
-            <small>всем, кто зарегистрировался в Rox</small>
+            <b>0 ₽</b>
+            <small>без лимитов для каждого аккаунта</small>
           </>
         }
         facts={[
-          { name: 'Где работает', value: 'приложение и API' },
-          { name: 'Имя в API', value: 'rox/rox-r1-max' },
+          { name: 'Доступ', value: 'сразу после регистрации' },
+          { name: 'Где работает', value: 'чаты, агенты, задачи и документы' },
         ]}
       >
         <SignupButton event="models" />
-        <a
-          class="rx-button rx-button-line"
-          href={STATS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Лидерборд моделей
+        <a class="rx-button rx-button-line" href="/pricing">
+          Тарифы и модели
         </a>
       </ModelCard>
       <ModelCard
-        id="cyber"
-        name="Rox Cyber"
-        badge="Кибербезопасность"
-        text="Ищет уязвимости, проверяет настройки серверов и пишет защищённый код. Для тех, кто отвечает за безопасность."
+        id="harness"
+        name="Агентский harness Rox"
+        badge="−70%+ к затратам"
+        text="Сжимает контекст, переиспользует кэш и направляет шаги на нужную модель — стандартные затраты на агентов падают на 70%+ при сохранении качества."
         price={
           <>
-            <b>$1,40</b>
-            <small>за миллион токенов на входе</small>
-            <b>$5,60</b>
-            <small>за миллион токенов на выходе</small>
+            <b>−70%+</b>
+            <small>к стандартным затратам при том же качестве</small>
           </>
         }
         facts={[
-          { name: 'Повторный вход из кэша', value: '$0,14 за миллион' },
-          { name: 'Имя в API', value: 'rox/cyber-rox' },
+          { name: 'За счёт чего', value: 'сжатие контекста, кэш и роутинг' },
+          { name: 'Совместимость', value: 'встроенные и ваши агенты' },
         ]}
       >
-        <a class="rx-button" href={API_GUIDE_PATH}>
-          Подключить через Rox API
+        <a class="rx-button" href="/agents">
+          Как работают агенты
+        </a>
+        <a class="rx-button rx-button-line" href={API_GUIDE_PATH}>
+          Rox API
         </a>
       </ModelCard>
     </div>

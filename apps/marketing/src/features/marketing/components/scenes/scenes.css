@@ -147,7 +147,7 @@ html[data-palette="cream"] [data-tone] {
   box-shadow: var(--rx-float);
   color: var(--rx-ink);
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 350;
   line-height: 18px;
   text-align: left;
 }
@@ -158,7 +158,7 @@ html[data-palette="cream"] [data-tone] {
   list-style: none;
 }
 .rs-panel :is(b, h4) {
-  font-weight: 550;
+  font-weight: 450;
 }
 .rs-panel small,
 .rs-panel time {

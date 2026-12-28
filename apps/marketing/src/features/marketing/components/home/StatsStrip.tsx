@@ -102,18 +102,13 @@ export function StatsStrip() {
         }
       >
         {(known) => (
-          <>
-            <For each={items(known())}>
-              {(item) => (
-                <span class="rx-stats-figure">
-                  <b>{item.value}</b> {item.name}
-                </span>
-              )}
-            </For>
-            <Show when={known().isModelled}>
-              <small>Нагрузка смоделирована</small>
-            </Show>
-          </>
+          <For each={items(known())}>
+            {(item) => (
+              <span class="rx-stats-figure">
+                <b>{item.value}</b> {item.name}
+              </span>
+            )}
+          </For>
         )}
       </Show>
       <span class="rx-stats-more">Статистика</span>

@@ -91,7 +91,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
     title: 'API',
     code: () => (
       <>
-        <Note># подходит любой клиент для OpenAI</Note>
+        <Note># бесплатная безлимитная модель и harness Rox</Note>
         {'\n'}
         <Key>curl</Key> <Text>https://api.rox.one/v1/chat/completions</Text>
         {' \\\n  -H '}
@@ -101,7 +101,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
         {" \\\n  -d '{\n    "}
         <Text>"model"</Text>
         {': '}
-        <Text>"rox/rox-r1-max"</Text>
+        <Text>"rox/free"</Text>
         {',\n    '}
         <Text>"messages"</Text>
         {': [{ '}
@@ -175,7 +175,7 @@ export function HomePage() {
   setPageSeo({
     title: 'Rox: пространство для тебя, агентов и твоей команды',
     description:
-      'Почта, чаты, задачи, документы, звонки и CRM связаны между собой. Агенты видят тот же контекст, что и команда. Исходный код открыт.',
+      'Почта, чаты, задачи, документы, звонки и CRM в одном приложении. Бесплатная безлимитная модель и агентский harness, снижающий затраты на ИИ на 70%+ при сохранении качества.',
     path: '/',
     lang: 'ru',
   });
@@ -188,12 +188,13 @@ export function HomePage() {
     <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
-          <RoxAppIcon size={64} />
+          <RoxAppIcon size={58} />
         </span>
         <PageHeading text={HEADING} />
         <p>
-          Почта, чаты, звонки, задачи и документы связаны между собой. Агенты
-          работают в том же приложении, что и команда.
+          Почта, чаты, звонки, задачи и документы в одном приложении — с
+          бесплатной безлимитной моделью и агентским harness, который снижает
+          затраты на ИИ на 70%+ при сохранении качества.
         </p>
         <div class="rx-home-actions">
           <SignupButton event="hero" big />
@@ -205,6 +206,19 @@ export function HomePage() {
 
       <section class="rx-section" aria-label="Rox в цифрах">
         <StatsStrip />
+      </section>
+
+      <section
+        class="rx-section rx-chapter rx-chapter-lead"
+        aria-labelledby="rx-models"
+      >
+        <h2 id="rx-models">
+          <Words text="Бесплатная безлимитная модель" />{' '}
+          <span class="rx-quiet">
+            <Words text="и harness, который режет затраты на 70%+" />
+          </span>
+        </h2>
+        <ModelCards />
       </section>
 
       <section class="rx-section" aria-labelledby="rx-inside">
@@ -237,16 +251,6 @@ export function HomePage() {
             </For>
           </div>
         </div>
-      </section>
-
-      <section class="rx-section rx-chapter" aria-labelledby="rx-models">
-        <h2 id="rx-models">
-          <Words text="Свои модели" />{' '}
-          <span class="rx-quiet">
-            <Words text="в приложении и в Rox API" />
-          </span>
-        </h2>
-        <ModelCards />
       </section>
 
       <section class="rx-section rx-chapter" aria-labelledby="rx-open">
