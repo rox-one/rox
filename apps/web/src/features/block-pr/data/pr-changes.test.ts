@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { parsePatch } from '@app/components/diff-view/model/patch';
 import { ChangesProvider, useChanges } from '@app/features/changes/changes';
 import { changesState } from '@app/features/changes/core/changeset';

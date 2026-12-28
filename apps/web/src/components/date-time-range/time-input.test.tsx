@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { installTimeInputResizeObserver } from '@app/components/date-time-range/test-support';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';

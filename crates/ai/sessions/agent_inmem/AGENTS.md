@@ -6,25 +6,22 @@ the composition root; `outbound/src/manager.rs` (`InMemAgentManager`) owns per-s
 tasks and idle release. Layers: `core`, `inbound`, `outbound`.
 
 ## Checks
-
 - `just rust-test -p agent_inmem_core -p agent_inmem_inbound -p agent_inmem_outbound`
 - Prompt cache: `measure_prompt_cache_turns`, `measure_openai_prompt_cache_turns`
   (`inbound/src/rig_engine/measure_prompt_cache.rs`).
 
 ## Gotchas
-
-- Idle release needs rebuilt context == live (`rebuilds_identically`): replay drift
-  blocks release. Replay skips presented cards, names tool calls by
+- Idle release needs rebuilt context == live (`rebuilds_identically`). Replay skips presented cards, names tool calls by
   `_meta.macro.toolName`, and strips failed turns' failure replies.
-- Build messages with `to_rig_messages_replaying`, never `to_rig_messages`. Results
-  over `agent::ToolResultLimit` are cut; `ReadToolResult` pages them. In-memory
+- Build messages with `to_rig_messages_replaying`, never `to_rig_messages`. `ReadToolResult`
+  pages results over `agent::ToolResultLimit`. In-memory
   `HistoryEntry::Rounds` replays rounds/reasoning to the same model; dropping them
   misses the provider cache after that turn.
 - Every turn is funded via `fund_turn`; usage rows carry `agent_session_id`.
 - Non-`rox_internal` MCP tools go through `NativeToolGate::refuse_remote_mcp`.
   Identify the internal server by `RemoteMcpToolSet::server_of`, never mangled names.
-- Account-access tools require `acting_as: requester | owner`; the gate asks owner
-  approval only when they differ. Unauthenticated native tools still ask the gate.
+- Account-access tools require `acting_as: requester | owner`; the owner approves
+  only when they differ. Unauthenticated native tools still ask the gate.
   Held approvals watch `request_context.cancel` (`check_unless_cancelled`).
 - Conversation turns always run code mode: missing `mcp__rox_internal__` code tools
   fail (`code_tools_listed`). Keep `NameSearch`, `ContentSearch`, `ListEntities`
@@ -36,13 +33,12 @@ tasks and idle release. Layers: `core`, `inbound`, `outbound`.
 - `auto` is a picker entry (`AutoModelSelector`); resolve capabilities via `models::resolve`.
 - Gemini turns replay signature state (`gemini_replay.rs`); missing state replays unsigned.
   Opener skips custom agents with instructions (`opener::NOT_OPENED`); `ROX_NEW_BOT_ID` keeps it.
-- A pin waits for a running summary to stop. List new helper models in
-  `core/src/processing.rs`.
-- Skill routing ranks the last two user messages; routed skills live in
-  `skill_session_journal`; agent-bound ones join every prompt.
+- A pin waits for a running summary. List new helper models in `core/src/processing.rs`.
+- Skill routing ranks the last two user messages into `skill_session_journal`;
+  agent-bound skills join every prompt.
 - The egress MCP client accepts only the configured egress bases.
 - Personal bots: [doc](../../../../docs/architecture/personal-bots.md).
-- `AgentExperiments` + `ExperimentResolver` (`core/src/experiments.rs`) is the single
-  composition boundary for experimental flags (`subagent-orchestrator`, `auto-skills`),
+- `AgentExperiments` + `ExperimentResolver` (`core/src/experiments.rs`) alone composes
+  experimental flags (`subagent-orchestrator`, `auto-skills`),
   resolved per turn in `RigTurnEngine` (zero network in `attach`/`rebuilds_identically`);
   child, unseen, and scoped turns clear `subagent_orchestrator` (scope checked only when ON).

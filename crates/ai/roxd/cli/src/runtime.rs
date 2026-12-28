@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use agent_runtime_protocol_core::connection::RuntimeChannel;
 use agent_runtime_protocol_core::schema::executor::ExecutorCapabilities;
-use macrod_core::ports::DialError;
-use roxd::executor::ExecutorEngine;
+use roxd_core::ports::DialError;
+use roxd_executor::ExecutorEngine;
 use tokio::sync::{Notify, watch};
 use tokio::time::Instant;
 use tokio_tungstenite::tungstenite;

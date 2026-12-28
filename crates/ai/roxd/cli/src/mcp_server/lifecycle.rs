@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use macrod_core::domain::{NativeSessionId, SocketPath};
-use macrod_core::mcp::{
+use roxd_core::domain::{NativeSessionId, SocketPath};
+use roxd_core::mcp::{
     ConnectStatus, ConnectToolInput, ConnectToolOutput, DaemonStatus, DisconnectToolInput,
     DisconnectToolOutput, IpcConnectRequest, IpcRequest, IpcResponse, IpcSessionLookup,
     McpToolCall, StatusToolInput, StatusToolOutput, ToolCallKind, tool_result_response,
@@ -605,7 +605,7 @@ fn format_connect_response(id: Value, response: IpcResponse) -> Value {
                 "error_code": code,
                 "retryable": retryable,
                 "daemon_status": match code {
-                    macrod_core::mcp::IpcErrorCode::GatewayOffline => DaemonStatus::GatewayOffline,
+                    roxd_core::mcp::IpcErrorCode::GatewayOffline => DaemonStatus::GatewayOffline,
                     _ => DaemonStatus::Running,
                 }
             })),
@@ -626,9 +626,9 @@ fn render_connect_text(output: &ConnectToolOutput) -> String {
         ConnectStatus::AlreadyConnected => "Already connected to Rox",
     };
     let mode_note = match output.mode {
-        macrod_core::domain::SteeringMode::Bidirectional => "live bidirectional steering",
-        macrod_core::domain::SteeringMode::ObserveOnly => "live transcript observe-only",
-        macrod_core::domain::SteeringMode::McpBridge => "MCP bridge (no native transcript)",
+        roxd_core::domain::SteeringMode::Bidirectional => "live bidirectional steering",
+        roxd_core::domain::SteeringMode::ObserveOnly => "live transcript observe-only",
+        roxd_core::domain::SteeringMode::McpBridge => "MCP bridge (no native transcript)",
     };
     let mut text = format!("{verb} ({mode_note}): {}", output.url);
     for warning in &output.warnings {

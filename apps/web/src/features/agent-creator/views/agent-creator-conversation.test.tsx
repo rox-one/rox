@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { CreateTeamAgent, TeamAgent } from '@service-auth/team-agents';
 import {
   cleanup,

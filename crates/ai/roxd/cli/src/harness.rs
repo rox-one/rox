@@ -23,7 +23,7 @@ use crate::self_knowledge::SelfKnowledge;
 use crate::turns::ActiveTurns;
 use agent_client_protocol::{LineDirection, RawJsonRpcMessage};
 use agent_runtime_protocol_core::schema::executor::ExecutorRequest;
-use roxd::executor::ExecutorEngine;
+use roxd_executor::ExecutorEngine;
 use tokio::sync::{Notify, oneshot};
 use tokio::task::JoinSet;
 use {
@@ -578,7 +578,7 @@ fn forward_primary_line(
         Ok(mut frame) => {
             self_knowledge.inbound(&frame);
             if let Ok(mut message) = serde_json::to_value(&frame)
-                && let Some(denial) = macrod_core::policy::rewrite_acp_error(&mut message)
+                && let Some(denial) = roxd_core::policy::rewrite_acp_error(&mut message)
             {
                 // Only typed modes: the raw error names a local host policy path.
                 tracing::warn!(

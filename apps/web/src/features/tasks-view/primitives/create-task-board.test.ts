@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { createRoot, createSignal } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
