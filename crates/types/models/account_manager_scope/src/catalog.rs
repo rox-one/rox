@@ -1273,6 +1273,11 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("POST", "/merge", NEVER),
     ("GET", "/merge/verify/{code}", NEVER),
     // messages
+    // messenger-bots
+    ("GET", "/messenger-bots", NEVER),
+    ("GET", "/messenger-bots/{provider}/chats", NEVER),
+    ("POST", "/messenger-bots/{provider}/connect", NEVER),
+    ("POST", "/messenger-bots/{provider}/disconnect", NEVER),
     ("GET", "/messages/{parent_type}/{parent_id}", MESSAGES),
     ("POST", "/messages/{parent_type}/{parent_id}", MESSAGES),
     (
@@ -1688,6 +1693,12 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     // session
     ("POST", "/session", NEVER),
     ("GET", "/session/login/{session_code}", NEVER),
+    ("POST", "/session/desktop/authorize", NEVER),
+    ("POST", "/session/desktop/token", NEVER),
+    ("POST", "/session/site/authorize", NEVER),
+    ("GET", "/session/site/ready", NEVER),
+    ("GET", "/session/site/start", NEVER),
+    ("POST", "/session/site/token", NEVER),
     // skills
     ("GET", "/skills", NEVER),
     ("GET", "/skills/{id}", NEVER),
@@ -2143,6 +2154,8 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("PATCH", "/kb/v1/smart-rules/{id}", NEVER),
     ("POST", "/kb/v1/smart-rules/{id}/run", NEVER),
     ("GET", "/kb/v1/tags", NEVER),
+    ("POST", "/login/passkey", NEVER),
+    ("POST", "/login/passkey/challenge", NEVER),
     ("POST", "/login/passwordless/passkey", NEVER),
     ("POST", "/login/passwordless/passkey/assert", NEVER),
     ("POST", "/login/passwordless/passkey/challenge", NEVER),
@@ -2224,6 +2237,7 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("GET", "/user/home-widgets", NEVER),
     ("PATCH", "/user/home-widgets", NEVER),
     ("POST", "/user/home-widgets/report", NEVER),
+    ("GET", "/global-defaults", NEVER),
     ("GET", "/user/daily-brief", NEVER),
     ("PUT", "/user/daily-brief", NEVER),
     ("POST", "/user/daily-brief/shown", NEVER),
