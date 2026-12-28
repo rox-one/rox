@@ -51,6 +51,9 @@ import type {
   DailyBriefShownRequest,
   DailyBriefShownResponse,
   DailyBriefState,
+  DesktopSignInCode,
+  DesktopSignInRequest,
+  DesktopSignInTokenRequest,
   DisableMemberReport,
   EmailConnectionProviders,
   EmailConnectionProvidersParams,
@@ -81,6 +84,10 @@ import type {
   GtmInviteOfferStatus,
   HandleErrorResponse,
   HomeLayout,
+  HomeSurfaceReport,
+  HomeWidgetSettings,
+  HomeWidgetSettingsPatch,
+  HomeWidgets,
   InitGithubLinkParams,
   InitGithubLinkResponse,
   InitGmailLinkParams,
@@ -95,6 +102,8 @@ import type {
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
   OwnerTimeZone,
+  PasskeySignInChallenge,
+  PasskeySignInRequest,
   PasswordlessCallbackParams,
   PasswordlessRequest,
   PasswordlessStartedResponse,
@@ -3806,6 +3815,141 @@ export const appleLogin = async (
   } as appleLoginResponse;
 };
 
+export type passkeySignInResponse200 = {
+  data: EmptyResponse;
+  status: 200;
+};
+
+export type passkeySignInResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type passkeySignInResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type passkeySignInResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type passkeySignInResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type passkeySignInResponse502 = {
+  data: string;
+  status: 502;
+};
+
+export type passkeySignInResponseSuccess = passkeySignInResponse200 & {
+  headers: Headers;
+};
+export type passkeySignInResponseError = (
+  | passkeySignInResponse400
+  | passkeySignInResponse403
+  | passkeySignInResponse404
+  | passkeySignInResponse500
+  | passkeySignInResponse502
+) & {
+  headers: Headers;
+};
+
+export type passkeySignInResponse =
+  | passkeySignInResponseSuccess
+  | passkeySignInResponseError;
+
+export const getPasskeySignInUrl = () => {
+  return `/login/passkey`;
+};
+
+/**
+ * @summary Verifies the passkey's answer and signs its owner in.
+ */
+export const passkeySignIn = async (
+  passkeySignInRequest: PasskeySignInRequest,
+  options?: RequestInit
+): Promise<passkeySignInResponse> => {
+  const res = await fetch(getPasskeySignInUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', passkeySignInRequest, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: passkeySignInResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as passkeySignInResponse;
+};
+
+export type passkeySignInChallengeResponse200 = {
+  data: PasskeySignInChallenge;
+  status: 200;
+};
+
+export type passkeySignInChallengeResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type passkeySignInChallengeResponseSuccess =
+  passkeySignInChallengeResponse200 & {
+    headers: Headers;
+  };
+export type passkeySignInChallengeResponseError =
+  passkeySignInChallengeResponse500 & {
+    headers: Headers;
+  };
+
+export type passkeySignInChallengeResponse =
+  | passkeySignInChallengeResponseSuccess
+  | passkeySignInChallengeResponseError;
+
+export const getPasskeySignInChallengeUrl = () => {
+  return `/login/passkey/challenge`;
+};
+
+/**
+ * @summary Issues the challenge for a passkey sign-in.
+ */
+export const passkeySignInChallenge = async (
+  options?: RequestInit
+): Promise<passkeySignInChallengeResponse> => {
+  const res = await fetch(getPasskeySignInChallengeUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: passkeySignInChallengeResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as passkeySignInChallengeResponse;
+};
+
 export type passwordLoginResponse200 = {
   data: UserTokensResponse;
   status: 200;
@@ -5212,6 +5356,154 @@ export const sessionCreation = async (
     status: res.status,
     headers: res.headers,
   } as sessionCreationResponse;
+};
+
+export type desktopSignInAuthorizeResponse200 = {
+  data: DesktopSignInCode;
+  status: 200;
+};
+
+export type desktopSignInAuthorizeResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type desktopSignInAuthorizeResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type desktopSignInAuthorizeResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type desktopSignInAuthorizeResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
+export type desktopSignInAuthorizeResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type desktopSignInAuthorizeResponseSuccess =
+  desktopSignInAuthorizeResponse200 & {
+    headers: Headers;
+  };
+export type desktopSignInAuthorizeResponseError = (
+  | desktopSignInAuthorizeResponse400
+  | desktopSignInAuthorizeResponse401
+  | desktopSignInAuthorizeResponse403
+  | desktopSignInAuthorizeResponse409
+  | desktopSignInAuthorizeResponse500
+) & {
+  headers: Headers;
+};
+
+export type desktopSignInAuthorizeResponse =
+  | desktopSignInAuthorizeResponseSuccess
+  | desktopSignInAuthorizeResponseError;
+
+export const getDesktopSignInAuthorizeUrl = () => {
+  return `/session/desktop/authorize`;
+};
+
+/**
+ * Only the person's own session may ask: an agent, a routine, an artifact's
+ * page or an API token would otherwise turn its limited access into a full
+ * session.
+ * @summary Issues a one-time code that signs the desktop app in as the caller.
+ */
+export const desktopSignInAuthorize = async (
+  desktopSignInRequest: DesktopSignInRequest,
+  options?: RequestInit
+): Promise<desktopSignInAuthorizeResponse> => {
+  const res = await fetch(getDesktopSignInAuthorizeUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', desktopSignInRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: desktopSignInAuthorizeResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as desktopSignInAuthorizeResponse;
+};
+
+export type desktopSignInTokenResponse200 = {
+  data: UserTokensResponse;
+  status: 200;
+};
+
+export type desktopSignInTokenResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type desktopSignInTokenResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type desktopSignInTokenResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type desktopSignInTokenResponse502 = {
+  data: ErrorResponse;
+  status: 502;
+};
+
+export type desktopSignInTokenResponseSuccess =
+  desktopSignInTokenResponse200 & {
+    headers: Headers;
+  };
+export type desktopSignInTokenResponseError = (
+  | desktopSignInTokenResponse400
+  | desktopSignInTokenResponse403
+  | desktopSignInTokenResponse500
+  | desktopSignInTokenResponse502
+) & {
+  headers: Headers;
+};
+
+export type desktopSignInTokenResponse =
+  | desktopSignInTokenResponseSuccess
+  | desktopSignInTokenResponseError;
+
+export const getDesktopSignInTokenUrl = () => {
+  return `/session/desktop/token`;
+};
+
+/**
+ * @summary Trades a one-time code and the secret behind its challenge for a session of
+the desktop app's own.
+ */
+export const desktopSignInToken = async (
+  desktopSignInTokenRequest: DesktopSignInTokenRequest,
+  options?: RequestInit
+): Promise<desktopSignInTokenResponse> => {
+  const res = await fetch(getDesktopSignInTokenUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', desktopSignInTokenRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: desktopSignInTokenResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as desktopSignInTokenResponse;
 };
 
 export type sessionLoginResponse200 = {
@@ -10360,6 +10652,187 @@ export const deletePersonalHomeLayout = async (
     status: res.status,
     headers: res.headers,
   } as deletePersonalHomeLayoutResponse;
+};
+
+export type getHomeWidgetsResponse200 = {
+  data: HomeWidgets;
+  status: 200;
+};
+
+export type getHomeWidgetsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getHomeWidgetsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getHomeWidgetsResponseSuccess = getHomeWidgetsResponse200 & {
+  headers: Headers;
+};
+export type getHomeWidgetsResponseError = (
+  | getHomeWidgetsResponse401
+  | getHomeWidgetsResponse500
+) & {
+  headers: Headers;
+};
+
+export type getHomeWidgetsResponse =
+  | getHomeWidgetsResponseSuccess
+  | getHomeWidgetsResponseError;
+
+export const getGetHomeWidgetsUrl = () => {
+  return `/user/home-widgets`;
+};
+
+/**
+ * @summary The caller's Home widget settings, and what is remembered about their use.
+ */
+export const getHomeWidgets = async (
+  options?: RequestInit
+): Promise<getHomeWidgetsResponse> => {
+  const res = await fetch(getGetHomeWidgetsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getHomeWidgetsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getHomeWidgetsResponse;
+};
+
+export type patchHomeWidgetsResponse200 = {
+  data: HomeWidgetSettings;
+  status: 200;
+};
+
+export type patchHomeWidgetsResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type patchHomeWidgetsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type patchHomeWidgetsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type patchHomeWidgetsResponseSuccess = patchHomeWidgetsResponse200 & {
+  headers: Headers;
+};
+export type patchHomeWidgetsResponseError = (
+  | patchHomeWidgetsResponse400
+  | patchHomeWidgetsResponse401
+  | patchHomeWidgetsResponse500
+) & {
+  headers: Headers;
+};
+
+export type patchHomeWidgetsResponse =
+  | patchHomeWidgetsResponseSuccess
+  | patchHomeWidgetsResponseError;
+
+export const getPatchHomeWidgetsUrl = () => {
+  return `/user/home-widgets`;
+};
+
+/**
+ * @summary Change the caller's Home widget settings. What the body leaves out stays.
+Turning a tracking choice off deletes what it had collected.
+ */
+export const patchHomeWidgets = async (
+  homeWidgetSettingsPatch: HomeWidgetSettingsPatch,
+  options?: RequestInit
+): Promise<patchHomeWidgetsResponse> => {
+  const res = await fetch(getPatchHomeWidgetsUrl(), {
+    ...options,
+    ...jsonRequestOptions('PATCH', homeWidgetSettingsPatch, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchHomeWidgetsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as patchHomeWidgetsResponse;
+};
+
+export type reportHomeWidgetsResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type reportHomeWidgetsResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type reportHomeWidgetsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type reportHomeWidgetsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type reportHomeWidgetsResponseSuccess = reportHomeWidgetsResponse204 & {
+  headers: Headers;
+};
+export type reportHomeWidgetsResponseError = (
+  | reportHomeWidgetsResponse400
+  | reportHomeWidgetsResponse401
+  | reportHomeWidgetsResponse500
+) & {
+  headers: Headers;
+};
+
+export type reportHomeWidgetsResponse =
+  | reportHomeWidgetsResponseSuccess
+  | reportHomeWidgetsResponseError;
+
+export const getReportHomeWidgetsUrl = () => {
+  return `/user/home-widgets/report`;
+};
+
+/**
+ * @summary Take what one of the caller's surfaces saw: which widgets it shows, in
+what order and state. Action counts and the workspace are kept only when
+the caller lets them be.
+ */
+export const reportHomeWidgets = async (
+  homeSurfaceReport: HomeSurfaceReport,
+  options?: RequestInit
+): Promise<reportHomeWidgetsResponse> => {
+  const res = await fetch(getReportHomeWidgetsUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', homeSurfaceReport, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reportHomeWidgetsResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as reportHomeWidgetsResponse;
 };
 
 export type getUserLanguageResponse200 = {
