@@ -34,6 +34,22 @@ fn allows_static_origins() {
     assert!(is_allowed_origin("tauri://localhost"));
 }
 
+/// They recognize a visitor through `/auth/session/site/*`, which has its own
+/// CORS layer. Listed here, they could call every route with the visitor's cookies.
+#[test]
+fn rejects_the_sites_that_only_recognize_a_visitor() {
+    for origin in [
+        "https://stats.rox.one",
+        "https://status.rox.one",
+        "https://rox.computer",
+        "https://rox.media",
+        "https://rox.directory",
+        "https://rox.ventures",
+    ] {
+        assert!(!is_allowed_origin(origin), "{origin}");
+    }
+}
+
 #[tokio::test]
 async fn preflight_is_cacheable_for_two_hours() {
     use axum::{

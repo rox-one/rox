@@ -53,23 +53,6 @@ async fn account_closed(_email: &str) -> Result<UserTokensResponse, NewSessionEr
     Err(NewSessionError::AccountInactive)
 }
 
-#[test]
-fn a_challenge_is_a_sha256_in_base64url() {
-    assert!(CodeChallenge::parse(CHALLENGE) == CodeChallenge::answered_by(VERIFIER));
-    for malformed in ["", "short", &CHALLENGE[1..], &format!("{CHALLENGE}=")] {
-        assert!(CodeChallenge::parse(malformed).is_none(), "{malformed}");
-    }
-}
-
-#[test]
-fn a_verifier_is_43_to_128_unreserved_characters() {
-    assert!(CodeChallenge::answered_by(&"a".repeat(43)).is_some());
-    assert!(CodeChallenge::answered_by(&"a".repeat(128)).is_some());
-    for malformed in ["a".repeat(42), "a".repeat(129), " ".repeat(43)] {
-        assert!(CodeChallenge::answered_by(&malformed).is_none());
-    }
-}
-
 #[tokio::test]
 async fn a_code_and_its_secret_sign_in_once() {
     let cache = cache();

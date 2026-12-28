@@ -158,3 +158,26 @@ describe('font', () => {
     }
   });
 });
+
+describe('sign-in with Rox', () => {
+  test('every page recognizes the visitor and allows only Rox to be asked', async () => {
+    for (const path of paths) {
+      const response = await get(path);
+      const html = await response.text();
+      expect(html).toContain('data-rox-visitor');
+      const [, script] = html.match(/src="(\/rox-sso\.js\?v=\w+)"/) ?? [];
+      expect((await get(script)).status).toBe(200);
+      expect(response.headers.get('content-security-policy')).toContain(
+        'connect-src https://app.rox.one;'
+      );
+    }
+  });
+
+  test('the return page is not kept and not indexed', async () => {
+    const response = await get('/rox-sso');
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    const html = await response.text();
+    expect(html).toContain('noindex');
+    expect(html).toContain('data-rox-site="directory"');
+  });
+});

@@ -17,7 +17,8 @@ const paths = [
   ...found(await text('/sitemap.xml'), /<loc>([^<]+)<\/loc>/g).map(
     (url) => new URL(url).pathname
   ),
-  ...found(await text('/'), /"(\/site\.(?:css|js)\?v=\w+)"/g),
+  ...found(await text('/'), /"(\/(?:site|rox-sso)\.(?:css|js)\?v=\w+)"/g),
+  '/rox-sso',
   '/icon.svg',
   '/robots.txt',
   '/sitemap.xml',
