@@ -82,6 +82,11 @@ fn t08_team_creation_is_idempotent_and_get_preview_never_joins_or_bills() {
         engine.create_team_idempotent("idem-bad-2", owner, "Acme", "..bad", None, None, now),
         Err(CreateTeamError::InvalidHandle(_))
     ));
+    // A service name is closed to new teams as well as to people.
+    assert!(matches!(
+        engine.create_team_idempotent("idem-bad-4", owner, "Acme", " Stats ", None, None, now),
+        Err(CreateTeamError::InvalidHandle(_))
+    ));
     // Negative storage contribution cap is rejected.
     assert!(matches!(
         engine.create_team_idempotent(
