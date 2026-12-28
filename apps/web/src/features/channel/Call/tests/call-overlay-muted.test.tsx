@@ -95,7 +95,6 @@ vi.mock('../CallControls/CallControls', () => ({
 }));
 
 const discussionSlot = {
-  label: () => undefined,
   opensByDefault: () => false,
   hasUpdates: () => false,
   render: (panel: { open: boolean; onClose: () => void }) => (

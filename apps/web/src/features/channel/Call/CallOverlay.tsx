@@ -83,8 +83,6 @@ export function CallOverlay(props: {
   accessMode?: 'guest' | 'member';
   /** The host's discussion for this call. */
   discussion?: {
-    /** Names the discussion. */
-    label: () => string | undefined;
     /** Open the panel as soon as this turns true. */
     opensByDefault: () => boolean;
     /** There's news for someone whose panel is closed. */

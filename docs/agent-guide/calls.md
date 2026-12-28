@@ -782,8 +782,8 @@ quarter of the panel (at least 112px) and scrolls on its own; the chat takes the
 The call discussion reuses the main channel panel and its thread/draft owner.
 Its composer says **Message this call…**, has no reply flag, and still posts into
 the call thread. Call replies render as a flat list without thread connectors.
-The sidebar and phone drawer share this layout. While the phone keyboard is up, the
-roster hides so the chat keeps the room.
+The sidebar and phone drawer share this layout. While the phone keyboard is up (iOS
+and the native apps report it), the roster hides so the chat keeps the room.
 **Participants** shows the live attendee count and a scrollable roster, including
 you and connected guests but excluding recording agents. Rows show names,
 avatars, microphone and camera state, and a speaking indicator. Off microphones
