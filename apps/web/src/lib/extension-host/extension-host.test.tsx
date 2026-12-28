@@ -669,6 +669,14 @@ describe('ExtensionViewPane', () => {
 });
 
 describe('Navigation extension panels', () => {
+  // jsdom has no media queries, and the top bar reads the window's width.
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) =>
+      Object.assign(new EventTarget(), { matches: false, media })
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
   it.each(['left', 'top'])(
     'renders enabled rail panels as buttons and opens them on click (%s)',
     async (position) => {
