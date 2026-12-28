@@ -1,4 +1,3 @@
-import array
 import asyncio
 import importlib.metadata
 import logging
@@ -7,7 +6,7 @@ import sys
 import types
 import uuid
 import warnings
-from collections import deque
+from collections.abc import AsyncIterable, AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -16,56 +15,86 @@ import numpy as np
 from dotenv import load_dotenv
 from livekit import rtc
 from livekit.agents import (
+    APIConnectOptions,
     Agent,
+    AgentServer,
     AgentSession,
     AutoSubscribe,
     JobContext,
     JobProcess,
     StopResponse,
-    UserStateChangedEvent,
     cli,
     llm,
     room_io,
     stt as stt_pkg,
     utils,
+    vad as vad_pkg,
     WorkerOptions,
 )
 from livekit.plugins import groq, silero
 
-# `resemblyzer==0.1.4` imports `webrtcvad==2.0.10`, which calls
-# `pkg_resources.get_distribution("webrtcvad").version` at import time.
-# `setuptools>=82` removed `pkg_resources`, so temporarily expose a minimal
-# `importlib.metadata` shim for that import only and remove it afterwards so
-# later imports take their own `importlib` fallback cleanly.
-_installed_pkg_resources_shim = False
-with warnings.catch_warnings():
-    warnings.filterwarnings(
-        "ignore",
-        message=r"pkg_resources is deprecated as an API.*",
-        category=UserWarning,
-    )
-    try:
-        import pkg_resources  # noqa: F401
-    except ModuleNotFoundError:
-        _pkg_resources_shim = types.ModuleType("pkg_resources")
-        _pkg_resources_shim.get_distribution = lambda name: types.SimpleNamespace(
-            version=importlib.metadata.version(name)
-        )
-        sys.modules["pkg_resources"] = _pkg_resources_shim
-        _installed_pkg_resources_shim = True
-    try:
-        from resemblyzer import VoiceEncoder, preprocess_wav
-    finally:
-        if _installed_pkg_resources_shim:
-            sys.modules.pop("pkg_resources", None)
-
 load_dotenv()
+
+# Voice embeddings split a microphone that several people share and match a
+# voice to a known person. They bring PyTorch: about 3 GiB per process. Without
+# them each line is attributed to the participant whose microphone it came from.
+VOICE_EMBEDDINGS = os.environ.get("VOICE_EMBEDDINGS", "on") != "off"
+
+if VOICE_EMBEDDINGS:
+    # `resemblyzer==0.1.4` imports `webrtcvad==2.0.10`, which calls
+    # `pkg_resources.get_distribution("webrtcvad").version` at import time.
+    # `setuptools>=82` removed `pkg_resources`, so temporarily expose a minimal
+    # `importlib.metadata` shim for that import only and remove it afterwards so
+    # later imports take their own `importlib` fallback cleanly.
+    _installed_pkg_resources_shim = False
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r"pkg_resources is deprecated as an API.*",
+            category=UserWarning,
+        )
+        try:
+            import pkg_resources  # noqa: F401
+        except ModuleNotFoundError:
+            _pkg_resources_shim = types.ModuleType("pkg_resources")
+            _pkg_resources_shim.get_distribution = lambda name: types.SimpleNamespace(
+                version=importlib.metadata.version(name)
+            )
+            sys.modules["pkg_resources"] = _pkg_resources_shim
+            _installed_pkg_resources_shim = True
+        try:
+            from resemblyzer import VoiceEncoder, preprocess_wav
+        finally:
+            if _installed_pkg_resources_shim:
+                sys.modules.pop("pkg_resources", None)
 
 logger = logging.getLogger("rox-transcriber")
 
+
+def drop_speech_from_log(record: logging.LogRecord) -> bool:
+    """LiveKit attaches what people said to some of its warnings."""
+    for name in [name for name in vars(record) if name.startswith("lk.pii")]:
+        delattr(record, name)
+    return True
+
+
+logging.getLogger("livekit.agents").addFilter(drop_speech_from_log)
+
 ROX_API_URL = os.environ.get("ROX_API_URL", "http://localhost:8080")
 INTERNAL_CALL_SECRET = os.environ.get("INTERNAL_CALL_SECRET", "")
+# How many calls this worker takes at once. Unset, it takes calls until the
+# machine's CPU is busy, which on a shared machine turns calls away at random.
+MAX_CALLS = int(os.environ.get("MAX_CALLS", "0"))
 GROQ_STT_MODEL = "whisper-large-v3-turbo"
+# A lost clip is a hole in the transcript, so ride out a provider hiccup.
+RECOGNITION_RETRIES = APIConnectOptions(max_retry=5, retry_interval=2.0, timeout=30.0)
+POST_ATTEMPTS = 5
+
+# Someone who talks without a pause is cut at the first quiet moment after this
+# long, and in mid-word only at the maximum.
+LONG_UTTERANCE_SECONDS = 15.0
+MAX_UTTERANCE_SECONDS = 28.0
+
 GROQ_DEFAULT_API_BASE = "https://api.groq.com/openai/v1"
 
 
@@ -173,6 +202,74 @@ class VoiceClusterResolver:
         cluster.samples += 1
 
 
+@dataclass
+class Utterance:
+    """Speech between two pauses, with the wall-clock times it was said at."""
+
+    frames: list[rtc.AudioFrame]
+    started_at: datetime
+    ended_at: datetime
+
+
+def _seconds(frames: list[rtc.AudioFrame]) -> float:
+    return sum(f.samples_per_channel / f.sample_rate for f in frames)
+
+
+async def split_speech(
+    audio: AsyncIterable[rtc.AudioFrame], detector: vad_pkg.VAD
+) -> AsyncIterator[Utterance]:
+    """Cut a participant's audio into utterances as they are said.
+
+    Whisper takes whole clips and reports no word times, so the detector is what
+    says when something was said. Unlike `stt.StreamAdapter`, speech that is
+    still going when the audio ends is not lost, and neither is speech longer
+    than the detector's buffer.
+    """
+    stream = detector.stream()
+
+    async def feed() -> None:
+        try:
+            async for frame in audio:
+                stream.push_frame(frame)
+        finally:
+            stream.end_input()
+
+    feeding = asyncio.create_task(feed())
+    frames: list[rtc.AudioFrame] = []
+    started_at: datetime | None = None
+    has_speech = False
+    try:
+        async for event in stream:
+            now = datetime.now(timezone.utc)
+            if event.type == vad_pkg.VADEventType.START_OF_SPEECH:
+                frames = list(event.frames)
+                started_at = now - timedelta(seconds=event.speech_duration)
+                has_speech = True
+            elif started_at is None:
+                continue
+            elif event.type == vad_pkg.VADEventType.INFERENCE_DONE:
+                frames.extend(event.frames)
+                quiet = event.probability < 0.5
+                has_speech = has_speech or not quiet
+                length = _seconds(frames)
+                if length >= LONG_UTTERANCE_SECONDS and (
+                    quiet or length >= MAX_UTTERANCE_SECONDS
+                ):
+                    if has_speech:
+                        yield Utterance(frames, started_at, now)
+                    frames, started_at, has_speech = [], now, False
+            elif event.type == vad_pkg.VADEventType.END_OF_SPEECH:
+                if has_speech:
+                    ended_at = now - timedelta(seconds=event.silence_duration)
+                    yield Utterance(frames, started_at, max(ended_at, started_at))
+                frames, started_at, has_speech = [], None, False
+        if started_at is not None and has_speech:
+            yield Utterance(frames, started_at, datetime.now(timezone.utc))
+    finally:
+        await utils.aio.cancel_and_wait(feeding)
+        await stream.aclose()
+
+
 class Transcriber(Agent):
     """STT-only agent bound to a single participant."""
 
@@ -182,7 +279,8 @@ class Transcriber(Agent):
         participant_identity: str,
         channel_id: str,
         http_client: httpx.AsyncClient,
-        voice_encoder: VoiceEncoder | None = None,
+        vad: vad_pkg.VAD,
+        voice_encoder: "VoiceEncoder | None" = None,
     ):
         super().__init__(
             instructions="Transcribe user speech.",
@@ -198,83 +296,132 @@ class Transcriber(Agent):
         self.channel_id = channel_id
         self.http_client = http_client
         self.voice_encoder = voice_encoder
-        # Rolling buffer of recent audio frames keyed off this participant's
-        # stream. Used to compute a speaker-embedding on turn completion.
-        # `_audio_sample_rate` and `_audio_num_channels` are captured from
-        # the first frame so we can stitch the buffer back into a flat PCM
-        # array at embed time without re-inspecting every frame.
-        self._audio_frames: deque[rtc.AudioFrame] = deque()
-        self._audio_buffered_samples: int = 0
-        self._audio_sample_rate: int | None = None
-        self._audio_num_channels: int | None = None
-        # Wall-clock estimate of the STT stream's t=0 (the moment the STT
-        # began consuming this participant's audio). Each FINAL gives us
-        # an upper bound — `now() - words[-1].end_time` is at most
-        # `true_t0 + final_delivery_lag` — so the MIN across FINALs
-        # converges to the true value. Used to translate the STT's
-        # stream-relative word offsets into absolute UTC for segment
-        # timestamps and to anchor the recording timeline on the server.
-        self._stream_t0_wall: datetime | None = None
-        # Min/max STT-stream-relative word offsets (seconds) seen
-        # across FINALs within the current turn. Combined with
-        # `_stream_t0_wall` these give ended_at without baking in
-        # FINAL-delivery lag. The model's word times are not alignments:
-        # a turn's first word starts where the previous turn ended (0.0 for
-        # the first), so the start is corrected with VAD speech onsets.
-        self._pending_first_word_offset: float | None = None
-        self._pending_last_word_offset: float | None = None
-        # Wall-clock instants Silero VAD heard this participant start
-        # speaking, oldest first. A turn starts at the last onset before its
-        # first transcript text arrived, so a cough or click that produced
-        # no text never becomes a start. The onset a turn used is the lower
-        # bound for the next, so speech that spans two turns doesn't start
-        # both. Later onsets are kept past a turn's completion because the
-        # next turn's onset can arrive before this turn's callback runs.
-        self._speech_onsets: deque[datetime] = deque(maxlen=64)
-        self._last_used_onset: datetime | None = None
-        self._pending_first_text_at: datetime | None = None
-        # Resemblyzer turn-level clustering is the source of
-        # diarizedSpeakerId. A turn too short or noisy to embed reuses the
-        # previous turn's id: on one participant's track it is most likely
-        # the same voice, and the server links a participant's voice only
-        # when every segment carries the same diarizedSpeakerId.
+        self._speech_detector = vad
+        # When this participant's audio began. The server anchors the
+        # recording's timeline to the earliest one in the call.
+        self._stream_started_at: datetime | None = None
+        # Recognition outlives the session: the last words are still being
+        # recognized when the participant, or everyone, has left.
+        self._recognizing: set[asyncio.Task] = set()
+        # Resemblyzer clustering is the source of diarizedSpeakerId. An
+        # utterance too short or noisy to embed reuses the previous id: on one
+        # participant's track it is most likely the same voice, and the server
+        # links a participant's voice only when every segment carries the same
+        # diarizedSpeakerId.
         self._voice_cluster_resolver = VoiceClusterResolver(
             channel_id=channel_id,
             participant_identity=participant_identity,
         )
         self._last_diarized_speaker_id: str | None = None
 
-    async def on_enter(self) -> None:
-        self.session.on("user_state_changed", self._on_user_state_changed)
+    async def finish(self) -> None:
+        """Wait until everything heard so far is recognized and posted."""
+        await asyncio.gather(*self._recognizing, return_exceptions=True)
 
-    async def on_exit(self) -> None:
-        self.session.off("user_state_changed", self._on_user_state_changed)
+    async def stt_node(self, audio, model_settings):
+        """Post every utterance, and yield its text as the live caption."""
 
-    def _on_user_state_changed(self, ev: UserStateChangedEvent) -> None:
-        # For "speaking", created_at is VAD's speech start, back-dated by
-        # the speech it needed to detect it.
-        if ev.new_state == "speaking":
-            self._speech_onsets.append(
-                datetime.fromtimestamp(ev.created_at, timezone.utc)
+        async def heard():
+            async for frame in audio:
+                if self._stream_started_at is None:
+                    self._stream_started_at = datetime.now(timezone.utc)
+                yield frame
+
+        utterances: asyncio.Queue[Utterance | None] = asyncio.Queue()
+        captions: asyncio.Queue[stt_pkg.SpeechEvent | None] = asyncio.Queue()
+        recognizing = asyncio.create_task(self._recognize(utterances, captions))
+        self._recognizing.add(recognizing)
+        recognizing.add_done_callback(self._recognizing.discard)
+
+        async def split() -> None:
+            try:
+                async for utterance in split_speech(heard(), self._speech_detector):
+                    utterances.put_nowait(utterance)
+            finally:
+                utterances.put_nowait(None)
+
+        splitting = asyncio.create_task(split())
+        try:
+            while (caption := await captions.get()) is not None:
+                yield caption
+        finally:
+            await utils.aio.cancel_and_wait(splitting)
+
+    async def _recognize(
+        self,
+        utterances: "asyncio.Queue[Utterance | None]",
+        captions: "asyncio.Queue[stt_pkg.SpeechEvent | None]",
+    ) -> None:
+        """Turn utterances into posted segments, one after another."""
+        try:
+            while (utterance := await utterances.get()) is not None:
+                try:
+                    event = await self.stt.recognize(
+                        utterance.frames, conn_options=RECOGNITION_RETRIES
+                    )
+                except Exception as exc:
+                    # Never the exception's text: a provider can quote speech.
+                    logger.error(
+                        "failed to recognize %.1f s of speech participant=%s error=%s",
+                        _seconds(utterance.frames),
+                        self.participant_identity,
+                        type(exc).__name__,
+                    )
+                    continue
+                text = event.alternatives[0].text.strip() if event.alternatives else ""
+                if text:
+                    captions.put_nowait(event)
+                    await self._post_segment(utterance, text)
+        finally:
+            captions.put_nowait(None)
+
+    async def on_user_turn_completed(
+        self, chat_ctx: llm.ChatContext, new_message: llm.ChatMessage
+    ):
+        # There is nobody to answer.
+        raise StopResponse()
+
+    async def _compute_voice_embedding(
+        self, frames: list[rtc.AudioFrame]
+    ) -> list[float] | None:
+        """Embed the end of an utterance with Resemblyzer.
+
+        Runs the CPU-bound preprocess+embed on a worker thread to keep the
+        agent event loop responsive. Returns `None` when there isn't enough
+        speech, when no encoder is configured, or when the model raises.
+        """
+        if (
+            self.voice_encoder is None
+            or _seconds(frames) < VOICE_EMBEDDING_MIN_SECONDS
+        ):
+            return None
+
+        encoder = self.voice_encoder
+        clip = rtc.combine_audio_frames(frames)
+        sample_rate = clip.sample_rate
+        num_channels = clip.num_channels
+        pcm_bytes = bytes(clip.data)
+
+        def _embed() -> list[float] | None:
+            samples = (
+                np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
             )
+            if num_channels > 1:
+                samples = samples.reshape(-1, num_channels).mean(axis=1)
+            samples = samples[-int(VOICE_EMBEDDING_BUFFER_SECONDS * sample_rate) :]
+            try:
+                wav = preprocess_wav(samples, source_sr=sample_rate)
+            except Exception:
+                logger.exception("preprocess_wav failed")
+                return None
+            try:
+                embedding = encoder.embed_utterance(wav)
+            except Exception:
+                logger.exception("voice encoder embed_utterance failed")
+                return None
+            return embedding.astype(np.float32).tolist()
 
-    def _take_speech_onset(self, first_text_at: datetime) -> datetime | None:
-        """Return the last onset after the previous turn's and not after
-        `first_text_at`, dropping it and every earlier onset."""
-        lower_bound = self._last_used_onset
-        onset = max(
-            (
-                o
-                for o in self._speech_onsets
-                if (lower_bound is None or o > lower_bound) and o <= first_text_at
-            ),
-            default=None,
-        )
-        if onset is not None:
-            while self._speech_onsets and self._speech_onsets[0] <= onset:
-                self._speech_onsets.popleft()
-            self._last_used_onset = onset
-        return onset
+        return await asyncio.to_thread(_embed)
 
     def _resolve_embedding_diarized_speaker_id(
         self, embedding: list[float] | None
@@ -296,257 +443,60 @@ class Transcriber(Agent):
         )
         return diarized_speaker_id
 
-    # Keep a bounded rolling audio buffer per participant. Resemblyzer needs
-    # enough speech for a useful embedding; the cap keeps memory bounded for
-    # long-running sessions.
-    _AUDIO_BUFFER_MAX_SECONDS = VOICE_EMBEDDING_BUFFER_SECONDS
+    async def _post_segment(self, utterance: Utterance, content: str) -> None:
+        embedding = await self._compute_voice_embedding(utterance.frames)
+        diarized_speaker_id = (
+            self._resolve_embedding_diarized_speaker_id(embedding)
+            or self._last_diarized_speaker_id
+        )
+        self._last_diarized_speaker_id = diarized_speaker_id
 
-    def _record_audio_frame(self, frame: rtc.AudioFrame) -> None:
-        if self._audio_sample_rate is None:
-            self._audio_sample_rate = frame.sample_rate
-            self._audio_num_channels = frame.num_channels
-        self._audio_frames.append(frame)
-        self._audio_buffered_samples += frame.samples_per_channel
-        if self._audio_sample_rate:
-            max_samples = int(self._AUDIO_BUFFER_MAX_SECONDS * self._audio_sample_rate)
-            while self._audio_buffered_samples > max_samples and self._audio_frames:
-                dropped = self._audio_frames.popleft()
-                self._audio_buffered_samples -= dropped.samples_per_channel
-
-    def _drain_audio_buffer(self) -> tuple[array.array, int, int] | None:
-        """Return the buffered audio as (interleaved int16 PCM, rate, channels).
-
-        Returns `None` when no audio has been captured yet. Clears the buffer
-        so the next turn starts fresh.
-        """
-        if not self._audio_frames or self._audio_sample_rate is None:
-            return None
-        pcm = array.array("h")
-        for frame in self._audio_frames:
-            pcm.frombytes(bytes(frame.data))
-        sample_rate = self._audio_sample_rate
-        num_channels = self._audio_num_channels or 1
-        self._audio_frames.clear()
-        self._audio_buffered_samples = 0
-        return pcm, sample_rate, num_channels
-
-    # Resemblyzer needs enough speech for a usable embedding; shorter buffers
-    # produce noisy / unreliable vectors.
-    _MIN_EMBED_SECONDS = VOICE_EMBEDDING_MIN_SECONDS
-
-    async def _compute_voice_embedding(self) -> list[float] | None:
-        """Drain the audio buffer and embed it with Resemblyzer.
-
-        Runs the CPU-bound preprocess+embed on a worker thread to keep the
-        agent event loop responsive. Returns `None` when there isn't enough
-        speech, when no encoder is configured, or when the model raises.
-        """
-        if self.voice_encoder is None:
-            return None
-        drained = self._drain_audio_buffer()
-        if drained is None:
-            return None
-        pcm, sample_rate, num_channels = drained
-        if len(pcm) == 0:
-            return None
-        duration_seconds = len(pcm) / float(sample_rate * max(num_channels, 1))
-        if duration_seconds < self._MIN_EMBED_SECONDS:
-            return None
-
-        encoder = self.voice_encoder
-        pcm_bytes = pcm.tobytes()
-
-        def _embed() -> list[float] | None:
-            samples = (
-                np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+        started_at = utterance.started_at.isoformat()
+        segment_id = str(
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"{self.channel_id}:{self.participant_identity}:{started_at}",
             )
-            if num_channels > 1:
-                samples = samples.reshape(-1, num_channels).mean(axis=1)
+        )
+        segment = {
+            "segmentId": segment_id,
+            "speakerId": self.participant_identity,
+            "diarizedSpeakerId": diarized_speaker_id,
+            "content": content,
+            "startedAt": started_at,
+            "endedAt": utterance.ended_at.isoformat(),
+            # Sent so the server can anchor `recording_started_at` to
+            # the earliest first-audio-frame instant across participants
+            # rather than the egress webhook envelope time (which fires
+            # before any audio is captured).
+            "streamStartedAt": (
+                self._stream_started_at.isoformat() if self._stream_started_at else None
+            ),
+            "embedding": embedding,
+            "isFinal": True,
+        }
+        delay_seconds = 0.25
+        for attempt in range(1, POST_ATTEMPTS + 1):
             try:
-                wav = preprocess_wav(samples, source_sr=sample_rate)
-            except Exception:
-                logger.exception("preprocess_wav failed")
-                return None
-            try:
-                embedding = encoder.embed_utterance(wav)
-            except Exception:
-                logger.exception("voice encoder embed_utterance failed")
-                return None
-            return embedding.astype(np.float32).tolist()
-
-        return await asyncio.to_thread(_embed)
-
-    async def stt_node(self, audio, model_settings):
-        async def _tee():
-            async for frame in audio:
-                self._record_audio_frame(frame)
-                yield frame
-
-        async for event in super().stt_node(_tee(), model_settings):
-            if (
-                isinstance(event, stt_pkg.SpeechEvent)
-                and event.type
-                in (
-                    stt_pkg.SpeechEventType.INTERIM_TRANSCRIPT,
-                    stt_pkg.SpeechEventType.FINAL_TRANSCRIPT,
+                resp = await self.http_client.post(
+                    f"{ROX_API_URL}/call/{self.channel_id}/transcript",
+                    json=segment,
+                    headers={"x-macro-internal-call": INTERNAL_CALL_SECRET},
                 )
-                and event.alternatives
-                and event.alternatives[0].text
-                and self._pending_first_text_at is None
-            ):
-                self._pending_first_text_at = datetime.now(timezone.utc)
-
-            if isinstance(event, stt_pkg.SpeechEvent) and (
-                event.type == stt_pkg.SpeechEventType.FINAL_TRANSCRIPT
-            ):
-                alt = event.alternatives[0] if event.alternatives else None
-                words = list(getattr(alt, "words", None) or ())
-                if words:
-                    first_offset = words[0].start_time
-                    last_offset = words[-1].end_time
-
-                    # Refine stream-t0 estimate. `now() - last_word.end_time`
-                    # bounds true_t0 from above (because now() arrives at
-                    # least final_delivery_lag after the last word ended);
-                    # the MIN across FINALs is our best estimate.
-                    implied_t0 = datetime.now(timezone.utc) - timedelta(
-                        seconds=last_offset
-                    )
-                    if (
-                        self._stream_t0_wall is None
-                        or implied_t0 < self._stream_t0_wall
-                    ):
-                        self._stream_t0_wall = implied_t0
-
-                    if (
-                        self._pending_first_word_offset is None
-                        or first_offset < self._pending_first_word_offset
-                    ):
-                        self._pending_first_word_offset = first_offset
-                    if (
-                        self._pending_last_word_offset is None
-                        or last_offset > self._pending_last_word_offset
-                    ):
-                        self._pending_last_word_offset = last_offset
-            yield event
-
-    async def on_user_turn_completed(
-        self, chat_ctx: llm.ChatContext, new_message: llm.ChatMessage
-    ):
-        content = new_message.text_content
-        # Snapshot pending state and clear unconditionally so an empty-content
-        # turn (e.g. VAD ended a turn with no final text) can't leak word
-        # offsets into the next turn's accumulators.
-        first_word_offset = self._pending_first_word_offset
-        last_word_offset = self._pending_last_word_offset
-        first_text_at = self._pending_first_text_at
-        self._pending_first_word_offset = None
-        self._pending_last_word_offset = None
-        self._pending_first_text_at = None
-        # Always drain the audio buffer at turn boundary even on empty
-        # content so leftover frames don't bleed into the next turn's
-        # embedding. _compute_voice_embedding returns None when there's
-        # nothing usable.
-        embedding = await self._compute_voice_embedding() if content else None
-        if not content:
-            self._drain_audio_buffer()
-
-        if content:
-            now = datetime.now(timezone.utc)
-            if (
-                self._stream_t0_wall is not None
-                and first_word_offset is not None
-                and last_word_offset is not None
-            ):
-                started_at = self._stream_t0_wall + timedelta(seconds=first_word_offset)
-                ended_at = self._stream_t0_wall + timedelta(seconds=last_word_offset)
-            else:
-                started_at = now
-                ended_at = now
-
-            onset = self._take_speech_onset(first_text_at or now)
-            if onset is not None:
-                started_at = min(max(started_at, onset), ended_at)
-
-            extra = new_message.extra if isinstance(new_message.extra, dict) else {}
-            source_id = (
-                extra.get("provider_message_id")
-                or extra.get("providerMessageId")
-                or new_message.id
-            )
-            segment_seed = (
-                f"{self.channel_id}:{self.participant_identity}:{source_id}:"
-                f"{started_at.isoformat()}"
-            )
-            segment_id = str(uuid.uuid5(uuid.NAMESPACE_URL, segment_seed))
-
-            diarized_speaker_id = (
-                self._resolve_embedding_diarized_speaker_id(embedding)
-                or self._last_diarized_speaker_id
-            )
-            self._last_diarized_speaker_id = diarized_speaker_id
-
-            segment = {
-                "segmentId": segment_id,
-                "speakerId": self.participant_identity,
-                "diarizedSpeakerId": diarized_speaker_id,
-                "content": content,
-                "startedAt": started_at.isoformat(),
-                "endedAt": ended_at.isoformat(),
-                # Sent so the server can anchor `recording_started_at` to
-                # the earliest first-audio-frame instant across participants
-                # rather than the egress webhook envelope time (which fires
-                # before any audio is captured).
-                "streamStartedAt": (
-                    self._stream_t0_wall.isoformat()
-                    if self._stream_t0_wall is not None
-                    else None
-                ),
-                "embedding": embedding,
-                "isFinal": True,
-            }
-            max_attempts = 3
-            delay_seconds = 0.25
-            for attempt in range(1, max_attempts + 1):
-                try:
-                    resp = await self.http_client.post(
-                        f"{ROX_API_URL}/call/{self.channel_id}/transcript",
-                        json=segment,
-                        headers={"x-macro-internal-call": INTERNAL_CALL_SECRET},
-                    )
-                    resp.raise_for_status()
-                    break
-                except (httpx.TimeoutException, httpx.NetworkError) as exc:
-                    if attempt == max_attempts:
-                        logger.exception(
-                            "failed to post transcript segment segmentId=%s error=%s",
-                            segment_id,
-                            exc,
-                        )
-                        break
-                    await asyncio.sleep(delay_seconds)
-                    delay_seconds *= 2
-                except httpx.HTTPStatusError as exc:
-                    status_code = exc.response.status_code if exc.response else None
-                    is_transient = status_code is not None and 500 <= status_code < 600
-                    if is_transient and attempt < max_attempts:
-                        await asyncio.sleep(delay_seconds)
-                        delay_seconds *= 2
-                        continue
+                resp.raise_for_status()
+                return
+            except Exception as exc:
+                transient = isinstance(exc, httpx.TransportError) or (
+                    isinstance(exc, httpx.HTTPStatusError)
+                    and exc.response.status_code >= 500
+                )
+                if not transient or attempt == POST_ATTEMPTS:
                     logger.exception(
-                        "failed to post transcript segment segmentId=%s error=%s",
-                        segment_id,
-                        exc,
+                        "failed to post transcript segment segmentId=%s", segment_id
                     )
-                    break
-                except Exception as exc:
-                    logger.exception(
-                        "failed to post transcript segment segmentId=%s error=%s",
-                        segment_id,
-                        exc,
-                    )
-                    break
-        raise StopResponse()
+                    return
+            await asyncio.sleep(delay_seconds)
+            delay_seconds *= 2
 
 
 class MultiUserTranscriber:
@@ -555,7 +505,7 @@ class MultiUserTranscriber:
     def __init__(self, ctx: JobContext, http_client: httpx.AsyncClient):
         self.ctx = ctx
         self.http_client = http_client
-        self._sessions: dict[str, AgentSession] = {}
+        self._sessions: dict[str, tuple[AgentSession, Transcriber]] = {}
         self._tasks: set[asyncio.Task] = set()
 
     def start(self):
@@ -563,8 +513,8 @@ class MultiUserTranscriber:
         self.ctx.room.on("participant_disconnected", self.on_participant_disconnected)
 
     async def aclose(self):
-        await utils.aio.cancel_and_wait(*self._tasks)
-        await asyncio.gather(*[self._close_session(s) for s in self._sessions.values()])
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await asyncio.gather(*[self._close_session(*s) for s in self._sessions.values()])
         self.ctx.room.off("participant_connected", self.on_participant_connected)
         self.ctx.room.off("participant_disconnected", self.on_participant_disconnected)
 
@@ -590,20 +540,24 @@ class MultiUserTranscriber:
             return
 
         logger.info(f"closing transcription session for {participant.identity}")
-        task = asyncio.create_task(self._close_session(session))
+        task = asyncio.create_task(self._close_session(*session))
         self._tasks.add(task)
         task.add_done_callback(lambda t: self._tasks.discard(t))
 
-    async def _start_session(self, participant: rtc.RemoteParticipant) -> AgentSession:
-        session = AgentSession(vad=self.ctx.proc.userdata["vad"])
-        is_first = len(self._sessions) == 0
+    async def _start_session(
+        self, participant: rtc.RemoteParticipant
+    ) -> tuple[AgentSession, Transcriber]:
+        agent = Transcriber(
+            participant_identity=participant.identity,
+            channel_id=self.ctx.room.name,
+            http_client=self.http_client,
+            vad=self.ctx.proc.userdata["vad"],
+            voice_encoder=self.ctx.proc.userdata.get("voice_encoder"),
+        )
+        # There are no turns to take: nobody answers.
+        session = AgentSession(turn_handling={"turn_detection": "manual"})
         await session.start(
-            agent=Transcriber(
-                participant_identity=participant.identity,
-                channel_id=self.ctx.room.name,
-                http_client=self.http_client,
-                voice_encoder=self.ctx.proc.userdata.get("voice_encoder"),
-            ),
+            agent=agent,
             room=self.ctx.room,
             room_options=room_io.RoomOptions(
                 audio_input=True,
@@ -612,13 +566,14 @@ class MultiUserTranscriber:
                 audio_output=False,
                 participant_identity=participant.identity,
             ),
-            record=is_first,
+            # A recorded session is uploaded to LiveKit Cloud, sound included.
+            record=False,
         )
-        return session
+        return session, agent
 
-    async def _close_session(self, session: AgentSession):
-        await session.drain()
+    async def _close_session(self, session: AgentSession, agent: Transcriber):
         await session.aclose()
+        await agent.finish()
 
 
 async def entrypoint(ctx: JobContext):
@@ -641,7 +596,13 @@ def prewarm(proc: JobProcess):
     proc.userdata["vad"] = silero.VAD.load()
     # Load the Resemblyzer encoder once per worker process so per-turn
     # embedding doesn't pay the model-load cost on the hot path.
-    proc.userdata["voice_encoder"] = VoiceEncoder()
+    if VOICE_EMBEDDINGS:
+        proc.userdata["voice_encoder"] = VoiceEncoder()
+
+
+def call_load(server: AgentServer) -> float:
+    """The share of `MAX_CALLS` in use; at 1.0 the worker takes no more calls."""
+    return min(len(server.active_jobs) / MAX_CALLS, 1.0)
 
 
 if __name__ == "__main__":
@@ -654,6 +615,9 @@ if __name__ == "__main__":
             # to sit around ~3 GiB RSS. Keep fewer warm processes and raise the
             # warning threshold so healthy workers do not spam logs every 5s.
             num_idle_processes=1,
-            job_memory_warn_mb=4096,
+            # The last words of a call are recognized after it ends.
+            shutdown_process_timeout=60.0,
+            job_memory_warn_mb=4096 if VOICE_EMBEDDINGS else 1024,
+            **({"load_fnc": call_load, "load_threshold": 1.0} if MAX_CALLS else {}),
         )
     )
