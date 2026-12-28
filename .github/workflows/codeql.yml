@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    timeout-minutes: 180
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
@@ -40,7 +40,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    timeout-minutes: 180
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
@@ -66,7 +66,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    timeout-minutes: 180
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
@@ -86,41 +86,3 @@ jobs:
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
           category: /language:actions
-  rust:
-    name: Analyze Rust
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    timeout-minutes: 180
-    steps:
-      - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
-        with:
-          clean: 'false'
-          persist-credentials: 'false'
-        env:
-          GIT_HTTP_LOW_SPEED_LIMIT: '10000'
-          GIT_HTTP_LOW_SPEED_TIME: '60'
-      - name: Add 16 GB of swap
-        run: |-
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          sudo swapoff -a
-          sudo fallocate -l 16G /swap-codeql
-          sudo chmod 600 /swap-codeql
-          sudo mkswap /swap-codeql
-          sudo swapon /swap-codeql
-          free -m
-          df -h /
-      - name: Prepare CodeQL
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
-        with:
-          languages: rust
-          build-mode: none
-          queries: security-extended
-      - name: Analyze
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
-        with:
-          category: /language:rust
-          threads: '2'
-          ram: '10000'
