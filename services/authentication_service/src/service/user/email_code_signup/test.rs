@@ -63,11 +63,11 @@ impl EmailCodeSignupPort for FakePort {
     }
 }
 
-fn login<'a>(user_data: Option<&'a Value>, referral_code: Option<&'a str>) -> EmailCodeLogin<'a> {
+fn login(created_by_email_code: bool, referral_code: Option<&str>) -> EmailCodeLogin<'_> {
     EmailCodeLogin {
         fusionauth_user_id: FUSIONAUTH_USER_ID,
         email: EMAIL,
-        user_data,
+        created_by_email_code,
         referral_code,
     }
 }
@@ -100,9 +100,8 @@ fn only_the_email_code_marker_counts() {
 #[tokio::test]
 async fn first_proof_joins_the_domain_team_and_tracks_the_referral() {
     let port = FakePort::new(Ok(true));
-    let data = email_code_signup_data(false);
 
-    let outcome = finish_email_code_signup(&port, login(Some(&data), Some("referrer-code"))).await;
+    let outcome = finish_email_code_signup(&port, login(true, Some("referrer-code"))).await;
 
     assert_eq!(outcome, EmailCodeSignupOutcome::FirstProof);
     assert_eq!(
@@ -118,9 +117,8 @@ async fn first_proof_joins_the_domain_team_and_tracks_the_referral() {
 #[tokio::test]
 async fn first_proof_without_a_referral_code_only_joins() {
     let port = FakePort::new(Ok(true));
-    let data = email_code_signup_data(false);
 
-    finish_email_code_signup(&port, login(Some(&data), None)).await;
+    finish_email_code_signup(&port, login(true, None)).await;
 
     assert_eq!(
         port.calls(),
@@ -134,9 +132,8 @@ async fn first_proof_without_a_referral_code_only_joins() {
 #[tokio::test]
 async fn a_later_code_unlocks_nothing() {
     let port = FakePort::new(Ok(false));
-    let data = email_code_signup_data(false);
 
-    let outcome = finish_email_code_signup(&port, login(Some(&data), Some("referrer-code"))).await;
+    let outcome = finish_email_code_signup(&port, login(true, Some("referrer-code"))).await;
 
     assert_eq!(outcome, EmailCodeSignupOutcome::AlreadyProven);
     assert_eq!(
@@ -148,22 +145,18 @@ async fn a_later_code_unlocks_nothing() {
 #[tokio::test]
 async fn accounts_created_another_way_are_left_alone() {
     let port = FakePort::new(Ok(true));
-    let data = json!({ "isAgent": true });
 
-    for user_data in [None, Some(&data)] {
-        let outcome =
-            finish_email_code_signup(&port, login(user_data, Some("referrer-code"))).await;
-        assert_eq!(outcome, EmailCodeSignupOutcome::NotEmailCodeSignup);
-    }
+    let outcome = finish_email_code_signup(&port, login(false, Some("referrer-code"))).await;
+
+    assert_eq!(outcome, EmailCodeSignupOutcome::NotEmailCodeSignup);
     assert!(port.calls().is_empty());
 }
 
 #[tokio::test]
 async fn a_failed_claim_unlocks_nothing() {
     let port = FakePort::new(Err("database unavailable"));
-    let data = email_code_signup_data(false);
 
-    let outcome = finish_email_code_signup(&port, login(Some(&data), Some("referrer-code"))).await;
+    let outcome = finish_email_code_signup(&port, login(true, Some("referrer-code"))).await;
 
     assert_eq!(outcome, EmailCodeSignupOutcome::ClaimFailed);
     assert_eq!(
@@ -178,9 +171,8 @@ async fn a_failed_team_join_still_tracks_the_referral() {
         join_fails: true,
         ..FakePort::new(Ok(true))
     };
-    let data = email_code_signup_data(false);
 
-    let outcome = finish_email_code_signup(&port, login(Some(&data), Some("referrer-code"))).await;
+    let outcome = finish_email_code_signup(&port, login(true, Some("referrer-code"))).await;
 
     assert_eq!(outcome, EmailCodeSignupOutcome::FirstProof);
     assert_eq!(
