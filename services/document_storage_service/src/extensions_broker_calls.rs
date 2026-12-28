@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use agent_loop::PredefinedModel;
+use agent_session_core::extension_sessions::{ExtensionSessionError, OpenExtensionSession};
 use async_trait::async_trait;
 use axum::http::StatusCode;
 use bot_id::BotId;
@@ -339,7 +339,7 @@ async fn require_startable_bot(
 }
 
 /// Record a session written in `tx` as its owner's, which is what lets them open it.
-async fn register_session(
+pub(crate) async fn register_session(
     pool: &PgPool,
     tx: &mut Transaction<'_, Postgres>,
     session_id: Uuid,
@@ -462,7 +462,6 @@ async fn handle_sessions_start(
     )
     .await?;
     backends.verify_proof_current(&proof).await?;
-    backends.require_session_runs()?;
 
     let existing = sqlx::query_scalar::<_, Uuid>(
         "SELECT id FROM agent_session WHERE id = $1 AND owner_id = $2",
@@ -477,47 +476,42 @@ async fn handle_sessions_start(
         let mut tx = pool.begin().await.map_err(RuntimeError::db)?;
         register_session(pool, &mut tx, session_id, user_id).await?;
         tx.commit().await.map_err(RuntimeError::db)?;
-        return load_session_snapshot_json(pool, session_id).await;
     }
 
     require_startable_bot(pool, bot_uuid, user_id).await?;
 
-    let source_id = Uuid::now_v7();
-    let default_model = PredefinedModel::Fast.to_string();
-    let mut tx = pool.begin().await.map_err(RuntimeError::db)?;
-    sqlx::query(
-        "INSERT INTO agent_session_source (id, kind, actor_user_id, task_id, project_id)
-         VALUES ($1, 'requested', $2, $3, $4)",
-    )
-    .bind(source_id)
-    .bind(user_id)
-    .bind(task_id)
-    .bind(project_id)
-    .execute(&mut *tx)
-    .await
-    .map_err(RuntimeError::db)?;
-
-    sqlx::query(
-        "INSERT INTO agent_session (
-             id, owner_id, bot_id, model, harness, workspace, task_id, instructions,
-             source_id, status, is_archived, list_hidden, for_warming
-         )
-         VALUES ($1, $2, $3, $4, 'pending', '/workspace', $5, $6, $7, 'no_messages', false, false, false)",
-    )
-    .bind(session_id)
-    .bind(user_id)
-    .bind(bot_uuid)
-    .bind(&default_model)
-    .bind(task_id)
-    .bind(instructions)
-    .bind(source_id)
-    .execute(&mut *tx)
-    .await
-    .map_err(RuntimeError::db)?;
-
-    register_session(pool, &mut tx, session_id, user_id).await?;
-    tx.commit().await.map_err(RuntimeError::db)?;
+    // A repeat goes to the harness too: only it knows whether the agent ever got the prompt.
+    backends
+        .sessions
+        .open(OpenExtensionSession {
+            session_id,
+            user_id: RoxUserIdStr::parse_from_str(user_id)
+                .map_err(|_| RuntimeError::new(StatusCode::UNAUTHORIZED, "unauthorized"))?
+                .into_owned(),
+            agent_id: bot_uuid,
+            prompt: instructions.map(str::to_owned),
+            task_id: task_id.map(str::to_owned),
+        })
+        .await
+        .map_err(start_refusal)?;
     load_session_snapshot_json(pool, session_id).await
+}
+
+/// What the package sees when the harness opened no session.
+fn start_refusal(error: ExtensionSessionError) -> RuntimeError {
+    let (status, code) = match error {
+        ExtensionSessionError::InvalidCommand => (StatusCode::BAD_REQUEST, "invalid_input"),
+        ExtensionSessionError::AgentUnavailable => (StatusCode::NOT_FOUND, "not_found"),
+        ExtensionSessionError::AllowanceExhausted => {
+            (StatusCode::TOO_MANY_REQUESTS, "quota_exceeded")
+        }
+        ExtensionSessionError::IdTaken => (StatusCode::CONFLICT, "invalid_input"),
+        // Asking again with the same key is safe: it never runs the work twice.
+        ExtensionSessionError::RuntimeUnavailable | ExtensionSessionError::OutcomeUnknown => {
+            (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable")
+        }
+    };
+    RuntimeError::new(status, code)
 }
 
 /// The log rows a fork copies, column by column, under new ids.
@@ -667,7 +661,7 @@ async fn handle_sessions_fork(
     .await?;
     backends.verify_proof_current(&read_proof).await?;
     backends.verify_proof_current(&start_proof).await?;
-    backends.require_session_runs()?;
+    backends.require_fork_runs()?;
 
     let source_row = sqlx::query(
         "SELECT bot_id, model, harness, workspace, task_id, instructions, name

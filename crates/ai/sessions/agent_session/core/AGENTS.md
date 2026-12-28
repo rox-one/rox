@@ -18,13 +18,13 @@ Models, ports and services, with no direct concrete I/O. Family guide: [`agent_s
 - `events`: Agent session lifecycle facts, published to `RoxAgentSessionLifecycleTopic` and keyed by session id.
 - `lifecycle`: Building lifecycle-event identity from the session's own rows.
 - `lifecycle_activity`: Lifecycle events as their owner's activity.
-- also: `async_realtime`, `lineage`, `model`, `name_generation`, `ports`, `processing`, `pull_request`, `pull_request_links`, `read`, `retitle`, `search`, `service`, `session`, `session_task`, `sharing`, `updates`, `credentials`, `repository_branch`, `routines`, `turn_state`, `working_branch`, `recovery`, `warm`, `list_visibility`, `tool_actions`, `notifications`, `session_list_realtime`
+- also: `async_realtime`, `extension_sessions`, `lineage`, `model`, `name_generation`, `ports`, `processing`, `pull_request`, `pull_request_links`, `read`, `retitle`, `search`, `service`, `session`, `session_task`, `sharing`, `updates`, `credentials`, `repository_branch`, `routines`, `turn_state`, `working_branch`, `recovery`, `warm`, `list_visibility`, `tool_actions`, `notifications`, `session_list_realtime`
 
 ## Public contracts
 
 `search::AgentSessionSearchMetadata` is the single declaration used by search
 ports and session repositories. Keep its fields and the authorized-allowlist service contract together;
-do not define a second transport or Search-owned copy.
+define no second copy.
 
 The ACP version and managed workspace constants are declared in core. Public in-memory test support remains gated by
 the existing `test-utils` feature; consuming layer tests select it only as a

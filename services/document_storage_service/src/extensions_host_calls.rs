@@ -2,6 +2,7 @@
 //! the services the app itself uses: markdown document bodies, task status,
 //! channel posts, and model completions mediated by the extension broker.
 
+use agent_session_core::extension_sessions::ExtensionSessions;
 use std::sync::Arc;
 
 use agent_loop::PredefinedModel;
@@ -250,15 +251,17 @@ pub(crate) struct HostCallBackends {
     pub(crate) workspace: Arc<dyn WorkspaceHostCalls>,
     pub(crate) platform: Arc<Platform>,
     pub(crate) recorder: Arc<dyn UsageRecorder>,
-    /// Whether anything runs a session that an extension starts or forks. Until it does, both
-    /// calls are refused: a package must not report work as handed over that nobody begins.
-    pub(crate) runs_sessions: bool,
+    /// Opens the sessions extensions start, in the service that runs them.
+    pub(crate) sessions: Arc<dyn ExtensionSessions>,
+    /// Whether anything runs a session that an extension forks. Until it does, the call is
+    /// refused: a package must not report work as handed over that nobody begins.
+    pub(crate) runs_forks: bool,
 }
 
 impl HostCallBackends {
-    /// Refuse to create a session that nothing would run.
-    pub(crate) fn require_session_runs(&self) -> Result<(), RuntimeError> {
-        if self.runs_sessions {
+    /// Refuse to create a fork that nothing would run.
+    pub(crate) fn require_fork_runs(&self) -> Result<(), RuntimeError> {
+        if self.runs_forks {
             Ok(())
         } else {
             Err(RuntimeError::new(

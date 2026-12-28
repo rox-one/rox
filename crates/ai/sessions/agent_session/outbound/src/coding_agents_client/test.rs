@@ -43,15 +43,15 @@ async fn updates_send_acting_user_only_in_authenticated_header() {
 const KEY: &str = "test-internal-key";
 const USER: &str = "macro|coding-owner@example.com";
 
-struct Reply {
-    status: u16,
-    body: String,
+pub(crate) struct Reply {
+    pub(crate) status: u16,
+    pub(crate) body: String,
     headers: String,
     delay: Duration,
 }
 
 impl Reply {
-    fn json(status: u16, body: Value) -> Self {
+    pub(crate) fn json(status: u16, body: Value) -> Self {
         Self {
             status,
             body: body.to_string(),
@@ -62,14 +62,14 @@ impl Reply {
 }
 
 #[derive(Debug)]
-struct Request {
-    head: String,
-    body: Value,
+pub(crate) struct Request {
+    pub(crate) head: String,
+    pub(crate) body: Value,
 }
 
-struct Server {
-    url: String,
-    requests: Arc<Mutex<Vec<Request>>>,
+pub(crate) struct Server {
+    pub(crate) url: String,
+    pub(crate) requests: Arc<Mutex<Vec<Request>>>,
     task: JoinHandle<()>,
 }
 
@@ -81,7 +81,7 @@ impl Drop for Server {
 
 // A real socket catches URL joining, auth header, serialization and transport
 // failures without importing another adapter's router or DTOs into this adapter.
-async fn server(replies: Vec<Reply>) -> Server {
+pub(crate) async fn server(replies: Vec<Reply>) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let requests = Arc::new(Mutex::new(Vec::new()));

@@ -2018,6 +2018,30 @@ impl<B: BotFacts + 'static> AgentSessionLogRepo for PgAgentSessionRepo<B> {
             .collect::<anyhow::Result<Vec<_>>>()?)
     }
 
+    async fn holds_prompt(
+        &self,
+        agent_session_id: AgentSessionId,
+        action: agent_runtime_protocol_core::action::AgentActionId,
+    ) -> Result<bool> {
+        let held = sqlx::query_scalar!(
+            r#"
+            SELECT EXISTS (
+                SELECT 1 FROM agent_session_log
+                WHERE agent_session_id = $1
+                  AND direction IN ('to_runtime', 'notification')
+                  AND content->>'method' = 'session/prompt'
+                  AND content->>'id' = $2
+            ) AS "held!"
+            "#,
+            agent_session_id.as_uuid(),
+            action.to_string(),
+        )
+        .fetch_one(&self.pool)
+        .await
+        .context("failed to look for a prompt in the durable history")?;
+        Ok(held)
+    }
+
     async fn participants(
         &self,
         agent_session_id: AgentSessionId,

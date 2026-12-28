@@ -990,6 +990,18 @@ pub trait AgentSessionLogRepo: Send + Sync + 'static {
         action: agent_runtime_protocol_core::action::AgentActionId,
     ) -> impl Future<Output = Result<Vec<StoredAgentSessionLog>>> + Send;
 
+    /// Whether the durable history holds this prompt.
+    fn holds_prompt(
+        &self,
+        agent_session_id: AgentSessionId,
+        action: agent_runtime_protocol_core::action::AgentActionId,
+    ) -> impl Future<Output = Result<bool>> + Send {
+        async move {
+            let history = self.list_action_history(agent_session_id, action).await?;
+            Ok(!history.is_empty())
+        }
+    }
+
     /// Every user the log has attributed a frame to: whoever prompted,
     /// answered, or otherwise drove the session. Distinct, unordered; the
     /// owner appears only if they acted. Spans the whole log, resumes

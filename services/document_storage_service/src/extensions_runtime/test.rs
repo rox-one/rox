@@ -1,13 +1,15 @@
 use super::*;
-use crate::extensions_broker_calls::handle_broker_extension;
+use crate::extensions_broker_calls::{handle_broker_extension, register_session};
 use crate::extensions_dispatcher::{ToolAccess, handle_extended_broker_call};
 use crate::extensions_host_calls::{HostCallBackends, WorkspaceHostCalls};
+use agent_session_core::extension_sessions::{
+    ExtensionSessionError, ExtensionSessions, OpenExtensionSession,
+};
 use extensions::compose::BuiltinCatalog;
 use extensions::domain::authority::capability::Scope;
 use extensions::domain::authority::ports::CallerRights;
 use extensions::outbound::caller_rights_pg::PgCallerRights;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
-use system_properties_core::model::StatusOption;
 
 const PROFILE: Uuid = Uuid::from_u128(0xc1);
 const INSTALL: Uuid = Uuid::from_u128(0xd1);
@@ -157,6 +159,69 @@ impl WorkspaceHostCalls for Posts {
     }
 }
 
+/// Opens sessions as the harness does: the row and its owner's access, once per id.
+struct Harness {
+    pool: PgPool,
+    refusal: Option<ExtensionSessionError>,
+    asked: std::sync::Mutex<Vec<OpenExtensionSession>>,
+}
+
+impl Harness {
+    fn new(pool: &PgPool) -> Self {
+        Self {
+            pool: pool.clone(),
+            refusal: None,
+            asked: std::sync::Mutex::default(),
+        }
+    }
+
+    async fn insert(&self, command: &OpenExtensionSession) -> bool {
+        let owner = command.user_id.as_ref();
+        let mut tx = self.pool.begin().await.unwrap();
+        let added = sqlx::query(
+            "INSERT INTO agent_session
+                 (id, owner_id, bot_id, model, harness, workspace, for_warming, task_id)
+             VALUES ($1, $2, $3, 'test', 'in-memory', '', false, $4)
+             ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(command.session_id)
+        .bind(owner)
+        .bind(command.agent_id)
+        .bind(&command.task_id)
+        .execute(&mut *tx)
+        .await
+        .unwrap()
+        .rows_affected();
+        if added == 1 {
+            register_session(&self.pool, &mut tx, command.session_id, owner)
+                .await
+                .unwrap();
+        }
+        tx.commit().await.unwrap();
+        added == 1
+    }
+}
+
+impl ExtensionSessions for Harness {
+    fn open(
+        &self,
+        command: OpenExtensionSession,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), ExtensionSessionError>> + Send + '_>>
+    {
+        Box::pin(async move {
+            self.asked.lock().unwrap().push(command.clone());
+            // A session is there before its prompt is handed over, so an unknown outcome leaves one.
+            if matches!(
+                self.refusal,
+                None | Some(ExtensionSessionError::OutcomeUnknown)
+            ) {
+                self.insert(&command).await;
+            }
+            self.refusal.map_or(Ok(()), Err)
+        })
+    }
+}
+
 fn backends(pool: &PgPool, posts: Arc<Posts>) -> HostCallBackends {
     HostCallBackends {
         workspace: posts,
@@ -166,7 +231,8 @@ fn backends(pool: &PgPool, posts: Arc<Posts>) -> HostCallBackends {
             Arc::new(AnyRights),
         )),
         recorder: ai_usage_outbound::composition::pg_recorder(pool.clone()),
-        runs_sessions: true,
+        sessions: Arc::new(Harness::new(pool)),
+        runs_forks: true,
     }
 }
 
@@ -615,9 +681,9 @@ async fn a_started_or_forked_session_belongs_to_its_person(pool: PgPool) {
     assert_eq!(start("broken", json!("mine")).await, Err("invalid_input"));
 }
 
-/// A package reports a started session as work handed over, so none is made in vain.
+/// A package reports a forked session as work handed over, so none is made in vain.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
-async fn no_session_is_created_while_nothing_runs_it(pool: PgPool) {
+async fn no_fork_is_created_while_nothing_runs_it(pool: PgPool) {
     team_install(&pool).await;
     owned_bot(&pool).await;
     let source = Uuid::from_u128(0xe1);
@@ -627,48 +693,178 @@ async fn no_session_is_created_while_nothing_runs_it(pool: PgPool) {
         grant(&pool, MEMBER, capability, scope).await;
     }
     let backends = HostCallBackends {
-        runs_sessions: false,
+        runs_forks: false,
         ..backends(&pool, Arc::default())
     };
-    for (method, request) in [
-        (
-            "sessions.start",
-            json!({
-                "agentId": "00000000-0000-0000-0000-00000000b001",
-                "idempotencyKey": "daily",
-            }),
-        ),
-        (
-            "sessions.fork",
-            json!({
-                "sourceSessionId": source,
-                "teamId": "00000000-0000-0000-0000-0000000000a1",
-            }),
-        ),
-    ] {
-        let refused = handle_broker_extension(
-            &pool,
-            &backends,
-            PROFILE,
-            "rox.agent-traces",
-            INSTALL,
-            MEMBER,
-            method,
-            &[request],
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(
-            (refused.status, refused.code),
-            (StatusCode::CONFLICT, "capability_unavailable"),
-            "{method}"
-        );
-    }
+    let refused = handle_broker_extension(
+        &pool,
+        &backends,
+        PROFILE,
+        "rox.agent-traces",
+        INSTALL,
+        MEMBER,
+        "sessions.fork",
+        &[json!({
+            "sourceSessionId": source,
+            "teamId": "00000000-0000-0000-0000-0000000000a1",
+        })],
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        (refused.status, refused.code),
+        (StatusCode::CONFLICT, "capability_unavailable")
+    );
     let sessions: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM agent_session")
         .fetch_all(&pool)
         .await
         .unwrap();
     assert_eq!(sessions, [source]);
+}
+
+/// Start the member's agent through `harness`, always with the same key.
+async fn start_through(
+    pool: &PgPool,
+    harness: Arc<Harness>,
+    request: Value,
+) -> Result<Value, RuntimeError> {
+    let backends = HostCallBackends {
+        sessions: harness,
+        ..backends(pool, Arc::default())
+    };
+    let mut start = json!({
+        "agentId": "00000000-0000-0000-0000-00000000b001",
+        "idempotencyKey": "daily",
+    });
+    start
+        .as_object_mut()
+        .unwrap()
+        .extend(request.as_object().unwrap().clone());
+    handle_broker_extension(
+        pool,
+        &backends,
+        PROFILE,
+        "rox.agent-traces",
+        INSTALL,
+        MEMBER,
+        "sessions.start",
+        &[start],
+    )
+    .await
+    .map(Option::unwrap)
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_start_hands_the_agent_its_prompt_and_task_once(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+    grant(&pool, MEMBER, "sessions.start", scope).await;
+    let task = Uuid::from_u128(1).to_string();
+    sqlx::query(
+        r#"INSERT INTO "Document" (id, name, owner, "fileType") VALUES ($1, 'Plan', $2, 'md')"#,
+    )
+    .bind(&task)
+    .bind(MEMBER)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let harness = Arc::new(Harness::new(&pool));
+    let request = json!({ "instructions": " Do the task ", "taskId": task });
+    let first = start_through(&pool, harness.clone(), request.clone())
+        .await
+        .unwrap();
+    assert_eq!(first["taskId"], json!(task));
+    let again = start_through(&pool, harness.clone(), request)
+        .await
+        .unwrap();
+    assert_eq!(again["ref"], first["ref"]);
+
+    let asked = harness.asked.lock().unwrap();
+    // The harness hears a repeat too, as the same start, and knows whether the prompt arrived.
+    let [command, repeat] = asked.as_slice() else {
+        panic!("each call reaches the harness: {asked:?}");
+    };
+    assert_eq!(repeat, command);
+    let sessions: i64 = sqlx::query_scalar("SELECT count(*) FROM agent_session")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(sessions, 1);
+    assert_eq!(json!(command.session_id), first["ref"]["id"]);
+    assert_eq!(command.user_id.as_ref(), MEMBER);
+    assert_eq!(command.agent_id, Uuid::from_u128(0xb001));
+    assert_eq!(command.prompt.as_deref(), Some("Do the task"));
+    assert_eq!(command.task_id.as_deref(), Some(task.as_str()));
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_start_the_harness_refuses_says_why(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+    grant(&pool, MEMBER, "sessions.start", scope).await;
+    let refused = async |refusal: ExtensionSessionError| {
+        let harness = Arc::new(Harness {
+            refusal: Some(refusal),
+            ..Harness::new(&pool)
+        });
+        start_through(&pool, harness, json!({}))
+            .await
+            .map(|started| started["ref"]["id"].as_str().unwrap().to_owned())
+            .map_err(|error| (error.status.as_u16(), error.code))
+    };
+    for (refusal, answer) in [
+        (ExtensionSessionError::AgentUnavailable, (404, "not_found")),
+        (
+            ExtensionSessionError::AllowanceExhausted,
+            (429, "quota_exceeded"),
+        ),
+        (
+            ExtensionSessionError::RuntimeUnavailable,
+            (503, "host_unavailable"),
+        ),
+        (ExtensionSessionError::IdTaken, (409, "invalid_input")),
+        (
+            ExtensionSessionError::OutcomeUnknown,
+            (503, "host_unavailable"),
+        ),
+        // The session of the call before is there, and still nobody was given the work.
+        (
+            ExtensionSessionError::RuntimeUnavailable,
+            (503, "host_unavailable"),
+        ),
+    ] {
+        assert_eq!(refused(refusal).await, Err(answer));
+    }
+}
+
+#[test]
+fn a_task_status_reads_in_the_words_an_update_takes() {
+    let of = |option: Option<Uuid>, group: Option<&str>| {
+        task_status_text(option.map(|id| id.to_string()).as_deref(), group)
+    };
+    let team_option = Some(Uuid::from_u128(0xabc));
+    assert_eq!(of(None, None), "not started");
+    assert_eq!(of(team_option, Some("backlog")), "backlog");
+    assert_eq!(of(team_option, Some("unstarted")), "not started");
+    assert_eq!(of(team_option, Some("started")), "in progress");
+    assert_eq!(
+        of(Some(StatusOption::IN_REVIEW_UUID), Some("started")),
+        "in review"
+    );
+    assert_eq!(of(team_option, Some("completed")), "completed");
+    assert_eq!(of(team_option, Some("canceled")), "canceled");
+    for status in [
+        "not started",
+        "in progress",
+        "in review",
+        "completed",
+        "canceled",
+    ] {
+        assert!(crate::extensions_host_calls::parse_task_status(status).is_some());
+    }
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
@@ -746,4 +942,27 @@ async fn the_task_list_holds_the_tasks_a_person_can_open(pool: PgPool) {
     };
     assert_eq!(list(50).await, [own.to_string(), shared.to_string()]);
     assert_eq!(list(1).await, [own.to_string()]);
+
+    // Both calls say how far the task is; one nobody gave a status has not been started.
+    sqlx::query(
+        "INSERT INTO entity_properties
+             (id, entity_id, entity_type, property_definition_id, values, status_option_group)
+         VALUES ($1, $2, 'TASK', $3,
+                 jsonb_build_object('type', 'SelectOption', 'value', jsonb_build_array($4::text)),
+                 'started')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(own.to_string())
+    .bind(SystemPropertyKey::STATUS_UUID)
+    .bind(StatusOption::IN_PROGRESS_UUID.to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let listed = load_visible_tasks_json(&pool, MEMBER, 50).await.unwrap();
+    let statuses: Vec<_> = listed.iter().map(|task| &task["status"]).collect();
+    assert_eq!(statuses, ["in progress", "not started"]);
+    let one = load_task_snapshot_json(&pool, &own.to_string(), MEMBER)
+        .await
+        .unwrap();
+    assert_eq!(one, listed[0]);
 }

@@ -2837,7 +2837,14 @@ async fn run_server() -> anyhow::Result<()> {
         pool: db.clone(),
         authorization: authorization_state.clone(),
         host_calls: Arc::new(crate::extensions_host_calls::HostCallBackends {
-            runs_sessions: false,
+            sessions: Arc::new(
+                agent_session_outbound::coding_agents_client::CodingAgentsClient::new(
+                    service_urls::AgentHarnessServiceUrl::new()?.as_ref(),
+                    config.internal_api_key.as_ref(),
+                )
+                .map_err(|error| anyhow::anyhow!("extension sessions client: {error}"))?,
+            ),
+            runs_forks: false,
             workspace: Arc::new(crate::extensions_host_calls::ServiceWorkspace {
                 documents: document_service.clone(),
                 access: entity_access_service.clone(),
