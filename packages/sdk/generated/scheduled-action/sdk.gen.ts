@@ -155,15 +155,16 @@ export class Sdk extends HeyApiClient {
     }
 
     /**
-     * Whether one of the user's bots looks through their services each working
-     * morning and proposes things in its chat.
+     * Whether one of the user's bots looks through their services on its own and
+     * proposes things in its chat, when it looks and what it may bring.
      */
     public getBotInitiative<ThrowOnError extends boolean = false>(options: Options<GetBotInitiativeData, ThrowOnError>): RequestResult<GetBotInitiativeResponses, GetBotInitiativeErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetBotInitiativeResponses, GetBotInitiativeErrors, ThrowOnError>({ url: '/scheduled-actions/initiative/bots/{bot_id}', ...options });
     }
 
     /**
-     * Let one of the user's bots look for things to propose, or stop it.
+     * Let one of the user's bots look for things to propose, say when and which,
+     * or stop it.
      */
     public setBotInitiative<ThrowOnError extends boolean = false>(options: Options<SetBotInitiativeData, ThrowOnError>): RequestResult<SetBotInitiativeResponses, SetBotInitiativeErrors, ThrowOnError> {
         return (options.client ?? this.client).put<SetBotInitiativeResponses, SetBotInitiativeErrors, ThrowOnError>({

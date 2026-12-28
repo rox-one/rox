@@ -79,13 +79,22 @@ it('keeps the order of the sections and marks the changelog as new', () => {
     'Единое приложение',
     'ИИ',
     'Документация',
-    'Расширения',
-    'Changelog',
     'Тарифы',
+    'Changelog',
+    'Расширения',
   ]);
   expect(
     screen.getByRole('link', { name: 'Changelog New' }).getAttribute('href')
   ).toBe('/changelog');
+});
+
+it('opens the statistics, which live on another site, in a new tab', () => {
+  render(() => <SiteHeader />);
+  fireEvent.click(menuButton('ИИ'));
+  const link = screen.getByRole('link', { name: /^Статистика/ });
+  expect(link.getAttribute('href')).toBe('https://stats.rox.one');
+  expect(link.getAttribute('target')).toBe('_blank');
+  expect(link.getAttribute('rel')).toContain('noopener');
 });
 
 it('closes an open menu on a press outside the header', () => {

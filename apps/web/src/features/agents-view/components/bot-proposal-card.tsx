@@ -61,7 +61,7 @@ function valueText(value: ProposalValue) {
 
 function Value(props: { label?: string; value: ProposalValue }) {
   return (
-    <div class="grid min-w-0 content-start gap-1 rounded-lg border border-edge-muted px-3 py-2">
+    <div class="grid min-w-0 content-start gap-1 rounded-lg border border-card-line bg-card-fill px-3 py-2">
       <Show when={props.label}>
         <span class="text-xs text-ink-muted">{props.label}</span>
       </Show>

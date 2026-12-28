@@ -142,7 +142,7 @@ function PipelineEntryCard(props: {
   return (
     <article
       ref={card}
-      class="flex min-w-0 flex-col rounded-xl border border-edge-muted bg-panel"
+      class="flex min-w-0 flex-col rounded-xl border border-card-line bg-(--card-fill,var(--color-panel))"
       aria-label={props.entry.pipeline.name}
     >
       <header class="flex h-10 items-center gap-2.5 rounded-t-xl border-b border-edge-muted bg-hover pl-3.5 pr-1.5">

@@ -15,6 +15,7 @@ import { badgeTriggerClasses, CopyButton, Layer, Skeleton } from '@ui';
 import { cn } from '@ui/utils/classname';
 import { createMemo, For, type JSX, Show, Suspense } from 'solid-js';
 import { useMarkdownDocument } from '../context/markdown-document-context';
+import { TaskGithubTeamHint } from './TaskGithubTeamHint';
 
 const PILL_CLASS = cn(
   'inline-flex items-center gap-1.5 min-w-0 border border-edge-muted',
@@ -162,6 +163,7 @@ export function PullRequestPill(props: { pr: GithubPullRequest }): JSX.Element {
 
 function InlineTaskGithubPullRequestsContent(props: {
   blockId: string;
+  isOwner: boolean;
 }): JSX.Element {
   const query = useDocumentGithubPullRequestsQuery(props.blockId);
 
@@ -198,20 +200,28 @@ function InlineTaskGithubPullRequestsContent(props: {
           }
           icon={<GitBranch class="size-3 shrink-0" />}
         ></CopyButton>
+        <Show when={props.isOwner}>
+          <Suspense fallback={null}>
+            <TaskGithubTeamHint documentId={props.blockId} />
+          </Suspense>
+        </Show>
       </Show>
     </>
   );
 }
 
 export function InlineTaskGithubPullRequests(): JSX.Element {
-  const { documentId, kind } = useMarkdownDocument();
+  const { documentId, kind, permissions } = useMarkdownDocument();
   const blockId = documentId();
   const isTask = kind() === 'task';
 
   return (
     <Show when={isTask}>
       <Suspense fallback={<InlineTaskGithubPullRequestsSkeleton />}>
-        <InlineTaskGithubPullRequestsContent blockId={blockId} />
+        <InlineTaskGithubPullRequestsContent
+          blockId={blockId}
+          isOwner={permissions.isOwner()}
+        />
       </Suspense>
     </Show>
   );

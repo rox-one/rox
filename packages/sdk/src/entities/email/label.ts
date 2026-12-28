@@ -46,7 +46,7 @@ export class Label extends RoxEntity<ApiLabel> {
 
   /**
    * Rename a Gmail user label.
-   * Preserves assignments and visibility. Returns true when Macro's catalog
+   * Preserves assignments and visibility. Returns true when Rox's catalog
    * has caught up; false means the accepted change awaits background sync.
    * Outlook and IMAP do not support renaming labels.
    * @experimental enable-email-label-management

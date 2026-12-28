@@ -36,7 +36,7 @@ export type DraftOptions = Omit<
   bodyText?: string;
   /** HTML body. */
   bodyHtml?: string;
-  /** Macro body. */
+  /** Rox body. */
   bodyRox?: string;
   /**
    * The body, written as Markdown. The server renders it to HTML and plain

@@ -1,3 +1,4 @@
+mod installation_repositories;
 mod lifecycle;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -8,9 +9,9 @@ use crate::{
         GithubAppInstallationSource, GithubAuthenticatedUser, GithubError,
         GithubInstallationAccessToken, GithubKey, GithubPullRequestCheckRun,
         GithubPullRequestComment, GithubPullRequestDetails, GithubPullRequestStatus,
-        GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationRepository,
-        GithubUserRepositoryPermissions, ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference,
-        ValidatedGithubWebhookEvent,
+        GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
+        GithubUserInstallationRepository, GithubUserRepositoryPermissions,
+        ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference, ValidatedGithubWebhookEvent,
     },
     ports::{GithubSyncClient, GithubSyncRepo, GithubSyncService},
 };
@@ -1102,6 +1103,30 @@ impl GithubSyncClient for StubSyncClient {
             .push(access_token.to_string());
 
         Ok(self.open_pull_requests.lock().unwrap().clone())
+    }
+
+    async fn list_repositories_open_pull_requests(
+        &self,
+        access_token: &str,
+        repositories: &[GithubRepositoryName],
+    ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
+        self.list_open_pull_requests_calls
+            .lock()
+            .unwrap()
+            .push(access_token.to_string());
+
+        Ok(self
+            .open_pull_requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|pull_request| {
+                repositories.iter().any(|repository| {
+                    repository.owner == pull_request.owner && repository.repo == pull_request.repo
+                })
+            })
+            .cloned()
+            .collect())
     }
 
     async fn list_repository_branches(

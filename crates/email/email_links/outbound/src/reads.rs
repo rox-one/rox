@@ -239,6 +239,41 @@ pub(crate) async fn fetch_search_inboxes_for_rox_id(
     Ok(inboxes)
 }
 
+/// Whether the user owns, is delegated, or once connected a Gmail inbox. A
+/// history row names the sign-in that connected it: the user's own.
+#[tracing::instrument(skip_all, err)]
+pub(crate) async fn has_google_mail(pool: &PgPool, rox_id: &str) -> Result<bool, EmailLinksError> {
+    if rox_id.is_empty() {
+        return Err(EmailLinksError::Empty("rox_id"));
+    }
+
+    let found = sqlx::query_scalar!(
+        r#"
+        SELECT (
+            EXISTS (
+                SELECT 1 FROM email_links el
+                WHERE el.rox_id = $1 AND el.provider = 'GMAIL'
+            )
+            OR EXISTS (
+                SELECT 1 FROM rox_user_links mul
+                JOIN email_links el ON el.id = mul.link_id
+                WHERE mul.primary_rox_id = $1 AND el.provider = 'GMAIL'
+            )
+            OR EXISTS (
+                SELECT 1 FROM "User" u
+                JOIN email_links_history h ON h.fusionauth_user_id = u.rox_user_id::text
+                WHERE u.id = $1 AND h.provider = 'GMAIL'
+            )
+        ) AS "found!"
+        "#,
+        rox_id
+    )
+    .fetch_one(pool)
+    .await?;
+
+    Ok(found)
+}
+
 struct DbInboxDetailsRow {
     mailbox_issue: Option<String>,
     sender_name: Option<String>,

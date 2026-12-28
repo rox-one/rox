@@ -137,9 +137,13 @@ mock; prefer not mocking `@ui`.
   border, and control fill, with `overlay-*` hovers.
 - A theme may have a finish: its own corners, heights, shadows, and window
   background besides colors. Mercury is the only one
-  (`src/features/theme/mercury/mercury.css`). It resets variables that
-  `index.css` declares with the app's own values, so other themes keep theirs.
-  Take the shape of a shared control from them:
+  (`src/features/theme/mercury/mercury.css`). Every theme without a finish gets
+  the look of the public site from `src/features/theme/site/site.css`: larger
+  corners, borderless cards, soft floating shadows, light headings. Both files
+  reset variables that `index.css` declares, and neither sets a palette for the
+  other's themes. A theme may name its card color with the `card` token; without
+  it the card is a step from the pane toward the ink.
+  Take the shape of a shared control from the variables:
 
   | What | Class or variable |
   | --- | --- |
@@ -147,6 +151,7 @@ mock; prefer not mocking `@ui`.
   | Heights of `sm`, `md`, `lg` controls | `h-(--control-height-sm)`, `-md`, `-lg` |
   | Window frame, menu, composer, dialog | `rounded-window`, `rounded-menu`, `rounded-composer`, `rounded-dialog` |
   | Card on a page | `rounded-xl` with `shadow-card`; on Home also `--card-padding` and `--card-gap` |
+  | Line and fill of a card that `Card` does not draw | `border border-card-line bg-card-fill`, with `hover:bg-card-hover` when it opens something, or `bg-(--card-fill,var(--color-panel))` where other themes need an opaque one |
 
   `rounded-full` is for what is round in every theme: avatars, status dots,
   switches, call controls. A `ComposerSurface` that lies on the page and does
@@ -158,7 +163,8 @@ mock; prefer not mocking `@ui`.
   `carryPicture`), `timing.ts` for durations and curves, and `SelectionLens` for
   the backing of a choice. Each effect checks `canMove()` (Mercury is on and
   reduced motion is off), starts from what is already on screen, and is called by
-  the event, never by a mount alone. Import the animation libraries only through
+  the event, never by a mount alone. In the other themes only the lens moves, by
+  a CSS transition in `site.css` after a pointer press. Import the animation libraries only through
   `engines.ts`, which loads them after the page's own work. One owner moves a
   property: do not add a CSS transition for one that an effect animates.
 - `touch-reach` gives a control that is drawn smaller a 44px touch target. The

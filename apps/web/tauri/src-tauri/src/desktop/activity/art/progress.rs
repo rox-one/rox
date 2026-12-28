@@ -23,7 +23,7 @@ fn decode(frame: &[u8]) -> Option<Vec<u8>> {
 pub(in super::super) struct Frames {
     style: Option<(super::glass::Surface, Signal)>,
     measurements: Vec<u8>,
-    images: HashMap<super::Pose, Arc<[u8]>>,
+    images: HashMap<usize, Arc<[u8]>>,
 }
 
 impl Frames {
@@ -40,12 +40,12 @@ impl Frames {
             self.measurements.extend_from_slice(values);
             self.style = Some((surface, signal));
         }
-        let pose = super::pose(ms, surface.fade);
-        if let Some(png) = self.images.get(&pose) {
+        let index = super::frame_index(ms);
+        if let Some(png) = self.images.get(&index) {
             return Some(Arc::clone(png));
         }
         let png: Arc<[u8]> = render(values, surface, signal, ms)?.into();
-        self.images.insert(pose, Arc::clone(&png));
+        self.images.insert(index, Arc::clone(&png));
         Some(png)
     }
 }
@@ -59,10 +59,9 @@ pub(super) fn render(
     if values.len() > INKS.len() {
         return None;
     }
-    let pose = super::pose(ms, surface.fade);
-    let mut pixels = decode(super::dock(pose.index))?;
-    super::fade(&mut pixels, pose.opacity, false);
-    surface.apply(&mut pixels, SIZE as usize, 26, ms);
+    let index = super::frame_index(ms);
+    let mut pixels = decode(super::dock(index))?;
+    surface.apply(&mut pixels, SIZE as usize, 26, ms, index);
     if let Some(index) = super::badge(signal) {
         super::composite(&mut pixels, &decode(super::dock(index))?, false);
     }

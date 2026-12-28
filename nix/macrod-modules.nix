@@ -2,7 +2,7 @@
 # `flake-parts` + `import-tree`.
 #
 # Credentials never enter the Nix store: pairing tokens stay in the private
-# on-disk config (`~/.macrod/macrod.toml` or `/var/lib/macrod/macrod.toml`,
+# on-disk config (`~/.roxd/roxd.toml` or `/var/lib/macrod/macrod.toml`,
 # mode 0600), and Home Manager merges declarative non-credential settings
 # around `[credentials]` during activation.
 {
@@ -69,13 +69,13 @@ let
       cfg = config.services.macrod;
       tomlFormat = pkgs.formats.toml { };
       macrodExe = resolveMacrodExe cfg.package;
-      macrodDir = "${config.home.homeDirectory}/.macrod";
+      macrodDir = "${config.home.homeDirectory}/.roxd";
       logDir = "${macrodDir}/logs";
       targetConfigPath =
         if cfg.profile != null then
           "${macrodDir}/profiles/${cfg.profile}.toml"
         else
-          "${macrodDir}/macrod.toml";
+          "${macrodDir}/roxd.toml";
 
       declarativeConfig = lib.recursiveUpdate (
         {
@@ -137,8 +137,8 @@ let
           default = null;
           example = "work";
           description = ''
-            Optional named profile (`~/.macrod/profiles/<name>.toml`). When null,
-            uses the default `~/.macrod/macrod.toml`.
+            Optional named profile (`~/.roxd/profiles/<name>.toml`). When null,
+            uses the default `~/.roxd/roxd.toml`.
           '';
         };
 
@@ -200,7 +200,7 @@ let
         autoStart = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Value written to `[mcp].auto_start` in `macrod.toml`.";
+          description = "Value written to `[mcp].auto_start` in `roxd.toml`.";
         };
 
         enableService = lib.mkOption {
@@ -220,9 +220,9 @@ let
             workspace.repo_url = "https://github.com/org/repo";
           };
           description = ''
-            Additional TOML configuration merged into `macrod.toml` during
+            Additional TOML configuration merged into `roxd.toml` during
             activation without overwriting `[credentials]` (note: declarative
-            activation reformats `macrod.toml`, stripping hand-written comments
+            activation reformats `roxd.toml`, stripping hand-written comments
             while preserving all keys and `[credentials]`). Must not contain
             `credentials` keys or `mhns_` tokens (secrets must never enter
             `/nix/store`).
@@ -310,7 +310,7 @@ let
           }
           // lib.optionalAttrs (!wantsUnattendedSetup) {
             # Skip starting cleanly until pairing credentials are written so
-            # interactive `macrod` does not hit `macrod.toml.lock` contention.
+            # interactive `macrod` does not hit `roxd.toml.lock` contention.
             ExecCondition = escapeSystemdExecArgs [
               "${pkgs.python3}/bin/python3"
               "${./_macrod-merge-config.py}"
@@ -357,7 +357,7 @@ let
       configDir = builtins.dirOf cfg.configPath;
       effectiveConfigPath =
         if cfg.profile != null then
-          "${cfg.stateDir}/.macrod/profiles/${cfg.profile}.toml"
+          "${cfg.stateDir}/.roxd/profiles/${cfg.profile}.toml"
         else
           cfg.configPath;
       wantsUnattendedSetup = cfg.agent != null || hasAgentArg cfg.extraArgs;
@@ -449,7 +449,7 @@ let
           default = null;
           example = "server";
           description = ''
-            Optional named profile (`$HOME/.macrod/profiles/<name>.toml`). When set,
+            Optional named profile (`$HOME/.roxd/profiles/<name>.toml`). When set,
             passed via `--profile` instead of `--config` (mutually exclusive with a
             custom `configPath`).
           '';
@@ -805,9 +805,9 @@ in
           "hmLinux default package pname mismatch: ${hmLinux.config.services.macrod.package.pname}";
         assert lib.assertMsg (lib.hasInfix ''/bin/roxd" "service" "--ignore-stdin-eof" "--workspace" "/home/demo/work"'' linuxExecStart)
           "hmLinux ExecStart mismatch: ${linuxExecStart}";
-        assert lib.assertMsg (hmLinux.config.systemd.user.services.macrod.Unit.ConditionPathExists == "/home/demo/.macrod/macrod.toml")
+        assert lib.assertMsg (hmLinux.config.systemd.user.services.macrod.Unit.ConditionPathExists == "/home/demo/.roxd/roxd.toml")
           "hmLinux ConditionPathExists mismatch";
-        assert lib.assertMsg (lib.hasInfix ''"--check-paired" "/home/demo/.macrod/macrod.toml"'' linuxExecCondition)
+        assert lib.assertMsg (lib.hasInfix ''"--check-paired" "/home/demo/.roxd/roxd.toml"'' linuxExecCondition)
           "hmLinux ExecCondition mismatch: ${linuxExecCondition}";
         assert lib.assertMsg (hmLinux.config.systemd.user.services.macrod.Service.Restart == "on-failure")
           "hmLinux Restart mismatch";
@@ -903,7 +903,7 @@ in
           "nixosProfileNoCreateUser missing --profile: ${nixosProfileExecStart}";
         assert lib.assertMsg (!(lib.hasInfix "--config" nixosProfileExecStart))
           "nixosProfileNoCreateUser must not pass --config alongside --profile: ${nixosProfileExecStart}";
-        assert lib.assertMsg (nixosProfileNoCreateUser.config.systemd.services.macrod.unitConfig.ConditionPathExists == "/srv/macrod/.macrod/profiles/prod-runner.toml")
+        assert lib.assertMsg (nixosProfileNoCreateUser.config.systemd.services.macrod.unitConfig.ConditionPathExists == "/srv/macrod/.roxd/profiles/prod-runner.toml")
           "nixosProfileNoCreateUser ConditionPathExists mismatch";
         assert lib.assertMsg (!(nixosProfileNoCreateUser.config.users.users ? "svc-macrod"))
           "nixosProfileNoCreateUser must not create user when createUser = false";
@@ -918,11 +918,11 @@ in
           ''
             set -euo pipefail
 
-            # 1. Existing paired macrod.toml: merge declarative settings while
+            # 1. Existing paired roxd.toml: merge declarative settings while
             #    preserving [credentials] verbatim and enforcing 0600 permissions.
             work="$TMPDIR/existing"
-            mkdir -p "$work/.macrod"
-            cat > "$work/.macrod/macrod.toml" <<'EOF'
+            mkdir -p "$work/.roxd"
+            cat > "$work/.roxd/roxd.toml" <<'EOF'
             [credentials]
             harness_id = "0198a4cc-e138-7670-9e4b-123456789abc"
             token = "mhns_test_secret_token"
@@ -934,15 +934,15 @@ in
             [workspace]
             path = "/old/path"
             EOF
-            chmod 600 "$work/.macrod/macrod.toml"
+            chmod 600 "$work/.roxd/roxd.toml"
 
             python3 ${./_macrod-merge-config.py} \
               ${sampleDeclarativeToml} \
-              "$work/.macrod/macrod.toml"
+              "$work/.roxd/roxd.toml"
 
-            python3 ${./_macrod-merge-config.py} --check-paired "$work/.macrod/macrod.toml"
+            python3 ${./_macrod-merge-config.py} --check-paired "$work/.roxd/roxd.toml"
 
-            python3 - "$work/.macrod/macrod.toml" <<'PY'
+            python3 - "$work/.roxd/roxd.toml" <<'PY'
             import os, stat, sys, tomllib
 
             path = sys.argv[1]
@@ -966,18 +966,18 @@ in
             assert data["herdr"] == {"focus": True}, data
             PY
 
-            # 2. Fresh home with profile creates 0700 .macrod AND 0700 profiles dir, 0600 config.
+            # 2. Fresh home with profile creates 0700 .roxd AND 0700 profiles dir, 0600 config.
             fresh="$TMPDIR/fresh"
             python3 ${./_macrod-merge-config.py} \
               ${sampleDeclarativeToml} \
-              "$fresh/.macrod/profiles/work.toml"
+              "$fresh/.roxd/profiles/work.toml"
 
-            if python3 ${./_macrod-merge-config.py} --check-paired "$fresh/.macrod/profiles/work.toml"; then
+            if python3 ${./_macrod-merge-config.py} --check-paired "$fresh/.roxd/profiles/work.toml"; then
               echo "FAIL: --check-paired returned 0 for unpaired config" >&2
               exit 1
             fi
 
-            python3 - "$fresh/.macrod/profiles/work.toml" <<'PY'
+            python3 - "$fresh/.roxd/profiles/work.toml" <<'PY'
             import os, stat, sys, tomllib
 
             path = sys.argv[1]
@@ -996,32 +996,32 @@ in
             minimal="$TMPDIR/minimal"
             python3 ${./_macrod-merge-config.py} \
               ${sampleNoWorkspaceToml} \
-              "$minimal/.macrod/macrod.toml"
-            test ! -e "$minimal/.macrod/macrod.toml"
+              "$minimal/.roxd/roxd.toml"
+            test ! -e "$minimal/.roxd/roxd.toml"
 
             # 4. TOML 1.0 edge cases: quotes, backslashes, newlines, empty string, and \x7f (DEL).
             special="$TMPDIR/special"
-            mkdir -p "$special/.macrod"
+            mkdir -p "$special/.roxd"
             python3 - "$special/decl.toml" <<'PY'
             import sys
             with open(sys.argv[1], "w", encoding="utf-8") as f:
                 f.write('[workspace]\npath = "/home/demo/work"\n\n')
                 f.write('[harness]\ncommand = "hermes"\nargs = ["a\\"b", "c\\\\d", "e\\nf", "", "\\u007f"]\n')
             PY
-            python3 ${./_macrod-merge-config.py} "$special/decl.toml" "$special/.macrod/macrod.toml"
-            python3 - "$special/.macrod/macrod.toml" <<'PY'
+            python3 ${./_macrod-merge-config.py} "$special/decl.toml" "$special/.roxd/roxd.toml"
+            python3 - "$special/.roxd/roxd.toml" <<'PY'
             import sys, tomllib
             with open(sys.argv[1], "rb") as f:
                 data = tomllib.load(f)
             assert data["harness"]["args"] == ['a"b', 'c\\d', 'e\nf', "", "\x7f"], data
             PY
 
-            # 5. Corrupt existing macrod.toml fails cleanly (no Traceback) and stays untouched.
+            # 5. Corrupt existing roxd.toml fails cleanly (no Traceback) and stays untouched.
             corrupt="$TMPDIR/corrupt"
-            mkdir -p "$corrupt/.macrod"
-            printf 'not valid toml = [[[\n' > "$corrupt/.macrod/macrod.toml"
-            chmod 600 "$corrupt/.macrod/macrod.toml"
-            if err="$(python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$corrupt/.macrod/macrod.toml" 2>&1)"; then
+            mkdir -p "$corrupt/.roxd"
+            printf 'not valid toml = [[[\n' > "$corrupt/.roxd/roxd.toml"
+            chmod 600 "$corrupt/.roxd/roxd.toml"
+            if err="$(python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$corrupt/.roxd/roxd.toml" 2>&1)"; then
               echo "FAIL: corrupt TOML was accepted" >&2
               exit 1
             fi
@@ -1036,43 +1036,43 @@ in
                 exit 1
                 ;;
             esac
-            grep -qxF 'not valid toml = [[[' "$corrupt/.macrod/macrod.toml"
+            grep -qxF 'not valid toml = [[[' "$corrupt/.roxd/roxd.toml"
 
             # 6. Symlink, dangling symlink, FIFO, and symlinked parent dir are all rejected.
             sym="$TMPDIR/symlink-tests"
-            mkdir -p "$sym/victim-dir" "$sym/real-dir" "$sym/case-target/.macrod" "$sym/case-dangling/.macrod" "$sym/case-fifo/.macrod"
+            mkdir -p "$sym/victim-dir" "$sym/real-dir" "$sym/case-target/.roxd" "$sym/case-dangling/.roxd" "$sym/case-fifo/.roxd"
             chmod 755 "$sym/real-dir"
             cat > "$sym/victim-dir/victim.toml" <<'EOF'
             [credentials]
             harness_id = "0198a4cc-e138-7670-9e4b-123456789abc"
             token = "mhns_victim_secret"
             EOF
-            ln -s "$sym/victim-dir/victim.toml" "$sym/case-target/.macrod/macrod.toml"
-            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/case-target/.macrod/macrod.toml" 2>/dev/null; then
+            ln -s "$sym/victim-dir/victim.toml" "$sym/case-target/.roxd/roxd.toml"
+            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/case-target/.roxd/roxd.toml" 2>/dev/null; then
               echo "FAIL: symlinked target was followed" >&2
               exit 1
             fi
-            test -L "$sym/case-target/.macrod/macrod.toml"
-            if python3 ${./_macrod-merge-config.py} --check-paired "$sym/case-target/.macrod/macrod.toml" 2>/dev/null; then
+            test -L "$sym/case-target/.roxd/roxd.toml"
+            if python3 ${./_macrod-merge-config.py} --check-paired "$sym/case-target/.roxd/roxd.toml" 2>/dev/null; then
               echo "FAIL: --check-paired followed symlink" >&2
               exit 1
             fi
 
-            ln -s "$sym/does-not-exist.toml" "$sym/case-dangling/.macrod/macrod.toml"
-            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/case-dangling/.macrod/macrod.toml" 2>/dev/null; then
+            ln -s "$sym/does-not-exist.toml" "$sym/case-dangling/.roxd/roxd.toml"
+            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/case-dangling/.roxd/roxd.toml" 2>/dev/null; then
               echo "FAIL: dangling symlink target was overwritten" >&2
               exit 1
             fi
-            test -L "$sym/case-dangling/.macrod/macrod.toml"
+            test -L "$sym/case-dangling/.roxd/roxd.toml"
 
-            mkfifo "$sym/case-fifo/.macrod/macrod.toml"
-            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/case-fifo/.macrod/macrod.toml" 2>/dev/null; then
+            mkfifo "$sym/case-fifo/.roxd/roxd.toml"
+            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/case-fifo/.roxd/roxd.toml" 2>/dev/null; then
               echo "FAIL: FIFO target was accepted" >&2
               exit 1
             fi
 
             ln -s "$sym/real-dir" "$sym/sym-macrod"
-            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/sym-macrod/macrod.toml" 2>/dev/null; then
+            if python3 ${./_macrod-merge-config.py} ${sampleDeclarativeToml} "$sym/sym-macrod/roxd.toml" 2>/dev/null; then
               echo "FAIL: symlinked parent directory was followed" >&2
               exit 1
             fi
@@ -1083,11 +1083,11 @@ in
 
             # 7. Declarative TOML containing top-level/nested [credentials] or mhns_ token is rejected.
             for bad in ${sampleBadCredentialsToml} ${sampleNestedCredentialsToml} ${sampleBadEnvTokenToml}; do
-              if python3 ${./_macrod-merge-config.py} "$bad" "$fresh/.macrod/rejected.toml" 2>/dev/null; then
+              if python3 ${./_macrod-merge-config.py} "$bad" "$fresh/.roxd/rejected.toml" 2>/dev/null; then
                 echo "FAIL: merge script accepted forbidden secret config $bad" >&2
                 exit 1
               fi
-              test ! -e "$fresh/.macrod/rejected.toml"
+              test ! -e "$fresh/.roxd/rejected.toml"
             done
 
             touch "$out"

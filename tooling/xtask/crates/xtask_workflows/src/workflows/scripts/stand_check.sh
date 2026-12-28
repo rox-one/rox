@@ -35,4 +35,13 @@ trap report EXIT
 
 # Builds every service, starts the stack, adds the made-up people and runs the
 # tests against it.
-just local-e2e-rust
+if [[ "${STAND_BROWSER_SMOKE:-false}" == "true" ]]; then
+  # The existing local E2E orchestrator seeds once and runs Rust first, then
+  # the two authenticated document/channel UI tests in its own local browser.
+  # Keep the existing stand removal step time to run, and do not retain
+  # screenshots, traces, or an HTML report of the browser session.
+  timeout --kill-after=30s 120m just local-e2e-all tests/e2e/local-smoke.spec.ts \
+    --project=local-chromium --workers=1 --retries=0 --trace=off --reporter=list
+else
+  just local-e2e-rust
+fi

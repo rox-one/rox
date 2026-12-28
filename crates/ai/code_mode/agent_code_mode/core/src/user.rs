@@ -372,6 +372,12 @@ impl UserCodeModeService {
             Program::Sdk(_) => Err(CodeModeError::Invalid(
                 super::TYPESCRIPT_ONLY_PROGRAM.into(),
             )),
+            Program::SourceWithRevision { source, revision } => {
+                match self.programs.get(user, revision.execution_id).await? {
+                    Some(_) => Err(Program::ambiguous(&revision)),
+                    None => Ok(source),
+                }
+            }
             Program::Revision(revision) => {
                 let Some(earlier) = self.programs.get(user, revision.execution_id).await? else {
                     return Err(CodeModeError::Invalid(format!(

@@ -264,6 +264,20 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
 - A bot's own initiative (`initiative`) isn't a routine. What it can't do is
   decided by its toolset (`READ_TOOLS` in the harness's
   `scheduling/initiative.rs`), never by action modes: add only tools that read.
+  It looks once a day and after events, as its owner's plan says
+  (`initiative/settings.rs`): what kinds it may bring, in which hours, how many
+  looks a day.
+- Events are the owner's notifications (`initiative_consumer.rs`), so what Rox
+  doesn't tell the owner starts nothing, and neither does a bot's own message.
+  Only the item's id waits (`bot_initiative_signal`), never what it says. A new
+  notification type starts a look only once `SignalKind::of_notification` lists
+  it.
+- Only a person widens the plan; a program may only turn the initiative off. A
+  new way to start a look is off for bots that were on before it (`on_events` in
+  the migration's defaults).
+- Each look spends from the owner's daily limit and stops at its warning. Keep
+  the rest between looks and the daily count: without them a busy inbox starts
+  a model run every few minutes.
 - Before a run does something outside Macro, call `RunLog::record_external_action`:
   a repeat of that firing then fails instead of doing it twice.
 

@@ -16,6 +16,9 @@ const CALLBACK_KEYS = [
 
 const CONNECTED_TEXT =
   'Authorization finished. Return to Rox to finish connecting your inbox.';
+const YANDEX_PENDING_TEXT =
+  'Yandex sign-in returned, but mailbox activation is not yet complete. Return to Rox.';
+
 
 const ERROR_TEXT: Record<string, string> = {
   cancelled: 'Connection canceled. Return to Rox to continue.',
@@ -57,7 +60,14 @@ export function mountDesktopInboxLinkReturn(
     const value = params.get(key);
     if (value !== null) callback.searchParams.set(key, value);
   }
-  root.textContent = error ? errorText(error) : CONNECTED_TEXT;
+  const yandex = params.get('provider') === 'yandex';
+  root.textContent = error
+    ? errorText(error)
+    : yandex && params.get('email_link_notice') === 'yandex_activation_pending'
+      ? YANDEX_PENDING_TEXT
+      : yandex && !params.get('token')?.trim()
+        ? FAILED_TEXT
+        : CONNECTED_TEXT;
   const link = document.createElement('a');
   link.href = callback.href;
   link.textContent = 'Return to Rox';

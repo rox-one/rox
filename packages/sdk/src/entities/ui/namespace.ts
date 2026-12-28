@@ -10,7 +10,7 @@ import { AppLink } from './app-link';
 export type { UiDeclineReason, UiPlacement };
 export { AppLink };
 
-/** Something with a page in the Macro app: an item handle, or an `AppLink`. */
+/** Something with a page in the Rox app: an item handle, or an `AppLink`. */
 export type UiTarget = { webUrl(): string };
 
 /** Where `open` puts the item. Neither replaces what the user is reading. */
@@ -29,10 +29,10 @@ export type UiOpenResult =
   | { status: 'declined'; reason: UiDeclineReason; url: string };
 
 /**
- * Show things to the user in the Macro app they have open: open an item or a
+ * Show things to the user in the Rox app they have open: open an item or a
  * list view in a new pane of the tab they typed in.
  *
- * @routing Use when the user asks you to open, show, pull up or take them to something in their Macro app; not for reading or changing content (use the item's namespace) and not for links in your reply (use webUrl()).
+ * @routing Use when the user asks you to open, show, pull up or take them to something in their Rox app; not for reading or changing content (use the item's namespace) and not for links in your reply (use webUrl()).
  *
  * @agent
  * ## Showing things in the app
@@ -99,7 +99,7 @@ export class UiNamespace {
   }
 
   /**
-   * Parse a Macro app link (`https://rox.one/app/...`), such as a list view
+   * Parse a Rox app link (`https://rox.one/app/...`), such as a list view
    * or a link the user pasted, for `open`. Throws on anything else.
    */
   link(url: string): AppLink {

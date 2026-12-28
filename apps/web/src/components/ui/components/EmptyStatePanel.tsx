@@ -98,7 +98,10 @@ export function EmptyStatePanel(props: EmptyStatePanelProps) {
           )}
         </Show>
         <Show when={props.title}>
-          <h2 class={cn('text-base font-semibold text-ink', props.titleClass)}>
+          <h2
+            data-empty-title
+            class={cn('text-base font-semibold text-ink', props.titleClass)}
+          >
             {props.title}
           </h2>
         </Show>

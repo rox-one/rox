@@ -337,6 +337,51 @@ async fn a_revision_runs_the_users_earlier_module_with_its_edits() {
     );
 }
 
+/// A whole program sent beside a revision runs when the revision names no
+/// execution of the user, and nothing runs when it names a real one.
+#[tokio::test]
+async fn a_whole_program_runs_beside_a_revision_only_when_that_names_no_execution() {
+    let programs = Arc::new(Programs::default());
+    let service = UserCodeModeService::new(
+        Arc::new(RejectsTypes),
+        Arc::new(Credentials::default()),
+        programs.clone(),
+    );
+    let source = "export async function main() { return {data: 42}; }";
+    let both = |named| {
+        let Program::Revision(revision) = revise(named, "42", "43").program else {
+            unreachable!("revise builds a revision");
+        };
+        ProgramRequest {
+            program: Program::SourceWithRevision {
+                source: source.into(),
+                revision,
+            },
+            timeout_ms: 30_000,
+        }
+    };
+    let person = user();
+    let run = |request| {
+        service.execute(
+            &person,
+            &ToolCaller::ApiKey,
+            None,
+            request,
+            CancellationToken::new(),
+        )
+    };
+
+    let first = run(both(ExecutionId::mint())).await.unwrap();
+    assert_eq!(
+        programs.get(&person, first.execution_id).await.unwrap(),
+        Some(source.to_owned())
+    );
+    assert!(matches!(
+        run(both(first.execution_id)).await,
+        Err(CodeModeError::Invalid(_))
+    ));
+}
+
 /// Another user's execution id reads as missing; nothing runs.
 #[tokio::test]
 async fn another_users_execution_cannot_be_revised() {

@@ -10293,7 +10293,7 @@ export interface ToolRelation {
   tableId: string;
 }
 /**
- * Find an integration when an external app is missing or a workflow requires an unconnected account, including native import tools that need a connector. Use SearchTools for available actions. Search by app name, then inspect a returned app_slug to see its actual tools and connection status. Only recommend connecting if an advertised tool supports the task; an app's name alone is not evidence. Inspection does not load or execute tools. If suitable and unconnected, include the returned connect_markup in your reply and explain what connecting enables. After connection, use SearchTools again in the same agent session to load and call the new tools.
+ * Find an integration when an external app is missing or a workflow requires an unconnected account, including native import tools that need a connector. Mail and calendars are not external apps: Rox syncs the user's Gmail, Outlook and Google Calendar itself, so read them as Rox's own email and calendar, and follow `built_in` when a result has it. Use SearchTools for available actions. Search by app name, then inspect a returned app_slug to see its actual tools and connection status. Only recommend connecting if an advertised tool supports the task; an app's name alone is not evidence. Inspection does not load or execute tools. If suitable and unconnected, include the returned connect_markup in your reply and explain what connecting enables. After connection, use SearchTools again in the same agent session to load and call the new tools.
  */
 export interface DiscoverConnectors {
   request: DiscoveryRequest;
@@ -10307,6 +10307,11 @@ export interface DiscoverConnectorsResponse {
    * Include verbatim only if an advertised tool supports the requested task.
    */
   connect_markup?: string | null;
+  /**
+   * Apps Rox serves itself. Use each as it says, never connect it, and do
+   * not read a missing connection as missing access.
+   */
+  built_in?: BuiltInApp[];
 }
 /**
  * A verified app identity from the directory.
@@ -10337,6 +10342,23 @@ export interface ConnectorTool {
    * What the action supports.
    */
   description: string;
+}
+/**
+ * An app Rox serves itself, and how to use it there.
+ */
+export interface BuiltInApp {
+  /**
+   * The app's slug.
+   */
+  app_slug: string;
+  /**
+   * The app's name.
+   */
+  name: string;
+  /**
+   * How to reach its data in Rox. Do this instead of connecting the app.
+   */
+  use_instead: string;
 }
 /**
  * Start a new coding agent session for a task using an agent returned by ListCodingAgents. Pass a self-contained task with the relevant repository, requirements, findings, and acceptance criteria; the coding agent does not inherit this conversation. Returns a live session reference after its first prompt is accepted, not completed code. Dispatch once per task and do not retry automatically after an uncertain failure.
@@ -18349,7 +18371,7 @@ export interface SearchSkillsResponse {
   results: SkillSearchResult[];
 }
 /**
- * Find tools by keyword: Rox tools whose parameters are not loaded yet, and tools from connected integrations (e.g. Slack, Gmail, Linear, GitHub). The top matches are loaded automatically, with their parameters: call them on your next step, by exact name when they are in your tool list and otherwise through `CallLoadedTool`. Matches past the auto-load cap come back under `additional_matches` and need `LoadTools` first. Tools sent with every request (such as `ExecuteCode`, when you have it) are never loaded by search; matching ones are named under `already_available`, so call them directly. Searching is cheap, so cast a wide net.
+ * Find tools by keyword: Rox tools whose parameters are not loaded yet, and tools from connected integrations (e.g. Slack, Linear, GitHub). The top matches are loaded automatically, with their parameters: call them on your next step, by exact name when they are in your tool list and otherwise through `CallLoadedTool`. Matches past the auto-load cap come back under `additional_matches` and need `LoadTools` first. Tools sent with every request (such as `ExecuteCode`, when you have it) are never loaded by search; matching ones are named under `already_available`, so call them directly. `ExecuteCode` is always named there: everything in Rox itself, the user's email and calendars included, is read through it, so a search that finds no tool for those never means you lack access. Searching is cheap, so cast a wide net.
  */
 export interface SearchTools {
   /**
@@ -20205,7 +20227,7 @@ export interface CodeGuide {
   markdown: string;
 }
 /**
- * Copy turn_id from the current prompt’s hidden invocation context; never substitute another turn’s ID for a stale call. Run a TypeScript ES module in Deno. It is type-checked against the SDK before it runs: a program with type errors never runs, and the errors come back with their line numbers to fix. To fix or change a program this session already sent, whatever its outcome, pass revise: {execution_id: the executionId it reported, edits: [{old_text, new_text}]} instead of source, so only the changed lines go out, never the whole module again. Export async function main({macro, session, execution}: CodeContext); return {data: <JSON>}. Type every function parameter the checker cannot infer. Optional reviews: [{kind: "email" | "calendar", id: "..."}] defaults to an empty list when omitted. Optional images: up to 2 PNGs from the SDK, e.g. images: [await canvas.render()]; you see their pixels with the result, so return a render to look at a canvas. The host supplies real public Rox SDK handles authenticated as the explicitly selected acting_as account. Optional imports: import {Macro} from "@rox-one/sdk"; import Handlebars from "handlebars". main also receives token, hosts, webAppUrl, sessionId and executionId for explicit SDK construction. Never print, return or persist token. No package installation.
+ * Copy turn_id from the current prompt’s hidden invocation context; never substitute another turn’s ID for a stale call. Run a TypeScript ES module in Deno. It is type-checked against the SDK before it runs: a program with type errors never runs, and the errors come back with their line numbers to fix. To fix or change a program this session already sent, whatever its outcome, pass revise: {execution_id: the executionId it reported, edits: [{old_text, new_text}]} and an empty source, so only the changed lines go out, never the whole module again. Export async function main({macro, session, execution}: CodeContext); return {data: <JSON>}. Type every function parameter the checker cannot infer. Optional reviews: [{kind: "email" | "calendar", id: "..."}] defaults to an empty list when omitted. Optional images: up to 2 PNGs from the SDK, e.g. images: [await canvas.render()]; you see their pixels with the result, so return a render to look at a canvas. The host supplies real public Rox SDK handles authenticated as the explicitly selected acting_as account. Optional imports: import {Macro} from "@rox-one/sdk"; import Handlebars from "handlebars". main also receives token, hosts, webAppUrl, sessionId and executionId for explicit SDK construction. Never print, return or persist token. No package installation.
  *
  * Prefer ExecuteCode for supported Rox work, including a single precise call, batching independent reads with Promise.all(...). Entity indexes and key symbol references are often already loaded in `<rox_sdk>` in context: go straight to ExecuteCode without calling DescribeCodeTools or ReadCodeDocs whenever the methods and types you need are already shown in context. Only call ReadCodeDocs (all needed symbols together in one call) for a symbol whose reference is not already in context, and only call DescribeCodeTools for an entity not loaded in context or for workflow guides.
  *
@@ -20240,7 +20262,7 @@ export interface ExecuteCode {
    */
   turn_id: string;
   /**
-   * TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Import { Macro } from '@rox-one/sdk' and Handlebars from 'handlebars'. Export async function main({token, hosts, webAppUrl}: CodeContext) { const macro = new Macro({token, hosts, webAppUrl}); return {data: ...}; }. The optional reviews array defaults to empty. Dependencies are preinstalled; no package downloads. The token, hosts and webAppUrl are supplied by the runner; never return or log the token. Omit it when you send revise.
+   * TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Import { Macro } from '@rox-one/sdk' and Handlebars from 'handlebars'. Export async function main({token, hosts, webAppUrl}: CodeContext) { const macro = new Macro({token, hosts, webAppUrl}); return {data: ...}; }. The optional reviews array defaults to empty. Dependencies are preinstalled; no package downloads. The token, hosts and webAppUrl are supplied by the runner; never return or log the token. Always write the whole program here; a call without one runs nothing. Only when you send revise, send an empty string.
    */
   source?: string | null;
   /**

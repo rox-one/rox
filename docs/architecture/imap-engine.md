@@ -75,6 +75,59 @@ Any auth-key rotation resets owner buckets once, while host buckets remain
 unchanged. Earlier rows are left to the
 existing bounded age-based cleanup.
 
+## Provider OAuth transport foundation
+
+The password credential schema and encrypted documents remain unchanged. The
+protocol adapter has distinct ephemeral password and XOAUTH2 modes. Its
+Yandex probe takes a server-held access token after identity verification,
+uses fixed verified TLS Yandex IMAP/SMTP endpoints, and verifies both transports
+without creating a link or persisting an access token. XOAUTH2 sends the token
+only once and never falls back to password authentication. Callers must keep
+async-imap raw protocol logging disabled as the email service does today.
+The OAuth IMAP path additionally refuses authentication if the log facade's
+global maximum is above Warn; an arbitrary tracing filter is not sufficient.
+
+This is not yet a connectable OAuth provider. A later host-side flow must
+register its own OAuth application, verify the authenticated ROX owner and
+Yandex identity on callback, use signed single-use state/PKCE, store the
+refresh grant in KMS-encrypted owner-bound storage, refresh access before
+authentication, handle expiry/revocation/reconnect and preserve generation
+fencing. Only after these steps can the UI expose OAuth enrollment. Never
+accept access tokens from a public password request or send them to
+autodiscovered/custom hosts.
+
+## Yandex mailbox OAuth grant layer
+
+The authentication service now defines a server-side provider client for the
+registered mailbox-only Yandex app. It requires the pair
+`YANDEX_MAIL_CLIENT_ID` / `YANDEX_MAIL_CLIENT_SECRET` and a dedicated
+`YANDEX_MAIL_TOKEN_KMS_KEY_ID` for refresh envelopes. The callback URL is
+`https://app.rox.one/auth/oauth2/yandex/callback`. This client is separate
+from ROX SSO. Authorization requests require `login:email`, `mail:imap_full`
+and `mail:smtp`; if Yandex reports fewer permissions, the grant is rejected.
+
+Signed Yandex-only state names an authenticated ROX owner and attempt, expires
+in ten minutes, carries no verifier or provider token, and cannot be consumed
+as Gmail/Outlook state. PKCE S256 verifier stays with the attempt repository.
+The repository port requires an atomic owner-bound one-use claim before
+exchanging the code. Yandex userinfo must identify our client ID and a valid
+mailbox/address and subject; the browser cannot select the linked address.
+A stable per-connection device ID allows provider token revocation. The
+provider client never follows redirects and errors expose no provider bodies.
+Refresh verifies that the provider subject and address are unchanged; the
+refresh token is sealed using a dedicated envelope key with owner, link,
+grant generation, device and hashed account identity in its context.
+
+No HTTP callback route or UI provider is exposed by this layer. The production
+host still needs a durable encrypted attempt and grant repository, completion
+token/owner confirmation, entitlement checks, generation-fenced refresh
+serialization (commit a rotated encrypted grant before handing out access),
+RPC to the email engine, protocol verification and durable OAuth credential
+binding. Disconnect must fence the existing generation and delete locally even
+if provider revocation fails; never treat an OAuth error as a password prompt.
+Do not start a consent screen until enrollment can commit successfully. Existing
+password credentials and Gmail/Outlook flows are not changed.
+
 ## Move identity
 
 Locations are typed rows in `imap_message_locations`, keyed by
@@ -254,8 +307,21 @@ out of these spans.
 
 ## Configuration and operation
 
-- `enable-imap-connections` is the single user-scoped rollout flag for the
-  public offer, discovery, verification, connect and reconnect.
+- `enable-imap-connections` remains the user-scoped rollout flag for the
+  public offer, discovery, verification, connect and reconnect. Prefer a
+  PostHog cohort in production; flagPig remains local-only and is not a
+  per-user flag provider.
+- An optional startup setting `IMAP_ENROLLMENT_ALLOWLIST` lets operators
+  explicitly pilot enrollment for exact authenticated Rox user IDs (both
+  authentication_service and email_service, including pubsub workers, must have
+  the same JSON array). Unset or `[]` adds no actors. Example:
+  `["macro|pilot@example.com"]`. Malformed or noncanonical entries reject
+  startup without showing their values. An admitted pilot can enroll even when
+  the remote flag is missing, false or unavailable; other actors still require
+  the existing flag. To stop the entire pilot, clear this setting on both
+  services in addition to switching off the remote flag. Enrollment still
+  enforces normal authorization, entitlement, ownership and credential checks.
+  The setting does not affect established sync, send or disconnect.
 - Established synchronization and authorized sends, moves and deletes run
   independently of PostHog. Ownership, active/reauth state, generations,
   leases and explicit pause/disconnect/delete controls remain authoritative.

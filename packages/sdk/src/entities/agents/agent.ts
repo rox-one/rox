@@ -30,6 +30,7 @@ import {
   type BotCaps,
   type BotExternalAction,
   type BotInitiative,
+  type BotInitiativeChange,
   type BotPause,
   BotProposal,
   BotSkill,
@@ -162,7 +163,7 @@ export class Agent extends RoxEntity<AgentRecord> {
   );
 
   /**
-   * Runtime its sessions run on: `in-memory` (Macro), `cursor`,
+   * Runtime its sessions run on: `in-memory` (Rox), `cursor`,
    * `codex-cloud`, or `macrod` (a registered machine, named by
    * {@link Agent.host}).
    */
@@ -537,8 +538,9 @@ export class Agent extends RoxEntity<AgentRecord> {
   }
 
   /**
-   * Whether a personal bot looks through its owner's services each working
-   * morning and proposes things in its chat. It is off until the owner turns it on.
+   * Whether a personal bot looks through its owner's services on its own and
+   * proposes things in its chat: on schedule, after events or both, in which
+   * hours, and what it may bring. It is off until the owner turns it on.
    *
    * @readonly
    */
@@ -551,17 +553,20 @@ export class Agent extends RoxEntity<AgentRecord> {
   }
 
   /**
-   * Turn a personal bot's initiative on or off. An agent's program may only
-   * turn it off: turning it on is refused with 403, so ask the user to do it.
+   * Turn a personal bot's initiative on or off, or change when it looks and
+   * what it may bring; what is left out stays. An agent's program may only turn
+   * it off: the rest is refused with 403, so ask the user to do it.
    *
    * @write
    * @idempotent
    */
-  async setInitiative(enabled: boolean): Promise<BotInitiative> {
+  async setInitiative(
+    change: boolean | BotInitiativeChange,
+  ): Promise<BotInitiative> {
     return unwrap(
       await this.client.scheduledAction.setBotInitiative({
         path: { bot_id: this.id },
-        body: { enabled },
+        body: typeof change === 'boolean' ? { enabled: change } : change,
       }),
     );
   }

@@ -173,6 +173,60 @@ pub trait ImapConnectionGateway: Send + Sync + 'static {
     ) -> impl Future<Output = Result<Binding, ImapConnectionError>> + Send;
 }
 
+/// Optional operator-controlled pilot enrollment for exact authenticated Rox identities.
+/// This only admits enrollment; mailbox ownership, entitlement and provider checks
+/// remain in the connection service. An empty pilot preserves the remote flag.
+#[derive(Clone, Default)]
+pub struct ImapEnrollmentPolicy {
+    allowed: std::collections::HashSet<String>,
+}
+
+/// Invalid configuration is rejected without echoing any identity or value.
+#[derive(Debug, thiserror::Error)]
+#[error("IMAP_ENROLLMENT_ALLOWLIST must be a JSON array of exact canonical Rox user IDs")]
+pub struct InvalidImapEnrollmentAllowlist;
+
+impl ImapEnrollmentPolicy {
+    /// Parse once at startup. Unset means no pilot; malformed values fail closed.
+    pub fn from_config(raw: Option<&str>) -> Result<Self, InvalidImapEnrollmentAllowlist> {
+        let Some(raw) = raw else {
+            return Ok(Self::default());
+        };
+        let entries: Vec<String> =
+            serde_json::from_str(raw).map_err(|_| InvalidImapEnrollmentAllowlist)?;
+        let mut allowed = std::collections::HashSet::new();
+        for entry in entries {
+            let parsed =
+                RoxUserIdStr::parse_from_str(&entry).map_err(|_| InvalidImapEnrollmentAllowlist)?;
+            if parsed.as_ref() != entry.as_str() {
+                return Err(InvalidImapEnrollmentAllowlist);
+            }
+            allowed.insert(entry);
+        }
+        Ok(Self { allowed })
+    }
+
+    /// The existing flag OR an explicitly enrolled pilot actor. A missing or
+    /// failed flag evaluation cannot admit an actor outside the pilot.
+    pub async fn enabled(
+        &self,
+        flags: Option<&impl feature_flags_core::FeatureFlags>,
+        actor: &RoxUserIdStr<'_>,
+    ) -> bool {
+        if self.allowed.contains::<str>(actor.as_ref()) {
+            return true;
+        }
+        let Some(flags) = flags else { return false };
+        flags
+            .load(actor)
+            .await
+            .inspect_err(|_| tracing::warn!("IMAP enrollment flag unavailable"))
+            .is_ok_and(|snapshot| {
+                snapshot.is_enabled(feature_flags_core::flags::ENABLE_IMAP_CONNECTIONS)
+            })
+    }
+}
+
 pub trait ImapConnectionEnrollment: Send + Sync + 'static {
     fn enabled(&self, actor: &RoxUserIdStr<'_>) -> impl Future<Output = bool> + Send;
 }

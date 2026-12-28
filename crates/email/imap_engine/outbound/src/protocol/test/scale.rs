@@ -256,6 +256,7 @@ fn lab_credentials(user: &str) -> Credentials {
         password: Secret("pass".into()),
     };
     Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "synthetic-scale-owner".into(),

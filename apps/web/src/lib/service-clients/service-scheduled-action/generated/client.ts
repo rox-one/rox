@@ -31,6 +31,7 @@ import type {
   GenerationStarted,
   GetScheduledActionUsageParams,
   Initiative,
+  InitiativeChange,
   InProgressExecution,
   ListRoutineSuggestionsParams,
   ListScheduledActionsParams,
@@ -64,7 +65,6 @@ import type {
   RunUsage,
   RunUsageRequest,
   ScheduledActionResponse,
-  SetInitiative,
   SetScheduledActionEnabled,
   ShareRoutineTemplate,
   SpawnSubRoutine,
@@ -1036,8 +1036,8 @@ export const getGetBotInitiativeUrl = (botId: string) => {
 };
 
 /**
- * @summary Whether one of the user's bots looks through their services each working
-morning and proposes things in its chat.
+ * @summary Whether one of the user's bots looks through their services on its own and
+proposes things in its chat, when it looks and what it may bring.
  */
 export const getBotInitiative = async (
   botId: string,
@@ -1111,16 +1111,17 @@ export const getSetBotInitiativeUrl = (botId: string) => {
 };
 
 /**
- * @summary Let one of the user's bots look for things to propose, or stop it.
+ * @summary Let one of the user's bots look for things to propose, say when and which,
+or stop it.
  */
 export const setBotInitiative = async (
   botId: string,
-  setInitiative: SetInitiative,
+  initiativeChange: InitiativeChange,
   options?: RequestInit
 ): Promise<setBotInitiativeResponse> => {
   const res = await fetch(getSetBotInitiativeUrl(botId), {
     ...options,
-    ...jsonRequestOptions('PUT', setInitiative, options?.headers),
+    ...jsonRequestOptions('PUT', initiativeChange, options?.headers),
   });
 
   const contentType = (res.headers.get('content-type') ?? '').toLowerCase();

@@ -87,37 +87,92 @@
   padding-top: var(--rx-gap);
 }
 .rx-parts > div {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 24px;
+}
+.rx-parts .rx-parts-group[data-tone] {
+  padding: 22px 14px 14px;
+  background: var(--rx-tile);
+}
+.rx-parts-group[data-tone="mail"] {
+  --rx-tile: var(--rx-tile-mail);
+}
+.rx-parts-group[data-tone="task"] {
+  --rx-tile: var(--rx-tile-task);
+}
+.rx-parts-group[data-tone="call"] {
+  --rx-tile: var(--rx-tile-call);
+}
+.rx-parts-group[data-tone="doc"] {
+  --rx-tile: var(--rx-tile-doc);
+}
+.rx-inner[data-tone="mail"] .rx-ask {
+  background: var(--rx-tile-mail);
+}
+.rx-inner[data-tone="task"] .rx-ask {
+  background: var(--rx-tile-task);
+}
+.rx-inner[data-tone="call"] .rx-ask {
+  background: var(--rx-tile-call);
+}
+.rx-inner[data-tone="doc"] .rx-ask {
+  background: var(--rx-tile-doc);
+}
+.rx-parts-group h3 {
+  padding: 0 12px 12px;
+  font-size: 19px;
+  font-weight: var(--rx-heading);
+  line-height: 24px;
+  letter-spacing: -0.02em;
+}
+.rx-parts-group ul {
+  position: relative;
+  display: grid;
+  gap: 2px;
 }
 .rx-parts a {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
   box-sizing: border-box;
   height: 44px;
-  padding: 0 17px;
-  border-radius: 999px;
+  padding: 0 12px;
+  border-radius: 14px;
   color: var(--rx-ink);
   font-size: 15px;
   text-decoration: none;
+}
+.rx-parts .rx-slide {
+  border-radius: 14px;
 }
 .rx-parts a svg {
   color: var(--tone);
 }
 .rx-parts a[aria-current] {
-  background: var(--rx-card);
+  background: var(--rx-raised);
 }
 /* Until the mark is there the choices answer by themselves. */
-.rx-parts > div:not([data-sliding]) a:hover {
-  background: var(--rx-card);
+.rx-parts ul:not([data-sliding]) a:hover {
+  background: var(--rx-raised);
 }
-.rx-parts > [data-sliding] a[aria-current] {
+.rx-parts [data-sliding] a[aria-current] {
   background: none;
+}
+@media (max-width: 1023px) {
+  .rx-parts > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 559px) {
+  .rx-parts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rx-parts-group ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .rx-parts a:focus-visible {
   outline: 2px solid var(--rx-accent);

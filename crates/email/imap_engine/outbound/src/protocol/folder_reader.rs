@@ -38,7 +38,7 @@ enum Attempt {
 pub(super) struct ProtocolFolderReader {
     session: Session<Stream>,
     connector: Connector,
-    login: Login,
+    authentication: ImapAuthentication,
     transfer: Arc<TransferBudget>,
     caps: ServerCaps,
     selected: Option<(String, UidValidity)>,
@@ -178,8 +178,10 @@ impl ProtocolFolderReader {
         c: &Credentials,
     ) -> Result<Self, Error> {
         let transfer = Arc::new(TransferBudget::new(MAX_SESSION_BYTES));
-        let mut session = transport
-            .imap_with_budget(&c.imap, Some(transfer.clone()))
+        let authentication =
+            ImapAuthentication::from_credentials(c, transport.oauth_resolver.clone())?;
+        let mut session = authentication
+            .open(&transport.connector, Some(transfer.clone()))
             .await?;
         let capabilities = session
             .limit_response(ResponseLimit::Metadata)
@@ -195,7 +197,7 @@ impl ProtocolFolderReader {
         Ok(Self {
             session,
             connector: transport.connector.clone(),
-            login: c.imap.clone(),
+            authentication,
             transfer,
             caps,
             selected: None,
@@ -238,12 +240,10 @@ impl ProtocolFolderReader {
     /// A poisoned socket is replaced, the folder selected again and its epoch checked.
     async fn reconnect(&mut self) -> Result<(), Error> {
         let (path, epoch) = self.selected.clone().ok_or(Error::ConnectionUnavailable)?;
-        self.session = ProtocolTransport::open_session(
-            &self.connector,
-            &self.login,
-            Some(self.transfer.clone()),
-        )
-        .await?;
+        self.session = self
+            .authentication
+            .open(&self.connector, Some(self.transfer.clone()))
+            .await?;
         let selected = self.select_inner(&path).await?.ok_or(Error::Conflict)?;
         if selected.uid_validity != Some(epoch) {
             return Err(Error::Conflict);

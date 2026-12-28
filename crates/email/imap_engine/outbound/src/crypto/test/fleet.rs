@@ -54,6 +54,7 @@ async fn kms_configuration_drift_never_parks_a_fleet_and_corruption_needs_a_good
                 password: Secret("synthetic-password".into()),
             };
             let plaintext = serde_json::to_vec(&Credentials {
+                oauth_grant: None,
                 features: None,
                 binding: if verification.load(Ordering::Acquire) {
                     None

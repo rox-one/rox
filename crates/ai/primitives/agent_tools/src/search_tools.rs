@@ -30,8 +30,12 @@ const MAX_AUTO_LOADED_MATCHES: usize = 8;
 /// descriptions match broad queries, so only the best few are worth naming.
 const MAX_ALREADY_AVAILABLE: usize = 8;
 
+/// The tool that reads and changes everything in Rox, as its name ends: an
+/// agent session lists it under its MCP server's prefix.
+const EXECUTE_CODE: &str = "ExecuteCode";
+
 /// `SearchTools` discovers tools from connected integrations (MCP servers such
-/// as Slack, Gmail, Linear) that are not listed upfront, and auto-loads the top
+/// as Slack, Linear, GitHub) that are not listed upfront, and auto-loads the top
 /// matches so they are callable on the next model turn. This keeps the model
 /// from needing a brittle search → load → call three-step protocol: skipping
 /// the load step left the announced tool unadvertised, so the model's intended
@@ -39,7 +43,7 @@ const MAX_ALREADY_AVAILABLE: usize = 8;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(
     title = "SearchTools",
-    description = "Find tools by keyword: Rox tools whose parameters are not loaded yet, and tools from connected integrations (e.g. Slack, Gmail, Linear, GitHub). The top matches are loaded automatically, with their parameters: call them on your next step, by exact name when they are in your tool list and otherwise through `CallLoadedTool`. Matches past the auto-load cap come back under `additional_matches` and need `LoadTools` first. Tools sent with every request (such as `ExecuteCode`, when you have it) are never loaded by search; matching ones are named under `already_available`, so call them directly. Searching is cheap, so cast a wide net."
+    description = "Find tools by keyword: Rox tools whose parameters are not loaded yet, and tools from connected integrations (e.g. Slack, Linear, GitHub). The top matches are loaded automatically, with their parameters: call them on your next step, by exact name when they are in your tool list and otherwise through `CallLoadedTool`. Matches past the auto-load cap come back under `additional_matches` and need `LoadTools` first. Tools sent with every request (such as `ExecuteCode`, when you have it) are never loaded by search; matching ones are named under `already_available`, so call them directly. `ExecuteCode` is always named there: everything in Rox itself, the user's email and calendars included, is read through it, so a search that finds no tool for those never means you lack access. Searching is cheap, so cast a wide net."
 )]
 pub struct SearchTools {
     /// Keywords describing the capability you need (matched against tool names
@@ -149,13 +153,30 @@ fn search_and_stage(
         already_available: if query.trim().is_empty() {
             Vec::new()
         } else {
-            ai_toolset::tool_search::rank(advertised, query, |tool| (&tool.name, &tool.description))
-                .into_iter()
-                .take(MAX_ALREADY_AVAILABLE)
-                .map(|tool| tool.name.clone())
-                .collect()
+            already_available(advertised, query)
         },
     }
+}
+
+/// The advertised tools matching `query`, best first, and `ExecuteCode`
+/// whether it matches or not. Its description names few of the things it
+/// reaches, so a search for one of the others ("gmail", "invoices") would
+/// find nothing, which the model takes for having no access.
+fn already_available(advertised: &[ToolMatch], query: &str) -> Vec<String> {
+    let mut names: Vec<String> =
+        ai_toolset::tool_search::rank(advertised, query, |tool| (&tool.name, &tool.description))
+            .into_iter()
+            .take(MAX_ALREADY_AVAILABLE)
+            .map(|tool| tool.name.clone())
+            .collect();
+    if let Some(execute) = advertised
+        .iter()
+        .find(|tool| tool.name.ends_with(EXECUTE_CODE))
+        && !names.contains(&execute.name)
+    {
+        names.push(execute.name.clone());
+    }
+    names
 }
 
 /// Look up `names` in `catalog`, hand the found tools to `loader` for loading,

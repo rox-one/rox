@@ -714,7 +714,7 @@ async fn end_to_end_daemon_adopt_replays_transcript_history_over_gateway() {
     });
 
     // Write config in isolated temp home (MCP-only mode: no [harness]!).
-    let config_path = home_dir.join("macrod.toml");
+    let config_path = home_dir.join("roxd.toml");
     let config_toml = format!(
         "[macro]\napi_url = \"http://{gateway_addr}\"\nstorage_url = \"http://{storage_addr}\"\nweb_url = \"https://example.test/app\"\n\n[workspace]\npath = {:?}\n\n[credentials]\nharness_id = \"{}\"\ntoken = \"mhns_test_token\"\n",
         workspace,
@@ -1043,8 +1043,8 @@ fn multi_profile_resolution_pipe_scoping_launcher_log_hygiene_and_bounded_reads_
     let running = resolve_target_profile(&home, None, None);
     assert!(matches!(running, ProfileResolution::Selected(t) if t.name == "play"));
 
-    // Named profile literally called `default` does NOT collide with root `macrod.toml`.
-    let (_, root_sock) = ipc_endpoint_for_config(&dir.path().join("macrod.toml")).unwrap();
+    // Named profile literally called `default` does NOT collide with root `roxd.toml`.
+    let (_, root_sock) = ipc_endpoint_for_config(&dir.path().join("roxd.toml")).unwrap();
     let (_, named_default_sock) =
         ipc_endpoint_for_config(&dir.path().join("profiles").join("default.toml")).unwrap();
     assert_ne!(root_sock, named_default_sock);
@@ -1058,19 +1058,19 @@ fn multi_profile_resolution_pipe_scoping_launcher_log_hygiene_and_bounded_reads_
 
     let plain_win = windows_pipe_name_for(
         Some("S-1-5-21-100"),
-        std::path::Path::new(r"C:\Users\demo\.macrod"),
+        std::path::Path::new(r"C:\Users\demo\.roxd"),
         "default",
     )
     .unwrap();
     let verbatim_win = windows_pipe_name_for(
         Some("S-1-5-21-100"),
-        std::path::Path::new(r"\\?\C:\Users\demo\.macrod"),
+        std::path::Path::new(r"\\?\C:\Users\demo\.roxd"),
         "default",
     )
     .unwrap();
     let forward_slash_win = windows_pipe_name_for(
         Some("S-1-5-21-100"),
-        std::path::Path::new("C:/Users/demo/.macrod/"),
+        std::path::Path::new("C:/Users/demo/.roxd/"),
         "default",
     )
     .unwrap();
@@ -1079,13 +1079,13 @@ fn multi_profile_resolution_pipe_scoping_launcher_log_hygiene_and_bounded_reads_
 
     let unc_plain = windows_pipe_name_for(
         Some("S-1-5-21-100"),
-        std::path::Path::new(r"\\server\share\.macrod"),
+        std::path::Path::new(r"\\server\share\.roxd"),
         "default",
     )
     .unwrap();
     let unc_verbatim = windows_pipe_name_for(
         Some("S-1-5-21-100"),
-        std::path::Path::new(r"\\?\UNC\server\share\.macrod"),
+        std::path::Path::new(r"\\?\UNC\server\share\.roxd"),
         "default",
     )
     .unwrap();

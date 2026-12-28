@@ -39,6 +39,9 @@ const OPERATING_SYSTEMS = [
   ...(availability.installers.some((path) => /mac/.test(path))
     ? ['macOS']
     : []),
+  ...(availability.installers.some((path) => /windows/.test(path))
+    ? ['Windows']
+    : []),
   ...(availability.installers.some((path) => /linux/.test(path))
     ? ['Linux']
     : []),
@@ -541,7 +544,7 @@ async function main(): Promise<void> {
   }
   // A redirected installer can leave the fallback tab open during a download.
   const tabIcon =
-    '<link rel="icon" href="/rox-intro.svg?v=42c5d201c4cb" type="image/svg+xml"><script defer src="/rox-favicon.js"></script>';
+    '<link rel="icon" href="/rox-intro.svg?v=3c92187e5597" type="image/svg+xml"><script defer src="/rox-favicon.js"></script>';
   // Static-host fallback; the CDN and local servers issue the actual HTTP 308.
   for (const [source, destination] of Object.entries(redirects)) {
     const out = source.endsWith('.md')

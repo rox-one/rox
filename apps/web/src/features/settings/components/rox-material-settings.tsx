@@ -23,7 +23,6 @@ import {
 } from '@core/identity/products';
 import { startFileDownload } from '@core/util/createFileDownload';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createMediaQuery } from '@solid-primitives/media';
 import { roxMarkPalette, setRoxMarkChoice } from '@theme/signals/rox-mark';
 import { Button, ToggleSwitch } from '@ui';
 import { ok } from 'neverthrow';
@@ -99,7 +98,6 @@ export function RoxMaterialSettings() {
     { id: 'rox', name: t('appearance.roxMain') },
     ...products.map((id) => ({ id, name: t(names[id]) })),
   ]);
-  const reduced = createMediaQuery('(prefers-reduced-motion: reduce)');
   const svg = createMemo(() =>
     productSvg(markMaterial(), product(), motion() && !!product())
   );
@@ -155,7 +153,7 @@ export function RoxMaterialSettings() {
           {(look) => (
             <button
               type="button"
-              class="flex min-w-0 flex-col items-center gap-2 p-2 text-xs rounded-medium border border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
+              class="flex min-w-0 flex-col items-center gap-2 p-2 text-xs rounded-xl border border-card-line bg-card-fill mercury:not-aria-pressed:border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
               aria-pressed={!roxMarkPalette() && markChoice() === look}
               aria-label={lookName(look)}
               onClick={() => choose(look)}
@@ -187,7 +185,7 @@ export function RoxMaterialSettings() {
               height="44"
               alt=""
               class="shrink-0"
-              src={`data:image/svg+xml,${encodeURIComponent(reduced() ? productSvg(markMaterial(), product()) : svg())}`}
+              src={`data:image/svg+xml,${encodeURIComponent(svg())}`}
             />
           </Show>
           <SettingsSelect

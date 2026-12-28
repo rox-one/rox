@@ -63,7 +63,7 @@ function ForecastPanel(props: {
   return (
     <section
       aria-label={t('botSchedule.forecast')}
-      class="grid min-w-0 gap-2 rounded-xl border border-edge-muted px-4 py-3"
+      class="grid min-w-0 gap-2 rounded-xl border border-card-line bg-card-fill px-4 py-3"
     >
       <h2 class="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
         {t('botSchedule.forecast')}

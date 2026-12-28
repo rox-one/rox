@@ -1,10 +1,16 @@
 import { For, type JSX, type ParentProps } from 'solid-js';
-import { hint } from './hint';
+import { type Action, hint } from './hint';
 import { AgentMark, PEOPLE, type Person } from './people';
 
 export { AgentMark, PEOPLE, type Person };
 
-/** A person's face. The hint says whether they are here and what they do. */
+const PERSON_ACTIONS: readonly Action[] = [
+  { icon: 'chat', title: 'Написать', done: 'Чат открыт' },
+  { icon: 'call', title: 'Позвонить', done: 'Вызов идёт' },
+];
+
+/** A person's face. The hint says whether they are here and what they do, and
+    offers to write or call. */
 export function Avatar(props: {
   person: Person;
   /** What the person does right now, in lower case. */
@@ -21,6 +27,7 @@ export function Avatar(props: {
         title: PEOPLE[props.person].name,
         online: !props.away,
         note: props.away ?? ['В сети', props.doing].filter(Boolean).join(', '),
+        actions: PERSON_ACTIONS,
       }))}
     >
       {PEOPLE[props.person].name[0]}
