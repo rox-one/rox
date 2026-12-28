@@ -436,8 +436,9 @@ triggers on `email_messages` and `email_message_recipients` set the thread's
 is written, by any writer (sync, backfills, sent mail and drafts), and the
 migration that added them flagged the threads already holding sign-in mail.
 `email_is_macro_sign_in_address` holds the database's copy of the sender list;
-a test keeps it equal to `SIGN_IN_SENDERS`. `crm_email_thread_allowed` refuses a
-flagged thread, so the general Team read, direct thread access (single, batch
+a test keeps it equal to `SIGN_IN_SENDERS` plus the former domain's senders, so
+a new sender needs a migration, which also flags the threads holding its mail.
+`crm_email_thread_allowed` refuses a flagged thread, so the general Team read, direct thread access (single, batch
 and explain) and the interaction scan all leave it out, and every stream of the
 optimized Team read skips it before matching its messages, for every reader,
 the recipient included. Nothing clears the flag: deleting the sign-in message

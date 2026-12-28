@@ -8,8 +8,6 @@ export default {
   groupAdmin: 'Admin',
 
   // Settings nav tabs
-  tabRoxOverview: 'Overview',
-  tabProfilePrivacy: 'Profile & Privacy',
   tabSecurityDevices: 'Sign-in & Devices',
   tabDriveStorage: 'Drive Storage',
   tabInferenceKeys: 'Model Keys',
@@ -93,9 +91,7 @@ export default {
   hubAdmin: 'Debug',
 
   // Variant C sub-tabs
-  subTabOverview: 'Overview',
   subTabProfile: 'Account',
-  subTabPrivacy: 'Privacy',
   subTabSecurity: 'Security & access',
   subTabStorage: 'Drive storage',
   subTabApps: 'Apps & updates',

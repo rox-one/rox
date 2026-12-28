@@ -19,8 +19,6 @@ import {
 } from '../../primitives';
 import {
   AccountScopeProvider,
-  Overview,
-  ProfilePrivacy,
   SecurityDevices,
   StorageDrive,
   useOptionalAccountScope,
@@ -45,7 +43,7 @@ type AccountHubViewProps = {
   onSubTabChange: (subTab: string) => void;
 };
 
-/** Hub 1 · Account & Access: Overview · Profile · Privacy · Security · Storage · Apps. */
+/** Hub 1 · Account & Access: Account · Security · Storage · Apps. */
 export function AccountHubView(props: AccountHubViewProps) {
   const { openSettings } = useSettingsState();
   const isAvailable = useSettingsTabAvailable();
@@ -63,28 +61,14 @@ export function AccountHubView(props: AccountHubViewProps) {
       <div class="min-h-0 flex-1 overflow-hidden">
         <Switch
           fallback={
-            <>
-              <Account />
-              <AdditiveSlot slot="settings-section" props={{}} />
-            </>
-          }
-        >
-          <Match when={props.subTab === 'overview'}>
-            <WithAccountScope>
-              <Overview onNavigateTab={(tab) => openSettings(tab)} />
-            </WithAccountScope>
-          </Match>
-          <Match when={props.subTab === 'profile'}>
             <SettingsScrollStack>
-              <Account />
+              <WithAccountScope>
+                <Account onNavigateTab={(tab) => openSettings(tab)} />
+              </WithAccountScope>
               <AdditiveSlot slot="settings-section" props={{}} />
             </SettingsScrollStack>
-          </Match>
-          <Match when={props.subTab === 'privacy'}>
-            <WithAccountScope>
-              <ProfilePrivacy />
-            </WithAccountScope>
-          </Match>
+          }
+        >
           <Match when={props.subTab === 'security'}>
             <SettingsScrollStack>
               <WithAccountScope>

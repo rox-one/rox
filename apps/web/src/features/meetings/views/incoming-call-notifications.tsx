@@ -123,9 +123,9 @@ export function IncomingCallNotifications() {
               // Scrolls when the open stack is taller than a short screen; the
               // padding keeps the cards' shadows inside the scroll box.
               'pointer-events-none fixed left-(--safe-left) right-(--safe-right) z-toast-region mx-auto max-w-[32rem] overflow-y-auto overscroll-contain px-4 pt-3 pb-6',
-              // The macOS app's title bar overlays the page's top 40px.
+              // The macOS app's title bar overlays the page's top.
               hasOverlayTitleBar()
-                ? 'top-10 max-h-[calc(100dvh-2.5rem)]'
+                ? 'top-(--title-bar-height) max-h-[calc(100dvh-var(--title-bar-height))]'
                 : 'top-[calc(var(--safe-top,0px)+4px)] max-h-[calc(100dvh-var(--safe-top,0px)-var(--safe-bottom,0px)-4px)]'
             )}
           >

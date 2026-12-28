@@ -2,14 +2,19 @@ import { render } from '@solidjs/testing-library';
 import { describe, expect, it } from 'vitest';
 import { applySharedSidebarOrder } from '../mobile/mobile-dock-order';
 import {
-  DEFAULT_DENSITY,
-  getLeftDensity,
-  getTopDensity,
-  LEFT_DENS,
-  TOP_DENS,
+  LEFT_NAV,
+  leftNavSpec,
+  TOP_NAV,
+  topItemHeight,
+  topNavSpec,
 } from './density-config';
 import { NavGlyph, type NavIcon } from './nav-glyph';
 import { getRuneGlyph, RUNE_GLYPHS } from './rune-glyphs';
+import {
+  DEFAULT_SIDEBAR_STYLE,
+  type SidebarDensity,
+  type SidebarLabels,
+} from './use-sidebar-prefs';
 
 const DummyOutlineIcon: NavIcon = (props) => (
   <svg data-testid="phosphor-outline" viewBox="0 0 24 24" {...props} />
@@ -40,96 +45,96 @@ const EXPECTED_RUNE_SLOTS = [
   'settings',
 ] as const;
 
-describe('navigation overhaul density config', () => {
-  it('defaults to density C', () => {
-    expect(DEFAULT_DENSITY).toBe('C');
-    expect(getLeftDensity()).toEqual(LEFT_DENS.C);
-    expect(getTopDensity()).toEqual(TOP_DENS.C);
+const LABELS: SidebarLabels[] = ['none', 'below', 'beside'];
+const DENSITIES: SidebarDensity[] = ['A', 'B', 'C', 'D'];
+const CHOICES = LABELS.flatMap((labels) =>
+  DENSITIES.flatMap((density) =>
+    [false, true].map((showShortcuts) => ({ labels, density, showShortcuts }))
+  )
+);
+const LINE_HEIGHT = 1.25; // `leading-tight`
+
+describe('navigation sizes', () => {
+  it('starts as a narrow column of icons', () => {
+    expect(DEFAULT_SIDEBAR_STYLE).toMatchObject({
+      position: 'left',
+      labels: 'none',
+      density: 'C',
+      activeGlyph: 'soft',
+    });
+    expect(leftNavSpec(DEFAULT_SIDEBAR_STYLE)).toMatchObject({
+      width: 48,
+      labelSize: 0,
+    });
   });
 
-  it('fits a whole icon and label inside each left rail button', () => {
-    const verticalPadding = 4; // `p-0.5`
-    const border = 2;
-    const lineHeight = 1.25; // `leading-tight`
-    for (const spec of Object.values(LEFT_DENS)) {
-      const label = spec.showLabel
-        ? spec.labelGap + spec.labelSize * lineHeight
-        : 0;
-      expect(spec.icon + label).toBeLessThanOrEqual(
-        spec.itemSize - verticalPadding - border
+  it.each(CHOICES)(
+    'fits the icon, name and shortcut inside a rail button at its least size: %o',
+    (choice) => {
+      const spec = leftNavSpec(choice);
+      const caption = spec.labelSize * LINE_HEIGHT;
+      const shortcut = choice.showShortcuts ? 12 : 0;
+      const content =
+        choice.labels === 'beside'
+          ? Math.max(spec.icon, caption)
+          : spec.icon + caption + shortcut + (caption ? spec.labelGap : 0);
+      expect(content).toBeLessThanOrEqual(spec.minItemSize);
+      expect(spec.minItemSize).toBeLessThanOrEqual(spec.itemSize);
+    }
+  );
+
+  it.each(CHOICES)('fits them inside a button of the top bar: %o', (choice) => {
+    const spec = topNavSpec(choice);
+    const caption = spec.labelSize * LINE_HEIGHT;
+    const shortcut = choice.showShortcuts ? 12 : 0;
+    const content =
+      choice.labels === 'beside'
+        ? Math.max(spec.icon, caption)
+        : spec.icon + caption + shortcut + (caption ? spec.labelGap : 0);
+    expect(content).toBeLessThanOrEqual(topItemHeight(spec));
+  });
+
+  it('gets smaller from A to D in every arrangement', () => {
+    for (const labels of LABELS) {
+      const widths = DENSITIES.map(
+        (density) => LEFT_NAV[labels][density].width
       );
+      const heights = DENSITIES.map(
+        (density) => TOP_NAV[labels][density].height
+      );
+      expect(widths).toEqual([...widths].sort((a, b) => b - a));
+      expect(heights).toEqual([...heights].sort((a, b) => b - a));
     }
   });
+});
 
-  it('defines exact LEFT_DENS A-E specs', () => {
-    expect(LEFT_DENS.A).toMatchObject({
-      width: 88,
-      icon: 20,
-      labelSize: 11,
-      showLabel: true,
-    });
-    expect(LEFT_DENS.B).toMatchObject({
-      width: 84,
-      icon: 18,
-      labelSize: 10.5,
-      showLabel: true,
-    });
-    expect(LEFT_DENS.C).toMatchObject({
-      width: 80,
-      icon: 17,
-      labelSize: 10,
-      showLabel: true,
-    });
-    expect(LEFT_DENS.D).toMatchObject({
-      width: 76,
-      icon: 16,
-      labelSize: 9.5,
-      showLabel: true,
-    });
-    expect(LEFT_DENS.E).toMatchObject({
-      width: 48,
-      icon: 18,
-      labelSize: 0,
-      showLabel: false,
-    });
+describe('the icon of the open section', () => {
+  const layers = (activeStyle?: 'soft' | 'outline' | 'filled') => {
+    const { getByTestId, unmount } = render(() => (
+      <NavGlyph
+        icon={DummyOutlineIcon}
+        iconActive={DummyFillIcon}
+        active
+        activeStyle={activeStyle}
+      />
+    ));
+    const classes = {
+      outline: getByTestId('phosphor-outline').getAttribute('class'),
+      fill: getByTestId('phosphor-fill').getAttribute('class'),
+    };
+    unmount();
+    return classes;
+  };
+
+  it('keeps its outline over a light tint by default, never a solid shape', () => {
+    expect(layers().outline).toContain('opacity-100');
+    expect(layers().fill).toContain('opacity-10');
   });
 
-  it('defines exact TOP_DENS A-E specs', () => {
-    expect(TOP_DENS.A).toMatchObject({
-      height: 58,
-      layout: 'stack',
-      icon: 18,
-      labelSize: 10,
-      showLabel: true,
-    });
-    expect(TOP_DENS.B).toMatchObject({
-      height: 50,
-      layout: 'stack',
-      icon: 16,
-      labelSize: 9,
-      showLabel: true,
-    });
-    expect(TOP_DENS.C).toMatchObject({
-      height: 44,
-      layout: 'inline',
-      icon: 15,
-      labelSize: 11.5,
-      showLabel: true,
-    });
-    expect(TOP_DENS.D).toMatchObject({
-      height: 38,
-      layout: 'inline',
-      icon: 14,
-      labelSize: 10.5,
-      showLabel: true,
-    });
-    expect(TOP_DENS.E).toMatchObject({
-      height: 42,
-      layout: 'icon-only',
-      icon: 17,
-      labelSize: 0,
-      showLabel: false,
-    });
+  it('can stay an outline, or be filled for a person who chose that', () => {
+    expect(layers('outline').fill).toContain('opacity-0');
+    expect(layers('filled').outline).toContain('opacity-0');
+    expect(layers('filled').fill).toContain('opacity-100');
   });
 });
 
@@ -155,7 +160,7 @@ describe('Rune glyphs catalog and NavGlyph switching', () => {
         iconActive={DummyFillIcon}
         itemId="home"
         iconSet="rune"
-        filled
+        active
         class="size-5"
       />
     ));

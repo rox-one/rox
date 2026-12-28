@@ -161,6 +161,20 @@ describe('settings hub sections in the URL', () => {
   });
 
   it.each([
+    '/settings/overview',
+    '/settings/profile-privacy',
+    '/settings/account?tab=overview',
+    '/settings/account?tab=privacy',
+    '/settings/account?s0.settings.tab=overview',
+    '/settings/account?s0.settings.tab=privacy',
+  ])('opens the account page from its former section %s', async (url) => {
+    expect((await openSettingsAt(url)).shown()).toEqual({
+      hub: 'account',
+      subTab: 'profile',
+    });
+  });
+
+  it.each([
     '/settings/communications?tab=rox-mail',
     '/settings/email?tab=rox-mail',
     '/settings/email?s0.settings.tab=rox-mail',

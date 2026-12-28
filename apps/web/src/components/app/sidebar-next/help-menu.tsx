@@ -1,39 +1,65 @@
 import { createSupportLink } from '@app/features/video-tutorials/primitives/create-support-link';
 import { t } from '@app/lib/i18n';
+import { TOKENS } from '@core/hotkey/tokens';
 import { openExternalUrl } from '@core/util/url';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import EmailIcon from '@icon/system/regular/envelope-simple.svg';
 import QuestionIcon from '@icon/system/regular/question.svg';
 import { Dropdown } from '@ui';
-import { Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
+import { ACTION_GLYPH_SIZE } from './density-config';
+import { useGoToKey } from './go-to-key';
+import {
+  NavButtonContent,
+  navButton,
+  navMenuPlacement,
+  navTooltipPlacement,
+} from './nav-button';
+import { useNavFrame } from './nav-frame';
+import { NavGlyph } from './nav-glyph';
 
 const DEMO_URL =
   'https://rox.one/app/book/6de4003c-15e4-549f-b5a9-0e930bbf56e4/macro-demo';
 const SUPPORT_EMAIL = 'support@rox.one';
 
 /** The rail's question-mark button: ways to reach the Rox team. */
-export function HelpMenu(props: { placement?: 'left' | 'top' }) {
+export function HelpMenu() {
   const support = createSupportLink();
+  const frame = useNavFrame();
+  const [open, setOpen] = createSignal(false);
+  const shortcut = useGoToKey({
+    hotkey: '9',
+    hotkeyToken: TOKENS.sidebar.goTo.help,
+    description: () => t('nav.goTo', { label: t('nav.help') }),
+    icon: QuestionIcon,
+    run: () => setOpen(true),
+  });
 
   return (
     <Dropdown
-      placement={props.placement === 'top' ? 'bottom-end' : 'right-end'}
+      placement={navMenuPlacement(frame, 'end')}
       gutter={6}
+      open={open()}
+      onOpenChange={setOpen}
     >
       <Dropdown.Trigger
         aria-label={t('nav.help')}
-        variant="ghost"
-        size="icon-md"
-        class="size-10 shrink-0 cursor-default rounded-xl"
+        {...navButton(frame, { action: true })}
         tooltip={{
           content: t('nav.help'),
-          placement: props.placement === 'top' ? 'bottom' : 'right',
+          placement: navTooltipPlacement(frame),
+          hotkey: shortcut,
         }}
-        draggable={false}
         data-sidebar-next-item="help"
       >
-        <QuestionIcon class="size-4.5" />
+        <NavButtonContent
+          frame={frame}
+          action
+          caption={t('nav.help')}
+          shortcut={shortcut}
+          glyph={<NavGlyph icon={QuestionIcon} size={ACTION_GLYPH_SIZE} />}
+        />
       </Dropdown.Trigger>
       <Dropdown.Content class="min-w-56">
         <Dropdown.Group>
