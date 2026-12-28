@@ -16,7 +16,7 @@ import './stories.css';
 
 export type Author = Person | 'agent';
 export const nameOf = (who: Author) =>
-  who === 'agent' ? 'Rox R1 Max' : PEOPLE[who].name;
+  who === 'agent' ? 'Агент Rox' : PEOPLE[who].name;
 
 /** True from the given beat of the story on. */
 export type At = (beat: number) => boolean;

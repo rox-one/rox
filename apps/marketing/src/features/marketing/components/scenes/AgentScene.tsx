@@ -18,7 +18,7 @@ const JOBS: readonly {
   {
     icon: 'mail',
     title: 'Почта',
-    about: 'Показать, как R1 Max разбирает письма',
+    about: 'Показать, как агент Rox разбирает письма',
     doing: 'Читает 27 новых писем',
     result: {
       icon: 'task',
@@ -29,14 +29,14 @@ const JOBS: readonly {
   {
     icon: 'task',
     title: 'Задачи',
-    about: 'Показать, как R1 Max сверяет обещания',
+    about: 'Показать, как агент Rox сверяет обещания',
     doing: 'Сверяет задачи с обещаниями',
     result: { icon: 'crm', title: 'Север', note: '4 из 5 выполнено' },
   },
   {
     icon: 'call',
     title: 'Звонки',
-    about: 'Показать, как R1 Max готовит созвон',
+    about: 'Показать, как агент Rox готовит созвон',
     doing: 'Готовит созвон в 15:00',
     result: { icon: 'doc', title: 'Повестка: запуск', note: '3 вопроса' },
   },
@@ -48,7 +48,7 @@ const ROWS = [16, 50, 84];
 const way = (row: number, from: number) =>
   `M${from} ${ROWS[row]}C${(from + 50) / 2} ${ROWS[row]} ${(from + 50) / 2} 50 50 50`;
 
-/** The model in the middle: the work of Rox on one side, own agents on the
+/** The agent harness in the middle: the work of Rox on one side, own agents on the
     other. What it reads flows in, and an object of Rox comes out. */
 export function AgentScene() {
   const scene = createScene({
@@ -78,7 +78,7 @@ export function AgentScene() {
           </For>
         </svg>
         <fieldset class="rs-core-side">
-          <legend class="rx-sr-only">Что читает R1 Max</legend>
+          <legend class="rx-sr-only">Что читает агент Rox</legend>
           <For each={JOBS}>
             {(item, index) => (
               <button
@@ -98,8 +98,10 @@ export function AgentScene() {
           class="rs-core-mark"
           ref={hint(() => ({
             who: 'agent',
-            title: 'Rox R1 Max',
-            note: isBusy() ? job().doing : 'Модель Rox для агентов',
+            title: 'Агент Rox',
+            note: isBusy()
+              ? job().doing
+              : 'Бесплатная модель + harness (−70%+ к затратам)',
             rows: [
               ['Видит', 'то, к чему у вас есть доступ'],
               ['Отвечает', 'готовым документом, задачей или записью'],
@@ -108,8 +110,8 @@ export function AgentScene() {
         >
           <RoxAppIcon size={76} />
           <p>
-            <b>Rox R1 Max</b>
-            <small>модель Rox</small>
+            <b>Агент Rox</b>
+            <small>бесплатная модель · −70%+</small>
           </p>
         </div>
         <div class="rs-core-side">
@@ -132,7 +134,7 @@ export function AgentScene() {
                 title: current.result.title,
                 note: `Результат: ${current.result.note}`,
                 rows: [
-                  ['Подготовил', 'Rox R1 Max'],
+                  ['Подготовил', 'Агент Rox'],
                   ['Изменено', 'сегодня в 10:43'],
                 ],
               })}
