@@ -83,5 +83,5 @@ No test covers a passkey inside the app's own page, which still cannot work.
   a hand-over between two windows is bound to the one that started it.
 - `2026-12-14-pr1418-keep-oauth-callbacks-out-of-native-logs.md`: callback
   addresses hold codes, so nothing here logs one.
-- `2026-12-28-pr0-return-to-the-sign-in-page-after-sign-out.md`: signing out has
+- `2026-12-28-pr99-return-to-the-sign-in-page-after-sign-out.md`: signing out has
   to stay signed out, so the app does not open the browser by itself after it.
