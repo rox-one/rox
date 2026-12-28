@@ -72,6 +72,10 @@ between those two commits or left by an older client, is skipped with its subtre
 and kept in the document, like a kind from a newer client. Snapshot undo
 is never applied to a shared document. Deleting a group while another peer extracts
 a child lets the extracted child survive; opposite reparents converge without cycles.
+Ungrouping marks the group `dissolved` instead of deleting it in Loro, and
+projection lifts live children of a dissolved group to its enclosing parent using
+their captured world poses, so concurrently grouping shapes inside a group another
+peer ungroups keeps every shape visible and converges without repair writes.
 
 ## Test transport
 
