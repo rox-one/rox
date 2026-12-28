@@ -5,6 +5,7 @@ import {
   type LeftNavSpec,
   SHORTCUT_SIZE,
   scaled,
+  TOP_NAV,
   type TopNavSpec,
   topItemHeight,
 } from './density-config';
@@ -16,11 +17,17 @@ type NavButtonState = {
   active?: boolean;
   /** Create, search, help and the like: smaller marks than the sections. */
   action?: boolean;
+  /** The action says its name and key inside, whatever the sections do. */
+  named?: boolean;
 };
 
 /** Placement of tooltips and menus, away from the navigation. */
 export const navTooltipPlacement = (frame: NavFrame): 'bottom' | 'right' =>
   frame.position === 'top' ? 'bottom' : 'right';
+
+/** Sizes of a named action: a row, also where the sections' names are below. */
+const namedSpec = (frame: NavFrame): TopNavSpec =>
+  TOP_NAV.beside[frame.style().density];
 
 /** Whether the frame's buttons are rows: an icon with its name beside it. */
 export const isNavRow = (frame: NavFrame): boolean =>
@@ -47,6 +54,10 @@ export function navLookClass(look: SidebarLook, state: NavButtonState) {
   );
 }
 
+/** The surface of an action that stands out from the ones around it. */
+export const NAV_ACTION_SURFACE =
+  'bg-[var(--color-rail-create-bg)] ring-1 ring-inset ring-[var(--color-rail-edge)]';
+
 /** The surface around all sections; only a capsule has one. */
 export const navSectionsClass = (look: SidebarLook): string | undefined =>
   look === 'capsule'
@@ -66,12 +77,12 @@ function leftStyle(spec: LeftNavSpec, row: boolean): JSX.CSSProperties {
   };
 }
 
-function topStyle(spec: TopNavSpec, action: boolean): JSX.CSSProperties {
+function topStyle(spec: TopNavSpec, tight: boolean): JSX.CSSProperties {
   const height = topItemHeight(spec);
   return {
     height: scaled(height),
     'min-width': scaled(Math.min(height, 36)),
-    'padding-inline': scaled(action ? 4 : spec.paddingX),
+    'padding-inline': scaled(tight ? 4 : spec.paddingX),
     gap: scaled(spec.labelGap),
   };
 }
@@ -80,6 +91,7 @@ function topStyle(spec: TopNavSpec, action: boolean): JSX.CSSProperties {
 export function navButton(frame: NavFrame, state: NavButtonState = {}) {
   const { labels, look } = frame.style();
   const row = isNavRow(frame);
+  const named = state.named ?? false;
   return {
     variant: 'ghost',
     size: 'icon-md',
@@ -91,11 +103,14 @@ export function navButton(frame: NavFrame, state: NavButtonState = {}) {
     'data-nav-placement': frame.position,
     style:
       frame.position === 'top'
-        ? topStyle(frame.top(), state.action ?? false)
+        ? topStyle(
+            named ? namedSpec(frame) : frame.top(),
+            (state.action ?? false) && !named
+          )
         : leftStyle(state.action ? frame.left() : frame.sections(), row),
     class: cn(
       'relative aspect-auto w-auto cursor-default',
-      navLabelsClass(labels),
+      navLabelsClass(named ? 'beside' : labels),
       row && 'justify-start',
       navLookClass(look, state),
       !state.active &&
@@ -147,15 +162,20 @@ export function NavButtonContent(props: {
   caption: string;
   shortcut?: readonly HotkeyToken[];
   action?: boolean;
+  named?: boolean;
   children?: JSX.Element;
 }) {
   const style = () => props.frame.style();
   const isTop = () => props.frame.position === 'top';
   const row = () => isNavRow(props.frame);
-  const labelSize = () =>
-    isTop() ? props.frame.top().labelSize : props.frame.left().labelSize;
+  const beside = () => props.named || style().labels === 'beside';
+  const labelSize = () => {
+    if (props.named) return namedSpec(props.frame).labelSize;
+    return isTop() ? props.frame.top().labelSize : props.frame.left().labelSize;
+  };
   // Actions are known by their glyphs; rows name everything they list.
-  const showCaption = () => labelSize() > 0 && (!props.action || row());
+  const showCaption = () =>
+    labelSize() > 0 && (!props.action || row() || props.named);
 
   return (
     <>
@@ -173,8 +193,9 @@ export function NavButtonContent(props: {
           data-nav-caption
           class={cn(
             // The caption clips its overflow, so it must keep a whole line.
-            'pointer-events-none truncate leading-tight font-medium',
-            style().labels === 'beside'
+            // It stands above the button's own surface, which would veil it.
+            'pointer-events-none relative truncate leading-tight font-medium',
+            beside()
               ? 'min-w-0 text-left'
               : 'max-w-full shrink-0 text-center tracking-tight',
             // Marks and the shortcut stand at the end of a row.
@@ -187,7 +208,7 @@ export function NavButtonContent(props: {
         </span>
       </Show>
       {props.children}
-      <Show when={style().showShortcuts && props.shortcut}>
+      <Show when={(style().showShortcuts || props.named) && props.shortcut}>
         {(tokens) => <NavShortcut tokens={tokens()} />}
       </Show>
     </>

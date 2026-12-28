@@ -697,12 +697,14 @@ The outer sidebar is a narrow column of icons with every available section on
 it; names appear in tooltips. **Settings → Appearance → Navigation** changes
 that per browser: six ready looks, then each part on its own. The parts are the
 place (left, top), names (icons only, beside, below), four sizes, the button
-look (free, pills, one capsule), alignment of a top bar, where Help, Settings
-and the account stand, shortcuts always shown (`G → F`), the icon set, how the
+look (free, pills, one capsule), where Help, Settings and the account stand, shortcuts always shown (`G → F`), the icon set, how the
 open section's icon differs (soft tint, outline, filled), and the interface
 scale. The list under them has a switch and an order for each section; **Reset
-look** keeps both. In the desktop app with the navigation at the top, **Window
-tabs** can also stand under it, together with Back, Forward and the split buttons.
+look** keeps both. At the top the sections start as pills and always stand in the
+middle of the window; where names are shown, **Create** and **Search** have no
+tooltip, and from 1024px of window width they carry their name and key inside. In
+the desktop app with the navigation at the top, **Window tabs** can also stand
+under it, together with Back, Forward and the split buttons.
 
 The interface scale starts at 80% on desktop, in the browser and in the desktop
 app, and a scale someone chose before stays. In a browser it is the root font
