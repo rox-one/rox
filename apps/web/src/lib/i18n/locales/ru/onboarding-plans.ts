@@ -2,7 +2,7 @@ export default {
   names: 'Free, Pro, Business и Max',
   choose: 'Выберите подходящий тариф.',
   intro:
-    'Начните с Free, карта не нужна. В Pro доступны все модели ИИ и больше возможностей для команды. В Business и Max больше ИИ, есть SSO, подписанный DPA и помощь специалиста при подключении больших команд.',
+    'Начните с Free, карта не нужна. В Pro доступны все модели ИИ и больше возможностей для команды. В Business и Max больше ИИ, есть подписанный DPA и помощь специалиста при подключении больших команд.',
   pricesFailed:
     'Не удалось загрузить цены. Можно продолжить с Free или попробовать ещё раз.',
   tryAgain: 'Повторить',
@@ -23,7 +23,8 @@ export default {
   featureRoutines: 'Активные автоматизации',
   featureStorage: 'Хранилище',
   featureCalls: 'Звонки, запись и расшифровка',
-  featureSecurity: 'SSO/SAML, подписанный DPA и проверки ИТ',
+  featureSecurity: 'Подписанный DPA и проверки ИТ',
+  featureCompanySignIn: 'Вход через SSO/SAML',
   featureSupport: 'Подключение и поддержка',
   featureOnboarding: 'Подключение',
   usageFree: 'Ограниченный',
@@ -38,6 +39,7 @@ export default {
   noWatermark: 'Без пометки',
   allModels: 'Все модели',
   included: 'Входит',
+  soon: 'Скоро',
   notIncluded: 'Не входит',
   selfServe: 'Своими силами',
   whiteGlove: 'С помощью специалиста',
