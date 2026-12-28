@@ -349,8 +349,8 @@ note while a change still waits for one of them.
 
 ## Directory
 
-`/directory` is the Russian home page of rox.directory: how to choose AI by
-data. Its products are in `src/features/directory/core/products.ts`, with the
+`/directory` is the page about Rox Directory on rox.one: how to choose AI by
+data. The site rox.directory itself is `apps/directory`. Its products are in `src/features/directory/core/products.ts`, with the
 meaning they have in the product line. None of them has launched, so each has a
 state and a planned address without a link, and the page has `noindex`. When one
 launches, change its `state` and link its address.

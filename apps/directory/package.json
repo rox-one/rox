@@ -1,0 +1,11 @@
+{
+	"name": "@rox-one/directory",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "bun build src/worker.ts --target=browser --format=esm --outfile=dist/worker.js",
+		"dev": "bun scripts/serve.ts",
+		"test": "bun test",
+		"check:live": "bun scripts/check-live.ts"
+	}
+}
