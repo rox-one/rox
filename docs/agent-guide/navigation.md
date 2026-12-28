@@ -697,12 +697,14 @@ The outer sidebar is a narrow column of icons with every available section on
 it; names appear in tooltips. **Settings → Appearance → Navigation** changes
 that per browser: six ready looks, then each part on its own. The parts are the
 place (left, top), names (icons only, beside, below), four sizes, the button
-look (free, pills, one capsule), alignment of a top bar, where Help, Settings
-and the account stand, shortcuts always shown (`G → F`), the icon set, how the
+look (free, pills, one capsule), where Help, Settings and the account stand, shortcuts always shown (`G → F`), the icon set, how the
 open section's icon differs (soft tint, outline, filled), and the interface
 scale. The list under them has a switch and an order for each section; **Reset
-look** keeps both. In the desktop app with the navigation at the top, **Window
-tabs** can also stand under it, together with Back, Forward and the split buttons.
+look** keeps both. At the top the sections start as pills and always stand in the
+middle of the window; where names are shown, **Create** and **Search** have no
+tooltip, and from 1024px of window width they carry their name and key inside. In
+the desktop app with the navigation at the top, **Window tabs** can also stand
+under it, together with Back, Forward and the split buttons.
 
 The interface scale starts at 80% on desktop, in the browser and in the desktop
 app, and a scale someone chose before stays. In a browser it is the root font
@@ -1894,6 +1896,17 @@ limit of N active routines. Pause or delete a routine to activate another.** On
 Free, Pro, and Business the **Upgrade your plan** paywall opens as well, with
 that advice. Saving a routine paused always works. An owner over the limit after
 a downgrade keeps their active routines but can't activate more until under it.
+
+Every plan includes 10,000 free routine runs a calendar month (UTC), and the AI
+of those runs doesn't use the plan's AI allowance. **Runs this month** above the
+list on **All** and **Runs**, on phones too, shows how many are used and when the
+count starts over; **Settings → Usage** shows the same meter. On Free, runs stop
+at the last one: a routine that comes up is skipped, its history says why, the
+owner is notified once that month, and **Run now** fails with **This month's free
+runs are used up**. Paid plans go on, with the AI of later runs from the plan. A
+run counts once when it starts, however it ends, and so does each sub-routine's;
+trials don't count. The AI that checks a trigger's condition, trials and
+drafting still use the allowance.
 
 An `m-document-mention` with `blockName: "routine"`, the returned routine ID,
 and the saved name renders as a clickable mention in an agent reply. Once the

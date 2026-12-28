@@ -932,6 +932,45 @@
         }
       }
     },
+    "/scheduled-actions/monthly-runs": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "summary": "How many runs the user's automations started this month, and how many\ntheir plan allows.",
+        "operationId": "get_monthly_runs",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyRuns"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scheduled-actions/spawn": {
       "post": {
         "tags": ["scheduled actions"],
@@ -2210,7 +2249,7 @@
             }
           },
           "402": {
-            "description": "AI allowance exhausted, or the daily limit for the owner's bots",
+            "description": "AI allowance or the month's runs exhausted, or the daily limit for the owner's bots",
             "content": {
               "application/json": {
                 "schema": {
@@ -2482,7 +2521,7 @@
             }
           },
           "402": {
-            "description": "AI allowance exhausted",
+            "description": "AI allowance or the month's runs exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -7265,6 +7304,36 @@
           }
         ],
         "description": "Spend on one model through one feature."
+      },
+      "MonthlyRuns": {
+        "type": "object",
+        "description": "An owner's runs this month.",
+        "required": ["used", "freeRuns", "resetsAt"],
+        "properties": {
+          "freeRuns": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The runs of a month whose AI counts toward no allowance.",
+            "minimum": 0
+          },
+          "limit": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The most the owner's plan allows in a month; null when it has no limit.",
+            "minimum": 0
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the count starts again: midnight UTC on the first of next month."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Runs started this month.",
+            "minimum": 0
+          }
+        }
       },
       "NameTopic": {
         "type": "object",

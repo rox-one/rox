@@ -2,6 +2,7 @@ import { formatLocale, t } from '@app/lib/i18n';
 import { ThrownResultError } from '@core/util/result';
 import { RoutineAppsCode } from '@service-scheduled-action/generated/schemas/routineAppsCode';
 import { SponsorshipPauseReason } from '@service-scheduled-action/generated/schemas/sponsorshipPauseReason';
+import { isMonthlyRunsError } from '@service-scheduled-action/monthly-runs';
 import {
   isRoutineAppsError,
   type RoutineAppsError,
@@ -10,11 +11,17 @@ import { isSponsorshipError } from '@service-scheduled-action/sponsorship';
 import { match } from 'ts-pattern';
 
 /**
- * Why the scheduler refused to start a run over its routine's apps, naming
- * them, in the interface language. Undefined for any other failure, and for
- * a refusal that names no app, whose own message says what to do.
+ * Why the scheduler refused to start a run, in the interface language: the
+ * month's runs are used up, or its routine's apps, which it names. Undefined
+ * for any other failure, and for a refusal that names no app, whose own
+ * message says what to do.
  */
 export function runRefusalMessage(error: unknown): string | undefined {
+  if (
+    error instanceof ThrownResultError &&
+    error.errors.some(isMonthlyRunsError)
+  )
+    return t('routineRunLimit.refused');
   const refusal = routineAppsRefusal(error);
   if (!refusal || refusal.apps.length === 0) return;
   const reason = refusal.reason;

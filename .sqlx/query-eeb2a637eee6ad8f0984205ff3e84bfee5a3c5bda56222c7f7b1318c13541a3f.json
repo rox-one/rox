@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE scheduled_action_run SET counted_month = $2, free_ai = $3 WHERE run_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eeb2a637eee6ad8f0984205ff3e84bfee5a3c5bda56222c7f7b1318c13541a3f"
+}

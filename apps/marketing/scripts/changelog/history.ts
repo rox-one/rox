@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import commits from '../../changelog/history-commits.json';
 import { parseHistoryFile } from './notes';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -13,7 +14,7 @@ const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
  * all of them, which the filter offers from the start.
  */
 export function historyFiles(source: string): Map<string, string> {
-  const days = parseHistoryFile(source);
+  const days = parseHistoryFile(source, commits);
   const months = Map.groupBy(days, (day) => day.date.slice(0, 7));
   const areas = new Set(
     days.flatMap((day) => day.entries.flatMap((entry) => entry.areas))

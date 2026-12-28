@@ -1,7 +1,8 @@
 use super::*;
 use crate::models::{
     GithubAuthenticatedUser, GithubInstallationAccessToken, GithubPullRequestStatus,
-    GithubSetupAccessToken, GithubUserInstallation, ResolvedTeamTaskReference, TeamTaskReference,
+    GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationRepository,
+    ResolvedTeamTaskReference, TeamTaskReference,
 };
 use entity_access_core::models::{EntityAccessReceipt, ViewAccessLevel};
 use foreign_entity_core::models::{ForeignEntity, SourceId};
@@ -135,6 +136,14 @@ impl GithubSyncRepo for FakeRepo {
         _references: &[TeamTaskReference],
     ) -> Result<Vec<ResolvedTeamTaskReference>, Self::Err> {
         unimplemented!("linking does not resolve task references")
+    }
+
+    async fn filter_installation_tasks(
+        &self,
+        _installation_id: &str,
+        _task_ids: &[RoxTaskId],
+    ) -> Result<Vec<RoxTaskId>, Self::Err> {
+        unimplemented!("this service links no tasks")
     }
 
     async fn get_rox_ids_by_github_user_ids(
@@ -276,6 +285,21 @@ impl GithubSyncClient for FakeClient {
         _access_token: &str,
     ) -> Result<Vec<GithubUserInstallation>, GithubError> {
         unimplemented!("ownership comes from our own records, not from GitHub")
+    }
+
+    async fn list_user_installation_repositories(
+        &self,
+        _access_token: &str,
+        _installation_id: u64,
+    ) -> Result<Vec<GithubUserInstallationRepository>, GithubError> {
+        unimplemented!("this service sets no installation up")
+    }
+
+    async fn count_installation_repositories(
+        &self,
+        _access_token: &str,
+    ) -> Result<u64, GithubError> {
+        unimplemented!("this service sets no installation up")
     }
 
     async fn get_authenticated_user(

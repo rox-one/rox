@@ -173,6 +173,7 @@ vi.mock('@core/user', () => {
     hasNoAccount: () => false,
     roxIdToEmail: (id: string) => id.slice('macro|'.length),
     idToEmail: (id: string) => id.slice('macro|'.length),
+    idToShownEmail: (id: string) => id.slice('macro|'.length),
     getShownEmailFor: (id: string) => id.slice('macro|'.length),
     useAugmentUserWithDmActivity:
       () => (user: { id: string; email: string; name?: string }) =>

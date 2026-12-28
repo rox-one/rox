@@ -1,15 +1,24 @@
 import Plus from '@icon/system/regular/plus.svg';
-import { For, type JSX, onMount, type ParentProps, Show } from 'solid-js';
+import {
+  For,
+  type JSX,
+  onCleanup,
+  onMount,
+  type ParentProps,
+  Show,
+} from 'solid-js';
 import type { Tone } from '../core/tones';
 import {
   giveWay,
   pullToPointer,
   riseIntoView,
   unfoldDetails,
+  washOnPress,
 } from '../motion/behaviours';
 import { loadSpring, onEngine } from '../motion/engines';
 import { followPointer } from '../primitives/followPointer';
-import { PageHeading } from './PageHeading';
+import { revealWords, stopAll } from '../primitives/motion';
+import { PageHeading, Words } from './PageHeading';
 import { RoxAppIcon } from './RoxAppIcon';
 import { SignupButton } from './SignupButton';
 import '../views/page.css';
@@ -19,7 +28,13 @@ import '../views/inner-pages.css';
 /** The sheet every page of the website except the guides is written on. */
 export function Page(props: ParentProps<{ class?: string; tone?: Tone }>) {
   let page!: HTMLElement;
-  onMount(() => followPointer(page));
+  onMount(() => {
+    followPointer(page);
+    const headings = [...page.querySelectorAll<HTMLElement>('h2')].map((h2) =>
+      revealWords([...h2.querySelectorAll<HTMLElement>('.rx-word')])
+    );
+    onCleanup(stopAll(washOnPress(page), ...headings));
+  });
   onEngine(loadSpring, (engine) => {
     const stops = [
       riseIntoView(page, engine),
@@ -112,7 +127,7 @@ export function PageEnd(props: { heading?: string }) {
     <section class="rx-section rx-end" aria-labelledby="rx-begin">
       <RoxAppIcon size={56} />
       <h2 id="rx-begin">
-        {props.heading ?? 'Соберите работу в одном приложении'}
+        <Words text={props.heading ?? 'Соберите работу в одном приложении'} />
       </h2>
       <p>Начните один или позовите команду.</p>
       <SignupButton event="closing" big />

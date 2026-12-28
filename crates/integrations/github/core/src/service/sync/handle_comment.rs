@@ -54,7 +54,7 @@ impl<
         let github_key = Self::github_key(event);
 
         // Validate comment task IDs against the document service
-        let resolved = self.resolve_tasks(&comment_task_ids).await;
+        let resolved = self.resolve_tasks(event, &comment_task_ids).await;
 
         if resolved.validated_task_ids.is_empty() {
             tracing::debug!("no valid task documents found for extracted IDs");
@@ -68,7 +68,9 @@ impl<
                 let pr_context = event.extract_pr_context_text().join(" ");
                 let extracted = self.extract_task_ids_from_text(event, &pr_context).await;
                 // Validate PR context task IDs too
-                self.resolve_tasks(&extracted).await.validated_task_ids
+                self.resolve_tasks(event, &extracted)
+                    .await
+                    .validated_task_ids
             };
             if !pr_context_tasks.is_empty() {
                 tracing::trace!(

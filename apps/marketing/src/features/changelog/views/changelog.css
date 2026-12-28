@@ -177,9 +177,16 @@
 	margin-top: 10px;
 }
 .changelog h3 {
+	display: flex;
+	gap: 8px;
+	color: var(--rx-muted);
 	font-size: 15px;
-	font-weight: 500;
+	font-weight: 450;
 	line-height: 24px;
+}
+.changelog h3 svg {
+	flex: none;
+	margin-top: 4px;
 }
 .changelog-group {
 	display: grid;
@@ -214,16 +221,27 @@
 	list-style: none;
 }
 .changelog li {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
 	padding: 1px 0;
 	color: var(--rx-muted);
+}
+/* The links form a column of their own at the right edge. */
+#app-scroll-root .changelog li a {
+	flex: none;
+	align-self: start;
+	color: var(--rx-muted);
+	font-size: 12.5px;
+	font-variant-numeric: tabular-nums;
+}
+#app-scroll-root .changelog li:hover a {
+	color: var(--rx-ink);
 }
 .changelog strong {
 	margin-right: 2px;
 	color: var(--rx-ink);
 	font-weight: 450;
-}
-.changelog small {
-	font-size: 12.5px;
 }
 
 .changelog-end:not(:empty),
@@ -292,6 +310,15 @@
 	.changelog h4 {
 		padding: 0 5px;
 		font-size: 11px;
+	}
+	.changelog li {
+		gap: 8px;
+	}
+	#app-scroll-root .changelog li a {
+		/* As tall as its row and wide enough for a finger. */
+		align-self: stretch;
+		min-width: 44px;
+		text-align: right;
 	}
 	.changelog-end button {
 		min-height: 44px;

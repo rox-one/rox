@@ -238,6 +238,77 @@ impl GithubSyncRepo for PgGithubSyncRepo {
         Ok(links)
     }
 
+    // Starts from the few named tasks and probes the installation's sources.
+    #[tracing::instrument(skip(self, task_ids), fields(candidates = task_ids.len()), err)]
+    async fn filter_installation_tasks(
+        &self,
+        installation_id: &str,
+        task_ids: &[RoxTaskId],
+    ) -> Result<Vec<RoxTaskId>, Self::Err> {
+        let candidates: Vec<uuid::Uuid> = task_ids
+            .iter()
+            .filter_map(|task_id| task_id.to_uuid().ok())
+            .collect();
+        if candidates.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let covered: Vec<uuid::Uuid> = sqlx::query_scalar!(
+            r#"
+            WITH source_team AS (
+                SELECT gai.source_id AS team_id
+                FROM github_app_installation gai
+                WHERE gai.id = $1
+                  AND gai.source_type = 'team'::github_app_installation_source_type
+                UNION
+                SELECT tu.team_id::text
+                FROM github_app_installation gai
+                JOIN team_user tu ON tu.user_id = gai.source_id
+                WHERE gai.id = $1
+                  AND gai.source_type = 'user'::github_app_installation_source_type
+            ),
+            source_user AS (
+                SELECT gai.source_id AS user_id
+                FROM github_app_installation gai
+                WHERE gai.id = $1
+                  AND gai.source_type = 'user'::github_app_installation_source_type
+            ),
+            candidate AS (
+                SELECT id FROM UNNEST($2::uuid[]) AS named(id)
+            )
+            SELECT candidate.id AS "id!"
+            FROM candidate
+            JOIN team_task tt ON tt.document_id = candidate.id::text
+            WHERE tt.team_id::text IN (SELECT team_id FROM source_team)
+            UNION
+            SELECT candidate.id
+            FROM candidate
+            JOIN "Document" d ON d.id = candidate.id::text
+            WHERE d.owner IN (SELECT user_id FROM source_user)
+            UNION
+            SELECT candidate.id
+            FROM candidate
+            JOIN entity_access ea
+              ON ea.entity_id = candidate.id AND ea.entity_type = 'document'
+            WHERE ea.access_level IN ('edit', 'owner')
+              AND (
+                (ea.source_type = 'team' AND ea.source_id IN (SELECT team_id FROM source_team))
+                OR (ea.source_type = 'user' AND ea.source_id IN (SELECT user_id FROM source_user))
+              )
+            "#,
+            installation_id,
+            &candidates,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(task_ids
+            .iter()
+            .filter(|task_id| task_id.to_uuid().is_ok_and(|id| covered.contains(&id)))
+            .cloned()
+            .collect())
+    }
+
     #[tracing::instrument(skip(self), err)]
     async fn get_rox_ids_by_github_logins(
         &self,

@@ -108,6 +108,7 @@ export * from './listRoutineSuggestionsParams.ts';
 export * from './listScheduledActionsParams.ts';
 export * from './listSuggestionsParams.ts';
 export * from './modelUsage.ts';
+export * from './monthlyRuns.ts';
 export * from './namedItemKind.ts';
 export * from './nameTopic.ts';
 export * from './newPersonalBot.ts';

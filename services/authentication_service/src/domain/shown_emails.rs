@@ -97,6 +97,13 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
             .collect()
     }
 
+    /// The address a person chose to be shown by. Unlike [`Self::emails`],
+    /// never falls back to the one they sign in with.
+    pub async fn chosen(&self, id: &str) -> Option<String> {
+        let id = id.to_lowercase();
+        self.chosen_by(std::slice::from_ref(&id)).await?.remove(&id)
+    }
+
     /// The addresses people chose, by id, or `None` when they can't be read.
     async fn chosen_by(&self, people: &[String]) -> Option<HashMap<String, String>> {
         if people.is_empty() {

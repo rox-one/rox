@@ -1503,6 +1503,28 @@ export type ModelUsage = UsageTotals & {
 };
 
 /**
+ * An owner's runs this month.
+ */
+export type MonthlyRuns = {
+    /**
+     * The runs of a month whose AI counts toward no allowance.
+     */
+    freeRuns: number;
+    /**
+     * The most the owner's plan allows in a month; null when it has no limit.
+     */
+    limit?: number | null;
+    /**
+     * When the count starts again: midnight UTC on the first of next month.
+     */
+    resetsAt: string;
+    /**
+     * Runs started this month.
+     */
+    used: number;
+};
+
+/**
  * A topic a generation session names, or names again, through
  * `macro.suggestions.nameTopic`.
  */
@@ -4020,6 +4042,26 @@ export type SetBotInitiativeResponses = {
 
 export type SetBotInitiativeResponse = SetBotInitiativeResponses[keyof SetBotInitiativeResponses];
 
+export type GetMonthlyRunsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/scheduled-actions/monthly-runs';
+};
+
+export type GetMonthlyRunsErrors = {
+    401: string;
+    500: string;
+};
+
+export type GetMonthlyRunsError = GetMonthlyRunsErrors[keyof GetMonthlyRunsErrors];
+
+export type GetMonthlyRunsResponses = {
+    200: MonthlyRuns;
+};
+
+export type GetMonthlyRunsResponse = GetMonthlyRunsResponses[keyof GetMonthlyRunsResponses];
+
 export type SpawnSubRoutineData = {
     body: SpawnSubRoutine;
     path?: never;
@@ -4573,7 +4615,7 @@ export type ExecuteScheduledActionNowErrors = {
     400: string;
     401: string;
     /**
-     * AI allowance exhausted, or the daily limit for the owner's bots
+     * AI allowance or the month's runs exhausted, or the daily limit for the owner's bots
      */
     402: AiAdmissionErrorBody;
     /**
@@ -4683,7 +4725,7 @@ export type ExecuteRoutinePlanErrors = {
     400: string;
     401: string;
     /**
-     * AI allowance exhausted
+     * AI allowance or the month's runs exhausted
      */
     402: AiAdmissionErrorBody;
     /**

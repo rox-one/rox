@@ -164,6 +164,11 @@ export const authExcluded = [
   'completeRegistration',
   'desktopSignInAuthorize',
   'desktopSignInToken',
+  // Rox's other sites use these through tooling/site_sign_in/rox-sso.js.
+  'siteSignInAuthorize',
+  'siteSignInReady',
+  'siteSignInStart',
+  'siteSignInToken',
   'passkeyAssert',
   'passkeyChallenge',
   'passkeyLookup',
@@ -429,6 +434,7 @@ export const scheduledActionExcluded = [
   'discardRoutineDraftJob', // The routine editor's background drafting.
   'listScheduledActionCodeUpgrades', // The routine page's review of SDK upgrades.
   'listScheduledActionUnusableItems', // The routine page's knobs needing a new pick; a run fails the step with the same reason.
+  'getMonthlyRuns', // The app's meter of the month's free runs; a refused run says so itself.
   'routineCatalog', // The new-routine flow's templates.
   'listRoutineSuggestions', // The app's suggestion surfaces; agents use CreateRoutine.
   'startSuggestionGeneration', // Onboarding starts the person's generation once the inbox connects.

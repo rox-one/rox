@@ -13,14 +13,13 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use rox_authorization_inbound::{OptionalMacroAuthorizationExtractor, UserOnly, is_in_person};
 use rox_cache_client::RoxCache;
-use sha2::{Digest, Sha256};
 use shared_types::response::{ErrorResponse, UserTokensResponse};
 use tower_cookies::Cookies;
 use tracing::field::Empty;
 
+use super::pkce::{CodeChallenge, answers, code_hash};
 use crate::api::{
     context::{ApiContext, AuthorizationService},
     new_session::{NewSessionError, set_session_cookies, start_session},
@@ -30,39 +29,11 @@ use crate::api::{
 #[cfg(test)]
 mod test;
 
-/// RFC 7636 §4.1: a verifier is 43 to 128 unreserved characters.
-const VERIFIER_LENGTH: std::ops::RangeInclusive<usize> = 43..=128;
-
-/// SHA-256 of the app's secret, as PKCE's `S256` method sends it.
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct CodeChallenge([u8; 32]);
-
-impl CodeChallenge {
-    fn parse(raw: &str) -> Option<Self> {
-        let bytes = URL_SAFE_NO_PAD.decode(raw).ok()?;
-        bytes.try_into().ok().map(Self)
-    }
-
-    /// The challenge a verifier answers, or `None` when it is not a verifier.
-    fn answered_by(verifier: &str) -> Option<Self> {
-        let well_formed = VERIFIER_LENGTH.contains(&verifier.len())
-            && verifier
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte));
-        well_formed.then(|| Self(Sha256::digest(verifier).into()))
-    }
-}
-
 /// What a code grants, kept in the cache until the app redeems it.
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Grant {
     email: String,
     code_challenge: String,
-}
-
-/// The cache holds a code's hash, so reading the cache yields no usable code.
-fn code_hash(code: &str) -> String {
-    URL_SAFE_NO_PAD.encode(Sha256::digest(code))
 }
 
 #[derive(serde::Deserialize, utoipa::ToSchema)]
@@ -253,8 +224,7 @@ async fn redeem(
         RedeemError::Lookup
     })?;
 
-    let answered = CodeChallenge::answered_by(&request.code_verifier);
-    if answered.is_none() || answered != CodeChallenge::parse(&grant.code_challenge) {
+    if !answers(&request.code_verifier, &grant.code_challenge) {
         span.record("outcome", "wrong_secret");
         tracing::warn!("desktop sign-in code presented with the wrong secret");
         return Err(RedeemError::Invalid);

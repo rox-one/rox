@@ -658,13 +658,15 @@ async fn lifecycle_runs_on_postgres(pool: PgPool) {
 async fn a_temporary_enable_row_is_armed_claimed_and_read_as_off_once_due(pool: PgPool) {
     use crate::domain::authority::ports::EffectiveInstalls;
     use crate::domain::ports::TemporaryEnable;
+    use chrono::SubsecRound;
 
     let store = PgLifecycleStore::new(pool.clone());
     let (mut tx, profile) = with_profile(&store, &pool).await;
     let mut row_install = install(profile.id);
     row_install.enabled = true;
     store.insert_install(&mut tx, &row_install).await.unwrap();
-    let now = Utc::now();
+    // Postgres keeps microseconds, and the row is compared whole.
+    let now = Utc::now().trunc_subsecs(6);
     let row = TemporaryEnable {
         id: Uuid::now_v7(),
         install_id: row_install.id,

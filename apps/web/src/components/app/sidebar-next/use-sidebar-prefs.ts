@@ -23,7 +23,6 @@ const labelsSchema = z.enum(['none', 'below', 'beside']);
 const densitySchema = z.enum(['A', 'B', 'C', 'D']);
 const iconSetSchema = z.enum(['phosphor', 'rune']);
 const lookSchema = z.enum(['free', 'pills', 'capsule']);
-const alignSchema = z.enum(['start', 'center']);
 const activeGlyphSchema = z.enum(['soft', 'outline', 'filled']);
 const utilitiesSchema = z.enum(['edge', 'sections']);
 const windowTabsSchema = z.enum(['above', 'below']);
@@ -36,7 +35,6 @@ export type SidebarDensity = z.infer<typeof densitySchema>;
 export type SidebarIconSet = z.infer<typeof iconSetSchema>;
 /** Bare buttons, a pill around each, or one capsule around all of them. */
 export type SidebarLook = z.infer<typeof lookSchema>;
-export type SidebarAlign = z.infer<typeof alignSchema>;
 /** How the open section's icon differs from the others. */
 export type SidebarActiveGlyph = z.infer<typeof activeGlyphSchema>;
 /** Help, Settings and the account: at the far edge, or right after the sections. */
@@ -51,8 +49,6 @@ export type SidebarStyle = {
   density: SidebarDensity;
   iconSet: SidebarIconSet;
   look: SidebarLook;
-  /** Placement of the sections along a navigation bar at the top. */
-  align: SidebarAlign;
   activeGlyph: SidebarActiveGlyph;
   /** Whether every button always shows its shortcut, not only its tooltip. */
   showShortcuts: boolean;
@@ -74,12 +70,14 @@ export const DEFAULT_SIDEBAR_STYLE: Readonly<SidebarStyle> = {
   density: 'C',
   iconSet: 'phosphor',
   look: 'free',
-  align: 'center',
   activeGlyph: 'soft',
   showShortcuts: false,
   utilities: 'edge',
   windowTabs: 'above',
 };
+
+/** The bar at the top starts with a pill around each section. */
+const DEFAULT_TOP_LOOK: SidebarLook = 'pills';
 
 /**
  * What the person chose. Only chosen values are saved, so a later change of a
@@ -94,7 +92,6 @@ const chosenPrefsSchema = z.object({
   density: densitySchema.optional().catch(undefined),
   iconSet: iconSetSchema.optional().catch(undefined),
   look: lookSchema.optional().catch(undefined),
-  align: alignSchema.optional().catch(undefined),
   activeGlyph: activeGlyphSchema.optional().catch(undefined),
   showShortcuts: z.boolean().optional().catch(undefined),
   utilities: utilitiesSchema.optional().catch(undefined),
@@ -117,15 +114,14 @@ type FormerPrefs = z.infer<typeof formerPrefsSchema>;
 /** The former density as today's labels and size, looking as it did. */
 function formerLook(
   former: FormerPrefs
-): Pick<ChosenPrefs, 'labels' | 'density' | 'align'> {
+): Pick<ChosenPrefs, 'labels' | 'density'> {
   const { position, density } = former;
   // The former default, so not a choice: it takes the new one.
   if (position === 'left' && density === 'C') return {};
-  const align = position === 'top' ? { align: 'start' as const } : {};
-  if (density === 'E') return { ...align, labels: 'none', density: 'C' };
+  if (density === 'E') return { labels: 'none', density: 'C' };
   // The top bar's two smaller sizes had the name beside the icon.
   const beside = position === 'top' && (density === 'C' || density === 'D');
-  return { ...align, labels: beside ? 'beside' : 'below', density };
+  return { labels: beside ? 'beside' : 'below', density };
 }
 
 function chosenFromFormer(former: FormerPrefs): ChosenPrefs {
@@ -175,6 +171,7 @@ function withDefaults(chosen: ChosenPrefs): SidebarPrefs {
   );
   return {
     ...DEFAULT_SIDEBAR_STYLE,
+    ...(chosen.position === 'top' && { look: DEFAULT_TOP_LOOK }),
     ...picked,
     hidden: new Set(hidden),
     order: order ?? [],

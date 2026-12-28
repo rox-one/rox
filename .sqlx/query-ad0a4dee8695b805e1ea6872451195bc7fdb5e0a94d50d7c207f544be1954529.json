@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, \"deletedAt\" AS \"deleted_at!\" FROM \"Chat\"\n           WHERE \"deletedAt\" IS NOT NULL AND \"deletedAt\" <= $1\n           ORDER BY \"deletedAt\", id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "deleted_at!",
+        "type_info": "Timestamp"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamp",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "ad0a4dee8695b805e1ea6872451195bc7fdb5e0a94d50d7c207f544be1954529"
+}

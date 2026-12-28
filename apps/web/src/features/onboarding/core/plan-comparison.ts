@@ -4,6 +4,7 @@ import {
   type PlanTier,
   planActiveRoutines,
   planModels,
+  planMonthlyRuns,
   planOnboarding,
   planStorageLabels,
   planUsageLabels,
@@ -40,13 +41,17 @@ export function planComparison(catalog?: PlanCatalog): ComparisonRow[] {
       values: planActiveRoutines(catalog),
     },
     {
+      feature: t('onboardingPlans.featureRuns'),
+      values: planMonthlyRuns(),
+    },
+    {
       feature: t('onboardingPlans.featureStorage'),
       values: planStorageLabels(catalog),
     },
     {
       feature: t('onboardingPlans.featureCalls'),
       values: {
-        free: notIncluded,
+        free: included,
         premium: included,
         business: included,
         max: included,

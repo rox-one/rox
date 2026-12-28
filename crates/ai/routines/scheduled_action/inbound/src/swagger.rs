@@ -40,6 +40,11 @@ use crate::initiative_router::{__path_get_initiative, __path_set_initiative};
     unused_imports,
     reason = "utoipa path macros require these generated symbols in scope"
 )]
+use crate::monthly_runs_router::__path_monthly_runs;
+#[expect(
+    unused_imports,
+    reason = "utoipa path macros require these generated symbols in scope"
+)]
 use crate::task_plan_router::__path_preview_task_plan;
 #[expect(
     unused_imports,
@@ -116,6 +121,7 @@ use {ai_billing_core::PlanTier, ai_billing_inbound::admission::AiAdmissionErrorB
         crate::draft_job_router::list_draft_jobs,
         crate::draft_job_router::get_draft_job,
         crate::draft_job_router::discard_draft_job,
+        crate::monthly_runs_router::monthly_runs,
         crate::suggestion_router::list_suggestions,
         crate::suggestion_router::review_suggestions,
         crate::suggestion_router::retire_suggestion,
@@ -161,6 +167,7 @@ use {ai_billing_core::PlanTier, ai_billing_inbound::admission::AiAdmissionErrorB
             scheduled_action_core::initiative::settings::InitiativePlan,
             scheduled_action_core::initiative::settings::InitiativeChange,
             scheduled_action_core::initiative::settings::ProposalKind,
+            scheduled_action_core::monthly_runs::MonthlyRuns,
             RoutineAppsCode,
             RoutineAppsErrorBody,
             crate::axum_router::ExecutionRecordResponse,

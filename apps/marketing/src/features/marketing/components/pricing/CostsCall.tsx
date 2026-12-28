@@ -12,9 +12,27 @@ const APPS = COMPARISON_TOOLS.filter((tool) => SHOWN.includes(tool.id));
 export function CostsCall() {
   let card!: HTMLDivElement;
   onEngine(loadSpring, ({ animate, inView }) => {
-    if (isCalm()) return undefined;
     const apps = [...card.querySelectorAll<HTMLElement>('.rx-costs-app')];
-    const gather = (isTogether: boolean) =>
+    const rox = card.querySelector<HTMLElement>('.rx-costs-rox');
+    // In their places the programs go out one by one, and Rox lights up.
+    const handOver = (isTogether: boolean) => {
+      apps.forEach((app, index) => {
+        animate(
+          app,
+          { opacity: isTogether ? 0.22 : 1 },
+          { duration: 0.34, delay: index * 0.09 }
+        );
+      });
+      if (rox && isTogether)
+        rox.animate(
+          [
+            { outline: '2px solid var(--tone)', outlineOffset: '0px' },
+            { outline: '2px solid transparent', outlineOffset: '18px' },
+          ],
+          { duration: 900, delay: apps.length * 90, easing: 'ease-out' }
+        );
+    };
+    const fly = (isTogether: boolean) =>
       apps.forEach((app, index) => {
         animate(
           app,
@@ -29,6 +47,8 @@ export function CostsCall() {
           }
         );
       });
+    const gather = (isTogether: boolean) =>
+      isCalm() ? handOver(isTogether) : fly(isTogether);
     const enter = () => gather(true);
     const leave = () => gather(false);
     card.addEventListener('pointerenter', enter);
@@ -71,7 +91,9 @@ export function CostsCall() {
               </span>
             )}
           </For>
-          <RoxAppIcon size={72} />
+          <span class="rx-costs-rox">
+            <RoxAppIcon size={72} />
+          </span>
         </div>
       </div>
     </section>

@@ -29,6 +29,11 @@ pub async fn in_session<T>(session: Uuid, work: impl Future<Output = T>) -> T {
     SESSION.scope(session, work).await
 }
 
+/// The agent session whose work is being done, if [`in_session`] said so.
+pub(crate) fn current_session() -> Option<Uuid> {
+    SESSION.try_with(|session| *session).ok()
+}
+
 /// Tells the runs the daily limit admitted. Object-safe, so hosts share one
 /// erased.
 #[async_trait::async_trait]
@@ -54,7 +59,7 @@ impl BotRunAdmission {
 
 impl AiAdmissionService for BotRunAdmission {
     fn admit<'a>(&'a self, user: &'a RoxUserIdStr<'_>, feature: AiFeature) -> AdmissionFuture<'a> {
-        let Ok(session) = SESSION.try_with(|session| *session) else {
+        let Some(session) = current_session() else {
             return self.allowance.admit(user, feature);
         };
         Box::pin(async move {

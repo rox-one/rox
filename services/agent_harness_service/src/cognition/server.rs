@@ -654,10 +654,13 @@ pub async fn build(config: Config, deps: CognitionDeps<'_>) -> anyhow::Result<Co
         .with_enforcement(config.enable_ai_usage_enforcement),
     );
     let consented = ai_billing_core::admission::RoutineConsentAdmission::new(
-        Arc::new(ai_billing_core::BillingAdmissionService::new(
-            ai_billing.clone(),
-            config.enable_ai_usage_enforcement,
-        )),
+        ai_billing_outbound::composition::with_free_runs(
+            db.clone(),
+            Arc::new(ai_billing_core::BillingAdmissionService::new(
+                ai_billing.clone(),
+                config.enable_ai_usage_enforcement,
+            )),
+        ),
         scheduled_action_outbound::pg_sponsorship_repo::pg_routine_consents(
             db.clone(),
             owned_entity_registrar.clone(),

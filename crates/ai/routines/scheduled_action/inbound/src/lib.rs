@@ -8,6 +8,7 @@ pub mod event_run_worker;
 pub mod initiative_consumer;
 pub mod initiative_router;
 pub mod kafka_consumer;
+pub mod monthly_runs_router;
 pub mod suggestion_router;
 pub mod task_dates;
 pub mod task_plan_router;

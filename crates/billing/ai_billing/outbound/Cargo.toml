@@ -10,6 +10,7 @@ pg-admission = []
 [dependencies]
 async-trait = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
+ai_admission = { workspace = true, default-features = false, features = ["postgres"] }
 ai_billing_core = { workspace = true, default-features = false }
 anyhow = { workspace = true }
 async-stripe = { workspace = true, default-features = false, features = ["billing", "checkout", "runtime-tokio-hyper"] }

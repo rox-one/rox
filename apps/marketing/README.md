@@ -24,28 +24,30 @@ sit under the `.rx` class. Older pages keep their own styles, which
 `cream-preview.css` recolors for the light palette. Headings are Inter at weight
 300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
-Movement in CSS uses the `--rx-ease` curve and the `--rx-spring` spring from the
-same file. The pages behind the homepage (products, prices, downloads,
-extensions, changelog) also use anime.js for drawn lines and Motion for springs,
-through `src/features/marketing/motion/`:
+Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
+file. CSS and the browser's own animation timelines come first; what they cannot do
+goes through `primitives/motion.ts`, see the homepage below. The pages behind the
+homepage (products, prices, downloads, extensions, changelog) keep what they share
+in `src/features/marketing/motion/`:
 
-- Never import `animejs` or `motion` outside this folder and
-  `primitives/motion*.ts`, the loader of the homepage and the header (below).
-  `engines.ts` loads each of them after the page is shown, and only the functions
-  the two `*-engine.ts` files name, so the first load stays free of both. A
-  component animates inside `onEngine(loadAnime | loadSpring, run)` and returns
-  from `run` what to undo.
+- A component animates inside `onEngine(loadAnime | loadSpring, run)` and returns
+  from `run` what to undo. Never import `animejs` or `motion` in a page: only the
+  functions named in `primitives/motionAnime.ts` and `primitives/motionSprings.ts`
+  reach the build, after the page is shown.
 - Markup is the finished picture. A page without scripts, or whose library did
   not load, looks complete; only what is still below the screen may be hidden
   before it moves in (`data-rise`). A drawing already on screen may start over
   at once, but never waits empty. Print shows everything finished.
-- Small movement in place plays for everyone. Large movement (tilt, flight,
-  parallax, sliding in) asks `isCalm()` first and stays still for a visitor who
-  asked for reduced motion. Loops stop while they are out of sight.
+- A visitor who asked for reduced motion still gets a living page. Whatever stays
+  in its place plays for everyone: fades, colour, drawn lines, counters, the
+  running examples, hover. Only travel, parallax, tilt and zoom ask `isCalm()`
+  first, and each of them has a counterpart in place. Two small marks travel for
+  everyone: the pill of a row of choices and the lights on the threads of a page's
+  opening. Loops stop out of sight.
 - A page and a card take one of four colours with `data-tone` (`core/tones.ts`,
   `views/inner-pages.css`); use `--tone`, not a hue of your own.
 - `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
-  `.rx-tile`, buttons and FAQs, so a new page gets them without code.
+  `.rx-tile`, headings, buttons and FAQs, so a new page gets them without code.
 
 The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
 `unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside
@@ -363,7 +365,16 @@ and native previews.
 `/changelog` is a Russian page with an English name and the only page of changes: one
 list of all dates, newest first. A date is grouped by area of the app
 (`CHANGE_AREAS` sets the order) and inside an area by kind: Новое, Улучшено,
-Исправлено. An entry with several areas is listed once, under the first one.
+Исправлено. An entry with several areas is listed once, under the first one;
+`views/AreaIcon.tsx` holds the icons of the areas, the same as in the app.
+
+Every entry ends with one link to `rox-one/rox`: the issue it grew out of, named at
+the end of its note as `(#18)`, or else its pull request. Older entries link to their
+commit, because their pull requests are in another repository; the commits are listed
+in `changelog/history-commits.json`. Before adding a note, check that the linked page
+describes no weakness that the live app still has and quotes no private
+conversation. If the issue does, leave its number out: the entry then links to the
+pull request.
 
 The list has two sources:
 

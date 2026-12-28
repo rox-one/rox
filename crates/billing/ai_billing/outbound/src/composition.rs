@@ -6,6 +6,7 @@ use crate::{
     NoOpPaymentGateway, PgBillingRepo, PgUsageReader, RolesTeamsEntitlementSource,
     RpcPaymentGateway, RpcSettlementTrigger, SettlingUsageRecorder,
 };
+use ai_admission::{free_runs::FreeRunAdmission, pg_free_runs::PgFreeRuns};
 use ai_billing_core::TeamSeats;
 #[cfg(feature = "pg-admission")]
 use ai_billing_core::admission::{
@@ -135,12 +136,19 @@ where
     P: UserRolesAndPermissionsService,
     T: TeamSeats,
 {
-    Arc::new(billing_admission(
-        pool,
-        permissions,
-        teams,
-        enforcement,
-        pricing,
+    let billing = billing_admission(pool.clone(), permissions, teams, enforcement, pricing);
+    with_free_runs(pool, Arc::new(billing))
+}
+
+/// Admission that lets the AI of the routine runs every user gets free each
+/// month past `allowance`, which that AI doesn't count toward.
+pub fn with_free_runs(
+    pool: PgPool,
+    allowance: Arc<dyn AiAdmissionService>,
+) -> Arc<dyn AiAdmissionService> {
+    Arc::new(FreeRunAdmission::new(
+        allowance,
+        Arc::new(PgFreeRuns::new(pool)),
     ))
 }
 

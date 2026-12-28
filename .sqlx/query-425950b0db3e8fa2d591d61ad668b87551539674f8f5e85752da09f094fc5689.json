@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO ai_usage (\n                id, feature, user_id, entity, model,\n                input_tokens, output_tokens,\n                cache_read_input_tokens, cache_write_input_tokens, audio_seconds,\n                provider_credits,\n                price_per_million_in, price_per_million_out,\n                price_per_million_cache_read, price_per_million_cache_write,\n                price_per_audio_minute, price_per_provider_credit, total,\n                count_usage, agent_api_key_id, agent_session_id, agent_user_id,\n                routine_id, routine_root_id, routine_run_id, routine_step, sponsorship_hold_id,\n                bot_id\n            )\n            VALUES (\n                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,\n                $19 AND NOT EXISTS (\n                    SELECT 1 FROM scheduled_action_run AS run\n                    WHERE run.run_id = COALESCE($25::uuid, $21::uuid) AND run.free_ai\n                      AND (\n                          run.status = 'running'\n                          OR run.finished_at > now() - make_interval(secs => $29)\n                          OR (run.finished_at IS NULL AND $25::uuid IS NOT NULL)\n                      )\n                ),\n                $20, $21, $22, $23, $24, $25, $26, $27, $28\n            )\n            RETURNING count_usage\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count_usage",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Float8",
+        "Int8",
+        "Float4",
+        "Float4",
+        "Float4",
+        "Float4",
+        "Float4",
+        "Float4",
+        "Float4",
+        "Bool",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Uuid",
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "425950b0db3e8fa2d591d61ad668b87551539674f8f5e85752da09f094fc5689"
+}
