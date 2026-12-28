@@ -9,7 +9,7 @@
 	"imports": false,
 	"github": false,
 	"billing": false,
-	"roxMail": false,
+	"roxMail": true,
 	"callNotes": false,
 	"routineRuns": false
 }

@@ -1,17 +1,43 @@
 import Cursor from '@icon/system/regular/cursor.svg';
 import { createSignal, For } from 'solid-js';
 import { createScene } from './createScene';
+import { hint } from './hint';
 
 const CARDS: readonly {
   id: string;
   title: string;
   tone: string;
   at: readonly [number, number];
+  by: string;
 }[] = [
-  { id: 'idea', title: 'Идея', tone: 'yellow', at: [20, 26] },
-  { id: 'draft', title: 'Черновик', tone: 'blue', at: [70, 20] },
-  { id: 'check', title: 'Проверка', tone: 'violet', at: [30, 72] },
-  { id: 'launch', title: 'Запуск', tone: 'green', at: [76, 70] },
+  {
+    id: 'idea',
+    title: 'Идея',
+    tone: 'yellow',
+    at: [20, 26],
+    by: 'Добавила Анна, сегодня в 9:40',
+  },
+  {
+    id: 'draft',
+    title: 'Черновик',
+    tone: 'blue',
+    at: [70, 20],
+    by: 'Добавил Марк, сегодня в 9:52',
+  },
+  {
+    id: 'check',
+    title: 'Проверка',
+    tone: 'violet',
+    at: [30, 72],
+    by: 'Добавила Лена, сегодня в 10:05',
+  },
+  {
+    id: 'launch',
+    title: 'Запуск',
+    tone: 'green',
+    at: [76, 70],
+    by: 'Добавил Олег, сегодня в 10:12',
+  },
 ];
 const LINES: readonly (readonly [number, number])[] = [
   [0, 1],
@@ -89,6 +115,21 @@ export function BoardScene() {
               top: `${spots()[index()]![1]}%`,
             }}
             aria-label={`${card.title}. Двигайте стрелками или мышью`}
+            ref={hint({
+              title: card.title,
+              note: card.by,
+              rows: [
+                [
+                  'Связи',
+                  LINES.filter((line) => line.includes(index()))
+                    .map(
+                      ([from, to]) => CARDS[from === index() ? to : from]!.title
+                    )
+                    .join(', '),
+                ],
+                ['Двигать', 'мышью или стрелками'],
+              ],
+            })}
             onPointerDown={(event) => {
               event.currentTarget.setPointerCapture(event.pointerId);
               const box = board.getBoundingClientRect();

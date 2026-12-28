@@ -212,7 +212,7 @@ export type HeaderLink = {
   isNew?: boolean;
 };
 
-/** The five sections of the header, in order. The rest lives in the footer. */
+/** The sections of the header, in order. The rest lives in the footer. */
 export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
   { id: 'workspace', title: 'Единое приложение', groups: WORKSPACE_GROUPS },
   { id: 'ai', title: 'ИИ', groups: [{ title: 'ИИ', items: AI_LINKS }] },
@@ -223,6 +223,7 @@ export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
     groups: [{ title: 'Расширения', items: EXTENSION_LINKS }],
   },
   { title: 'Changelog', href: CHANGELOG_PATH, isNew: true },
+  { title: 'Тарифы', href: '/pricing' },
 ];
 
 export type SiteLink = {

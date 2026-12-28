@@ -2,12 +2,17 @@ import { For, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createKanban, type Lanes } from './createKanban';
 import { createScene } from './createScene';
-import { Avatar, type Person, Pills } from './parts';
+import { hint } from './hint';
+import { Avatar, PEOPLE, type Person, Pills } from './parts';
 
 const VIEWS = [
-  { id: 'table', title: 'Таблица' },
-  { id: 'board', title: 'Доска' },
-  { id: 'time', title: 'Хронология' },
+  { id: 'table', title: 'Таблица', about: 'Записи строками' },
+  {
+    id: 'board',
+    title: 'Доска',
+    about: 'Записи по этапам, их можно перетаскивать',
+  },
+  { id: 'time', title: 'Хронология', about: 'Записи на шкале времени' },
 ] as const;
 type View = (typeof VIEWS)[number]['id'];
 const STAGES = ['Идея', 'В работе', 'Готово'] as const;
@@ -18,35 +23,41 @@ const RECORDS: readonly {
   /** Start and length on the timeline, in percent. */
   span: readonly [number, number];
   tone: string;
+  dates: string;
 }[] = [
   {
     title: 'Страница',
     who: 'lena',
     span: [8, 42],
+    dates: '8 декабря – 14 января',
     tone: 'blue',
   },
   {
     title: 'Договор',
     who: 'mark',
-    span: [0, 34],
+    span: [22, 32],
+    dates: '20 декабря – 17 января',
     tone: 'violet',
   },
   {
     title: 'Рассылка',
     who: 'anna',
-    span: [46, 34],
+    span: [48, 32],
+    dates: '14 января – 10 февраля',
     tone: 'orange',
   },
   {
     title: 'Цены',
     who: 'oleg',
-    span: [22, 32],
+    span: [0, 34],
+    dates: '1–31 декабря',
     tone: 'green',
   },
   {
     title: 'Обзор',
     who: 'anna',
     span: [62, 38],
+    dates: '25 января – 28 февраля',
     tone: 'yellow',
   },
 ];
@@ -81,8 +92,17 @@ export function DatabaseScene() {
   return (
     <div class="rs-panel rs-base" ref={scene.ref} data-view={view()}>
       <div class="rs-head">
-        <SiteIcon name="database" size={14} />
-        Запуск
+        <span
+          class="rs-title rs-text"
+          ref={hint({
+            icon: 'database',
+            title: 'База «Запуск»',
+            note: 'Пять записей, три вида',
+          })}
+        >
+          <SiteIcon name="database" size={14} />
+          Запуск
+        </span>
         <Pills
           label="Вид базы данных"
           options={VIEWS}
@@ -97,7 +117,7 @@ export function DatabaseScene() {
               ? ['Запись', 'Этап', 'Кто']
               : view() === 'board'
                 ? STAGES
-                : ['Янв.', 'Фев.', 'Март']
+                : ['Дек.', 'Янв.', 'Фев.']
           }
         >
           {(title) => <span>{title}</span>}
@@ -125,12 +145,22 @@ export function DatabaseScene() {
               }
               aria-label={`${record.title}, этап «${STAGES[board.lane(record.title)]}». Стрелки двигают запись`}
               {...board.handlers(record.title)}
+              ref={hint(() => ({
+                icon: 'database',
+                title: record.title,
+                note: `Этап: ${STAGES[board.lane(record.title)]!.toLowerCase()}`,
+                rows: [
+                  ['Кто', PEOPLE[record.who].name],
+                  ['Даты', record.dates],
+                  ['Изменена', 'сегодня в 10:12'],
+                ],
+              }))}
             >
               <b>{record.title}</b>
               <span class="rs-tag" data-tone={record.tone}>
                 {STAGES[board.lane(record.title)]}
               </span>
-              <Avatar person={record.who} />
+              <Avatar person={record.who} doing="ведёт эту запись" />
             </button>
           )}
         </For>

@@ -55,7 +55,7 @@ export async function verifyHomepage(
         await page.evaluate(() =>
           Promise.all([
             document.fonts.load('32px "Inter Variable"'),
-            document.fonts.load('32px "Inter Variable"', 'Одно'),
+            document.fonts.load('32px "Inter Variable"', 'Универсальное'),
           ])
         );
         const heading = await headingLocator.elementHandle();
@@ -132,7 +132,7 @@ export async function verifyHomepage(
         }
         // A still scene gives way to the working one before it is reached.
         const chat = page.locator('[data-kind="chat"]');
-        await expect(chat.locator('.rs-message')).toHaveCount(3);
+        await expect(chat.locator('.rs-chat-talk .rs-message')).toHaveCount(4);
         await chat.scrollIntoViewIfNeeded();
         await expect(chat.locator('.rs-host')).toHaveAttribute(
           'data-live',

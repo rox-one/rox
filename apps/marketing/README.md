@@ -29,10 +29,12 @@ same file. The pages behind the homepage (products, prices, downloads,
 extensions, changelog) also use anime.js for drawn lines and Motion for springs,
 through `src/features/marketing/motion/`:
 
-- Never import `animejs` or `motion` anywhere else. `engines.ts` loads each of
-  them after the page is shown, and only the functions the two `*-engine.ts`
-  files name, so the first load stays free of both. A component animates inside
-  `onEngine(loadAnime | loadSpring, run)` and returns from `run` what to undo.
+- Never import `animejs` or `motion` outside this folder and
+  `primitives/motion*.ts`, the loader of the homepage and the header (below).
+  `engines.ts` loads each of them after the page is shown, and only the functions
+  the two `*-engine.ts` files name, so the first load stays free of both. A
+  component animates inside `onEngine(loadAnime | loadSpring, run)` and returns
+  from `run` what to undo.
 - Markup is the finished picture. A page without scripts, or whose library did
   not load, looks complete; only what is still below the screen may be hidden
   before it moves in (`data-rise`). A drawing already on screen may start over
@@ -73,21 +75,30 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the app window that takes one letter to a
-task, a contract and a reply (`components/home/HeroWindow.tsx`), a card for every module, how the records
+in order: one headline with one action, a card for every module, how the records
 link to each other, the code sample, and the closing action. The modules, their
-order, names and texts are in `core/modules.ts`. Each card shows a small working
+order, names and texts are in `core/modules.ts`; the widths and tints of the cards in
+`views/home-page.css`. A card may add a second, quiet part to its heading (`aside`). Each card shows a small working
 scene from `components/scenes/`, drawn in HTML with invented data; do not replace
 it with a screenshot. Never add customer logos, quotes or numbers without a
 source. Something planned but not available is shown with a «Скоро» label and no
 link.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
-waits while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion. After three rounds its steps stop on
+waits while a pointer or focus is on it. A panel keeps the height of its tallest step
+(`min-height` in `scenes.css`), so a step never moves the page below it. After three rounds its steps stop on
 that one by themselves, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
+
+Every part of a scene tells about itself: put `ref={hint(...)}` from
+`components/scenes/hint.tsx` on it, with what the app shows there. A person has a
+state (online, reading, editing), a message has its time, a task its assignee and
+due date, an icon button its name. Take the contents from the app when it has
+such a card. The same card opens on a pointer, on a tap and from the keyboard:
+a panel is one stop for Tab, and the left and right arrows walk through its parts. A part inside a button
+is not a stop of its own: the hint of the button tells the same.
+Hints are not in the prerendered HTML. Do not use `title` in a scene.
 
 The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
 floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
@@ -106,6 +117,18 @@ above Changelog is always shown. The one action of the header is `SignupButton`,
 and the footer has none; there is no public installer yet, so nothing offers a
 download. Page actions use
 `.rx-button`.
+
+The header is a bar of glass that floats over the page (`site-header.css`). One pill
+slides to the item under the pointer, else to the open menu or the current page. The
+line at its lower edge shows how far the page is read.
+
+Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
+them after the first paint, so a page must read and work without them, and every helper
+returns a function that stops it. Small movement in its place (the mark, a scene's
+steps inside its panel, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
+tilting, following the pointer) stops with reduced motion: check `isCalm` in code, or
+use `prefers-reduced-motion: no-preference` in CSS. What the home page adds is in
+`components/home/animateHome.ts`.
 
 ### Product pages
 
@@ -242,9 +265,9 @@ as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 privacy policy, the data processing agreement, the partner program and the account
 deletion page, `LEGAL_PAGES`), and what the hosted app connects: `outlook`, `imports`
 (Notion, Linear and Slack), `github` (also Cursor, whose sessions need a repository) and
-`billing` (paid plans can be chosen). Three more hold terms the site already names but the
-hosted app does not deliver yet: `roxMail` (a person's @rox.one address receives and sends
-outside mail), `callNotes` (a live call transcript and a summary of what was said) and
+`billing` (paid plans can be chosen). Three more hold terms the site names whether or
+not the hosted app delivers them: `roxMail` (a person's @rox.one address receives and sends
+outside mail; open), `callNotes` (a live call transcript and a summary of what was said) and
 `routineRuns` (10,000 routine runs a month for every account). While `legal` is closed, these pages are not built and nothing
 links to them. Read the file
 through `core/availability.ts`. A closed

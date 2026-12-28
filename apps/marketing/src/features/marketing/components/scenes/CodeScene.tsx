@@ -4,18 +4,21 @@ import { createSignal, For, onCleanup, Show } from 'solid-js';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { Fold, Pills } from './parts';
 
 /** Every sample runs with the published package. */
 const SAMPLES: readonly {
   id: string;
   title: string;
+  about: string;
   code: string;
   results: readonly { icon: SiteIconName; title: string; note: string }[];
 }[] = [
   {
     id: 'search',
     title: 'Поиск',
+    about: 'Найти документы по слову',
     code: `import { Rox } from '@rox-one/sdk';
 
 // ключ берётся из ROX_API_KEY
@@ -32,6 +35,7 @@ for await (const hit of rox.documents.search('запуск')) {
   {
     id: 'document',
     title: 'Документ',
+    about: 'Создать документ и открыть команде',
     code: `const doc = await rox.documents.create({
   name: 'Итоги недели',
   markdown: '# Неделя 2\\n\\n- выпустили запуск',
@@ -47,6 +51,7 @@ await doc.setTeamShare(true);`,
   {
     id: 'event',
     title: 'Событие',
+    about: 'Получать события, пока программа работает',
     code: `rox.events.on('message.posted', async ({ metadata }) => {
   console.log('Новое сообщение', metadata);
 });
@@ -116,6 +121,7 @@ export function CodeScene() {
           class="rs-copy"
           aria-label={copied() ? 'Скопировано' : 'Скопировать код'}
           onClick={copy}
+          ref={hint(() => (copied() ? 'Скопировано' : 'Скопировать код'))}
         >
           <Show
             when={copied()}
@@ -140,7 +146,14 @@ export function CodeScene() {
               <For each={item.results}>
                 {(result, place) => (
                   <Fold open={scene.step() % PHASES > place()}>
-                    <p class="rs-object">
+                    <p
+                      class="rs-object"
+                      ref={hint({
+                        icon: result.icon,
+                        title: result.title,
+                        note: `Результат программы: ${result.note}`,
+                      })}
+                    >
                       <SiteIcon name={result.icon} size={14} />
                       <b>{result.title}</b>
                       <small>{result.note}</small>

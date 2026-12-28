@@ -9,6 +9,12 @@ const LINKED = [
   { icon: 'doc', kind: 'Документ', title: 'Договор, версия 3' },
 ] as const;
 
+const WAYS = [
+  'M290 77h100a24 24 0 0 1 24 24v26',
+  'M366 161H190a24 24 0 0 0-24 24v50',
+  'M290 269h100a24 24 0 0 1 24 24v26',
+] as const;
+
 /** Four linked objects: a zigzag where it fits, one column where it does not. */
 export function LinkedObjects() {
   return (
@@ -28,8 +34,14 @@ export function LinkedObjects() {
           stroke-width="2"
           aria-hidden="true"
         >
-          <path d="M290 77h100a24 24 0 0 1 24 24v26M366 161H190a24 24 0 0 0-24 24v50M290 269h100a24 24 0 0 1 24 24v26" />
+          <path class="rx-linked-rail" d={WAYS.join('')} />
+          <For each={WAYS}>
+            {(way) => (
+              <path class="rx-linked-way" d={way} stroke-dasharray="0 1000" />
+            )}
+          </For>
         </svg>
+        <i class="rx-linked-dot" />
         <For each={LINKED}>
           {(item) => (
             <div class="rx-linked-item" data-kind={item.icon}>

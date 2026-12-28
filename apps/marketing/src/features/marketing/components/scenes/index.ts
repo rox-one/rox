@@ -9,6 +9,7 @@ import { CrmScene } from './CrmScene';
 import { DatabaseScene } from './DatabaseScene';
 import { DocumentScene } from './DocumentScene';
 import { DriveScene } from './DriveScene';
+import { FormScene } from './FormScene';
 import { MailScene } from './MailScene';
 import { NoteScene } from './NoteScene';
 import { RoutineScene } from './RoutineScene';
@@ -25,6 +26,7 @@ export const SCENES: Record<ModuleId, Component> = {
   database: DatabaseScene,
   doc: DocumentScene,
   drive: DriveScene,
+  form: FormScene,
   mail: MailScene,
   note: NoteScene,
   routine: RoutineScene,

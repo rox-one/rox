@@ -1,5 +1,5 @@
 /* The home page only; what it shares with the product pages is in page.css. */
-/* The opening is short, so the app window under it starts on the first screen. */
+/* The opening is short, so the first cards start on the first screen. */
 .rx-home .rx-hero {
   gap: 18px;
   padding-block: clamp(28px, 3.2vw, 46px) clamp(28px, 2.8vw, 40px);
@@ -21,22 +21,35 @@
 }
 
 /* ---- Modules ---- */
+/* Every other card takes one of the four tones, so a row never has two. */
+.rx-home .rx-tile:is([data-kind="agent"], [data-kind="database"]) {
+  --rx-tile: color-mix(in srgb, var(--rx-mail) var(--rx-tint), var(--rx-card));
+}
+.rx-home .rx-tile:is([data-kind="task"], [data-kind="form"]) {
+  --rx-tile: color-mix(in srgb, var(--rx-task) var(--rx-tint), var(--rx-card));
+}
+.rx-home .rx-tile:is([data-kind="drive"], [data-kind="canvas"]) {
+  --rx-tile: color-mix(in srgb, var(--rx-call) var(--rx-tint), var(--rx-card));
+}
+.rx-home .rx-tile:is([data-kind="chat"], [data-kind="note"]) {
+  --rx-tile: color-mix(in srgb, var(--rx-doc) var(--rx-tint), var(--rx-card));
+}
 /* Below these widths a card keeps the full row that page.css gives it. */
 @media (min-width: 1024px) {
-  .rx-home .rx-tile[data-kind="task"] {
+  .rx-home .rx-tile:is([data-kind="chat"], [data-kind="task"]) {
     grid-column: 1 / -1;
   }
   .rx-home .rx-tile:is([data-kind="call"], [data-kind="note"]) {
     grid-column: span 7;
   }
-  .rx-home .rx-tile:is([data-kind="chat"], [data-kind="doc"]) {
+  .rx-home .rx-tile:is([data-kind="drive"], [data-kind="doc"]) {
     grid-column: span 5;
   }
   .rx-home .rx-tile:is(
       [data-kind="table"],
       [data-kind="canvas"],
-      [data-kind="drive"],
-      [data-kind="calendar"]
+      [data-kind="calendar"],
+      [data-kind="form"]
     ) {
     grid-column: span 4;
   }
@@ -45,12 +58,7 @@
   }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  .rx-home .rx-tile:is(
-      [data-kind="table"],
-      [data-kind="canvas"],
-      [data-kind="drive"],
-      [data-kind="routine"]
-    ) {
+  .rx-home .rx-tile:is([data-kind="table"], [data-kind="canvas"]) {
     grid-column: span 6;
   }
 }
@@ -124,13 +132,29 @@
   box-shadow: var(--rx-float), var(--rx-shadow);
   transform: translateY(-3px);
 }
-.rx-linked-lines path {
+.rx-linked-rail {
   stroke-dasharray: 4 6;
+  animation: rx-flow 1.4s linear infinite;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .rx-linked-lines path {
-    animation: rx-flow 1.4s linear infinite;
-  }
+/* Code draws the way and moves the dot; without it only the rail shows. */
+.rx-linked-way {
+  stroke: #4f91bc;
+}
+.rx-linked-dot {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #4f91bc;
+  box-shadow: 0 0 0 5px rgb(79 145 188 / 22%);
+  opacity: 0;
+}
+.rx-linked-item[data-lit="true"] {
+  box-shadow:
+    0 0 0 1.5px #4f91bc,
+    0 16px 34px -14px rgb(79 145 188 / 50%);
 }
 @keyframes rx-flow {
   to {
@@ -256,7 +280,8 @@
     grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
     gap: 40px;
   }
-  .rx-linked-lines {
+  .rx-linked-lines,
+  .rx-linked-dot {
     display: none;
   }
   .rx-linked-board {
