@@ -1,9 +1,8 @@
 # macrod
 
-`macrod`, the harness daemon on an operator's machine or a Macro computer:
-serves a registered harness's agent sessions, bridges local ACP processes,
-drives native herdr sessions (`README.md` is their contract) and shows them in
-a terminal panel. See `docs/architecture/macro-computers.md`.
+The harness daemon on a person's machine or a Macro computer: serves agent
+sessions, bridges local ACP processes, drives herdr (`README.md`) and shows
+them in a terminal panel. See `docs/architecture/macro-computers.md`.
 
 ## Checks
 
@@ -23,6 +22,7 @@ a terminal panel. See `docs/architecture/macro-computers.md`.
 - `macrod.toml` is machine-local only; name, ownership and permission bypass
   live on the web harness row (never put a launch command here). `[harness]` is
   optional (omitting it runs remote-control-only mode for adopted sessions).
+- `~/.macrod` is shared with another program: `config::refuse_foreign` first.
 - Channel/document triggers carry source message id as
   `ControlRequest.action_id` through retries; external chat replies need it.
 - Paired credentials stay scope-free; resolve webhook scope from
