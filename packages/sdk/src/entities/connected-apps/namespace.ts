@@ -12,7 +12,7 @@ export type { ConnectMcpServerResponse };
  * Notion and others through Macro Connect) and the custom MCP servers
  * they added, reached from a session's code execution.
  *
- * @routing Use when the work needs a connected third-party app or MCP server (Slack, Linear, GitHub, Notion, Jira, Google Sheets, a custom MCP server): reading or changing data in it, or calling one of its tools; not Macro's own documents, channels, email or calendar, which is where a connected Gmail, Outlook or Google Calendar account is read.
+ * @routing Use when the work needs a connected third-party app or MCP server (Slack, Linear, GitHub, Notion, Jira, Google Sheets, custom MCP): reading or changing its data, or calling its tools; not Macro's own documents, channels, email or calendar, where a connected Gmail, Outlook or Google Calendar is read.
  *
  * @agent
  * ## Connected apps
