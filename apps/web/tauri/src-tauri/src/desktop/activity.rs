@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, EventTarget, Listener, Manager};
 use tokio::sync::{oneshot, watch};
 use tokio::time::Instant;
 
-const MAIN: &str = "main";
+pub(super) const MAIN: &str = "main";
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Inputs {

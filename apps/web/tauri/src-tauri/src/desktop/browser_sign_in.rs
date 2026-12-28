@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager as _, State};
 use tauri_plugin_opener::OpenerExt as _;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
@@ -113,6 +113,15 @@ pub(crate) async fn sign_in_with_browser(
 #[tauri::command]
 pub(crate) fn cancel_browser_sign_in(sign_in: State<'_, BrowserSignIn>) {
     sign_in.replace();
+}
+
+/// Stops waiting when the page that asked is gone, and with it the secret that
+/// makes the code usable: the browser would otherwise report a sign-in that
+/// never happened.
+pub(crate) fn on_document_lost(app: &AppHandle<AppRuntime>, label: &str) {
+    if label == super::activity::MAIN {
+        app.state::<BrowserSignIn>().replace();
+    }
 }
 
 /// The page to open: it learns only the port, never an address to send to.

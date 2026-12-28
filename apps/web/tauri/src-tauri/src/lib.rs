@@ -330,6 +330,10 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             .on_page_load(|webview, payload| {
                 if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                     desktop::activity::on_document_lost(webview.app_handle(), webview.label());
+                    desktop::browser_sign_in::on_document_lost(
+                        webview.app_handle(),
+                        webview.label(),
+                    );
                 }
             })
             .on_window_event(|window, event| {
