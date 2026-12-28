@@ -2,15 +2,19 @@
 pr: 0
 title: "fix(mail): keep the terminal open when an import command fails"
 date: 2026-12-28
-area: mail-import
-crates: []
+area: mail
+crates:
+  - "web"
 paths:
   - "apps/web/src/features/mail-import/core/mail-import-source.ts"
+  - "apps/web/src/features/mail-import/core/mail-import-source.test.ts"
 severity: user-facing
 source: written
 ---
 
 # Keep the terminal open when an import command fails
+
+[#0](https://github.com/rox-one/rox/pull/0)
 
 ## Symptom
 
@@ -29,12 +33,19 @@ pasted into an open terminal, where it stops the login shell itself.
 The block runs in a subshell, `(set -e` to `)`. A failure still skips the
 commands after it, and the window stays open with the message.
 
-## How to avoid it next time
+## How it was found
 
-Commands shown for pasting are tried in an interactive shell with a failing
-line, not only read as a script.
+Reading the merged source step. Bare `set -e` and a failing line fed to an
+interactive shell ended that shell; the wrapped block left it open.
+
+## Prevention
+
+A test pins the opening and closing lines of the block. Commands shown for
+pasting are tried in an interactive shell with a failing line, not only read
+as a script.
 
 ## Prior art
 
-None found in `postmortems/` for pasted commands. The commands came with the
-source step of the import wizard.
+- #249 of the previous repository (`c9f47dba2a`) added the source step and its
+  `set -e`.
+- No earlier record concerns commands shown for pasting.
