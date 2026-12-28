@@ -1,78 +1,147 @@
 import { useLocation, useNavigate } from '@solidjs/router';
-import { createMemo, For, onMount, Show } from 'solid-js';
+import {
+  batch,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import {
+  CHANGE_AREAS,
   CHANGE_KINDS,
+  type ChangeFilter,
   type Changelog,
-  type ChangelogRelease,
-  filterReleases,
+  type ChangelogDay,
+  countChanges,
   formatDay,
+  groupEntries,
   KIND_LABELS,
+  matches,
   parseFilter,
-  releaseAnchor,
-  releaseHeading,
-  usedAreas,
+  releaseDay,
 } from '../core/changelog';
 import published from '../data/changelog.json';
+import historyAreas from '../data/history-areas.json';
 import './changelog.css';
 
-const EARLIER_CHANGES = '/docs/changelog/introduction';
+const HISTORY = import.meta.glob<{ default: ChangelogDay[] }>(
+  '../data/history/*.json'
+);
+const historyPath = (month: string) => `../data/history/${month}.json`;
+/** Newest month first: the order in which the page loads them. */
+const HISTORY_MONTHS = Object.keys(HISTORY).sort().reverse();
+/** Load the next month well before the reader reaches the end of the list. */
+const AHEAD = '1200px 0px';
 
-function Release(props: { release: ChangelogRelease; repository: string }) {
-  const anchor = () => releaseAnchor(props.release);
+const DAYS = (published as Changelog).releases
+  .filter((release) => release.entries.length > 0)
+  .map(releaseDay);
+const isEmpty = DAYS.length === 0 && HISTORY_MONTHS.length === 0;
+
+const USED_AREAS = CHANGE_AREAS.filter(
+  (area) =>
+    historyAreas.includes(area) ||
+    DAYS.some((day) => day.entries.some((entry) => entry.areas.includes(area)))
+);
+
+/** The older months, added one by one to the end of the list. */
+function createHistory() {
+  const [days, setDays] = createSignal<ChangelogDay[]>([]);
+  const [loaded, setLoaded] = createSignal(0);
+  const [failed, setFailed] = createSignal(false);
+  const next = () => HISTORY_MONTHS[loaded()];
+  let pending: Promise<void> | undefined;
+
+  const load = async (month: string) => {
+    setFailed(false);
+    const older = await HISTORY[month]().catch(() => undefined);
+    // Cleared first: the update below may ask for the next month at once.
+    pending = undefined;
+    batch(() => {
+      if (!older) return setFailed(true);
+      setDays((known) => [...known, ...older.default]);
+      setLoaded((count) => count + 1);
+    });
+  };
+  const loadNext = async (): Promise<void> => {
+    const month = next();
+    if (month) await (pending ??= load(month));
+  };
+  return { days, failed, loadNext, next };
+}
+
+function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
+  const entries = createMemo(() =>
+    props.day.entries.filter((entry) => matches(entry, props.filter))
+  );
   return (
-    <article
-      class="changelog-release"
-      id={anchor()}
-      aria-labelledby={`${anchor()}-title`}
-    >
-      <a class="changelog-date" href={`#${anchor()}`}>
-        <time dateTime={props.release.date}>
-          {formatDay(props.release.date)}
-        </time>
-      </a>
-      <div>
-        <h2 id={`${anchor()}-title`}>{releaseHeading(props.release)}</h2>
-        <ul>
-          <For each={props.release.entries}>
-            {(entry) => (
-              <li>
-                <span class="changelog-kind" data-kind={entry.kind}>
-                  {KIND_LABELS[entry.kind]}
-                </span>
-                <p>
-                  <strong>{entry.title}</strong> {entry.text}{' '}
-                  <a
-                    class="changelog-meta"
-                    href={`https://github.com/${props.repository}/pull/${entry.pull}`}
-                    aria-label={`${entry.areas.join(', ')}. Изменение ${entry.pull} на GitHub`}
-                  >
-                    {entry.areas.join(', ')}
-                  </a>
-                </p>
-              </li>
+    <Show when={entries().length > 0}>
+      <article
+        class="changelog-day"
+        id={props.day.id}
+        aria-labelledby={`${props.day.id}-title`}
+      >
+        <header>
+          <h2 id={`${props.day.id}-title`}>
+            <a href={`#${props.day.id}`}>
+              <time dateTime={props.day.date}>{formatDay(props.day.date)}</time>
+            </a>
+          </h2>
+          <p>{countChanges(entries().length)}</p>
+        </header>
+        <div>
+          <For each={groupEntries(entries(), props.filter.area)}>
+            {(group) => (
+              <section class="changelog-area">
+                <h3>{group.area}</h3>
+                <div>
+                  <For each={group.kinds}>
+                    {({ kind, entries }) => (
+                      <div class="changelog-group">
+                        <h4 data-kind={kind}>{KIND_LABELS[kind]}</h4>
+                        <ul>
+                          <For each={entries}>
+                            {(entry) => (
+                              <li>
+                                <strong>
+                                  {entry.text ? `${entry.title}.` : entry.title}
+                                </strong>{' '}
+                                {entry.text}{' '}
+                                <small>
+                                  {entry.areas
+                                    .filter((area) => area !== group.area)
+                                    .join(', ')}
+                                </small>
+                              </li>
+                            )}
+                          </For>
+                        </ul>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </section>
             )}
           </For>
-        </ul>
-      </div>
-    </article>
+        </div>
+      </article>
+    </Show>
   );
 }
 
 export default function ChangelogPage() {
-  const changelog = published as Changelog;
-  const releases = changelog.releases.filter(
-    (release) => release.entries.length > 0
-  );
-
   setPageSeo({
     title: 'Changelog · Rox',
     description:
-      'Новые возможности, улучшения и исправления Rox, которые уже работают в приложении.',
+      'Новые возможности, улучшения и исправления Rox по датам и разделам приложения.',
     path: '/changelog',
     lang: 'ru',
     // An empty page has nothing to offer in search results.
-    noindex: releases.length === 0,
+    noindex: isEmpty,
   });
 
   const location = useLocation();
@@ -89,25 +158,52 @@ export default function ChangelogPage() {
     });
   };
   const filter = createMemo(() => parseFilter(location.search));
+  const history = createHistory();
+  const isFound = createMemo(() =>
+    [...DAYS, ...history.days()].some((day) =>
+      day.entries.some((entry) => matches(entry, filter()))
+    )
+  );
   let kindFilter!: HTMLSelectElement;
-  const visible = createMemo(() => filterReleases(releases, filter()));
+  let end!: HTMLDivElement;
+
+  onMount(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) void history.loadNext();
+      },
+      { root: end.closest('#app-scroll-root'), rootMargin: AHEAD }
+    );
+    onCleanup(() => observer.disconnect());
+    // Observing again reports whether the end is still near the screen, so a
+    // short month or a strict filter does not stop the loading.
+    createEffect(() => {
+      observer.disconnect();
+      if (history.next() && !history.failed()) observer.observe(end);
+    });
+  });
 
   // The page scrolls inside its own container and renders after the browser
-  // has looked for the target of the link.
-  onMount(() => {
-    const target = location.hash.slice(1);
-    if (target) document.getElementById(target)?.scrollIntoView();
+  // has looked for the target of the link. An older day has to load first.
+  onMount(async () => {
+    const id = location.hash.slice(1);
+    const target = () => document.getElementById(id);
+    const month = historyPath(id.slice(0, 7));
+    const isAhead = () => (history.next() ?? '') >= month;
+    while (id && !target() && isAhead() && !history.failed())
+      await history.loadNext();
+    target()?.scrollIntoView();
   });
 
   return (
     <div class="rx changelog" lang="ru">
       <header>
         <h1>Changelog</h1>
-        <p>Новые возможности, улучшения и исправления, которые уже работают.</p>
+        <p>Новые возможности, улучшения и исправления.</p>
       </header>
 
       <Show
-        when={releases.length > 0}
+        when={!isEmpty}
         fallback={
           <section class="changelog-empty">
             <h2>Скоро здесь появится первая запись</h2>
@@ -138,7 +234,7 @@ export default function ChangelogPage() {
             onChange={(event) => setFilter('area', event.currentTarget.value)}
           >
             <option value="">Все разделы</option>
-            <For each={usedAreas(releases)}>
+            <For each={USED_AREAS}>
               {(area) => (
                 <option value={area} selected={filter().area === area}>
                   {area}
@@ -148,35 +244,34 @@ export default function ChangelogPage() {
           </select>
         </div>
 
-        <div aria-live="polite">
-          <Show when={visible().length === 0}>
-            <section class="changelog-empty">
-              <h2>Таких изменений пока нет</h2>
-              <p>Попробуйте другой раздел или другой вид изменений.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  navigate(location.pathname, { replace: true, scroll: false });
-                  // The button disappears with the message.
-                  kindFilter.focus();
-                }}
-              >
-                Показать все изменения
-              </button>
-            </section>
-          </Show>
-        </div>
-
-        <For each={visible()}>
-          {(release) => (
-            <Release release={release} repository={changelog.repository} />
-          )}
+        <For each={DAYS}>{(day) => <Day day={day} filter={filter()} />}</For>
+        <For each={history.days()}>
+          {(day) => <Day day={day} filter={filter()} />}
         </For>
       </Show>
 
-      <footer>
-        <a href={EARLIER_CHANGES}>Более ранние изменения</a>
-      </footer>
+      <div class="changelog-end" ref={end} aria-live="polite">
+        <Show when={history.failed()}>
+          <p>Не удалось загрузить более ранние изменения.</p>
+          <button type="button" onClick={() => void history.loadNext()}>
+            Попробовать снова
+          </button>
+        </Show>
+        <Show when={!isEmpty && !history.next() && !isFound()}>
+          <h2>Таких изменений пока нет</h2>
+          <p>Попробуйте другой раздел или другой вид изменений.</p>
+          <button
+            type="button"
+            onClick={() => {
+              navigate(location.pathname, { replace: true, scroll: false });
+              // The button disappears with the message.
+              kindFilter.focus();
+            }}
+          >
+            Показать все изменения
+          </button>
+        </Show>
+      </div>
     </div>
   );
 }

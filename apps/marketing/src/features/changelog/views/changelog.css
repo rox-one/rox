@@ -1,22 +1,23 @@
-/* A date column that stays in view, and one plain list per release. */
+/* Columns: the date, which stays in view, the area of the app, the kind of
+   change, and the changes. */
 .marketing-content:has(.rx.changelog)::before,
 .marketing-content:has(.rx.changelog)::after {
 	content: none;
 }
 .rx.changelog {
-	max-width: 1040px;
+	max-width: 1000px;
 	margin: 0 auto;
-	padding: 128px 0 96px;
+	padding: 104px 0 16px;
 	color: var(--rx-ink);
-	font: 350 16px/1.6 var(--rx-font);
+	font: 350 15px / 22px var(--rx-font);
 }
-.changelog :is(h1, h2, p) {
+.changelog :is(h1, h2, h3, h4, p) {
 	margin: 0;
 	font-family: inherit;
 	text-wrap: pretty;
 }
 #app-scroll-root .changelog a {
-	color: var(--rx-accent);
+	color: inherit;
 	text-decoration: none;
 }
 #app-scroll-root .changelog a:hover {
@@ -31,31 +32,25 @@
 }
 
 .changelog h1 {
-	font-size: clamp(40px, 4.4vw, 60px);
+	font-size: 38px;
 	font-weight: 300;
-	line-height: 1.05;
-	letter-spacing: -0.045em;
-}
-.changelog h2 {
-	font-size: 28px;
-	font-weight: 300;
-	line-height: 1.2;
-	letter-spacing: -0.03em;
+	line-height: 42px;
+	letter-spacing: -0.04em;
 }
 .changelog > header p {
-	margin-top: 14px;
+	margin-top: 8px;
 	color: var(--rx-muted);
-	font-size: 18px;
+	font-size: 16px;
 }
 
 .changelog-filters {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin-top: 24px;
+	margin: 20px 0 28px;
 }
 .changelog :is(select, button) {
-	min-height: 34px;
+	min-height: 32px;
 	padding: 0 14px;
 	border: 1px solid var(--rx-line);
 	border-radius: 999px;
@@ -78,129 +73,146 @@
 	background-color: var(--rx-card);
 }
 
-.changelog-release {
+.changelog-day {
 	display: grid;
-	grid-template-columns: 200px minmax(0, 1fr);
-	gap: 32px;
-	margin-top: 88px;
-	scroll-margin-top: 88px;
+	grid-template-columns: 136px minmax(0, 1fr);
+	gap: 16px;
+	padding: 20px 0;
+	border-top: 1px solid var(--rx-line);
+	scroll-margin-top: 72px;
 }
-#app-scroll-root .changelog a.changelog-date {
+.changelog-day > header {
 	position: sticky;
 	top: 88px;
 	align-self: start;
-	padding-top: 6px;
-	color: var(--rx-muted);
+}
+.changelog h2 {
 	font-size: 14px;
-}
-.changelog-release ul {
-	margin: 20px 0 0;
-	padding: 0;
-	list-style: none;
-}
-.changelog-release li {
-	display: grid;
-	grid-template-columns: 88px minmax(0, 1fr);
-	gap: 14px;
-	margin-left: -102px;
-	padding: 7px 0;
-	line-height: 25px;
-}
-.changelog-release strong {
 	font-weight: 500;
+	line-height: 24px;
+}
+.changelog-day > header p {
+	color: var(--rx-muted);
+	font-size: 13px;
+	line-height: 18px;
 }
 
-.changelog-kind {
-	justify-self: end;
+.changelog-area {
+	display: grid;
+	grid-template-columns: 124px minmax(0, 1fr);
+	gap: 0 12px;
+}
+.changelog-area + .changelog-area {
+	margin-top: 10px;
+}
+.changelog h3 {
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 24px;
+}
+.changelog-group {
+	display: grid;
+	grid-template-columns: 84px minmax(0, 1fr);
+	gap: 12px;
+}
+.changelog-group + .changelog-group {
+	margin-top: 4px;
+}
+.changelog h4 {
+	--kind: var(--rx-doc);
+	justify-self: start;
 	align-self: start;
 	margin-top: 3px;
 	padding: 0 6px;
 	border-radius: 5px;
 	background: color-mix(in srgb, var(--kind) 12%, var(--rx-bg));
 	color: var(--kind);
-	font-size: 10.5px;
-	font-weight: 600;
-	letter-spacing: 0.03em;
-	line-height: 19px;
-	text-transform: uppercase;
+	font-size: 11.5px;
+	font-weight: 500;
+	line-height: 18px;
 }
-.changelog-kind[data-kind="new"] {
+.changelog h4[data-kind="new"] {
 	--kind: var(--rx-task);
 }
-.changelog-kind[data-kind="improved"] {
+.changelog h4[data-kind="improved"] {
 	--kind: var(--rx-mail);
 }
-.changelog-kind[data-kind="fixed"] {
-	--kind: var(--rx-doc);
+.changelog ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
-
-#app-scroll-root .changelog a.changelog-meta {
-	margin-left: 4px;
+.changelog li {
+	padding: 1px 0;
 	color: var(--rx-muted);
+}
+.changelog strong {
+	margin-right: 2px;
+	color: var(--rx-ink);
+	font-weight: 450;
+}
+.changelog small {
 	font-size: 12.5px;
 }
 
+.changelog-end:not(:empty),
 .changelog-empty {
-	margin-top: 40px;
-	padding: 40px;
-	border-radius: 28px;
-	background: var(--rx-card);
+	padding: 24px 0;
+	border-top: 1px solid var(--rx-line);
 }
-.changelog-empty p {
-	max-width: 520px;
-	margin-top: 8px;
+.changelog :is(.changelog-end, .changelog-empty) h2 {
+	font-size: 17px;
+}
+.changelog :is(.changelog-end, .changelog-empty) p {
 	color: var(--rx-muted);
 }
-.changelog-empty button {
-	margin-top: 20px;
+.changelog-end button {
+	margin-top: 12px;
 }
 
-.changelog > footer {
-	margin: 88px 0 0 232px;
-}
-
-@media (max-width: 1023px) {
-	.changelog-release {
-		grid-template-columns: 132px minmax(0, 1fr);
-	}
-	.changelog-release li {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 2px;
-		margin-left: 0;
-		padding: 9px 0;
-	}
-	.changelog-kind {
-		justify-self: start;
-	}
-	.changelog > footer {
-		margin-left: 164px;
-	}
-}
 @media (max-width: 767px) {
 	.rx.changelog {
-		padding: 96px 4px 64px;
+		padding: 84px 0 0;
 	}
-	.changelog h2 {
-		font-size: 24px;
+	.changelog h1 {
+		font-size: 32px;
+		line-height: 36px;
+	}
+	.changelog-filters {
+		margin: 16px 0 20px;
 	}
 	.changelog-filters select {
-		flex: 1 1 150px;
+		flex: 1 1 140px;
 		min-width: 0;
 		min-height: 44px;
 		font-size: 16px;
 	}
-	.changelog-release {
+	.changelog-day {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 6px;
-		margin-top: 56px;
+		gap: 8px;
+		padding: 16px 0;
 	}
-	#app-scroll-root .changelog a.changelog-date {
+	.changelog-day > header {
 		position: static;
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
 	}
-	.changelog-empty {
-		padding: 24px;
+	.changelog-area {
+		grid-template-columns: minmax(0, 1fr);
 	}
-	.changelog > footer {
-		margin: 56px 0 0;
+	.changelog-area + .changelog-area {
+		margin-top: 14px;
+	}
+	.changelog-group {
+		grid-template-columns: 78px minmax(0, 1fr);
+		gap: 10px;
+	}
+	.changelog h4 {
+		padding: 0 5px;
+		font-size: 11px;
+	}
+	.changelog-end button {
+		min-height: 44px;
 	}
 }

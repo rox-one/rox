@@ -19,6 +19,7 @@ import {
   readLiveManifest,
   readMergedPulls,
 } from './changelog/github';
+import { writeHistory } from './changelog/history';
 import { parseNotesFile } from './changelog/notes';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -71,6 +72,7 @@ for (const { pull, line } of report.malformed)
     `#${pull}: not listed, this line does not follow the format: ${line}`
   );
 
+writeHistory();
 const output = `${JSON.stringify(changelog, null, 2)}\n`;
 const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
 if (output === current) {
