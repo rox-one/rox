@@ -45,6 +45,7 @@ fn creates_a_config_from_setup_flags() {
             config: None,
             profile: None,
             agent: Some("custom".to_owned()),
+            agent_command: None,
             workspace: Some(workspace.clone()),
         },
         Some(agent),
@@ -73,6 +74,7 @@ fn reconfigures_without_dropping_credentials() {
             config: None,
             profile: None,
             agent: Some("custom".to_owned()),
+            agent_command: None,
             workspace: Some(workspace),
         },
         Some(agent),
@@ -97,6 +99,7 @@ fn reconfigures_without_dropping_credentials() {
             config: None,
             profile: None,
             agent: None,
+            agent_command: None,
             workspace: Some(moved.clone()),
         },
         None,
@@ -151,6 +154,7 @@ path = "{workspace}"
             config: None,
             profile: None,
             agent: Some("custom".to_owned()),
+            agent_command: None,
             workspace: Some(workspace.clone()),
         },
         Some(agent_catalog::custom("hermes acp").expect("custom agent")),
@@ -180,6 +184,7 @@ fn creating_a_config_requires_an_agent() {
             config: None,
             profile: None,
             agent: None,
+            agent_command: None,
             workspace: Some(directory.path().to_owned()),
         },
         None,
@@ -200,6 +205,7 @@ async fn system_service_mode_exits_cleanly_when_config_missing_or_unpaired() {
         config: Some(missing_path.clone()),
         profile: None,
         agent: None,
+        agent_command: None,
         workspace: None,
     })
     .await
@@ -219,6 +225,7 @@ async fn system_service_mode_exits_cleanly_when_config_missing_or_unpaired() {
         config: Some(missing_path),
         profile: None,
         agent: None,
+        agent_command: None,
         workspace: None,
     })
     .await

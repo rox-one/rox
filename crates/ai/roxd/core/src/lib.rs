@@ -17,6 +17,7 @@ pub mod policy;
 pub mod ports;
 pub mod service_unit;
 pub mod setup_mcp;
+pub mod sign_in;
 pub mod transcript;
 
 /// Alias for [`model`] so callers can reference domain types via `roxd_core::domain`.

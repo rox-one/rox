@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::schema::v1::{
-    InitializeRequest, NewSessionRequest, SessionConfigOption,
+    AuthenticateRequest, InitializeRequest, NewSessionRequest, SessionConfigOption,
 };
-use agent_client_protocol::{Agent, Channel, Client, ConnectionTo};
+use agent_client_protocol::{Agent, Channel, Client, ConnectionTo, ErrorCode};
 
 use crate::clients::acp_process::AcpProcess;
 
@@ -36,12 +36,26 @@ pub(crate) enum ProbeError {
     /// The initialize or session/new exchange failed.
     #[error("ACP model probe failed: {0}")]
     Protocol(String),
+    /// The agent opens no session before its owner signs in, and offered a
+    /// login it runs itself.
+    #[error("the agent needs its owner to sign in")]
+    SignInRequired,
     /// The configured process stopped before the probe completed.
     #[error("ACP model probe process stopped: {0}")]
     Process(String),
     /// The bounded probe did not complete in time.
     #[error("ACP model probe timed out after {0:?}")]
     Timeout(Duration),
+}
+
+/// Whether a probe may start the agent's own login, which can open a browser
+/// on this machine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SignInPolicy {
+    /// Report [`ProbeError::SignInRequired`] instead.
+    Report,
+    /// Call `authenticate` and open the session again.
+    Run,
 }
 
 /// Run `initialize` followed by `session/new` over an already-connected ACP
@@ -52,24 +66,48 @@ async fn probe_channel(
     channel: Channel,
     cwd: &Path,
     deadline: Duration,
+    sign_in: SignInPolicy,
 ) -> Result<Vec<SessionConfigOption>, ProbeError> {
     let cwd = cwd.to_string_lossy().into_owned();
     let exchange = Client.connect_with(channel, async move |connection: ConnectionTo<Agent>| {
-        connection
+        let initialized = connection
             .send_request(InitializeRequest::new(ProtocolVersion::V1))
             .block_task()
             .await?;
         let opened = connection
-            .send_request(NewSessionRequest::new(cwd))
+            .send_request(NewSessionRequest::new(cwd.clone()))
             .block_task()
-            .await?;
-        Ok(opened.config_options.unwrap_or_default())
+            .await;
+        let opened = match opened {
+            Err(error) if error.code == ErrorCode::AuthRequired => {
+                let method = serde_json::to_value(&initialized)
+                    .ok()
+                    .and_then(|initialized| roxd_core::sign_in::sign_in_method(&initialized));
+                let Some(method) = method else {
+                    return Err(error);
+                };
+                if sign_in == SignInPolicy::Report {
+                    return Ok(None);
+                }
+                connection
+                    .send_request(AuthenticateRequest::new(method))
+                    .block_task()
+                    .await?;
+                connection
+                    .send_request(NewSessionRequest::new(cwd))
+                    .block_task()
+                    .await?
+            }
+            opened => opened?,
+        };
+        Ok(Some(opened.config_options.unwrap_or_default()))
     });
 
     tokio::time::timeout(deadline, exchange)
         .await
         .map_err(|_| ProbeError::Timeout(deadline))?
-        .map_err(|error| ProbeError::Protocol(error.to_string()))
+        .map_err(|error| ProbeError::Protocol(error.to_string()))?
+        .ok_or(ProbeError::SignInRequired)
 }
 
 /// Spawn one configured ACP agent, perform a prompt-free model probe, and
@@ -77,6 +115,7 @@ async fn probe_channel(
 pub(crate) async fn probe_subprocess(
     process: &ProbeSubprocess,
     deadline: Duration,
+    sign_in: SignInPolicy,
 ) -> Result<Vec<SessionConfigOption>, ProbeError> {
     let expires = tokio::time::Instant::now() + deadline;
     let agent = AcpProcess::new(&process.command, process.args.clone(), &process.cwd)
@@ -84,7 +123,7 @@ pub(crate) async fn probe_subprocess(
     let (channel, connection) =
         agent_client_protocol::ConnectTo::<Client>::into_channel_and_future(agent);
     let mut connection = std::pin::pin!(connection);
-    let probe = std::pin::pin!(probe_channel(channel, &process.cwd, deadline));
+    let probe = std::pin::pin!(probe_channel(channel, &process.cwd, deadline, sign_in));
 
     tokio::select! {
         // Prefer an already-observed child exit over its resulting ACP error.

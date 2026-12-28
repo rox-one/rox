@@ -14,7 +14,7 @@ use std::time::Duration;
 use crate::acp_line::Line;
 use crate::acp_mux::{AcpMux, RouteAction};
 use crate::adopted::AdoptedSessionManager;
-use crate::clients::acp_probe::{ProbeError, ProbeSubprocess, probe_subprocess};
+use crate::clients::acp_probe::{ProbeError, ProbeSubprocess, SignInPolicy, probe_subprocess};
 use crate::clients::acp_process::{AcpProcess, AgentEvent, AttachedAgent, RunningAgent};
 use crate::computer::Computer;
 use crate::config::Harness;
@@ -23,6 +23,7 @@ use crate::self_knowledge::SelfKnowledge;
 use crate::turns::ActiveTurns;
 use agent_client_protocol::{LineDirection, RawJsonRpcMessage};
 use agent_runtime_protocol_core::schema::executor::ExecutorRequest;
+use roxd_core::sign_in::SignIn;
 use roxd_executor::ExecutorEngine;
 use tokio::sync::{Notify, oneshot};
 use tokio::task::JoinSet;
@@ -44,6 +45,9 @@ mod test;
 
 const MODEL_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 const LOCAL_LEASE_SWEEP_INTERVAL: Duration = Duration::from_secs(1);
+/// How long an agent may take to sign in, which is usually its owner going
+/// through a login in the browser.
+const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(180);
 
 #[cfg(unix)]
 const HANDOFF_TIMEOUT: Duration = Duration::from_secs(10);
@@ -107,6 +111,7 @@ pub(crate) async fn bridge(
 ) -> Result<BridgeEnd, BridgeError> {
     let probes = harness.map(|harness| HarnessModelProbes {
         process: probe_process(harness, cwd),
+        signing_in: Arc::default(),
     });
 
     let RuntimeChannel {
@@ -279,12 +284,23 @@ async fn relay(
         to_service.clone(),
     ));
     let mut self_knowledge = SelfKnowledge::default();
+    let mut sign_in = SignIn::default();
+    let mut signing_in_since: Option<tokio::time::Instant> = None;
     let mut lease_sweep = tokio::time::interval(LOCAL_LEASE_SWEEP_INTERVAL);
     lease_sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
     loop {
         tokio::select! {
             _ = lease_sweep.tick() => {
+                if signing_in_since.is_some_and(|since| since.elapsed() >= SIGN_IN_TIMEOUT) {
+                    signing_in_since = None;
+                    tracing::warn!("the agent did not finish signing in");
+                    for refusal in sign_in.give_up() {
+                        if deliver(refusal, &mut mux, &to_service, &mut self_knowledge).is_err() {
+                            return Ok(Relayed::Closed);
+                        }
+                    }
+                }
                 // A running request holds the engine and sweeps before it
                 // starts; waiting for it here would stall the agent's traffic.
                 let expired = match executor.try_lock() {
@@ -316,9 +332,25 @@ async fn relay(
                     }
                     .map_err(|error| BridgeError::Harness(error.to_string()));
                 };
-                if forward_primary_line(&line, &mut mux, &to_service, &mut self_knowledge).is_err() {
+                let Ok(answers) = forward_primary_line(
+                    &line,
+                    &mut mux,
+                    &to_service,
+                    &mut self_knowledge,
+                    &mut sign_in,
+                ) else {
                     return Ok(Relayed::Closed);
+                };
+                for line in answers.iter().filter_map(encode) {
+                    if let Some(agent) = primary.as_mut()
+                        && agent.send_line(line).is_err()
+                    {
+                        return Ok(Relayed::Closed);
+                    }
                 }
+                signing_in_since = sign_in
+                    .is_waiting()
+                    .then(|| signing_in_since.unwrap_or_else(tokio::time::Instant::now));
               }
               AgentEvent::Exited(status) => {
                 let mut agent = primary.take().expect("primary is Some");
@@ -327,7 +359,13 @@ async fn relay(
                     crate::clients::acp_process::SHUTDOWN_GRACE_PERIOD,
                     async {
                         while let Some(line) = agent.next_line().await {
-                            let _ = forward_primary_line(&line, &mut mux, &to_service, &mut self_knowledge);
+                            let _ = forward_primary_line(
+                                &line,
+                                &mut mux,
+                                &to_service,
+                                &mut self_knowledge,
+                                &mut sign_in,
+                            );
                         }
                     },
                 )
@@ -371,11 +409,14 @@ async fn relay(
                         let raw_for_adopted = encode(&frame);
                         match mux.route_from_service(frame) {
                             RouteAction::ForwardToPrimary(frame) => {
-                                if let Some(agent) = primary.as_mut()
-                                    && let Some(line) = encode(&teach(&mut self_knowledge, frame, computer)?)
-                                    && agent.send_line(line).is_err()
-                                {
-                                    return Ok(Relayed::Closed);
+                                if let Some(agent) = primary.as_mut() {
+                                    let frame = teach(&mut self_knowledge, frame, computer)?;
+                                    sign_in.outbound(&frame);
+                                    if let Some(line) = encode(&frame)
+                                        && agent.send_line(line).is_err()
+                                    {
+                                        return Ok(Relayed::Closed);
+                                    }
                                 }
                             }
                             RouteAction::Handled => {
@@ -389,13 +430,7 @@ async fn relay(
                         let to_service = to_service.clone();
                         match probes.cloned() {
                             Some(probes) => {
-                                probe_tasks.spawn(async move {
-                                    let result = match probes.probe().await {
-                                        Ok(config_options) => ModelProbeResult::Available { config_options },
-                                        Err(message) => ModelProbeResult::Error { message },
-                                    };
-                                    let _ = to_service.send(ToServerMessage::ModelProbeResponse { result });
-                                });
+                                probe_tasks.spawn(async move { probes.answer(&to_service).await });
                             }
                             None => {
                                 let _ = to_service.send(ToServerMessage::ModelProbeResponse {
@@ -436,6 +471,7 @@ async fn relay(
                                 from_service,
                                 turns,
                                 &mut self_knowledge,
+                                &mut sign_in,
                                 computer,
                             )
                             .await
@@ -519,13 +555,18 @@ async fn hand_off(
     from_service: &mut tokio::sync::mpsc::UnboundedReceiver<ToRuntimeMessage>,
     turns: &ActiveTurns,
     self_knowledge: &mut SelfKnowledge,
+    sign_in: &mut SignIn,
     computer: Option<&Arc<Computer>>,
 ) -> Option<crate::handoff::HandedOffAgent> {
     let span = tracing::info_span!("roxd.update.handoff");
     let _entered = span.enter();
     agent.stop_reading();
     while let Some(line) = agent.next_line().await {
-        let _ = forward_primary_line(&line, mux, &to_service, self_knowledge);
+        let _ = forward_primary_line(&line, mux, &to_service, self_knowledge, sign_in);
+    }
+    // The next process image does not know what the sign-in holds.
+    for refusal in sign_in.give_up() {
+        let _ = deliver(refusal, mux, &to_service, self_knowledge);
     }
     let _ = to_service.send(ToServerMessage::Event {
         event: SystemEvent::Disconnected,
@@ -565,46 +606,62 @@ async fn hand_off(
     }
 }
 
-/// Relay one primary agent line, letting `self_knowledge` learn which session a
-/// `session/new` answer created, running adapter policy rewriters, and letting
-/// `mux` intercept `initialize` / `session/list` responses.
+/// Relay one primary agent line, letting `sign_in` answer a refusal that asks
+/// for a login. Returns the frames to send back to the agent.
 fn forward_primary_line(
     line: &str,
     mux: &mut AcpMux,
     to_service: &tokio::sync::mpsc::UnboundedSender<ToServerMessage>,
     self_knowledge: &mut SelfKnowledge,
-) -> Result<(), ()> {
+    sign_in: &mut SignIn,
+) -> Result<Vec<RawJsonRpcMessage>, ()> {
     match serde_json::from_str::<RawJsonRpcMessage>(line) {
-        Ok(mut frame) => {
-            self_knowledge.inbound(&frame);
-            if let Ok(mut message) = serde_json::to_value(&frame)
-                && let Some(denial) = roxd_core::policy::rewrite_acp_error(&mut message)
-            {
-                // Only typed modes: the raw error names a local host policy path.
-                tracing::warn!(
-                    requested = denial.requested_mode,
-                    restriction = denial.restriction_kind,
-                    "host sandbox policy refused the session's mode"
-                );
-                match serde_json::from_value(message) {
-                    Ok(explained) => frame = explained,
-                    Err(error) => {
-                        tracing::warn!(error = %error, "could not rewrite a sandbox refusal");
-                    }
-                }
+        Ok(frame) => {
+            let step = sign_in.inbound(frame);
+            for frame in step.to_service {
+                deliver(frame, mux, to_service, self_knowledge)?;
             }
-            let Some(frame) = mux.intercept_primary_frame(frame) else {
-                return Ok(());
-            };
-            to_service
-                .send(ToServerMessage::Acp(AcpMessage(frame)))
-                .map_err(|_| ())
+            Ok(step.to_agent)
         }
         Err(error) => {
             tracing::warn!(error = %error, "dropping an agent line that is not a JSON-RPC message");
-            Ok(())
+            Ok(Vec::new())
         }
     }
+}
+
+/// Send one agent frame to the service, letting `self_knowledge` learn which
+/// session a `session/new` answer created, running adapter policy rewriters,
+/// and letting `mux` intercept `initialize` / `session/list` responses.
+fn deliver(
+    mut frame: RawJsonRpcMessage,
+    mux: &mut AcpMux,
+    to_service: &tokio::sync::mpsc::UnboundedSender<ToServerMessage>,
+    self_knowledge: &mut SelfKnowledge,
+) -> Result<(), ()> {
+    self_knowledge.inbound(&frame);
+    if let Ok(mut message) = serde_json::to_value(&frame)
+        && let Some(denial) = roxd_core::policy::rewrite_acp_error(&mut message)
+    {
+        // Only typed modes: the raw error names a local host policy path.
+        tracing::warn!(
+            requested = denial.requested_mode,
+            restriction = denial.restriction_kind,
+            "host sandbox policy refused the session's mode"
+        );
+        match serde_json::from_value(message) {
+            Ok(explained) => frame = explained,
+            Err(error) => {
+                tracing::warn!(error = %error, "could not rewrite a sandbox refusal");
+            }
+        }
+    }
+    let Some(frame) = mux.intercept_primary_frame(frame) else {
+        return Ok(());
+    };
+    to_service
+        .send(ToServerMessage::Acp(AcpMessage(frame)))
+        .map_err(|_| ())
 }
 
 fn observe_frame(observer: &LineObserver, frame: &RawJsonRpcMessage, direction: LineDirection) {
@@ -654,21 +711,70 @@ fn probe_process(harness: &Harness, cwd: &Path) -> ProbeSubprocess {
 #[derive(Clone)]
 struct HarnessModelProbes {
     process: ProbeSubprocess,
+    /// Held while a probe signs the agent in, so repeated probes do not open
+    /// a login each.
+    signing_in: Arc<tokio::sync::Mutex<()>>,
 }
 
+type ProbedOptions = Vec<agent_client_protocol::schema::v1::SessionConfigOption>;
+
 impl ModelProbeHandler for HarnessModelProbes {
-    async fn probe(
-        &self,
-    ) -> Result<Vec<agent_client_protocol::schema::v1::SessionConfigOption>, String> {
-        probe_subprocess(&self.process, MODEL_PROBE_TIMEOUT)
+    async fn probe(&self) -> Result<ProbedOptions, String> {
+        probe_subprocess(&self.process, MODEL_PROBE_TIMEOUT, SignInPolicy::Report)
             .await
             .map_err(safe_probe_error)
+    }
+}
+
+impl HarnessModelProbes {
+    /// Answer one probe within [`MODEL_PROBE_TIMEOUT`]. An agent that asks for
+    /// a login is signed in; when that takes its owner longer, the probe is
+    /// answered with an error and the login goes on, for a later probe to
+    /// find done.
+    async fn answer(&self, to_service: &tokio::sync::mpsc::UnboundedSender<ToServerMessage>) {
+        let respond = |result: Result<ProbedOptions, ProbeError>| {
+            let result = match result {
+                Ok(config_options) => ModelProbeResult::Available { config_options },
+                Err(error) => ModelProbeResult::Error {
+                    message: safe_probe_error(error),
+                },
+            };
+            let _ = to_service.send(ToServerMessage::ModelProbeResponse { result });
+        };
+        let answer_by = tokio::time::Instant::now() + MODEL_PROBE_TIMEOUT;
+        if self.signing_in.try_lock().is_err() {
+            return respond(Err(ProbeError::SignInRequired));
+        }
+        match probe_subprocess(&self.process, MODEL_PROBE_TIMEOUT, SignInPolicy::Report).await {
+            Err(ProbeError::SignInRequired) => {}
+            result => return respond(result),
+        }
+        let Ok(_signing_in) = self.signing_in.try_lock() else {
+            return respond(Err(ProbeError::SignInRequired));
+        };
+        let mut signed_in = std::pin::pin!(probe_subprocess(
+            &self.process,
+            SIGN_IN_TIMEOUT,
+            SignInPolicy::Run
+        ));
+        match tokio::time::timeout_at(answer_by, &mut signed_in).await {
+            Ok(result) => respond(result),
+            Err(_) => {
+                respond(Err(ProbeError::SignInRequired));
+                if let Err(error) = signed_in.await {
+                    tracing::warn!(error = %safe_probe_error(error), "the agent was not signed in");
+                }
+            }
+        }
     }
 }
 
 fn safe_probe_error(error: ProbeError) -> String {
     match error {
         ProbeError::Timeout(_) => "the ACP model probe timed out".to_owned(),
+        ProbeError::SignInRequired => {
+            "the ACP agent is waiting for its owner to sign in on its computer".to_owned()
+        }
         ProbeError::Protocol(_) => "the ACP model probe protocol failed".to_owned(),
         ProbeError::Process(_) => "the ACP model probe process failed".to_owned(),
     }
