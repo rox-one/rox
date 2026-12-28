@@ -203,7 +203,7 @@ impl DiscoverConnectors {
                 built_in::by_slug(app_slug).into_iter().collect()
             }
         };
-        let result = match self.from_catalog(context, user).await {
+        let result = match self.ask_catalog(context, user).await {
             Ok(result) => result,
             Err(error) => match self.without_catalog(&built_in) {
                 Some(result) => {
@@ -260,7 +260,7 @@ impl DiscoverConnectors {
     }
 
     /// What the catalog says.
-    async fn from_catalog<S, C>(
+    async fn ask_catalog<S, C>(
         &self,
         context: &ConnectorToolContext<S, C>,
         user: &RoxUserIdStr<'static>,
