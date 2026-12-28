@@ -866,7 +866,7 @@ impl InMemoryInviteLinkV2Engine {
         if trimmed_name.is_empty() {
             return Err(CreateTeamError::InvalidTeamName(name.to_owned()));
         }
-        let handle = MailboxHandle::parse_normalized(raw_handle)
+        let handle = MailboxHandle::parse_claim(raw_handle)
             .map_err(|_| CreateTeamError::InvalidHandle(raw_handle.to_owned()))?;
         let visibility = visibility.unwrap_or(TeamVisibility::Private);
         let cap = storage_contribution_cap_bytes.unwrap_or(0);
@@ -1152,7 +1152,7 @@ impl InMemoryInviteLinkV2Engine {
         new_handle: &str,
         now: DateTime<Utc>,
     ) -> Result<String, CreateTeamError> {
-        let parsed = MailboxHandle::parse_normalized(new_handle)
+        let parsed = MailboxHandle::parse_claim(new_handle)
             .map_err(|_| CreateTeamError::InvalidHandle(new_handle.to_owned()))?;
         let mut state = self.state.lock().expect("invite engine lock poisoned");
         if state.active_handles.contains_key(parsed.as_str())

@@ -1,3 +1,4 @@
+import Skill from '@icon/system/regular/blueprint.svg';
 import Crm from '@icon/system/regular/buildings.svg';
 import Calendar from '@icon/system/regular/calendar-blank.svg';
 import Chat from '@icon/system/regular/chats-circle.svg';
@@ -8,13 +9,16 @@ import Database from '@icon/system/regular/database.svg';
 import Mail from '@icon/system/regular/envelope.svg';
 import Doc from '@icon/system/regular/file-text.svg';
 import Drive from '@icon/system/regular/folder-simple.svg';
+import Review from '@icon/system/regular/git-pull-request.svg';
 import Link from '@icon/system/regular/graph.svg';
 import Help from '@icon/system/regular/info.svg';
+import Note from '@icon/system/regular/list-bullets.svg';
 import Task from '@icon/system/regular/list-checks.svg';
 import Lock from '@icon/system/regular/lock-key.svg';
 import Search from '@icon/system/regular/magnifying-glass.svg';
 import Call from '@icon/system/regular/phone-call.svg';
 import Connect from '@icon/system/regular/plugs-connected.svg';
+import Plugin from '@icon/system/regular/puzzle-piece.svg';
 import Start from '@icon/system/regular/rocket.svg';
 import Canvas from '@icon/system/regular/shapes.svg';
 import Agent from '@icon/system/regular/sparkle.svg';
@@ -44,8 +48,12 @@ const ICONS: Record<
   link: Link,
   lock: Lock,
   mail: Mail,
+  note: Note,
+  plugin: Plugin,
+  review: Review,
   routine: Routine,
   search: Search,
+  skill: Skill,
   start: Start,
   table: Table,
   task: Task,
@@ -57,8 +65,8 @@ export function SiteIcon(props: { name: SiteIconName; size?: number }) {
   return (
     <Dynamic
       component={ICONS[props.name]}
-      width={props.size ?? 20}
-      height={props.size ?? 20}
+      width={props.size ?? 16}
+      height={props.size ?? 16}
       style={{ flex: 'none' }}
       aria-hidden="true"
     />

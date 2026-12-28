@@ -1,56 +1,40 @@
-import { For, Show } from 'solid-js';
-import { FOOTER_GROUPS, isExternal } from '../core/site-links';
+import { For } from 'solid-js';
+import { FOOTER_LINKS, isExternal } from '../core/site-links';
+import { SignupButton } from './SignupButton';
+import { SiteLogo } from './SiteLogo';
 import { ThemeToggle } from './ThemeToggle';
 import './site-footer.css';
 
-/** Closes every page of the website with its main links and the theme switch. */
+/** Closes every page of the website: one button, a few links, the theme. */
 export function SiteFooter() {
   return (
     <footer class="rx rx-footer" lang="ru">
       <div class="rx-footer-inner">
-        <div class="rx-footer-groups">
-          <For each={FOOTER_GROUPS}>
-            {(group) => (
-              <nav aria-label={group.title}>
-                <p>{group.title}</p>
-                <ul>
-                  <For each={group.links}>
-                    {(link) => (
-                      <li>
-                        <Show
-                          when={link.href}
-                          fallback={
-                            <>
-                              {link.title}
-                              <span class="rx-soon">Скоро</span>
-                            </>
-                          }
-                        >
-                          {(href) => (
-                            <a
-                              href={href()}
-                              target={isExternal(href()) ? '_blank' : undefined}
-                              rel={
-                                isExternal(href())
-                                  ? 'noopener noreferrer'
-                                  : undefined
-                              }
-                            >
-                              {link.title}
-                            </a>
-                          )}
-                        </Show>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </nav>
-            )}
-          </For>
+        <div class="rx-footer-top">
+          <SiteLogo />
+          <p>Одно приложение для людей и агентов</p>
+          <SignupButton event="footer" />
         </div>
         <div class="rx-footer-end">
-          <span>© {new Date().getFullYear()} Rox</span>
-          <ThemeToggle />
+          <nav aria-label="Ссылки в подвале">
+            <For each={FOOTER_LINKS}>
+              {(link) => (
+                <a
+                  href={link.href}
+                  target={isExternal(link.href) ? '_blank' : undefined}
+                  rel={
+                    isExternal(link.href) ? 'noopener noreferrer' : undefined
+                  }
+                >
+                  {link.title}
+                </a>
+              )}
+            </For>
+          </nav>
+          <div class="rx-footer-note">
+            <span>© {new Date().getFullYear()} Rox</span>
+            <ThemeToggle />
+          </div>
         </div>
       </div>
     </footer>

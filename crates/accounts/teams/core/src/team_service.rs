@@ -1618,7 +1618,7 @@ where
         mut options: CreateTeamOptions,
     ) -> Result<Team, CreateTeamError> {
         if let Some(raw_handle) = options.handle.take() {
-            let parsed = MailboxHandle::parse_normalized(&raw_handle)
+            let parsed = MailboxHandle::parse_claim(&raw_handle)
                 .map_err(|_| CreateTeamError::InvalidHandle(raw_handle))?;
             options.handle = Some(parsed.into_string());
         }
