@@ -1,13 +1,13 @@
-/* Two core AI value cards: light raised card and restrained dark contrast card. */
+/* Two core AI value cards: ice-blue card with mono 0/1 texture and dark emerald card with Matrix glyph texture. */
 .rx-models {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 .rx-model {
-  --model-accent: var(--rx-accent);
-  --model-muted: var(--rx-muted);
-  --model-line: var(--rx-line);
+  --model-accent: #2f6ae0;
+  --model-muted: #505868;
+  --model-line: rgb(47 106 224 / 13%);
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -16,40 +16,101 @@
   min-width: 0;
   padding: 30px;
   overflow: hidden;
-  border: 1px solid var(--rx-line);
+  border: 1px solid rgb(47 106 224 / 14%);
   border-radius: 22px;
-  background: var(--rx-raised);
+  background:
+    radial-gradient(
+      76% 88% at 100% 0,
+      rgb(186 212 255 / 46%),
+      transparent 74%
+    ),
+    #f1f5fe;
   transition:
     border-color 220ms ease,
     box-shadow 260ms ease,
     transform 360ms var(--rx-ease);
 }
+.rx-model > :not(.rx-model-glyphs) {
+  position: relative;
+  z-index: 1;
+}
+.rx-model-glyphs {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--rx-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+.rx-model-glyphs[data-glyphs="binary"] {
+  fill: rgb(37 86 196 / 26%);
+  -webkit-mask-image: radial-gradient(
+    80% 76% at 92% 14%,
+    #000 0%,
+    rgb(0 0 0 / 55%) 42%,
+    transparent 82%
+  );
+  mask-image: radial-gradient(
+    80% 76% at 92% 14%,
+    #000 0%,
+    rgb(0 0 0 / 55%) 42%,
+    transparent 82%
+  );
+}
+.rx-model-glyphs[data-glyphs="matrix"] {
+  fill: rgb(92 232 168 / 34%);
+  -webkit-mask-image: radial-gradient(
+    74% 72% at 16% 14%,
+    #000 0%,
+    rgb(0 0 0 / 52%) 42%,
+    transparent 82%
+  );
+  mask-image: radial-gradient(
+    74% 72% at 16% 14%,
+    #000 0%,
+    rgb(0 0 0 / 52%) 42%,
+    transparent 82%
+  );
+}
 .rx-model[data-model="harness"] {
-  --model-accent: #4cc48d;
-  --model-muted: #a1a8b0;
-  --model-line: rgb(255 255 255 / 11%);
-  --rx-bg: #111316;
-  --rx-ink: #f6f7f8;
-  --rx-card: #1b1e23;
-  --rx-raised: #111316;
-  --rx-line: #24282e;
-  --rx-line-strong: #373d46;
-  --rx-button: #f6f7f8;
-  --rx-button-ink: #0d0f12;
-  border-color: #24282e;
+  --model-accent: #52d99b;
+  --model-muted: #9eb3a8;
+  --model-line: rgb(118 228 176 / 14%);
+  --rx-bg: #081511;
+  --rx-ink: #f4faf7;
+  --rx-card: #10241d;
+  --rx-raised: #0c1d17;
+  --rx-line: #1c3a2f;
+  --rx-line-strong: #2d5a49;
+  --rx-button: #f4faf7;
+  --rx-button-ink: #071410;
+  border-color: #1c3a2f;
   background:
     radial-gradient(
-      65% 85% at 100% 0,
-      rgb(76 196 141 / 12%),
+      72% 88% at 96% 4%,
+      rgb(39 148 102 / 26%),
+      transparent 72%
+    ),
+    radial-gradient(
+      60% 70% at 8% 10%,
+      rgb(34 128 89 / 16%),
       transparent 70%
     ),
-    #111316;
+    #081511;
   color: var(--rx-ink);
 }
 .rx-model:hover {
   border-color: var(--rx-line-strong);
   box-shadow: var(--rx-float);
   transform: translateY(-2px);
+}
+.rx-model[data-model="free"]:hover {
+  border-color: rgb(47 106 224 / 28%);
 }
 .rx-model header {
   display: flex;

@@ -45,11 +45,11 @@ it.each([
   expect(takeAskedInstaller()).toBeUndefined();
 });
 
-it('tells the owner of an Intel Mac to use the browser', () => {
+it('omits the Mac Apple Silicon and Intel requirement notice', () => {
   visitWith(MAC);
   expect(
-    screen.getByText(/На Mac с Intel Rox работает в браузере/)
-  ).toBeTruthy();
+    screen.queryByText(/Mac с процессором Apple|На Mac с Intel/)
+  ).toBeNull();
 });
 
 it.each([LINUX, IPHONE])('only opens the page on %s', (userAgent) => {

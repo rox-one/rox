@@ -270,10 +270,10 @@ export function HomePage() {
                 : ' и вызывайте модели через API.'}
             </p>
             <div class="rx-dev-actions">
-              <a class="rx-button" href="/sdk">
+              <a class="rx-button rx-button-sdk" href="/sdk">
                 Rox SDK
               </a>
-              <a class="rx-button" href={API_GUIDE_PATH}>
+              <a class="rx-button rx-button-api" href={API_GUIDE_PATH}>
                 Rox API
               </a>
               <a
@@ -292,6 +292,7 @@ export function HomePage() {
 
       <section class="rx-section rx-closing" aria-labelledby="rx-begin">
         <div class="rx-end">
+          <span class="rx-end-kicker">Rox Workspace</span>
           <h2 id="rx-begin">
             <Words text="Соберите работу" />{' '}
             <span class="rx-quiet">
@@ -299,7 +300,17 @@ export function HomePage() {
             </span>
           </h2>
           <p>Начните один или позовите команду.</p>
-          <SignupButton event="closing" big />
+          <div class="rx-end-actions">
+            <SignupButton event="closing" big />
+            <a class="rx-button rx-button-big rx-button-line" href="/pricing">
+              Тарифы и модели
+            </a>
+          </div>
+          <ul class="rx-end-meta" aria-label="Включено на старте">
+            <li>1 ТБ бесплатно</li>
+            <li>Безлимитная модель 0 ₽</li>
+            <li>AGPL-3.0</li>
+          </ul>
         </div>
       </section>
     </main>

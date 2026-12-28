@@ -247,7 +247,7 @@ function Installers(props: { installers: readonly DesktopPlatform[] }) {
               <li class="rx-card" data-tone={DRAWINGS[platform].tone} data-rise>
                 <Drawing of={platform} />
                 <h3>{label}</h3>
-                <p>{requirement}</p>
+                <Show when={requirement}>{(req) => <p>{req()}</p>}</Show>
                 <div class="rx-installer-file rx-computer-only">
                   <InstallerLink platform={platform}>
                     Скачать {file.kind}
