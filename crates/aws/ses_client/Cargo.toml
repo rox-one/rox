@@ -20,5 +20,6 @@ lettre = { version = "0.11", default-features = false, features = [
 ] }
 rox_env_var = { workspace = true }
 mockall = { workspace = true }
+nom = { workspace = true }
 tracing = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../workspace_hack" }
