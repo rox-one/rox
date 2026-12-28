@@ -10,7 +10,7 @@ import {
   unsupportedContactSync,
 } from '@graphql-cache/people/test-support';
 import { INITIAL_CACHE_REVISION } from '@graphql-cache/protocol';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactRecordKey } from './contact-key';
 import {
   type ContactDirectoryHost,
@@ -1669,4 +1669,78 @@ it("starts reading by ID beside the search once an older native host's policy is
     'read by ID',
     'search',
   ]);
+});
+
+describe('a typed Rox address', () => {
+  const shown = contact('login@example.org', 'Lin');
+  const answer = () =>
+    namedBy.mockResolvedValue({
+      user: { id: VIEWER, contactsNamedBy: [shown] },
+    });
+  const read = (
+    query: string,
+    options: { excluded?: string[]; online?: boolean } = {}
+  ) =>
+    readContactDirectory(
+      VIEWER,
+      host(),
+      {
+        query,
+        policy: { mode: 'recipient', excluded: options.excluded ?? [] },
+      },
+      signal(),
+      options.online
+    );
+
+  it('lists first the person who is shown by it, found by the server', async () => {
+    answer();
+    const page = await read(' Lin@Rox.one');
+    expect(page.source).toBe('cache');
+    expect(page.users[0]).toEqual({
+      id: shown.userId,
+      email: 'login@example.org',
+      shownEmail: 'lin@rox.one',
+      name: 'Lin',
+    });
+    expect(page.users.map((user) => user.id)).toEqual([
+      shown.userId,
+      person.userId,
+    ]);
+  });
+
+  it('lists them first on a server page too', async () => {
+    answer();
+    remote.mockResolvedValue(
+      contactPage([contact('other@example.com', 'Lin'), shown])
+    );
+    const page = await readContactDirectory(
+      VIEWER,
+      undefined,
+      { query: 'lin@rox.one' },
+      signal()
+    );
+    expect(page.users.map((user) => user.id)).toEqual([
+      shown.userId,
+      'macro|other@example.com',
+    ]);
+  });
+
+  it('leaves out a person the picker excludes', async () => {
+    answer();
+    const page = await read('lin@rox.one', { excluded: [shown.userId] });
+    expect(page.users.map((user) => user.id)).toEqual([person.userId]);
+  });
+
+  it('keeps the page when the server cannot say whose it is', async () => {
+    namedBy.mockRejectedValue(new Error('down'));
+    const page = await read('lin@rox.one');
+    expect(page.users.map((user) => user.id)).toEqual([person.userId]);
+  });
+
+  it('asks only about a whole Rox address, and only online', async () => {
+    for (const query of ['lin', 'lin@', 'lin@example.com', 'macro|lin@rox.one'])
+      await read(query);
+    await read('lin@rox.one', { online: false });
+    expect(namedBy).not.toHaveBeenCalled();
+  });
 });

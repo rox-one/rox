@@ -431,7 +431,9 @@ where
     Fut: Future<Output = Result<Vec<PersonMatch>, Report>>,
 {
     let span = tracing::Span::current();
-    if !query.names_anyone() {
+    // An address names nobody by name, but someone may be shown by a Rox one.
+    let by_address = query.rox_handle().is_some();
+    if !by_address && !query.names_anyone() {
         span.record("result_count", 0_i64);
         span.record("outcome", "names_nobody");
         return Ok(Vec::new());
@@ -444,7 +446,7 @@ where
         return Err(rootcause::report!("named people read exceeded its limit"));
     }
     let read_count = people.len();
-    people.retain(|person| query.named_by(&person.contact).is_some());
+    people.retain(|person| by_address || query.named_by(&person.contact).is_some());
     span.record("dropped_count", (read_count - people.len()) as i64);
     span.record("result_count", people.len() as i64);
     span.record(

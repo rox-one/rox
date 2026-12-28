@@ -3,7 +3,7 @@
 //! page size or requested ids plus one team roster, and runs under a statement
 //! timeout because the roster is read whole.
 
-use super::DbContactsRepository;
+use super::{DbContactsRepository, shown_address::person_shown_by};
 use contacts_core::models::contact::{Contact, ContactId, ContactName};
 use contacts_core::models::list::ContactList;
 use contacts_core::models::listed::ListedContact;
@@ -273,6 +273,20 @@ impl ContactListReader for DbContactsRepository {
         query: &NamedPeopleQuery,
         limit: PeopleSearchLimit,
     ) -> Result<Vec<PersonMatch>, Report> {
+        if let Some(handle) = query.rox_handle() {
+            let Some(person) = person_shown_by(&self.db, &handle).await? else {
+                return Ok(Vec::new());
+            };
+            // The ranked search reads the viewer's directory only, so someone
+            // outside it stays unknown to the viewer. Others' addresses may
+            // hold this one, so the match is picked from a full result.
+            let mut found = self
+                .search_listed_people(viewer, person.email_str(), PeopleSearchLimit::MAX)
+                .await?;
+            found.retain(|found| found.contact.user_id == person);
+            tracing::Span::current().record("result_count", found.len() as i64);
+            return Ok(found);
+        }
         // The read's cost follows the viewer's directory size, so bound it.
         let mut transaction = self.db.begin().await?;
         sqlx::query!("SET LOCAL statement_timeout = '5s'")

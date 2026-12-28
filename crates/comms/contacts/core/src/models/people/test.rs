@@ -120,6 +120,28 @@ fn addresses_ids_and_punctuation_name_nobody() {
 }
 
 #[test]
+fn only_a_whole_rox_address_holds_a_handle() {
+    let handle = |text: &str| {
+        NamedPeopleQuery::new(text)
+            .unwrap()
+            .rox_handle()
+            .map(|handle| handle.into_string())
+    };
+    assert_eq!(handle(" Lin@Rox.One ").as_deref(), Some("lin"));
+    assert_eq!(handle("li@rox.one").as_deref(), Some("li"));
+    for text in [
+        "lin",
+        "lin@",
+        "@rox.one",
+        "lin@example.com",
+        "macro|lin@rox.one",
+        "a b@rox.one",
+    ] {
+        assert_eq!(handle(text), None, "{text:?}");
+    }
+}
+
+#[test]
 fn oversized_or_many_word_text_is_rejected() {
     assert!(NamedPeopleQuery::new(&"a".repeat(MAX_QUERY_BYTES + 1)).is_none());
     let words = |count: usize| {
