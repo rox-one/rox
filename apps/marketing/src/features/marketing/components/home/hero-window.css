@@ -1,8 +1,8 @@
 /* The app window under the opening of the home page. */
-.rx-section.rx-stage {
+.rx-section.rx-opening {
   padding-bottom: clamp(64px, 7vw, 104px);
 }
-.rx-stage::before {
+.rx-opening::before {
   content: "";
   position: absolute;
   z-index: 0;
@@ -41,6 +41,7 @@
     color 300ms ease;
 }
 .rx-chain button:hover {
+  background: var(--rx-card);
   color: var(--rx-ink);
 }
 .rx-chain button[aria-pressed="true"] {
@@ -75,7 +76,7 @@
   transform: none;
 }
 
-.rx-stage .rx-window {
+.rx-opening .rx-window {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr) 316px;
   overflow: hidden;
@@ -254,7 +255,7 @@
 }
 
 @media (max-width: 1023px) {
-  .rx-stage .rx-window {
+  .rx-opening .rx-window {
     grid-template-columns: 54px minmax(0, 1fr) 270px;
   }
   .rx-window-side b > span,
@@ -275,7 +276,7 @@
   .rx-chain i {
     width: 8px;
   }
-  .rx-stage .rx-window {
+  .rx-opening .rx-window {
     grid-template-rows: 286px 284px;
     grid-template-columns: minmax(0, 1fr);
     height: auto;
