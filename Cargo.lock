@@ -17606,6 +17606,7 @@ dependencies = [
  "imap-proto",
  "imap_engine_core",
  "lazy-regex",
+ "log",
  "mailparse",
  "nom 8.0.0",
  "quick-xml",
