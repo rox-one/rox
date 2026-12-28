@@ -227,7 +227,7 @@ pub async fn reserve_handle(
     .fetch_one(&mut *tx)
     .await?;
 
-    if legacy_taken || address_in_use(&mut tx, &handle, None).await? {
+    if legacy_taken || address_in_use(&mut tx, &handle, None, None).await? {
         return Err(HandleError::AlreadyTaken);
     }
 
@@ -351,11 +351,15 @@ pub async fn extend_reservation(
 /// - when `reservation_id_opt` is `Some`, the reservation must still belong to that id and
 ///   be unexpired;
 /// - never reuses `retired` or `system_reserved` handles and never generates a suffixed handle.
+///
+/// `verified_email` is the address this claim's sign-in proved, never one the
+/// caller sent: it alone may take a handle an owner's invitation holds.
 pub async fn claim_handle_for_account_in_tx(
     conn: &mut PgConnection,
     account_id: Uuid,
     handle: &MailboxHandle,
     reservation_id_opt: Option<Uuid>,
+    verified_email: Option<&str>,
 ) -> Result<HandleRecord, HandleError> {
     if let Some(existing_row) = sqlx::query(
         r#"
@@ -397,7 +401,9 @@ pub async fn claim_handle_for_account_in_tx(
     .fetch_one(&mut *conn)
     .await?;
 
-    if legacy_conflict || address_in_use(&mut *conn, handle, Some(account_id)).await? {
+    if legacy_conflict
+        || address_in_use(&mut *conn, handle, Some(account_id), verified_email).await?
+    {
         return Err(HandleError::AlreadyTaken);
     }
 
@@ -509,19 +515,41 @@ pub async fn claim_handle_for_account(
         .map_err(|_| HandleError::InvalidOrReserved)?;
     let mut tx = db.begin().await?;
     let record =
-        claim_handle_for_account_in_tx(&mut tx, account_id, &handle, reservation_id_opt).await?;
+        claim_handle_for_account_in_tx(&mut tx, account_id, &handle, reservation_id_opt, None)
+            .await?;
     tx.commit().await?;
     Ok(record)
 }
 
+/// Whether a sign-up as `signup_email` may not ask for `handle`, because the
+/// handle's address is someone else's sign-in or an owner has invited it.
+///
+/// The sign-up has proved nothing yet, so this only keeps the unfinished account
+/// from holding the invited person's handle; the claim itself checks again.
+pub async fn signup_handle_is_held(
+    db: &PgPool,
+    handle: &MailboxHandle,
+    signup_email: &str,
+) -> Result<bool, sqlx::Error> {
+    if signup_email.eq_ignore_ascii_case(&handle.email_address()) {
+        return Ok(false);
+    }
+    let mut conn = db.acquire().await?;
+    address_in_use(&mut conn, handle, None, None).await
+}
+
 /// Whether someone other than `account_id` signs in with the handle's address, or
 /// an owner has invited it. A platform owner may invite a `@rox.one` address, and
-/// its mail must not go to another person's or a team's mailbox.
+/// its mail must not go to another person's or a team's mailbox. The invitation
+/// is no obstacle to the person who has proved the address, `verified_email`.
 async fn address_in_use(
     conn: &mut PgConnection,
     handle: &MailboxHandle,
     account_id: Option<Uuid>,
+    verified_email: Option<&str>,
 ) -> Result<bool, sqlx::Error> {
+    let address = handle.email_address();
+    let invited_here = verified_email.is_some_and(|email| email.eq_ignore_ascii_case(&address));
     sqlx::query_scalar(
         r#"
         SELECT EXISTS(
@@ -540,12 +568,14 @@ async fn address_in_use(
             WHERE i.email = $1
               AND i.state = 'pending'
               AND i.ends_at > now()
+              AND NOT $3
               AND ($2::uuid IS NULL OR i.signup_account_id IS DISTINCT FROM $2)
         )
         "#,
     )
-    .bind(handle.email_address())
+    .bind(address)
     .bind(account_id)
+    .bind(invited_here)
     .fetch_one(conn)
     .await
 }
@@ -589,7 +619,7 @@ pub async fn claim_handle_for_team_in_tx(
     .fetch_one(&mut *conn)
     .await?;
 
-    if legacy_taken || address_in_use(&mut *conn, handle, None).await? {
+    if legacy_taken || address_in_use(&mut *conn, handle, None, None).await? {
         return Err(HandleError::AlreadyTaken);
     }
 

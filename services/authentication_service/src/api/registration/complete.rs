@@ -386,6 +386,7 @@ pub async fn handler(
                     handle: handle.into_string(),
                     reservation_id: req.reservation_id,
                     rox_user_id: None,
+                    verified_email: session.email.clone(),
                 },
             )
             .await
@@ -484,6 +485,7 @@ pub async fn handler(
                     handle: handle.into_string(),
                     reservation_id: req.reservation_id,
                     rox_user_id: None,
+                    verified_email: session.email.clone(),
                 },
             )
             .await

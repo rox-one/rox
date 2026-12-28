@@ -1,4 +1,5 @@
 import type { CombinedRecipientItem } from '@core/user/combinedRecipient';
+import { getShownEmailFor } from '@core/user/displayName';
 import type { IUser } from '@core/user/types';
 import { nameQuery } from '@core/util/name-match-score';
 import { recipientMatchRank } from '@core/util/recipient-match-rank';
@@ -62,6 +63,16 @@ export function getRecipientOptionEmail(
   option: CombinedRecipientItem
 ): string | undefined {
   return getRecipientOptionFields(option).email;
+}
+
+/** Reactive. The address to show on an option: a directory person's own choice,
+ * while search and identity keep the address in their id. */
+export function getShownRecipientEmail(
+  option: CombinedRecipientItem
+): string | undefined {
+  return match(option)
+    .with({ kind: 'user' }, ({ data }) => getShownEmailFor(data.id, data.email))
+    .otherwise(getRecipientOptionEmail);
 }
 
 export function getRecipientOptionName(option: CombinedRecipientItem) {
