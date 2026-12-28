@@ -2,6 +2,7 @@
 #
 # A rule marks every function outside tests that matches all of its keys:
 #   calls    the function calls one of these names (last part of the path)
+#   receivers the matched call has a dotted receiver ending at one of these segments
 #   beside   it also calls one of these
 #   urls     it holds an address with one of these parts
 #   paths    its file starts with one of these
@@ -57,9 +58,53 @@ paths = ["crates/ai/teammates/brain_gateway/outbound/src/", "services/agent_harn
 
 [[rule]]
 effect = "paid_llm"
+label = "speech gateway forwards a request ({package})"
+calls = ["connect_async_with_config"]
+paths = ["services/agent_harness_service/src/speech_gateway"]
+
+[[rule]]
+effect = "paid_llm"
 label = "text model request ({package})"
 calls = ["generateText", "streamText", "generateObject", "streamObject"]
 imports = ["ai"]
+
+[[rule]]
+effect = "paid_llm"
+label = "AI model request ({package})"
+calls = ["embed", "embedMany", "generateImage", "experimental_generateImage", "experimental_transcribe", "experimental_generateSpeech"]
+paths = ["apps/", "packages/", "services/"]
+imports = ["ai"]
+
+# Direct vendor SDK calls. Match familiar model-resource receivers rather than
+# every generic create() in a file that happens to import an SDK.
+[[rule]]
+effect = "paid_llm"
+label = "OpenAI SDK model request ({package})"
+calls = ["create", "stream", "generate", "edit", "createVariation"]
+receivers = ["completions", "responses", "embeddings", "images", "audio.speech", "audio.transcriptions", "audio.translations"]
+imports = ["openai"]
+
+[[rule]]
+effect = "paid_llm"
+label = "Anthropic SDK model request ({package})"
+calls = ["create", "stream"]
+receivers = ["messages", "messages.batches"]
+imports = ["@anthropic-ai/sdk"]
+
+[[rule]]
+effect = "paid_llm"
+label = "Google SDK model request ({package})"
+calls = ["generateContent", "generateContentStream", "embedContent", "batchEmbedContents", "generateImages", "generateVideos"]
+imports = ["@google/genai", "@google/generative-ai"]
+
+# Rust async-openai exposes model resources through methods: client.chat().create().
+# The syntax reader does not resolve chained return types; use same-symbol evidence.
+[[rule]]
+effect = "paid_llm"
+label = "OpenAI SDK model request ({package})"
+calls = ["create", "create_stream", "generate", "create_variation"]
+beside = ["chat", "completions", "responses", "embeddings", "images", "audio", "speech", "transcriptions", "translations"]
+imports = ["async_openai"]
 
 # --- Data leaving the process -----------------------------------------------
 
@@ -77,7 +122,7 @@ calls = ["send", "execute"]
 beside = ["json", "body", "header", "headers", "bearer_auth", "multipart", "form", "post", "put", "patch", "request", "inject_trace_headers"]
 paths = ["crates/", "services/", "tooling/"]
 except = ["crates/clients/services/", "crates/aws/"]
-without = ["put_object", "delete_object", "delete_objects", "get_object", "copy_object", "send_message", "send_message_batch", "send_email", "publish", "put_item", "delete_item", "update_item"]
+without = ["put_object", "delete_object", "delete_objects", "get_object", "copy_object", "send_message", "send_message_batch", "send_email", "publish", "put_item", "delete_item", "update_item", "batch_write_item", "delete_table", "delete_secret"]
 
 [[rule]]
 effect = "sends_data"
@@ -121,7 +166,7 @@ imports = ["rdkafka"]
 effect = "sends_data"
 label = "HTTP request ({package})"
 calls = ["fetch", "sendBeacon"]
-paths = ["apps/", "packages/", "services/"]
+paths = ["apps/", "packages/", "services/", "extensions/", "tooling/"]
 
 # --- Deletion outside SQL ---------------------------------------------------
 
@@ -134,8 +179,24 @@ paths = ["crates/", "services/"]
 [[rule]]
 effect = "deletes"
 label = "DynamoDB items ({package})"
-calls = ["delete_item"]
+calls = ["delete_item", "delete_table"]
 paths = ["crates/", "services/"]
+imports = ["aws_sdk_dynamodb"]
+
+[[rule]]
+effect = "deletes"
+label = "DynamoDB items ({package})"
+calls = ["batch_write_item"]
+beside = ["delete_request"]
+paths = ["crates/", "services/"]
+imports = ["aws_sdk_dynamodb"]
+
+[[rule]]
+effect = "deletes"
+label = "secrets ({package})"
+calls = ["delete_secret"]
+paths = ["crates/", "services/"]
+imports = ["aws_sdk_secretsmanager"]
 
 [[rule]]
 effect = "deletes"
@@ -172,4 +233,5 @@ directories = [
   "crates/rox_db/rox_db_client/migrations",
   "services/sync_service/database/user-peer-mapping/migrations",
   "services/ai_editing_service/migrations",
+  "services/cla_service/migrations",
 ]

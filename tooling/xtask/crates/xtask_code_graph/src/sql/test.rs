@@ -93,3 +93,97 @@ fn a_computed_part_is_never_a_table() {
     assert_eq!(uses(&value), [("a".to_string(), TableAction::Deletes)]);
     assert!(!has_computed_table(&value));
 }
+
+#[test]
+fn cte_delete_is_recognized_as_sql() {
+    let sql = "WITH gone AS (DELETE FROM a RETURNING id) DELETE FROM b WHERE id = 1";
+    assert!(looks_like_sql(sql));
+    assert_eq!(
+        uses(sql),
+        [
+            ("a".to_string(), TableAction::Deletes),
+            ("b".to_string(), TableAction::Deletes),
+        ]
+    );
+}
+
+#[test]
+fn additional_soft_delete_columns_are_recognized() {
+    for column in ["trashed_at", "archived_at", "purged_at"] {
+        let sql = format!("UPDATE a SET {column} = now() WHERE id = 1");
+        assert_eq!(
+            uses(&sql),
+            [("a".to_string(), TableAction::SoftDeletes)],
+            "{column}"
+        );
+    }
+
+    assert_eq!(
+        uses("UPDATE a SET trashed_at = NULL WHERE id = 1"),
+        [("a".to_string(), TableAction::Writes)]
+    );
+}
+
+#[test]
+fn soft_delete_does_not_match_expressions_or_other_clauses() {
+    assert_eq!(
+        uses(
+            "UPDATE a SET modified_at = CASE WHEN archived_at IS NOT NULL THEN now() ELSE modified_at END WHERE id = 1"
+        ),
+        [("a".to_string(), TableAction::Writes)]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = 1 RETURNING archived_at AS ts"),
+        [("a".to_string(), TableAction::Writes)]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = 1 FROM b WHERE b.archived_at IS NULL"),
+        [
+            ("a".to_string(), TableAction::Writes),
+            ("b".to_string(), TableAction::Reads),
+        ]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = 1; SELECT archived_at FROM b"),
+        [
+            ("a".to_string(), TableAction::Writes),
+            ("b".to_string(), TableAction::Reads),
+        ]
+    );
+}
+
+#[test]
+fn nested_clauses_do_not_end_update_assignments() {
+    assert_eq!(
+        uses(
+            "UPDATE a SET x = (SELECT max(x) FROM b WHERE id = 1), deleted_at = now() WHERE id = 1"
+        ),
+        [
+            ("a".to_string(), TableAction::SoftDeletes),
+            ("b".to_string(), TableAction::Reads),
+        ]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = extract(epoch FROM now()), archived_at = now() WHERE id = 1"),
+        [("a".to_string(), TableAction::SoftDeletes)]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = (SELECT archived_at FROM b WHERE id = 1), archived_at = NULL"),
+        [
+            ("a".to_string(), TableAction::Writes),
+            ("b".to_string(), TableAction::Reads),
+        ]
+    );
+}
+
+#[test]
+fn a_literal_soft_delete_value_is_not_a_column_or_clause() {
+    assert_eq!(
+        uses("UPDATE a SET deleted_at = '2026-01-01' WHERE id = 1"),
+        [("a".to_string(), TableAction::SoftDeletes)]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = 'deleted_at = now() FROM b' WHERE id = 1"),
+        [("a".to_string(), TableAction::Writes)]
+    );
+}
