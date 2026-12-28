@@ -27,17 +27,28 @@ fn construct_message_attributes(
     Ok(message_attributes)
 }
 
+/// The attribute naming the time a document must have been in trash since for
+/// its delete to go through.
+pub const TRASHED_BEFORE_ATTRIBUTE: &str = "trashed_before";
+
 /// Bulk enqueues document delete messages to the document delete queue
 #[tracing::instrument(skip(sqs_client, documents))]
 pub(crate) async fn bulk_enqueue_document_delete(
     sqs_client: &aws_sdk_sqs::Client,
     queue_url: &str,
     documents: Vec<String>,
+    trashed_before: Option<chrono::DateTime<chrono::Utc>>,
 ) -> anyhow::Result<()> {
     let mut entries: Vec<SendMessageBatchRequestEntry> = vec![];
     for document_id in documents {
         tracing::trace!(document_id=?document_id, "enqueueing document delete");
-        let message_attributes = construct_message_attributes(None, document_id.as_str())?;
+        let mut message_attributes = construct_message_attributes(None, document_id.as_str())?;
+        if let Some(trashed_before) = trashed_before {
+            message_attributes.insert(
+                TRASHED_BEFORE_ATTRIBUTE.to_string(),
+                build_string_message_attribute(&trashed_before.to_rfc3339())?,
+            );
+        }
         let batch_requesst = SendMessageBatchRequestEntry::builder()
             .id(&document_id)
             .message_body(&document_id)

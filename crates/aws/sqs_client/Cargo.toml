@@ -20,7 +20,7 @@ default = [
   "sfs_uploader",
   "upload_extractor",
 ]
-document = []
+document = ["chrono"]
 document_text_extractor = []
 email = ["uuid", "email_types", "gmail", "dep:opentelemetry", "dep:tracing-opentelemetry"]
 gmail = ["shared_types", "email_types", "uuid"]

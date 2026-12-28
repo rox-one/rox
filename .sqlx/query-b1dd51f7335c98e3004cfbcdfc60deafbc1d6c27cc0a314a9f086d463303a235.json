@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM \"Chat\"\n           WHERE \"deletedAt\" IS NOT NULL AND \"deletedAt\" <= $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamp"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b1dd51f7335c98e3004cfbcdfc60deafbc1d6c27cc0a314a9f086d463303a235"
+}

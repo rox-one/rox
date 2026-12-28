@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id FROM \"Project\" p\n           WHERE p.\"deletedAt\" IS NOT NULL AND p.\"deletedAt\" <= $1\n             AND p.id <> ALL($2)\n             AND NOT EXISTS (SELECT 1 FROM \"Project\" child WHERE child.\"parentId\" = p.id)\n           ORDER BY p.\"deletedAt\", p.id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamp",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4145188a00a8b558c5f073b179ab1f3ab48522be9986b3243bd11dba8d00f30d"
+}
