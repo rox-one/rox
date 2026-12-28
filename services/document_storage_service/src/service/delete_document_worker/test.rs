@@ -1,8 +1,12 @@
 use {entity_access_core::models::EntityAccessAuth, entity_access_core::models::EntityType};
 
-use super::handle::{count_occurrences, document_and_owner, document_cleanup_receipt};
+use super::handle::{
+    count_occurrences, delete_if_in_trash, document_and_owner, document_cleanup_receipt,
+    still_in_trash, trashed_before,
+};
 use aws_sdk_sqs::types::{Message, MessageAttributeValue};
 use model_owner::Owner;
+use rox_db_migrator::ROX_DB_MIGRATIONS;
 
 fn deletion_message(owner: Option<&str>) -> Message {
     let mut message = Message::builder().message_attributes(
@@ -116,4 +120,85 @@ async fn failed_property_cleanup_keeps_deletion_and_acknowledgement_pending() {
     .await
     .unwrap();
     assert!(completed.get());
+}
+
+#[test]
+fn a_delete_holds_for_the_time_its_sender_set() {
+    let mut attributes = deletion_message(None).message_attributes().unwrap().clone();
+    assert_eq!(trashed_before(&attributes).unwrap(), None);
+
+    let mut set = |value: &str| {
+        attributes.insert(
+            "trashed_before".to_string(),
+            MessageAttributeValue::builder()
+                .data_type("String")
+                .string_value(value)
+                .build()
+                .unwrap(),
+        );
+        trashed_before(&attributes)
+    };
+    assert_eq!(
+        set("2026-02-01T00:00:00+00:00").unwrap(),
+        Some("2026-02-01T00:00:00Z".parse().unwrap())
+    );
+    assert!(
+        set("yesterday").is_err(),
+        "an unreadable time must not erase"
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn only_a_document_trashed_since_then_is_still_in_trash(pool: sqlx::PgPool) {
+    sqlx::query(
+        r#"INSERT INTO "Document" (id, name, owner, "deletedAt") VALUES
+           ('expired', 'a', 'macro|owner@example.com', '2026-01-01'),
+           ('restored', 'b', 'macro|owner@example.com', NULL),
+           ('trashed-again', 'c', 'macro|owner@example.com', '2026-02-02')"#,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let cutoff = "2026-02-01T00:00:00Z".parse().unwrap();
+    for (document_id, expected) in [
+        ("expired", true),
+        ("restored", false),
+        ("trashed-again", false),
+        ("already-gone", true),
+    ] {
+        assert_eq!(
+            still_in_trash(&pool, document_id, cutoff).await.unwrap(),
+            expected,
+            "{document_id}"
+        );
+    }
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_delete_checks_the_trash_again(pool: sqlx::PgPool) {
+    sqlx::query(
+        r#"INSERT INTO "Document" (id, name, owner, "deletedAt") VALUES
+           ('00000000-0000-4000-8000-000000000001', 'a', 'macro|owner@example.com', '2026-01-01'),
+           ('00000000-0000-4000-8000-000000000002', 'b', 'macro|owner@example.com', NULL)"#,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let cutoff = "2026-02-01T00:00:00Z".parse().unwrap();
+    for (document_id, expected) in [
+        ("00000000-0000-4000-8000-000000000001", true),
+        ("00000000-0000-4000-8000-000000000002", false),
+    ] {
+        assert_eq!(
+            delete_if_in_trash(&pool, document_id, cutoff)
+                .await
+                .unwrap(),
+            expected
+        );
+    }
+    let left: Vec<String> = sqlx::query_scalar(r#"SELECT id FROM "Document""#)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, ["00000000-0000-4000-8000-000000000002"]);
 }

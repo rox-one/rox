@@ -1806,6 +1806,11 @@ pub enum RunEnd {
     Stopped,
     /// The owner's AI allowance refused the run before it started.
     AiLimitReached,
+    /// The owner had used up the month's runs.
+    MonthlyRunsUsedUp {
+        /// Whether it is the first run refused for it this month.
+        first: bool,
+    },
 }
 
 /// A routine run that started and then ended, whatever the outcome.

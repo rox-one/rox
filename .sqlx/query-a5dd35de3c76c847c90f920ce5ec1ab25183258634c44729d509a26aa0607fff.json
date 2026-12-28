@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n               (SELECT count(*) FROM in_progress_user_link\n                WHERE created_at < $1 AND NOT identity_link_created)\n             + (SELECT count(*) FROM in_progress_email_link WHERE created_at < $1) AS \"due!\",\n               (SELECT count(*) FROM in_progress_user_link\n                WHERE created_at < $1 AND identity_link_created) AS \"held!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "held!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamp"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "a5dd35de3c76c847c90f920ce5ec1ab25183258634c44729d509a26aa0607fff"
+}

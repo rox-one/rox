@@ -97,6 +97,8 @@ export function RoutinesList(props: {
   onRetry: () => void;
   /** A draft form above the desktop All view's suggestions. */
   composer?: JSX.Element;
+  /** How many of the month's runs are used, above All and Runs. */
+  monthlyRuns?: JSX.Element;
   /** What each row's context menu does; absent where rows have none. */
   menu?: RoutineRowMenuActions;
   /**
@@ -227,6 +229,9 @@ export function RoutinesList(props: {
           >
             {props.composer}
           </ComposerSlot>
+        </Show>
+        <Show when={showing() !== 'discover' && !search().trim()}>
+          {props.monthlyRuns}
         </Show>
         <Switch
           fallback={

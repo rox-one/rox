@@ -1,0 +1,104 @@
+# Data cleanup on a self-hosted server
+
+`data_cleanup` (`services/data_cleanup_service`) erases data whose retention time is over.
+It runs once and exits, so a timer starts it. Hosted environments run the same policies as
+scheduled Lambdas; use one or the other, not both.
+
+## Jobs
+
+| Job | Erases | Replaces |
+| --- | --- | --- |
+| `chats` | AI chats in trash for 30 days | `deleted_item_poller`, `delete_chat_handler` |
+| `documents` | Queues documents in trash for 30 days; `document_storage_service` erases them with their files | `deleted_item_poller` |
+| `projects` | Projects in trash for 30 days, children first | `deleted_item_poller` |
+| `crm-trash` | CRM removals past their 30 days in the CRM Trash | `deleted_item_poller` |
+| `notifications` | Notifications older than 30 days ([policy](notification-retention.md)) | `notification_retention_handler` |
+| `link-attempts` | Sign-in and mailbox link attempts older than a day | the user link cleanup Lambda |
+| `email-attachments` | Queues stored attachment copies whose email is gone; the email workers erase them | the email SFS delete Lambda |
+
+Two sweeps are not jobs here:
+
+- Organization retention also erases documents that are not in trash, by an organization's
+  own policy, and needs its own preview.
+- Unused parts of Word files (`sha_cleanup_worker`, already a one-shot program). An upload
+  skips parts that are stored, so a part whose last document goes during that upload can be
+  erased while the new document needs it.
+
+`documents` needs a `document_storage_service` that reads the `trashed_before` attribute.
+An older one ignores it, and erases a document restored while its delete was queued. With
+it the document is kept, but its purge event has already gone out: its activity history is
+gone and search finds it again only after its next change. A restore in the moment between
+the worker's two checks can also lose the document's properties.
+
+## Preview
+
+Without `--execute` the program only counts and lists. Its database sessions are
+read-only, and it opens no connection to the event broker, the queues, or file storage.
+
+```sh
+data_cleanup chats documents projects crm-trash
+data_cleanup chats --list 200 --json
+```
+
+`due` is everything that may be erased now. `held` is old enough but kept: a project with
+an unexpired descendant, or a link attempt whose identity link still has to be released.
+The list has ids and dates, never names.
+
+## Erase
+
+```sh
+data_cleanup chats documents projects crm-trash --execute --yes --limit 200
+```
+
+- `--limit` (500 by default) bounds each job per run, oldest first. A backlog drains over
+  several runs. `link-attempts` clears its small tables whole.
+- `--max-seconds` (600 by default) stops new items from starting.
+- `--yes` is for a timer. Without it the program asks at a terminal and refuses anywhere
+  else.
+- Two erasing runs cannot overlap: the second exits with 3.
+- The run stops when this machine's clock is over 5 minutes from the database's.
+- One item's failure keeps that item for the next run and the others go on.
+
+Erased data comes back only from a backup. Look at a fresh preview before the first run
+with `--execute`, and start with a low limit.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Everything the run tried worked |
+| 1 | A job or an item failed; the log on stderr says which |
+| 2 | Wrong arguments |
+| 3 | Refused: not confirmed, or another run is erasing |
+
+## Configuration
+
+The program reads the variables the services use, each only by a job that needs it.
+
+| Variable | Read by |
+| --- | --- |
+| `DATABASE_URL` | every job |
+| `ENVIRONMENT` | every job with `--execute` |
+| `KAFKA_BROKERS` | `chats`, `documents`, `projects`, `crm-trash` with `--execute` |
+| the AWS settings | `documents` and `email-attachments` with `--execute` |
+
+## Timer
+
+```ini
+# data-cleanup.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/data-cleanup.env
+ExecStart=/usr/local/bin/data_cleanup chats documents projects crm-trash --execute --yes --limit 200
+TimeoutStartSec=20min
+
+# data-cleanup.timer
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Keep it clear of the backup's time, so a backup holds a day's data before its cleanup.
+Disabling the timer stops all erasing; queued documents and attachments are still erased.

@@ -44,6 +44,7 @@ async fn bulk_enqueue_document_delete_fails_when_sqs_rejects_an_entry() {
         &client,
         &server.uri(),
         vec!["document-one".to_string(), "document-two".to_string()],
+        None,
     )
     .await
     .expect_err("a rejected entry should fail the enqueue");
@@ -69,7 +70,35 @@ async fn bulk_enqueue_document_delete_succeeds_when_sqs_accepts_every_entry() {
         &client,
         &server.uri(),
         vec!["document-one".to_string(), "document-two".to_string()],
+        None,
     )
     .await
     .unwrap();
+}
+
+#[tokio::test]
+async fn a_trashed_document_delete_names_the_time_it_holds_for() {
+    let (server, client) = queue_answering_batches_with(json!({
+        "Successful": [
+            { "Id": "document-one", "MessageId": "message-one", "MD5OfMessageBody": "digest" }
+        ],
+        "Failed": []
+    }))
+    .await;
+
+    bulk_enqueue_document_delete(
+        &client,
+        &server.uri(),
+        vec!["document-one".to_string()],
+        Some("2026-01-02T03:04:05Z".parse().unwrap()),
+    )
+    .await
+    .unwrap();
+
+    let requests = server.received_requests().await.unwrap();
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    assert_eq!(
+        body["Entries"][0]["MessageAttributes"][TRASHED_BEFORE_ATTRIBUTE]["StringValue"],
+        "2026-01-02T03:04:05+00:00"
+    );
 }

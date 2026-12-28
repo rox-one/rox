@@ -31,6 +31,9 @@ describe('postAuthTarget', () => {
     expect(
       postAuthTarget({ ...newUser, redirect: '/desktop-sign-in?port=49152' })
     ).toEqual({ t: 'navigate', to: '/desktop-sign-in?port=49152' });
+    expect(
+      postAuthTarget({ ...newUser, redirect: '/site-sign-in?client=media' })
+    ).toEqual({ t: 'navigate', to: '/site-sign-in?client=media' });
   });
 
   it('carries any other deep link through onboarding as next', () => {

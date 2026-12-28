@@ -1,5 +1,6 @@
 export default {
   title: 'Usage',
+  routinesTitle: 'Routines',
   monthlyLimit: 'Monthly limit',
   closeInfo: 'Close usage explanation',
   infoWhat:

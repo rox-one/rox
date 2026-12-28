@@ -322,6 +322,13 @@ export const desktopSignInRoute = defineRoute({
   externalSearch: '*',
 });
 
+/** Leads from the login page back to the Rox site that asked who is here. */
+export const siteSignInRoute = defineRoute({
+  id: 'site-sign-in',
+  path: 'site-sign-in',
+  externalSearch: '*',
+});
+
 export const channelInviteRoute = defineRoute({
   id: 'channel-invite',
   path: 'channel-invite',

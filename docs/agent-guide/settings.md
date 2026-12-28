@@ -967,6 +967,8 @@ team owner's card and are capped by the team's monthly credit limit: the owner's
 Auto-Reload monthly limit, or the plan default ($200 Pro, $1,000 Max) when the
 owner set none. Packs over what is left are refused, and `Add more` is disabled
 once no pack fits. Members never see the automatic reload row.
+Below them, **Routines** shows [how many of the month's free runs are
+used](navigation.md#routines).
 Team owners who pay for their team's seats manage the shared credit balance and
 automatic reload here in Usage, including purchases, balance thresholds, the
 monthly reload cap, and payment methods. Team payers see **Team Usage

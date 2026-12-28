@@ -471,6 +471,37 @@ async fn storage_never_shows_project_memory(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_write_at_revision_zero_only_creates(pool: PgPool) {
+    team_install(&pool).await;
+    let package = "rox.agent-traces";
+    let set = async |value: Value, if_revision: Option<i64>| {
+        upsert_user_data(
+            &pool,
+            PROFILE,
+            package,
+            MEMBER,
+            "record",
+            &value,
+            if_revision,
+        )
+        .await
+        .map_err(|error| (error.status, error.code))
+    };
+    let conflict = Err((StatusCode::CONFLICT, "invalid_input"));
+
+    assert_eq!(set(json!("early"), Some(1)).await, conflict);
+    assert_eq!(set(json!("first"), Some(0)).await, Ok(1));
+    assert_eq!(set(json!("second"), Some(0)).await, conflict);
+    assert_eq!(
+        fetch_stored_value(&pool, PROFILE, package, MEMBER, "record")
+            .await
+            .unwrap(),
+        Some((json!("first"), 1))
+    );
+    assert_eq!(set(json!("changed"), Some(1)).await, Ok(2));
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn two_people_post_with_the_same_key(pool: PgPool) {
     team_install(&pool).await;
     grant(

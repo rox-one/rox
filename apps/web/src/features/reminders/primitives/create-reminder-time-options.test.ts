@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { NaturalTimeState } from '@core/natural-time/create-natural-time';
 import { loadNaturalTimeForTest } from '@core/natural-time/tests/load-wasm';
 import { createRoot, createSignal } from 'solid-js';

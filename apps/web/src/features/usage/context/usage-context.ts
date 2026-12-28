@@ -1,3 +1,4 @@
+import type { MonthlyRuns } from '@service-scheduled-action/generated/schemas';
 import type { Accessor } from 'solid-js';
 import type { PublicStatsVisibility } from '../core/public-stats';
 import type {
@@ -55,6 +56,8 @@ export type UsageContext = {
   };
   navigateToPayment: (url: string) => void;
   openPlans: () => void;
+  /** Routine runs this month, once they are known. */
+  monthlyRuns?: Accessor<MonthlyRuns | undefined>;
   publicStats?: {
     /** Undefined until the stats site says which it is, and when it can't. */
     visibility: Accessor<PublicStatsVisibility | undefined>;

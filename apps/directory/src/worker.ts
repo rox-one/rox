@@ -1,4 +1,8 @@
-import { ICON, ORIGIN, render } from './pages';
+// @ts-expect-error -- the build puts the file in as text
+import ssoText from '../../../tooling/site_sign_in/rox-sso.js' with {
+  type: 'text',
+};
+import { ICON, ORIGIN, render, SIGN_IN_RETURN } from './pages';
 // @ts-expect-error -- the build puts the file in as text
 import cssText from './site.css' with { type: 'text' };
 // @ts-expect-error -- the build puts the file in as text
@@ -6,6 +10,7 @@ import jsText from './site.js' with { type: 'text' };
 
 const css: string = cssText;
 const js: string = jsText;
+const sso: string = ssoText;
 
 /** Short hash of the styles and the script, for their address. */
 function hash(text: string): string {
@@ -15,12 +20,12 @@ function hash(text: string): string {
   return value.toString(36);
 }
 
-const version = hash(css + js);
+const version = hash(css + js + sso);
 const { pages, missing } = render(version);
 
 const SECURITY = {
   'content-security-policy':
-    "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://app.rox.one; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'referrer-policy': 'strict-origin-when-cross-origin',
   'strict-transport-security': 'max-age=31536000',
   'x-content-type-options': 'nosniff',
@@ -37,6 +42,12 @@ const LONG = 'public, max-age=31536000, immutable';
 const FILES: Record<string, [type: string, body: string, cache: string]> = {
   '/site.css': ['text/css; charset=utf-8', css, LONG],
   '/site.js': ['text/javascript; charset=utf-8', js, LONG],
+  '/rox-sso.js': ['text/javascript; charset=utf-8', sso, LONG],
+  '/rox-sso': [
+    'text/html; charset=utf-8',
+    SIGN_IN_RETURN(version),
+    'no-store, no-transform',
+  ],
   '/icon.svg': ['image/svg+xml', ICON, SHORT],
   '/robots.txt': [
     'text/plain; charset=utf-8',

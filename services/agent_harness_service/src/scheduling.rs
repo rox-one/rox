@@ -50,6 +50,7 @@ use scheduled_action_core::dry_run::{DryRuns, RecordedEvents};
 use scheduled_action_core::event_rollout::FlaggedEventRoutines;
 use scheduled_action_core::initiative::{InitiativeSettings, Initiatives};
 use scheduled_action_core::models::CreatedItem;
+use scheduled_action_core::monthly_runs::{MonthlyRunCounter, MonthlyRunLimits};
 use scheduled_action_core::ports::DraftModel;
 use scheduled_action_core::program_runner::ProgramRunner;
 use scheduled_action_core::run_lifecycle::RunLog;
@@ -65,6 +66,7 @@ use scheduled_action_inbound::bot_limit_router::{BotLimitRouterState, bot_limit_
 use scheduled_action_inbound::event_run_worker::run_event_worker;
 use scheduled_action_inbound::initiative_router::{InitiativeRouterState, initiative_router};
 use scheduled_action_inbound::kafka_consumer::run_scheduled_action_event_consumer;
+use scheduled_action_inbound::monthly_runs_router::{MonthlyRunsRouterState, monthly_runs_router};
 use scheduled_action_inbound::swagger::ApiDoc;
 use scheduled_action_inbound::task_dates::RoutineTaskDates;
 use scheduled_action_inbound::usage_router::{RoutineUsageRouterState, routine_usage_router};
@@ -1148,6 +1150,12 @@ where
     // Every run under what started it, so one firing runs once, and what it
     // did outside Rox, so a repeat doesn't act twice.
     let run_log: Arc<dyn RunLog> = Arc::new(PgRunLog::new(db.clone()));
+    let monthly_limits: Arc<dyn MonthlyRunLimits> = Arc::new(EntitlementRoutinePlans::new(
+        ai_billing_outbound::composition::pg_entitlement_source(
+            db.clone(),
+            teams_outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
+        ),
+    ));
     // What bots' trials drafted, what switching a routine on allows and what
     // owners answered runs, by their bots' action modes.
     let bot_permissions = Arc::new(bots_outbound::action_modes::RoutineActionModes(
@@ -1217,6 +1225,7 @@ where
     )
     .with_stops(run_stops.clone())
     .with_run_log(run_log)
+    .with_monthly_limits(Arc::clone(&monthly_limits))
     .with_permissions(bot_permissions)
     .with_waiting_runs(Arc::new(PgWaitingRuns::new(db.clone())), owner_answers)
     .with_admission(Arc::clone(&ai_admission))
@@ -1432,13 +1441,13 @@ where
         )
         .with_event_routines(event_routines)
         .with_run_stops(run_stops)
-        .with_routine_plans(EntitlementRoutinePlans::new(
-            ai_billing_outbound::composition::pg_entitlement_source(
+        .with_routine_plans(
+            EntitlementRoutinePlans::new(ai_billing_outbound::composition::pg_entitlement_source(
                 db.clone(),
                 teams_outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
-            ),
+            ))
+            .with_terms(Arc::new(ai_billing_outbound::PgPlanTerms::new(db.clone()))),
         )
-        .with_terms(Arc::new(ai_billing_outbound::PgPlanTerms::new(db.clone()))))
         .with_conditions_enabled(conditions_enabled)
         .with_target_validation(
             TargetValidation::new(Arc::clone(&sessions)).with_knob_entities(knob_entities),
@@ -1811,6 +1820,13 @@ where
         limits: bot_limits,
         authorization_state: authorization_state.clone(),
     };
+    let monthly_runs_state = MonthlyRunsRouterState {
+        runs: Arc::new(MonthlyRunCounter::new(
+            Arc::new(PgRunLog::new(db.clone())),
+            monthly_limits,
+        )),
+        authorization_state: authorization_state.clone(),
+    };
     let initiative_state = InitiativeRouterState {
         settings: InitiativeSettings::new(initiative_store),
         authorization_state: authorization_state.clone(),
@@ -1846,6 +1862,7 @@ where
         .merge(routine_template_router::<_, _, _, ()>(template_state))
         .merge(routine_usage_router::<_, _, _, ()>(usage_state))
         .merge(bot_limit_router::<_, ()>(bot_limit_state))
+        .merge(monthly_runs_router::<_, ()>(monthly_runs_state))
         .merge(initiative_router::<_, ()>(initiative_state))
         .merge(routine_draft_router::<_, _, ()>(draft_state))
         .merge(task_plan_router::<_, ()>(task_plan_state))
