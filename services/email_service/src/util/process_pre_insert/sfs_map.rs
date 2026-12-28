@@ -181,6 +181,14 @@ async fn cache_images(
             .filter(|(url, _)| public_urls.contains(*url))
             .map(|(url, sfs_url)| (url.clone(), sfs_url.clone()))
             .collect();
+        let private_copies: Vec<String> = url_map
+            .iter()
+            .filter(|(url, _)| !public_urls.contains(*url))
+            .map(|(_, sfs_url)| sfs_url.clone())
+            .collect();
+        if let Err(e) = mappings.insert_copies(&private_copies).await {
+            tracing::warn!(error = ?e, "Failed to record private image copies");
+        }
         if let Err(e) = mappings.insert_sfs_mappings(&shared_map).await {
             tracing::warn!(error = ?e, "Failed to asynchronously insert SFS mappings into database");
         }

@@ -4,6 +4,10 @@ Operator CLI for comparing `public.email_sfs_mappings` UUIDs in PostgreSQL
 (strictly read-only) against a file of used Static File Service (SFS) UUIDs to
 identify unused orphans in deterministic sorted order.
 
+> **Warning:** the workflow counts only pictures in email bodies as used. Contact photos
+> and signature pictures look unused to it, so erasing its result breaks them. Use
+> [`data_cleanup email-pictures`](../../../../../docs/runbooks/data-cleanup.md) instead.
+
 ## Purpose
 
 Part of the three-step orphan cleanup workflow:
