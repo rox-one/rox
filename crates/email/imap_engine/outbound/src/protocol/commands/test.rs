@@ -132,6 +132,7 @@ async fn peer_with_source(source: Vec<u8>) -> Peer {
         password: Secret("synthetic-unused-password".into()),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(Binding {
             link_id: uuid::Uuid::now_v7(),

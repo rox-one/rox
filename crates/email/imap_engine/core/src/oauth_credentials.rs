@@ -4,7 +4,7 @@
 //! OAuth references contain no tokens; the authentication service owns the grant.
 
 use crate::{
-    models::{Binding, Credentials, Endpoint, Error, Secret, TlsMode},
+    models::{Binding, Credentials, Endpoint, Error, Login, Secret, TlsMode},
     server_features::ServerFeatures,
 };
 use chrono::{DateTime, Utc};
@@ -162,10 +162,45 @@ pub enum StoredCredentials {
 }
 
 impl StoredCredentials {
+    /// Encode runtime credentials without writing OAuth tokens or placeholder
+    /// password fields. Legacy documents retain their original JSON layout.
+    pub fn encode_runtime(value: &Credentials) -> Result<zeroize::Zeroizing<Vec<u8>>, Error> {
+        match &value.oauth_grant {
+            None => serde_json::to_vec(value)
+                .map(zeroize::Zeroizing::new)
+                .map_err(|_| Error::Invalid),
+            Some(grant) => {
+                value.authorize_oauth(&value.user_id, grant.binding)?;
+                Self::OAuth(OAuthCredentialDocument::YandexV1 {
+                    grant: grant.clone(),
+                    features: value.features.clone(),
+                })
+                .encode()
+            }
+        }
+    }
+
+    /// Materialize only endpoint metadata and the reference; OAuth placeholder
+    /// passwords remain empty and must never be used for authentication.
+    pub fn into_runtime(self) -> Result<Credentials, Error> {
+        match self {
+            Self::Password(value) => {
+                if value.oauth_grant.is_some() {
+                    return Err(Error::CredentialsUnreadable);
+                }
+                Ok(value)
+            }
+            Self::OAuth(OAuthCredentialDocument::YandexV1 { grant, features }) => {
+                Credentials::from_oauth_grant(grant, features)
+            }
+        }
+    }
+
     /// Serialize in the original format for password credentials, or the
     /// explicit reference-only format for OAuth.
     pub fn encode(&self) -> Result<zeroize::Zeroizing<Vec<u8>>, Error> {
         let bytes = match self {
+            Self::Password(value) if value.oauth_grant.is_some() => return Err(Error::Invalid),
             Self::Password(value) => serde_json::to_vec(value),
             Self::OAuth(value) => serde_json::to_vec(value),
         };
@@ -200,10 +235,61 @@ impl StoredCredentials {
     }
 }
 
+fn matches_endpoint(left: &Endpoint, right: &Endpoint) -> bool {
+    left.host == right.host
+        && left.port == right.port
+        && left.tls == right.tls
+        && left.username == right.username
+}
+
+impl Credentials {
+    /// Create internal OAuth runtime credentials from an already verified
+    /// reference. Password placeholders are not serialized into the OAuth
+    /// credential document and are never selected in the transport.
+    pub fn from_oauth_grant(
+        grant: OAuthGrantReference,
+        features: Option<ServerFeatures>,
+    ) -> Result<Self, Error> {
+        grant.authorize(&grant.owner_user_id, grant.binding)?;
+        let login = |imap| Login {
+            endpoint: grant.endpoint(imap),
+            password: Secret(String::new()),
+        };
+        Ok(Self {
+            user_id: grant.owner_user_id.clone(),
+            email: grant.provider_email.clone(),
+            binding: Some(grant.binding),
+            imap: login(true),
+            smtp: login(false),
+            oauth_grant: Some(grant),
+            features,
+        })
+    }
+
+    /// For an OAuth document, compare the independently authorized current
+    /// binding and owner to its sealed identity; password behavior is unchanged.
+    pub fn authorize_oauth(&self, owner: &str, binding: Binding) -> Result<(), Error> {
+        if let Some(grant) = &self.oauth_grant {
+            grant.authorize(owner, binding)?;
+            if self.user_id != owner
+                || self.binding != Some(binding)
+                || self.email != grant.provider_email
+                || !matches_endpoint(&self.imap.endpoint, &grant.endpoint(true))
+                || !matches_endpoint(&self.smtp.endpoint, &grant.endpoint(false))
+                || !self.imap.password.0.is_empty()
+                || !self.smtp.password.0.is_empty()
+            {
+                return Err(Error::Forbidden);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{GrantGeneration, Login, SyncGeneration};
+    use crate::models::{GrantGeneration, SyncGeneration};
     use chrono::Duration;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use uuid::Uuid;
@@ -249,6 +335,7 @@ mod tests {
     fn legacy_password_ciphertext_round_trips_without_format_change() {
         let reference = reference();
         let password = Credentials {
+            oauth_grant: None,
             user_id: reference.owner_user_id.clone(),
             email: reference.provider_email.clone(),
             binding: Some(reference.binding),

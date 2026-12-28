@@ -19,9 +19,15 @@ use async_imap::Session;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
 use futures::{StreamExt, TryStreamExt};
-use imap_engine_core::{models::*, ports::*, server_features::ServerFeatures};
+use imap_engine_core::{
+    models::*,
+    oauth_credentials::{OAuthAccessResolver, OAuthGrantReference},
+    ports::*,
+    server_features::ServerFeatures,
+};
 use oauth::Auth;
 use sha2::{Digest, Sha256};
+use std::sync::Arc;
 use tokio::{
     io::{AsyncWrite, AsyncWriteExt},
     time::{Duration, timeout},
@@ -50,8 +56,70 @@ pub struct ProtocolTransport {
     command_capacity: std::sync::Mutex<
         std::collections::BTreeMap<String, std::sync::Weak<tokio::sync::Semaphore>>,
     >,
-    settings: Option<std::sync::Arc<dyn imap_engine_core::account_settings::SettingsRepository>>,
+    settings: Option<Arc<dyn imap_engine_core::account_settings::SettingsRepository>>,
+    oauth_resolver: Option<Arc<dyn OAuthAccessResolver>>,
 }
+/// A synchronization reader keeps a password or a grant reference, never
+/// a bearer token. Reopening its socket resolves the reference independently.
+enum ImapAuthentication {
+    Password(Login),
+    OAuth {
+        grant: OAuthGrantReference,
+        resolver: Option<Arc<dyn OAuthAccessResolver>>,
+    },
+}
+
+impl ImapAuthentication {
+    fn from_credentials(
+        credentials: &Credentials,
+        resolver: Option<Arc<dyn OAuthAccessResolver>>,
+    ) -> Result<Self, Error> {
+        match &credentials.oauth_grant {
+            None => Ok(Self::Password(credentials.imap.clone())),
+            Some(grant) => {
+                credentials.authorize_oauth(
+                    &credentials.user_id,
+                    credentials.binding.ok_or(Error::Forbidden)?,
+                )?;
+                Ok(Self::OAuth {
+                    grant: grant.clone(),
+                    resolver,
+                })
+            }
+        }
+    }
+
+    async fn open(
+        &self,
+        connector: &Connector,
+        budget: Option<Arc<TransferBudget>>,
+    ) -> Result<Session<Stream>, Error> {
+        match self {
+            Self::Password(login) => {
+                ProtocolTransport::open_session_with_auth(
+                    connector,
+                    &login.endpoint,
+                    Auth::Password(&login.password),
+                    budget,
+                )
+                .await
+            }
+            Self::OAuth { grant, resolver } => {
+                let access = grant
+                    .fresh_access(resolver.as_deref(), &grant.owner_user_id, grant.binding)
+                    .await?;
+                ProtocolTransport::open_session_with_auth(
+                    connector,
+                    &grant.endpoint(true),
+                    Auth::Xoauth2(&access),
+                    budget,
+                )
+                .await
+            }
+        }
+    }
+}
+
 impl ProtocolTransport {
     /// Use one shared connector and trust policy.
     pub fn new(connector: Connector) -> Self {
@@ -61,6 +129,7 @@ impl ProtocolTransport {
             command_pool: Default::default(),
             command_capacity: Default::default(),
             settings: None,
+            oauth_resolver: None,
         }
     }
     /// Apply validated owner routing/scan preferences when selecting folders.
@@ -71,27 +140,25 @@ impl ProtocolTransport {
         self.settings = Some(settings);
         self
     }
+    /// Configure trusted active-grant resolution; OAuth remains unavailable
+    /// without it. Never used for password accounts or callback probe tokens.
+    pub fn with_oauth_resolver(mut self, resolver: Arc<dyn OAuthAccessResolver>) -> Self {
+        self.oauth_resolver = Some(resolver);
+        self
+    }
+
+    async fn imap_credentials(&self, credentials: &Credentials) -> Result<Session<Stream>, Error> {
+        let auth = ImapAuthentication::from_credentials(credentials, self.oauth_resolver.clone())?;
+        auth.open(&self.connector, None).await
+    }
+
+    #[cfg(test)]
     async fn imap(&self, login: &Login) -> Result<Session<Stream>, Error> {
-        self.imap_with_budget(login, None).await
-    }
-    async fn imap_with_budget(
-        &self,
-        login: &Login,
-        budget: Option<std::sync::Arc<TransferBudget>>,
-    ) -> Result<Session<Stream>, Error> {
-        Self::open_session(&self.connector, login, budget).await
-    }
-    /// A fresh authenticated session; a synchronization reader reconnects through this.
-    async fn open_session(
-        connector: &Connector,
-        login: &Login,
-        budget: Option<std::sync::Arc<TransferBudget>>,
-    ) -> Result<Session<Stream>, Error> {
         Self::open_session_with_auth(
-            connector,
+            &self.connector,
             &login.endpoint,
             Auth::Password(&login.password),
-            budget,
+            None,
         )
         .await
     }
@@ -210,6 +277,16 @@ impl ProtocolTransport {
         verified_email: &str,
         access_token: &Secret,
     ) -> Result<(), Error> {
+        self.verify_yandex_oauth_features(verified_email, access_token)
+            .await
+            .map(|_| ())
+    }
+
+    async fn verify_yandex_oauth_features(
+        &self,
+        verified_email: &str,
+        access_token: &Secret,
+    ) -> Result<ServerFeatures, Error> {
         let (imap, smtp) = oauth::yandex_endpoints(verified_email, access_token)?;
         timeout(IO_TIMEOUT, async {
             let mut session = Self::open_session_with_auth(
@@ -221,10 +298,16 @@ impl ProtocolTransport {
             .await?;
             session
                 .limit_response(ResponseLimit::Metadata)
-                .examine("INBOX")
+                .select("INBOX")
                 .await
                 .map_err(|error| imap_error(error, false))?;
-            let (mut stream, _) = self
+            let _ = self.folders(&mut session).await?;
+            let caps = session
+                .limit_response(ResponseLimit::Metadata)
+                .capabilities()
+                .await
+                .map_err(|error| imap_error(error, false))?;
+            let (mut stream, extensions) = self
                 .smtp_with_auth(&smtp, Auth::Xoauth2(access_token))
                 .await?;
             let _ = timeout(Duration::from_secs(2), async {
@@ -234,7 +317,18 @@ impl ProtocolTransport {
                 )
             })
             .await;
-            Ok(())
+            Ok(ServerFeatures {
+                verified_at: Some(Utc::now()),
+                idle: caps.has_str("IDLE"),
+                condstore: caps.has_str("CONDSTORE"),
+                uid_plus: caps.has_str("UIDPLUS"),
+                move_messages: caps.has_str("MOVE"),
+                object_id: caps.has_str("OBJECTID"),
+                gmail_extensions: caps.has_str("X-GM-EXT-1"),
+                smtp_utf8: extensions.utf8,
+                eight_bit_mime: extensions.eight_bit,
+                send_limit_bytes: extensions.size,
+            })
         })
         .await
         .map_err(|_| Error::ConnectionTimedOut)?
@@ -382,6 +476,16 @@ impl MailTransport for ProtocolTransport {
         self.verify_features(c).await.map(|_| ())
     }
 
+    async fn verify_oauth_features(
+        &self,
+        grant: &OAuthGrantReference,
+        access: &Secret,
+    ) -> Result<ServerFeatures, Error> {
+        grant.authorize(&grant.owner_user_id, grant.binding)?;
+        self.verify_yandex_oauth_features(&grant.provider_email, access)
+            .await
+    }
+
     async fn verify_features(&self, c: &Credentials) -> Result<Option<ServerFeatures>, Error> {
         timeout(IO_TIMEOUT, self.verify_inner(c))
             .await
@@ -488,7 +592,7 @@ impl MailTransport for ProtocolTransport {
             return self.poll_folder(c, committed).await;
         };
         let result = timeout(Duration::from_secs(300), async {
-            let mut session = self.imap(&c.imap).await?;
+            let mut session = self.imap_credentials(c).await?;
             let connected = tokio::time::Instant::now();
             let capabilities = session
                 .limit_response(ResponseLimit::Metadata)
@@ -977,7 +1081,7 @@ async fn ehlo<S: ResponseReader + AsyncWrite>(stream: &mut S) -> Result<Vec<u8>,
 impl ProtocolTransport {
     #[tracing::instrument(skip_all, err)]
     async fn verify_inner(&self, c: &Credentials) -> Result<ServerFeatures, Error> {
-        let mut session = self.imap(&c.imap).await?;
+        let mut session = self.imap_credentials(c).await?;
         session
             .limit_response(ResponseLimit::Metadata)
             .select("INBOX")
@@ -989,7 +1093,7 @@ impl ProtocolTransport {
             .capabilities()
             .await
             .map_err(|e| imap_error(e, false))?;
-        let (mut smtp, extensions) = self.smtp_with_features(&c.smtp).await?;
+        let (mut smtp, extensions) = self.smtp_for_credentials(c).await?;
         // Both authenticated probes have succeeded. Some providers close
         // the connection without a final reply to these courtesy commands.
         let _ = timeout(Duration::from_secs(2), async {

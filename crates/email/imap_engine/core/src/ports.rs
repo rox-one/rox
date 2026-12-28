@@ -365,6 +365,15 @@ pub trait MailTransport: Send + Sync {
         &self,
         credentials: &Credentials,
     ) -> Result<Option<super::server_features::ServerFeatures>, Error>;
+    /// Verify a trusted server-side OAuth grant before enrollment. This
+    /// ephemeral access token is never serialized or retained by the transport.
+    async fn verify_oauth_features(
+        &self,
+        _grant: &super::oauth_credentials::OAuthGrantReference,
+        _access: &Secret,
+    ) -> Result<super::server_features::ServerFeatures, Error> {
+        Err(Error::CredentialsUnavailable)
+    }
     /// Open a protocol session for one synchronization pass.
     async fn open_folders(&self, credentials: &Credentials)
     -> Result<Box<dyn FolderReader>, Error>;

@@ -28,8 +28,7 @@ impl Engine {
             .get(&location.folder_id)
             .ok_or(Error::ConnectionUnavailable)?;
         let credentials = self
-            .cipher
-            .decrypt(a.binding.link_id, &a.user_id, &a.ciphertext)
+            .decrypt_bound_credentials(a.binding, &a.user_id, &a.ciphertext)
             .await?;
         tracing::Span::current().record("organization.live_snapshot_calls", 1);
         let facts = self
@@ -71,8 +70,7 @@ impl Engine {
             .cloned()
             .ok_or(Error::NotFound)?;
         let credentials = self
-            .cipher
-            .decrypt(a.binding.link_id, &a.user_id, &a.ciphertext)
+            .decrypt_bound_credentials(a.binding, &a.user_id, &a.ciphertext)
             .await?;
         let current = self
             .transport
