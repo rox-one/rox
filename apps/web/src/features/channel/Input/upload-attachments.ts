@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { getImageDimensions, getVideoDimensions } from '@core/util/media';
 import {
   createUploadFile,
@@ -88,8 +89,24 @@ export async function uploadInputAttachments(options: {
   quiet?: boolean;
 }): Promise<string[]> {
   const isActive = options.isActive ?? (() => true);
-  const failure = (message: string) => {
-    if (!options.quiet) toast.failure(message);
+  // The file is still at hand, so the notice can send it again.
+  const failure = (message: string, file: File) => {
+    if (options.quiet) return;
+    const notice = toast.failure(message, {
+      actions: [
+        {
+          label: t('common.retry'),
+          onClick: () => {
+            if (notice !== undefined) toast.dismiss(notice);
+            if (!isActive()) return;
+            fireAndForget(
+              uploadInputAttachments({ ...options, files: [file] }),
+              'upload-attachments'
+            );
+          },
+        },
+      ],
+    });
   };
   const attached: string[] = [];
   for (const file of options.files) {
@@ -131,7 +148,8 @@ export async function uploadInputAttachments(options: {
 
       if (result.failed) {
         failure(
-          result.reason ?? t('channelView.uploadFailed', { name: file.name })
+          result.reason ?? t('channelView.uploadFailed', { name: file.name }),
+          file
         );
         continue;
       }
@@ -140,7 +158,7 @@ export async function uploadInputAttachments(options: {
       if (!isActive()) continue;
       const uploaded = buildUploadedAttachment(file, pendingKind, result);
       if (!uploaded) {
-        failure(`Failed to upload ${file.name}`);
+        failure(t('channelView.uploadFailed', { name: file.name }), file);
         continue;
       }
 
@@ -162,7 +180,8 @@ export async function uploadInputAttachments(options: {
       if (retainedPreview) attached.push(uploaded.id);
     } catch (error) {
       console.error('failed to upload attachment', error);
-      if (isActive()) failure(`Failed to upload ${file.name}`);
+      if (isActive())
+        failure(t('channelView.uploadFailed', { name: file.name }), file);
     } finally {
       if (!retainedPreview) {
         options.tracker.removeAttachment(pendingId);

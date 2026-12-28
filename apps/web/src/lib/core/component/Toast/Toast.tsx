@@ -7,6 +7,7 @@ import WarningIcon from '@icon/system/regular/warning.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { Toast, toaster } from '@kobalte/core/toast';
 import { Button, cn, Spinner } from '@ui';
+import { arrive } from '@ui/motion/effects';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
@@ -409,6 +410,7 @@ function ToastFrame(props: ToastContentProps & { replaced: boolean }) {
   // card resizes.
   onMount(() => {
     setHeight(surface.offsetHeight);
+    if (!props.replaced) arrive(surface, { y: 12, scale: 0.98 });
     const observer = new ResizeObserver(([entry]) => {
       const size = entry?.borderBoxSize[0];
       if (size) setHeight(size.blockSize);

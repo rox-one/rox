@@ -45,6 +45,13 @@ export function useHomeNavigation() {
   };
 }
 
+/** Opens a session just started on Home, beside Home. */
+export const openStartedBeside = (sessionId: string) =>
+  globalSplitManager()?.openWithSplit(
+    { type: 'agent', id: sessionId },
+    { activate: true, preferNewSplit: true }
+  );
+
 type StartChat = (prompt: string, onFailure: () => void) => void;
 
 /**
@@ -56,8 +63,7 @@ export function useHomeChat(): () => StartChat | undefined {
   const roster = createAgentRosterSource();
   return () => {
     const agent = roster.roster()[0];
-    const splits = globalSplitManager();
-    if (!agent || !splits) return undefined;
+    if (!agent || !globalSplitManager()) return undefined;
     return (prompt, onFailure) => {
       const id = startPendingSession({
         botId: agent.botId,
@@ -66,10 +72,7 @@ export function useHomeChat(): () => StartChat | undefined {
         submitSurface: 'home',
         onFailure,
       });
-      splits.openWithSplit(
-        { type: 'agent', id },
-        { activate: true, preferNewSplit: true }
-      );
+      openStartedBeside(id);
     };
   };
 }

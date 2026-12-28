@@ -6,7 +6,7 @@ import UsersThreeIcon from '@icon/system/regular/users-three.svg';
 import { useCurrentTeamQuery, useUserTeamsQuery } from '@queries/team/teams';
 import type { Team } from '@service-auth/generated/schemas/team';
 import type { TeamWithMembers } from '@service-auth/generated/schemas/teamWithMembers';
-import { Button, cn, OptionSelect } from '@ui';
+import { Button, cn, OptionSelect, SelectionLens } from '@ui';
 import {
   type Accessor,
   createComputed,
@@ -561,9 +561,11 @@ export function ScopeSwitcher(props: {
         role="tablist"
         aria-label={t('roxAccount.scopeSwitcherLabel')}
         title={t('roxAccount.scopeSwitcherHint')}
-        class="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-0.5 mercury:bg-(--segment-track)"
+        data-lens-group
+        class="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-0.5 mercury:relative mercury:bg-(--segment-track)"
         onKeyDown={handleTabKeyDown}
       >
+        <SelectionLens />
         <button
           ref={personalTabRef}
           type="button"
@@ -574,7 +576,7 @@ export function ScopeSwitcher(props: {
           class={cn(
             SCOPE_TAB_CLASS,
             !isTeamScope()
-              ? 'bg-panel text-ink shadow-xs mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
+              ? 'bg-panel text-ink shadow-xs'
               : 'text-ink-muted hover:bg-hover hover:text-ink'
           )}
         >
@@ -611,7 +613,7 @@ export function ScopeSwitcher(props: {
             class={cn(
               SCOPE_TAB_CLASS,
               isTeamScope()
-                ? 'bg-panel text-ink shadow-xs mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
+                ? 'bg-panel text-ink shadow-xs'
                 : 'text-ink-muted hover:bg-hover hover:text-ink'
             )}
           >

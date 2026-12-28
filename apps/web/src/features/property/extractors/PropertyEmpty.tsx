@@ -81,7 +81,9 @@ export function PropertyEmpty(props: Props) {
         />
       </Show>
       <Show when={props.label}>
-        <span class="truncate opacity-50">{props.label}</span>
+        <span class="truncate opacity-50 mercury:opacity-100">
+          {props.label}
+        </span>
       </Show>
     </span>
   );

@@ -94,6 +94,7 @@ export type { DeleteDialogProps } from './components/DeleteDialog';
 export { DeleteDialog } from './components/DeleteDialog';
 export type { DialogProps } from './components/Dialog';
 export { Dialog } from './components/Dialog';
+export { DrawnCheck } from './components/DrawnCheck';
 export type {
   DropdownCopyItemProps,
   DropdownMultiSelectItemProps,
@@ -208,6 +209,7 @@ export {
   SelectFieldTrigger,
   selectTriggerClasses,
 } from './components/Select';
+export { SelectionLens } from './components/SelectionLens';
 export type { SendButtonProps } from './components/SendButton';
 export { SendButton } from './components/SendButton';
 export { SideNav } from './components/SideNav';

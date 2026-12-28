@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { CombinedError } from '@urql/core';
 
@@ -52,5 +53,5 @@ export function propertySaveRefusal(error: unknown): string | undefined {
  */
 export function reportPropertySaveFailure(error: Error): void {
   console.error('Failed to save properties', error);
-  toast.failure(propertySaveRefusal(error) ?? 'Failed to save properties');
+  toast.failure(propertySaveRefusal(error) ?? t('taskProperties.saveFailed'));
 }

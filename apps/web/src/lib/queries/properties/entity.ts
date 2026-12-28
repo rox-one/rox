@@ -10,7 +10,6 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode, throwOnErr } from '@core/util/result';
 import { optimisticMutationDispositionOf } from '@graphql-cache/exchange/optimistic';
 import { cacheSessionGeneration } from '@graphql-cache/session-generation';
-import { Telemetry, type TraceContext } from '@rox-one/observability';
 import { entityPropertyFromApi } from '@property/api/converters';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import type {
@@ -27,6 +26,7 @@ import {
 import { isCompletedStatus } from '@property/utils/task-status';
 import { refreshCrmAssociatedSoupQueries } from '@queries/soup/crm-association';
 import { notifyEntityPropertyEntityChanged } from '@queries/soup/graphql/entity-property-revalidation';
+import { Telemetry, type TraceContext } from '@rox-one/observability';
 import { DeleteEntityPropertyDocument } from '@service-storage/graphql/generated/graphql';
 import {
   getGraphqlCacheHost,
@@ -690,7 +690,7 @@ async function reportBulkPropertySaveFailure(
     toast.failure(
       propertySaveRefusal(error) ??
         variables.failureMessage ??
-        'Failed to save properties'
+        t('taskProperties.saveFailed')
     );
     return;
   }

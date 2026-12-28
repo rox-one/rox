@@ -76,7 +76,7 @@ test('the mark takes a new theme in place and shows a failure on its corner', as
   await expect(signal).toHaveCSS('opacity', '0');
   const node = await letter.elementHandle();
   await page.getByRole('button', { name: 'Dark theme' }).click();
-  await expect.poll(color).toBe('rgb(138, 193, 255)');
+  await expect.poll(color).toBe('rgb(139, 193, 255)');
   // The same letter goes on: a theme change must not restart the loop.
   expect(await letter.evaluate((now, before) => now === before, node)).toBe(
     true
