@@ -1,6 +1,5 @@
 import { type Finish, finishes, signalInks } from './finish';
 import {
-  calmFrame,
   frame,
   holdMs,
   ink,
@@ -74,7 +73,6 @@ export function attachFavicon(link: HTMLLinkElement) {
   if (!ctx) return;
   if (typeof Path2D !== 'function' || !ctx.roundRect)
     return badgeOnly(link, ctx);
-  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let timer: number | undefined;
   let finish: Finish = finishes.clear;
   let state: MarkState = 'idle';
@@ -84,10 +82,7 @@ export function attachFavicon(link: HTMLLinkElement) {
     window.clearTimeout(timer);
     if (!ctx) return;
     const elapsed = performance.now();
-    const calm = motion?.matches ? calmFrame('idle', elapsed) : undefined;
-    const d = calm?.path ?? frame('idle', elapsed);
-    // A background tab redraws about once a second. Never leave it on a fade.
-    const opacity = document.hidden ? 1 : (calm?.opacity ?? 1);
+    const d = frame('idle', elapsed);
     const signal =
       state === 'success' ||
       state === 'error' ||
@@ -97,13 +92,13 @@ export function attachFavicon(link: HTMLLinkElement) {
         : '';
     const stroke =
       state === 'error' ? (finish.error ?? signalInks.error) : finish.ink;
-    const tone = calm ? calm.tone : toneAt('idle', elapsed);
+    const tone = toneAt('idle', elapsed);
     const letter =
       state !== 'error' && finish.tones && tone
         ? toneHex(finish.tones, tone)
         : stroke;
     const paper = finish.sky;
-    const key = d + opacity + signal + paper + stroke + letter + (badge ?? '');
+    const key = d + signal + paper + stroke + letter + (badge ?? '');
     if (key !== previous) {
       previous = key;
       ctx.setTransform(0.48, 0, 0, 0.48, 0, 0);
@@ -116,9 +111,7 @@ export function attachFavicon(link: HTMLLinkElement) {
       ctx.lineWidth = pen;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ctx.globalAlpha = opacity;
       ctx.stroke(new Path2D(d));
-      ctx.globalAlpha = 1;
       if (signal) {
         // The bottom-right signal and the unread dot never obscure one another.
         ctx.beginPath();
@@ -152,7 +145,6 @@ export function attachFavicon(link: HTMLLinkElement) {
     timer = window.setTimeout(draw, Math.ceil(delay));
   }
   document.addEventListener('visibilitychange', draw);
-  motion?.addEventListener?.('change', draw);
   draw();
   return {
     setFinish(next: Finish) {
@@ -171,7 +163,6 @@ export function attachFavicon(link: HTMLLinkElement) {
     dispose() {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', draw);
-      motion?.removeEventListener?.('change', draw);
       link.href = src;
       link.type = originalType;
     },
