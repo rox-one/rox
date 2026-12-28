@@ -185,6 +185,17 @@ impl AgentManagement {
             .await
             .map_err(failure)
     }
+
+    /// Whether safe mode is on for the caller's user.
+    async fn in_safe_mode(&self, caller: &Caller) -> Result<bool, ManagementError> {
+        Ok(self
+            .platform
+            .store()
+            .active(&UserId::new(caller.user_id.as_ref()))
+            .await
+            .map_err(safe_mode_failure)?
+            .is_some())
+    }
 }
 
 #[async_trait::async_trait]
@@ -612,14 +623,7 @@ impl ExtensionManagement for AgentManagement {
         caller: &Caller,
     ) -> Result<Vec<PackageToolRegistration>, ManagementError> {
         // Safe mode: the turn gets no package tool.
-        if self
-            .platform
-            .store()
-            .active(&UserId::new(caller.user_id.as_ref()))
-            .await
-            .map_err(safe_mode_failure)?
-            .is_some()
-        {
+        if self.in_safe_mode(caller).await? {
             return Ok(Vec::new());
         }
         let view = self.profile_view(caller, None).await?;
@@ -645,6 +649,10 @@ impl ExtensionManagement for AgentManagement {
         &self,
         caller: &Caller,
     ) -> Result<PackageAgentContext, ManagementError> {
+        // Safe mode: the turn gets no package skill, instruction or MCP server.
+        if self.in_safe_mode(caller).await? {
+            return Ok(PackageAgentContext::default());
+        }
         let view = self.profile_view(caller, None).await?;
         let catalog = self.platform.catalog();
         Ok(profile_agent_context(view.installs.iter().filter_map(
@@ -702,14 +710,7 @@ impl ExtensionManagement for AgentManagement {
         query: SurfacesQuery,
     ) -> Result<SurfacesReport, ManagementError> {
         let catalog = extension_manifest::surface_catalog();
-        if self
-            .platform
-            .store()
-            .active(&UserId::new(caller.user_id.as_ref()))
-            .await
-            .map_err(safe_mode_failure)?
-            .is_some()
-        {
+        if self.in_safe_mode(caller).await? {
             return Ok(SurfacesReport {
                 catalog,
                 slot_holders: std::collections::BTreeMap::new(),

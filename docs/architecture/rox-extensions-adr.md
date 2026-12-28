@@ -32,7 +32,8 @@
 - The agent refreshes package tools for the effective profile at the start of
   each turn. The dispatcher requires a registered handler, its allow-list
   entry, an enabled install and enabled contribution part. Safe mode suppresses
-  the tool listing. Each call still passes its existing host decision before
+  the tool listing, and the skills, instructions and MCP servers of packages.
+  Each call still passes its existing host decision before
   the handler; a tool description is not authorization.
 - Agents can request `ReadExtension` with `include: ["agent_tools"]` to inspect
   the manifest declarations (model-facing name, description, input schema,
