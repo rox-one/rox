@@ -173,6 +173,48 @@ describe('SyncEngine health telemetry', () => {
     wal.destroy();
   });
 
+  it('lets a snapshot wait for a busy person, but not for long', async () => {
+    vi.useFakeTimers();
+    const source = new MockLiveSyncSource();
+    const { wal } = makeTestWAL(source);
+    const manager = new MockLoroManager();
+    const doc = new LoroDoc();
+    vi.spyOn(manager, 'doc', 'get').mockReturnValue(doc);
+    const snapshotStore = new MockSnapshotStore<RawUpdate>();
+    const save = vi.spyOn(snapshotStore, 'save');
+    const prune = vi.spyOn(wal, 'pruneDelivered');
+    let busy = true;
+    const engine = new SyncEngine({
+      loroManager: manager,
+      awareness: makeAwareness(),
+      syncs: { wal, live: source },
+      bindings: { onRemoteState: () => {} },
+      snapshotStore,
+      busy: () => busy,
+    });
+
+    edit(doc);
+    engine.start();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(save).not.toHaveBeenCalled();
+    // The log is the only local copy of the edit until then.
+    expect(prune).not.toHaveBeenCalled();
+    busy = false;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(save).toHaveBeenCalledOnce();
+    expect(prune).toHaveBeenCalledOnce();
+
+    // Someone who never pauses gets a snapshot half a minute after it was due.
+    busy = true;
+    edit(doc);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(save).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(save).toHaveBeenCalledTimes(2);
+    engine.stop();
+    wal.destroy();
+  });
+
   it('counts writable local Loro batches across a reset and reports once at owner stop', async () => {
     const sample = vi.spyOn(Telemetry, 'recordAnonymousSample');
     vi.spyOn(Math, 'random').mockReturnValueOnce(0);
