@@ -155,7 +155,7 @@ export function RoxMaterialSettings() {
           {(look) => (
             <button
               type="button"
-              class="flex min-w-0 flex-col items-center gap-2 p-2 text-xs rounded-xl border border-card-line bg-card-fill aria-pressed:border-accent aria-pressed:bg-accent/10"
+              class="flex min-w-0 flex-col items-center gap-2 p-2 text-xs rounded-xl border border-card-line bg-card-fill mercury:not-aria-pressed:border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
               aria-pressed={!roxMarkPalette() && markChoice() === look}
               aria-label={lookName(look)}
               onClick={() => choose(look)}

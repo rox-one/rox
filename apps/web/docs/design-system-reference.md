@@ -151,7 +151,7 @@ mock; prefer not mocking `@ui`.
   | Heights of `sm`, `md`, `lg` controls | `h-(--control-height-sm)`, `-md`, `-lg` |
   | Window frame, menu, composer, dialog | `rounded-window`, `rounded-menu`, `rounded-composer`, `rounded-dialog` |
   | Card on a page | `rounded-xl` with `shadow-card`; on Home also `--card-padding` and `--card-gap` |
-  | Line and fill of a card that `Card` does not draw | `border border-card-line bg-card-fill`, or `bg-(--card-fill,var(--color-panel))` where other themes need an opaque one |
+  | Line and fill of a card that `Card` does not draw | `border border-card-line bg-card-fill`, with `hover:bg-card-hover` when it opens something, or `bg-(--card-fill,var(--color-panel))` where other themes need an opaque one |
 
   `rounded-full` is for what is round in every theme: avatars, status dots,
   switches, call controls. A `ComposerSurface` that lies on the page and does

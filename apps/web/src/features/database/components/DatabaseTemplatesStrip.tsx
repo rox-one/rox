@@ -123,7 +123,7 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                 type="button"
                 data-template-id={template.id}
                 onClick={() => props.onSelectTemplate?.(template)}
-                class="group flex flex-col gap-2 rounded-xl border border-card-line bg-card-fill p-3 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                class="group flex flex-col gap-2 rounded-xl border border-card-line bg-card-fill p-3 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
               >
                 <span class="flex size-8 items-center justify-center rounded-lg border border-edge-muted text-ink-muted transition-colors group-hover:text-ink">
                   <Icon aria-hidden={true} class="size-4" />

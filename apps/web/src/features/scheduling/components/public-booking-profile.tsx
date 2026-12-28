@@ -56,7 +56,7 @@ export function PublicBookingProfile(props: {
             <Dynamic
               component={props.onEvent ? 'button' : 'div'}
               type={props.onEvent ? 'button' : undefined}
-              class="group flex items-start justify-between gap-5 rounded-xl border border-card-line bg-(--card-fill,var(--color-surface-1)) p-5 text-left transition-colors enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent @min-[640px]/public-booking:p-6"
+              class="group flex items-start justify-between gap-5 rounded-xl border border-card-line bg-(--card-fill,var(--color-surface-1)) p-5 text-left transition-colors enabled:hover:bg-card-hover focus-visible:outline-2 focus-visible:outline-accent @min-[640px]/public-booking:p-6"
               onClick={
                 props.onEvent ? () => props.onEvent?.(event.slug) : undefined
               }

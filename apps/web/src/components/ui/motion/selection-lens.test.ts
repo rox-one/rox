@@ -70,11 +70,11 @@ describe('the lens behind a chosen row', () => {
       return disposeRoot;
     });
     await vi.waitFor(() =>
-      expect(lens.style.transform).toBe('translate(0px, 0px)')
+      expect(getComputedStyle(lens).transform).toBe('translate(0px, 0px)')
     );
     row.before(document.createElement('div'));
     await vi.waitFor(() =>
-      expect(lens.style.transform).toBe('translate(0px, 30px)')
+      expect(getComputedStyle(lens).transform).toBe('translate(0px, 30px)')
     );
     dispose();
     group.remove();

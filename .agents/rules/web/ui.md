@@ -28,7 +28,8 @@ alwaysApply: false
 - **FE-72** Shift lightness with `oklab(from X calc(l ± n) a b)`, never
   `oklch(from X … c h)`: Chrome drops a near-neutral color's hue (pink).
 - Theme tokens stay in `index.css`'s one `:root, [data-theme-light]` block and
-  its one light override; only a theme's finish (`mercury.css`) resets them.
+  its one light override; only a theme's finish (`mercury.css`) and the site
+  look of the other themes (`site.css`) reset them.
 - **FE-27** No `cursor-pointer` (ast-grep `tsx-no-cursor-pointer`).
 - **FE-28** Dialogs rely on Kobalte's default autofocus: make the target the
   first tabbable element. Override `onOpenAutoFocus` only for a proven need,

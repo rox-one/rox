@@ -26,6 +26,7 @@ html:not([data-theme-finish])[data-theme-light] {
   /* A tint and not a color, so a card shows on a page, in a dialog, and in
      another card. */
   --card-fill: color-mix(in oklab, var(--color-ink) 4%, transparent);
+  --card-hover: color-mix(in oklab, var(--color-ink) 7%, transparent);
   --site-card: var(--color-card, color-mix(in oklab, var(--color-ink) 3.5%, var(--color-panel)));
   --site-card-hover: color-mix(in oklab, var(--color-ink) 6%, var(--color-panel));
 
@@ -56,6 +57,7 @@ html:not([data-theme-finish])[data-theme-light='false'] {
   --site-card: var(--color-card, color-mix(in oklab, var(--color-ink) 5.5%, var(--color-panel)));
   --site-card-hover: color-mix(in oklab, var(--color-ink) 8.5%, var(--color-panel));
   --card-fill: color-mix(in oklab, var(--color-ink) 5.5%, transparent);
+  --card-hover: color-mix(in oklab, var(--color-ink) 9%, transparent);
   --site-float-line: rgb(255 255 255 / 0.14);
   --site-float-shade: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
   --site-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px -6px rgb(0 0 0 / 0.5);
