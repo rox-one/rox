@@ -531,15 +531,11 @@ fn the_whatsapp_session_service_never_points_at_the_fake_server() {
 /// has to track the instance, or a named stack's sandboxes join the wrong one.
 #[test]
 fn local_sandboxes_join_the_instances_compose_network() {
+    let default = Instance::derive(None, None).unwrap();
     let named = Instance::derive(Some("2508"), None).unwrap();
-    let default_env = LocalEnv::for_instance(
-        Mode::Local,
-        &Instance::derive(None, None).unwrap(),
-        true,
-        Tunnels::default(),
-    )
-    .unwrap()
-    .to_env();
+    let default_env = LocalEnv::for_instance(Mode::Local, &default, true, Tunnels::default())
+        .unwrap()
+        .to_env();
     let named_env = LocalEnv::for_instance(Mode::Local, &named, true, Tunnels::default())
         .unwrap()
         .to_env();
@@ -548,7 +544,7 @@ fn local_sandboxes_join_the_instances_compose_network() {
         default_env
             .get("LOCAL_CONTAINER_NETWORK")
             .map(String::as_str),
-        Some("rox_services")
+        Some(format!("{}_services", default.project_name()).as_str())
     );
     assert_eq!(
         named_env.get("LOCAL_CONTAINER_NETWORK").map(String::as_str),
