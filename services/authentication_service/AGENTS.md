@@ -36,8 +36,9 @@ FusionAuth `user.create` webhook, not the precheck routes. Docs:
   wherever the rollout is on, or agent effects wait in the outbox.
 - New Outlook connections need `OUTLOOK_CONNECTIONS_ENABLED` and the user's
   `enable-outlook` flag; reconnects read neither.
-- Session codes redeem once; never record the code, a `token=` URL or a refresh
-  token. User ids are emails: spans record counts.
+- Emailed and session codes are redeemed only by our own `fetch`, apps and
+  programs (`refuse_foreign_page`), session codes once. Never record the code, a
+  `token=` URL or a refresh token. User ids are emails: spans record counts.
 - `POST /logout` works with an expired token and checks `Origin`; a 200 doesn't
   confirm FusionAuth sessions ended.
 - `/oauth/redirect` `invalid_origin`: the page is missing from
