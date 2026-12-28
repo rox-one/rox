@@ -55,6 +55,12 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --elevated-control-scale: 0.5;
   }
 
+  /* Touch controls keep their size; a phone only draws its cards closer. */
+  &[data-theme-density='compact'] {
+    --card-padding: 0.8125rem;
+    --card-gap: 0.625rem;
+  }
+
   &[data-theme-density='compact']:not([data-touch-device='true']) {
     --control-height-sm: 1.625rem;
     --control-height-md: 1.75rem;
@@ -62,8 +68,6 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --sidebar-row-height: 1.8125rem;
     --sidebar-row-gap: 0.0625rem;
     --sidebar-section-gap: 1.125rem;
-    --card-padding: 0.8125rem;
-    --card-gap: 0.625rem;
   }
 }
 

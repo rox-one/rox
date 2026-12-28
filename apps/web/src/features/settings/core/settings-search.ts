@@ -271,9 +271,7 @@ const SETTINGS: Setting[] = [
     title: 'Mercury',
     label: () => t('mercuryTheme.title'),
     target: 'Mercury',
-    // Its density has no entry: phones leave that row out.
-    keywords:
-      'theme glass look reset density compact loose spacing тема стекло вид сбросить плотность компактно свободно',
+    keywords: 'theme glass look reset тема стекло вид сбросить',
     mercury: true,
   },
   {
@@ -307,6 +305,15 @@ const SETTINGS: Setting[] = [
     label: () => `${t('mercuryTheme.radius')} · ${t('mercuryTheme.title')}`,
     target: 'Mercury rounding',
     keywords: 'corner corners radius rounded theme углы радиус тема',
+    mercury: true,
+  },
+  {
+    tab: 'Appearance',
+    title: 'Density · Mercury',
+    label: () => `${t('mercuryTheme.density')} · ${t('mercuryTheme.title')}`,
+    target: 'Mercury density',
+    keywords:
+      'compact loose spacing size theme компактно свободно отступы тема',
     mercury: true,
   },
   {

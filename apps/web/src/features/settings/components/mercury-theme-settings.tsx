@@ -1,5 +1,4 @@
 import { t } from '@app/lib/i18n';
-import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { ColorPickerPopover } from '@theme/components/ColorPickerPopover';
 import { fromLch, toHex } from '@theme/mercury/color-math';
 import {
@@ -240,18 +239,20 @@ export function MercuryThemeSettings() {
           max={MERCURY_RADIUS_RANGE.max}
           onChange={(radius) => updateMercurySettings({ radius })}
         />
-        {/* Touch controls keep their size, so a phone has nothing to change. */}
-        <Show when={!isTouchDevice()}>
-          <SettingsRow label={t('mercuryTheme.density')} stackOnNarrow>
-            <Tabs
-              aria-label={t('mercuryTheme.density')}
-              size="sm"
-              options={densities()}
-              value={mercurySettings().density}
-              onChange={(density) => updateMercurySettings({ density })}
-            />
-          </SettingsRow>
-        </Show>
+        <SettingsRow
+          label={t('mercuryTheme.density')}
+          target="Mercury density"
+          stackOnNarrow
+        >
+          <Tabs
+            aria-label={t('mercuryTheme.density')}
+            size="sm"
+            touch="segmented"
+            options={densities()}
+            value={mercurySettings().density}
+            onChange={(density) => updateMercurySettings({ density })}
+          />
+        </SettingsRow>
       </SettingsCard>
     </SettingsSection>
   );

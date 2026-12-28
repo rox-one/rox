@@ -98,11 +98,11 @@ describe('individual settings search', () => {
 
     for (const [query, target] of [
       ['mercury', 'mercury'],
-      ['density', 'mercury'],
       ['accent', 'mercury-color'],
       ['color strength', 'mercury-color-strength'],
       ['transparency', 'mercury-transparency'],
       ['rounded corners', 'mercury-rounding'],
+      ['density', 'mercury-density'],
     ]) {
       expect(targets(query, true)).toContain(target);
       expect(targets(query, false)).not.toContain(target);

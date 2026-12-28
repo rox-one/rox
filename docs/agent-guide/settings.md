@@ -875,8 +875,8 @@ apply to the open app as they change, and are stored per browser
   and floating surfaces let through.
 - **Rounding** (4–20 px, 10 at first): a card's corner; controls, menus, and
   dialogs follow it.
-- **Density**, on desktop only: **Compact** at first, or **Loose**. Touch sizes
-  never change.
+- **Density**: **Compact** at first, or **Loose**. On touch only the spacing of
+  cards follows it; controls and rows keep their touch size.
 
 **Reset** appears once something differs and restores all of them. Editing or
 copying Mercury with the pencil makes a custom theme with the colors and corners
