@@ -24,17 +24,18 @@ To click through by hand, start the fixture and open `http://127.0.0.1:3021/`:
 bunx vite --config tests/ui/onboarding/vite.config.ts
 ```
 
-- Add `&theme=cream` or `&theme=dark` to preview either palette. Without an override,
-  the fixture follows the system color scheme. Overrides survive simulated redirects.
+- The interface is in Russian, the app's default language, and keeps one light
+  palette. Add `&theme=cream` or `&theme=dark` to open it under either app theme.
 - `/?view=signup` shows the signed-out slides; Google or Microsoft sign-up continues into the flow.
 - `/?view=flow&next=/channel/x` shows the signed-in flow with a deep link.
-- `/?view=flow&step=plan&handoff` finishes on the phone-browser last screen,
-  "Macro is better on desktop", instead of landing in the app; `&handoff=android`
+- `/?view=flow&step=team&handoff` finishes on the phone-browser last screen,
+  "Rox is better on desktop", instead of landing in the app; `&handoff=android`
   shows the Google Play button.
 - `/?view=flow&teamsLatency=800` holds only the team list for that long, as the
   app's fresh read on entry does; seed `teams` with another `ownerId` to see a
   teammate's welcome.
-- `/?view=flow&step=plan` opens that step. `step` must be a current step name.
+- `/?view=flow&step=tools` opens that step. A step removed from the flow, such as
+  `plan`, opens the one that took its place; an unknown name opens the first.
   Progress is stored in localStorage, so a later load without the query stays
   on the saved step. Saved progress wins over `step`.
 

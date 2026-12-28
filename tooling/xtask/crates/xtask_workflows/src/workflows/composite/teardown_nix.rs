@@ -3,6 +3,9 @@
 
 use gh_workflow::{CompositeAction, Step};
 
+#[cfg(test)]
+mod test;
+
 pub fn teardown_nix() -> CompositeAction {
     CompositeAction::new(
         "Teardown Nix",

@@ -269,8 +269,7 @@ fn hosted_publish_runner_skips_the_nix_cache_teardown() {
     let updates = yaml
         .find("  publish-release:")
         .expect("updater publish job");
-    // `fuser -km /nix` kills the runner itself where /nix is the root
-    // filesystem, losing the job and its logs. Only cache-volume jobs tear down.
+    // This hosted job has no cache volume to tear down.
     assert!(
         !yaml[updates..].contains("teardown-nix"),
         "{}",

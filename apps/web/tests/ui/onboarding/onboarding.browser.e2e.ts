@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { ONBOARDING_STEPS } from '../../../src/features/onboarding/core/steps';
 import { fixtureConnectorIcon } from '../../../src/features/onboarding/tests/connector-icons';
 import {
   accentSwatch,
@@ -18,10 +19,6 @@ test('a new user signs up, connects everything, and finishes on Free', async ({
   await accentSwatch(page, 'Коралловый').click();
   await expect(page.getByRole('radio', { name: 'Коралловый' })).toBeChecked();
   await page.getByRole('button', { name: 'Начать' }).click();
-  await expect(
-    heading(page, 'Рабочее пространство, которому можно доверять.')
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Продолжить' }).click();
 
   // Google sign-up leaves the page; the account exists when it returns.
   await page.getByRole('button', { name: 'Продолжить с Google' }).click();
@@ -38,35 +35,39 @@ test('a new user signs up, connects everything, and finishes on Free', async ({
   await expect(heading(page, /Добавьте личную/)).toBeVisible();
   await page.getByRole('button', { name: 'Пропустить пока' }).click();
 
-  await expect(heading(page, 'Connect your tools.')).toBeVisible();
+  await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
   await page.getByLabel('Поиск интеграций и MCP').fill('lin');
   await expect(page.getByRole('button', { name: /Notion/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Connect Linear' }).click();
   await expect(
     page.getByRole('button', { name: 'Connected to Linear' })
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
 
-  await expect(heading(page, 'Built for teams.')).toBeVisible();
+  await expect(heading(page, 'Создайте организацию.')).toBeVisible();
   await expect(page.locator('#team-name')).toHaveValue('Acme');
-  await expect(page.getByLabel('Teammate 1 email')).toHaveValue(
+  await expect(page.getByLabel('Коллегу 1 email')).toHaveValue(
     'grace@acme.com'
   );
   await page
-    .getByRole('button', { name: 'Создать команду и пригласить 2' })
+    .getByRole('button', { name: 'Создать организацию и пригласить 2' })
     .click();
-  await expect(page.getByText("You're on Acme")).toBeVisible();
-  await page.getByRole('button', { name: 'Copy invite link' }).click();
+  await expect(page.getByText('Вы в команде Acme')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Скопировать ссылку-приглашение' })
+    .click();
   await expect
     .poll(async () => (await fakeEvents(page)).map((e) => e.data))
     .toContainEqual({ action: 'invite_link_copied' });
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
 
   // No features, trial, or Pro screen: the team step finishes onboarding free.
   await expect(
     heading(page, 'Which features do you want to try first?')
   ).toHaveCount(0);
-  await expect(heading(page, 'Free Claude & GPT for 30 days.')).toHaveCount(0);
+  await expect(heading(page, 'Claude и GPT бесплатно на 30 дней.')).toHaveCount(
+    0
+  );
   await expectLanded(page, 'Entered Rox at /home');
   const world = await fakeWorld(page);
   expect(world.viewer).toMatchObject({
@@ -85,7 +86,6 @@ test('a new user signs up, connects everything, and finishes on Free', async ({
 test('a deep link survives the inbox OAuth round-trip', async ({ page }) => {
   await openFixture(page, '/?view=flow&next=/channel/launch');
   await page.getByRole('button', { name: 'Начать' }).click();
-  await page.getByRole('button', { name: 'Продолжить' }).click();
 
   await page
     .getByRole('button', { name: 'Импортировать рабочую почту' })
@@ -95,12 +95,11 @@ test('a deep link survives the inbox OAuth round-trip', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Продолжить' }).click();
   await page.getByRole('button', { name: 'Пропустить пока' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  // A work domain must create its team; there is no Skip on this step.
+  await page.getByRole('button', { name: 'Продолжить' }).click();
   await page
-    .getByRole('button', { name: 'Создать команду и пригласить 2' })
+    .getByRole('button', { name: 'Создать организацию и пригласить 2' })
     .click();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
 
   await expectLanded(page, 'Entered Rox at /channel/launch');
 });
@@ -117,9 +116,11 @@ test('a removed step link resumes at the team step without a Pro screen', async 
       },
     ],
   });
-  await expect(heading(page, 'Built for teams.')).toBeVisible();
-  await expect(heading(page, 'Free Claude & GPT for 30 days.')).toHaveCount(0);
-  await expect(heading(page, 'Get more with Pro.')).toHaveCount(0);
+  await expect(heading(page, 'Создайте организацию.')).toBeVisible();
+  await expect(heading(page, 'Claude и GPT бесплатно на 30 дней.')).toHaveCount(
+    0
+  );
+  await expect(heading(page, 'Больше возможностей с Pro.')).toHaveCount(0);
 
   await page.evaluate(() => {
     localStorage.setItem(
@@ -128,10 +129,12 @@ test('a removed step link resumes at the team step without a Pro screen', async 
     );
   });
   await page.reload();
-  await expect(heading(page, 'Built for teams.')).toBeVisible();
+  await expect(heading(page, 'Создайте организацию.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Back to previous step' }).click();
-  await expect(heading(page, 'Connect your tools.')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Вернуться на предыдущий шаг' })
+    .click();
+  await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
 });
 
 test('a work-email link shows the inbox that is already connected', async ({
@@ -211,9 +214,7 @@ test('someone who joined a team is welcomed to it, never to workspace creation',
   await proofShot(page, 'teammate-welcome-phone');
 
   await page.getByRole('button', { name: 'Начать' }).click();
-  await expect(
-    heading(page, 'Рабочее пространство, которому можно доверять.')
-  ).toBeVisible();
+  await expect(heading(page, /Подключите рабочую/)).toBeVisible();
 });
 
 test('a long team name wraps inside a phone screen', async ({ page }) => {
@@ -276,11 +277,13 @@ test('a legacy checkout return cannot open a Pro or trial screen', async ({
 }) => {
   await openFixture(page, '/?view=flow&subscriptionSuccess=true&type=premium');
   await expect(heading(page, 'Создайте рабочее пространство')).toBeVisible();
-  await expect(heading(page, 'Your workspace is ready.')).toHaveCount(0);
-  await expect(heading(page, 'Get more with Pro.')).toHaveCount(0);
-  await expect(heading(page, 'Free Claude & GPT for 30 days.')).toHaveCount(0);
+  await expect(heading(page, 'Рабочее пространство готово.')).toHaveCount(0);
+  await expect(heading(page, 'Больше возможностей с Pro.')).toHaveCount(0);
+  await expect(heading(page, 'Claude и GPT бесплатно на 30 дней.')).toHaveCount(
+    0
+  );
   await expect(
-    page.getByRole('button', { name: 'Start 30 day trial' })
+    page.getByRole('button', { name: 'Начать 30 дней бесплатно' })
   ).toHaveCount(0);
 });
 
@@ -297,8 +300,8 @@ test('an existing team member just confirms and starts on Free', async ({
     );
   });
   await page.reload();
-  await expect(page.getByText("You're on Acme")).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Вы в команде Acme')).toBeVisible();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
   await expectLanded(page, 'Entered Rox at /home');
   const world = await fakeWorld(page);
   expect(world.record.status).toBe('completed');
@@ -309,9 +312,7 @@ test('an existing team member just confirms and starts on Free', async ({
   });
 });
 
-test('a personal address refers friends instead of creating a team', async ({
-  page,
-}) => {
+test('a personal address names its own organization', async ({ page }) => {
   await openFixture(page, '/?view=flow', {
     record: { status: 'active', suggestedTeamDomain: undefined },
   });
@@ -322,37 +323,43 @@ test('a personal address refers friends instead of creating a team', async ({
     );
   });
   await page.reload();
-  await expect(heading(page, 'Пригласите друзей.')).toBeVisible();
-  await expect(page.getByText('Workspace name')).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Скопировать реферальную ссылку' })
-    .click();
-  await page.getByLabel('Друг 1 email').fill('grace@example.com');
-  await page.getByRole('button', { name: 'Отправить приглашения: 1' }).click();
+  await expect(heading(page, 'Создайте организацию.')).toBeVisible();
+  // No domain to share, so nobody can be let in by address.
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  const create = page.getByRole('button', { name: 'Создать организацию' });
+  await expect(create).toBeDisabled();
+  expect((await fakeWorld(page)).teams).toEqual([]);
+
+  await page.getByLabel('Название организации').fill('Студия Рокс');
+  await expect(page.getByText('https://rox.one/@studiya-roks')).toBeVisible();
+  await create.click();
+  await expect(page.getByText('Вы в команде Студия Рокс')).toBeVisible();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
   await expectLanded(page, 'Entered Rox at /home');
   const world = await fakeWorld(page);
-  expect(world.teams).toEqual([]);
-  expect((await fakeEvents(page)).map((e) => e.data)).toEqual(
-    expect.arrayContaining([
-      { action: 'referral_link_copied' },
-      { action: 'referrals_sent', invites_sent: 1 },
-    ])
-  );
+  expect(world.teams).toEqual([
+    { name: 'Студия Рокс', ownerId: world.viewer?.id },
+  ]);
 });
 
-test('staff can bypass onboarding from any step', async ({ page }) => {
+test('an account without a handle claims one before it can start', async ({
+  page,
+}) => {
   await openFixture(page, '/?view=flow', {
     viewer: {
-      id: 'macro|wolf@rox.one',
-      email: 'wolf@rox.one',
+      id: 'macro|grace@acme.com',
+      email: 'grace@acme.com',
       tutorialComplete: false,
       licensed: false,
     },
   });
   await expect(heading(page, 'Создайте рабочее пространство')).toBeVisible();
-  await page.getByRole('button', { name: 'Bypass' }).click();
-  await expectLanded(page, 'Entered Rox at /home');
-  expect((await fakeWorld(page)).record.status).toBe('completed');
+  const start = page.getByRole('button', { name: 'Начать' });
+  await expect(start).toBeDisabled();
+  await page.getByLabel('Имя пользователя').fill('grace');
+  await start.click();
+  await expect(heading(page, /Подключите рабочую/)).toBeVisible();
+  expect((await fakeWorld(page)).viewer?.handle).toBe('grace');
 });
 
 test('a finished user is sent straight into the app', async ({ page }) => {
@@ -375,8 +382,10 @@ test.describe('with motion', () => {
   }) => {
     await openFixture(page, '/?view=signup', { viewer: null });
     const steps: [string, string | RegExp][] = [
-      ['Начать', 'Рабочее пространство, которому можно доверять.'],
-      ['Продолжить', /Продолжите с рабочей/],
+      ['Начать', /Продолжите с рабочей/],
+      ['Вернуться на предыдущий шаг', 'Создайте рабочее пространство'],
+      // Back sits outside the slide; this one is inside the slide in flight.
+      ['Начать', /Продолжите с рабочей/],
     ];
     await expect(heading(page, 'Создайте рабочее пространство')).toBeVisible();
     for (const [button, next] of steps) {
@@ -398,10 +407,6 @@ test.describe('with motion', () => {
     await openFixture(page, '/?view=flow');
     await page.getByRole('button', { name: 'Начать' }).click();
     await expect(
-      heading(page, 'Рабочее пространство, которому можно доверять.')
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Продолжить' }).click();
-    await expect(
       page.getByRole('button', { name: 'Импортировать рабочую почту' })
     ).toBeEnabled();
     await expect(page.locator('[inert]')).toHaveCount(0);
@@ -413,16 +418,24 @@ test.describe('on a phone-sized screen', () => {
 
   test('the steps fit without horizontal scrolling', async ({ page }) => {
     await openFixture(page, '/?view=flow');
-    for (const next of ['Начать', 'Продолжить']) {
-      const overflow = await page.evaluate(
+    const overflow = () =>
+      page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth
       );
-      expect(overflow).toBeLessThanOrEqual(0);
-      await page.getByRole('button', { name: next }).click();
-    }
+    await expect(heading(page, 'Создайте рабочее пространство')).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Начать' }).click();
     await expect(heading(page, /Подключите рабочую/)).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Пропустить пока' }).click();
+    await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
   });
 });
+
+// Onboarding keeps one light palette whatever the app or system theme is.
+const LIGHT_BACKGROUND = 'rgb(232, 238, 246)';
+const LIGHT_INK = 'rgb(35, 43, 53)';
 
 for (const width of [1440, 390]) {
   for (const theme of ['cream', 'dark'] as const) {
@@ -430,18 +443,11 @@ for (const width of [1440, 390]) {
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      await openFixture(page, `/?view=flow&theme=${theme}`);
-      const background =
-        theme === 'cream' ? 'rgb(245, 241, 232)' : 'rgb(0, 0, 0)';
-      const ink = theme === 'cream' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
-      for (const step of [
-        'welcome',
-        'security',
-        'work',
-        'personal',
-        'tools',
-        'team',
-      ]) {
+      await openFixture(page, `/?view=flow&theme=${theme}`, {
+        routineSuggestionsEnabled: true,
+        routineSuggestions: { status: 'none', suggestions: [] },
+      });
+      for (const step of ONBOARDING_STEPS) {
         await page.evaluate((step) => {
           localStorage.setItem(
             'onboarding-flow-step',
@@ -451,12 +457,12 @@ for (const width of [1440, 390]) {
         await page.reload();
         await expect(page.locator('.onboarding-flow')).toHaveCSS(
           'background-color',
-          background
+          LIGHT_BACKGROUND
         );
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.getByRole('heading', { level: 1 })).toHaveCSS(
           'color',
-          ink
+          LIGHT_INK
         );
         expect(
           await page.evaluate(
@@ -464,7 +470,7 @@ for (const width of [1440, 390]) {
           )
         ).toBe(true);
       }
-      // The explicit palette also survives a simulated Google redirect that drops query params.
+      // The palette holds after a simulated Google redirect that drops query params.
       await page.evaluate(() =>
         localStorage.setItem(
           'onboarding-flow-step',
@@ -478,7 +484,7 @@ for (const width of [1440, 390]) {
       await expect(page.getByText('ada@acme.com')).toBeVisible();
       await expect(page.locator('.onboarding-flow')).toHaveCSS(
         'background-color',
-        background
+        LIGHT_BACKGROUND
       );
     });
   }
@@ -492,21 +498,17 @@ test('system theme changes keep the current onboarding step and selected accent'
   await accentSwatch(page, 'Коралловый').click();
   await page.getByRole('button', { name: 'Начать' }).click();
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(
-    heading(page, 'Рабочее пространство, которому можно доверять.')
-  ).toBeVisible();
+  await expect(heading(page, /Подключите рабочую/)).toBeVisible();
   await expect(page.locator('.onboarding-flow')).toHaveCSS(
     'background-color',
-    'rgb(245, 241, 232)'
+    LIGHT_BACKGROUND
   );
   expect((await fakeWorld(page)).accent).toBe('#f77d67');
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect(
-    heading(page, 'Рабочее пространство, которому можно доверять.')
-  ).toBeVisible();
+  await expect(heading(page, /Подключите рабочую/)).toBeVisible();
   await expect(page.locator('.onboarding-flow')).toHaveCSS(
     'background-color',
-    'rgb(0, 0, 0)'
+    LIGHT_BACKGROUND
   );
 });
 
@@ -554,7 +556,7 @@ test('tools keep Drive and Sheets, hide excluded Google apps and preserve native
     )
   );
   await page.reload();
-  await expect(heading(page, 'Connect your tools.')).toBeVisible();
+  await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
   for (const name of ['Gmail', 'Google Calendar']) {
     await expect(
       page.getByRole('button', { name: `Connect ${name}`, exact: true })
@@ -676,7 +678,7 @@ for (const status of ['notConnected', 'needsReauth'] as const) {
       )
     );
     await page.reload();
-    await expect(heading(page, 'Connect your tools.')).toBeVisible();
+    await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
     await page
       .getByRole('button', { name: 'Connect GitHub', exact: true })
       .click();
@@ -686,7 +688,7 @@ for (const status of ['notConnected', 'needsReauth'] as const) {
         exact: true,
       })
     ).toBeDisabled();
-    await expect(heading(page, 'Connect your tools.')).toBeVisible();
+    await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
     expect((await fakeWorld(page)).connectors).toEqual([
       { slug: 'github', status: 'connected' },
     ]);
@@ -748,7 +750,7 @@ test('connecting an inbox starts the first suggestions generation once, without 
   await openFixture(page, '/?view=flow&step=tools', {
     suggestionsEnabled: true,
   });
-  await expect(heading(page, 'Connect your tools.')).toBeVisible();
+  await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
   const starts = () =>
     page.evaluate(
       () =>
@@ -807,16 +809,12 @@ test.describe('a phone browser finishing onboarding', () => {
     ).toEqual([{ action: 'viewed' }, { action: 'continue_in_browser' }]);
   });
 
-  test('ends there after the routines step finishes Free', async ({
-    page,
-  }) => {
+  test('ends there after the routines step finishes Free', async ({ page }) => {
     await openFixture(page, '/?view=flow&step=routines&handoff', {
       routineSuggestionsEnabled: true,
       routineSuggestions: { status: 'none', suggestions: [] },
     });
-    await expect(
-      heading(page, 'Поставьте рутину на автопилот.')
-    ).toBeVisible();
+    await expect(heading(page, 'Поставьте рутину на автопилот.')).toBeVisible();
     await page
       .getByRole('button', { name: 'Продолжить в рабочее пространство' })
       .click();
@@ -834,20 +832,20 @@ test('an email-code user is advised to connect their verified IMAP email and can
     outlookAvailable: true,
   });
 
-  await expect(heading(page, 'Connect your work email.')).toBeVisible();
+  await expect(heading(page, 'Подключите рабочую почту.')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Connect alex@example.org' })
+    page.getByRole('button', { name: 'Подключить alex@example.org' })
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Continue with Google' })
+    page.getByRole('button', { name: 'Импортировать рабочую почту' })
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Continue with Microsoft' })
+    page.getByRole('button', { name: 'Импортировать из Microsoft' })
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Use a different account' })
+    page.getByRole('button', { name: 'Использовать другой аккаунт' })
   ).toBeVisible();
 
-  await page.getByRole('button', { name: 'Skip for now' }).click();
-  await expect(heading(page, 'Connect your tools.')).toBeVisible();
+  await page.getByRole('button', { name: 'Пропустить пока' }).click();
+  await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
 });
