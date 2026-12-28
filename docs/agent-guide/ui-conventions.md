@@ -84,7 +84,8 @@ a preview. Other touch headers keep
 their current controls until their views are split. Recent, Folders, and Agents lists use the same islands (filters,
 view options, New, expandable Search) with active filter chips below; Search
 keeps its full-width field with facet chips under it. Inputs, search fields,
-and filter chips are pills on the control frame. The [design system rule](../../.agents/rules/web/design-system.md)
+and filter chips are pills on the control frame (the Mercury theme gives them,
+Buttons, and tabs the person's corner radius). The [design system rule](../../.agents/rules/web/design-system.md)
 lists which control to use for each role.
 
 Desktop view-sidebar header actions use `size="icon-xs"` (24px) with 16px

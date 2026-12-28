@@ -34,9 +34,9 @@ exceptions: [design system reference](../../../apps/web/docs/design-system-refer
   tab treatments stay flat (no raised edges, gradients, or shadows).
 - **FE-65** Set `Tabs`' `touch` prop; an overflowing touch header uses a
   `MobileDrawer` selector, not a scroll strip.
-- **FE-66** Single-line inputs are pills at control heights (`Input`,
+- **FE-66** Single-line inputs are `rounded-control` at control heights (`Input`,
   `InputGroup`, `SearchBar`, `settings-input`); filter chips share that frame
-  with `overlay-*` hovers, never raw `ink/5` tints.
+  with `overlay-*` hovers, never raw `ink/5` tints. Themes set both: no fixed ones.
 - **FE-67** Overlays use `menu-surface` or `Dialog` (`elevated-surface`), not custom
   fills, borders, shadows, or edge-reaching child fills (`tsx-overlay-canonical-surface`).
   Put menu content in `MenuLayer`: parent + 1, clamped at 4; explicit `depth` overrides
