@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@app/constants/hotkeys', () => ({
   GO_TO_COMMAND_SCOPE: 'go-to',
-  GO_TO_LEADER_KEY: 'g',
+  GO_TO_LEADER_KEY: 'r',
 }));
 vi.mock('@app/features/command/state', () => ({
   CommandState: { isOpen: () => false },

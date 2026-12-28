@@ -1,10 +1,10 @@
 import type { ValidHotkey } from '@core/hotkey/types';
 import { registerScope } from '@core/hotkey/utils';
 
-/** Leader key for vim-style "go to" commands (g + key sequences) */
-export const GO_TO_LEADER_KEY: ValidHotkey = 'g';
+/** Leader key for "go to" navigation commands (r + key sequences) */
+export const GO_TO_LEADER_KEY: ValidHotkey = 'r';
 
-/** Command scope for 'g' leader key (vim-style "go to" commands) */
+/** Command scope for 'r' leader key ("go to" navigation commands) */
 export const GO_TO_COMMAND_SCOPE = 'command-scope-go-to';
 
 /** Leader key for opening command menu categories */

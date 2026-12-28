@@ -22,6 +22,7 @@ import { useGoToKey } from './go-to-key';
 import { isNavItemActive } from './nav-active';
 import {
   NavButtonContent,
+  NavShortcut,
   navButton,
   navMenuPlacement,
   navTooltipPlacement,
@@ -151,6 +152,13 @@ export function MoreMenu(props: MoreMenuProps) {
                       class="size-4 text-ink-muted"
                     />
                     <span class="flex-1 truncate text-ink">{item.label}</span>
+                    <Show when={item.hotkeyToken}>
+                      {(token) => (
+                        <NavShortcut
+                          tokens={[TOKENS.sidebar.goToLeader, token()]}
+                        />
+                      )}
+                    </Show>
                   </Dropdown.Item>
                 )}
               </For>

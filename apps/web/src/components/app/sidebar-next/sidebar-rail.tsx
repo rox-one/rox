@@ -28,9 +28,9 @@ import { useNavItemGates } from './use-nav-item-gates';
  * are the person's choice (Settings, Appearance).
  *
  * There is no slim mode or hover-peek overlay. `cmd+.` toggles navigation in
- * the active workspace. The `g`-prefixed nav shortcuts are registered by
+ * the active workspace. The `r`-prefixed nav shortcuts are registered by
  * `GoToHotkeys`, which `Layout` mounts separately. Each button's tooltip
- * carries its shortcut, and after `g` is pressed each button shows its
+ * carries its shortcut, and after `r` is pressed each button shows its
  * destination key in a corner badge.
  *
  * In a low window the section buttons shrink, and those that still don't fit

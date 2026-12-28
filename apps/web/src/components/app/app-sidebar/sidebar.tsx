@@ -64,6 +64,7 @@ import PaperPlaneTiltIcon from '@icon/system/regular/paper-plane-tilt.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import ActivityIcon from '@icon/system/regular/pulse.svg';
 import PuzzlePieceIcon from '@icon/system/regular/puzzle-piece.svg';
+import RowsIcon from '@icon/system/regular/rows.svg';
 import ShapesIcon from '@icon/system/regular/shapes.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
 import { ContextMenu } from '@kobalte/core/context-menu';
@@ -271,8 +272,8 @@ export function navigateToSidebarView(args: {
 
 /**
  * Hosts the always-on global shortcuts that must keep working even on
- * full-cover routes like solo settings: the "g" leader key with its per-link
- * "go to" nav hotkeys (e.g. "g h" for Home), plus Send Invites and the modal
+ * full-cover routes like solo settings: the "r" leader key with its per-link
+ * "go to" nav hotkeys (e.g. "r h" for Home), plus Send Invites and the modal
  * it opens. Rendered unconditionally from `Layout` — unlike the sidebar, which
  * unmounts on those routes — so none of them go dead there.
  */
@@ -542,6 +543,16 @@ const UNGATED_LINKS: SidebarItem[] = [
     icon: ShapesIcon,
     hotkey: 'z',
     hotkeyToken: TOKENS.sidebar.goTo.examples,
+  },
+  {
+    id: 'feed',
+    get label() {
+      return t('feed.title');
+    },
+    href: '/feed',
+    icon: RowsIcon,
+    hotkey: '3',
+    hotkeyToken: TOKENS.sidebar.goTo.feed,
   },
 ];
 

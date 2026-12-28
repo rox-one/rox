@@ -1,4 +1,4 @@
-import { GO_TO_COMMAND_SCOPE, GO_TO_LEADER_KEY } from '@app/constants/hotkeys';
+import { GO_TO_COMMAND_SCOPE } from '@app/constants/hotkeys';
 import { isListViewID, type ListView } from '@app/constants/list-views';
 import { CommandState } from '@app/features/command/state';
 import {
@@ -178,10 +178,11 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
     hide: true,
   }).withGroup(group);
 
-  // Register 'g' in the global GO_TO command scope for g+g (jump to top)
-  // Uses condition to only run for the soup-view that was focused when 'g' was pressed
+  // Register 'g' in the global GO_TO command scope for r+g (jump to top).
+  // Uses 'g' rather than GO_TO_LEADER_KEY so Calendar keeps r+r without collision.
+  // Uses condition to only run for the soup-view that was focused when 'r' was pressed.
   registerHotkey({
-    hotkey: GO_TO_LEADER_KEY,
+    hotkey: 'g',
     scopeId: GO_TO_COMMAND_SCOPE,
     description: 'Go to top of list',
     condition: () => isScopeInActiveBranch(scopeId),

@@ -47,7 +47,7 @@ export default {
   windowTabsBelow: 'Under navigation',
   showShortcuts: 'Always show shortcuts',
   showShortcutsHint:
-    'Each button shows its keys, for example G → F for Drive. Press them one after the other.',
+    'Each button shows its keys, for example R → F for Drive. Press them one after the other.',
   activeGlyph: 'Icon of the open section',
   activeGlyphSoft: 'Light tint',
   activeGlyphOutline: 'Outline',
