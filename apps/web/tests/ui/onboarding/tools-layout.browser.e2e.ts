@@ -27,8 +27,11 @@ for (const viewport of [
         )
       );
       await page.reload();
-      await expect(heading(page, 'Connect your tools.')).toBeVisible();
-      const next = page.getByRole('button', { name: 'Continue', exact: true });
+      await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
+      const next = page.getByRole('button', {
+        name: 'Продолжить',
+        exact: true,
+      });
       const catalog = page.getByRole('region', {
         name: 'Доступные интеграции',
       });
@@ -75,7 +78,7 @@ for (const viewport of [
         )
       ).toBe(true);
       await next.tap();
-      await expect(heading(page, 'Built for teams.')).toBeVisible();
+      await expect(heading(page, 'Создайте организацию.')).toBeVisible();
     });
   });
 }
