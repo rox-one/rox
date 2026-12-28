@@ -15,7 +15,7 @@ export function CreateMenuAction(props: {
     <Button
       size="md"
       variant="primary"
-      class="h-8 rounded-full px-4 font-medium"
+      class="px-4 font-medium"
       aria-label={
         props.shiftHeld
           ? t('create.createItemInNewSplit', { label: props.item.label })

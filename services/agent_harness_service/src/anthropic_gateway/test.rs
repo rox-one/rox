@@ -1880,7 +1880,7 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
             team_id: Some(TEAM),
             ceiling_micro_usd: 5_000_000,
             term: SponsorshipTerm {
-                starts_at: chrono::Utc::now(),
+                starts_at: stored_time::StoredTime::floor(chrono::Utc::now()),
                 ends_at: None,
             },
         }

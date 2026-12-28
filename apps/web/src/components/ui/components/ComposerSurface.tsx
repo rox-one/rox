@@ -23,23 +23,27 @@ function ComposerPanel(props: ComposerPanelProps) {
 
 /**
  * Shared composer chrome. Use `as="div"` to style an existing card or layout
- * root without adding Surface sizing, clipping, depth, or touch styling.
+ * root without adding Surface sizing, clipping, depth, or touch styling. Set
+ * `resting` on what lies on the page, as a card does, instead of floating over
+ * it: a glass theme draws it opaque and without the float's shadow.
  */
 export function ComposerSurface(
   props: ComposerPanelProps & {
     as?: 'div';
+    resting?: boolean;
   }
 ) {
-  const [local, rest] = splitProps(props, ['as', 'class']);
+  const [local, rest] = splitProps(props, ['as', 'class', 'resting']);
   return (
     <Dynamic
       component={local.as ?? ComposerPanel}
+      data-resting={local.resting ? '' : undefined}
       {...rest}
       class={cn(
         // Light mode keeps the composer's wide halo: a fine outline alone
         // vanishes against near-white content.
         !isTouchDevice() &&
-          'rounded-[28px] border-0 bg-composer text-composer-ink glass-input light-mode:composer-shadow',
+          'rounded-composer border-0 bg-composer text-composer-ink glass-input light-mode:composer-shadow',
         local.class
       )}
     />

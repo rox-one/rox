@@ -24,6 +24,7 @@ const BUILT_IN_NAMES: Record<string, () => string> = {
 };
 
 const PALETTE_NAMES: Record<string, () => string> = {
+  mercury: () => t('themeNames.mercury'),
   plum: () => t('themeNames.plum'),
   tangerine: () => t('themeNames.tangerine'),
   saffron: () => t('themeNames.saffron'),

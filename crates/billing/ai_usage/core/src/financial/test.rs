@@ -11,7 +11,7 @@ fn rate(provider: &str) -> RateSnapshot {
     RateSnapshot {
         version: RateVersion::new(),
         model: model(provider),
-        effective_at: Utc::now(),
+        effective_at: StoredTime::floor(Utc::now()),
         // Picodollars/token: $1, $2, $0.10, $1.25 and $2 per million.
         tokens: TokenRates {
             input: 1_000_000,

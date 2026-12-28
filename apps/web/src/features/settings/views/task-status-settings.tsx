@@ -61,7 +61,8 @@ export function StatusCard(props: { card: StatusCardState }) {
     <div
       ref={container}
       data-settings-target="task-statuses"
-      class="flex flex-col gap-4 rounded-[28px] bg-composer p-3 text-composer-ink glass-input light-mode:composer-shadow touch:border touch:border-edge-muted"
+      data-resting=""
+      class="flex flex-col gap-4 rounded-composer bg-composer p-3 text-composer-ink glass-input light-mode:composer-shadow touch:border touch:border-edge-muted"
     >
       <For each={STATUS_CATEGORIES}>
         {(category) => (

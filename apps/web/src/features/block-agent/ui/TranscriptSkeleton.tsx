@@ -34,7 +34,7 @@ export function AgentSessionBlockSkeleton() {
         <span class="macro-message-width mx-auto min-w-0">
           <Skeleton.Box
             radius="xl"
-            class="h-22 w-full rounded-[28px] touch:h-20 touch:rounded-3xl"
+            class="h-22 w-full rounded-composer touch:h-20 touch:rounded-3xl"
           />
         </span>
       </span>

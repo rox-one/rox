@@ -660,6 +660,7 @@ members = [
   "crates/types/primitives/maybe_send",
   "crates/types/primitives/natural_time",
   "crates/types/primitives/phone_number",
+  "crates/types/primitives/stored_time",
   "crates/types/primitives/subsequence_match",
   "crates/workspace_hack",
   "services/agent_harness_service",
@@ -1727,6 +1728,7 @@ static_file_core = { path = "crates/documents/static_file/core", default-feature
 static_file_inbound = { path = "crates/documents/static_file/inbound", default-features = false }
 static_file_outbound = { path = "crates/documents/static_file/outbound", default-features = false }
 static_file_service_client = { path = "crates/clients/services/static_file_service_client" }
+stored_time = { path = "crates/types/primitives/stored_time" }
 stream_core = { path = "crates/platform/events/stream/core", default-features = false }
 stream_outbound = { path = "crates/platform/events/stream/outbound", default-features = false }
 stripe_inbox_core = { path = "crates/billing/stripe_inbox/core", default-features = false }

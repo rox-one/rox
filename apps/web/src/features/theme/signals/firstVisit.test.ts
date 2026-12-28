@@ -6,19 +6,21 @@ async function load() {
   vi.resetModules();
   const signals = await import('./themeSignals');
   const mode = signals.themeMode();
-  const theme =
-    mode === 'dark' ? signals.darkModeTheme() : signals.lightModeTheme();
+  const light = signals.lightModeTheme();
+  const dark = signals.darkModeTheme();
+  const theme = mode === 'dark' ? dark : light;
   signals.setCurrentThemeId(theme);
-  return { theme, mode, light: signals.lightModeTheme() };
+  return { theme, mode, light, dark };
 }
 
 beforeEach(() => localStorage.clear());
 
-it('starts a new browser in the neutral light theme, following the device', async () => {
+it('starts a new browser in Mercury, following the device', async () => {
   const start = {
-    theme: 'Macro Light',
+    theme: 'rox-mercury-light',
     mode: 'system',
-    light: 'Macro Light',
+    light: 'rox-mercury-light',
+    dark: 'rox-mercury-dark',
   };
   expect(await load()).toEqual(start);
   expect(await load()).toEqual(start);
@@ -32,6 +34,7 @@ it('keeps the look of someone who never opened the theme settings', async () => 
     theme: 'Macro Light',
     mode: 'system',
     light: 'Macro Light',
+    dark: 'Macro Dark',
   });
 });
 
@@ -40,7 +43,12 @@ it('keeps chosen themes and a chosen mode', async () => {
   localStorage.setItem('macro-theme-mode', '"dark"');
   localStorage.setItem('rox-dark-mode-theme', '"Void"');
   localStorage.setItem('rox-light-mode-theme', '"Paper"');
-  expect(await load()).toEqual({ theme: 'Void', mode: 'dark', light: 'Paper' });
+  expect(await load()).toEqual({
+    theme: 'Void',
+    mode: 'dark',
+    light: 'Paper',
+    dark: 'Void',
+  });
 });
 
 it('keeps a dark theme pinned before the mode setting existed', async () => {
@@ -58,4 +66,24 @@ it("follows the owner's light theme on a new browser until the person picks one"
   expect((await load()).theme).toBe('Paper');
   localStorage.setItem('rox-light-mode-theme', '"Rox Sky"');
   expect((await load()).theme).toBe('Rox Sky');
+});
+
+it('starts with the Mercury a person tuned and replaces only a broken setting', async () => {
+  localStorage.setItem(
+    'rox-mercury-theme',
+    JSON.stringify({
+      color: 'red',
+      strength: 80,
+      transparency: 35,
+      radius: 16,
+      density: 'compact',
+    })
+  );
+  await load();
+  const { themes } = await import('./themeSignals');
+  const { mercurySettings } = await import('./mercurySignals');
+  expect(mercurySettings()).toMatchObject({ color: '#0071e3', strength: 80 });
+  expect(
+    themes().find(({ id }) => id === 'rox-mercury-dark')?.finish?.radius
+  ).toBe(16);
 });

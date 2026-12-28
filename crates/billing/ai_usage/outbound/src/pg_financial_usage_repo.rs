@@ -5,6 +5,7 @@ use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::Uuid;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, types::Json};
+use stored_time::StoredTime;
 
 use ai_usage_core::financial::*;
 use ai_usage_core::financial_service::*;
@@ -39,8 +40,8 @@ impl FinancialRateCatalog for PgFinancialUsageRepo {
                 snapshot.version.as_uuid(),
                 snapshot.model.provider(),
                 snapshot.model.model(),
-                snapshot.effective_at,
-                publication.valid_until,
+                snapshot.effective_at.get(),
+                publication.valid_until.get(),
                 data as _,
             )
             .execute(&self.pool)
@@ -98,7 +99,7 @@ impl FinancialRateResolver for PgFinancialUsageRepo {
             .map_err(infrastructure_error)?
             .ok_or(FinancialError::RateUnavailable)?;
             let publication = row.publication.0.decode()?;
-            if occurred_at >= publication.valid_until {
+            if occurred_at >= publication.valid_until.get() {
                 return Err(FinancialError::RateUnavailable);
             }
             Ok(publication.snapshot)
@@ -119,8 +120,8 @@ impl FinancialUsageRepo for PgFinancialUsageRepo {
                 .await?
                 .ok_or(FinancialError::RateUnavailable)?;
             if publication.snapshot != rate
-                || request.occurred_at < rate.effective_at
-                || request.occurred_at >= publication.valid_until
+                || request.occurred_at < rate.effective_at.get()
+                || request.occurred_at >= publication.valid_until.get()
             {
                 return Err(FinancialError::RateUnavailable);
             }
@@ -410,8 +411,8 @@ struct RateData {
     version: Uuid,
     provider: String,
     model: String,
-    effective_at: DateTime<Utc>,
-    valid_until: DateTime<Utc>,
+    effective_at: StoredTime,
+    valid_until: StoredTime,
     rates: [u64; 5],
     source: String,
     verified_at: DateTime<Utc>,

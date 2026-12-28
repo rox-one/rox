@@ -88,7 +88,7 @@ export function createOnboardingFlow(
     );
     saveStep(userId, initial);
     if (draft?.authenticating && draft.accent)
-      context.applyAccent(draft.accent, userId);
+      context.applyAccent(draft.accent);
     if (draft?.authenticating || draft?.provider === 'email_code')
       setSignupProvider(draft.provider);
     clearSignupDraft();

@@ -42,6 +42,7 @@ ai_usage_core = {workspace = true, default-features = false}
 entity_access_core = { workspace = true }
 
 [dev-dependencies]
+stored_time = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
 entity_kind = { workspace = true }
 non_empty = { workspace = true }

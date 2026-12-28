@@ -1,21 +1,10 @@
 import { type RoxStage, roxOverview } from '@core/rox-activity';
 import art from '@core/rox-activity/artwork.json';
 import { roxStages } from '@core/rox-activity/overview';
-import { roxPalettes } from '@core/rox-activity/palettes';
-import { roxMarkChoice, roxMarkPreferences } from '@theme/signals/rox-mark';
-import {
-  createEffect,
-  createMemo,
-  createUniqueId,
-  on,
-  onCleanup,
-  Show,
-} from 'solid-js';
-import { finishes } from '../identity/finish';
-import { markMaterial } from '../identity/material';
-import { MarkSurface } from './MarkSurface';
+import { markFinish, roxMarkPalette } from '@theme/signals/rox-mark';
+import { createEffect, createMemo, on, onCleanup } from 'solid-js';
+import { markPaint, markVars } from './mark-paint';
 import { RoxMark } from './RoxMark';
-import './rox-live-mark.css';
 
 function handoff(layer: SVGGElement, path: number[][], remove: boolean) {
   const frames = path.map(([percent, x, y, angle, sx, sy, opacity]) => ({
@@ -40,7 +29,8 @@ function handoff(layer: SVGGElement, path: number[][], remove: boolean) {
   };
 }
 
-/** Decorative mark. Its owner provides the localized status description.
+/** The Rox mark with what Rox is doing on its corner. Nothing shows there while
+ * Rox is idle. Decorative: its owner provides the localized status description.
  * All SVG fragments are fixed local artwork. No event data is parsed as markup.
  */
 export function RoxLiveMark(props: {
@@ -48,30 +38,31 @@ export function RoxLiveMark(props: {
   stage?: RoxStage;
   class?: string;
 }) {
-  const id = createUniqueId();
-  const followsMaterial = () => roxMarkChoice().palette === 'material';
-  const theme = createMemo(() => roxPalettes[roxMarkPreferences().palette]);
   const stage = createMemo(() => props.stage ?? roxOverview().stage);
-  function signalColor(next: RoxStage) {
-    if (!followsMaterial()) return theme().colors[roxStages.indexOf(next)];
-    if (next === 'error') return '#A33957';
-    if (next === 'approval') return '#844278';
-    return finishes[markMaterial()].ink;
-  }
+  const signalColor = () => {
+    const next = stage();
+    const palette = roxMarkPalette();
+    if (palette) return palette.colors[roxStages.indexOf(next)];
+    if (next === 'error') return markPaint.error;
+    if (next === 'approval') return markPaint.approval;
+    return markPaint.ink;
+  };
   let cell!: SVGGElement;
   createEffect(
     on(stage, (next, previous) => {
+      // The last symbol stays in place while the signal shrinks away.
+      if (next === 'idle') return;
       const outgoing = cell.firstElementChild;
       const incoming = document.createElementNS(
         'http://www.w3.org/2000/svg',
         'g'
       );
       incoming.innerHTML = art.signals[next];
-      incoming.style.color = signalColor(next);
       cell.append(incoming);
       if (
         !(outgoing instanceof SVGGElement) ||
         !previous ||
+        previous === 'idle' ||
         !incoming.animate ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       ) {
@@ -87,47 +78,35 @@ export function RoxLiveMark(props: {
       });
     })
   );
-  createEffect(() => {
-    const color = signalColor(stage());
-    const current = cell.lastElementChild;
-    if (current instanceof SVGGElement) current.style.color = color;
-  });
   return (
     <svg
-      viewBox="0 0 256 256"
+      viewBox="0 0 100 100"
       aria-hidden="true"
       width={props.size ?? 32}
       height={props.size ?? 32}
-      class={`rox-live-mark shrink-0 ${props.class ?? ''}`}
+      class={`rox-live-mark shrink-0 overflow-visible ${props.class ?? ''}`}
+      style={markVars(markFinish())}
       data-rox-state={stage()}
-      data-motion={roxMarkPreferences().motion}
-      color={followsMaterial() ? finishes[markMaterial()].ink : theme().ink}
     >
-      <Show
-        when={followsMaterial()}
-        fallback={<rect width="256" height="256" rx="55" fill={theme().bg} />}
-      >
-        <MarkSurface
-          id={id}
-          material={markMaterial()}
-          size={256}
-          still={roxMarkPreferences().motion === 'static'}
-        />
-      </Show>
-      <Show
-        when={roxMarkPreferences().motion === 'loop'}
-        fallback={<g transform="translate(38 38) scale(.76)" innerHTML={art.r} />}
-      >
-        <g transform="translate(27 27)">
-          <RoxMark size={98} monochrome />
-        </g>
-      </Show>
-      <g transform="translate(142 38) scale(.76)" innerHTML={art.o} />
+      <RoxMark size={100} />
       <g
-        transform="translate(38 142) scale(.76)"
-        innerHTML={art.crosses[roxMarkPreferences().x]}
-      />
-      <g ref={cell} transform="translate(142 142) scale(.76)" />
+        class="rox-live-signal"
+        data-idle={stage() === 'idle' ? '' : undefined}
+      >
+        <circle
+          cx="81"
+          cy="81"
+          r="23"
+          fill={signalColor()}
+          stroke={markPaint.sky}
+          stroke-width="6"
+        />
+        <g
+          ref={cell}
+          transform="translate(66 66) scale(.3)"
+          color={markPaint.sky}
+        />
+      </g>
     </svg>
   );
 }

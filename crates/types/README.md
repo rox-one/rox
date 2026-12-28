@@ -75,6 +75,7 @@ lists what this group may depend on. `just hakari` reports edges that break it.
 | [`primitives/phone_number`](primitives/phone_number/AGENTS.md) | International phone normalization and readable formatting; no country guessing or extensions. |
 | [`primitives/s3_key`](primitives/s3_key/AGENTS.md) | Part of shared infrastructure (cloud storage). |
 | [`primitives/search_cursor_types`](primitives/search_cursor_types/AGENTS.md) |  |
+| [`primitives/stored_time`](primitives/stored_time/AGENTS.md) | A UTC time in whole microseconds, as Postgres keeps it, so a stored value equals itself when read back. |
 | [`primitives/subsequence_match`](primitives/subsequence_match/AGENTS.md) | Pure Unicode normalization and ordered-subsequence matching shared by server contact search and the client cache. |
 
 ## Recipes

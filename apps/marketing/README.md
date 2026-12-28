@@ -349,11 +349,8 @@ note while a change still waits for one of them.
 
 ## Directory
 
-`/directory` is the page about Rox Directory on rox.one: how to choose AI by
-data. The site rox.directory itself is `apps/directory`. Its products are in `src/features/directory/core/products.ts`, with the
-meaning they have in the product line. None of them has launched, so each has a
-state and a planned address without a link, and the page has `noindex`. When one
-launches, change its `state` and link its address.
+Rox Directory is a site of its own, https://rox.directory, in `apps/directory`.
+`/directory` only sends visitors there.
 
 ## Plugins
 
@@ -377,7 +374,7 @@ the package, when it finds a permission without a text (`PERMISSIONS` in
 (`GROUP_CATEGORIES` and `PLACED` in `scripts/plugins/build.ts`), or no Russian
 card, description, icon or bot template.
 
-The pages have `noindex`, and only `/directory` links to them: a package in the
+The pages have `noindex`, the site menu and rox.directory link to them: a package in the
 list may not work in the released app yet. Remove `noindex` in `PluginsPage.tsx`
 once the list holds only packages that are known to work there.
 

@@ -19,6 +19,7 @@ serde_json = { workspace = true }
 tokio = { workspace = true, features = ["sync", "time"] }
 roles_and_permissions_core = { workspace = true, default-features = false  }
 serde = { workspace = true }
+stored_time = { workspace = true }
 strum = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

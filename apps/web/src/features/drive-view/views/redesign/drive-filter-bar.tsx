@@ -73,7 +73,7 @@ function FilterPillTrigger(props: FilterPillProps) {
         <Layer depth={2}>
           <div
             data-testid={props.testId}
-            class="inline-flex h-8 max-w-52 items-stretch overflow-clip rounded-full border border-accent/35 bg-accent/12 text-xs text-accent select-none"
+            class="inline-flex h-(--control-height-md) max-w-52 items-stretch overflow-clip rounded-control border border-accent/35 bg-accent/12 text-xs text-accent select-none"
           >
             <Dropdown.Trigger
               as="button"

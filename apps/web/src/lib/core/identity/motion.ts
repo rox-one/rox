@@ -12,9 +12,6 @@ export type MarkState =
   | 'error';
 export const ink = '#4F91BC';
 export const errorInk = '#A33957';
-export function inkFor(state: MarkState) {
-  return state === 'error' ? errorInk : ink;
-}
 export const tile = '#FFFFFF';
 export { pen } from './geometry';
 export const initial = contour('r', 'r', 0, 21);

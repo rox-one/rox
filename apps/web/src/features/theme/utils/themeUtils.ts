@@ -1,12 +1,20 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { Telemetry } from '@rox-one/observability';
+import deepEqual from 'fast-deep-equal';
 import { batch, createEffect, on } from 'solid-js';
-import { DEFAULT_DARK_THEME } from '../constants';
+import { NEUTRAL_DARK_THEME } from '../constants';
+import { isDefaultMercury, type MercurySettings } from '../mercury/settings';
+import {
+  isMercuryTheme,
+  mercurySettings,
+  setMercurySettings,
+} from '../signals/mercurySignals';
 import {
   currentThemeId,
   darkModeTheme,
   lightModeTheme,
+  liveThemeFinish,
   liveThemeMode,
   resolvedThemeColors,
   setCommittedThemeAccent,
@@ -15,6 +23,7 @@ import {
   setHtmlColor,
   setIsThemeSaved,
   setLightModeTheme,
+  setLiveThemeFinish,
   setLiveThemeMode,
   setThemeColorTokens,
   setThemeMode,
@@ -25,7 +34,11 @@ import {
   themes,
   userThemes,
 } from '../signals/themeSignals';
-import type { ThemeColorTokens, ThemeV3 } from '../types/themeTypes';
+import type {
+  ThemeColorTokens,
+  ThemeFinish,
+  ThemeV3,
+} from '../types/themeTypes';
 import { buttonAccentVars } from './buttonTheme';
 import { formatOklch } from './colorUtil';
 import { resolveThemeColors } from './resolvedThemeColors';
@@ -34,15 +47,25 @@ import {
   normalizeThemeColorTokens,
   themeTokenCssVar,
 } from './themeColorTokens';
-import { convertThemev2v3 } from './themeMigrations';
-import { isThemeV2, isThemeV3 } from './themeValidation';
+import { parseSharedTheme } from './themeValidation';
+
+/** The theme as it leaves this browser. A tuned Mercury goes under an id of its
+ *  own: under the built-in one, whoever opens it would get their own Mercury. */
+function toSharedTheme(theme: ThemeV3 | undefined): ThemeV3 | undefined {
+  if (!theme || !isMercuryTheme(theme.id)) return theme;
+  const settings = mercurySettings();
+  if (isDefaultMercury(settings)) return theme;
+  const { color, strength, transparency, radius, density } = settings;
+  const tuning = [color.slice(1), strength, transparency, radius, density];
+  return { ...theme, id: [theme.id, ...tuning].join('-') };
+}
 
 /** Copies a theme's JSON for its copy button, which confirms in place. */
 export async function exportTheme(themeId?: string): Promise<boolean> {
   const id = themeId ?? currentThemeId();
-  const theme = JSON.stringify(themes().find((t) => t.id === id));
+  const theme = toSharedTheme(themes().find((t) => t.id === id));
   try {
-    await navigator.clipboard.writeText(theme);
+    await navigator.clipboard.writeText(JSON.stringify(theme));
     return true;
   } catch (error) {
     Telemetry.error(error, { surface: 'theme-export' });
@@ -55,12 +78,7 @@ export async function exportTheme(themeId?: string): Promise<boolean> {
 export async function importThemeFromClipboard(): Promise<void> {
   try {
     const text = await navigator.clipboard.readText();
-    const parsed: unknown = JSON.parse(text);
-    const imported = isThemeV3(parsed)
-      ? parsed
-      : isThemeV2(parsed)
-        ? convertThemev2v3(parsed)
-        : null;
+    const imported = parseSharedTheme(JSON.parse(text));
     if (!imported) {
       toast.alert(t('settingsAppearance.toastInvalid'));
       return;
@@ -71,6 +89,7 @@ export async function importThemeFromClipboard(): Promise<void> {
       name: imported.name,
       version: 3,
       mode: imported.mode,
+      finish: imported.finish,
       colorTokens: normalizeThemeColorTokens(
         imported.colorTokens,
         imported.mode
@@ -154,6 +173,39 @@ export function setLiveThemeColorTokens(tokens: ThemeColorTokens): void {
   setThemeColorTokens(normalizedTokens);
 }
 
+/** Writes the theme's finish to the root, where index.css and mercury.css read
+ *  it. */
+function renderThemeFinish(finish: ThemeFinish | undefined): void {
+  const root = document.documentElement;
+  if (finish) {
+    root.dataset.themeFinish = finish.material;
+    root.dataset.themeDensity = finish.density;
+    root.style.setProperty('--theme-radius', `${finish.radius}px`);
+  } else {
+    delete root.dataset.themeFinish;
+    delete root.dataset.themeDensity;
+    root.style.removeProperty('--theme-radius');
+  }
+}
+
+type LiveTheme = Pick<ThemeV3, 'mode' | 'finish' | 'colorTokens'>;
+
+/** Renders a theme without selecting it. */
+export function showTheme(theme: LiveTheme): void {
+  batch(() => {
+    setLiveThemeMode(theme.mode);
+    setLiveThemeFinish(theme.finish);
+    renderThemeFinish(theme.finish);
+    setLiveThemeColorTokens(theme.colorTokens);
+  });
+}
+
+const liveTheme = (): LiveTheme => ({
+  mode: liveThemeMode(),
+  finish: liveThemeFinish(),
+  colorTokens: { ...themeColorTokens() },
+});
+
 /** Updates one authored token immediately; persistence still happens on save. */
 export function updateLiveThemeColorToken(token: string, value: string): void {
   const next = { ...themeColorTokens(), [token]: value };
@@ -161,29 +213,23 @@ export function updateLiveThemeColorToken(token: string, value: string): void {
   setIsThemeSaved(false);
 }
 
-/** The live tokens/overrides as they were when a preview started; restored
- *  when the preview ends. Null while no preview is active. */
-let previewSnapshot: {
-  colorTokens: ThemeColorTokens;
-  mode: 'light' | 'dark';
-} | null = null;
+/** The live theme as it was when a preview started; restored when the preview
+ *  ends. Null while no preview is active. */
+let previewSnapshot: LiveTheme | null = null;
 let previewEndVersion = 0;
 
 export function applyTheme(id: string): void {
   let theme = themes().find((t) => t.id === id);
   if (!theme) {
     console.error(`theme not found: ${id}`);
-    theme = themes().find((t) => t.id === DEFAULT_DARK_THEME)!;
+    theme = themes().find((t) => t.id === NEUTRAL_DARK_THEME)!;
   }
   setCurrentThemeId(theme.id);
   // Committing a theme supersedes any in-flight preview; drop the snapshot so
   // clearThemePreview doesn't revert the commit.
   previewSnapshot = null;
 
-  batch(() => {
-    setLiveThemeMode(theme.mode);
-    setLiveThemeColorTokens(theme.colorTokens);
-  });
+  showTheme(theme);
   setIsThemeSaved(true);
   syncCommittedColors();
 }
@@ -199,18 +245,10 @@ export function previewTheme(id: string): void {
     return;
   }
   previewEndVersion++;
-  if (!previewSnapshot) {
-    // Snapshot the live tokens (not the selected theme id) so ending the
-    // preview restores unsaved in-editor edits too.
-    previewSnapshot = {
-      colorTokens: { ...themeColorTokens() },
-      mode: liveThemeMode(),
-    };
-  }
-  batch(() => {
-    setLiveThemeMode(theme.mode);
-    setLiveThemeColorTokens(theme.colorTokens);
-  });
+  // Snapshot the live tokens (not the selected theme id) so ending the preview
+  // restores unsaved in-editor edits too.
+  previewSnapshot ??= liveTheme();
+  showTheme(theme);
 }
 
 /** A highlight handoff ends the old row before starting the next. Defer only
@@ -231,9 +269,23 @@ export function clearThemePreview(): void {
   }
   const snapshot = previewSnapshot;
   previewSnapshot = null;
-  batch(() => {
-    setLiveThemeMode(snapshot.mode);
-    setLiveThemeColorTokens(snapshot.colorTokens);
+  showTheme(snapshot);
+}
+
+let isRestyleRequested = false;
+
+/** Tunes the Mercury themes, live when one is on. The settings change at once,
+ *  because a slider reads its value back within the same event. The page follows
+ *  once a frame: a drag reports every move, and each one restyles everything. */
+export function updateMercurySettings(patch: Partial<MercurySettings>): void {
+  const next = { ...mercurySettings(), ...patch };
+  if (deepEqual(next, mercurySettings())) return;
+  setMercurySettings(next);
+  if (isRestyleRequested) return;
+  isRestyleRequested = true;
+  requestAnimationFrame(() => {
+    isRestyleRequested = false;
+    if (isMercuryTheme(currentThemeId())) applyTheme(currentThemeId());
   });
 }
 
@@ -270,6 +322,7 @@ function syncCommittedColors(): void {
     input: formatOklch(colors.input),
     backdropTop: themeColorTokens()['backdrop-top'],
     backdropBottom: themeColorTokens()['backdrop-bottom'],
+    radius: liveThemeFinish()?.radius,
   });
   setCommittedThemeAccent(formatOklch(colors.accent));
 }
@@ -280,8 +333,7 @@ export function saveTheme(name: string): void {
     id: id,
     name: name,
     version: 3,
-    mode: liveThemeMode(),
-    colorTokens: { ...themeColorTokens() },
+    ...liveTheme(),
   };
   setUserThemes([...userThemes(), newTheme]);
   setCurrentThemeId(id);
@@ -297,8 +349,7 @@ export function updateTheme(id: string, name: string): void {
         ? {
             ...theme,
             name,
-            mode: liveThemeMode(),
-            colorTokens: { ...themeColorTokens() },
+            ...liveTheme(),
           }
         : theme
     )
@@ -336,8 +387,7 @@ export function getLiveTheme(): ThemeV3 {
     id: '',
     name: t('settingsAppearance.unsavedTheme'),
     version: 3,
-    mode: liveThemeMode(),
-    colorTokens: { ...themeColorTokens() },
+    ...liveTheme(),
   };
 }
 
@@ -371,7 +421,7 @@ export function ensureMinimalThemeContrast() {
   const content = colors['content-0'];
   const lowContrastTheme = Math.abs(content.l - surface.l) < 0.2;
   if (lowContrastTheme) {
-    applyTheme(DEFAULT_DARK_THEME);
+    applyTheme(NEUTRAL_DARK_THEME);
     toast.alert(t('settingsAppearance.toastLowContrast'));
   }
 }

@@ -14,18 +14,19 @@ type NativeInputSize = number;
  */
 export type InputSize = LabeledControlSize | 'field' | 'toolbar' | 'row';
 
-// Single-line inputs are pills like Buttons on desktop, so their text sits further in.
+// Single-line inputs have a Button's corners on desktop, a pill in most themes,
+// so their text sits further in.
 const INPUT_SIZE_VARIANTS: Record<InputSize, string> = {
   xs: 'h-5 px-1.5 text-xs',
   sm: 'h-6 px-2.5 text-xs',
-  md: 'h-8 px-3 text-base',
+  md: 'h-(--control-height-md) px-3 text-base',
   lg: 'h-9 px-3.5 text-base',
   xl: 'h-12 px-4 text-base',
   field: 'h-9 px-3 text-base',
   // The height and text size of an `sm` Button.
-  toolbar: 'h-7 px-2.5 text-sm',
+  toolbar: 'h-(--control-height-sm) px-2.5 text-sm',
   // The height and text size of an `md` Button.
-  row: 'h-8 px-3 text-sm',
+  row: 'h-(--control-height-md) px-3 text-sm',
 };
 
 // Touch keeps its rounded fields and their original inset.
@@ -84,7 +85,9 @@ export type InputClassOptions = {
 export function inputClasses(options: InputClassOptions = {}): string {
   return cn(
     inputVariants({ variant: options.variant, size: options.size }),
-    isTouchDevice() ? TOUCH_INPUT_SHAPE[options.size ?? 'md'] : 'rounded-full',
+    isTouchDevice()
+      ? TOUCH_INPUT_SHAPE[options.size ?? 'md']
+      : 'rounded-control',
     options.class
   );
 }

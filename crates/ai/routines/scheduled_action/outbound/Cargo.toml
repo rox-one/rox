@@ -32,6 +32,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 shared_types = { workspace = true, default-features = true }
 skills_registry_core = { workspace = true }
+stored_time = { workspace = true }
 sqlx = { workspace = true }
 suggestions_db_utils = { workspace = true }
 thiserror = { workspace = true }

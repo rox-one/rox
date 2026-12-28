@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
+import { initial } from '../../src/lib/core/identity/motion';
 
 const route = '/tests/functional/rox-identity/index.html';
 
@@ -17,7 +18,9 @@ async function save(page: Page, name: string) {
   return readFile(await (await event).path(), 'utf8');
 }
 
-test('the app mark repeats all letters without hover or pointer reflections', async ({ page }) => {
+test('the app mark repeats all letters without hover or pointer reflections', async ({
+  page,
+}) => {
   await page.clock.install();
   await page.goto(route);
   const path = page.locator('svg[data-rox-state="idle"] > path[id]').first();
@@ -32,17 +35,43 @@ test('the app mark repeats all letters without hover or pointer reflections', as
   }
   expect(poses.size).toBe(3);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.runFor(200);
-  const resting = await path.getAttribute('d');
+  await expect(path).toHaveAttribute('d', initial);
   await page.clock.runFor(1350);
-  expect(await path.getAttribute('d')).toBe(resting);
+  expect(await path.getAttribute('d')).toBe(initial);
+});
+
+test('the mark takes a new theme in place and shows a failure on its corner', async ({
+  page,
+}) => {
+  await page.goto(route);
+  const mark = page.locator('svg.rox-live-mark');
+  const letter = mark.locator('path[id]');
+  const signal = mark.locator('.rox-live-signal');
+  const color = () => letter.evaluate((node) => getComputedStyle(node).stroke);
+  await expect.poll(color).toBe('rgb(79, 145, 188)');
+  await expect(signal).toHaveCSS('opacity', '0');
+  const node = await letter.elementHandle();
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect.poll(color).toBe('rgb(138, 193, 255)');
+  // The same letter goes on: a theme change must not restart the loop.
+  expect(await letter.evaluate((now, before) => now === before, node)).toBe(
+    true
+  );
+  await page.getByRole('button', { name: 'Fail' }).click();
+  await expect(signal).toHaveCSS('opacity', '1');
+  await expect(mark).toHaveAttribute('data-rox-state', 'error');
+  await page.getByRole('button', { name: 'Settle' }).click();
+  await expect(signal).toHaveCSS('opacity', '0');
+  // A chosen finish no longer follows the theme.
+  await page.getByRole('button', { name: /Clear/ }).click();
+  await expect.poll(color).toBe('rgb(79, 145, 188)');
 });
 
 test('switches loops, scrubs the closing transition and reopens an edited project', async ({
   page,
 }) => {
   await page.goto(route);
-  const menu = page.getByLabel('Sequence', { exact: true });
+  const menu = page.getByRole('button', { name: /^Sequence/ });
   for (const name of [
     'Compass',
     'Bubble',
@@ -103,7 +132,7 @@ test.describe('touch and reduced motion', () => {
   test.use({
     hasTouch: true,
     viewport: { width: 375, height: 812 },
-    reducedMotion: 'reduce',
+    contextOptions: { reducedMotion: 'reduce' },
   });
 
   test('preserves the last valid sequence at the limits and after bad input', async ({

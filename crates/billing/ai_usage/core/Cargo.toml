@@ -12,6 +12,7 @@ rox_user_id = { workspace = true, features = ["schema"] }
 rox_uuid = { workspace = true }
 rootcause = { workspace = true }
 serde = { workspace = true }
+stored_time = { workspace = true }
 strum = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }

@@ -940,7 +940,7 @@ function Row(props: ParentProps<{ label: JSX.Element }>) {
  */
 const pillClass = cn(
   'inline-flex items-center gap-1.5 min-w-0 max-w-[30ch]',
-  'px-2 py-1 leading-tight text-left rounded-full'
+  'px-2 py-1 leading-tight text-left rounded-control'
 );
 
 /** Static pill wrapper. For interactive triggers, use `pillClass` directly. */

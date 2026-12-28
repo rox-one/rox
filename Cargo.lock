@@ -1568,6 +1568,7 @@ dependencies = [
  "static_file_inbound",
  "static_file_outbound",
  "static_file_service_client",
+ "stored_time",
  "stream_core",
  "stream_outbound",
  "strum 0.27.2",
@@ -1836,6 +1837,7 @@ dependencies = [
  "serde_json",
  "service_urls",
  "sha2 0.10.9",
+ "stored_time",
  "strum 0.27.2",
  "thiserror 2.0.18",
  "tokio",
@@ -2989,6 +2991,7 @@ dependencies = [
  "rox_uuid",
  "serde",
  "serde_json",
+ "stored_time",
  "strum 0.27.2",
  "thiserror 2.0.18",
  "tokio",
@@ -3044,6 +3047,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "stored_time",
  "teams_outbound",
  "tokio",
  "tracing",
@@ -3220,6 +3224,7 @@ dependencies = [
  "rox_user_id",
  "rox_uuid",
  "serde",
+ "stored_time",
  "strum 0.27.2",
  "thiserror 2.0.18",
  "tokio",
@@ -3273,6 +3278,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "stored_time",
  "thiserror 2.0.18",
  "tokio",
  "tracing",
@@ -26824,6 +26830,7 @@ dependencies = [
  "sha2 0.10.9",
  "shared_entity_registry",
  "shown_text",
+ "stored_time",
  "strum 0.27.2",
  "suggestions_core",
  "system_properties_core",
@@ -26944,6 +26951,7 @@ dependencies = [
  "shared_types",
  "skills_registry_core",
  "sqlx",
+ "stored_time",
  "strum 0.27.2",
  "suggestions_core",
  "suggestions_db_utils",
@@ -29756,6 +29764,17 @@ dependencies = [
  "cfg-if",
  "futures-core",
  "pin-project-lite",
+]
+
+[[package]]
+name = "stored_time"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "workspace-hack",
 ]
 
 [[package]]

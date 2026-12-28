@@ -1,14 +1,5 @@
-import { finishes, type Material } from './finish';
-import {
-  frame,
-  holdMs,
-  ink,
-  inkFor,
-  type MarkState,
-  pen,
-  still,
-  tile,
-} from './motion';
+import { type Finish, finishes, signalInks } from './finish';
+import { frame, holdMs, ink, type MarkState, pen, still, tile } from './motion';
 import { spatial } from './spatial';
 
 // Some embedded engines can composite a PNG, but lack SVG path drawing.
@@ -44,7 +35,7 @@ function badgeOnly(link: HTMLLinkElement, ctx: CanvasRenderingContext2D) {
   };
   image.src = src;
   return {
-    setMaterial(_material: Material) {
+    setFinish(_finish: Finish) {
       /* PNG fallback retains the installed icon. */
     },
     setState(_state: MarkState) {
@@ -74,7 +65,7 @@ export function attachFavicon(link: HTMLLinkElement) {
     return badgeOnly(link, ctx);
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let timer: number | undefined;
-  let material: Material = 'clear';
+  let finish: Finish = finishes.clear;
   let state: MarkState = 'idle';
   let badge: string | undefined;
   let previous = '';
@@ -84,10 +75,16 @@ export function attachFavicon(link: HTMLLinkElement) {
     const elapsed = performance.now();
     const moving = !motion?.matches;
     const d = moving ? frame('idle', elapsed) : still('idle');
-    const signal = state === 'success' || state === 'error' ||
-      state === 'upload' || state === 'download' ? still(state) : '';
-    const stroke = state === 'error' ? inkFor(state) : finishes[material].ink;
-    const paper = finishes[material].sky;
+    const signal =
+      state === 'success' ||
+      state === 'error' ||
+      state === 'upload' ||
+      state === 'download'
+        ? still(state)
+        : '';
+    const stroke =
+      state === 'error' ? (finish.error ?? signalInks.error) : finish.ink;
+    const paper = finish.sky;
     const key = d + signal + paper + stroke + (badge ?? '');
     if (key !== previous) {
       previous = key;
@@ -132,7 +129,10 @@ export function attachFavicon(link: HTMLLinkElement) {
     // The tab is still visible when its document is in the background.
     // Skip identical poses and let the browser throttle background timers.
     if (moving) {
-      const delay = Math.max(document.hidden ? 250 : 66, holdMs('idle', elapsed));
+      const delay = Math.max(
+        document.hidden ? 250 : 66,
+        holdMs('idle', elapsed)
+      );
       timer = window.setTimeout(draw, Math.ceil(delay));
     }
   }
@@ -140,11 +140,9 @@ export function attachFavicon(link: HTMLLinkElement) {
   motion?.addEventListener?.('change', draw);
   draw();
   return {
-    setMaterial(next: Material) {
-      if (material !== next) {
-        material = next;
-        draw();
-      }
+    setFinish(next: Finish) {
+      finish = next;
+      draw();
     },
     setState(next: MarkState) {
       if (state === next) return;

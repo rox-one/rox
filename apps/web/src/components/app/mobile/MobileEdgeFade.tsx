@@ -206,6 +206,7 @@ export function MobileBottomEdgeFade() {
   return (
     <Layer depth={0}>
       <div
+        data-mobile-bottom-edge-fade
         class="pointer-events-none absolute inset-x-0 bottom-0 -z-10"
         style={{
           top: `calc(${BOTTOM_FALLOFF} * -1)`,

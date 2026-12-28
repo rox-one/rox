@@ -7,7 +7,7 @@ crates:
   - "web"
 paths:
   - "apps/web/src/features/theme/utils/colorUtil.ts"
-  - "apps/web/src/features/onboarding/core/workspace-accent.test.ts"
+  - "apps/web/src/features/theme/utils/__tests__/colorUtil.test.ts"
 severity: user-facing
 source: written
 ---
@@ -40,7 +40,7 @@ Signing up in a real browser on a local installation built from a feature branch
 
 ## Prevention
 
-`workspace-accent.test.ts` checks the accent on a white page.
+`colorUtil.test.ts` writes white and reads it back.
 
 ## Prior art
 

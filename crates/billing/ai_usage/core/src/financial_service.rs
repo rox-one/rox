@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use stored_time::StoredTime;
 
 use super::financial::*;
 use super::ports::{FinancialFuture, FinancialRateResolver, FinancialUsage, InvocationFunding};
@@ -55,7 +56,7 @@ pub struct RatePublication {
     /// Immutable price facts returned to funding authorization.
     pub snapshot: RateSnapshot,
     /// Exclusive end of validity; expiration blocks admission until another rate is reviewed.
-    pub valid_until: DateTime<Utc>,
+    pub valid_until: StoredTime,
     /// Public pricing document reference, never credentials or request/response content.
     pub source: String,
     /// When these price and counter semantics were verified.
@@ -67,20 +68,11 @@ pub struct RatePublication {
 }
 
 impl RatePublication {
-    /// Reject incomplete provenance and ambiguous sub-microsecond activation boundaries.
+    /// Reject incomplete provenance and an empty validity interval.
     pub fn validate(&self) -> FinancialResult<()> {
         if self.source.trim().is_empty()
             || self.source.len() > 2048
             || self.valid_until <= self.snapshot.effective_at
-            || !self
-                .snapshot
-                .effective_at
-                .timestamp_subsec_nanos()
-                .is_multiple_of(1000)
-            || !self
-                .valid_until
-                .timestamp_subsec_nanos()
-                .is_multiple_of(1000)
         {
             return Err(FinancialError::RateUnavailable);
         }
