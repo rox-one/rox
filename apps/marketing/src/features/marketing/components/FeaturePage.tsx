@@ -260,7 +260,9 @@ export function FeaturePageFaq(props: {
       </Show>
       {props.children}
       <p class="feature-page-reading-links">
-        Read our <a href="/privacy">Privacy Policy</a> or visit{' '}
+        <Show when={OPEN.legal} fallback="Visit ">
+          Read our <a href="/privacy">Privacy Policy</a> or visit{' '}
+        </Show>
         <Show
           when={OPEN.trustCenter}
           fallback={<a href="/docs/security">Security</a>}

@@ -1,5 +1,6 @@
 import GoogleIcon from '@icon/google-color.svg';
 import MicrosoftIcon from '@icon/microsoft-color.svg';
+import { Show } from 'solid-js';
 import { EmailComparison } from '../../features/marketing/components/email/EmailComparison';
 import {
   FeaturePage,
@@ -14,6 +15,7 @@ import { ctaHref, handleCtaClick } from '../utils/utilCta';
 import { setPageSeo } from '../utils/utilSeo';
 import '../../features/marketing/components/email/email-hero.css';
 import { FeaturePhoneScreens } from '../../features/marketing/components/FeatureScreenshot';
+import { OPEN } from '../../features/marketing/core/availability';
 import {
   featureScreens,
   phoneScreens,
@@ -74,22 +76,24 @@ const faqItems = [
     a: 'No. You authorize the connection on Google and Rox receives access tokens rather than your password.',
   },
   {
-    q: 'Is my email used to train AI?',
-    a: (
-      <>
-        Data received through Google Workspace APIs is not used to train
-        generalized AI models. See our <a href="/privacy">Privacy Policy</a> for
-        data use details.
-      </>
-    ),
-  },
-  {
     q: 'How do I disconnect an account?',
     a: (
       <>
         Disconnect in Rox’s Settings or revoke access from your Google account.
-        Disconnecting does not delete data already stored in Rox. See the{' '}
-        <a href="/privacy">Privacy Policy</a> for deletion details.
+        Disconnecting does not delete data already stored in Rox.
+        <Show
+          when={OPEN.legal}
+          fallback={
+            <>
+              {' '}
+              To have it deleted, write to{' '}
+              <a href="mailto:support@rox.one">support@rox.one</a>.
+            </>
+          }
+        >
+          {' '}
+          See the <a href="/privacy">Privacy Policy</a> for deletion details.
+        </Show>
       </>
     ),
   },

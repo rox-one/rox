@@ -23,6 +23,7 @@ import '../../features/marketing/components/site-cta.css';
 import { DemoMentionMenu } from '../../features/marketing/components/DemoMentionMenu';
 import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
+import { OPEN } from '../../features/marketing/core/availability';
 import { HomePage } from '../../features/marketing/views/HomePage';
 import { applyTheme } from '../../lib/theme/utils/themeUtils';
 import { DialogTheme } from '../components/dialogs/DialogTheme';
@@ -332,11 +333,6 @@ export const App: Component<{
       <Route path="/replace-apps" component={RouteReplaceApps} />
       <Route path="/docs" component={DocumentationPage} />
       <Route path="/docs/*" component={DocumentationPage} />
-      <Route path="/legal" component={RouteLegal} />
-      <Route path="/terms" component={RouteTerms} />
-      <Route path="/privacy" component={RoutePrivacy} />
-      <Route path="/delete-account" component={RouteDeleteAccount} />
-      <Route path="/dpa" component={RouteDpa} />
       <Route path="/startups" component={RouteStartupsRedirect} />
       <Route path="/tasks" component={RouteTasks} />
       <Route path="/demo" component={RouteDemo} />
@@ -373,9 +369,18 @@ export const App: Component<{
       <Route path="/download" component={RouteDownload} />
       {/* Paid-social landing page: noindex and kept out of the nav. */}
       <Route path="/tour" component={RouteTour} />
-      {/* Partner program: the landing page and its full program terms. */}
-      <Route path="/partners" component={RoutePartners} />
-      <Route path="/partners/terms" component={RoutePartnerTerms} />
+      {/* Texts that bind the company, once it has approved them. */}
+      {OPEN.legal && (
+        <>
+          <Route path="/legal" component={RouteLegal} />
+          <Route path="/terms" component={RouteTerms} />
+          <Route path="/privacy" component={RoutePrivacy} />
+          <Route path="/delete-account" component={RouteDeleteAccount} />
+          <Route path="/dpa" component={RouteDpa} />
+          <Route path="/partners" component={RoutePartners} />
+          <Route path="/partners/terms" component={RoutePartnerTerms} />
+        </>
+      )}
       {/* The retired phone email capture forwards old links to app signup. */}
       <Route path="/mobile-signup" component={RouteMobileSignupRedirect} />
       <Route path="/mobile-signup-sent" component={RouteMobileSignupRedirect} />

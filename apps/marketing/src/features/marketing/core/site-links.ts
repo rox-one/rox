@@ -257,10 +257,14 @@ export const FOOTER_GROUPS: readonly {
     title: 'Компания',
     links: [
       { title: 'Безопасность', href: '/docs/security' },
-      { title: 'Партнёрам', href: '/partners' },
-      { title: 'Условия', href: '/terms' },
-      { title: 'Конфиденциальность', href: '/privacy' },
-      { title: 'Все документы', href: '/legal' },
+      ...(OPEN.legal
+        ? [
+            { title: 'Партнёрам', href: '/partners' },
+            { title: 'Условия', href: '/terms' },
+            { title: 'Конфиденциальность', href: '/privacy' },
+            { title: 'Все документы', href: '/legal' },
+          ]
+        : []),
     ],
   },
 ];
