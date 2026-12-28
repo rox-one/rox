@@ -1,93 +1,17 @@
-import ArrowRight from '@icon/system/regular/arrow-right.svg';
-import Check from '@icon/system/regular/check.svg';
-import { createSignal, For, type JSX, Show } from 'solid-js';
-import {
-  handleDemoClick,
-  handleSignupLinkClick,
-} from '../../../app/utils/utilCta';
+import Pause from '@icon/system/regular/pause.svg';
+import Play from '@icon/system/regular/play.svg';
+import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
-import {
-  type Changelog,
-  formatDay,
-  releaseAnchor,
-  releaseHeading,
-} from '../../changelog/core/changelog';
-import changelog from '../../changelog/data/changelog.json';
-import {
-  AgentFragment,
-  CallFragment,
-  DocumentFragment,
-  LinkedObjects,
-  MailFragment,
-  TaskFragment,
-} from '../components/home/HomeFragments';
+import { LinkedObjects } from '../components/home/LinkedObjects';
+import { ModuleTile } from '../components/ModuleTile';
+import { RoxAppIcon } from '../components/RoxAppIcon';
+import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
+import { scenesMoving, setScenesMoving } from '../components/scenes/motion';
 import { OPEN } from '../core/availability';
-import { DEMO_REQUEST_PATH } from '../core/navigation';
-import { PLAN_PRICES, PRO_TRIAL_DAYS } from '../core/plan-catalog';
-import {
-  CHANGELOG_PATH,
-  GITHUB_URL,
-  SIGNUP_PATH,
-  type SiteIconName,
-} from '../core/site-links';
+import { MODULES } from '../core/modules';
+import { GITHUB_URL, type SiteIconName } from '../core/site-links';
 import './home-page.css';
-
-const TILES: readonly {
-  icon: SiteIconName;
-  title: string;
-  description: string;
-  href: string;
-  fragment: () => JSX.Element;
-}[] = [
-  {
-    icon: 'agent',
-    title: 'Агенты',
-    description: 'Делают работу и показывают, что сделали',
-    href: '/agents',
-    fragment: AgentFragment,
-  },
-  {
-    icon: 'mail',
-    title: 'Почта',
-    description: 'Все ящики в одном окне',
-    href: '/email',
-    fragment: MailFragment,
-  },
-  {
-    icon: 'task',
-    title: 'Задачи',
-    description: 'Для людей и агентов',
-    href: '/tasks',
-    fragment: TaskFragment,
-  },
-  {
-    icon: 'call',
-    title: 'Звонки',
-    description: 'Запись и расшифровка',
-    href: '/calls',
-    fragment: CallFragment,
-  },
-  {
-    icon: 'doc',
-    title: 'Документы',
-    description: 'Ссылаются на всё остальное',
-    href: '/documents',
-    fragment: DocumentFragment,
-  },
-];
-
-const MORE: readonly { icon: SiteIconName; title: string; href: string }[] = [
-  { icon: 'chat', title: 'Чаты', href: '/channels' },
-  { icon: 'calendar', title: 'Календарь', href: '/calendar' },
-  { icon: 'crm', title: 'CRM', href: '/crm' },
-  { icon: 'database', title: 'Базы данных', href: '/databases' },
-  { icon: 'table', title: 'Таблицы', href: '/spreadsheets' },
-  { icon: 'form', title: 'Формы', href: '/forms' },
-  { icon: 'drive', title: 'Диск', href: '/drive' },
-  { icon: 'canvas', title: 'Доски', href: '/canvas' },
-  { icon: 'routine', title: 'Автоматизации', href: '/routines' },
-];
 
 const POINTS: readonly {
   icon: SiteIconName;
@@ -110,36 +34,6 @@ const POINTS: readonly {
     text: 'Письма, файлы, задачи и звонки, к которым у вас есть доступ.',
   },
 ];
-
-const NEWS_COUNT = 3;
-
-function StartLink(props: { event: string }) {
-  return (
-    <a
-      class="rx-button rx-button-big"
-      href={SIGNUP_PATH}
-      target="_self"
-      data-cta={props.event}
-      onClick={(event) => handleSignupLinkClick(event, SIGNUP_PATH)}
-    >
-      Начать бесплатно
-    </a>
-  );
-}
-
-function DemoLink(props: { event: string }) {
-  return (
-    <a
-      class="rx-button rx-button-big rx-button-line"
-      href={DEMO_REQUEST_PATH}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => handleDemoClick(props.event)}
-    >
-      Запросить демо
-    </a>
-  );
-}
 
 function CodePanel() {
   const [tab, setTab] = createSignal<'sdk' | 'mcp'>('sdk');
@@ -215,32 +109,48 @@ function CodePanel() {
   );
 }
 
-function StartCard(props: {
-  title: string;
-  description: string;
-  price: string;
-  points: readonly string[];
-  action: JSX.Element;
-}) {
-  return (
-    <article class="rx-start-card">
-      <div>
-        <h3>{props.title}</h3>
-        <p>{props.description}</p>
-      </div>
-      <p class="rx-start-price">{props.price}</p>
-      <ul>
-        <For each={props.points}>
-          {(point) => (
-            <li>
-              <Check width="20" height="20" aria-hidden="true" />
-              {point}
-            </li>
-          )}
-        </For>
-      </ul>
-      <div class="rx-start-action">{props.action}</div>
-    </article>
+const HEADING = 'Одно рабочее место для людей и агентов';
+
+/** Chips around the app icon: offset from it, tilt, and how far the pointer
+    moves them. */
+const ORBIT: readonly {
+  icon: SiteIconName;
+  x: number;
+  y: number;
+  turn: number;
+  depth: number;
+}[] = [
+  { icon: 'mail', x: -430, y: 34, turn: -8, depth: 14 },
+  { icon: 'chat', x: -300, y: -26, turn: 6, depth: 22 },
+  { icon: 'task', x: -548, y: 176, turn: 9, depth: 26 },
+  { icon: 'doc', x: -172, y: 14, turn: -5, depth: 10 },
+  { icon: 'call', x: 176, y: 10, turn: 7, depth: 12 },
+  { icon: 'calendar', x: 306, y: -30, turn: -7, depth: 24 },
+  { icon: 'crm', x: 434, y: 40, turn: 8, depth: 16 },
+  { icon: 'routine', x: 552, y: 170, turn: -9, depth: 28 },
+];
+
+/** Tells the styles where the pointer is, for the chips and the light on a
+    card. One listener serves the whole page. */
+function followPointer(page: HTMLElement) {
+  if (!window.matchMedia('(hover: hover)').matches) return;
+  page.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!(event.target instanceof Element)) return;
+      const area = event.target.closest<HTMLElement>('.rx-hero, .rx-tile');
+      if (!area) return;
+      const box = area.getBoundingClientRect();
+      const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+      if (area.matches('.rx-tile')) {
+        area.style.setProperty('--mx', `${x}px`);
+        area.style.setProperty('--my', `${y}px`);
+      } else {
+        area.style.setProperty('--px', (x / box.width - 0.5).toFixed(3));
+        area.style.setProperty('--py', (y / box.height - 0.5).toFixed(3));
+      }
+    },
+    { passive: true }
   );
 }
 
@@ -253,61 +163,77 @@ export function HomePage() {
     path: '/',
     lang: 'ru',
   });
-  const news = (changelog as Changelog).releases
-    .filter((release) => release.entries.length > 0)
-    .slice(0, NEWS_COUNT);
+  let page!: HTMLElement;
+  onMount(() => followPointer(page));
   return (
-    <main class="rx rx-home" lang="ru">
+    <main ref={page} class="rx rx-home" lang="ru">
       <section class="rx-section rx-hero">
+        <span class="rx-hero-icon">
+          <RoxAppIcon size={88} />
+        </span>
+        <For each={ORBIT}>
+          {(chip, index) => (
+            <span
+              class="rx-orbit"
+              aria-hidden="true"
+              style={{ '--d': chip.depth }}
+            >
+              <span
+                style={{
+                  '--i': index(),
+                  '--x': `${chip.x}px`,
+                  '--y': `${chip.y}px`,
+                  '--turn': `${chip.turn}deg`,
+                }}
+              >
+                <SiteIcon name={chip.icon} size={18} />
+              </span>
+            </span>
+          )}
+        </For>
         <h1>
-          Одно рабочее место для людей <span>и агентов</span>
+          <For each={HEADING.split(' ')}>
+            {(word, index) => (
+              <>
+                {index() > 0 && ' '}
+                <span class="rx-word" style={{ '--i': index() }}>
+                  {word}
+                </span>
+              </>
+            )}
+          </For>
         </h1>
         <p>
-          Rox связывает людей, агентов и материалы в одном проекте: от поручения
-          до результата, который можно проверить.
+          Почта, чаты, звонки, задачи и документы связаны между собой. Агенты
+          работают в том же приложении, что и команда.
         </p>
-        <div class="rx-hero-actions">
-          <StartLink event="hero" />
-          <DemoLink event="hero_book_demo" />
-        </div>
-        <small>Есть бесплатный тариф. Работает в браузере.</small>
+        <SignupButton event="hero" big />
+        <small>
+          Есть бесплатный тариф. Работает в браузере
+          <Show when={!OPEN.installers.length}>, приложение для Mac скоро</Show>
+        </small>
       </section>
 
       <section class="rx-section" aria-labelledby="rx-inside">
-        <h2 id="rx-inside" class="rx-sr-only">
-          Что внутри Rox
-        </h2>
-        <div class="rx-bento">
-          <For each={TILES}>
-            {(tile) => (
-              <article class="rx-tile" data-kind={tile.icon}>
-                {tile.fragment()}
-                <div class="rx-tile-foot">
-                  <div>
-                    <h3>
-                      <SiteIcon name={tile.icon} />
-                      <a href={tile.href}>{tile.title}</a>
-                    </h3>
-                    <p>{tile.description}</p>
-                  </div>
-                  <span class="rx-tile-arrow" aria-hidden="true">
-                    <ArrowRight width="18" height="18" />
-                  </span>
-                </div>
-              </article>
-            )}
-          </For>
+        <div class="rx-inside">
+          <h2 id="rx-inside">Всё работает вместе</h2>
+          <button
+            type="button"
+            class="rx-pause"
+            onClick={() => setScenesMoving(!scenesMoving())}
+          >
+            <Show
+              when={scenesMoving()}
+              fallback={<Play width="13" height="13" aria-hidden="true" />}
+            >
+              <Pause width="13" height="13" aria-hidden="true" />
+            </Show>
+            {scenesMoving() ? 'Остановить движение' : 'Включить движение'}
+          </button>
         </div>
-        <nav class="rx-more" aria-label="Остальные продукты">
-          <For each={MORE}>
-            {(item) => (
-              <a href={item.href}>
-                <SiteIcon name={item.icon} size={18} />
-                {item.title}
-              </a>
-            )}
-          </For>
-        </nav>
+        <div class="rx-bento">
+          <For each={MODULES}>{(module) => <ModuleTile module={module} />}</For>
+        </div>
       </section>
 
       <section
@@ -321,7 +247,7 @@ export function HomePage() {
           <For each={POINTS}>
             {(point) => (
               <div class="rx-point">
-                <SiteIcon name={point.icon} size={22} />
+                <SiteIcon name={point.icon} />
                 <div>
                   <h3>{point.title}</h3>
                   <p>{point.text}</p>
@@ -345,14 +271,14 @@ export function HomePage() {
             </p>
             <div class="rx-dev-actions">
               <a
-                class="rx-button rx-button-on-dark"
+                class="rx-button rx-button-line"
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Открыть GitHub
               </a>
-              <a class="rx-button rx-button-ghost" href="/sdk">
+              <a class="rx-button rx-button-line" href="/sdk">
                 Подробнее об SDK
               </a>
             </div>
@@ -361,60 +287,13 @@ export function HomePage() {
         </div>
       </section>
 
-      <Show when={news.length > 0}>
-        <section
-          class="rx-section rx-news rx-spaced-top"
-          aria-labelledby="rx-news"
-        >
-          <div>
-            <h2 id="rx-news">Что нового</h2>
-            <a class="rx-button rx-button-line" href={CHANGELOG_PATH}>
-              Все изменения
-            </a>
-          </div>
-          <ul>
-            <For each={news}>
-              {(release) => (
-                <li>
-                  <a href={`${CHANGELOG_PATH}#${releaseAnchor(release)}`}>
-                    <time dateTime={release.date}>
-                      {formatDay(release.date)}
-                    </time>
-                    <span>{releaseHeading(release)}</span>
-                  </a>
-                </li>
-              )}
-            </For>
-          </ul>
-        </section>
-      </Show>
-
-      <section class="rx-section rx-spaced" aria-labelledby="rx-begin">
-        <h2 id="rx-begin">Как начать</h2>
-        <div class="rx-start">
-          <StartCard
-            title="Начните сами"
-            description="Для себя и небольшой команды"
-            price={`Бесплатно. Pro: ${PLAN_PRICES.pro.monthly} за место в месяц, первые ${PRO_TRIAL_DAYS} дней бесплатно`}
-            points={[
-              'Почта, чаты, задачи и документы в одном аккаунте',
-              'Два почтовых ящика на бесплатном тарифе, на Pro без ограничений',
-              'Звонки с записью и расшифровкой на Pro',
-            ]}
-            action={<StartLink event="closing" />}
-          />
-          <StartCard
-            title="Для компании"
-            description="Покажем Rox и ответим на вопросы о безопасности"
-            price={`Business: ${PLAN_PRICES.business.annual} за место в месяц при оплате за год, ${PLAN_PRICES.business.monthly} помесячно`}
-            points={[
-              'Вход через SSO и SAML',
-              'Соглашение об обработке данных',
-              'Приоритетная поддержка',
-            ]}
-            action={<DemoLink event="closing_book_demo" />}
-          />
-        </div>
+      <section class="rx-section rx-end" aria-labelledby="rx-begin">
+        <RoxAppIcon size={56} />
+        <h2 id="rx-begin">Соберите работу в одном приложении</h2>
+        <p>
+          Начните один или позовите команду. <a href="/pricing">Тарифы</a>
+        </p>
+        <SignupButton event="closing" big />
       </section>
     </main>
   );

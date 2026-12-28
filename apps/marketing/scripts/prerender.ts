@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Window as HappyWindow } from 'happy-dom';
 import type { PageSeo } from '../src/app/utils/utilSeo';
+import { PageCss } from './pageCss';
 import { verifyHomepage } from './verifyHomepage';
 
 // Scene modules parse their SVG sources with DOMParser at import time;
@@ -575,12 +576,16 @@ async function main(): Promise<void> {
     );
   }
 
+  const pageCss = await PageCss.open(DIST_DIR);
   // Write after rendering everything: '/' replaces dist/index.html, which is
   // also the template.
   for (const { route, seo, html } of rendered) {
     const outPath = outputPathFor(route);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, buildHtml(template, manifest, route, html, seo));
+    fs.writeFileSync(
+      outPath,
+      await pageCss.inline(buildHtml(template, manifest, route, html, seo))
+    );
   }
   // A redirected installer can leave the fallback tab open during a download.
   const tabIcon =
@@ -610,10 +615,15 @@ async function main(): Promise<void> {
   const homepage = await renderHomepage();
   fs.writeFileSync(
     path.join(DIST_DIR, 'index.html'),
-    buildHtml(template, manifest, '/', homepage.html, homepage.seo)
+    (
+      await pageCss.inline(
+        buildHtml(template, manifest, '/', homepage.html, homepage.seo)
+      )
+    )
       .replace('<div id="root"', '<div id="root" data-hydrate-homepage')
-      .replace('</head>', `${homepage.hydration}</head>`)
+      .replace('</head>', () => `${homepage.hydration}</head>`)
   );
+  await pageCss.close();
   writeSitemapAndRobots([{ route: '/', seo: homepage.seo }, ...rendered]);
 
   console.log(

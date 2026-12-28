@@ -89,7 +89,7 @@ export function criticalCss(themeId = 'Macro'): string {
     // the hero paints in a fallback font and reflows on arrival.
     ...['display', 'body', 'Inter Variable'].map(
       (family) =>
-        `@font-face{src:url('/fonts/inter-variable.woff2') format('woff2');font-family:'${family}';font-weight:100 900;font-display:swap}`
+        `@font-face{src:url('/fonts/inter-variable.woff2') format('woff2');font-family:'${family}';font-weight:300 700;font-display:swap}`
     ),
     ':root{--page-gutter:24px;--page-max-mobile:560px;--page-max:1000px;--site-scale:1;--ambient-ink:color-mix(in srgb,var(--c1) 25%,transparent);',
     ...colors,

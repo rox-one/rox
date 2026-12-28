@@ -23,8 +23,15 @@ palettes, the font, the header height and the 1200px page width. The header,
 footer, homepage, search and documentation are written against these tokens and
 sit under the `.rx` class. Older pages keep their own styles, which
 `cream-preview.css` recolors for the light palette. Headings are Inter at weight
-400 through `--site-heading-font` and `--site-heading-weight`. Notes below that
+300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
+Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
+file; there is no animation library, because CSS and the browser's own
+animation timelines cover what the site does.
+
+The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
+`unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside
+that range or a glyph outside those sets needs new files, not a style.
 
 Light styles key off `html[data-palette='cream']` (and `data-theme-light`),
 never off a component flag. Components draw from tokens, the shared
@@ -50,21 +57,29 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with two actions, a grid of product cards, a row of the
-other products, how the records link to each other, the code sample, the two
-ways to start, and news. Product cards are drawn in HTML by
-`components/home/HomeFragments.tsx` with invented data, so they stay sharp and
-readable on a phone; do not replace them with screenshots. The news block reads
-`changelog.json` and is absent while it has no releases. Prices come from the
-plan catalog. Never add customer logos, quotes or numbers without a source.
-Something planned but not available is shown with a «Скоро» label and no link.
+in order: one headline with one action, a card for every module, how the records
+link to each other, the code sample, and the closing action. The modules, their
+order, names and texts are in `core/modules.ts`. Each card shows a small working
+scene from `components/scenes/`, drawn in HTML with invented data; do not replace
+it with a screenshot. Never add customer logos, quotes or numbers without a
+source. Something planned but not available is shown with a «Скоро» label and no
+link.
+
+A scene is a list of steps driven by `createScene`: it plays only while in view,
+stops while a pointer or focus is on it, and rests on one finished step when the
+visitor asked for reduced motion or pressed the pause button above the cards.
+`SceneHost` puts that resting step into the prerendered page and loads the
+scenes' code shortly before the first one is reached, so a new scene must draw
+the same resting step on the server and in the browser. Register it in
+`components/scenes/index.ts` under its module id.
 
 `SiteHeader` and `SiteFooter` are the same on every page. Their links, titles and
 icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
-every menu link in the prerendered HTML, hidden until opened. Page actions use
-`.rx-button`; `site-cta.css` gives the older `site-nav-start` and `site-nav-demo`
-links the same look.
+every menu link in the prerendered HTML, hidden until opened. The «New» badge
+above Changelog is always shown. The one action is `SignupButton`; there
+is no public installer yet, so nothing offers a download. Page actions use
+`.rx-button`.
 
 Use `HomepageClosing` for the Sign Up button at the end of product and pricing pages. On a product page it also links to the product's guide in the documentation, and forwards the retired `#guide` anchors there. Do not add bottom signup sections to security, legal, reference docs, account deletion, partners, or download pages. Keep signup and interactive demo flows separate. Keep billing guidance in Pricing, redirect the retired Billing & Plans page there, and leave the keyboard shortcut reference in the app rather than the website.
 
@@ -342,6 +357,10 @@ The homepage uses Solid SSR and hydration through the same App router as feature
 prerendered demos include their UI utilities before the client bundle loads.
 Build verification checks sample workspace controls, icons, avatars, and layout
 with the client bundle blocked on desktop and mobile, in both palettes.
+`scripts/pageCss.ts` copies the rules a page uses from the built stylesheets into
+its HTML and loads the full files without blocking, so pages paint with their
+HTML. It keeps the rules' text and order, so nothing changes when the files
+arrive; rules for hover and focus come with the files.
 It also checks that the homepage's first-painted heading retains its DOM node and
 geometry, then exercises the menus, search, the documentation, a stored dark palette, and phone
 signup routing. The standalone sample workspace and product demos are checked
@@ -388,7 +407,7 @@ and native previews.
 
 ## Changelog
 
-`/changelog` is a Russian page built from merged pull requests of
+`/changelog` is a Russian page with an English name, built from merged pull requests of
 `rox-one/rox`. It lists only what already runs in the app, so it is empty until
 the first release that qualifies. The page is always light (`LIGHT_PATHS` in
 `sitePalette.ts`) and stays out of search results while it is empty.
