@@ -17,6 +17,8 @@ class TestPointerEvent extends MouseEvent {
   }
 }
 vi.stubGlobal('PointerEvent', TestPointerEvent);
+// Nor pointer capture, which a drag takes on an element the surface adds.
+HTMLElement.prototype.setPointerCapture ??= () => {};
 
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((fn) => fn()));
