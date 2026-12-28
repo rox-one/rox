@@ -22,6 +22,8 @@ export function DesktopSignInView(props: {
   framed: boolean;
   /** Leaves for the desktop app's own address. */
   leave: (url: string) => void;
+  /** Signs out here and comes back to this page as somebody else. */
+  onOtherAccount: () => Promise<void>;
   /** What a signed-out visitor sees; it comes back here after signing in. */
   signedOut: (request: DesktopSignInRequest) => JSX.Element;
   pending: () => JSX.Element;
@@ -64,6 +66,7 @@ export function DesktopSignInView(props: {
                 user={signedIn()}
                 request={current()}
                 leave={props.leave}
+                onOtherAccount={props.onOtherAccount}
               />
             )}
           </Show>
@@ -77,6 +80,7 @@ function Confirm(props: {
   user: AuthUser;
   request: DesktopSignInRequest;
   leave: (url: string) => void;
+  onOtherAccount: () => Promise<void>;
 }) {
   const context = useAuthContext();
   const [busy, setBusy] = createSignal(false);
@@ -84,10 +88,13 @@ function Confirm(props: {
 
   const confirm = async () => {
     if (busy()) return;
-    const { request, leave } = props;
+    const { request, leave, user } = props;
     setBusy(true);
     setFailed(false);
-    const code = await context.authorizeDesktopSignIn(request.challenge);
+    const code = await context.authorizeDesktopSignIn({
+      challenge: request.challenge,
+      userId: user.id,
+    });
     setBusy(false);
     if (code === undefined) {
       setFailed(true);
@@ -100,7 +107,6 @@ function Confirm(props: {
     <Card title={t('desktopSignIn.title')} body={t('desktopSignIn.body')}>
       <FormError message={failed() ? t('desktopSignIn.failed') : undefined} />
       <AuthButton
-        autofocus
         disabled={busy()}
         onClick={() => fireAndForget(confirm(), 'desktop-sign-in')}
       >
@@ -110,8 +116,16 @@ function Confirm(props: {
             : t('desktopSignIn.continue')}
         </span>
       </AuthButton>
-      <p class="text-center font-['Inter',sans-serif] text-[13px] font-light not-italic leading-relaxed text-ink-muted">
+      <AuthButton
+        variant="ghost"
+        disabled={busy()}
+        onClick={() => fireAndForget(props.onOtherAccount(), 'desktop-sign-in')}
+        class="text-sm"
+      >
         {t('desktopSignIn.otherAccount')}
+      </AuthButton>
+      <p class="text-center font-['Inter',sans-serif] text-[13px] font-light not-italic leading-relaxed text-ink-muted">
+        {t('desktopSignIn.hint')}
       </p>
     </Card>
   );

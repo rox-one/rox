@@ -90,7 +90,8 @@ export function AuthView(props: {
     fallbackNotice: props.ssoFallbackNotice,
   });
   const browser = createBrowserSignIn(context, {
-    automatic: props.intent === 'login',
+    // A session code on the URL is already signing the person in.
+    automatic: props.intent === 'login' && !props.token,
   });
   const passkey = createPasskeySignIn(context);
   createSessionIdentity(context);

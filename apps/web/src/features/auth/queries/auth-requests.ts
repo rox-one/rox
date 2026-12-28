@@ -4,6 +4,7 @@ import {
 } from '@app/lib/analytics/metaClickIds';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
+import { Telemetry } from '@rox-one/observability';
 import { authServiceClient } from '@service-auth/client';
 import type {
   PasskeyLookup,
@@ -209,6 +210,9 @@ export function formatPasskeyError(raw: string, status?: number): string {
   }
   if (/account is inactive/i.test(normalized)) {
     return 'This account is currently inactive.';
+  }
+  if (/sign in through your organization/i.test(normalized)) {
+    return 'This account signs in through its organization. Continue with email instead.';
   }
   return 'Could not complete passkey verification. Please try again.';
 }
@@ -485,30 +489,38 @@ export async function assertPasskey(input: {
  * Signs in with whichever of this site's passkeys the person picks. Sends no
  * email address, so nothing here can tell whether an address has an account.
  */
-export async function signInWithPasskey(): Promise<PasskeyResult> {
-  const response = await platformFetch(
-    `${SERVER_HOSTS['auth-service']}/login/passkey/challenge`,
-    { method: 'POST', credentials: 'include' }
-  ).catch(() => undefined);
-  const issued = (await response?.json().catch(() => undefined)) as
-    | { attempt_id?: string; challenge?: string; rp_id?: string }
-    | undefined;
-  if (!response?.ok || !issued?.attempt_id || !issued.challenge)
-    return { t: 'failed', message: PASSKEY_UNREACHABLE };
-  const assertion = await passkeyAssertion({
-    challenge: bytesFromBase64Url(issued.challenge),
-    rpId: issued.rp_id,
-    // The passkey is the only proof, so the device must check who holds it.
-    userVerification: 'required',
+export function signInWithPasskey(): Promise<PasskeyResult> {
+  return Telemetry.span('auth.passkey_sign_in', async (span) => {
+    // The person answers the prompt in between, past the span's own context.
+    const trace = Telemetry.captureContext();
+    const failed = (outcome: string, message: string): PasskeyResult => {
+      span.setAttr('auth.passkey_sign_in.outcome', outcome);
+      return { t: 'failed', message };
+    };
+    const response = await platformFetch(
+      `${SERVER_HOSTS['auth-service']}/login/passkey/challenge`,
+      { method: 'POST', credentials: 'include' }
+    ).catch(() => undefined);
+    const issued = (await response?.json().catch(() => undefined)) as
+      | { attempt_id?: string; challenge?: string; rp_id?: string }
+      | undefined;
+    if (!response?.ok || !issued?.attempt_id || !issued.challenge)
+      return failed('no_challenge', PASSKEY_UNREACHABLE);
+    const { attempt_id } = issued;
+    const assertion = await passkeyAssertion({
+      challenge: bytesFromBase64Url(issued.challenge),
+      rpId: issued.rp_id,
+      // The passkey is the only proof, so the device must check who holds it.
+      userVerification: 'required',
+    });
+    if (!assertion) return failed('unused', PASSKEY_UNUSED);
+    const signedIn = await trace.run(() =>
+      postPasskey('/login/passkey', { attempt_id, ...assertion })
+    );
+    if (!signedIn.ok) return failed('refused', signedIn.message);
+    span.setAttr('auth.passkey_sign_in.outcome', 'signed_in');
+    return { t: 'asserted' };
   });
-  if (!assertion) return { t: 'failed', message: PASSKEY_UNUSED };
-  const signedIn = await postPasskey('/login/passkey', {
-    attempt_id: issued.attempt_id,
-    ...assertion,
-  });
-  return signedIn.ok
-    ? { t: 'asserted' }
-    : { t: 'failed', message: signedIn.message };
 }
 
 /** Exchanges the session code an SSO return carries for session cookies. */

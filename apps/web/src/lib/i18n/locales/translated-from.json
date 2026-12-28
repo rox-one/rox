@@ -20811,12 +20811,13 @@
     "desktopSignIn.body": "236fc0b321",
     "desktopSignIn.continue": "31fbef1625",
     "desktopSignIn.continueAs": "4654d08478",
-    "desktopSignIn.doneBody": "b73038adbe",
-    "desktopSignIn.doneTitle": "2d55cbc130",
+    "desktopSignIn.doneBody": "94b6109ad4",
+    "desktopSignIn.doneTitle": "a27f6b23a8",
     "desktopSignIn.failed": "41023200bf",
+    "desktopSignIn.hint": "f0dd53028a",
     "desktopSignIn.invalidBody": "6318b676f6",
     "desktopSignIn.invalidTitle": "8fb8ff23ce",
-    "desktopSignIn.otherAccount": "48528e89bd",
+    "desktopSignIn.otherAccount": "fdce40f797",
     "desktopSignIn.title": "ebf33e2f41"
   },
   "exceptions": {

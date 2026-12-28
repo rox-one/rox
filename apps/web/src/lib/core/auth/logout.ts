@@ -260,7 +260,16 @@ export async function signOutDevice(): Promise<void> {
   }
 }
 
-export function useLogout() {
+export function useLogout(
+  options: {
+    /**
+     * The page to open once signed out, instead of the identity provider's own
+     * sign-out page: that one cannot come back to a page of the app. The server
+     * has ended the provider's sessions by then either way.
+     */
+    returnTo?: () => string | undefined;
+  } = {}
+) {
   const analytics = useAnalytics();
   const owner = getOwner();
 
@@ -347,7 +356,8 @@ export function useLogout() {
       // editor callbacks can never adopt the next account's draft session.
       reloadApp('logout');
     } else {
-      window.location.href = SERVER_HOSTS['auth-logout'];
+      window.location.href =
+        options.returnTo?.() ?? SERVER_HOSTS['auth-logout'];
     }
   });
 }

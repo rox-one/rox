@@ -170,6 +170,47 @@ describe('sign-in through the browser in the desktop app', () => {
     ).not.toBeNull();
   });
 
+  it('offers another try after the browser could not be opened', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setup({
+      device: {
+        browser: { finish: () => Promise.reject(new Error('no browser')) },
+      },
+    });
+
+    click('Continue in browser');
+
+    await screen.findByRole('alert');
+    screen.getByRole('button', { name: 'Continue in browser' });
+    report.mockRestore();
+  });
+
+  it('stops waiting for the browser once signed in another way', async () => {
+    const { fake } = setup({ device: { browser: { finish: never } } });
+    click('Continue in browser');
+    await screen.findByRole('button', { name: 'Open the browser again' });
+
+    await fake.context.verifyEmailCode({
+      email: 'returning@example.com',
+      code: '919513',
+    });
+    await fake.context.completeLogin();
+
+    await screen.findByText(/returning@example\.com returning/);
+    expect(fake.calls()).toContain('browser:cancel');
+  });
+
+  it('leaves the browser closed while a session code signs in', async () => {
+    const { fake } = setup({
+      token: 'returned-code',
+      world: { sessionTokens: { 'returned-code': 'returning@example.com' } },
+      device: { browser: { automatic: true, finish: never } },
+    });
+
+    await screen.findByText(/returning@example\.com returning/);
+    expect(fake.calls()).not.toContain('browser:start');
+  });
+
   it('falls back to email in an app that cannot open the browser', async () => {
     setup({
       device: {

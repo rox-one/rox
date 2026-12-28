@@ -37,6 +37,8 @@ function resultOfFailure(error: unknown): BrowserSignInResult {
  */
 export function signInWithBrowser(): Promise<BrowserSignInResult> {
   return Telemetry.span('auth.browser_sign_in', async (span) => {
+    // The wait below outlives the span's own context.
+    const trace = { parentSpan: Telemetry.captureContext() };
     // A reload while the person is in the browser would lose the secret.
     const releaseReloadHold = holdAutomaticReload();
     const settle = (result: BrowserSignInResult) => {
@@ -56,10 +58,10 @@ export function signInWithBrowser(): Promise<BrowserSignInResult> {
       } catch (error) {
         return settle(resultOfFailure(error));
       }
-      const redeemed = await authServiceClient.desktopSignInToken({
-        code,
-        code_verifier: verifier,
-      });
+      const redeemed = await authServiceClient.desktopSignInToken(
+        { code, code_verifier: verifier },
+        { trace }
+      );
       return settle({ t: redeemed.isOk() ? 'signed-in' : 'failed' });
     } finally {
       releaseReloadHold();
@@ -77,12 +79,14 @@ export async function cancelBrowserSignIn(): Promise<void> {
 }
 
 /** Asks for the one-time code that signs the desktop app in as this person. */
-export async function authorizeDesktopSignIn(
-  challenge: string
-): Promise<string | undefined> {
+export async function authorizeDesktopSignIn(input: {
+  challenge: string;
+  userId: string;
+}): Promise<string | undefined> {
   return Telemetry.span('auth.desktop_sign_in.authorize', async (span) => {
     const issued = await authServiceClient.desktopSignInAuthorize({
-      code_challenge: challenge,
+      code_challenge: input.challenge,
+      user_id: input.userId,
     });
     span.setAttr('auth.desktop_sign_in.issued', issued.isOk());
     return issued.isOk() ? issued.value.code : undefined;

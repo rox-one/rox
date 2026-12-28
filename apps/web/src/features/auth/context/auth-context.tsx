@@ -102,7 +102,11 @@ export type AuthContext = {
     cancel(): void;
   };
   /** Issues the code that signs the desktop app in, or nothing if refused. */
-  authorizeDesktopSignIn(challenge: string): Promise<string | undefined>;
+  authorizeDesktopSignIn(input: {
+    challenge: string;
+    /** The account the person agreed to use; any other is refused. */
+    userId: string;
+  }): Promise<string | undefined>;
   /** Exchanges the auth service's return-URL code for session cookies. */
   redeemSessionToken(token: string): Promise<boolean>;
   /** Refreshes everything that depends on who is signed in. */

@@ -251,9 +251,9 @@ export function createFakeAuth(
         };
       return { t: 'asserted' };
     },
-    authorizeDesktopSignIn: async (challenge) => {
+    authorizeDesktopSignIn: async ({ challenge, userId }) => {
       call(`authorizeDesktop:${challenge}`);
-      return world.user ? 'desktop-code' : undefined;
+      return world.user?.id === userId ? 'desktop-code' : undefined;
     },
     completeLogin: async () => {
       call('completeLogin');

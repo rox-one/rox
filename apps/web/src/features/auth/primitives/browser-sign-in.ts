@@ -1,7 +1,7 @@
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { match } from 'ts-pattern';
-import type { AuthContext } from '../context/auth-context';
+import type { AuthContext, BrowserSignInResult } from '../context/auth-context';
 import type { BrowserSignInPhase } from '../core/desktop-sign-in';
 
 /**
@@ -25,7 +25,13 @@ export function createBrowserSignIn(
     if (!browserSignIn || phase() === 'unavailable') return;
     const current = ++attempt;
     setPhase('waiting');
-    const result = await browserSignIn.start();
+    let result: BrowserSignInResult;
+    try {
+      result = await browserSignIn.start();
+    } catch (error) {
+      if (current === attempt) setPhase('failed');
+      throw error;
+    }
     if (result.t === 'signed-in') context.track('login', { method: 'browser' });
     // A newer attempt, or none once the page is gone, owns the phase now.
     if (current !== attempt) return;
@@ -39,10 +45,21 @@ export function createBrowserSignIn(
     );
   };
 
+  /** Gives up on the browser; whatever it still answers is ignored. */
+  const stop = () => {
+    attempt += 1;
+    if (phase() !== 'waiting') return false;
+    browserSignIn?.cancel();
+    return true;
+  };
+
   createEffect(
     on(
       () => context.session().t,
       (session) => {
+        // Signed in, here or another way: a late answer from the browser must
+        // not put its account in place of this one.
+        if (session === 'signed-in' && stop()) setPhase('ready');
         if (
           options.automatic &&
           session === 'signed-out' &&
@@ -52,10 +69,7 @@ export function createBrowserSignIn(
       }
     )
   );
-  onCleanup(() => {
-    attempt += 1;
-    if (phase() === 'waiting') browserSignIn?.cancel();
-  });
+  onCleanup(stop);
 
   return {
     phase,

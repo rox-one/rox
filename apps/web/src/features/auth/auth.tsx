@@ -4,6 +4,7 @@ import {
   OnboardingPending,
   recordEmailCodeSignup,
 } from '@app/features/onboarding/onboarding';
+import { useLogout } from '@core/auth/logout';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { deepEqual } from '@core/util/compareUtils';
@@ -12,7 +13,11 @@ import { useNavigate, useSearchParams } from '@solidjs/router';
 import { createMemo, onMount } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AuthProvider, type AuthUser } from './context/auth-context';
-import { desktopSignInPath, parseDesktopSignIn } from './core/desktop-sign-in';
+import {
+  type DesktopSignInRequest,
+  desktopSignInPath,
+  parseDesktopSignIn,
+} from './core/desktop-sign-in';
 import { sessionTokenParam } from './core/email-code';
 import {
   AGENT_SETUP_PATH,
@@ -109,17 +114,26 @@ export function DesktopSignIn() {
   const page = createMemo(() => parseDesktopSignIn({ ...params }), undefined, {
     equals: deepEqual,
   });
+  const loginPath = (request: DesktopSignInRequest) =>
+    `/login?redirect=${encodeURIComponent(desktopSignInPath(request))}`;
+  const signOut = useLogout({
+    returnTo: () => {
+      const current = page();
+      return current.t === 'request'
+        ? `/app${loginPath(current.request)}`
+        : undefined;
+    },
+  });
   return (
     <AuthProvider value={createAppAuthContext()}>
       <DesktopSignInView
         page={page()}
         framed={window.top !== window}
         leave={(url) => window.location.assign(url)}
+        onOtherAccount={signOut}
         pending={() => <OnboardingPending />}
         signedOut={(request) => (
-          <PostLoginRedirect
-            target={`/login?redirect=${encodeURIComponent(desktopSignInPath(request))}`}
-          />
+          <PostLoginRedirect target={loginPath(request)} />
         )}
       />
     </AuthProvider>
