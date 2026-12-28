@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 252
 title: "fix(extensions): create a storage record at revision zero"
 date: 2026-12-28
 area: extensions
@@ -17,7 +17,7 @@ source: written
 
 # Create a storage record at revision zero
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#252](https://github.com/rox-one/rox/pull/252)
 
 ## Symptom
 
