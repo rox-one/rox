@@ -9,7 +9,11 @@ use std::sync::Arc;
 use agent_loop::PredefinedModel;
 use async_trait::async_trait;
 use axum::http::StatusCode;
+use bot_id::BotId;
+use bots_outbound::pg_bots_repo::PgBotsRepo;
 use chrono::{DateTime, Utc};
+use entity_registry_core::OwnerGrantPolicy;
+use entity_registry_db_utils::{NewEntityRecord, OwnedEntityRegistrar, RegisteredEntityType};
 use extension_catalog::model::TrustDomain;
 use extension_packages::agent_traces::scrub_text;
 use extensions::domain::authority::capability::{Capability, ObjectKind, Target};
@@ -23,9 +27,10 @@ use extensions::outbound::curator_queue_pg::PgCuratorDraftQueueStore;
 use extensions::outbound::http_tls::{
     OutboundHttpTls, TracingSecretAuditSink, TrustedSecretsBridge,
 };
+use model_owner::Owner;
 use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
 use serde_json::{Value, json};
-use sqlx::{PgConnection, PgPool, Row};
+use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 use uuid::Uuid;
 
 use crate::extensions_host_calls::{HostCallBackends, error_code};
@@ -302,6 +307,64 @@ async fn handle_messages_read(
     Ok(Value::Array(messages))
 }
 
+/// Refuse an agent that is not the person's to start: only built-in agents, their own, and
+/// their team's are. Answers as for an unknown agent, so a guess learns nothing.
+async fn require_startable_bot(
+    pool: &PgPool,
+    bot: Uuid,
+    user_id: &str,
+) -> Result<(), RuntimeError> {
+    if bot_id::is_system_bot(BotId::new_from_uuid(bot)) {
+        return Ok(());
+    }
+    let startable: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM bots b
+             WHERE b.id = $1 AND b.deleted_at IS NULL AND b.has_agent
+               AND (b.owner_user_id = $2
+                    OR EXISTS (SELECT 1 FROM team_user tu
+                               WHERE tu.team_id = b.team_id AND tu.user_id = $2))
+         )",
+    )
+    .bind(bot)
+    .bind(user_id)
+    .fetch_one(pool)
+    .await
+    .map_err(RuntimeError::db)?;
+    if startable {
+        Ok(())
+    } else {
+        Err(RuntimeError::new(StatusCode::NOT_FOUND, "not_found"))
+    }
+}
+
+/// Record a session written in `tx` as its owner's, which is what lets them open it.
+async fn register_session(
+    pool: &PgPool,
+    tx: &mut Transaction<'_, Postgres>,
+    session_id: Uuid,
+    owner: &str,
+) -> Result<(), RuntimeError> {
+    let owner = RoxUserIdStr::parse_from_str(owner)
+        .map_err(|_| RuntimeError::new(StatusCode::UNAUTHORIZED, "unauthorized"))?
+        .into_owned();
+    OwnedEntityRegistrar::new(OwnerGrantPolicy::new(PgBotsRepo::new(pool.clone())))
+        .register_owned_entity(
+            tx,
+            NewEntityRecord::new(
+                session_id,
+                RegisteredEntityType::AgentSession,
+                Owner::User(owner),
+            ),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %session_id, "extension session was not registered");
+            RuntimeError::new(StatusCode::INTERNAL_SERVER_ERROR, "internal")
+        })?;
+    Ok(())
+}
+
 async fn handle_sessions_start(
     pool: &PgPool,
     backends: &HostCallBackends,
@@ -344,13 +407,13 @@ async fn handle_sessions_start(
         Uuid::parse_str(agent_id_raw)
             .map_err(|_| RuntimeError::new(StatusCode::BAD_REQUEST, "invalid_input"))?
     };
-    let explicit_team = req
-        .get("teamId")
-        .and_then(Value::as_str)
-        .and_then(|s| Uuid::parse_str(s).ok())
-        .map(TeamId);
-    let team = match explicit_team {
-        Some(t) => Some(t),
+    let team = match req.get("teamId").filter(|team| !team.is_null()) {
+        Some(team) => {
+            let team = team.as_str().and_then(|s| Uuid::parse_str(s).ok());
+            Some(TeamId(team.ok_or_else(|| {
+                RuntimeError::new(StatusCode::BAD_REQUEST, "invalid_input")
+            })?))
+        }
         None => profile_team_id(pool, profile_id).await?,
     };
     let project_id = if let Some(tid) = task_id {
@@ -381,7 +444,9 @@ async fn handle_sessions_start(
         None
     };
 
-    let session_id = Uuid::new_v5(&install_id, idempotency_key.as_bytes());
+    // A team install serves several people who can send the same key.
+    let person = Uuid::new_v5(&install_id, user_id.as_bytes());
+    let session_id = Uuid::new_v5(&person, idempotency_key.as_bytes());
     let target = Target::Entity {
         object: ObjectKind::AgentSession,
         id: session_id.to_string(),
@@ -397,6 +462,7 @@ async fn handle_sessions_start(
     )
     .await?;
     backends.verify_proof_current(&proof).await?;
+    backends.require_session_runs()?;
 
     let existing = sqlx::query_scalar::<_, Uuid>(
         "SELECT id FROM agent_session WHERE id = $1 AND owner_id = $2",
@@ -407,8 +473,14 @@ async fn handle_sessions_start(
     .await
     .map_err(RuntimeError::db)?;
     if existing.is_some() {
+        // Sessions started before they were registered become their owner's on a retry.
+        let mut tx = pool.begin().await.map_err(RuntimeError::db)?;
+        register_session(pool, &mut tx, session_id, user_id).await?;
+        tx.commit().await.map_err(RuntimeError::db)?;
         return load_session_snapshot_json(pool, session_id).await;
     }
+
+    require_startable_bot(pool, bot_uuid, user_id).await?;
 
     let source_id = Uuid::now_v7();
     let default_model = PredefinedModel::Fast.to_string();
@@ -443,6 +515,7 @@ async fn handle_sessions_start(
     .await
     .map_err(RuntimeError::db)?;
 
+    register_session(pool, &mut tx, session_id, user_id).await?;
     tx.commit().await.map_err(RuntimeError::db)?;
     load_session_snapshot_json(pool, session_id).await
 }
@@ -594,6 +667,7 @@ async fn handle_sessions_fork(
     .await?;
     backends.verify_proof_current(&read_proof).await?;
     backends.verify_proof_current(&start_proof).await?;
+    backends.require_session_runs()?;
 
     let source_row = sqlx::query(
         "SELECT bot_id, model, harness, workspace, task_id, instructions, name
@@ -606,6 +680,7 @@ async fn handle_sessions_fork(
     .ok_or_else(|| RuntimeError::new(StatusCode::NOT_FOUND, "not_found"))?;
 
     let bot_id: Uuid = source_row.try_get("bot_id").map_err(RuntimeError::db)?;
+    require_startable_bot(pool, bot_id, user_id).await?;
     let model: String = source_row.try_get("model").map_err(RuntimeError::db)?;
     let harness: String = source_row.try_get("harness").map_err(RuntimeError::db)?;
     let workspace: String = source_row.try_get("workspace").map_err(RuntimeError::db)?;
@@ -656,6 +731,7 @@ async fn handle_sessions_fork(
     .await
     .map_err(RuntimeError::db)?;
 
+    register_session(pool, &mut tx, new_session_id, user_id).await?;
     log.insert(&mut tx, new_session_id).await?;
 
     tx.commit().await.map_err(RuntimeError::db)?;

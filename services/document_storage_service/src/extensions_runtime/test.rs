@@ -1,5 +1,13 @@
 use super::*;
+use crate::extensions_broker_calls::handle_broker_extension;
+use crate::extensions_dispatcher::{ToolAccess, handle_extended_broker_call};
+use crate::extensions_host_calls::{HostCallBackends, WorkspaceHostCalls};
+use extensions::compose::BuiltinCatalog;
+use extensions::domain::authority::capability::Scope;
+use extensions::domain::authority::ports::CallerRights;
+use extensions::outbound::caller_rights_pg::PgCallerRights;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
+use system_properties_core::model::StatusOption;
 
 const PROFILE: Uuid = Uuid::from_u128(0xc1);
 const INSTALL: Uuid = Uuid::from_u128(0xd1);
@@ -84,4 +92,658 @@ async fn settings_over_the_size_limit_are_refused(pool: PgPool) {
     let large: String = (0..3000).map(|_| Uuid::new_v4().to_string()).collect();
     let refused = save(&pool, ADMIN, "note", json!(large)).await.unwrap_err();
     assert_eq!(refused.code, "quota_exceeded");
+}
+
+/// Everyone may do everything without the extension, so only the grant decides.
+struct AnyRights;
+
+#[async_trait::async_trait]
+impl CallerRights for AnyRights {
+    async fn holds(
+        &self,
+        _user: &RoxUserIdStr<'_>,
+        _capability: Capability,
+        _target: &Target,
+    ) -> Result<bool, AuthorityError> {
+        Ok(true)
+    }
+}
+
+/// Records the posts it is asked for; no other call is expected.
+#[derive(Default)]
+struct Posts(std::sync::Mutex<Vec<(String, Uuid)>>);
+
+#[async_trait::async_trait]
+impl WorkspaceHostCalls for Posts {
+    async fn read_document(
+        &self,
+        _user: &RoxUserIdStr<'static>,
+        _document_id: &str,
+    ) -> Result<Value, RuntimeError> {
+        unimplemented!()
+    }
+
+    async fn write_document(
+        &self,
+        _user: &RoxUserIdStr<'static>,
+        _document_id: &str,
+        _expected_revision: &str,
+        _markdown: &str,
+    ) -> Result<Value, RuntimeError> {
+        unimplemented!()
+    }
+
+    async fn set_task_status(
+        &self,
+        _user: &RoxUserIdStr<'static>,
+        _task_id: &str,
+        _status: StatusOption,
+    ) -> Result<(), RuntimeError> {
+        unimplemented!()
+    }
+
+    async fn post_message(
+        &self,
+        user: &RoxUserIdStr<'static>,
+        _channel_id: Uuid,
+        message_id: Uuid,
+        _markdown: String,
+    ) -> Result<(), RuntimeError> {
+        self.0
+            .lock()
+            .unwrap()
+            .push((user.as_ref().to_owned(), message_id));
+        Ok(())
+    }
+}
+
+fn backends(pool: &PgPool, posts: Arc<Posts>) -> HostCallBackends {
+    HostCallBackends {
+        workspace: posts,
+        platform: Arc::new(Platform::postgres(
+            pool.clone(),
+            BuiltinCatalog::new(1, Vec::new()),
+            Arc::new(AnyRights),
+        )),
+        recorder: ai_usage_outbound::composition::pg_recorder(pool.clone()),
+        runs_sessions: true,
+    }
+}
+
+async fn grant(pool: &PgPool, user: &str, capability: &str, scope: Value) {
+    sqlx::query(
+        "INSERT INTO extension_grants
+             (id, install_id, user_id, audience, capability, scope, validity, consent_id,
+              granted_for_version, created_at)
+         VALUES ($1, $2, $3, 'self', $4, $5, '{\"kind\":\"standing\"}', $6, '0.1.0', now())",
+    )
+    .bind(Uuid::now_v7())
+    .bind(INSTALL)
+    .bind(user)
+    .bind(capability)
+    .bind(scope)
+    .bind(Uuid::now_v7())
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn session(pool: &PgPool, id: Uuid, name: &str, age_minutes: i32) {
+    sqlx::query(
+        "INSERT INTO agent_session
+             (id, owner_id, bot_id, model, harness, workspace, name, for_warming, modified_at)
+         VALUES ($1, $2, '00000000-0000-0000-0000-00000000b001', 'test', 'in-memory', '', $3, false,
+                 now() - make_interval(mins => $4))",
+    )
+    .bind(id)
+    .bind(MEMBER)
+    .bind(name)
+    .bind(age_minutes)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn call(
+    pool: &PgPool,
+    backends: &HostCallBackends,
+    user: &str,
+    method: &str,
+    request: Value,
+) -> Result<Value, RuntimeError> {
+    handle_extended_broker_call(
+        pool,
+        backends,
+        PROFILE,
+        "rox.agent-traces",
+        INSTALL,
+        user,
+        method,
+        &[request],
+    )
+    .await
+    .map(Option::unwrap)
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn search_returns_only_the_sessions_the_grant_covers(pool: PgPool) {
+    team_install(&pool).await;
+    sqlx::query(
+        "INSERT INTO bots (id, kind, name, handle, has_agent, owner_user_id)
+         VALUES ('00000000-0000-0000-0000-00000000b001', 'owned', 'Bot', 'bot', true, $1)",
+    )
+    .bind(MEMBER)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (granted, other) = (Uuid::from_u128(0xe1), Uuid::from_u128(0xe2));
+    grant(
+        &pool,
+        MEMBER,
+        "sessions.read",
+        json!({ "kind": "entities", "object": "agent-session", "ids": [granted.to_string()] }),
+    )
+    .await;
+    let backends = backends(&pool, Arc::default());
+    let found = async |pool: &PgPool| {
+        call(
+            pool,
+            &backends,
+            MEMBER,
+            "sessions.search",
+            json!({ "query": "budget" }),
+        )
+        .await
+        .unwrap()["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["sessionId"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+
+    // The newest session is the granted one, which once opened the search to all of them.
+    session(&pool, granted, "budget draft", 0).await;
+    session(&pool, other, "budget secret", 5).await;
+    assert_eq!(found(&pool).await, [granted.to_string()]);
+
+    // The newest session is another one, which once refused the whole search.
+    sqlx::query("UPDATE agent_session SET modified_at = now() + interval '1 hour' WHERE id = $1")
+        .bind(other)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(found(&pool).await, [granted.to_string()]);
+
+    // The agent tools read the same sessions, not all that the person can open.
+    let access = ToolAccess {
+        pool: pool.clone(),
+        platform: backends.platform.clone(),
+    };
+    let read = async |session: Uuid| {
+        access
+            .require_session(PROFILE, MEMBER, "rox.agent-traces", session)
+            .await
+            .map_err(|err| err.code)
+    };
+    assert_eq!(read(granted).await, Ok(()));
+    assert_eq!(read(other).await, Err("permission_denied"));
+
+    // A revoked grant over the other session leaves it out, and does not fail the search.
+    grant(
+        &pool,
+        MEMBER,
+        "sessions.read",
+        json!({ "kind": "entities", "object": "agent-session", "ids": [other.to_string()] }),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE extension_grants SET revoked_at = now(), revoked_by = $1
+         WHERE scope->'ids' @> to_jsonb($2::text)",
+    )
+    .bind(MEMBER)
+    .bind(other.to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(read(other).await, Err("permission_revoked"));
+    assert_eq!(found(&pool).await, [granted.to_string()]);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn two_people_start_a_session_with_the_same_key(pool: PgPool) {
+    team_install(&pool).await;
+    sqlx::query(
+        "INSERT INTO bots (id, kind, name, handle, has_agent, team_id)
+         VALUES ('00000000-0000-0000-0000-00000000b001', 'owned', 'Bot', 'bot', true, $1)",
+    )
+    .bind(Uuid::from_u128(0xa1))
+    .execute(&pool)
+    .await
+    .unwrap();
+    for user in [MEMBER, ADMIN] {
+        grant(
+            &pool,
+            user,
+            "sessions.start",
+            json!({ "kind": "team", "id": "00000000-0000-0000-0000-0000000000a1" }),
+        )
+        .await;
+    }
+    let backends = backends(&pool, Arc::default());
+    let start = async |user: &str| {
+        let started = handle_broker_extension(
+            &pool,
+            &backends,
+            PROFILE,
+            "rox.agent-traces",
+            INSTALL,
+            user,
+            "sessions.start",
+            &[json!({
+                "agentId": "00000000-0000-0000-0000-00000000b001",
+                "idempotencyKey": "daily",
+            })],
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        started["ref"]["id"].as_str().unwrap().to_owned()
+    };
+    let member = start(MEMBER).await;
+    assert_ne!(start(ADMIN).await, member);
+    assert_eq!(start(MEMBER).await, member);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn storage_never_shows_project_memory(pool: PgPool) {
+    team_install(&pool).await;
+    let package = "rox.agent-traces";
+    let memory = format!("memory/{}/plan", Uuid::from_u128(0xf1));
+    for key in [memory.as_str(), "report"] {
+        sqlx::query(
+            "INSERT INTO extension_shared_data (profile_id, package_id, key, value)
+             VALUES ($1, $2, $3, '{\"content\":\"text\"}')",
+        )
+        .bind(PROFILE)
+        .bind(package)
+        .bind(key)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let keys = async |prefix: &str| {
+        list_storage_keys(&pool, PROFILE, package, MEMBER, prefix, 200)
+            .await
+            .unwrap()
+    };
+    assert_eq!(keys("").await, ["report"]);
+    assert!(keys("memory/").await.is_empty());
+    let get = async |key: &str| {
+        fetch_stored_value(&pool, PROFILE, package, MEMBER, key)
+            .await
+            .unwrap()
+    };
+    assert_eq!(get(&memory).await, None);
+    assert!(get("report").await.is_some());
+
+    // A person's own value under the same prefix is still theirs.
+    upsert_user_data(
+        &pool,
+        PROFILE,
+        package,
+        MEMBER,
+        &memory,
+        &json!("mine"),
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(get(&memory).await, Some((json!("mine"), 1)));
+    assert_eq!(keys("memory/").await, [memory.clone()]);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn two_people_post_with_the_same_key(pool: PgPool) {
+    team_install(&pool).await;
+    grant(
+        &pool,
+        ADMIN,
+        "messages.write",
+        json!({ "kind": "team", "id": "00000000-0000-0000-0000-0000000000a1" }),
+    )
+    .await;
+    let posts = Arc::new(Posts::default());
+    let backends = backends(&pool, posts.clone());
+    let post = async |user: &str| {
+        let sent = call(
+            &pool,
+            &backends,
+            user,
+            "messages.post",
+            json!({ "discussionId": Uuid::from_u128(0xc4), "markdown": "Done", "idempotencyKey": "daily" }),
+        )
+        .await
+        .unwrap();
+        Uuid::parse_str(sent["messageId"].as_str().unwrap()).unwrap()
+    };
+
+    let member = post(MEMBER).await;
+    let admin = post(ADMIN).await;
+    assert_ne!(member, admin);
+    assert_eq!(post(MEMBER).await, member);
+    assert_eq!(
+        *posts.0.lock().unwrap(),
+        [(MEMBER.to_owned(), member), (ADMIN.to_owned(), admin)]
+    );
+}
+
+/// A catalog release names no real team, and its grant still has to open the person's sessions.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_catalog_grant_opens_the_persons_own_sessions_only(pool: PgPool) {
+    team_install(&pool).await;
+    sqlx::query(
+        "INSERT INTO bots (id, kind, name, handle, has_agent, owner_user_id)
+         VALUES ('00000000-0000-0000-0000-00000000b001', 'owned', 'Bot', 'bot', true, $1)",
+    )
+    .bind(MEMBER)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let own = Uuid::from_u128(0xe1);
+    session(&pool, own, "own session", 0).await;
+    let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+    grant(&pool, MEMBER, "sessions.read", scope.clone()).await;
+    grant(&pool, ADMIN, "sessions.read", scope).await;
+    let access = ToolAccess {
+        pool: pool.clone(),
+        platform: Arc::new(Platform::postgres(
+            pool.clone(),
+            BuiltinCatalog::new(1, Vec::new()),
+            Arc::new(PgCallerRights::new(pool.clone())),
+        )),
+    };
+    let read = async |user: &str| {
+        access
+            .require_session(PROFILE, user, "rox.agent-traces", own)
+            .await
+            .map_err(|err| err.code)
+    };
+
+    assert_eq!(read(MEMBER).await, Ok(()));
+    assert_eq!(read(ADMIN).await, Err("not_found"));
+
+    sqlx::query("UPDATE extension_profiles SET team_id = NULL, user_id = $1, is_default = true")
+        .bind(MEMBER)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(read(MEMBER).await, Ok(()));
+}
+
+async fn owned_bot(pool: &PgPool) {
+    sqlx::query(
+        "INSERT INTO bots (id, kind, name, handle, has_agent, owner_user_id)
+         VALUES ('00000000-0000-0000-0000-00000000b001', 'owned', 'Bot', 'bot', true, $1)",
+    )
+    .bind(MEMBER)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn make_profile_personal(pool: &PgPool) {
+    sqlx::query("UPDATE extension_profiles SET team_id = NULL, user_id = $1, is_default = true")
+        .bind(MEMBER)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+/// Who holds a grant on the session, read the way the product opens it.
+async fn grants(pool: &PgPool, session: &str) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "SELECT ea.source_id, ea.access_level::text
+         FROM entity_access ea JOIN entity e ON e.id = ea.entity_id
+         WHERE ea.entity_id::text = $1 AND ea.entity_type = 'agent_session'
+           AND e.entity_type = 'agent_session' AND e.owner_id = ea.source_id",
+    )
+    .bind(session)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_started_or_forked_session_belongs_to_its_person(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    for capability in ["sessions.start", "sessions.read"] {
+        let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+        grant(&pool, MEMBER, capability, scope).await;
+    }
+    let backends = HostCallBackends {
+        platform: Arc::new(Platform::postgres(
+            pool.clone(),
+            BuiltinCatalog::new(1, Vec::new()),
+            Arc::new(PgCallerRights::new(pool.clone())),
+        )),
+        ..backends(&pool, Arc::default())
+    };
+    let ask = async |method: &str, request: Value| {
+        handle_broker_extension(
+            &pool,
+            &backends,
+            PROFILE,
+            "rox.agent-traces",
+            INSTALL,
+            MEMBER,
+            method,
+            &[request],
+        )
+        .await
+        .map(Option::unwrap)
+        .map_err(|err| err.code)
+    };
+    let start_with = async |agent: &str, key: &str, team: Value| {
+        ask(
+            "sessions.start",
+            json!({
+                "agentId": agent,
+                "idempotencyKey": key,
+                "teamId": team,
+            }),
+        )
+        .await
+        .map(|started| started["ref"]["id"].as_str().unwrap().to_owned())
+    };
+    let start = async |key: &str, team: Value| {
+        start_with("00000000-0000-0000-0000-00000000b001", key, team).await
+    };
+    let owner = [(MEMBER.to_owned(), "owner".to_owned())];
+
+    let started = start("team", Value::Null).await.unwrap();
+    assert_eq!(grants(&pool, &started).await, owner);
+
+    // One started before sessions were registered is repaired by the same call.
+    sqlx::raw_sql("DELETE FROM entity_access WHERE entity_type = 'agent_session'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(start("team", Value::Null).await, Ok(started.clone()));
+    assert_eq!(grants(&pool, &started).await, owner);
+
+    let fork = ask(
+        "sessions.fork",
+        json!({ "sourceSessionId": started, "teamId": "00000000-0000-0000-0000-0000000000a1" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        grants(&pool, fork["sessionId"].as_str().unwrap()).await,
+        owner
+    );
+
+    // Somebody else's own agent looks unknown, to a start and to a fork.
+    assert!(start_with("coder", "built-in", Value::Null).await.is_ok());
+    sqlx::query("UPDATE bots SET owner_user_id = $1")
+        .bind(ADMIN)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(start("private", Value::Null).await, Err("not_found"));
+    let refused = ask(
+        "sessions.fork",
+        json!({ "sourceSessionId": started, "teamId": "00000000-0000-0000-0000-0000000000a1" }),
+    );
+    assert_eq!(refused.await, Err("not_found"));
+    sqlx::query("UPDATE bots SET owner_user_id = NULL, team_id = $1")
+        .bind(Uuid::from_u128(0xa1))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    // A personal profile has no team, and the session is the person's own there too.
+    make_profile_personal(&pool).await;
+    let personal = start("personal", Value::Null).await.unwrap();
+    assert_eq!(grants(&pool, &personal).await, owner);
+    assert_eq!(
+        start("foreign", json!(Uuid::from_u128(0xa9))).await,
+        Err("forbidden")
+    );
+    assert_eq!(start("broken", json!("mine")).await, Err("invalid_input"));
+}
+
+/// A package reports a started session as work handed over, so none is made in vain.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn no_session_is_created_while_nothing_runs_it(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    let source = Uuid::from_u128(0xe1);
+    session(&pool, source, "source", 0).await;
+    for capability in ["sessions.start", "sessions.read"] {
+        let scope = serde_json::to_value(Scope::INSTALLED_TEAM).unwrap();
+        grant(&pool, MEMBER, capability, scope).await;
+    }
+    let backends = HostCallBackends {
+        runs_sessions: false,
+        ..backends(&pool, Arc::default())
+    };
+    for (method, request) in [
+        (
+            "sessions.start",
+            json!({
+                "agentId": "00000000-0000-0000-0000-00000000b001",
+                "idempotencyKey": "daily",
+            }),
+        ),
+        (
+            "sessions.fork",
+            json!({
+                "sourceSessionId": source,
+                "teamId": "00000000-0000-0000-0000-0000000000a1",
+            }),
+        ),
+    ] {
+        let refused = handle_broker_extension(
+            &pool,
+            &backends,
+            PROFILE,
+            "rox.agent-traces",
+            INSTALL,
+            MEMBER,
+            method,
+            &[request],
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            (refused.status, refused.code),
+            (StatusCode::CONFLICT, "capability_unavailable"),
+            "{method}"
+        );
+    }
+    let sessions: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM agent_session")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(sessions, [source]);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_task_list_holds_the_tasks_a_person_can_open(pool: PgPool) {
+    team_install(&pool).await;
+    // Tasks are Markdown documents of the `task` subtype.
+    let (own, shared, foreign, note, deleted) = (
+        Uuid::from_u128(1),
+        Uuid::from_u128(2),
+        Uuid::from_u128(3),
+        Uuid::from_u128(4),
+        Uuid::from_u128(5),
+    );
+    for (id, owner, is_task, minutes) in [
+        (own, MEMBER, true, 1),
+        (shared, ADMIN, true, 2),
+        (foreign, ADMIN, true, 3),
+        (note, MEMBER, false, 4),
+        (deleted, MEMBER, true, 5),
+    ] {
+        sqlx::query(
+            r#"INSERT INTO "Document" (id, name, owner, "fileType", "updatedAt", "deletedAt")
+               VALUES ($1, 'Plan', $2, 'md', now() - make_interval(mins => $3),
+                       CASE WHEN $4 THEN now()::timestamp END)"#,
+        )
+        .bind(id.to_string())
+        .bind(owner)
+        .bind(minutes)
+        .bind(id == deleted)
+        .execute(&pool)
+        .await
+        .unwrap();
+        if is_task {
+            sqlx::query(
+                "INSERT INTO document_sub_type (document_id, sub_type) VALUES ($1, 'task')",
+            )
+            .bind(id.to_string())
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    }
+    // The person's own grant beside ownership must not list a task twice.
+    for (id, source, kind, level) in [
+        (own, MEMBER, "user", "owner"),
+        (
+            shared,
+            "00000000-0000-0000-0000-0000000000a1",
+            "team",
+            "view",
+        ),
+        (foreign, ADMIN, "user", "owner"),
+    ] {
+        sqlx::query(
+            r#"INSERT INTO entity_access (entity_id, entity_type, source_id, source_type, access_level)
+               VALUES ($1, 'document', $2, $3::text::entity_access_source_type, $4::text::"AccessLevel")
+               ON CONFLICT DO NOTHING"#,
+        )
+        .bind(id)
+        .bind(source)
+        .bind(kind)
+        .bind(level)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let list = async |limit: i64| {
+        load_visible_tasks_json(&pool, MEMBER, limit)
+            .await
+            .unwrap()
+            .iter()
+            .map(|task| task["ref"]["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(list(50).await, [own.to_string(), shared.to_string()]);
+    assert_eq!(list(1).await, [own.to_string()]);
 }

@@ -2820,6 +2820,7 @@ async fn run_server() -> anyhow::Result<()> {
         pool: db.clone(),
         authorization: authorization_state.clone(),
         host_calls: Arc::new(crate::extensions_host_calls::HostCallBackends {
+            runs_sessions: false,
             workspace: Arc::new(crate::extensions_host_calls::ServiceWorkspace {
                 documents: document_service.clone(),
                 access: entity_access_service.clone(),
@@ -2837,8 +2838,10 @@ async fn run_server() -> anyhow::Result<()> {
     };
     let extensions_state = extensions_platform.router_state(authorization_state.clone());
     let extensions_tools = crate::extensions_dispatcher::build_tool_dispatcher(
-        db.clone(),
-        extensions_platform.catalog(),
+        crate::extensions_dispatcher::ToolAccess {
+            pool: db.clone(),
+            platform: extensions_platform.clone(),
+        },
         s3.clone(),
         entity_access_service.clone(),
     );
@@ -4271,8 +4274,18 @@ mod extensions_wiring_test {
         let pool = PgPoolOptions::new()
             .connect_lazy("postgres://localhost/rox")
             .expect("lazy pool creation must succeed without connecting");
+        let access = crate::extensions_dispatcher::ToolAccess {
+            pool: pool.clone(),
+            platform: std::sync::Arc::new(extensions::compose::Platform::postgres(
+                pool.clone(),
+                extensions::compose::BuiltinCatalog::new(1, Vec::new()),
+                std::sync::Arc::new(extensions::outbound::caller_rights_pg::PgCallerRights::new(
+                    pool,
+                )),
+            )),
+        };
         let (_dispatcher, report) =
-            crate::extensions_dispatcher::build_tool_dispatcher_with_report(pool, &catalog);
+            crate::extensions_dispatcher::build_tool_dispatcher_with_report(&access, &catalog);
         assert_eq!(
             report.missing(),
             Vec::new(),

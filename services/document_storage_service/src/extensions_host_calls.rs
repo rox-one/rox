@@ -16,8 +16,9 @@ use documents_core::ports::editing::EditingWorkerService;
 use entity_access_core::models::{AccessError, EditAccessLevel, EntityType, ViewAccessLevel};
 use entity_access_core::ports::EntityAccessService;
 use extensions::compose::Platform;
+use extensions::domain::authority::capability::Target;
 use extensions::domain::authority::decide::Authorized;
-use extensions::domain::authority::ids::PackageId;
+use extensions::domain::authority::ids::{PackageId, TeamId};
 use extensions::domain::authority::model::{Actor, ActorKind, AuthorityError};
 use extensions::domain::authority::model_call::{
     ModelBackend, ModelCallLimits, ModelCompleteRequest, ModelRunBudget,
@@ -249,9 +250,24 @@ pub(crate) struct HostCallBackends {
     pub(crate) workspace: Arc<dyn WorkspaceHostCalls>,
     pub(crate) platform: Arc<Platform>,
     pub(crate) recorder: Arc<dyn UsageRecorder>,
+    /// Whether anything runs a session that an extension starts or forks. Until it does, both
+    /// calls are refused: a package must not report work as handed over that nobody begins.
+    pub(crate) runs_sessions: bool,
 }
 
 impl HostCallBackends {
+    /// Refuse to create a session that nothing would run.
+    pub(crate) fn require_session_runs(&self) -> Result<(), RuntimeError> {
+        if self.runs_sessions {
+            Ok(())
+        } else {
+            Err(RuntimeError::new(
+                StatusCode::CONFLICT,
+                "capability_unavailable",
+            ))
+        }
+    }
+
     /// Re-check that a broker-minted [`Authorized`] proof is still current before a host effect.
     pub(crate) async fn verify_proof_current(
         &self,
@@ -334,36 +350,30 @@ impl HostCallBackends {
         proof: &Authorized,
         user: RoxUserIdStr<'static>,
         package_id: &str,
-        session_id: Uuid,
+        session: ModelSession,
         prompt: String,
         max_response_bytes: Option<usize>,
     ) -> Result<String, RuntimeError> {
         self.verify_proof_current(proof).await?;
-        self.complete_model(
-            pool,
-            user,
-            package_id,
-            session_id,
-            prompt,
-            max_response_bytes,
-        )
-        .await
+        self.complete_model(pool, user, package_id, session, prompt, max_response_bytes)
+            .await
     }
 
     /// `model.complete`: the broker authorizes `model.call` for the session,
     /// then the session's model answers within the manifest's limits. A session
     /// pinned to its own model refuses: the model picked here may be a helper's.
     /// The caller has checked access to the session.
-    #[tracing::instrument(skip_all, fields(session_id = %session_id, prompt_len = prompt.len()), err(Debug))]
+    #[tracing::instrument(skip_all, fields(session_id = %session.id, prompt_len = prompt.len()), err(Debug))]
     pub(crate) async fn complete_model(
         &self,
         pool: &PgPool,
         user: RoxUserIdStr<'static>,
         package_id: &str,
-        session_id: Uuid,
+        session: ModelSession,
         prompt: String,
         max_response_bytes: Option<usize>,
     ) -> Result<String, RuntimeError> {
+        let session_id = session.id;
         let package = PackageId::parse(package_id).map_err(error_code)?;
         let pinned = pg_pinned_sessions(pool.clone())
             .is_pinned(session_id)
@@ -398,7 +408,7 @@ impl HostCallBackends {
                 &package,
                 &ModelCompleteRequest {
                     session_id,
-                    team_id: None,
+                    team_id: session.team,
                     prompt,
                     max_response_bytes,
                     idempotency_key: None,
@@ -409,6 +419,23 @@ impl HostCallBackends {
             .await
             .map_err(error_code)?;
         Ok(response.text)
+    }
+}
+
+/// The session a `model.complete` call names.
+pub(crate) struct ModelSession {
+    pub(crate) id: Uuid,
+    /// The team the broker compares with the grant, from the server and never from the request.
+    pub(crate) team: Option<TeamId>,
+}
+
+impl ModelSession {
+    pub(crate) fn new(id: Uuid, target: &Target) -> Self {
+        let team = match target {
+            Target::Entity { team, .. } => *team,
+            _ => None,
+        };
+        Self { id, team }
     }
 }
 
