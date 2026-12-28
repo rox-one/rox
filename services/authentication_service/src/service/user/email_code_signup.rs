@@ -3,7 +3,8 @@
 //! anyone has shown they receive mail at the address. What the address alone
 //! earns, the team whose auto-join domain is its domain and the referral the
 //! request carried, waits for the first code used for it
-//! (`GET /oauth/passwordless/{code}`).
+//! (`GET /oauth/passwordless/{code}`) and, when that code leads to a passkey,
+//! for the passkey: the registration session holds it until then.
 
 #[cfg(test)]
 mod test;
@@ -68,8 +69,8 @@ pub(crate) struct EmailCodeLogin<'a> {
     pub fusionauth_user_id: &'a str,
     /// The address the code was sent to, lowercased.
     pub email: &'a str,
-    /// The FusionAuth user's metadata.
-    pub user_data: Option<&'a Value>,
+    /// Whether an email-code request created the account ([`created_by_email_code`]).
+    pub created_by_email_code: bool,
     /// The referral code the code's request carried.
     pub referral_code: Option<&'a str>,
 }
@@ -113,7 +114,7 @@ async fn first_proof<P: EmailCodeSignupPort>(
     port: &P,
     login: &EmailCodeLogin<'_>,
 ) -> EmailCodeSignupOutcome {
-    if !created_by_email_code(login.user_data) {
+    if !login.created_by_email_code {
         return EmailCodeSignupOutcome::NotEmailCodeSignup;
     }
     // The parse error quotes the address, so it is not logged.

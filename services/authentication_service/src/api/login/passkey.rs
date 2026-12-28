@@ -477,7 +477,7 @@ async fn upgrade_registration_session(
     email: &str,
     attempt_id: Uuid,
     ceremony: ChallengeCeremony,
-) -> Result<Option<String>, Response> {
+) -> Result<Option<webauthn::HeldRegistrationSession>, Response> {
     let Some(reg_token) = registration_session_token(cookies) else {
         return Ok(None);
     };
@@ -494,7 +494,7 @@ async fn upgrade_registration_session(
         }
     }
     cookies.add(clear_registration_session_cookie());
-    Ok(Some(held.access_token))
+    Ok(Some(held))
 }
 
 pub(super) async fn record_passkey_stepups(
@@ -973,13 +973,17 @@ pub(in crate::api) async fn register_passkey(
         .await
         .map_err(|e| map_webauthn_error(WebAuthnError::Database(e.to_string())))?;
 
-    let issued_access_token = upgrade_registration_session(
+    let held = upgrade_registration_session(
         &cookies,
         &email,
         challenge.attempt_id,
         ChallengeCeremony::Register,
     )
     .await?;
+    if let Some(held) = &held {
+        ctx.finish_held_email_code_signup(held).await;
+    }
+    let issued_access_token = held.map(|held| held.access_token);
     let session_upgraded = issued_access_token.is_some();
 
     record_passkey_stepups(
@@ -1189,7 +1193,8 @@ pub(in crate::api) async fn assert_passkey(
         challenge.attempt_id,
         ChallengeCeremony::Assert,
     )
-    .await?;
+    .await?
+    .map(|held| held.access_token);
     let session_upgraded = issued_access_token.is_some();
 
     record_passkey_stepups(
