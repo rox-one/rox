@@ -326,6 +326,7 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             // Paths of files dropped on a window, for uploads from disk.
             .manage(desktop::upload_files::DesktopUploadFiles::default())
             .manage(desktop::kb_local_index::DesktopKbLocalIndexes::default())
+            .manage(desktop::browser_sign_in::BrowserSignIn::default())
             .on_page_load(|webview, payload| {
                 if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                     desktop::activity::on_document_lost(webview.app_handle(), webview.label());
@@ -581,6 +582,10 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             flush_launch_deep_link,
             staged_upload::upload_staged_file_to_presigned_url,
             staged_upload::cancel_staged_upload,
+            #[cfg(desktop)]
+            desktop::browser_sign_in::sign_in_with_browser,
+            #[cfg(desktop)]
+            desktop::browser_sign_in::cancel_browser_sign_in,
             #[cfg(desktop)]
             desktop::roxd::macrod_support,
             #[cfg(desktop)]
