@@ -1,5 +1,5 @@
 ---
-pr: 155
+pr: 173
 title: "fix(theme): write gray colors without an exponent"
 date: 2026-12-28
 area: "theme"
@@ -14,7 +14,7 @@ source: written
 
 # fix(theme): write gray colors without an exponent
 
-[#155](https://github.com/rox-one/rox/pull/155).
+[#173](https://github.com/rox-one/rox/pull/173).
 
 ## Symptom
 
@@ -36,7 +36,7 @@ page, whose chroma has no exponent; the neutral theme came back afterwards.
 
 ## How it was found
 
-Signing up in a real browser on a local installation built from this branch.
+Signing up in a real browser on a local installation built from a feature branch.
 
 ## Prevention
 
