@@ -123,6 +123,10 @@ createConnectionWebsocketEffect((data) => {
   const payload = parsePayload(data.data);
   if (!payload) return;
 
+  // A run counts when it starts, and one put off is given back.
+  queryClient.invalidateQueries({
+    queryKey: scheduledActionKeys.monthlyRuns.queryKey,
+  });
   if (payload.type === 'started') {
     const startedAt = new Date().toISOString();
     patchClaimed(payload.action_id, startedAt);

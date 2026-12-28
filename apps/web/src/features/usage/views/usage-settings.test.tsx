@@ -79,6 +79,29 @@ it('lets a team owner recover a failed reload through the real controls', async 
   expect(lab.usage.autoReload.suspended()).toBe(false);
 });
 
+it("shows the month's routine runs before AI billing has launched", () => {
+  const lab = createBillingLab('pro');
+  render(() => (
+    <UsageSettingsView
+      context={{
+        ...lab.usage,
+        available: () => false,
+        monthlyRuns: () => ({
+          used: 42,
+          limit: 10_000,
+          freeRuns: 10_000,
+          resetsAt: '2027-01-01T12:00:00Z',
+        }),
+      }}
+    />
+  ));
+  expect(
+    screen
+      .getByRole('meter', { name: 'Runs this month' })
+      .getAttribute('aria-valuetext')
+  ).toBe('42 of 10,000');
+});
+
 it('does not infer a monthly cap-reached status without spend facts', () => {
   const lab = createBillingLab('spending-limit');
   render(() => (

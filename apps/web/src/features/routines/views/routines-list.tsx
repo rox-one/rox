@@ -26,6 +26,8 @@ export function RoutinesListView(props: {
   onOpen(id: string, history?: boolean): void;
   /** A draft form above the desktop All view's suggestions. */
   composer?: JSX.Element;
+  /** How many of the month's runs are used, above All and Runs. */
+  monthlyRuns?: JSX.Element;
   /** Templates to start from, above the list. */
   templates?: RoutineTemplate[];
   onTemplate?: (template: RoutineTemplate) => void;
@@ -58,6 +60,7 @@ export function RoutinesListView(props: {
       onCreate={props.onCreate}
       onOpen={props.onOpen}
       composer={props.composer}
+      monthlyRuns={props.monthlyRuns}
       pendingId={props.source.pendingId()}
       onToggle={toggle}
       templates={props.templates}
