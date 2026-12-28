@@ -7,8 +7,8 @@ type BoxFuture<'a, T> = std::pin::Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Links a task only for `OWNER`, recording every call.
 #[derive(Default)]
-struct OwnerOnlyTasks {
-    calls: Mutex<Vec<(AgentSessionId, String, String)>>,
+pub(super) struct OwnerOnlyTasks {
+    pub(super) calls: Mutex<Vec<(AgentSessionId, String, String)>>,
 }
 
 impl SessionTasks for OwnerOnlyTasks {

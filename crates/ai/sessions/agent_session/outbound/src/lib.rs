@@ -23,6 +23,9 @@ pub mod connection_gateway_realtime;
 /// Publishing lifecycle facts to the event broker.
 pub mod broker_lifecycle_publisher;
 
+/// Opening extensions' sessions through the harness service.
+mod extension_sessions_client;
+
 /// Session actions through the owning harness service.
 mod session_actions_client;
 

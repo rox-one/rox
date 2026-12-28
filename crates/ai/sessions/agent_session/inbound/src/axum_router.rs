@@ -99,6 +99,7 @@ pub mod task;
 /// The caller's coding sessions waiting for them or stalled.
 pub mod updates;
 
+pub mod extension_sessions;
 mod owned_purge;
 
 /// Session-correlated activity read surface.
@@ -2566,6 +2567,154 @@ fn log_create_failure(error: &CreateSessionApiError) {
     }
 }
 
+/// A session on a persona, opened by whoever runs the persona: this deployment,
+/// or its operator.
+struct PersonaSessionRequest {
+    id: Option<AgentSessionId>,
+    /// The persona, or `None` for the deployment's default.
+    bot_id: Option<BotId>,
+    owner: Owner,
+    origin: trigger_context::TriggerOrigin,
+    repo_url: Option<String>,
+    repo_branch: Option<String>,
+    instructions: Option<String>,
+    model: Option<String>,
+    first_prompt: Option<FirstPrompt>,
+}
+
+/// Opens a session on a persona its owner may use, with its first prompt.
+async fn open_persona_session<
+    Opener: SessionOpener,
+    Bots: BotDirectory,
+    Requests: ExternalSessionRequester,
+    Controls: AgentSessionNotificationRecipient,
+    Auth: RoxAuthorizationService,
+>(
+    state: &CreateSessionState<Opener, Bots, Requests, Controls, Auth>,
+    request: PersonaSessionRequest,
+) -> Result<AgentSession, CreateSessionApiError> {
+    let owner = request.owner;
+    let origin = request.origin;
+    let profile = if let Some(bot_id) = request.bot_id {
+        let selected = persona_for_owner(state.bots.as_ref(), bot_id, &owner)
+            .await
+            .map_err(|error| match error {
+                ManagedPersonaError::Unknown => CreateSessionApiError::UnknownBot,
+                ManagedPersonaError::NotAgent => CreateSessionApiError::NotAnAgentBot,
+                ManagedPersonaError::UnmanagedSystemBot => {
+                    CreateSessionApiError::UnmanagedSystemBot
+                }
+                ManagedPersonaError::Forbidden => CreateSessionApiError::NotYourBot,
+                ManagedPersonaError::TeamAgentComputer => {
+                    CreateSessionApiError::Domain(AgentSessionError::TeamAgentComputer)
+                }
+                ManagedPersonaError::OwnerNotUser(owner_type) => {
+                    CreateSessionApiError::Domain(AgentSessionError::OwnerNotUser(owner_type))
+                }
+                ManagedPersonaError::Lookup(error) => CreateSessionApiError::Domain(error),
+            })?;
+        match selected {
+            SelectedPersona::Managed(persona) => Some(persona),
+            // The persona's runtime is its operator's, so it opens the
+            // session itself, exactly as it does for a mention: the
+            // request goes out as a trigger and the runtime creates the
+            // session under the id we hand it. Nothing is announced,
+            // there being no thread. A first prompt follows through the
+            // session's control path once the runtime has created it.
+            SelectedPersona::External { bot_id } => {
+                let repo_url = agent_session_core::ports::external_repository(
+                    request.repo_url,
+                    request.repo_branch.as_deref(),
+                )?;
+                let owner = owner
+                    .as_user()
+                    .cloned()
+                    .ok_or(CreateSessionApiError::OwnerRequired)?;
+                let session = state
+                    .requests
+                    .request(RequestedExternalSession {
+                        // The caller's id when it minted one, so the
+                        // surface it already opened is the session the
+                        // runtime creates.
+                        session_id: request.id.unwrap_or_else(AgentSessionId::new),
+                        bot_id,
+                        repo_url,
+                        owner: owner.clone(),
+                        model: request.model.filter(|model| !model.trim().is_empty()),
+                        source: SessionSource::User,
+                        visibility: SessionVisibility::Listed,
+                        origin,
+                    })
+                    .await?;
+                // The caller names the id, so the session found under it
+                // must be the one requested, never another person's.
+                if session.bot_id != bot_id || session.owner_id != Owner::User(owner.clone()) {
+                    return Err(CreateSessionApiError::Domain(
+                        AgentSessionError::SessionIdTaken(session.id),
+                    ));
+                }
+                if let Some(first_prompt) = request.first_prompt {
+                    let client = first_prompt.client;
+                    let prompter = first_prompt.prompter;
+                    let (action_id, action) = first_prompt.into_action();
+                    state
+                        .controls
+                        .control_event(
+                            session.id,
+                            ControlEvent {
+                                action,
+                                action_id: Some(action_id),
+                                actor: Some(owner),
+                                context: None,
+                                client,
+                                prompter,
+                            },
+                        )
+                        .await
+                        .inspect_err(|error| {
+                            tracing::warn!(
+                                error = ?error,
+                                session_id = %session.id,
+                                "an operator-run session opened but its first prompt was refused"
+                            );
+                        })?;
+                }
+                return Ok(session);
+            }
+        }
+    } else {
+        None
+    };
+    state
+        .opener
+        .open_managed_session(OpenManagedSession {
+            parent_session_id: None,
+            reasoning_effort: None,
+            billing: Default::default(),
+            id: request.id,
+            repo_url: request.repo_url,
+            repo_branch: request
+                .repo_branch
+                .map(agent_session_core::repository_branch::RepositoryBranch::parse)
+                .transpose()
+                .map_err(|reason| {
+                    CreateSessionApiError::Domain(AgentSessionError::InvalidRepositorySelection(
+                        reason,
+                    ))
+                })?,
+            owner,
+            prompt: request.first_prompt,
+            profile,
+            instructions: request.instructions,
+            model: request.model.filter(|model| !model.trim().is_empty()),
+            source: SessionSource::User,
+            visibility: SessionVisibility::Listed,
+            origin,
+        })
+        .await
+        .map_err(CreateSessionApiError::from)
+}
+
 /// [`create_agent_session_handler`]'s work, in its span.
 async fn create_agent_session<
     Opener: SessionOpener,
@@ -2653,134 +2802,21 @@ async fn create_agent_session<
             }
             _ => trigger_context::TriggerOrigin::Unknown,
         };
-        let profile = if let Some(bot_id) = request.bot_id {
-            let selected =
-                persona_for_owner(state.bots.as_ref(), BotId::new_from_uuid(bot_id), &owner)
-                    .await
-                    .map_err(|error| match error {
-                        ManagedPersonaError::Unknown => CreateSessionApiError::UnknownBot,
-                        ManagedPersonaError::NotAgent => CreateSessionApiError::NotAnAgentBot,
-                        ManagedPersonaError::UnmanagedSystemBot => {
-                            CreateSessionApiError::UnmanagedSystemBot
-                        }
-                        ManagedPersonaError::Forbidden => CreateSessionApiError::NotYourBot,
-                        ManagedPersonaError::TeamAgentComputer => {
-                            CreateSessionApiError::Domain(AgentSessionError::TeamAgentComputer)
-                        }
-                        ManagedPersonaError::OwnerNotUser(owner_type) => {
-                            CreateSessionApiError::Domain(AgentSessionError::OwnerNotUser(
-                                owner_type,
-                            ))
-                        }
-                        ManagedPersonaError::Lookup(error) => CreateSessionApiError::Domain(error),
-                    })?;
-            match selected {
-                SelectedPersona::Managed(persona) => Some(persona),
-                // The persona's runtime is its operator's, so it opens the
-                // session itself, exactly as it does for a mention: the
-                // request goes out as a trigger and the runtime creates the
-                // session under the id we hand it. Nothing is announced,
-                // there being no thread. A first prompt follows through the
-                // session's control path once the runtime has created it.
-                SelectedPersona::External { bot_id } => {
-                    let repo_url = agent_session_core::ports::external_repository(
-                        request.repo_url,
-                        request.repo_branch.as_deref(),
-                    )?;
-                    let owner = owner
-                        .as_user()
-                        .cloned()
-                        .ok_or(CreateSessionApiError::OwnerRequired)?;
-                    let session = state
-                        .requests
-                        .request(RequestedExternalSession {
-                            // The caller's id when it minted one, so the
-                            // surface it already opened is the session the
-                            // runtime creates.
-                            session_id: request
-                                .id
-                                .map(AgentSessionId::new_from_uuid)
-                                .unwrap_or_else(AgentSessionId::new),
-                            bot_id,
-                            repo_url,
-                            owner: owner.clone(),
-                            model: request.model.filter(|model| !model.trim().is_empty()),
-                            source: SessionSource::User,
-                            visibility: SessionVisibility::Listed,
-                            origin,
-                        })
-                        .await?;
-                    // The caller names the id, so the session found under it
-                    // must be the one requested, never another person's.
-                    if session.bot_id != bot_id || session.owner_id != Owner::User(owner.clone()) {
-                        return Err(CreateSessionApiError::Domain(
-                            AgentSessionError::SessionIdTaken(session.id),
-                        ));
-                    }
-                    if let Some(first_prompt) = first_prompt {
-                        let client = first_prompt.client;
-                        let prompter = first_prompt.prompter;
-                        let (action_id, action) = first_prompt.into_action();
-                        state
-                            .controls
-                            .control_event(
-                                session.id,
-                                ControlEvent {
-                                    action,
-                                    action_id: Some(action_id),
-                                    actor: Some(owner),
-                                    context: None,
-                                    client,
-                                    prompter,
-                                },
-                            )
-                            .await
-                            .inspect_err(|error| {
-                                tracing::warn!(
-                                    error = ?error,
-                                    session_id = %session.id,
-                                    "an operator-run session opened but its first prompt was refused"
-                                );
-                            })?;
-                    }
-                    return Ok((
-                        StatusCode::CREATED,
-                        Json(CreateAgentSessionResponse {
-                            session: AgentSessionResponse::new(session, true, personal),
-                        }),
-                    ));
-                }
-            }
-        } else {
-            None
-        };
-        let session = state
-            .opener
-            .open_managed_session(OpenManagedSession {
-                parent_session_id: None,
-                reasoning_effort: None,
-                billing: Default::default(),
+        let session = open_persona_session(
+            &state,
+            PersonaSessionRequest {
                 id: request.id.map(AgentSessionId::new_from_uuid),
-                repo_url: request.repo_url,
-                repo_branch: request
-                    .repo_branch
-                    .map(agent_session_core::repository_branch::RepositoryBranch::parse)
-                    .transpose()
-                    .map_err(|reason| {
-                        CreateSessionApiError::Domain(
-                            AgentSessionError::InvalidRepositorySelection(reason),
-                        )
-                    })?,
+                bot_id: request.bot_id.map(BotId::new_from_uuid),
                 owner,
-                prompt: first_prompt,
-                profile,
-                instructions,
-                model: request.model.filter(|model| !model.trim().is_empty()),
-                source: SessionSource::User,
-                visibility: SessionVisibility::Listed,
                 origin,
-            })
-            .await?;
+                repo_url: request.repo_url,
+                repo_branch: request.repo_branch,
+                instructions,
+                model: request.model,
+                first_prompt,
+            },
+        )
+        .await?;
         return Ok((
             StatusCode::CREATED,
             Json(CreateAgentSessionResponse {

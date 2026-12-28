@@ -60,6 +60,7 @@ use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{PgPool, Row};
+use system_properties_core::model::{StatusCategory, StatusOption, SystemPropertyKey};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
@@ -1614,8 +1615,13 @@ pub(crate) async fn load_task_snapshot_json(
     user_id: &str,
 ) -> Result<Value, RuntimeError> {
     let row = sqlx::query(
-        r#"SELECT d.id, d.name, d.owner
+        r#"SELECT d.id, d.name, d.owner, status.status_option_group,
+                  COALESCE(status.status_source_option_id::text,
+                           status.values->'value'->>0) AS status_option
            FROM "Document" d
+           LEFT JOIN entity_properties status
+             ON status.entity_id = d.id AND status.entity_type = 'TASK'
+             AND status.property_definition_id = $3
            WHERE d.id = $1 AND d."deletedAt" IS NULL
              AND (
                  d.owner = $2
@@ -1631,19 +1637,45 @@ pub(crate) async fn load_task_snapshot_json(
     )
     .bind(task_id)
     .bind(user_id)
+    .bind(SystemPropertyKey::STATUS_UUID)
     .fetch_optional(pool)
     .await
     .map_err(RuntimeError::db)?
     .ok_or_else(|| RuntimeError::new(StatusCode::NOT_FOUND, "not_found"))?;
 
+    row_to_task_snapshot_json(&row)
+}
+
+fn row_to_task_snapshot_json(row: &sqlx::postgres::PgRow) -> Result<Value, RuntimeError> {
     let id: String = row.try_get("id").map_err(RuntimeError::db)?;
     let name: String = row.try_get("name").map_err(RuntimeError::db)?;
     let owner: String = row.try_get("owner").map_err(RuntimeError::db)?;
+    let option: Option<String> = row.try_get("status_option").map_err(RuntimeError::db)?;
+    let group: Option<String> = row
+        .try_get("status_option_group")
+        .map_err(RuntimeError::db)?;
     Ok(json!({
         "ref": { "type": "task", "id": id, "title": name },
-        "status": "open",
+        "status": task_status_text(option.as_deref(), group.as_deref()),
         "assigneeId": owner,
     }))
+}
+
+/// A task's status in the words `tasks.update` takes, plus `backlog`. A team's own option reads
+/// as its category, so a package never meets a name it cannot know.
+fn task_status_text(option: Option<&str>, group: Option<&str>) -> &'static str {
+    let option = option.and_then(|id| Uuid::parse_str(id).ok());
+    if option == Some(StatusOption::IN_REVIEW_UUID) {
+        return "in review";
+    }
+    match group.and_then(StatusCategory::from_group) {
+        Some(StatusCategory::Backlog) => "backlog",
+        // A task nobody gave a status has not been started.
+        Some(StatusCategory::Unstarted) | None => "not started",
+        Some(StatusCategory::Started) => "in progress",
+        Some(StatusCategory::Completed) => "completed",
+        Some(StatusCategory::Canceled) => "canceled",
+    }
 }
 
 async fn load_visible_tasks_json(
@@ -1663,32 +1695,31 @@ async fn load_visible_tasks_json(
                  ))
                UNION
                SELECT d.id FROM "Document" d WHERE d.owner = $1
+           ), page AS (
+               SELECT d.id, d.name, d.owner, d."updatedAt"
+               FROM visible
+               JOIN document_sub_type s ON s.document_id = visible.id AND s.sub_type = 'task'
+               JOIN "Document" d ON d.id = visible.id AND d."deletedAt" IS NULL
+               ORDER BY d."updatedAt" DESC, d.id
+               LIMIT $2
            )
-           SELECT d.id, d.name, d.owner
-           FROM visible
-           JOIN document_sub_type s ON s.document_id = visible.id AND s.sub_type = 'task'
-           JOIN "Document" d ON d.id = visible.id AND d."deletedAt" IS NULL
-           ORDER BY d."updatedAt" DESC, d.id
-           LIMIT $2"#,
+           SELECT page.id, page.name, page.owner, status.status_option_group,
+                  COALESCE(status.status_source_option_id::text,
+                           status.values->'value'->>0) AS status_option
+           FROM page
+           LEFT JOIN entity_properties status
+             ON status.entity_id = page.id AND status.entity_type = 'TASK'
+             AND status.property_definition_id = $3
+           ORDER BY page."updatedAt" DESC, page.id"#,
     )
     .bind(user_id)
     .bind(limit)
+    .bind(SystemPropertyKey::STATUS_UUID)
     .fetch_all(pool)
     .await
     .map_err(RuntimeError::db)?;
 
-    rows.into_iter()
-        .map(|row| {
-            let id: String = row.try_get("id").map_err(RuntimeError::db)?;
-            let name: String = row.try_get("name").map_err(RuntimeError::db)?;
-            let owner: String = row.try_get("owner").map_err(RuntimeError::db)?;
-            Ok(json!({
-                "ref": { "type": "task", "id": id, "title": name },
-                "status": "open",
-                "assigneeId": owner,
-            }))
-        })
-        .collect()
+    rows.iter().map(row_to_task_snapshot_json).collect()
 }
 
 struct PgWorkCostHost {
@@ -2148,7 +2179,7 @@ impl AgentGraphHost for PgGraphHost {
         Ok(GraphTaskSnapshot {
             id: task_id.to_owned(),
             title: val["ref"]["title"].as_str().unwrap_or(task_id).to_owned(),
-            status: "open".to_owned(),
+            status: val["status"].as_str().unwrap_or("not started").to_owned(),
         })
     }
 }

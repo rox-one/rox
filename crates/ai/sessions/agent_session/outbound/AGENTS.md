@@ -6,6 +6,7 @@ The outbound adapters behind the core's ports: storage, queues and external clie
 
 - `postgres`: Postgres implementation of the agent session and agent session log repositories, the fold's log source, and th…
 - `coding_agents_client`: Internal transport for coding agent discovery and dispatch.
+- `extension_sessions_client`: Opens extensions' sessions through the harness service.
 - `name_generator`: Haiku-backed automatic session naming.
 - `activity_summarizer`: Nemotron-backed live activity summaries.
 - `connection_gateway_realtime`: Streaming a live session's log to a channel's viewers.
