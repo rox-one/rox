@@ -2,7 +2,7 @@ import { useCalendarView } from '@app/features/calendar/components/CalendarViewC
 import { t } from '@app/lib/i18n';
 import { PickerSheet } from '@components/app/mobile/PickerSheet';
 import { sheetActionClasses } from '@components/app/mobile/SheetFooter';
-import { idToDisplayName, idToEmail } from '@core/user';
+import { idToDisplayName, idToShownEmail } from '@core/user';
 import { Popover } from '@kobalte/core/popover';
 import { PropertyEntitySelector } from '@property/editors/selectors/PropertyEntitySelector';
 import { Button, cn, MenuLayer } from '@ui';
@@ -52,7 +52,7 @@ export function TeamOooMemberPicker(props: {
   const users = createMemo(() =>
     props.choice.members().map((member) => ({
       id: member.user_id,
-      email: idToEmail(member.user_id),
+      email: idToShownEmail(member.user_id),
       name: idToDisplayName(member.user_id),
     }))
   );

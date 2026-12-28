@@ -21105,6 +21105,7 @@ dependencies = [
  "futures",
  "hmac 0.12.1",
  "last_online_tracker_core",
+ "lazy-regex",
  "model_user",
  "notification_core",
  "notification_inbound",

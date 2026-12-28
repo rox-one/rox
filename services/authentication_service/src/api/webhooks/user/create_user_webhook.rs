@@ -5,7 +5,7 @@ use analytics_client::MetaActionSource;
 use std::{future::Future, time::Duration};
 
 use crate::service::default_bot::give_default_bot;
-use crate::service::signup_policy::SignupPolicy;
+use crate::service::{owner_directory::authorize_signup, signup_policy::SignupPolicyDenial};
 use anyhow::Context;
 use axum::{
     extract::{self, State},
@@ -152,11 +152,11 @@ pub async fn handler(
             })?;
         }
         "user.create" => {
-            dispatch_user_create_webhook(&ctx.signup_policy, req, |req| {
-                create_user_webhook(&ctx, req)
-            })
-            .await
-            .map_err(user_create_webhook_error_response)?;
+            let admission =
+                authorize_signup(&ctx.db, &ctx.signup_policy, &req.event.user.email).await;
+            dispatch_user_create_webhook(admission, req, |req| create_user_webhook(&ctx, req))
+                .await
+                .map_err(user_create_webhook_error_response)?;
         }
         "user.email.verified" => {
             verify_user_email_webhook(&ctx, req).await.map_err(|e| {
@@ -216,7 +216,7 @@ fn user_create_webhook_error_response(error: UserCreateWebhookError) -> Response
 }
 
 async fn dispatch_user_create_webhook<F, Fut>(
-    signup_policy: &SignupPolicy,
+    admission: Result<(), SignupPolicyDenial>,
     req: FusionAuthUserWebhook,
     onboard_user: F,
 ) -> Result<(), UserCreateWebhookError>
@@ -224,13 +224,11 @@ where
     F: FnOnce(FusionAuthUserWebhook) -> Fut,
     Fut: Future<Output = Result<(), UserCreateWebhookError>>,
 {
-    signup_policy
-        .authorize_public_email(&req.event.user.email)
-        .map_err(|denial| {
-            // The denial variant is redacted and never names configured addresses.
-            tracing::warn!(denial=?denial, "rejected user.create: signup policy denied public email");
-            UserCreateWebhookError::Forbidden
-        })?;
+    admission.map_err(|denial| {
+        // The denial variant is redacted and never names configured addresses.
+        tracing::warn!(denial=?denial, "rejected user.create: signup policy denied public email");
+        UserCreateWebhookError::Forbidden
+    })?;
 
     onboard_user(req).await
 }

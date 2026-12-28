@@ -1,7 +1,7 @@
 import { useChannel, useChannelType } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import { getDisplayName, idToEmail, tryRoxId } from '@core/user';
+import { getDisplayName, idToShownEmail, tryRoxId } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useOpenDirectMessage } from '@core/util/open-direct-message';
 
@@ -81,9 +81,8 @@ export function ChannelParticipantsTab(props: {
     if (query.length === 0) return participants();
 
     return participants().filter((participant) => {
-      const email = idToEmail(participant.user_id).toLowerCase();
+      const email = idToShownEmail(participant.user_id).toLowerCase();
       return (
-        participant.user_id.toLowerCase().includes(query) ||
         getDisplayName(tryRoxId(participant.user_id))
           .toLowerCase()
           .includes(query) ||

@@ -636,7 +636,7 @@ async fn activate_pending_registration(
     .map_err(database_error)?
     .ok_or_else(|| text(StatusCode::CONFLICT, "registration subject changed"))?;
 
-    if let Ok(handle) = MailboxHandle::parse_normalized(&user.username) {
+    if let Ok(handle) = MailboxHandle::parse_issued_normalized(&user.username) {
         complete_registration_in_tx(
             conn,
             &CompleteRegistrationInput {

@@ -55,7 +55,7 @@ channel**, and **Open contacts**.
 ## Support channels
 
 Where a deployment has a support desk, every workspace has one team channel,
-"Служба поддержки x {team handle}", with all its members and the support account.
+"Служба поддержки x {team name}", with all its members and the support account.
 
 - **Members** open it like any channel. A row under the header counts the people
   in it and who is online; it opens to the full list. They can write at any time.
@@ -2507,7 +2507,7 @@ without declining.
 ## Support channel
 
 Where support channels are on ([runbook](../runbooks/support-channels.md)), every
-workspace has `Служба поддержки x <handle>`, and someone without a workspace has their
+workspace has `Служба поддержки x <name>`, and someone without a workspace has their
 own. It appears within a minute of signup. The Help menu and the strip under a
 tutorial video open it; both links are absent while the person has no such channel.
 

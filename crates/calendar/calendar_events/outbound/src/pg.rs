@@ -3278,7 +3278,8 @@ impl PgCalendarRepository {
                     tx.rollback().await.map_err(report)?;
                     return Ok(None);
                 };
-                let Ok(handle) = rox_user_id::handle::MailboxHandle::parse(&user_row.username)
+                let Ok(handle) =
+                    rox_user_id::handle::MailboxHandle::parse_issued(&user_row.username)
                 else {
                     tx.rollback().await.map_err(report)?;
                     return Ok(None);

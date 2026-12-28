@@ -41,9 +41,10 @@ import {
   MenuSeparator,
 } from '../../../lib/core/component/ContextMenu';
 import {
+  getDisplayName,
   getDisplayNameParts,
   getInitials,
-  roxIdToEmail,
+  getShownEmail,
   tryRoxId,
 } from '../../../lib/core/user/index';
 import type {
@@ -1656,7 +1657,10 @@ function presenceName(userId: string) {
   const roxId = tryRoxId(userId);
   const { firstName, lastName } = getDisplayNameParts(roxId);
   if (firstName) return firstName;
-  const email = roxId ? roxIdToEmail(roxId) : userId;
+  const email = roxId
+    ? (getShownEmail(roxId) ??
+      getDisplayName(roxId, { emailFallback: 'local-part' }))
+    : userId;
   const name = email.split('@')[0]?.split(/[._+-]/)[0];
   return name
     ? name[0].toUpperCase() + name.slice(1)

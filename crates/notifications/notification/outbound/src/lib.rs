@@ -47,6 +47,8 @@ pub mod repository;
 pub mod retention;
 /// PostgreSQL storage for users' Chat section notification settings.
 pub mod section_settings;
+/// Letters and pushes name a person by the address they chose to show.
+pub mod shown_addresses;
 pub mod sns_endpoint;
 pub mod user_existence_checker;
 pub mod websocket;
