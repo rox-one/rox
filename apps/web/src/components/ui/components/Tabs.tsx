@@ -70,9 +70,9 @@ const tabIconSizes: Record<TabsSize, { square: string; labeled: string }> = {
 // against a track that only has a minimum height.
 const joinedIconSizes: Record<TabsSize, string> = {
   xs: 'size-4.5',
-  sm: 'size-[calc(var(--control-height-sm)-6px)]',
-  md: 'size-[calc(var(--control-height-md)-6px)]',
-  lg: 'size-[calc(var(--control-height-lg)-6px)]',
+  sm: 'size-[calc(var(--control-height-sm)-0.375rem)]',
+  md: 'size-[calc(var(--control-height-md)-0.375rem)]',
+  lg: 'size-[calc(var(--control-height-lg)-0.375rem)]',
   xl: 'size-10.5',
   composer: 'h-9 min-w-9',
 };

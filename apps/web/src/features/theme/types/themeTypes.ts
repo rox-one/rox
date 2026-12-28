@@ -99,9 +99,10 @@ export type SemanticToken = (typeof semanticTokens)[number];
  * - `view-sidebar`: the fill of a view's docked sidebar on desktop.
  * - `float`: the translucent fill of what floats over content in a theme with a
  *   finish: menus, toasts, the message box, and a phone's controls.
- * - `button-primary`, `button-primary-label`: the primary button's fill and
- *   label. Keep them 4.5:1 apart. Without them the button is black on white in
- *   dark themes and white on black in light ones.
+ * - `button-primary`: the primary button's fill in light themes, and in both
+ *   modes of a theme with a finish. Keep it at 4.5:1 against its label.
+ * - `button-primary-label`: the label on that fill in a theme with a finish;
+ *   white without it.
  */
 export const optionalTokens = [
   'backdrop-top',

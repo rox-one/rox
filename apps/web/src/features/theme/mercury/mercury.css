@@ -35,6 +35,8 @@ html[data-theme-finish='mercury'][data-theme-light] {
   --color-menu-glass: var(--color-float);
   --color-composer: var(--color-float);
 
+  --button-primary-bg: var(--color-button-primary, var(--color-accent));
+  --button-primary-ink: var(--color-button-primary-label, white);
   /* A label keeps 4.5:1 on the darkest of these, black or white. */
   --button-primary-hover: color-mix(in srgb, var(--button-primary-bg) 90%, black);
   --button-primary-pressed: color-mix(in srgb, var(--button-primary-bg) 80%, black);

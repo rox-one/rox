@@ -806,8 +806,8 @@ body.tauri-ios {
   --divider: oklch(1 0 0 / 4%);
 
   /* Button materials. */
-  --button-primary-bg: var(--color-button-primary, white);
-  --button-primary-ink: var(--color-button-primary-label, black);
+  --button-primary-bg: white;
+  --button-primary-ink: black;
   /* Hover and pressed move the face away from its ink: a black face lightens,
      and a white or colored one darkens, so the label keeps its contrast. */
   --button-primary-state-mix: oklch(from var(--button-primary-bg) clamp(0, (0.3 - l) * 1000, 1) 0 0);
@@ -902,7 +902,7 @@ body.tauri-ios {
 
   /* Button materials. */
   --button-primary-bg: var(--color-button-primary, black);
-  --button-primary-ink: var(--color-button-primary-label, white);
+  --button-primary-ink: white;
   /* Keep hover and pressed shading neutral over the lightly tinted face. */
   --button-secondary-bg: var(--button-secondary-face);
   --button-secondary-hover: color-mix(in srgb, var(--button-secondary-face), black 4%);

@@ -356,7 +356,7 @@ export function SplitPanel(props: SplitPanelProps) {
                   'touch:rounded-none touch:after:hidden touch:border-0! bg-panel transition-none',
                   props.handle.isSpotLight()
                     ? 'rounded-xl'
-                    : 'rounded-window not-touch:shadow-window',
+                    : 'rounded-window mercury:not-touch:shadow-window',
                   splitUnfocusedStyling() && 'split-panel-inactive',
                   {
                     'shadow-sm shadow-drop-shadow/50': splitUnfocusedStyling(),

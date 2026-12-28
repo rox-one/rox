@@ -148,7 +148,7 @@
           shell.style.setProperty("--bs-panel", theme.panel || theme.color);
           if (theme.radius) {
             // A theme with a finish: the window and the light behind it, as in mercury.css.
-            shell.style.setProperty("--bs-radius", `min(20px, ${theme.radius + 2}px)`);
+            shell.style.setProperty("--bs-radius", `${theme.radius + 2}px`);
             shell.style.setProperty("--bs-glow", theme.backdropTop);
           } else {
             shell.style.setProperty("--bs-radius", "8px");
