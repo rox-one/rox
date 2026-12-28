@@ -697,6 +697,24 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
       navigateAfterLink();
       return;
     }
+    if (isYandex) {
+      // A fresh browser callback can arrive before the current authenticated
+      // account is in the query cache. Wait for identity, not the mailbox list.
+      whenSettled(
+        userInfoQuery,
+        () => {
+          if (!disposed)
+            fireAndForget(runInit(linkId, completionToken), 'email-auth');
+        },
+        () => {
+          if (disposed) return;
+          trackOutcome('failed');
+          toast.failure(t('emailConnect.yandexNotCompleted'));
+          navigateAfterLink();
+        }
+      );
+      return;
+    }
     fireAndForget(runInit(linkId, completionToken), 'email-auth');
   });
 
