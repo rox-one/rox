@@ -202,4 +202,26 @@ describe('sidebar customization drag sorting', () => {
     expect(stored.order).toEqual(['tasks', 'mail']);
     expect(stored.hidden).toEqual(['tasks', 'booking-links']);
   });
+
+  it('switches icon packs and 3D isometric looks from the top of the modal', async () => {
+    render(() => (
+      <SidebarPrefsProvider>
+        <Modal />
+      </SidebarPrefsProvider>
+    ));
+
+    const isoTab = await screen.findByRole('radio', { name: 'Isometric 3D' });
+    fireEvent.click(isoTab);
+    expect(
+      JSON.parse(localStorage.getItem('macro:sidebar:prefs')!).iconSet
+    ).toBe('isometric');
+
+    const glassTab = await screen.findByRole('radio', { name: 'Glass' });
+    fireEvent.click(glassTab);
+    expect(JSON.parse(localStorage.getItem('macro:sidebar:prefs')!)).toEqual({
+      version: 5,
+      iconSet: 'isometric',
+      isometricLook: 'glass',
+    });
+  });
 });

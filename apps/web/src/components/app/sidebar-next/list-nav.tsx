@@ -231,6 +231,7 @@ export const ListNav = (props: ListNavProps) => {
                   activeStyle={style().activeGlyph}
                   itemId={props.item.id}
                   iconSet={style().iconSet}
+                  isometricLook={style().isometricLook}
                   size={iconSize()}
                 />
               }

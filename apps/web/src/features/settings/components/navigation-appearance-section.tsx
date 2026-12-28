@@ -248,6 +248,7 @@ function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
                   activeStyle={prefs().activeGlyph}
                   itemId={item.id}
                   iconSet={prefs().iconSet}
+                  isometricLook={prefs().isometricLook}
                   class="size-5"
                 />
               )}
@@ -260,11 +261,35 @@ function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
           options={[
             { value: 'phosphor', label: t('settingsNavigation.iconsRox') },
             { value: 'rune', label: t('settingsNavigation.iconsRune') },
+            {
+              value: 'isometric',
+              label: t('settingsNavigation.iconsIsometric'),
+            },
           ]}
           value={prefs().iconSet}
           onChange={(iconSet) => setSidebarStyle({ iconSet })}
         />
       </SettingsRow>
+      <Show when={prefs().iconSet === 'isometric'}>
+        <SettingsRow label={t('settingsNavigation.isometricLook')}>
+          <Tabs
+            aria-label={t('settingsNavigation.isometricLookLabel')}
+            options={[
+              {
+                value: 'accent',
+                label: t('settingsNavigation.isometricAccent'),
+              },
+              {
+                value: 'glass',
+                label: t('settingsNavigation.isometricGlass'),
+              },
+              { value: 'mono', label: t('settingsNavigation.isometricMono') },
+            ]}
+            value={prefs().isometricLook}
+            onChange={(isometricLook) => setSidebarStyle({ isometricLook })}
+          />
+        </SettingsRow>
+      </Show>
       <SettingsRow label={t('settingsNavigation.activeGlyph')}>
         <Tabs
           aria-label={t('settingsNavigation.activeGlyph')}
@@ -395,6 +420,7 @@ function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
                     icon={item.icon}
                     itemId={item.id}
                     iconSet={prefs().iconSet}
+                    isometricLook={prefs().isometricLook}
                     class={cn(
                       'size-4 text-ink-muted',
                       !isVisible() && 'opacity-50'

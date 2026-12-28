@@ -3,6 +3,11 @@ import {
   appearanceColor,
   type EntityAppearance,
 } from '@app/features/entity-appearance/core/appearance';
+import {
+  IsometricGlyphSvg,
+  resolveIsometricGlyphKey,
+} from '@components/app/sidebar-next/isometric-glyphs';
+import { currentGlobalIconStyle } from '@components/app/sidebar-next/use-sidebar-prefs';
 import { companyLogoSrc } from './company-logo-src';
 import { ICON_SIZE_CLASSES } from './entity-icon-sizes';
 
@@ -655,9 +660,35 @@ export function EntityIcon(props: EntityIconProps) {
     if (props.targetType !== 'crm_company') return;
     return companyLogoSrc(props);
   };
+  const isometricGlyph = () => {
+    if (currentGlobalIconStyle().iconSet !== 'isometric') return undefined;
+    if (props.appearance?.icon) return undefined;
+    if (getName() === 'external_chat' && props.provider) return undefined;
+    return (
+      resolveIsometricGlyphKey(getName()) ??
+      resolveIsometricGlyphKey(validateEntity(getName()))
+    );
+  };
+  const isometricLook = () =>
+    props.theme === 'monochrome'
+      ? 'mono'
+      : currentGlobalIconStyle().isometricLook;
+  const renderFallbackGlyph = () => (
+    <Show
+      when={isometricGlyph()}
+      fallback={<Dynamic component={config().icon} class="size-full" />}
+    >
+      {(id) => (
+        <IsometricGlyphSvg id={id()} look={isometricLook()} class="size-full" />
+      )}
+    </Show>
+  );
 
   return (
     <div
+      data-icon-set={
+        !companyLogo() && isometricGlyph() ? 'isometric' : undefined
+      }
       class={cn(
         'relative',
         sizeClass(),
@@ -677,7 +708,7 @@ export function EntityIcon(props: EntityIconProps) {
         keyed
         fallback={
           <AppearanceGlyph appearance={props.appearance}>
-            <Dynamic component={config().icon} class="size-full" />
+            {renderFallbackGlyph()}
           </AppearanceGlyph>
         }
       >
@@ -690,9 +721,7 @@ export function EntityIcon(props: EntityIconProps) {
           });
           return (
             <>
-              <Show when={state() !== 'loaded'}>
-                <Dynamic component={config().icon} class="size-full" />
-              </Show>
+              <Show when={state() !== 'loaded'}>{renderFallbackGlyph()}</Show>
               <Show when={state() !== 'failed' && shownSrc()}>
                 {(shown) => (
                   <img

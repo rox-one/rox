@@ -81,6 +81,9 @@ export const SidebarRail = () => {
         data-nav-density={style().density}
         data-nav-look={style().look}
         data-icon-set={style().iconSet}
+        data-isometric-look={
+          style().iconSet === 'isometric' ? style().isometricLook : undefined
+        }
         style={{ width: scaled(frame.left().width) }}
         class="theme-backdrop relative flex h-full shrink-0 flex-col items-center overflow-hidden bg-[var(--color-rail-bg)] px-1 pt-2 pb-3"
       >
