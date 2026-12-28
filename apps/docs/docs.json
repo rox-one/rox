@@ -34,60 +34,61 @@
     "pages": [
       {
         "group": "Начало работы",
-        "icon": "start",
         "pages": [
           "switch-to-macro",
-          "product/home"
+          "product/home",
+          "product/navigation",
+          "product/notifications",
+          "product/feed"
         ]
       },
       {
         "group": "Общение и встречи",
-        "icon": "chat",
         "pages": [
           "product/email",
           "product/channels",
           "product/calls",
           "product/calendar",
-          "product/booking-links"
+          "product/booking-links",
+          "product/contacts"
         ]
       },
       {
         "group": "Документы и файлы",
-        "icon": "doc",
         "pages": [
           "product/docs",
           "product/spreadsheets",
           "product/canvas",
           "product/drive",
+          "product/knowledge-base",
           "product/snippets"
         ]
       },
       {
         "group": "Задачи и данные",
-        "icon": "task",
         "pages": [
           "product/tasks",
           "product/projects",
           "product/crm",
           "product/databases",
           "product/forms",
-          "concepts/properties"
+          "concepts/properties",
+          "product/activity"
         ]
       },
       {
         "group": "Агенты и автоматизация",
-        "icon": "agent",
         "pages": [
           "product/agents",
           "product/routines",
           "product/skills",
+          "product/extensions",
           "product/unified-memory",
           "AI/bring-your-own"
         ]
       },
       {
         "group": "Как всё связано",
-        "icon": "link",
         "pages": [
           "concepts/mentions",
           "product/tagging",
@@ -98,16 +99,17 @@
       },
       {
         "group": "Команда и безопасность",
-        "icon": "team",
         "pages": [
           "account/teams",
+          "account/settings",
+          "product/passwords",
           "security"
         ]
       },
       {
         "group": "Подключения",
-        "icon": "connect",
         "pages": [
+          "developers/sdk",
           "AI/mcp/overview",
           "integrations/github",
           "product/reviews",
@@ -115,10 +117,10 @@
         ]
       },
       {
-        "group": "Помощь",
-        "icon": "help",
+        "group": "Помощь и сервисы",
         "pages": [
-          "support"
+          "support",
+          "services"
         ]
       }
     ]

@@ -1,24 +1,18 @@
 import CaretDown from '@icon/system/regular/caret-down.svg';
-import { For, Show } from 'solid-js';
-import { SiteIcon } from '../../marketing/components/SiteIcon';
-import { sectionOf, sections } from '../core/sections';
+import { For } from 'solid-js';
+import { sections } from '../core/sections';
+import { DocIcon } from './DocIcon';
 
-/** The sections of the documentation. The one with the current page is open. */
-export function DocsSections(props: { current?: string; counts?: boolean }) {
+/** The menu of the documentation. Every section is unfolded until the reader
+    folds it. */
+export function DocsSections(props: { current?: string }) {
   return (
     <For each={sections}>
       {(section) => (
-        <details
-          class="docs-section"
-          open={!!props.current && sectionOf(props.current) === section}
-        >
+        <details class="docs-section" open>
           <summary>
-            <SiteIcon name={section.icon} size={18} />
             <span>{section.title}</span>
-            <Show when={props.counts}>
-              <small>{section.pages.length}</small>
-            </Show>
-            <CaretDown width="16" height="16" aria-hidden="true" />
+            <CaretDown width="12" height="12" aria-hidden="true" />
           </summary>
           <For each={section.pages}>
             {(page) => (
@@ -26,6 +20,7 @@ export function DocsSections(props: { current?: string; counts?: boolean }) {
                 href={page.href}
                 aria-current={page.slug === props.current ? 'page' : undefined}
               >
+                <DocIcon name={page.icon} />
                 {page.navTitle}
               </a>
             )}
