@@ -29,10 +29,10 @@ export function ToolTile(props: {
       aria-busy={props.busy}
       disabled={props.disabled || props.busy || connected()}
       onClick={() => props.onConnect()}
-      class="group flex min-w-0 flex-col items-center gap-3 rounded-2xl p-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-ink/50"
+      class="group flex min-w-0 flex-col items-center gap-3 rounded-2xl p-2 text-center outline-none transition-colors duration-150 not-disabled:hover:bg-ink/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default motion-reduce:transition-none"
     >
       <span
-        class="onboarding-tool-icon relative flex size-20 items-center justify-center rounded-[22px] bg-ink/5 transition-colors group-hover:bg-ink/10"
+        class="onboarding-tool-icon relative flex size-20 items-center justify-center rounded-[22px] bg-ink/5 transition-[background-color,border-color,transform] duration-150 not-group-disabled:group-hover:scale-[1.03] not-group-disabled:group-hover:bg-ink/10 not-group-disabled:group-active:scale-[0.97] motion-reduce:transition-none"
         classList={{
           glass: !connected(),
           'border-2 border-success': connected(),

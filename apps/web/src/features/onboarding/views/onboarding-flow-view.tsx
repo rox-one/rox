@@ -1,10 +1,23 @@
+import { pushOnboardingToast } from '@app/features/auth/motion/onboarding-toast-stack';
+import { interfaceLanguage } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createEffect, Match, onCleanup, Switch } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  Match,
+  onCleanup,
+  Switch,
+} from 'solid-js';
 import {
   animateStepChange,
   focusStepHeading,
 } from '../components/motion/step-change';
-import { OnboardingShell } from '../components/onboarding-shell';
+import {
+  OnboardingShell,
+  type OnboardingShellProgress,
+} from '../components/onboarding-shell';
+import { skillsShortcutToastCopy } from '../components/skills-shortcut-callout';
 import { StepFallback } from '../components/step-fallback';
 import { OnboardingTrustDetails } from '../components/trust-details';
 import { useOnboardingContext } from '../context/onboarding-context';
@@ -12,6 +25,7 @@ import type { CheckoutHandoff, CheckoutReturn } from '../core/checkout';
 import {
   isStoryStep,
   type OnboardingStep,
+  onboardingStepProgress,
   previousOnboardingStep,
   type StepOutcome,
 } from '../core/steps';
@@ -24,6 +38,25 @@ import { RoutinesStep } from './routines-step';
 import { StoryStageView } from './story-stage-view';
 import { TeamStep } from './team-step';
 import { ToolsStep } from './tools-step';
+
+const STEP_LABELS: Record<'ru' | 'en', Record<OnboardingStep, string>> = {
+  ru: {
+    welcome: 'Начало',
+    work: 'Почта',
+    personal: 'Личная почта',
+    tools: 'Инструменты',
+    team: 'Команда',
+    routines: 'Рутины',
+  },
+  en: {
+    welcome: 'Start',
+    work: 'Email',
+    personal: 'Personal email',
+    tools: 'Tools',
+    team: 'Team',
+    routines: 'Routines',
+  },
+};
 
 /** The signed-in onboarding steps, from the workspace slides to routines. */
 export function OnboardingFlowView(props: {
@@ -69,6 +102,17 @@ export function OnboardingFlowView(props: {
       };
     },
   });
+  const [workSkipped, setWorkSkipped] = createSignal(false);
+  let skillsToastShown = false;
+  const finishWithSkillsToast = () => {
+    if (finish.finishing()) return;
+    if (!skillsToastShown) {
+      skillsToastShown = true;
+      const copy = skillsShortcutToastCopy();
+      pushOnboardingToast(copy.title, copy.description);
+    }
+    fireAndForget(finish.finishFree(), 'onboarding');
+  };
   const flow = createOnboardingFlow(context, {
     requestedStep: () => props.step,
     record,
@@ -129,7 +173,7 @@ export function OnboardingFlowView(props: {
     )
       return;
     finishedDisabledRoutines = true;
-    fireAndForget(finish.finishFree(), 'onboarding');
+    finishWithSkillsToast();
   });
 
   const goTo = (next: OnboardingStep | undefined) => {
@@ -148,6 +192,34 @@ export function OnboardingFlowView(props: {
     const teams = teamDirectory.teams();
     return target === 'team' && teams.t === 'ready' && teams.value.length > 0;
   };
+  const isTeamSkipped = () => {
+    const teams = teamDirectory.teams();
+    return teams.t === 'ready' && teams.value.length > 0;
+  };
+  const progress = createMemo<OnboardingShellProgress | undefined>(() => {
+    const current = step();
+    if (!current) return undefined;
+    const accounts = emailAccounts.accounts();
+    const personalSkipped =
+      workSkipped() ||
+      (current !== 'welcome' &&
+        current !== 'work' &&
+        current !== 'personal' &&
+        accounts.t === 'ready' &&
+        accounts.value.length === 0);
+    const state = onboardingStepProgress(current, {
+      personalSkipped,
+      teamSkipped: isTeamSkipped(),
+      routinesEnabled: context.routineSuggestionsEnabled(),
+    });
+    const labels =
+      interfaceLanguage() === 'en' ? STEP_LABELS.en : STEP_LABELS.ru;
+    return {
+      index: state.index,
+      total: state.total,
+      steps: state.steps.map((id) => ({ id, label: labels[id] })),
+    };
+  });
   // Someone who already joined a team is welcomed to it instead of being asked
   // to create a workspace. The welcome waits for the team list so it never
   // flashes the creation copy first. When the list can't be read (offline, or
@@ -166,6 +238,8 @@ export function OnboardingFlowView(props: {
     storyStep() === 'welcome' && teamDirectory.teams().t === 'loading';
   const advance = (outcome: StepOutcome = 'completed') => {
     if (finish.finishing()) return;
+    const current = step();
+    if (current === 'work') setWorkSkipped(outcome === 'skipped');
     const next = flow.leave(outcome);
     const skipsTeam = passesTeam(next);
     if (skipsTeam)
@@ -174,7 +248,7 @@ export function OnboardingFlowView(props: {
     // After the team (or a skipped team), routines is the last screen. With
     // suggestions off there is no routines step, so finish Free right away.
     if (target === 'routines' && !context.routineSuggestionsEnabled()) {
-      fireAndForget(finish.finishFree(), 'onboarding');
+      finishWithSkillsToast();
       return;
     }
     goTo(target);
@@ -196,6 +270,7 @@ export function OnboardingFlowView(props: {
     <OnboardingShell
       wide
       onBack={back()}
+      progress={progress()}
       explainer={
         step() === 'work' || step() === 'personal' ? (
           <OnboardingTrustDetails
@@ -254,7 +329,7 @@ export function OnboardingFlowView(props: {
           <Match when={step() === 'routines'}>
             <RoutinesStep
               finishing={finish.finishing()}
-              onFinish={() => fireAndForget(finish.finishFree(), 'onboarding')}
+              onFinish={finishWithSkillsToast}
             />
           </Match>
         </Switch>

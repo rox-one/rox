@@ -4,13 +4,14 @@ import { useIsAuthenticated } from '@core/context/user';
 import { useNavigate } from '@solidjs/router';
 import { Button, Surface } from '@ui';
 import { Stepper } from '@ui/components/Stepper';
-import { createEffect, createSignal, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, onMount, Show } from 'solid-js';
 import { OnboardingConnectAccounts } from './OnboardingConnectAccounts';
 import { OnboardingCreateAccount } from './OnboardingCreateAccount';
 import { OnboardingInbox } from './OnboardingInbox';
 
 const CREATE_ACCOUNT_STEP = 0;
 const LAST_STEP = 2;
+const MOBILE_STEP_LABELS = ['Account', 'Connect', 'Inbox'] as const;
 
 /**
  * `Stepper.transitions.scale` uses solid-transition-group's `mode: 'outin'`,
@@ -24,11 +25,12 @@ const LAST_STEP = 2;
  * lingering exit node from eating taps.
  */
 const STEP_TRANSITION = {
-  enterActiveClass: 'transition-all duration-200 ease-out',
+  enterActiveClass:
+    'transition-all duration-200 ease-out motion-reduce:transition-none',
   enterClass: 'opacity-0 scale-95',
   enterToClass: 'opacity-100 scale-100',
   exitActiveClass:
-    'transition-all duration-150 ease-in absolute inset-0 pointer-events-none',
+    'transition-all duration-150 ease-in absolute inset-0 pointer-events-none motion-reduce:transition-none',
   exitClass: 'opacity-100 scale-100',
   exitToClass: 'opacity-0 scale-95',
 };
@@ -66,14 +68,58 @@ export function MobileOnboarding() {
   };
 
   return (
-    <div class="relative flex size-full overflow-hidden px-4 pt-[calc(var(--safe-top)+2rem)] pb-[calc(var(--safe-bottom)+2rem)]">
-      <Surface depth={1} class="flex flex-col mt-(--mobile-content-inset-top)">
-        <div class="flex shrink-0 items-center justify-center pt-8 pb-4">
+    <div class="relative flex size-full overflow-hidden px-4 pt-[calc(var(--safe-top)+1.5rem)] pb-[calc(var(--safe-bottom)+1.5rem)] sm:px-6 sm:pt-[calc(var(--safe-top)+2rem)] sm:pb-[calc(var(--safe-bottom)+2rem)]">
+      <Surface
+        depth={1}
+        class="mt-(--mobile-content-inset-top) flex flex-col rounded-3xl border border-edge-muted/70"
+      >
+        <div class="flex shrink-0 flex-col items-center gap-3 pt-7 pb-4">
           <RoxMark state="intro" class="size-16" />
+          <nav
+            aria-label="Setup progress"
+            class="flex flex-col items-center gap-1.5"
+          >
+            <ol class="flex items-center gap-1.5">
+              <For each={MOBILE_STEP_LABELS}>
+                {(label, idx) => {
+                  const isCurrent = () => idx() === step();
+                  const isDone = () => idx() < step();
+                  return (
+                    <li aria-current={isCurrent() ? 'step' : undefined}>
+                      <span
+                        aria-hidden="true"
+                        class="block h-1 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none"
+                        classList={{
+                          'w-7 bg-ink': isCurrent(),
+                          'w-4 bg-ink/45': isDone(),
+                          'w-4 bg-edge': !isCurrent() && !isDone(),
+                        }}
+                      />
+                      <span class="sr-only">
+                        {label}
+                        {isDone()
+                          ? ' (completed)'
+                          : isCurrent()
+                            ? ' (current step)'
+                            : ''}
+                      </span>
+                    </li>
+                  );
+                }}
+              </For>
+            </ol>
+            <span
+              aria-hidden="true"
+              class="font-[Inter_Variable] text-[11px] font-normal leading-none text-ink-extra-muted tabular-nums"
+            >
+              {step() + 1} / {MOBILE_STEP_LABELS.length} ·{' '}
+              {MOBILE_STEP_LABELS[step()]}
+            </span>
+          </nav>
         </div>
 
-        <div class="min-h-0 grow overflow-y-auto px-6">
-          <div class="mx-auto w-full max-w-md h-full">
+        <div class="min-h-0 grow overflow-y-auto px-5 pb-2 sm:px-6">
+          <div class="mx-auto h-full w-full max-w-md">
             <Stepper class="h-full" step={step()} transition={STEP_TRANSITION}>
               <Stepper.Step>
                 <OnboardingCreateAccount />
@@ -89,7 +135,7 @@ export function MobileOnboarding() {
         </div>
 
         <Show when={step() > CREATE_ACCOUNT_STEP}>
-          <div class="mx-auto w-full max-w-md shrink-0 px-6 pt-6 pb-6">
+          <div class="mx-auto w-full max-w-md shrink-0 border-t border-edge-muted/60 px-5 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6">
             <Button
               variant="primary"
               size="xl"
