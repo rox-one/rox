@@ -45,6 +45,9 @@ the answer: the uploader chooses the bytes, and without that an uploaded page
 would run on the app's origin. `/local-storage` now sends the storage only
 links with `X-Amz-Credential`: the storage treats a link with just `X-Amz-Signature` as
 unsigned, so the policy would have served it there without the sandbox.
+A signed link had the same weakness while it lasted, so the route now opens only
+common passive media, a shorter list than the CDN's, and makes any other type a
+sandboxed download.
 `xtask_local` applies the policy to local stacks.
 
 ## How it was found
@@ -56,7 +59,8 @@ gave an identical one.
 ## Prevention
 
 `test_static_files_policy.py` fails if the policy allows more than reading one
-file, or if a link without a credential reaches the storage. The production
+file, if a link without a credential reaches the storage, or if a type the CDN
+does not show inline opens from a signed link. The production
 guide's check after a storage change now includes a chat image seen by the other
 member. No test reads an image through the proxy and a
 real storage: the repository checks run neither.

@@ -189,7 +189,8 @@ defaults:
 - Add the routes in `infra/self-hosted/storage-routes.caddy` to the proxy by
   hand; no generated Caddyfile has them. For `/local-storage/*`, a link with
   `X-Amz-Credential` goes to the storage with its inner `Host` and no `X-Forwarded-Host`, a link with
-  `Key-Pair-Id` goes to the gate, and anything else gets 403.
+  `Key-Pair-Id` goes to the gate, and anything else gets 403. Opened as a page, a
+  signed link shows only common image, audio and video types and PDF; the rest download.
 - Chat images, profile pictures, voice memos and GIFs are read from
   `/static-file/file/<id>` with no signature: anyone who has the link can open
   the file, as on the CDN, and mail recipients rely on it. Apply

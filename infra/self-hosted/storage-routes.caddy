@@ -25,6 +25,60 @@ handle_path /local-storage/* {
 		reverse_proxy @s3_link minio:8333 {
 			header_up Host minio:8333
 			header_up -X-Forwarded-Host
+
+			# The uploader chose the type, and a browser that opens the link shows what
+			# it says, on the app's origin. Only passive media opens; anything else is
+			# a download that runs nothing. <img>, <video> and fetch ignore this. Same
+			# rule as infra/packages/shared/src/file_host_response.ts. A 304 or an
+			# error passes unchanged.
+			@passive {
+				header Content-Type application/pdf
+				header Content-Type image/avif
+				header Content-Type image/bmp
+				header Content-Type image/gif
+				header Content-Type image/heic
+				header Content-Type image/heif
+				header Content-Type image/jpeg
+				header Content-Type image/png
+				header Content-Type image/tiff
+				header Content-Type image/webp
+				header Content-Type image/x-icon
+				header Content-Type audio/mp4
+				header Content-Type audio/mpeg
+				header Content-Type audio/ogg
+				header Content-Type audio/wav
+				header Content-Type audio/webm
+				header Content-Type video/mp4
+				header Content-Type video/quicktime
+				header Content-Type video/webm
+			}
+			handle_response @passive {
+				header X-Content-Type-Options nosniff
+				copy_response
+			}
+			# Keeps the stored file name.
+			@named_download {
+				status 2xx
+				header Content-Disposition attachment*
+			}
+			handle_response @named_download {
+				header {
+					Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+					X-Content-Type-Options nosniff
+					defer
+				}
+				copy_response
+			}
+			@other_file status 2xx
+			handle_response @other_file {
+				header {
+					Content-Disposition attachment
+					Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+					X-Content-Type-Options nosniff
+					defer
+				}
+				copy_response
+			}
 		}
 		# There is no CDN here; the gate checks its signature instead.
 		reverse_proxy @cdn_link storage_gate:8080 {
