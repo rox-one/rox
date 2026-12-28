@@ -155,3 +155,17 @@ async fn nobodys_email_is_shown_while_their_choice_cannot_be_read() {
 
     assert_eq!(emails, vec![None]);
 }
+
+#[tokio::test]
+async fn a_chosen_address_never_falls_back_to_the_sign_in_one() {
+    let shown =
+        |unavailable| ShownEmails::new(Mailboxes { unavailable: false }, People { unavailable });
+
+    let lin = "macro|Lin.Private@example.com";
+    assert_eq!(
+        shown(false).chosen(lin).await.as_deref(),
+        Some("lin@rox.one")
+    );
+    assert_eq!(shown(false).chosen("macro|max@example.com").await, None);
+    assert_eq!(shown(true).chosen(lin).await, None);
+}

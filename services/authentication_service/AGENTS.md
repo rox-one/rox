@@ -40,6 +40,9 @@ FusionAuth `user.create` webhook, not the precheck routes. Docs:
   token. User ids are emails: spans record counts.
 - `POST /logout` works with an expired token and checks `Origin`; a 200 doesn't
   confirm FusionAuth sessions ended.
+- `/session/site/*` signs visitors in to Rox's other sites (`Site`; site script
+  and contract: [`tooling/site_sign_in`](../../tooling/site_sign_in/README.md)).
+  Never add those origins to `rox_cors`: it would open the whole API to them.
 - `/oauth/redirect` needs `/login/sso`'s cookie. `invalid_origin`:
   `infra/stacks/fusionauth-instance/origins.ts`.
 - Microsoft sign-in needs a verified ID-token email matching UserInfo when
