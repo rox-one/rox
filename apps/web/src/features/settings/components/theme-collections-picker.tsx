@@ -2,20 +2,21 @@ import { SearchBar } from '@app/components/view-shell';
 import { t } from '@app/lib/i18n';
 import { isThemeOffered } from '@app/signal/global-defaults';
 import CheckIcon from '@icon/system/regular/check.svg';
-import { DEFAULT_THEMES, ROX_EXTENDED_THEMES } from '@theme/themes';
+import { builtInThemes } from '@theme/signals/themeSignals';
+import { ROX_EXTENDED_THEMES } from '@theme/themes';
 import type { ThemeColorMode, ThemeV3 } from '@theme/types/themeTypes';
 import { themeCssVars } from '@theme/utils/themeCssVars';
 import { themeDisplayName } from '@theme/utils/themeDisplayName';
 import { cn, Tabs } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 
-const BUILT_IN_THEMES: readonly ThemeV3[] = [
-  ...DEFAULT_THEMES,
+const allBuiltInThemes = (): ThemeV3[] => [
+  ...builtInThemes(),
   ...ROX_EXTENDED_THEMES,
 ];
 
 const themesOf = (mode: ThemeColorMode) =>
-  BUILT_IN_THEMES.filter((theme) => theme.mode === mode);
+  allBuiltInThemes().filter((theme) => theme.mode === mode);
 
 /** Synchronizes `<meta name="theme-color">` on mobile browsers with the active theme rail color. */
 export function syncThemeColorMeta(theme: ThemeV3): void {
@@ -208,7 +209,8 @@ export function ThemeCollectionsPicker(props: {
   onSelectTheme: (theme: ThemeV3) => void;
 }) {
   const appliedMode = () =>
-    BUILT_IN_THEMES.find((theme) => theme.id === props.appliedThemeId)?.mode ??
+    allBuiltInThemes().find((theme) => theme.id === props.appliedThemeId)
+      ?.mode ??
     (props.appliedThemeId === props.lightThemeId ? 'light' : 'dark');
   // Opens on the collection of the current theme, then follows the person.
   const [picked, setPicked] = createSignal<ThemeColorMode>();
