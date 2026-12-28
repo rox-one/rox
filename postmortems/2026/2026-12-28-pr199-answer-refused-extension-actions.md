@@ -3,6 +3,7 @@ pr: 199
 title: "fix(extensions): say why an extension action was refused and keep its panel's object"
 date: 2026-12-28
 area: extensions
+crates: []
 paths:
   - "apps/web/src/lib/extension-host/primitives/host.ts"
   - "apps/web/src/lib/extension-host/extension-host.tsx"
