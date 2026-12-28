@@ -135,6 +135,20 @@ for (const labels of ['none', 'below', 'beside'])
     await expect(page.getByRole('menuitem', { name: 'Примеры' })).toBeVisible();
   });
 
+for (const position of ['left', 'top'])
+  test(`marks More while the open section is inside it, navigation ${position}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 700, height: 560 });
+    await open(page, { position });
+    await expect(item(page, 'more')).not.toHaveAttribute('aria-current');
+    await item(page, 'more').click();
+    await page.getByRole('menuitem', { name: 'Примеры' }).click();
+    await expect(item(page, 'more')).toHaveAttribute('aria-current', 'page');
+    await item(page, 'home').click();
+    await expect(item(page, 'more')).not.toHaveAttribute('aria-current');
+  });
+
 test('keeps help, settings and the account on the top bar', async ({
   page,
 }) => {

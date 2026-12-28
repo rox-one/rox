@@ -17,6 +17,7 @@ import { useNavigationUnread } from '../use-navigation-unread';
 import { BrandButton } from './brand-button';
 import { SidebarRailCreateButton } from './create-button';
 import { scaled } from './density-config';
+import { ExtensionPanels } from './extension-panels';
 import { FooterActions } from './footer-actions';
 import { MoreMenu } from './more-menu';
 import { navSectionsClass } from './nav-button';
@@ -129,6 +130,7 @@ export const TopNavBar = (props: {
             gates={gates()}
             overflowItems={navItems().slice(fitCount())}
           />
+          <ExtensionPanels />
           <Show when={style().utilities === 'sections'}>
             <FooterActions />
           </Show>

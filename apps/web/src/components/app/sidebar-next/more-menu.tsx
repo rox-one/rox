@@ -19,6 +19,7 @@ import { Dropdown } from '@ui';
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import { CustomizeSidebarModal } from './customize-sidebar-modal';
 import { useGoToKey } from './go-to-key';
+import { isNavItemActive } from './nav-active';
 import {
   NavButtonContent,
   navButton,
@@ -88,6 +89,9 @@ export function MoreMenu(props: MoreMenuProps) {
     ...moreMenuItems(props.gates),
   ];
 
+  // A section moved in here still has to show where the person is.
+  const holdsActive = () => menuItems().some(isNavItemActive);
+
   // Capture shift key before onSelect fires (which omits the event)
   let shiftHeld = false;
   const captureSplitIntent = (event: PointerEvent | KeyboardEvent) => {
@@ -104,7 +108,7 @@ export function MoreMenu(props: MoreMenuProps) {
       >
         <Dropdown.Trigger
           aria-label={t('nav.more')}
-          {...navButton(frame, { action: true })}
+          {...navButton(frame, { action: true, active: holdsActive() })}
           tooltip={{
             content: t('nav.moreOptions'),
             placement: navTooltipPlacement(frame),

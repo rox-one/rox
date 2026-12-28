@@ -1,7 +1,4 @@
-import {
-  isAgentsWorkspaceRoute,
-  parseAgentsRoute,
-} from '@app/features/agents-view/core/route';
+import { parseAgentsRoute } from '@app/features/agents-view/core/route';
 import { NextMeetingBadgePill } from '@app/features/meetings/components/next-meeting-badge-pill';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
@@ -25,6 +22,7 @@ import PhoneCallIcon from '@icon/system/fill/phone-call-fill.svg';
 import { Button, cn, Hotkey } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import { unreadDescription } from '../unread-description';
+import { isNavItemActive } from './nav-active';
 import {
   isNavRow,
   NavButtonContent,
@@ -107,22 +105,7 @@ export const ListNav = (props: ListNavProps) => {
   const content = () => sidebarContent(props.item.id, props.item.params);
   const preload = () => layout.preloadContent(content());
 
-  // Split content mirrors the router's current entry, including the owning
-  // workspace for nested details. Never infer selection from the multi-pane URL.
-  const isActive = () => {
-    const activeContent = globalSplitManager()?.activeSplit()?.content();
-    if (!activeContent) return false;
-    const expected = content();
-    if (
-      props.item.id === 'agents' &&
-      activeContent.type === 'component' &&
-      isAgentsWorkspaceRoute(activeContent.id)
-    )
-      return true;
-    return (
-      activeContent.type === expected.type && activeContent.id === expected.id
-    );
-  };
+  const isActive = () => isNavItemActive(props.item);
 
   const navigate = (event: MouseEvent) => {
     // The row acts on mousedown to beat the focus change, so suppress the

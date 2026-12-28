@@ -627,53 +627,60 @@ describe('ExtensionViewPane', () => {
   });
 });
 
-describe('SidebarRail extension panels', () => {
-  it('renders enabled rail panels as buttons and opens them on click', async () => {
-    const { SidebarRail } = await import(
-      '@components/app/sidebar-next/sidebar-rail'
-    );
-    const { host } = createTestExtensionHost({
-      status: 'ready',
-      set: {
-        identity: { userId: 'u1', teamId: undefined, profileId: 'p1' },
-        packages: [
-          {
-            id: PANEL_PKG_ID,
-            version: '0.1.1',
-            installId: 'i1',
-            grantedCapabilities: [],
-          },
-        ],
-      },
-    });
+describe('Navigation extension panels', () => {
+  it.each(['left', 'top'])(
+    'renders enabled rail panels as buttons and opens them on click (%s)',
+    async (position) => {
+      const { SidebarRail } = await import(
+        '@components/app/sidebar-next/sidebar-rail'
+      );
+      const { TopNavBar } = await import(
+        '@components/app/sidebar-next/top-nav-bar'
+      );
+      const Navigation = position === 'left' ? SidebarRail : TopNavBar;
+      const { host } = createTestExtensionHost({
+        status: 'ready',
+        set: {
+          identity: { userId: 'u1', teamId: undefined, profileId: 'p1' },
+          packages: [
+            {
+              id: PANEL_PKG_ID,
+              version: '0.1.1',
+              installId: 'i1',
+              grantedCapabilities: [],
+            },
+          ],
+        },
+      });
 
-    await vi.waitFor(() =>
-      expect(host.health(PANEL_PKG_ID)?.state).toBe('enabled')
-    );
+      await vi.waitFor(() =>
+        expect(host.health(PANEL_PKG_ID)?.state).toBe('enabled')
+      );
 
-    render(() => (
-      <ExtensionHostContextProvider host={host}>
-        <SidebarRail />
-      </ExtensionHostContextProvider>
-    ));
+      render(() => (
+        <ExtensionHostContextProvider host={host}>
+          <Navigation />
+        </ExtensionHostContextProvider>
+      ));
 
-    const button = await screen.findByRole('button', {
-      name: 'Доска активности',
-    });
-    expect(button.getAttribute('data-sidebar-extension-item')).toBe(
-      `${PANEL_PKG_ID}/activity-board`
-    );
+      const button = await screen.findByRole('button', {
+        name: 'Доска активности',
+      });
+      expect(button.getAttribute('data-sidebar-extension-item')).toBe(
+        `${PANEL_PKG_ID}/activity-board`
+      );
 
-    fireEvent.click(button);
-    expect(mocks.openWithSplit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'component',
-        id: 'extension-view',
-        params: { extension: PANEL_PKG_ID, view: 'activity-board' },
-      }),
-      { activate: true, search: {} }
-    );
-  });
+      fireEvent.click(button);
+      expect(mocks.openWithSplit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'component',
+          id: 'extension-view',
+          params: { extension: PANEL_PKG_ID, view: 'activity-board' },
+        }),
+        { activate: true, search: {} }
+      );
+    }
+  );
 });
 
 describe('safe mode load marks', () => {
