@@ -26,6 +26,18 @@ def read_events(source):
     return events
 
 
+def create_period(period):
+    """Persist every directory entry this call adds, so a crash keeps the journal reachable."""
+    missing = [path for path in (period, *period.parents) if not path.exists()]
+    period.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for path in missing:
+        parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(parent)
+        finally:
+            os.close(parent)
+
+
 def replace(path, ledger, directory):
     temp = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
     try:
@@ -45,7 +57,7 @@ def transact(period, events, *, commit=False, at=None, queue=False, html=False):
     require(not queue or not commit, "queue is read only")
     require(not commit or at is None, "only a preview can fork from an earlier event")
     if commit:
-        period.mkdir(mode=0o700, parents=True, exist_ok=True)
+        create_period(period)
     if not period.exists():
         require(not queue, "open a period first")
         return fold([], events, at).report()
