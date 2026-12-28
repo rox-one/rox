@@ -1,17 +1,19 @@
 const QUICK_START = `npm install @rox-one/sdk
 export ROX_API_KEY="<your token>"`;
 
-const PROFILE_SNIPPET = `const macro = new Macro({});
-const image = await macro.me.uploadProfilePicture(bytes, {
+const PROFILE_SNIPPET = `import { Rox } from '@rox-one/sdk';
+
+const rox = new Rox({});
+const image = await rox.me.uploadProfilePicture(bytes, {
   fileName: 'avatar.png',
   contentType: 'image/png',
 });
-await macro.me.update({ name: 'Your Name', profilePicture: image });`;
+await rox.me.update({ name: 'Your Name', profilePicture: image });`;
 
-const NEW_TOKEN_SNIPPET = `const { secret } = await macro.apiKeys.create('my token');`;
+const NEW_TOKEN_SNIPPET = `const { secret } = await rox.apiKeys.create('my token');`;
 
 const PRODUCT_DOCS_URL = 'https://rox.one/docs';
-const SDK_DOCS_URL = 'https://sdk.rox.one';
+const SDK_DOCS_URL = 'https://www.npmjs.com/package/@rox-one/sdk';
 /** The page's wording, translated where it renders. */
 export type AgentSetupCopy = {
   title: string;
