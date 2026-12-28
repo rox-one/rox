@@ -151,3 +151,39 @@ fn soft_delete_does_not_match_expressions_or_other_clauses() {
         ]
     );
 }
+
+#[test]
+fn nested_clauses_do_not_end_update_assignments() {
+    assert_eq!(
+        uses(
+            "UPDATE a SET x = (SELECT max(x) FROM b WHERE id = 1), deleted_at = now() WHERE id = 1"
+        ),
+        [
+            ("a".to_string(), TableAction::SoftDeletes),
+            ("b".to_string(), TableAction::Reads),
+        ]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = extract(epoch FROM now()), archived_at = now() WHERE id = 1"),
+        [("a".to_string(), TableAction::SoftDeletes)]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = (SELECT archived_at FROM b WHERE id = 1), archived_at = NULL"),
+        [
+            ("a".to_string(), TableAction::Writes),
+            ("b".to_string(), TableAction::Reads),
+        ]
+    );
+}
+
+#[test]
+fn a_literal_soft_delete_value_is_not_a_column_or_clause() {
+    assert_eq!(
+        uses("UPDATE a SET deleted_at = '2026-01-01' WHERE id = 1"),
+        [("a".to_string(), TableAction::SoftDeletes)]
+    );
+    assert_eq!(
+        uses("UPDATE a SET x = 'deleted_at = now() FROM b' WHERE id = 1"),
+        [("a".to_string(), TableAction::Writes)]
+    );
+}

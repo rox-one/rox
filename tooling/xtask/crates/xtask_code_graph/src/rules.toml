@@ -2,6 +2,7 @@
 #
 # A rule marks every function outside tests that matches all of its keys:
 #   calls    the function calls one of these names (last part of the path)
+#   receivers the matched call has a dotted receiver ending at one of these segments
 #   beside   it also calls one of these
 #   urls     it holds an address with one of these parts
 #   paths    its file starts with one of these
@@ -73,6 +74,37 @@ label = "AI model request ({package})"
 calls = ["embed", "embedMany", "generateImage", "experimental_generateImage", "experimental_transcribe", "experimental_generateSpeech"]
 paths = ["apps/", "packages/", "services/"]
 imports = ["ai"]
+
+# Direct vendor SDK calls. Match familiar model-resource receivers rather than
+# every generic create() in a file that happens to import an SDK.
+[[rule]]
+effect = "paid_llm"
+label = "OpenAI SDK model request ({package})"
+calls = ["create", "stream", "generate", "edit", "createVariation"]
+receivers = ["completions", "responses", "embeddings", "images", "audio.speech", "audio.transcriptions", "audio.translations"]
+imports = ["openai"]
+
+[[rule]]
+effect = "paid_llm"
+label = "Anthropic SDK model request ({package})"
+calls = ["create", "stream"]
+receivers = ["messages", "messages.batches"]
+imports = ["@anthropic-ai/sdk"]
+
+[[rule]]
+effect = "paid_llm"
+label = "Google SDK model request ({package})"
+calls = ["generateContent", "generateContentStream", "embedContent", "batchEmbedContents", "generateImages", "generateVideos"]
+imports = ["@google/genai", "@google/generative-ai"]
+
+# Rust async-openai exposes model resources through methods: client.chat().create().
+# The syntax reader does not resolve chained return types; use same-symbol evidence.
+[[rule]]
+effect = "paid_llm"
+label = "OpenAI SDK model request ({package})"
+calls = ["create", "create_stream", "generate", "create_variation"]
+beside = ["chat", "completions", "responses", "embeddings", "images", "audio", "speech", "transcriptions", "translations"]
+imports = ["async_openai"]
 
 # --- Data leaving the process -----------------------------------------------
 

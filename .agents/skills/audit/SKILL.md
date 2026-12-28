@@ -37,7 +37,7 @@ For every changed file:
 | `apps/web` | `just apps/web/check` and `just apps/web/test <paths>` for the touched features |
 | User-visible web behavior | Exercised in a browser; `docs/agent-guide` updated if routes, editors, AI surfaces, or composer changed |
 | `infra/` | `bun run --cwd infra check`; no deploy was run |
-| `rox-extension.json` | `just x code-graph permissions --base "$base"` (verify no unexplained capability, missing locale reason, or read-only/delete warning) |
+| `rox-extension.json` or extension locale file | `just x code-graph permissions --base "$base"` (also `--locale ru` for Russian changes; review changed or unverified reasons, unexplained capabilities and read-only/delete warnings) |
 | Multi-package changes | `just x code-graph tests --base "$base"` and `just x code-graph impact --base "$base"` to verify affected packages and new effects before push |
 | New or changed flow, cross-service call, queue, or background job | Instrumented per the observability rule; trace verified connected in Tempo, or listed as not verified |
 | Any behavior, API, name, or workflow change | Every doc that mentions it is updated: touched directories' `AGENTS.md`, `docs/guides/`, `docs/architecture/`, agent guide, READMEs, rules, skills (grep the changed names) |

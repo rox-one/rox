@@ -309,3 +309,82 @@ pub async fn delete_batch(client: &Client) {
     assert!(!has_delete("put_batch"));
     assert!(has_delete("delete_batch"));
 }
+
+#[test]
+fn direct_model_sdk_calls_are_inferred_without_generic_create_calls() {
+    let path = "apps/web/src/models.ts";
+    let code = r#"
+import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
+import { embed, embedMany, generateImage, experimental_transcribe, experimental_generateSpeech } from "ai";
+
+export async function chat(api: OpenAI) { return api.chat.completions.create({}); }
+export async function embedding(api: OpenAI) { return api.embeddings.create({}); }
+export async function speech(api: OpenAI) { return api.audio.speech.create({}); }
+export async function anthropic(api: Anthropic) { return api.messages.create({}); }
+export async function google(api: GoogleGenAI) { return api.models.generateContent({}); }
+export async function sdkEmbed() { return embed({}); }
+export async function sdkEmbedMany() { return embedMany({}); }
+export async function sdkImage() { return generateImage({}); }
+export async function sdkTranscribe() { return experimental_transcribe({}); }
+export async function sdkSpeech() { return experimental_generateSpeech({}); }
+export async function ordinary(db: Db) { return db.tasks.create({}); }
+"#;
+    let linked = fixture::linked(&fixture::files(&[(path, code)]));
+    let graph = &linked.graph;
+    let has_paid_call = |name| {
+        let node = graph.find(&format!("{path}#{name}")).expect("function");
+        graph
+            .outgoing(node)
+            .filter_map(|edge| graph.nodes.get(edge.to))
+            .any(|node| node.id.starts_with("effect:paid_llm"))
+    };
+    for name in [
+        "chat",
+        "embedding",
+        "speech",
+        "anthropic",
+        "google",
+        "sdkEmbed",
+        "sdkEmbedMany",
+        "sdkImage",
+        "sdkTranscribe",
+        "sdkSpeech",
+    ] {
+        assert!(has_paid_call(name), "{name}");
+    }
+    assert!(!has_paid_call("ordinary"));
+}
+
+#[test]
+fn rust_vendor_sdk_and_speech_gateway_are_inferred() {
+    let vendor = "crates/openai/src/lib.rs";
+    let speech = "services/agent_harness_service/src/speech_gateway.rs";
+    let linked = fixture::linked(&fixture::files(&[
+        ("crates/openai/Cargo.toml", "[package]\nname = \"openai\"\n"),
+        (
+            vendor,
+            "use async_openai::Client; pub async fn chat(client: Client) { client.chat().create(request).await; }",
+        ),
+        (
+            "services/agent_harness_service/Cargo.toml",
+            "[package]\nname = \"agent_harness_service\"\n",
+        ),
+        (
+            speech,
+            "pub async fn connect() { connect_async_with_config(request, None, false).await; }",
+        ),
+    ]));
+    let graph = &linked.graph;
+    for (path, name) in [(vendor, "chat"), (speech, "connect")] {
+        let id = graph.find(&format!("{path}#{name}")).expect("function");
+        assert!(
+            graph
+                .outgoing(id)
+                .filter_map(|edge| graph.nodes.get(edge.to))
+                .any(|node| node.id.starts_with("effect:paid_llm")),
+            "{path}#{name}"
+        );
+    }
+}

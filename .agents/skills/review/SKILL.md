@@ -31,7 +31,7 @@ changes first. Pass the same base to every review you run.
 | A caller of an existing service query: a new loop around it, a new page or job that fires it, or a wider scope passed to it (one user → a team, one item → a list) | [`query-review`](../query-review/SKILL.md) |
 | A file under a `migrations/` directory | [`migration-review`](../migration-review/SKILL.md), and `query-review` for any function, view, or trigger it defines |
 | A query against the on-device cache engine: cache-turso SQL, a web live query, filter, keyed read or search, a hook that builds the IDs or filter one reads, or a list that renders its results | [`cache-query-review`](../cache-query-review/SKILL.md) |
-| `rox-extension.json`, `extensions/locales/`, or web-only extension locales under `apps/web/src/lib/i18n/locales/` | `just x code-graph permissions --base "$base"` (add `--locale ru` for Russian copy); review every new or widened capability, missing reason, read-only/delete warning, and effect call chain |
+| `rox-extension.json`, `extensions/locales/`, or web-only extension locales under `apps/web/src/lib/i18n/locales/` | `just x code-graph permissions --base "$base"` (also run with `--locale ru` when reviewing Russian copy); review every new or widened capability, changed or unverified locale reason, read-only/delete warning, and effect call chain |
 | No database row above | A general review of the diff by a reviewer that did not write it: [`qc`](../qc/SKILL.md), or the review your session already runs before a push |
 
 When a database row matches, the general review is optional; extension changes still need the general review alongside the permissions check. For cross-package

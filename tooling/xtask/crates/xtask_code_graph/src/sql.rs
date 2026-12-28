@@ -207,15 +207,33 @@ fn marks_deleted(tokens: &[Token], update_at: usize) -> bool {
     else {
         return false;
     };
+    // A subquery or function expression may contain FROM or WHERE. Only
+    // top-level clauses end this UPDATE's assignment list; a closing paren
+    // at this depth ends an UPDATE inside a CTE.
+    let mut clause_depth = 0usize;
     let assignments: Vec<&Token> = tokens
         .iter()
         .skip(update_at + set_rel)
         .take_while(|t| {
-            t.quoted
-                || (!t.text.eq_ignore_ascii_case("WHERE")
-                    && !t.text.eq_ignore_ascii_case("FROM")
-                    && !t.text.eq_ignore_ascii_case("RETURNING")
-                    && t.text != ";")
+            if t.quoted {
+                return true;
+            }
+            if t.text == "(" {
+                clause_depth += 1;
+            } else if t.text == ")" {
+                if clause_depth == 0 {
+                    return false;
+                }
+                clause_depth -= 1;
+            } else if clause_depth == 0
+                && (t.text.eq_ignore_ascii_case("WHERE")
+                    || t.text.eq_ignore_ascii_case("FROM")
+                    || t.text.eq_ignore_ascii_case("RETURNING")
+                    || t.text == ";")
+            {
+                return false;
+            }
+            true
         })
         .collect();
 
@@ -267,8 +285,12 @@ fn marks_deleted(tokens: &[Token], update_at: usize) -> bool {
         let Some(value) = assignments.get(i + 2) else {
             continue;
         };
-        let value = value.text.to_ascii_lowercase();
-        if !matches!(value.as_str(), "null" | "false" | ",") {
+        if value.quoted
+            || !matches!(
+                value.text.to_ascii_lowercase().as_str(),
+                "null" | "false" | ","
+            )
+        {
             return true;
         }
     }
@@ -393,6 +415,13 @@ fn tokenize(sql: &str, first_line: u32) -> Vec<Token> {
                 }
             }
             '\'' => {
+                // Keep an opaque value so a literal assignment is still a
+                // write, while its contents cannot name tables or clauses.
+                tokens.push(Token {
+                    text: String::new(),
+                    quoted: true,
+                    line,
+                });
                 for skipped in chars.by_ref() {
                     if skipped == '\n' {
                         line += 1;
