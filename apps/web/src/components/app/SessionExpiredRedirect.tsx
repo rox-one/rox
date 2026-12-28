@@ -8,7 +8,7 @@ import { isTauri } from '@core/util/platform';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { authKeys, invalidateUserInfo } from '@queries/auth/user-info';
 import { queryClient } from '@queries/client';
-import { Navigate, useNavigate } from '@solidjs/router';
+import { Navigate } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
 
 export function getCurrentQueryString(routerSearch: string) {
@@ -25,7 +25,6 @@ export function getCurrentQueryString(routerSearch: string) {
  * /login, which comes back to it, so a pairing or shared link survives.
  */
 export function SessionExpiredRedirect() {
-  const navigate = useNavigate();
   const signIn = () => {
     const from = currentPage();
     const entry = toBaseRelative(from.pathname) === '/' ? '/welcome' : '/login';
@@ -53,7 +52,10 @@ export function SessionExpiredRedirect() {
     // locked. The clear can unmount this component, so this cannot wait for
     // an effect.
     if (isTauri()) {
-      navigate(destination, { replace: true });
+      // Write the address directly, as sign-out does: the router commits a
+      // navigation only after its transition settles, which lands after the
+      // reload has already restarted the page that lost its session.
+      window.history.replaceState(null, '', `#${destination}`);
       reloadApp('logout');
     } else {
       window.location.replace(`${ROUTER_BASE}${destination}`);
