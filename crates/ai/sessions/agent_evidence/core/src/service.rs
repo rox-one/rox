@@ -81,18 +81,23 @@ impl<Facts: SessionFacts, Log: EvidenceLog> AgentEvidenceService<Facts, Log> {
         self.record(session, FactKind::Setup).await
     }
 
-    /// Record everything about `session` that changed since the last time.
+    /// Record everything about `session` that changed since the last time. One
+    /// fact that cannot be read does not keep the others out of the log.
     #[tracing::instrument(skip(self), err(Debug), fields(agent.session.id = %session))]
     pub async fn observe(&self, session: AgentSessionId) -> Result<(), rootcause::Report> {
+        let mut result = Ok(());
         for kind in [
             FactKind::Setup,
             FactKind::Actions,
             FactKind::Changes,
             FactKind::Checks,
         ] {
-            self.record(session, kind).await?;
+            if let Err(error) = self.record(session, kind).await {
+                tracing::warn!(?error, %session, %kind, "could not record evidence");
+                result = result.and(Err(error));
+            }
         }
-        Ok(())
+        result
     }
 
     /// What `kind` is right now; `None` when there is nothing to record.

@@ -41,8 +41,6 @@ pub enum Group {
 pub enum MissingReason {
     /// Nothing was recorded for this session or result yet.
     NotRecorded,
-    /// Rox does not record this group for any session yet.
-    NotSupported,
 }
 
 /// A group with nothing to show.
@@ -93,7 +91,7 @@ impl Verdict {
 /// Everything recorded about a session's latest result.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Card {
-    /// Instructions and executor.
+    /// Instructions, executor and access.
     pub setup: Option<Setup>,
     /// The result, with the source it started from.
     pub changes: Option<Changes>,
@@ -152,14 +150,14 @@ impl Card {
         let has_instructions = setup.as_ref().is_some_and(|setup: &Setup| {
             setup.instructions_sha256.is_some() || setup.task_id.is_some()
         });
+        let has_access = setup
+            .as_ref()
+            .is_some_and(|setup: &Setup| setup.access.is_some());
         let missing = [
             not_recorded(Group::Source, has_base),
             not_recorded(Group::Instructions, has_instructions),
             not_recorded(Group::Executor, setup.is_some()),
-            Some(Missing {
-                group: Group::Access,
-                reason: MissingReason::NotSupported,
-            }),
+            not_recorded(Group::Access, has_access),
             not_recorded(Group::Actions, actions.is_some()),
             not_recorded(Group::Changes, changes.is_some()),
             not_recorded(Group::Checks, checks.is_some()),

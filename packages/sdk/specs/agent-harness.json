@@ -6829,7 +6829,7 @@
               },
               {
                 "$ref": "#/components/schemas/EvidenceSetupDto",
-                "description": "Instructions and executor."
+                "description": "Instructions, executor and access."
               }
             ]
           },
@@ -9172,6 +9172,32 @@
           }
         }
       },
+      "EvidenceAccessDto": {
+        "type": "object",
+        "description": "Whose access the agent can use, and how often it was allowed or refused.",
+        "required": ["sessionOwner", "approved", "denied", "preapproved"],
+        "properties": {
+          "approved": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Calls and requests waiting for the session's owner that were approved.\nPrompts of the agent's own runtime are not counted."
+          },
+          "denied": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those that were declined."
+          },
+          "preapproved": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Actions outside the owner's workspace that a personal bot began under a\nmode or a standing permission."
+          },
+          "sessionOwner": {
+            "type": "string",
+            "description": "`person` when the session belongs to a person's account, `agent` when it\nbelongs to an agent teammate's own. A tool call uses this account or the\none of whoever prompted the turn."
+          }
+        }
+      },
       "EvidenceActionDto": {
         "type": "object",
         "description": "A kind of recorded workspace action and how often it happened.",
@@ -9413,6 +9439,17 @@
         "description": "Who runs the session and on what terms.",
         "required": ["agentId", "model", "harness", "compute"],
         "properties": {
+          "access": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceAccessDto",
+                "description": "Whose access it has and what it was allowed; absent in older records."
+              }
+            ]
+          },
           "agentId": {
             "type": "string",
             "format": "uuid",
@@ -10355,7 +10392,7 @@
       "MissingEvidenceReasonDto": {
         "type": "string",
         "description": "Why a group has nothing to show.",
-        "enum": ["not_recorded", "not_supported"]
+        "enum": ["not_recorded"]
       },
       "ModelHarnessDto": {
         "type": "string",

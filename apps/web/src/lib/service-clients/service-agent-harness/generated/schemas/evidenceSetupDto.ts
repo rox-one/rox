@@ -4,6 +4,7 @@
  * agent_harness_service
  * OpenAPI spec version: 0.1.0
  */
+import type { EvidenceSetupDtoAccess } from './evidenceSetupDtoAccess';
 import type { EvidenceSetupDtoInstructionsSha256 } from './evidenceSetupDtoInstructionsSha256';
 import type { EvidenceSetupDtoTaskId } from './evidenceSetupDtoTaskId';
 
@@ -11,6 +12,7 @@ import type { EvidenceSetupDtoTaskId } from './evidenceSetupDtoTaskId';
  * Who runs the session and on what terms.
  */
 export interface EvidenceSetupDto {
+  access?: EvidenceSetupDtoAccess;
   /** The agent. */
   agentId: string;
   /** The compute tier of its sandbox. */

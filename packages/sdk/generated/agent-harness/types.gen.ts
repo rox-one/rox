@@ -1423,7 +1423,7 @@ export type Caller = {
 /**
  * Harness names accepted by the capability-discovery endpoint.
  */
-export type CapabilityHarnessDto = 'in-memory' | 'cursor' | 'macrod';
+export type CapabilityHarnessDto = 'in-memory' | 'cursor' | 'roxd';
 
 /**
  * The latest capture attempt.
@@ -2429,6 +2429,32 @@ export type EventsOverflowed = {
 };
 
 /**
+ * Whose access the agent can use, and how often it was allowed or refused.
+ */
+export type EvidenceAccessDto = {
+    /**
+     * Calls and requests waiting for the session's owner that were approved.
+     * Prompts of the agent's own runtime are not counted.
+     */
+    approved: number;
+    /**
+     * Those that were declined.
+     */
+    denied: number;
+    /**
+     * Actions outside the owner's workspace that a personal bot began under a
+     * mode or a standing permission.
+     */
+    preapproved: number;
+    /**
+     * `person` when the session belongs to a person's account, `agent` when it
+     * belongs to an agent teammate's own. A tool call uses this account or the
+     * one of whoever prompted the turn.
+     */
+    sessionOwner: string;
+};
+
+/**
  * A kind of recorded workspace action and how often it happened.
  */
 export type EvidenceActionDto = {
@@ -2614,6 +2640,7 @@ export type EvidenceReviewDto = {
  * Who runs the session and on what terms.
  */
 export type EvidenceSetupDto = {
+    access?: null | EvidenceAccessDto;
     /**
      * The agent.
      */
@@ -3263,12 +3290,12 @@ export type MissingEvidenceDto = {
 /**
  * Why a group has nothing to show.
  */
-export type MissingEvidenceReasonDto = 'not_recorded' | 'not_supported';
+export type MissingEvidenceReasonDto = 'not_recorded';
 
 /**
  * Harness names accepted by the model discovery endpoint.
  */
-export type ModelHarnessDto = 'in-memory' | 'cursor' | 'macrod';
+export type ModelHarnessDto = 'in-memory' | 'cursor' | 'roxd';
 
 /**
  * Monthly ordinal weekday, such as the first Friday.

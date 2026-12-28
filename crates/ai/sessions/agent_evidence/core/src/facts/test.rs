@@ -12,9 +12,11 @@ fn a_payload_holds_only_the_listed_fields() {
         collect(&serde_json::to_value(fact).unwrap(), &mut keys);
     }
     let allowed = [
+        "access",
         "action",
         "additions",
         "agent_id",
+        "approved",
         "base_sha",
         "changes",
         "changeset_id",
@@ -24,6 +26,7 @@ fn a_payload_holds_only_the_listed_fields() {
         "counts",
         "decision",
         "deletions",
+        "denied",
         "entity_type",
         "files",
         "files_total",
@@ -41,9 +44,11 @@ fn a_payload_holds_only_the_listed_fields() {
         "reviewer",
         "rules",
         "runs",
+        "session_owner",
         "status",
         "task_id",
         "truncated",
+        "preapproved",
         "verb",
     ];
     for key in &keys {
@@ -61,6 +66,35 @@ fn collect(value: &serde_json::Value, keys: &mut std::collections::BTreeSet<Stri
         }
         serde_json::Value::Array(values) => values.iter().for_each(|value| collect(value, keys)),
         _ => {}
+    }
+}
+
+/// Servers of two versions read one log during a deploy and after a rollback.
+#[test]
+fn a_setup_with_fewer_or_more_fields_still_reads() {
+    let mut stored = serde_json::to_value(Fact::Setup(crate::service::test::setup())).unwrap();
+    stored["added_later"] = true.into();
+    assert!(serde_json::from_value::<Fact>(stored.clone()).is_ok());
+
+    stored.as_object_mut().unwrap().remove("access");
+    let Ok(Fact::Setup(older)) = serde_json::from_value(stored) else {
+        panic!("a setup from before access was recorded does not read");
+    };
+    assert_eq!(older.access, None);
+}
+
+#[test]
+fn a_teammates_account_is_told_from_a_persons() {
+    for (owner, expected) in [
+        ("macro|person@example.com", SessionOwner::Person),
+        ("macro|helper-1@agents.macro.invalid", SessionOwner::Agent),
+        ("rox|helper-1@agents.macro.invalid", SessionOwner::Agent),
+        (
+            "macro|person@agents.macro.invalid.example.com",
+            SessionOwner::Person,
+        ),
+    ] {
+        assert_eq!(SessionOwner::of(owner), expected, "{owner}");
     }
 }
 

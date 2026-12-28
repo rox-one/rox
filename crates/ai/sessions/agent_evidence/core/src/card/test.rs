@@ -19,6 +19,7 @@ fn answered(card: &Card) -> usize {
             .is_some_and(|it| it.base_sha.is_some()),
         setup.is_some_and(|it| it.instructions_sha256.is_some() || it.task_id.is_some()),
         setup.is_some(),
+        setup.is_some_and(|it| it.access.is_some()),
         card.actions.is_some(),
         card.changes.is_some(),
         card.checks.is_some(),
@@ -41,12 +42,19 @@ fn all_nine_groups_are_shown_or_listed_as_missing() {
     ] {
         assert_eq!(answered(&card(facts)), 9);
     }
-    let missing: Vec<_> = card(one_of_each())
+    assert_eq!(card(one_of_each()).missing, []);
+
+    // A session recorded before access was.
+    let older = Setup {
+        access: None,
+        ..setup()
+    };
+    let missing: Vec<_> = card(vec![Fact::Setup(older)])
         .missing
         .iter()
         .map(|missing| missing.group)
         .collect();
-    assert_eq!(missing, [Group::Access]);
+    assert!(missing.contains(&Group::Access) && !missing.contains(&Group::Executor));
 }
 
 #[test]

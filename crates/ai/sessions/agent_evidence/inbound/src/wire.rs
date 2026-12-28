@@ -2,7 +2,7 @@
 
 use agent_evidence_core::card::{Card, Group, MissingReason, Verdict};
 use agent_evidence_core::chain::Integrity;
-use agent_evidence_core::facts::{Actions, Changes, Checks, Decision, Review, Setup};
+use agent_evidence_core::facts::{Access, Actions, Changes, Checks, Decision, Review, Setup};
 use agent_evidence_core::rules::RuleChanges;
 use git_patch::wire::FileChangeKindDto;
 use rox_uuid::Uuid;
@@ -58,8 +58,6 @@ impl From<Group> for EvidenceGroupDto {
 pub enum MissingEvidenceReasonDto {
     /// Nothing was recorded for this session or result yet.
     NotRecorded,
-    /// This group is not recorded for any session yet.
-    NotSupported,
 }
 
 /// A group with nothing to show.
@@ -116,6 +114,35 @@ impl From<Verdict> for EvidenceVerdictDto {
     }
 }
 
+/// Whose access the agent can use, and how often it was allowed or refused.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EvidenceAccessDto {
+    /// `person` when the session belongs to a person's account, `agent` when it
+    /// belongs to an agent teammate's own. A tool call uses this account or the
+    /// one of whoever prompted the turn.
+    pub session_owner: String,
+    /// Calls and requests waiting for the session's owner that were approved.
+    /// Prompts of the agent's own runtime are not counted.
+    pub approved: i64,
+    /// Those that were declined.
+    pub denied: i64,
+    /// Actions outside the owner's workspace that a personal bot began under a
+    /// mode or a standing permission.
+    pub preapproved: i64,
+}
+
+impl From<Access> for EvidenceAccessDto {
+    fn from(access: Access) -> Self {
+        Self {
+            session_owner: access.session_owner,
+            approved: access.approved,
+            denied: access.denied,
+            preapproved: access.preapproved,
+        }
+    }
+}
+
 /// Who runs the session and on what terms.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -134,6 +161,9 @@ pub struct EvidenceSetupDto {
     /// SHA-256 of its instructions; absent when it was given none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instructions_sha256: Option<String>,
+    /// Whose access it has and what it was allowed; absent in older records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<EvidenceAccessDto>,
 }
 
 impl From<Setup> for EvidenceSetupDto {
@@ -145,6 +175,7 @@ impl From<Setup> for EvidenceSetupDto {
             compute: setup.compute,
             task_id: setup.task_id,
             instructions_sha256: setup.instructions_sha256,
+            access: setup.access.map(Into::into),
         }
     }
 }
@@ -403,7 +434,7 @@ impl From<Integrity> for EvidenceIntegrityDto {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentSessionEvidenceResponse {
-    /// Instructions and executor.
+    /// Instructions, executor and access.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup: Option<EvidenceSetupDto>,
     /// The result, with the source it started from.
@@ -445,7 +476,6 @@ impl From<Card> for AgentSessionEvidenceResponse {
                     group: missing.group.into(),
                     reason: match missing.reason {
                         MissingReason::NotRecorded => MissingEvidenceReasonDto::NotRecorded,
-                        MissingReason::NotSupported => MissingEvidenceReasonDto::NotSupported,
                     },
                 })
                 .collect(),

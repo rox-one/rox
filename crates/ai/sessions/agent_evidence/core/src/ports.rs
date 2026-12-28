@@ -8,7 +8,7 @@ use crate::facts::{Actions, Changes, Checks, FactKind, Setup};
 
 /// Reads the current facts of a session.
 pub trait SessionFacts: Send + Sync + 'static {
-    /// Who runs it; `None` when the session is gone.
+    /// Who runs it and on what terms; `None` when the session is gone.
     fn setup(
         &self,
         session: AgentSessionId,

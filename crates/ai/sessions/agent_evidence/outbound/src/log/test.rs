@@ -13,6 +13,7 @@ fn fact(model: &str) -> Fact {
         compute: "default".to_owned(),
         task_id: None,
         instructions_sha256: None,
+        access: None,
     })
 }
 

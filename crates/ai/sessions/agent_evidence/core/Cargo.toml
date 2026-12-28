@@ -13,6 +13,7 @@ chrono = { workspace = true }
 entity_access_core = { workspace = true, default-features = false }
 hex = { workspace = true }
 rootcause = { workspace = true }
+rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -23,5 +24,4 @@ tokio = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }
 
 [dev-dependencies]
-rox_user_id = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }

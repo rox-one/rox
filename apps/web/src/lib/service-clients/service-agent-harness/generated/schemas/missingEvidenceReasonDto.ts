@@ -14,5 +14,4 @@ export type MissingEvidenceReasonDto =
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const MissingEvidenceReasonDto = {
   not_recorded: 'not_recorded',
-  not_supported: 'not_supported',
 } as const;

@@ -1,7 +1,7 @@
 use super::*;
 use crate::chain::{Head, Integrity};
 use crate::facts::{
-    ActionCount, Actions, Changes, CheckFact, Checks, FactKind, FileFact, Setup,
+    Access, ActionCount, Actions, Changes, CheckFact, Checks, FactKind, FileFact, Setup,
     instructions_sha256,
 };
 use crate::ports::Tail;
@@ -20,6 +20,12 @@ pub(crate) fn setup() -> Setup {
         compute: "default".to_owned(),
         task_id: Some("task-1".to_owned()),
         instructions_sha256: Some(instructions_sha256("Fix the build")),
+        access: Some(Access {
+            session_owner: "person".to_owned(),
+            approved: 1,
+            denied: 0,
+            preapproved: 0,
+        }),
     }
 }
 
@@ -100,6 +106,7 @@ struct Script {
     result: Option<Changes>,
     runs: Vec<CheckFact>,
     capture_failed: bool,
+    setup_fails: bool,
 }
 
 /// Facts a test can change between calls.
@@ -108,6 +115,9 @@ struct Scripted(Arc<Mutex<Script>>);
 
 impl SessionFacts for Scripted {
     async fn setup(&self, _: AgentSessionId) -> Result<Option<Setup>, rootcause::Report> {
+        if self.0.lock().unwrap().setup_fails {
+            return Err(rootcause::report!("the setup cannot be read"));
+        }
         Ok(Some(setup()))
     }
 
@@ -195,6 +205,7 @@ fn fixture() -> Fixture {
         result: Some(changes()),
         runs: vec![check(None)],
         capture_failed: false,
+        setup_fails: false,
     };
     let log = MemoryLog(
         Arc::new(Mutex::new((Head::EMPTY, vec![]))),
@@ -235,6 +246,25 @@ async fn only_what_changed_is_logged_again() {
     let card = fx.service.card(&fx.access()).await.unwrap();
     assert_eq!(card.verdict, Verdict::ChecksPassed);
     assert_eq!(fx.logged().len(), 5);
+}
+
+#[tokio::test]
+async fn a_fact_that_cannot_be_read_keeps_only_itself_out() {
+    let fx = fixture();
+    fx.facts.0.lock().unwrap().setup_fails = true;
+    assert!(fx.service.observe(fx.session).await.is_err());
+    assert_eq!(fx.logged(), ["actions", "changes", "checks"]);
+
+    // A decision needs everything on record.
+    let review = fx
+        .service
+        .review(&fx.access(), changes().changeset_id, Decision::Approved)
+        .await;
+    assert!(matches!(review, Err(EvidenceError::Storage(_))));
+
+    fx.facts.0.lock().unwrap().setup_fails = false;
+    fx.service.observe(fx.session).await.unwrap();
+    assert_eq!(fx.logged(), ["actions", "changes", "checks", "setup"]);
 }
 
 /// Reads the result, and lets the agent push again and another observer record

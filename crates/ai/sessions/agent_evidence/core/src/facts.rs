@@ -3,6 +3,7 @@
 //! new field against "What is never recorded" in the design.
 
 use agent_changes_core::model::{Changeset, FileChangeKind};
+use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::Uuid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
@@ -30,6 +31,51 @@ pub struct Setup {
     pub task_id: Option<String>,
     /// SHA-256 of its instructions; `None` when it was given none.
     pub instructions_sha256: Option<String>,
+    /// Whose access it can use and what it was allowed. Part of the setup and
+    /// not a kind of its own: a server that does not know a kind takes the whole
+    /// log for edited, while it skips a field it does not know. `None` in logs
+    /// from before it was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<Access>,
+}
+
+/// Whose access an agent can use, and how often it was allowed or refused.
+/// What an action held, whom it reached and its type are not recorded.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Access {
+    /// Whose account the session belongs to, a [`SessionOwner`]. Text for the
+    /// same reason [`Setup::access`] is a field.
+    pub session_owner: String,
+    /// Calls and requests waiting for the session's owner that were approved.
+    /// Prompts of the agent's own runtime are not counted.
+    pub approved: i64,
+    /// Those that were declined.
+    pub denied: i64,
+    /// Actions outside the owner's workspace that a personal bot began without
+    /// a request of its own: a mode or a standing permission allowed them.
+    pub preapproved: i64,
+}
+
+/// Whose account a session belongs to. A tool call uses this account or the
+/// one of whoever prompted the turn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::IntoStaticStr)]
+#[strum(serialize_all = "snake_case")]
+pub enum SessionOwner {
+    /// A person's.
+    Person,
+    /// An agent teammate's own.
+    Agent,
+}
+
+impl SessionOwner {
+    /// Whose account `owner_id` is.
+    #[must_use]
+    pub fn of(owner_id: &str) -> Self {
+        match RoxUserIdStr::parse_from_str(owner_id) {
+            Ok(owner) if owner.is_agent_account() => Self::Agent,
+            _ => Self::Person,
+        }
+    }
 }
 
 /// The hash instructions are recorded as.

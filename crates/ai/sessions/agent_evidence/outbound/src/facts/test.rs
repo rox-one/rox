@@ -62,6 +62,155 @@ async fn setup_holds_a_hash_and_not_the_instructions(pool: PgPool) {
     );
 }
 
+async fn access_of(pool: &PgPool, session: AgentSessionId) -> Access {
+    let setup = facts(pool).setup(session).await.unwrap().unwrap();
+    setup.access.unwrap()
+}
+
+fn persons(approved: i64, denied: i64, preapproved: i64) -> Access {
+    Access {
+        session_owner: "person".to_owned(),
+        approved,
+        denied,
+        preapproved,
+    }
+}
+
+async fn insert_tool_approvals(pool: &PgPool, session: AgentSessionId, server: &str) {
+    for status in ["approved", "denied", "pending", "expired", "cancelled"] {
+        sqlx::query!(
+            r#"
+            INSERT INTO agent_session_tool_approval
+                (id, agent_session_id, turn_action_id, request_id, owner_id, requested_by,
+                 server_slug, server_name, tool_name, arguments, status)
+            SELECT $1, id, $1, '1', owner_id, 'macro|other@example.com', $4, 'private',
+                   'private', '{"text": "private words"}', $2
+            FROM agent_session WHERE id = $3
+            "#,
+            rox_uuid::generate_uuid_v7(),
+            status,
+            session.as_uuid(),
+            server,
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn access_counts_the_tool_calls_the_owner_answered_for(pool: PgPool) {
+    let session = seed_session(&pool).await;
+    assert_eq!(access_of(&pool, session).await, persons(0, 0, 0));
+
+    insert_tool_approvals(&pool, seed_session(&pool).await, "macro").await;
+    assert_eq!(access_of(&pool, session).await, persons(0, 0, 0));
+
+    insert_tool_approvals(&pool, session, "macro").await;
+    insert_tool_approvals(&pool, session, "google_drive").await;
+    assert_eq!(access_of(&pool, session).await, persons(2, 2, 0));
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn access_counts_a_personal_bots_requests_once(pool: PgPool) {
+    let (session, other) = (seed_session(&pool).await, seed_session(&pool).await);
+    sqlx::query!("UPDATE bots SET personal = true")
+        .execute(&pool)
+        .await
+        .unwrap();
+    // Its held Rox calls are its requests a second time.
+    insert_tool_approvals(&pool, session, "macro").await;
+
+    let (executed, elsewhere) = (Uuid::from_u128(1), Uuid::from_u128(2));
+    let id = rox_uuid::generate_uuid_v7;
+    for (id, session, status) in [
+        (executed, session, "executed"),
+        (id(), session, "approved"),
+        (id(), session, "denied"),
+        (id(), session, "pending"),
+        (id(), session, "expired"),
+        (id(), session, "cancelled"),
+        (elsewhere, other, "executed"),
+    ] {
+        sqlx::query!(
+            r#"
+            INSERT INTO bot_action_requests
+                (id, bot_id, user_id, agent_session_id, action_type, operation, summary,
+                 recipients, content, digest, from_program, status, created_at, expires_at)
+            SELECT $1, bot_id, owner_id, id, 'send_email', 'send', 'private words',
+                   '{private@example.com}', '{"text": "private words"}', 'digest', false, $2,
+                   now(), now()
+            FROM agent_session WHERE id = $3
+            "#,
+            id,
+            status,
+            session.as_uuid(),
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    assert_eq!(access_of(&pool, session).await, persons(2, 1, 0));
+
+    for (session, outcome, grant, request) in [
+        // Counted as its request above.
+        (session, "executed", None, Some(executed)),
+        // Approved in the other session, used here.
+        (session, "executed", None, Some(elsewhere)),
+        // Under a standing permission, and under a mode.
+        (session, "executed", Some(id()), None),
+        (session, "executed", None, None),
+        // A trial run only drafts.
+        (session, "draft", None, None),
+        (other, "executed", None, None),
+    ] {
+        sqlx::query!(
+            r#"
+            INSERT INTO bot_external_actions
+                (id, bot_id, agent_session_id, action_type, summary, outcome, grant_id,
+                 request_id, created_at)
+            SELECT $1, bot_id, id, 'send_email', 'private words', $2, $3, $4, now()
+            FROM agent_session WHERE id = $5
+            "#,
+            id(),
+            outcome,
+            grant,
+            request,
+            session.as_uuid(),
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    assert_eq!(access_of(&pool, session).await, persons(3, 1, 2));
+
+    // A connected app's write can wait for the owner after the bot's own
+    // question, or without one.
+    insert_tool_approvals(&pool, session, "google_drive").await;
+    assert_eq!(access_of(&pool, session).await, persons(4, 2, 2));
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn access_names_a_teammates_own_session(pool: PgPool) {
+    let session = seed_session(&pool).await;
+    sqlx::query!(
+        r#"
+        WITH teammate AS (
+            INSERT INTO "User" (id, email, rox_user_id)
+            SELECT 'macro|helper@agents.macro.invalid', 'helper@agents.macro.invalid', rox_user_id
+            FROM "User" LIMIT 1
+            RETURNING id
+        )
+        UPDATE agent_session SET owner_id = teammate.id FROM teammate WHERE agent_session.id = $1
+        "#,
+        session.as_uuid(),
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(access_of(&pool, session).await.session_owner, "agent");
+}
+
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn actions_are_counted_with_the_invocations_behind_them(pool: PgPool) {
     let session = seed_session(&pool).await;

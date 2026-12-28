@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use agent_changes_core::model::AttemptOutcome;
 use agent_changes_core::ports::ChangesetRepo;
 use agent_evidence_core::facts::{
-    ActionCount, Actions, Changes, CheckFact, Checks, Setup, instructions_sha256,
+    Access, ActionCount, Actions, Changes, CheckFact, Checks, SessionOwner, Setup,
+    instructions_sha256,
 };
 use agent_evidence_core::ports::SessionFacts;
 use agent_session_id::AgentSessionId;
@@ -22,8 +23,9 @@ const MAX_ACTIONS: i64 = 1000;
 /// Invocations named per session, latest first.
 const MAX_INVOCATIONS: usize = 100;
 
-/// [`SessionFacts`] from the session row, its captured changes, the activity
-/// history and the stored state of its pull request.
+/// [`SessionFacts`] from the session row, the permissions it asked for, its
+/// captured changes, the activity history and the stored state of its pull
+/// request.
 #[derive(Clone)]
 pub struct PgSessionFacts<Changesets> {
     pool: PgPool,
@@ -35,6 +37,65 @@ impl<Changesets> PgSessionFacts<Changesets> {
     #[must_use]
     pub fn new(pool: PgPool, changesets: Changesets) -> Self {
         Self { pool, changesets }
+    }
+
+    /// Whose access `session`, which is `owner`'s, can use and how often it was
+    /// allowed or refused.
+    async fn access(&self, session: AgentSessionId, owner: &str) -> Result<Access, sqlx::Error> {
+        let mut transaction = self.pool.begin().await?;
+        sqlx::query!("SET LOCAL statement_timeout = '5s'")
+            .execute(&mut *transaction)
+            .await?;
+        // A personal bot's requests are kept in `bot_action_requests`. A call
+        // waiting for one is also held as a tool approval of the `macro`
+        // server, not counted again; those of connected apps are decisions of
+        // their own. An approval given in another session shows only as the
+        // action it allowed here. Its lookup is a scalar subquery because the
+        // planner turns NOT EXISTS into a join of the two lists, which a
+        // generic plan compares pair by pair.
+        let count = sqlx::query!(
+            r#"
+            SELECT count(*) FILTER (WHERE answer = 'approved') AS "approved!",
+                   count(*) FILTER (WHERE answer = 'denied') AS "denied!",
+                   count(*) FILTER (WHERE answer = 'preapproved') AS "preapproved!"
+            FROM (
+                SELECT CASE status WHEN 'denied' THEN 'denied' ELSE 'approved' END AS answer
+                FROM bot_action_requests
+                WHERE agent_session_id = $1 AND status IN ('approved', 'executed', 'denied')
+                UNION ALL
+                SELECT CASE WHEN action.request_id IS NULL THEN 'preapproved' ELSE 'approved' END
+                FROM bot_external_actions action
+                WHERE action.agent_session_id = $1 AND action.outcome = 'executed'
+                    AND (
+                        SELECT request.agent_session_id FROM bot_action_requests request
+                        WHERE request.id = action.request_id
+                    ) IS DISTINCT FROM $1
+                UNION ALL
+                SELECT approval.status
+                FROM agent_session_tool_approval approval
+                WHERE approval.agent_session_id = $1 AND approval.status IN ('approved', 'denied')
+                    AND (
+                        approval.server_slug <> 'macro'
+                        OR NOT EXISTS (
+                            SELECT 1
+                            FROM agent_session session
+                            JOIN bots bot ON bot.id = session.bot_id
+                            WHERE session.id = $1 AND bot.personal
+                        )
+                    )
+            ) answers
+            "#,
+            session.as_uuid(),
+        )
+        .fetch_one(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(Access {
+            session_owner: <&str>::from(SessionOwner::of(owner)).to_owned(),
+            approved: count.approved,
+            denied: count.denied,
+            preapproved: count.preapproved,
+        })
     }
 }
 
@@ -52,7 +113,7 @@ impl<Changesets: ChangesetRepo> SessionFacts for PgSessionFacts<Changesets> {
     async fn setup(&self, session: AgentSessionId) -> Result<Option<Setup>, rootcause::Report> {
         let row = sqlx::query!(
             r#"
-            SELECT bot_id, model, harness, sandbox_size, task_id, instructions
+            SELECT owner_id, bot_id, model, harness, sandbox_size, task_id, instructions
             FROM agent_session
             WHERE id = $1
             "#,
@@ -61,13 +122,21 @@ impl<Changesets: ChangesetRepo> SessionFacts for PgSessionFacts<Changesets> {
         .fetch_optional(&self.pool)
         .await
         .map_err(|error| rootcause::report!(error))?;
-        Ok(row.map(|row| Setup {
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let access = self
+            .access(session, &row.owner_id)
+            .await
+            .map_err(|error| rootcause::report!(error))?;
+        Ok(Some(Setup {
             agent_id: row.bot_id,
             model: row.model,
             harness: row.harness,
             compute: row.sandbox_size,
             task_id: row.task_id,
             instructions_sha256: row.instructions.as_deref().map(instructions_sha256),
+            access: Some(access),
         }))
     }
 
