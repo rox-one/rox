@@ -1,5 +1,6 @@
 //! The free runs, as `scheduled_action_run` marks them.
 
+use ai_usage_core::FREE_RUN_AI_USD;
 use rox_uuid::Uuid;
 use sqlx::PgPool;
 
@@ -25,10 +26,12 @@ impl FreeRuns for PgFreeRuns {
         // conversation, not the run's work.
         let free = sqlx::query_scalar!(
             r#"
-            SELECT free_ai FROM scheduled_action_run
+            SELECT free_ai AND free_ai_spent_usd < $2 AS "free!"
+            FROM scheduled_action_run
             WHERE run_id = $1 AND status = 'running'
             "#,
             run,
+            FREE_RUN_AI_USD,
         )
         .fetch_optional(&self.pool)
         .await?;

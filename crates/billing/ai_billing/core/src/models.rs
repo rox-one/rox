@@ -85,7 +85,8 @@ pub const OVERAGE_CHARGE_THRESHOLD_CENTS: i64 = 1_000;
 pub const MIN_STRIPE_CHARGE_CENTS: i64 = 50;
 
 /// Routine runs every user gets free in a UTC month, on every plan. Rox pays
-/// for the AI they use: it counts toward no allowance, credits or overage.
+/// for their AI, up to `ai_usage_core::FREE_RUN_AI_USD` a run: it counts
+/// toward no allowance, credits or overage.
 pub const FREE_MONTHLY_ROUTINE_RUNS: u32 = 10_000;
 
 /// The plans a user can be on, cheapest first.
