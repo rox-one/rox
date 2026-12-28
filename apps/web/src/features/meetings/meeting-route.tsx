@@ -243,7 +243,6 @@ export function MeetingRouteContent(props: {
               record.isSuccess ? record.data.shareWithTeam : undefined
             }
             discussion={{
-              label: discussionChannelName,
               opensByDefault: () =>
                 !isMobile() && discussion()?.kind === 'channel_thread',
               hasUpdates: () => outsideCount() > 0,

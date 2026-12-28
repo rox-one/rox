@@ -18,6 +18,14 @@ export const OPEN: {
   trustCenter: boolean;
   /** The company has approved the texts of `LEGAL_PAGES`. */
   legal: boolean;
+  /** Outlook and Microsoft 365 mail and calendars connect in the app. */
+  outlook: boolean;
+  /** The app's integrations list offers Notion, Linear and Slack. */
+  imports: boolean;
+  /** The hosted app has a real GitHub App to connect. */
+  github: boolean;
+  /** The hosted app takes payments, so a paid plan can be chosen. */
+  billing: boolean;
 } = availability;
 
 /** Pages that bind the company. They stay out of the build until approved. */

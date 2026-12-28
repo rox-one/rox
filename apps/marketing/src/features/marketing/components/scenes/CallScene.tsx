@@ -72,7 +72,7 @@ export function CallScene() {
               >
                 <Camera person={person} />
                 <span>
-                  {person === 'anna' ? 'Вы' : PEOPLE[person].name}
+                  {PEOPLE[person].name}
                   <Show
                     when={person !== 'anna' || mic()}
                     fallback={

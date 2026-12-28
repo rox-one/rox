@@ -1,28 +1,30 @@
-import { formatLocale, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { isMobile } from '@core/mobile/isMobile';
+import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import XIcon from '@icon/system/regular/x.svg';
 import { createElementSize } from '@solid-primitives/resize-observer';
-import { Button, cn, Tabs } from '@ui';
+import { Button, cn } from '@ui';
 import {
   createEffect,
   createSignal,
+  createUniqueId,
   type JSX,
   on,
   onCleanup,
   Show,
 } from 'solid-js';
 
-export type CallPanelTab = 'chat' | 'participants';
-
-/** Keep the desktop panel attached while its reserved column changes size. */
+/**
+ * The people on the call above its chat, both always in view. Keep the desktop
+ * panel attached while its reserved column changes size.
+ */
 export function CallChatPanel(props: {
   id: string;
   animateEntrance?: boolean;
   open: boolean;
   onClose: () => void;
-  activeTab: CallPanelTab;
-  onTabChange: (tab: CallPanelTab) => void;
+  /** Without a chat the roster takes the whole panel. */
   chatAvailable: boolean;
   participantCount: number;
   participants: JSX.Element;
@@ -36,6 +38,10 @@ export function CallChatPanel(props: {
   const sidebarSize = createElementSize(() => props.sidebarMount);
   const [sidebarBody, setSidebarBody] = createSignal<HTMLDivElement>();
   const [sheetBody, setSheetBody] = createSignal<HTMLDivElement>();
+  const participantsHeadingId = createUniqueId();
+  // The phone keyboard leaves too little of the sheet for both.
+  const rosterHidden = () =>
+    isMobile() && props.chatAvailable && virtualKeyboardVisible();
   const sheetOpen = () => isMobile() && props.open;
   const sheetId = () => (isMobile() ? props.id : `${props.id}-sheet`);
   let aside!: HTMLElement;
@@ -124,61 +130,48 @@ export function CallChatPanel(props: {
         onFocusIn={() => props.onInteract?.()}
         onPointerDown={() => props.onInteract?.()}
       >
-        <div class="flex h-12 shrink-0 items-center justify-between gap-2 px-3">
-          <Tabs<CallPanelTab>
-            touch="segmented"
-            class="mobile:w-full"
-            aria-label={t('calls.panel')}
-            value={props.activeTab}
-            onChange={props.onTabChange}
-            options={[
-              {
-                value: 'chat',
-                label: t('calls.chat'),
-                disabled: !props.chatAvailable,
-              },
-              {
-                value: 'participants',
-                label: t('calls.participants'),
-                count: isMobile()
-                  ? props.participantCount.toLocaleString(formatLocale())
-                  : undefined,
-              },
-            ]}
-          />
-          <Show when={!isMobile()}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('calls.closePanel')}
-              tooltip={t('calls.closePanel')}
-              onClick={props.onClose}
+        {/* The roster and the chat share the panel 1:3. */}
+        <section
+          aria-labelledby={participantsHeadingId}
+          hidden={rosterHidden()}
+          class={cn(
+            'flex min-h-28 flex-1 flex-col',
+            props.chatAvailable && 'border-b border-edge-muted',
+            rosterHidden() && 'hidden'
+          )}
+        >
+          <div class="flex h-12 shrink-0 items-center justify-between gap-2 px-4">
+            <h3
+              id={participantsHeadingId}
+              class="min-w-0 truncate text-sm font-medium text-ink"
             >
-              <XIcon class="size-4" />
-            </Button>
-          </Show>
-        </div>
+              {t('calls.participantsCount', { count: props.participantCount })}
+            </h3>
+            <Show when={!isMobile()}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('calls.closePanel')}
+                tooltip={t('calls.closePanel')}
+                onClick={props.onClose}
+              >
+                <XIcon class="size-4" />
+              </Button>
+            </Show>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2">
+            {props.participants}
+          </div>
+        </section>
         <section
           aria-label={t('calls.chat')}
-          hidden={props.activeTab !== 'chat'}
-          inert={props.activeTab !== 'chat'}
+          hidden={!props.chatAvailable}
           class={cn(
-            'flex min-h-0 flex-1 flex-col',
-            props.activeTab !== 'chat' && 'hidden'
+            'flex min-h-0 flex-3 flex-col',
+            !props.chatAvailable && 'hidden'
           )}
         >
           {props.children}
-        </section>
-        <section
-          aria-label={t('calls.participants')}
-          hidden={props.activeTab !== 'participants'}
-          inert={props.activeTab !== 'participants'}
-          class={cn(
-            'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-3',
-            props.activeTab !== 'participants' && 'hidden'
-          )}
-        >
-          {props.participants}
         </section>
       </div>
     </MobileDrawer>

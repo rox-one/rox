@@ -237,10 +237,6 @@ export function ChannelCallTab(props: {
                 : undefined
             }
             discussion={{
-              label: () =>
-                discussion()?.kind === 'channel_thread'
-                  ? (channel()?.name ?? undefined)
-                  : undefined,
               opensByDefault: () =>
                 !isMobile() && discussion()?.kind === 'channel_thread',
               hasUpdates: () => outsideCount() > 0,

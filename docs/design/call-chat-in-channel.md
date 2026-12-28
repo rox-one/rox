@@ -68,7 +68,7 @@ banner shows, with a live message count. Clicking it scrolls to the row.
 
 - Open by default on desktop and tablet, closed on phones. Calls without a channel keep
   today's closed default.
-- The first tab is labelled with the channel name.
+- The people on the call sit above the chat: a quarter of the panel, scrolling on its own.
 - An empty thread opens on a full-height blank slate under the action line. A thread
   with messages opens at the newest message. The channel history is above in both cases.
 - Channel rows newer than the call's root are not shown in the panel.
@@ -236,7 +236,7 @@ with user-visible text through `t()`.
 - `CallRecord.discussion` carries `CallDiscussion`. The live record query is already mounted for an
   active call, so nothing else on the wire needs it.
 - `ChannelCallTab` and the meeting route hand `CallOverlay` a `discussion` slot, which supplies the
-  panel content, the tab label and the default open state. `CallDiscussionContent` is the one place
+  panel content and the default open state. `CallDiscussionContent` is the one place
   every host chooses between `ChannelCallPanel` and `CallChat`.
 - Signed-out guests supply a `call_chat` discussion from the active call ID and guest access from
   their call credentials. They do not read the call record. New meetings use `callDiscussionOf` on
