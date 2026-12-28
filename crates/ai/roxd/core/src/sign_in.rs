@@ -5,7 +5,7 @@
 //! advertised (<https://agentclientprotocol.com/protocol/v1/authentication>).
 //! The agent's own login runs on the machine the agent is on, often in a
 //! browser there, so roxd answers the refusal itself: it holds it, calls
-//! `authenticate`, and sends the refused request again. Macro sees only the
+//! `authenticate`, and sends the refused request again. Rox sees only the
 //! final answer, and an agent that needs no sign-in is never asked.
 
 use std::collections::{HashMap, HashSet};
@@ -20,14 +20,14 @@ use serde_json::Value;
 #[cfg(test)]
 mod test;
 
-/// Prefix of the ids of roxd's own `authenticate` requests, which Macro never
+/// Prefix of the ids of roxd's own `authenticate` requests, which Rox never
 /// sent and so must never see answered.
 const REQUEST_ID_PREFIX: &str = "roxd-authenticate-";
 
 /// Frames to deliver after a step, in order.
 #[derive(Debug, Default)]
 pub struct Deliver {
-    /// Frames for Macro's runtime gateway.
+    /// Frames for Rox's runtime gateway.
     pub to_service: Vec<RawJsonRpcMessage>,
     /// Frames for the agent.
     pub to_agent: Vec<RawJsonRpcMessage>,
@@ -150,6 +150,24 @@ impl SignIn {
     #[must_use]
     pub fn is_waiting(&self) -> bool {
         self.waiting.is_some()
+    }
+
+    /// Whether a refusal is held until the agent has signed in.
+    #[must_use]
+    pub fn is_holding(&self) -> bool {
+        self.waiting
+            .as_ref()
+            .is_some_and(|waiting| !waiting.held.is_empty())
+    }
+
+    /// Return the held refusals while the sign-in goes on, because Rox stops
+    /// waiting for a session before a person may be done logging in. A later
+    /// refusal joins the same sign-in instead of starting another.
+    pub fn release(&mut self) -> Vec<RawJsonRpcMessage> {
+        self.waiting
+            .as_mut()
+            .map(|waiting| waiting.held.drain(..).map(|held| held.refusal).collect())
+            .unwrap_or_default()
     }
 
     /// Stop waiting for the sign-in and return the refusals it held. An answer

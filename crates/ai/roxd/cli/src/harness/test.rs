@@ -145,7 +145,6 @@ async fn model_probe_process_failures_are_safely_redacted() {
             cwd: "/".into(),
             env: Default::default(),
         },
-        signing_in: Arc::default(),
     };
 
     let error = probes
@@ -605,7 +604,7 @@ async fn a_running_executor_request_does_not_hold_up_the_agent() {
 }
 
 /// ACP: an agent that answers `session/new` with `auth_required` opens the
-/// session once the client called `authenticate`. roxd does both, and Macro
+/// session once the client called `authenticate`. roxd does both, and Rox
 /// sees only the opened session.
 #[tokio::test]
 async fn relay_signs_an_agent_in_and_opens_the_session() {

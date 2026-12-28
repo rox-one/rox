@@ -45,7 +45,6 @@ async fn connected_probe_initializes_and_opens_without_prompting() {
         client_channel,
         Path::new("/workspace"),
         Duration::from_secs(1),
-        SignInPolicy::Report,
     )
     .await
     .expect("probe should complete");
@@ -62,7 +61,6 @@ async fn connected_probe_is_bounded() {
         client_channel,
         Path::new("/workspace"),
         Duration::from_millis(10),
-        SignInPolicy::Report,
     )
     .await
     .expect_err("silent peer should time out");
@@ -98,7 +96,7 @@ sys.stdin.read()
         env: Default::default(),
     };
 
-    let options = probe_subprocess(&process, Duration::from_secs(2), SignInPolicy::Report)
+    let options = probe_subprocess(&process, Duration::from_secs(2))
         .await
         .expect("subprocess probe should complete");
     let encoded = serde_json::to_value(options).expect("options serialize");
@@ -125,38 +123,28 @@ async fn subprocess_exit_after_stdio_closes_is_a_process_failure() {
         env: Default::default(),
     };
 
-    let error = probe_subprocess(&process, Duration::from_secs(2), SignInPolicy::Report)
+    let error = probe_subprocess(&process, Duration::from_secs(2))
         .await
         .expect_err("a failing child cannot provide models");
 
     assert!(matches!(error, ProbeError::Process(_)), "got {error:?}");
 }
 
-/// An agent that opens sessions only after `authenticate`.
-const SIGNED_OUT_AGENT: &str = r#"
+#[tokio::test]
+async fn a_signed_out_agent_is_reported_and_never_signed_in() {
+    const SIGNED_OUT_AGENT: &str = r#"
 import json, sys
-signed_in = False
 for line in sys.stdin:
     request = json.loads(line)
     answer = {"jsonrpc": "2.0", "id": request["id"]}
     if request["method"] == "initialize":
-        answer["result"] = {
-            "protocolVersion": 1, "agentCapabilities": {},
-            "authMethods": [{"id": "login", "name": "Log in"}],
-        }
-    elif request["method"] == "authenticate":
-        assert request["params"]["methodId"] == "login"
-        signed_in = True
-        answer["result"] = {}
-    elif signed_in:
-        answer["result"] = {"sessionId": "probe"}
-    else:
+        answer["result"] = {"protocolVersion": 1, "authMethods": [{"id": "login", "name": "Log in"}]}
+    elif request["method"] == "session/new":
         answer["error"] = {"code": -32000, "message": "Authentication required"}
+    else:
+        sys.exit("unexpected " + request["method"])
     print(json.dumps(answer), flush=True)
 "#;
-
-#[tokio::test]
-async fn a_signed_out_agent_is_signed_in_only_when_the_probe_may() {
     let cwd = tempfile::tempdir().expect("temporary cwd");
     let process = ProbeSubprocess {
         command: "python3".into(),
@@ -165,14 +153,10 @@ async fn a_signed_out_agent_is_signed_in_only_when_the_probe_may() {
         env: BTreeMap::new(),
     };
 
-    let reported = probe_subprocess(&process, Duration::from_secs(5), SignInPolicy::Report).await;
-    assert!(
-        matches!(reported, Err(ProbeError::SignInRequired)),
-        "got {reported:?}"
-    );
+    let result = probe_subprocess(&process, Duration::from_secs(5)).await;
 
-    let options = probe_subprocess(&process, Duration::from_secs(5), SignInPolicy::Run)
-        .await
-        .expect("the probe signs the agent in");
-    assert!(options.is_empty());
+    assert!(
+        matches!(result, Err(ProbeError::SignInRequired)),
+        "got {result:?}"
+    );
 }

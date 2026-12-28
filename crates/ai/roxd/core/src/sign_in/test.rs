@@ -70,7 +70,7 @@ fn a_refused_session_opens_after_the_agent_signs_in() {
         json!({"jsonrpc": "2.0", "id": authenticate, "result": {}}),
     ));
 
-    assert!(step.to_service.is_empty(), "Macro never sent authenticate");
+    assert!(step.to_service.is_empty(), "Rox never sent authenticate");
     assert_eq!(values(&step.to_agent), [new_session(1)]);
     assert!(!sign_in.is_waiting());
     let opened = json!({"jsonrpc": "2.0", "id": 1, "result": {"sessionId": "s"}});
@@ -81,7 +81,7 @@ fn a_refused_session_opens_after_the_agent_signs_in() {
 }
 
 #[test]
-fn a_second_refusal_reaches_macro() {
+fn a_second_refusal_reaches_the_service() {
     let mut sign_in = initialized(login());
     let authenticate = refuse(&mut sign_in);
     sign_in.inbound(frame(
@@ -172,4 +172,22 @@ fn other_errors_and_other_requests_pass_through() {
         values(&sign_in.inbound(frame(refusal(2))).to_service),
         [refusal(2)]
     );
+}
+
+#[test]
+fn a_slow_sign_in_goes_on_after_its_refusals_are_released() {
+    let mut sign_in = initialized(login());
+    let authenticate = refuse(&mut sign_in);
+
+    assert_eq!(values(&sign_in.release()), [refusal(1)]);
+    assert!(sign_in.is_waiting() && !sign_in.is_holding());
+
+    // The next try joins the login that is open already.
+    sign_in.outbound(&frame(new_session(2)));
+    let step = sign_in.inbound(frame(refusal(2)));
+    assert!(step.to_agent.is_empty() && step.to_service.is_empty());
+    let step = sign_in.inbound(frame(
+        json!({"jsonrpc": "2.0", "id": authenticate, "result": {}}),
+    ));
+    assert_eq!(values(&step.to_agent), [new_session(2)]);
 }

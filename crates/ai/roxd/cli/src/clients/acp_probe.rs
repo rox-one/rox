@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::schema::v1::{
-    AuthenticateRequest, InitializeRequest, NewSessionRequest, SessionConfigOption,
+    InitializeRequest, NewSessionRequest, SessionConfigOption,
 };
 use agent_client_protocol::{Agent, Channel, Client, ConnectionTo, ErrorCode};
 
@@ -36,8 +36,9 @@ pub(crate) enum ProbeError {
     /// The initialize or session/new exchange failed.
     #[error("ACP model probe failed: {0}")]
     Protocol(String),
-    /// The agent opens no session before its owner signs in, and offered a
-    /// login it runs itself.
+    /// The agent opens no session before its owner signs in. A probe never
+    /// starts the login: anyone who may use the runtime can ask for its
+    /// models, and a login opens on its owner's computer.
     #[error("the agent needs its owner to sign in")]
     SignInRequired,
     /// The configured process stopped before the probe completed.
@@ -48,16 +49,6 @@ pub(crate) enum ProbeError {
     Timeout(Duration),
 }
 
-/// Whether a probe may start the agent's own login, which can open a browser
-/// on this machine.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SignInPolicy {
-    /// Report [`ProbeError::SignInRequired`] instead.
-    Report,
-    /// Call `authenticate` and open the session again.
-    Run,
-}
-
 /// Run `initialize` followed by `session/new` over an already-connected ACP
 /// channel and return the new session's raw configuration options.
 ///
@@ -66,38 +57,19 @@ async fn probe_channel(
     channel: Channel,
     cwd: &Path,
     deadline: Duration,
-    sign_in: SignInPolicy,
 ) -> Result<Vec<SessionConfigOption>, ProbeError> {
     let cwd = cwd.to_string_lossy().into_owned();
     let exchange = Client.connect_with(channel, async move |connection: ConnectionTo<Agent>| {
-        let initialized = connection
+        connection
             .send_request(InitializeRequest::new(ProtocolVersion::V1))
             .block_task()
             .await?;
         let opened = connection
-            .send_request(NewSessionRequest::new(cwd.clone()))
+            .send_request(NewSessionRequest::new(cwd))
             .block_task()
             .await;
         let opened = match opened {
-            Err(error) if error.code == ErrorCode::AuthRequired => {
-                let method = serde_json::to_value(&initialized)
-                    .ok()
-                    .and_then(|initialized| roxd_core::sign_in::sign_in_method(&initialized));
-                let Some(method) = method else {
-                    return Err(error);
-                };
-                if sign_in == SignInPolicy::Report {
-                    return Ok(None);
-                }
-                connection
-                    .send_request(AuthenticateRequest::new(method))
-                    .block_task()
-                    .await?;
-                connection
-                    .send_request(NewSessionRequest::new(cwd))
-                    .block_task()
-                    .await?
-            }
+            Err(error) if error.code == ErrorCode::AuthRequired => return Ok(None),
             opened => opened?,
         };
         Ok(Some(opened.config_options.unwrap_or_default()))
@@ -115,7 +87,6 @@ async fn probe_channel(
 pub(crate) async fn probe_subprocess(
     process: &ProbeSubprocess,
     deadline: Duration,
-    sign_in: SignInPolicy,
 ) -> Result<Vec<SessionConfigOption>, ProbeError> {
     let expires = tokio::time::Instant::now() + deadline;
     let agent = AcpProcess::new(&process.command, process.args.clone(), &process.cwd)
@@ -123,7 +94,7 @@ pub(crate) async fn probe_subprocess(
     let (channel, connection) =
         agent_client_protocol::ConnectTo::<Client>::into_channel_and_future(agent);
     let mut connection = std::pin::pin!(connection);
-    let probe = std::pin::pin!(probe_channel(channel, &process.cwd, deadline, sign_in));
+    let probe = std::pin::pin!(probe_channel(channel, &process.cwd, deadline));
 
     tokio::select! {
         // Prefer an already-observed child exit over its resulting ACP error.

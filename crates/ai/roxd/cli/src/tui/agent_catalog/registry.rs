@@ -4,9 +4,10 @@
 //! Ids and arguments follow
 //! <https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json>.
 //! roxd offers an agent only when its command is already installed; it
-//! downloads none of them. An agent whose command name is a common word other
-//! programs use (`bob`, `nova`, `pool`) is left out, because finding the name
-//! would not mean finding the agent: it still runs as a custom command.
+//! downloads none of them. An agent is left out when finding its command would
+//! not mean finding the agent: a common word other programs use (`bob`, `nova`,
+//! `pool`, `muse`, `cortex`, `antigravity`, `duo`), or a name the registry does
+//! not state (its `uvx` packages). Those still run as a custom command.
 
 use std::collections::BTreeMap;
 
@@ -57,7 +58,13 @@ pub(super) static AGENTS: &[RegistryAgent] = &[
     agent("cline", "Cline", "cline", &["--acp"]),
     agent("kilo", "Kilo", "kilo", &["acp"]),
     agent("kiro", "Kiro CLI", "kiro-cli", &["acp"]),
-    agent("auggie", "Auggie CLI", "auggie", &["--acp"]),
+    RegistryAgent {
+        id: "auggie",
+        name: "Auggie CLI",
+        command: "auggie",
+        args: &["--acp"],
+        env: &[("AUGMENT_DISABLE_AUTO_UPDATE", "1")],
+    },
     RegistryAgent {
         id: "factory-droid",
         name: "Factory Droid",
@@ -90,6 +97,11 @@ pub(super) static AGENTS: &[RegistryAgent] = &[
         env: &[("VT_ACP_ENABLED", "1"), ("VT_ACP_ZED_ENABLED", "1")],
     },
     agent("crow-cli", "crow-cli", "crow-cli", &["acp"]),
+    agent("autohand", "Autohand Code", "autohand", &["--acp"]),
+    agent("corust-agent", "Corust Agent", "corust-agent-acp", &[]),
+    agent("harn", "Harn", "harn", &["serve", "acp"]),
+    agent("kimchi", "Kimchi", "kimchi", &["--mode", "acp"]),
+    agent("sigit", "siGit Code", "sigit", &[]),
     // Last: a database migration tool is called `goose` too.
     agent("goose", "goose", "goose", &["acp"]),
 ];

@@ -426,6 +426,7 @@ token = "mhns_other"
 
     fn options(&self) -> ServiceOptions {
         ServiceOptions {
+            agent_command: None,
             ignore_stdin_eof: false,
             config: Some(self.path()),
             profile: None,
@@ -520,6 +521,7 @@ fn a_config_rox_created_in_the_shared_folder_keeps_working() {
     configure(
         &path,
         &ServiceOptions {
+            agent_command: None,
             ignore_stdin_eof: false,
             config: None,
             profile: None,
