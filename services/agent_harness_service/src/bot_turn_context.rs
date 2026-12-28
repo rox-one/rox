@@ -39,6 +39,16 @@ mod test;
 /// How long one part may take. A turn runs without a part that is late.
 const PART_DEADLINE: Duration = Duration::from_secs(3);
 
+/// The connected apps' share of [`PART_DEADLINE`]: they are read from another
+/// company's service, and a slow answer must not cost the bot the mailboxes
+/// already read.
+const APPS_DEADLINE: Duration = Duration::from_secs(2);
+
+/// What a bot is told in place of its apps when they could not be read, so it
+/// neither names them nor takes them for missing.
+const APPS_UNREAD: &str =
+    "other apps (could not be read just now; list them with `macro.connectedApps.list`)";
+
 /// Heads what a bot last proposed on its own, which its owner may answer with
 /// a number alone.
 const PROPOSED: &str = "What you last proposed to your owner in your chat, by number. None of it \
@@ -107,6 +117,24 @@ pub trait BotResources: Send + Sync + 'static {
     ) -> Result<Vec<String>, Report>;
 }
 
+/// The connected apps `read` returns, or `None` when it fails or takes longer
+/// than [`APPS_DEADLINE`].
+async fn in_time<Apps, Error: std::fmt::Debug>(
+    read: impl Future<Output = Result<Apps, Error>>,
+) -> Option<Apps> {
+    match tokio::time::timeout(APPS_DEADLINE, read).await {
+        Ok(Ok(apps)) => Some(apps),
+        Ok(Err(error)) => {
+            tracing::warn!(?error, "a bot's connected apps could not be read");
+            None
+        }
+        Err(_) => {
+            tracing::warn!("a bot's connected apps were not read in time");
+            None
+        }
+    }
+}
+
 /// [`BotResources`] over the services the bot's own tools use.
 pub struct ToolResources<Connections> {
     /// The tools' services.
@@ -143,17 +171,13 @@ impl<Connections: McpConnectionsService> BotResources for ToolResources<Connecti
             .tools
             .email_tool_context
             .service
-            .get_user_email_links(owner.clone())
-            .await
-            .map_err(|error| rootcause::report!("{error}").into_dynamic())?;
-        let connections = self
-            .connections
-            .connections(
-                owner,
-                integrations_core::served::Actor::AgentSession(session.to_string()),
-            )
-            .await
-            .map_err(|error| rootcause::report!(error).into_dynamic())?;
+            .get_user_email_links(owner.clone());
+        let connections = in_time(self.connections.connections(
+            owner,
+            integrations_core::served::Actor::AgentSession(session.to_string()),
+        ));
+        let (inboxes, connections) = tokio::join!(inboxes, connections);
+        let inboxes = inboxes.map_err(|error| rootcause::report!("{error}").into_dynamic())?;
 
         let mut services = BotServices {
             connected: inboxes
@@ -169,6 +193,10 @@ impl<Connections: McpConnectionsService> BotResources for ToolResources<Connecti
                 })
                 .collect(),
             missing: Vec::new(),
+        };
+        let Some(connections) = connections else {
+            services.connected.push(APPS_UNREAD.to_owned());
+            return Ok(services);
         };
         match apps {
             AgentMcpServers::OwnerConnections => services
