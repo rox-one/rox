@@ -6,12 +6,12 @@ use agent_session_core::{
     control::ControlPrincipal,
     error::AgentSessionError,
     extension_sessions::{
-        EarlierStart, EarlierStarts, ExtensionSessionError, OpenExtensionSession,
+        EarlierStart, EarlierStarts, ExtensionSessionError, FirstPromptPlace, OpenExtensionSession,
     },
     model::AgentSessionId,
     ports::{
-        AgentSessionNotificationRecipient, BotDirectory, ExternalSessionRequester, FirstPrompt,
-        SessionOpener,
+        AgentSessionNotificationRecipient, BotDirectory, ControlEvent, ExternalSessionRequester,
+        FirstPrompt, SelectedPersona, SessionOpener, persona_for_owner,
     },
     session_task::SessionTasks,
 };
@@ -202,18 +202,22 @@ where
     Controls: AgentSessionNotificationRecipient,
     Auth: RoxAuthorizationService,
 {
-    let has_task = match earlier_start(&state, &command).await? {
-        // Never sent from here again: the first copy may still be on its way with the prompt, and
-        // a package that is told the truth can start afresh under another key.
-        Some(earlier) if !earlier.prompted && command.prompt.is_some() => {
-            return Err(ExtensionSessionError::RuntimeUnavailable);
+    let earlier = earlier_start(&state, &command).await?;
+    let has_task = earlier.as_ref().is_some_and(|earlier| earlier.has_task);
+    let started = match earlier {
+        None => open_new(&state, &command).await,
+        Some(earlier) if earlier.prompt == FirstPromptPlace::Sent || command.prompt.is_none() => {
+            Ok(())
         }
-        Some(earlier) => earlier.has_task,
-        None => {
-            open_new(&state, &command).await?;
-            false
-        }
+        // The same id again, so the session drops a copy it already holds.
+        Some(_) if waits_for_computer(&state, &command).await => hand_over(&state, &command).await,
+        // The first copy may still be starting the sandbox and bring the prompt itself. One that
+        // failed left a session nothing sends the prompt to, so it is never reported as started.
+        Some(_) => return Err(ExtensionSessionError::OutcomeUnknown),
     };
+    if let Err(error) = started {
+        settle(&state, &command, error).await?;
+    }
     if let Some(task) = command.task_id.as_deref().filter(|_| !has_task) {
         let id = AgentSessionId::new_from_uuid(command.session_id);
         // The agent is already at work, so a failed link must not report the start as failed.
@@ -246,6 +250,93 @@ async fn earlier_start<Opener, Bots, Requests, Controls, Auth>(
     }
 }
 
+/// Whether the agent runs on a person's computer. A prompt it could not get waits in the session
+/// and goes out when the computer connects; nothing sends a sandbox's prompt again by itself.
+async fn waits_for_computer<Opener, Bots, Requests, Controls, Auth>(
+    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
+    command: &OpenExtensionSession,
+) -> bool
+where
+    Bots: BotDirectory,
+{
+    let persona = persona_for_owner(
+        state.create.bots.as_ref(),
+        BotId::new_from_uuid(command.agent_id),
+        &Owner::User(command.user_id.clone()),
+    )
+    .await;
+    matches!(persona, Ok(SelectedPersona::External { .. }))
+}
+
+/// Decide what a failed open or hand-over left. Work that waits for the person's computer is
+/// started: reporting a failure would make the package start it a second time.
+async fn settle<Opener, Bots, Requests, Controls, Auth>(
+    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
+    command: &OpenExtensionSession,
+    error: CreateSessionApiError,
+) -> Result<(), ExtensionSessionError>
+where
+    Bots: BotDirectory,
+{
+    // The other copy of a start sent twice at once is opening the session.
+    let raced = matches!(
+        &error,
+        CreateSessionApiError::Domain(AgentSessionError::SessionIdTaken(_))
+    );
+    let offline = matches!(
+        &error,
+        CreateSessionApiError::Domain(AgentSessionError::Disconnected(_))
+    );
+    if !raced && !offline {
+        return Err(refusal(error));
+    }
+    let left = earlier_start(state, command).await?;
+    let started = match left.map(|left| left.prompt) {
+        Some(FirstPromptPlace::Sent) => true,
+        Some(FirstPromptPlace::Waiting) => waits_for_computer(state, command).await,
+        Some(FirstPromptPlace::Nowhere) => command.prompt.is_none(),
+        None => false,
+    };
+    match started {
+        true => Ok(()),
+        // Only the other copy's own answer can tell.
+        false if raced => Err(ExtensionSessionError::OutcomeUnknown),
+        false => Err(refusal(error)),
+    }
+}
+
+/// Hand over the prompt of a start whose session is there and whose prompt did not go out.
+async fn hand_over<Opener, Bots, Requests, Controls, Auth>(
+    state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
+    command: &OpenExtensionSession,
+) -> Result<(), CreateSessionApiError>
+where
+    Controls: AgentSessionNotificationRecipient,
+{
+    let Some(prompt) = first_prompt(command) else {
+        return Ok(());
+    };
+    let (client, prompter) = (prompt.client, prompt.prompter);
+    let (action_id, action) = prompt.into_action();
+    state
+        .create
+        .controls
+        .control_event(
+            AgentSessionId::new_from_uuid(command.session_id),
+            ControlEvent {
+                action,
+                action_id: Some(action_id),
+                actor: Some(command.user_id.clone()),
+                context: None,
+                client,
+                prompter,
+            },
+        )
+        .await
+        .map(drop)
+        .map_err(CreateSessionApiError::from)
+}
+
 /// A package wrote the prompt, so it never counts as the person's own words.
 fn first_prompt(command: &OpenExtensionSession) -> Option<FirstPrompt> {
     command.prompt.clone().map(|prompt| FirstPrompt {
@@ -258,7 +349,7 @@ fn first_prompt(command: &OpenExtensionSession) -> Option<FirstPrompt> {
 async fn open_new<Opener, Bots, Requests, Controls, Auth>(
     state: &ExtensionSessionsState<Opener, Bots, Requests, Controls, Auth>,
     command: &OpenExtensionSession,
-) -> Result<(), ExtensionSessionError>
+) -> Result<(), CreateSessionApiError>
 where
     Opener: SessionOpener,
     Bots: BotDirectory,
@@ -267,7 +358,7 @@ where
     Auth: RoxAuthorizationService,
 {
     let user = &command.user_id;
-    let opened = super::open_persona_session(
+    super::open_persona_session(
         &state.create,
         PersonaSessionRequest {
             id: Some(AgentSessionId::new_from_uuid(command.session_id)),
@@ -282,15 +373,5 @@ where
         },
     )
     .await
-    .map_err(refusal);
-    match opened {
-        Ok(_) => Ok(()),
-        // The same start sent twice at once: the other copy is opening the session. Its prompt
-        // may not have gone out yet, and only its own answer or a repeat can tell.
-        Err(ExtensionSessionError::IdTaken) => match earlier_start(state, command).await? {
-            Some(earlier) if earlier.prompted || command.prompt.is_none() => Ok(()),
-            _ => Err(ExtensionSessionError::OutcomeUnknown),
-        },
-        Err(error) => Err(error),
-    }
+    .map(drop)
 }

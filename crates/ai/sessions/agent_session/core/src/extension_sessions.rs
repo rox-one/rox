@@ -51,8 +51,7 @@ pub enum ExtensionSessionError {
     /// The person's plan allows no more agent work now.
     #[error("the person's AI allowance does not cover the session")]
     AllowanceExhausted,
-    /// The agent's runtime is not connected, or an earlier copy of this start has not handed it
-    /// the prompt.
+    /// The agent's runtime is not available, and no session holds the work.
     #[error("the agent did not get the work")]
     RuntimeUnavailable,
     /// Another person's or another agent's session already has this id.
@@ -81,6 +80,17 @@ impl OpenExtensionSession {
     }
 }
 
+/// Where the first prompt of a start is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirstPromptPlace {
+    /// Neither sent nor waiting.
+    Nowhere,
+    /// In the session's queue, which goes out when the agent's computer connects.
+    Waiting,
+    /// Sent to the agent.
+    Sent,
+}
+
 /// How far an earlier start of a session got.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EarlierStart {
@@ -88,8 +98,8 @@ pub struct EarlierStart {
     pub owner: Owner,
     /// The agent that runs it.
     pub agent: BotId,
-    /// Whether the first prompt went out to the agent.
-    pub prompted: bool,
+    /// Where the first prompt is.
+    pub prompt: FirstPromptPlace,
     /// Whether the session is linked to a task.
     pub has_task: bool,
 }
@@ -116,18 +126,20 @@ impl<Sessions: AgentSessionRepo + AgentSessionLogRepo> EarlierStarts for Session
                 Err(AgentSessionError::NotFound(_)) => return Ok(None),
                 Err(error) => return Err(error),
             };
-            // A prompt is logged before it is sent, and one that could not be sent waits in the
-            // queue again.
-            let prompted = self.holds_prompt(id, prompt).await?
-                && !self
-                    .list_queued_actions(id)
-                    .await?
-                    .iter()
-                    .any(|waiting| waiting.action_id == prompt);
+            // The queue is read first: a prompt is logged before it is sent, and one that could
+            // not be sent waits in the queue again.
+            let queue = self.list_queued_actions(id).await?;
+            let prompt = if queue.iter().any(|waiting| waiting.action_id == prompt) {
+                FirstPromptPlace::Waiting
+            } else if self.holds_prompt(id, prompt).await? {
+                FirstPromptPlace::Sent
+            } else {
+                FirstPromptPlace::Nowhere
+            };
             Ok(Some(EarlierStart {
                 owner: session.owner_id,
                 agent: session.bot_id,
-                prompted,
+                prompt,
                 has_task: session.task_id.is_some(),
             }))
         })

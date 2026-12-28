@@ -618,6 +618,8 @@ struct RecordingControls {
     events: Mutex<Vec<(AgentSessionId, ControlEvent)>>,
     /// The runtime refuses the prompt, as when the prompter lost access.
     refuse: bool,
+    /// The computer the agent runs on is not connected.
+    offline: bool,
 }
 
 impl AgentSessionNotificationRecipient for RecordingControls {
@@ -632,6 +634,9 @@ impl AgentSessionNotificationRecipient for RecordingControls {
         self.events.lock().unwrap().push((id, event));
         if self.refuse {
             return Err(AgentSessionError::NoRuntimeAccess("no access".to_owned()));
+        }
+        if self.offline {
+            return Err(AgentSessionError::Disconnected(id));
         }
         Ok(agent_session_core::ports::AcceptedControl {
             action_id,
@@ -1724,8 +1729,8 @@ async fn a_macrod_agent_opened_without_a_prompt_is_not_prompted() {
 #[tokio::test]
 async fn a_refused_first_prompt_fails_the_create() {
     let controls = Arc::new(RecordingControls {
-        events: Mutex::default(),
         refuse: true,
+        ..RecordingControls::default()
     });
     let request = as_user(
         OWNER,

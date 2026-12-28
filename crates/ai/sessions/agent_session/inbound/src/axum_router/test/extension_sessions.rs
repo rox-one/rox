@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use agent_session_core::{
     extension_sessions::{
-        EarlierStart, EarlierStarts, ExtensionSessionError, OpenExtensionSession,
+        EarlierStart, EarlierStarts, ExtensionSessionError, FirstPromptPlace, OpenExtensionSession,
     },
     model::PrompterKind,
 };
@@ -18,10 +18,13 @@ use crate::axum_router::extension_sessions::{
 
 const TASK: &str = "0197d5c4-0000-7000-8000-000000000001";
 
-/// What an earlier copy of the start left, answered after `delay`.
+/// What an earlier copy of the start left, answered after `delay`. Once `then` is set, every
+/// look but the first finds that.
 #[derive(Default)]
 struct Earlier {
     start: Option<EarlierStart>,
+    then: Option<EarlierStart>,
+    looks: std::sync::atomic::AtomicUsize,
     delay: Duration,
 }
 
@@ -39,19 +42,27 @@ impl EarlierStarts for Earlier {
     > {
         Box::pin(async {
             tokio::time::sleep(self.delay).await;
-            Ok(self.start.clone())
+            let look = self.looks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(match &self.then {
+                Some(then) if look > 0 => Some(then.clone()),
+                _ => self.start.clone(),
+            })
         })
     }
 }
 
-fn earlier(prompted: bool) -> Earlier {
+fn left(prompt: FirstPromptPlace) -> EarlierStart {
+    EarlierStart {
+        owner: Owner::User(RoxUserIdStr::try_from(OWNER.to_owned()).unwrap()),
+        agent: BotId::TEST_A,
+        prompt,
+        has_task: false,
+    }
+}
+
+fn earlier(prompt: FirstPromptPlace) -> Earlier {
     Earlier {
-        start: Some(EarlierStart {
-            owner: Owner::User(RoxUserIdStr::try_from(OWNER.to_owned()).unwrap()),
-            agent: BotId::TEST_A,
-            prompted,
-            has_task: false,
-        }),
+        start: Some(left(prompt)),
         ..Earlier::default()
     }
 }
@@ -68,6 +79,15 @@ fn route(opener: RecordingOpener, bots: OneBotDirectory) -> Route {
 }
 
 fn route_after(earlier: Earlier, opener: RecordingOpener, bots: OneBotDirectory) -> Route {
+    route_with(earlier, opener, bots, RecordingControls::default())
+}
+
+fn route_with(
+    earlier: Earlier,
+    opener: RecordingOpener,
+    bots: OneBotDirectory,
+    controls: RecordingControls,
+) -> Route {
     let auth = RoxAuthorizationServiceImpl::new(
         FakeJwtValidator,
         InternalAuthConfig {
@@ -78,7 +98,7 @@ fn route_after(earlier: Earlier, opener: RecordingOpener, bots: OneBotDirectory)
         NoUserApiKeyAuthorizer,
     );
     let opener = Arc::new(opener);
-    let controls = Arc::new(RecordingControls::default());
+    let controls = Arc::new(controls);
     let tasks = Arc::new(OwnerOnlyTasks::default());
     let create = CreateSessionState::new(
         opener.clone(),
@@ -234,35 +254,100 @@ fn prompt_id() -> AgentActionId {
 }
 
 #[tokio::test]
-async fn a_repeat_never_reports_work_nobody_got_as_started() {
-    let route = route_after(
-        earlier(false),
-        RecordingOpener::default(),
-        OneBotDirectory::managed_agent(),
-    );
-    let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
-    assert_eq!(
-        answer,
-        (
-            StatusCode::CONFLICT,
-            r#"{"code":"runtime_unavailable"}"#.to_owned()
-        )
-    );
-    // The first copy may still bring the prompt, so a second one is never sent.
-    assert!(route.opener.managed.lock().unwrap().is_empty());
-    assert!(route.controls.events.lock().unwrap().is_empty());
-    assert!(route.tasks.calls.lock().unwrap().is_empty());
+async fn a_repeat_hands_over_a_prompt_that_did_not_go_out() {
+    for place in [FirstPromptPlace::Nowhere, FirstPromptPlace::Waiting] {
+        let route = route_after(
+            earlier(place),
+            RecordingOpener::default(),
+            OneBotDirectory::external_agent(),
+        );
+        let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+        assert_eq!(status, StatusCode::CREATED);
+        assert!(route.opener.managed.lock().unwrap().is_empty());
 
-    // A session asked for without a prompt is complete as it stands.
-    let mut idle = command();
-    idle.as_object_mut().unwrap().remove("prompt");
-    let (status, _) = ask(&route, Some("test-internal-key"), idle.to_string()).await;
-    assert_eq!(status, StatusCode::CREATED);
+        let events = route.controls.events.lock().unwrap();
+        let [(session, event)] = events.as_slice() else {
+            panic!("one prompt is sent: {}", events.len());
+        };
+        assert_eq!(*session, AgentSessionId::TEST_A);
+        // The same id every time, so the session drops a copy it already holds.
+        assert_eq!(event.action_id, Some(prompt_id()));
+        assert_eq!(event.prompter, PrompterKind::Program);
+        assert_eq!(
+            event.actor.as_ref().map(ToString::to_string).as_deref(),
+            Some(OWNER)
+        );
+        // The first copy never reached the task link either.
+        assert_eq!(route.tasks.calls.lock().unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn a_repeat_never_reports_a_sandbox_without_its_prompt_as_started() {
+    for place in [FirstPromptPlace::Nowhere, FirstPromptPlace::Waiting] {
+        let route = route_after(
+            earlier(place),
+            RecordingOpener::default(),
+            OneBotDirectory::managed_agent(),
+        );
+        let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+        assert_eq!(status, StatusCode::BAD_GATEWAY);
+        // The first copy may still bring the prompt, so a second one is never sent.
+        assert!(route.controls.events.lock().unwrap().is_empty());
+        assert!(route.tasks.calls.lock().unwrap().is_empty());
+
+        // A session asked for without a prompt is complete as it stands.
+        let mut idle = command();
+        idle.as_object_mut().unwrap().remove("prompt");
+        let (status, _) = ask(&route, Some("test-internal-key"), idle.to_string()).await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+}
+
+#[tokio::test]
+async fn work_that_waits_for_the_persons_computer_is_started() {
+    // The computer is offline both times; only the first time does the session keep the prompt.
+    for (place, status, tasks) in [
+        (FirstPromptPlace::Waiting, StatusCode::CREATED, 1),
+        (FirstPromptPlace::Nowhere, StatusCode::CONFLICT, 0),
+    ] {
+        let route = route_with(
+            Earlier {
+                then: Some(left(place)),
+                ..Earlier::default()
+            },
+            RecordingOpener::default(),
+            OneBotDirectory::external_agent(),
+            RecordingControls {
+                offline: true,
+                ..RecordingControls::default()
+            },
+        );
+        let answer = ask(&route, Some("test-internal-key"), command().to_string()).await;
+        assert_eq!(answer.0, status);
+        assert_eq!(route.tasks.calls.lock().unwrap().len(), tasks);
+    }
+}
+
+#[tokio::test]
+async fn a_refused_repeat_is_not_reported_as_started() {
+    let route = route_with(
+        earlier(FirstPromptPlace::Waiting),
+        RecordingOpener::default(),
+        OneBotDirectory::external_agent(),
+        RecordingControls {
+            refuse: true,
+            ..RecordingControls::default()
+        },
+    );
+    let (status, _) = ask(&route, Some("test-internal-key"), command().to_string()).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(route.tasks.calls.lock().unwrap().is_empty());
 }
 
 #[tokio::test]
 async fn a_repeat_of_a_finished_start_prompts_nobody() {
-    let mut done = earlier(true);
+    let mut done = earlier(FirstPromptPlace::Sent);
     done.start.as_mut().unwrap().has_task = true;
     let route = route_after(
         done,
@@ -278,10 +363,10 @@ async fn a_repeat_of_a_finished_start_prompts_nobody() {
 
 #[tokio::test]
 async fn an_id_of_another_person_or_agent_is_taken() {
-    let mut foreign = earlier(false);
+    let mut foreign = earlier(FirstPromptPlace::Nowhere);
     foreign.start.as_mut().unwrap().owner =
         Owner::User(RoxUserIdStr::try_from(STRANGER.to_owned()).unwrap());
-    let mut other_agent = earlier(false);
+    let mut other_agent = earlier(FirstPromptPlace::Nowhere);
     other_agent.start.as_mut().unwrap().agent = BotId::TEST_B;
     for start in [foreign, other_agent] {
         let route = route_after(
