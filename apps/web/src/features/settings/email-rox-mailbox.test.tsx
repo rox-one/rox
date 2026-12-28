@@ -94,9 +94,14 @@ function typeMailboxName(value: string) {
 it('previews name@rox.one and claims the name without calling the mail host', async () => {
   render(() => <RoxMailboxSettings />);
   const mailbox = ['ada', 'rox.one'].join('@');
-  typeMailboxName('Ada');
-  expect(screen.queryByText(mailbox)).toBeNull();
+  typeMailboxName('ada..');
+  expect(screen.queryByText(/@rox\.one$/)).toBeNull();
   expect(screen.getByRole('alert')).toBeTruthy();
+
+  // The service lowercases a name, so the address shown is lowercase too.
+  typeMailboxName('Ada');
+  expect(screen.getByText(mailbox)).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
 
   typeMailboxName('ada');
   expect(screen.getByText(mailbox)).toBeTruthy();
