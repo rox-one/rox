@@ -244,7 +244,6 @@ impl Playback {
         }
     }
     pub(super) fn tick(&mut self, report: Report, paused: bool, now: u64) -> Tick {
-        let paused = paused || report.reduced_motion;
         let mut signal = report.signal();
         self.launching &= signal == Signal::Idle && now < INTRO_MS && !paused;
         if self.launching {
