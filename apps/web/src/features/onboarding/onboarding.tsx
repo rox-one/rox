@@ -1,4 +1,5 @@
 import { InviteOfferPanel } from '@app/features/gtm-invite/InviteOfferPanel';
+import { reloadApp } from '@app/observability/reload';
 import { isMobile } from '@core/mobile/isMobile';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { storeListingUrl } from '@core/mobile/native-update-link';
@@ -15,6 +16,7 @@ import { parseOnboardingStepParam } from './core/steps';
 import { createAppOnboardingContext } from './create-app-onboarding-context';
 import { DesktopHandoffView } from './views/desktop-handoff-view';
 import { OnboardingFlowView } from './views/onboarding-flow-view';
+import { OnboardingPendingView } from './views/onboarding-pending-view';
 import { SignupJourneyView } from './views/signup-journey-view';
 
 /**
@@ -94,6 +96,13 @@ export function Onboarding(props: { next?: string }) {
   );
 }
 
+/** Holds the onboarding frame while the session resolves. */
+export function OnboardingPending() {
+  return (
+    <OnboardingPendingView onStartAgain={() => reloadApp('user_recovery')} />
+  );
+}
+
 /** The signed-out opening slides, hosted by the sign-up page. */
 export function OnboardingSignup(props: {
   onGoogle: () => Promise<void>;
@@ -115,4 +124,3 @@ export {
   clearSignupDraft,
   recordEmailCodeSignup,
 } from './primitives/flow-storage';
-export { OnboardingPendingView as OnboardingPending } from './views/onboarding-pending-view';
