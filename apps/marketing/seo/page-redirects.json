@@ -1,4 +1,7 @@
 {
+	"/demo": "/",
+	"/start": "/",
+	"/tour": "/",
 	"/docs/faq": "/pricing",
 	"/docs/faq.md": "/pricing",
 	"/faq": "/pricing",

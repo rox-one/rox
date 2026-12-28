@@ -69,7 +69,8 @@ lists what this group may depend on. `just hakari` reports edges that break it.
 | [`folds/claude_fold`](folds/claude_fold/AGENTS.md) |  |
 | [`folds/codex_fold`](folds/codex_fold/AGENTS.md) |  |
 | [`local_services`](local_services/AGENTS.md) (packages `local_services_core`, `local_services_outbound`) | The services of a RoxD installation on a person's computer: catalog, chosen modules, addresses, links and status, run with Docker Compose. |
-| [`roxd`](roxd/AGENTS.md) (packages `macrod_core`, `macrod_cli`) | Part of agent sessions: `macrod`, the agent harness daemon operators run on their own machine — serves a registered harness's agent sessions, bridges the local ACP … |
+| [`roxd`](roxd/AGENTS.md) (packages `roxd_core`, `roxd_cli`) | Part of agent sessions: `macrod`, the agent harness daemon operators run on their own machine — serves a registered harness's agent sessions, bridges the local ACP … |
+| [`roxd_executor`](roxd_executor/) | Part of agent sessions: the leases and adapters (browser, terminal, files, worktrees, SSH) `roxd` runs on a person's machine; `fake_executor` drives the same code. |
 | [`primitives/agent_loop`](primitives/agent_loop/AGENTS.md) | Part of AI: the model-agnostic turn runner every AI surface in the product builds on — agent sessions, document AI, and background AI features all run a turn through … |
 | [`primitives/agent_tools`](primitives/agent_tools/AGENTS.md) | Part of AI: assembles every domain crate's AI tool implementations into the one `AsyncToolCollection` every AI surface (chat, agent sessions, MCP) calls through, plus … |
 | [`primitives/ai_toolset`](primitives/ai_toolset/AGENTS.md) | Part of AI: the framework underneath every AI tool in the product — the `AsyncTool` trait, JSON schema generation via `schemars`, per-tool context extraction, and … |

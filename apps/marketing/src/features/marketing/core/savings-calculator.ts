@@ -14,7 +14,7 @@ export { formatUsd } from './format-usd';
 export const ROX_SEAT_CENTS = PLAN_PRICES.pro.monthlyCents;
 export const MAX_SEATS = 10_000;
 
-export const PRICES_CHECKED = 'October 2026';
+export const PRICES_CHECKED = 'октябре 2026 года';
 
 export type SavingsPlan = {
   id: string;

@@ -1,6 +1,6 @@
-//! Thin outbound port traits implemented by I/O adapters in `macrod_cli`.
+//! Thin outbound port traits implemented by I/O adapters in `roxd_cli`.
 //!
-//! Keeping these ports sync or transport-agnostic lets `macrod_core` stay
+//! Keeping these ports sync or transport-agnostic lets `roxd_core` stay
 //! 100% free of `tokio`, `reqwest`, `tungstenite`, `std::fs`, and `std::process`.
 
 use std::path::Path;

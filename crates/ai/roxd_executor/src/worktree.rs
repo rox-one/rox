@@ -17,7 +17,7 @@ use agent_runtime_protocol_core::schema::executor::{
     ExecutorErrorCode, LeaseKey, WorktreeEntry, WorktreeRequest, WorktreeResponse,
 };
 
-use crate::executor::files::resolve_confined_path;
+use crate::files::resolve_confined_path;
 
 /// Shared `executorAdapter.scheme` slot owned by the single Git worktree provider.
 pub const WORKTREE_PROVIDER_SCHEME: &str = "git-worktree";

@@ -1,14 +1,14 @@
-//! Thin filesystem adapter over [`macrod_core::transcript::ByteCursor`].
+//! Thin filesystem adapter over [`roxd_core::transcript::ByteCursor`].
 
 use std::io::{Read as _, Seek as _};
 use std::path::Path;
 
-use macrod_core::domain::TranscriptBatchLimit;
-use macrod_core::ports::{TranscriptFilePort, TranscriptReadError};
-use macrod_core::transcript::ByteCursor;
+use roxd_core::domain::TranscriptBatchLimit;
+use roxd_core::ports::{TranscriptFilePort, TranscriptReadError};
+use roxd_core::transcript::ByteCursor;
 
 /// Cross-platform JSONL transcript cursor backed by `std::fs::File` and pure
-/// [`ByteCursor`] framing in `macrod_core`.
+/// [`ByteCursor`] framing in `roxd_core`.
 #[derive(Default)]
 pub(crate) struct Cursor {
     inner: ByteCursor,
@@ -28,7 +28,7 @@ impl Cursor {
             .map_err(|error| match error {
                 TranscriptReadError::Io(io_err) => io_err,
                 TranscriptReadError::Frame(frame_err) => match frame_err {
-                    macrod_core::transcript::FrameError::InvalidUtf8 { message } => {
+                    roxd_core::transcript::FrameError::InvalidUtf8 { message } => {
                         std::io::Error::new(std::io::ErrorKind::InvalidData, message)
                     }
                     other => std::io::Error::other(other.to_string()),

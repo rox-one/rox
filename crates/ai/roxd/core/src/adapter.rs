@@ -82,7 +82,7 @@ pub enum ToolTrackAction {
 }
 
 /// Declarative plan describing where a thin FS adapter should look for a
-/// harness's native JSONL transcript (zero I/O inside `macrod_core`).
+/// harness's native JSONL transcript (zero I/O inside `roxd_core`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TranscriptSearchPlan {
     /// Check `preferred` first, then scan `<scan_root>/<subdir>/<filename>`.

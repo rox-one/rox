@@ -245,7 +245,7 @@ impl<B: BrowserBackend> BrowserAdapter<B> {
         None
     }
 
-    /// Cleanup hook called by [`crate::executor::LocalLeaseManager`] on stop or TTL expiry.
+    /// Cleanup hook called by [`crate::LocalLeaseManager`] on stop or TTL expiry.
     pub fn cleanup_lease(&mut self, lease_key: &LeaseKey) {
         self.revoked_leases.insert(lease_key.clone());
         if let Some(session) = self.sessions.remove(lease_key) {
@@ -535,7 +535,10 @@ impl LocalBrowserBackend {
             Some(path) if path.is_file() => Ok(path.clone()),
             Some(path) => Err((
                 ExecutorErrorCode::ExecutorUnavailable,
-                format!("configured browser executable '{}' does not exist", path.display()),
+                format!(
+                    "configured browser executable '{}' does not exist",
+                    path.display()
+                ),
             )),
             None => Self::discover_executable().ok_or_else(|| {
                 (
@@ -648,7 +651,9 @@ impl LocalBrowserBackend {
             })?;
         let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(2)));
         let _ = stream.set_write_timeout(Some(std::time::Duration::from_secs(2)));
-        let request = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+        let request = format!(
+            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+        );
         stream.write_all(request.as_bytes()).map_err(|err| {
             (
                 ExecutorErrorCode::HostUnavailable,
@@ -666,9 +671,7 @@ impl LocalBrowserBackend {
                 )
             })?;
         let raw = String::from_utf8_lossy(&buf);
-        let body = raw
-            .split_once("\r\n\r\n")
-            .map_or(raw.as_ref(), |(_, b)| b);
+        let body = raw.split_once("\r\n\r\n").map_or(raw.as_ref(), |(_, b)| b);
         Ok(body.to_owned())
     }
 
@@ -754,7 +757,12 @@ impl BrowserBackend for LocalBrowserBackend {
             .ok()
             .and_then(|body| serde_json::from_str::<serde_json::Value>(&body).ok())
             .and_then(|val| val.as_array().and_then(|arr| arr.first()).cloned())
-            .and_then(|entry| entry.get("id").and_then(serde_json::Value::as_str).map(str::to_owned));
+            .and_then(|entry| {
+                entry
+                    .get("id")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned)
+            });
 
         self.tabs.insert(
             tab_id.to_owned(),

@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { $createHorizontalRuleNode } from '@rox-one/lexical-core';
 import {
   $createParagraphNode,

@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@entity', () => ({ isTaskEntity: () => false }));

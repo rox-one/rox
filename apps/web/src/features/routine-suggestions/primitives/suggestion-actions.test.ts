@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { analytics } from '@app/lib/analytics';
 import { createRoot } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

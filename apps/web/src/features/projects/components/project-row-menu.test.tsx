@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { MenuItem } from '@core/component/ContextMenu';
 import type { EntityData } from '@entity';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';

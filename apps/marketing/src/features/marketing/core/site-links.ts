@@ -57,7 +57,7 @@ const WORKSPACE_GROUPS: readonly ProductGroup[] = [
       {
         icon: 'mail',
         title: 'Почта',
-        description: 'Все ящики в одном окне',
+        description: 'Рабочая и личная в одном окне',
         href: '/email',
       },
       {
@@ -175,10 +175,16 @@ const EXTENSION_LINKS: readonly ProductLink[] = [
     href: '/plugins',
   },
   {
+    icon: 'connect',
+    title: 'Интеграции',
+    description: 'Почта, календари и сервисы',
+    href: '/integrations',
+  },
+  {
     icon: 'review',
     title: 'GitHub',
     description: 'Проверка кода внутри Rox',
-    href: '/github',
+    href: OPEN.github ? '/github' : undefined,
   },
   {
     icon: 'code',
@@ -235,7 +241,9 @@ export const FOOTER_LINKS: readonly SiteLink[] = [
   { title: 'Тарифы', href: '/pricing' },
   DOWNLOAD_LINK,
   { title: 'Что заменяет Rox', href: '/replace-apps' },
-  { title: 'Переезд в Rox', href: '/docs/switch-to-macro' },
+  ...(OPEN.imports
+    ? [{ title: 'Переезд в Rox', href: '/docs/switch-to-macro' }]
+    : []),
   { title: 'Безопасность', href: '/docs/security' },
   { title: 'Поддержка', href: '/docs/support' },
   { title: 'Исходный код', href: GITHUB_URL },

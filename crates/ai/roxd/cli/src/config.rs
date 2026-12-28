@@ -189,7 +189,7 @@ impl RoxApi {
 
     /// The clickable Macro web/mobile URL for an agent session.
     pub fn session_url(&self, session_id: agent_session_core::model::AgentSessionId) -> String {
-        macrod_core::mcp::build_session_url(&self.web_url, session_id)
+        roxd_core::mcp::build_session_url(&self.web_url, session_id)
     }
 }
 

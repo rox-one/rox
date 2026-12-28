@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { renderHook } from '@solidjs/testing-library';
 import { describe, expect, it, vi } from 'vitest';
 import type { AudioRecorderCallbacks, RecorderHandle } from '../core/recording';

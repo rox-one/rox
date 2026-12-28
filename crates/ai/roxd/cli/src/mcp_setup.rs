@@ -2,7 +2,7 @@
 //! `/macro-rc` command/skill installer across 7 coding harnesses.
 //!
 //! All pure merge, marker, detection, and stable-launcher logic lives in
-//! [`macrod_core::setup_mcp`]. This module handles filesystem probing, atomic
+//! [`roxd_core::setup_mcp`]. This module handles filesystem probing, atomic
 //! permission-preserving writes (refusing symlinks on target config files),
 //! `~/.macrod/mcp-installs.json` manifest persistence, CLI rendering, and
 //! pairing-completion auto-configuration.
@@ -10,13 +10,13 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use macrod_core::setup_mcp::{
+use rootcause::prelude::ResultExt as _;
+use roxd_core::setup_mcp::{
     CommandRemovePlan, CommandWritePlan, DetectionFacts, HarnessInstallRecord, LauncherPathInput,
     McpConfigState, McpHarness, McpInstallManifest, MergeOutcome, RemoveOutcome,
     inspect_mcp_config, is_harness_detected, merge_mcp_config, plan_command_file_remove,
     plan_command_file_write, remove_mcp_config, resolve_stable_launcher_path,
 };
-use rootcause::prelude::ResultExt as _;
 
 use crate::computer;
 use crate::config::Config;

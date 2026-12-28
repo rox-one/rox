@@ -5,7 +5,7 @@ use agent_client_protocol::JsonRpcMessage as _;
 use agent_client_protocol::schema::v1::{
     LoadSessionRequest, NewSessionRequest, RequestId, SessionId,
 };
-use macrod_core::adapter::{HarnessAdapter, SlashCommandSpec};
+use roxd_core::adapter::{HarnessAdapter, SlashCommandSpec};
 
 use super::{Adapter, Arc, Value, json};
 

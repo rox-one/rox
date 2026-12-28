@@ -13,7 +13,7 @@ export const MODULES = [
     id: 'mail',
     icon: 'mail',
     title: 'Почта',
-    text: 'Gmail, Outlook и ящики по IMAP, например Яндекс, в одном окне. Из письма сразу выходит задача.',
+    text: 'Несколько ящиков Gmail в одном окне. Из письма сразу выходит задача.',
     href: '/email',
   },
   {

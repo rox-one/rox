@@ -19,7 +19,7 @@ use agent_runtime_protocol_core::schema::executor::{
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 
-use crate::executor::files::resolve_confined_path;
+use crate::files::resolve_confined_path;
 
 type AdapterResult<T> = Result<T, (ExecutorErrorCode, String)>;
 
@@ -735,8 +735,9 @@ impl TerminalBackend for LocalPtyTerminalBackend {
                         match out.read(&mut chunk) {
                             Ok(0) | Err(_) => break,
                             Ok(n) => {
-                                let mut guard =
-                                    buf.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                                let mut guard = buf
+                                    .lock()
+                                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                                 append_backlog(&mut guard, &chunk[..n], max_bytes);
                             }
                         }

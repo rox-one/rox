@@ -5,18 +5,18 @@
 //! inherits the host harness's exact parent PID chain, working directory, and
 //! multiplexer/session environment variables (`HC_TERMINAL_ID`, `CODEX_THREAD_ID`,
 //! `ANTIGRAVITY_CONVERSATION_ID`, `TMUX_PANE`, etc.). All classification and
-//! safety-validation rules delegate to pure functions in [`macrod_core::mcp`].
+//! safety-validation rules delegate to pure functions in [`roxd_core::mcp`].
 
 use std::collections::HashSet;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use macrod_core::adapter::claude_code::encode_claude_project_path;
-use macrod_core::domain::{
+use roxd_core::adapter::claude_code::encode_claude_project_path;
+use roxd_core::domain::{
     HarnessKind, NativeSessionId, SteeringTarget, TerminalAddress, WorkdirPath,
 };
-use macrod_core::mcp::{
+use roxd_core::mcp::{
     DetectedHost, HerdrEnvValues, MAX_ANCESTRY_HOPS, MAX_IPC_FRAME_BYTES, McpError, ProcessSample,
     classify_ancestry, parse_claude_session_file, resolve_herdr_steering_from_env,
     validate_transcript_path,
@@ -325,7 +325,7 @@ fn resolve_cwd(
 fn read_claude_session_hint(
     home: &Path,
     agent_pid: u32,
-) -> Option<macrod_core::mcp::ClaudeSessionHint> {
+) -> Option<roxd_core::mcp::ClaudeSessionHint> {
     let path = home
         .join(".claude")
         .join("sessions")

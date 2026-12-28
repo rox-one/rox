@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { resolveTemplateDates } from '@app/features/templates/core/dates';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
 import type { Property } from '@property/types';

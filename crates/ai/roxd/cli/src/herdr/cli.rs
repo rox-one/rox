@@ -123,7 +123,7 @@ pub(crate) struct Window {
     pub pane_id: String,
 }
 
-pub(crate) use macrod_core::domain::{AgentStatus, SteeringInfo as AgentInfo};
+pub(crate) use roxd_core::domain::{AgentStatus, SteeringInfo as AgentInfo};
 
 /// An agent TUI to start in its own tab.
 #[derive(Debug, Clone, Copy)]
