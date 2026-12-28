@@ -16,7 +16,6 @@ import MobileIcon from '@icon/system/regular/device-mobile-speaker.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import EmailIcon from '@icon/system/regular/envelope-simple.svg';
 import GaugeIcon from '@icon/system/regular/gauge.svg';
-import GlobeIcon from '@icon/system/regular/globe.svg';
 import HardDrivesIcon from '@icon/system/regular/hard-drives.svg';
 import KeyIcon from '@icon/system/regular/key.svg';
 import KeyboardIcon from '@icon/system/regular/keyboard.svg';
@@ -30,7 +29,6 @@ import AgentIcon from '@icon/system/regular/sparkle.svg';
 import SwatchesIcon from '@icon/system/regular/swatches.svg';
 import TagIcon from '@icon/system/regular/tag-simple.svg';
 import UserIconPhosphor from '@icon/system/regular/user.svg';
-import UserCircleIcon from '@icon/system/regular/user-circle.svg';
 import UserGearIcon from '@icon/system/regular/user-gear.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
 import UsersThreeIcon from '@icon/system/regular/users-three.svg';
@@ -163,33 +161,21 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
       return t('settingsNav.groupPersonal');
     },
     items: [
-      tabItem('tabRoxOverview', {
-        tab: 'Rox Overview',
-        icon: UserCircleIcon,
-        keywords: [
-          'overview',
-          'account',
-          'rox',
-          'handle',
-          'passkey',
-          'обзор',
-          'личное',
-        ],
-      }),
       tabItem('tabAccount', {
         tab: 'Account',
         icon: UserIconPhosphor,
-        keywords: ['profile', 'user', 'email', 'name'],
-      }),
-      tabItem('tabProfilePrivacy', {
-        tab: 'Profile & Privacy',
-        icon: GlobeIcon,
         keywords: [
           'profile',
+          'user',
+          'email',
+          'name',
+          'overview',
           'privacy',
           'handle',
           'noindex',
           'dm',
+          'обзор',
+          'личное',
           'профиль',
           'приватность',
         ],
@@ -491,8 +477,6 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
  */
 const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Account: 'account',
-  'Rox Overview': 'overview',
-  'Profile & Privacy': 'profile-privacy',
   'Security & Devices': 'security-devices',
   'Drive Storage': 'storage',
   'Inference Keys': 'inference-keys',
@@ -544,6 +528,9 @@ SETTINGS_SLUG_TO_TAB.set('connections', 'Connected');
 SETTINGS_SLUG_TO_TAB.set('agent-connections', 'Connected');
 // Team connections (Slack export, GitHub App) moved into Integrations.
 SETTINGS_SLUG_TO_TAB.set('team-connections', 'Connected');
+// Overview and Profile & Privacy became parts of the account page.
+SETTINGS_SLUG_TO_TAB.set('overview', 'Account');
+SETTINGS_SLUG_TO_TAB.set('profile-privacy', 'Account');
 // Variant C flat hub aliases.
 SETTINGS_SLUG_TO_TAB.set('communications', 'Email');
 SETTINGS_SLUG_TO_TAB.set('ai', 'Agents');
@@ -584,8 +571,6 @@ export const useSettingsTabAvailable = () => {
     switch (tab) {
       case 'Appearance':
       case 'Account':
-      case 'Rox Overview':
-      case 'Profile & Privacy':
       case 'Security & Devices':
       case 'Drive Storage':
       case 'Inference Keys':

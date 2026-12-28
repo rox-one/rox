@@ -3,7 +3,7 @@ import {
   Language,
   setInterfaceLanguage,
 } from '@app/lib/i18n';
-import { render, screen } from '@solidjs/testing-library';
+import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 const open = vi.hoisted(() => ({
@@ -16,7 +16,11 @@ vi.mock('@core/constant/availability', () => ({ OPEN: open }));
 vi.mock('@app/lib/analytics/analytics-context', () => ({
   useAnalytics: () => ({ track: () => {} }),
 }));
-vi.mock('@core/util/useCopyLink', () => ({ useCopyLink: () => () => {} }));
+const openExternalUrl = vi.hoisted(() => vi.fn());
+vi.mock('@core/util/url', async (original) => ({
+  ...(await original<typeof import('@core/util/url')>()),
+  openExternalUrl,
+}));
 
 import { Downloads } from './Downloads';
 
@@ -27,12 +31,22 @@ beforeEach(() => {
   open.phoneApps = [];
 });
 
-it('marks both apps as coming soon and links nowhere while all is closed', () => {
+const store = (name: RegExp) =>
+  screen.getByRole<HTMLButtonElement>('button', { name });
+
+it('shows both phones with closed stores while no app is out', () => {
   render(() => <Downloads />);
-  expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+  expect(screen.getByText('iPhone')).toBeTruthy();
+  expect(screen.getByText('Android')).toBeTruthy();
+  expect(store(/App Store/).disabled).toBe(true);
+  expect(store(/Google Play/).disabled).toBe(true);
   expect(screen.queryAllByRole('link')).toHaveLength(0);
+});
+
+it('never draws a code to scan', () => {
+  open.phoneApps = ['ios', 'android'];
+  render(() => <Downloads />);
   expect(screen.queryByRole('img')).toBeNull();
-  expect(screen.queryByRole('button', { name: /Copy/ })).toBeNull();
 });
 
 it('offers the Mac installer alone once only it is published', () => {
@@ -47,21 +61,20 @@ it('offers the Mac installer alone once only it is published', () => {
       'Requires macOS 14 (Sonoma) or later on a Mac with Apple silicon.'
     )
   ).toBeTruthy();
-  expect(screen.getAllByText('Coming soon')).toHaveLength(1);
 });
 
-it('shows the code of a store that lists Rox', () => {
+it('opens a store only once it lists Rox', () => {
   open.phoneApps = ['android'];
   render(() => <Downloads />);
-  expect(
-    screen.getByRole('img', { name: 'Get Rox on Google Play' })
-  ).toBeTruthy();
-  expect(screen.queryByRole('tab')).toBeNull();
+  expect(store(/App Store/).disabled).toBe(true);
+  fireEvent.click(store(/Google Play/));
+  expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(
+    expect.stringMatching(/^https:\/\/play\.google\.com\//)
+  );
 });
 
 it('never links to a store without a listing of its own', () => {
   open.phoneApps = ['ios'];
   render(() => <Downloads />);
-  expect(screen.queryByRole('img')).toBeNull();
-  expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+  expect(store(/App Store/).disabled).toBe(true);
 });

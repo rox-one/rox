@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   describeUserAgent,
   formatSecurityDate,
+  isComputerSession,
   sessionDescription,
   sessionTitle,
 } from './session-display';
@@ -70,6 +71,20 @@ describe('sessionTitle', () => {
         MAC_CHROME
       )
     ).toBe('Work laptop');
+  });
+});
+
+describe('isComputerSession', () => {
+  it.each([
+    [MAC_CHROME, true],
+    [WINDOWS_EDGE, true],
+    [IPHONE_SAFARI, false],
+  ])('tells a computer from a phone in %s', (deviceLabel, expected) => {
+    const title = sessionTitle(
+      session({ deviceLabel: asSent(deviceLabel), current: false }),
+      'x'
+    );
+    expect(isComputerSession(title)).toBe(expected);
   });
 });
 

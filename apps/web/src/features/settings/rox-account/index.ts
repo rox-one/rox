@@ -1,3 +1,4 @@
+export { AccountQuotaSection } from './AccountQuotaSection';
 export {
   type AccountScopeContextValue,
   AccountScopeProvider,
@@ -16,8 +17,18 @@ export {
 export { ContactsDirectory } from './ContactsDirectory';
 export { InferenceKeys } from './InferenceKeys';
 export { InferenceUsage } from './InferenceUsage';
-export { Overview } from './Overview';
-export { ProfilePrivacy } from './ProfilePrivacy';
+export {
+  OverviewSections,
+  type OverviewTab,
+  SetupDelayNotice,
+  useOverviewQuery,
+} from './Overview';
+export { ProfileHero } from './ProfileHero';
+export {
+  ProfilePrivacySections,
+  useProfilePrivacyQuery,
+} from './ProfilePrivacy';
+export { QueryNotice } from './QueryNotice';
 export { RoxMail } from './RoxMail';
 export { SecurityDevices } from './SecurityDevices';
 export { StorageDrive } from './StorageDrive';

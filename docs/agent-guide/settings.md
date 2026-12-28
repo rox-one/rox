@@ -13,6 +13,19 @@ the settings on it. **Apps and updates** sits in the sidebar's footer.
 switch changes what the profile overview, drive, usage, security, contacts, Rox
 Mail and team pages show; other pages are the same in both.
 
+**Profile → Account** holds everything about the person on one page: the public
+card with its state and shortcuts to security, mail and drive, personal
+details, the plan, the public profile and who may find it, published channels,
+profile links, drive usage, model keys and limits, then log out and account
+deletion. The old `/app/settings/overview` and `/app/settings/profile-privacy`
+addresses open it. Changes to the public profile wait in one bar with **Save**
+and **Discard**, shown only while something differs from the saved profile.
+**Open** on the public card shows the public page in a window with an address
+bar. The website forbids embedding, so the window draws the same public data a
+signed-out visitor gets; a closed profile says that visitors can't open it.
+**Show everyone my @rox.one address** decides which address other people see in
+the app, in emails and in notifications.
+
 Settings follow the interface language; product names, addresses, plan names
 and code stay as written. Search finds a setting by its English and translated
 names.
@@ -738,7 +751,7 @@ Left nav (feature and platform gates still apply):
 `/app/settings/mobile-app` and `/app/settings/desktop-app` links land on it)
 gets Macro onto other devices. It offers only what `apps/marketing/seo/availability.json`
 opens, the switch the website shares (`@core/constant/availability`): a closed desktop
-or mobile app is one row marked **Coming soon** with no link, and while both are closed
+or mobile app is marked **Coming soon** with no link, and while both are closed
 the rail has no Downloads button. The same switch closes the **MCP server** page's setup
 cards (`mcp`) and the roxd install steps on **Machines → New machine** (`roxd`, which
 keeps the pairing-code form). With the installers open, in a desktop browser its **Desktop app (Alpha)** section offers
@@ -757,9 +770,10 @@ Intel installer is offered only while the switch's `installers` have
 `/download/mac-intel`; without it a Mac gets one **Download for macOS**.
 A click sends the PostHog event `desktop_download_clicked` with `platform`
 (`macos`, `macos-intel` or `linux`) and `source: 'app_settings'`. Its
-**Mobile app** section has an **iPhone** / **Android** switch for the App
-Store or Google Play QR code, with **Copy link** for that store's URL. Inside
-the desktop app the page shows only the Mobile app section. Phones, tablets and
+**Mobile app** section shows an iPhone and an Android phone. Their App Store and
+Google Play buttons are disabled and marked **Coming soon**, with no QR code or
+link, until the apps are published. Inside the desktop app the page shows only
+the Mobile app section. Phones, tablets and
 the iOS and Android apps have no Downloads page.
 
 The native app page (`/app/settings/app`; inside the native apps the old
@@ -895,9 +909,11 @@ language has loaded, PostHog stores it on the person as `interface_language`
 Existing settings URLs remain valid; `connections` still opens Integrations,
 `agent-connections` aliases Integrations, and `harness` aliases Machines (tab id `Harness`, slug `runtimes`).
 
-`Usage` has a **Bots** row: what the viewer's [own bots](ai-chat.md#my-bots)
-spent on their own today, of their daily limit, and when it starts again. The
-size of the limit is not changed here.
+**Profile → Account** has a **Bots** row: what the viewer's
+[own bots](ai-chat.md#my-bots) spent on their own today, of their daily limit,
+what is left and when it starts again. Its strip of segments turns yellow at
+80%, when ordinary automations stop, and red at the limit. The size of the limit
+is not changed here.
 
 `Usage` appears directly above Billing, including for Free accounts. The
 usage-limit dialog's

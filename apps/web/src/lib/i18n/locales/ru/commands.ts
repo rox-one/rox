@@ -9,8 +9,6 @@ export default {
   createNewSplitBelow: 'Создать новую панель снизу',
   toggleSettings: 'Показать/скрыть настройки',
   account: 'Аккаунт',
-  roxOverview: 'Личное · Обзор',
-  profilePrivacy: 'Профиль и приватность',
   securityDevices: 'Вход и устройства',
   driveStorage: 'Диск и хранилище',
   inferenceKeys: 'Модели · Ключи',

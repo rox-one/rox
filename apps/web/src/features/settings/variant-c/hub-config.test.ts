@@ -16,8 +16,6 @@ const ALL_SETTINGS_TABS: SettingsTab[] = [
   'Calls',
   'Tasks',
   'Account',
-  'Rox Overview',
-  'Profile & Privacy',
   'Security & Devices',
   'Drive Storage',
   'Inference Keys',
@@ -130,6 +128,8 @@ describe('Settings Variant C hub config', () => {
     expect(settingsSlugToTab('account-managers')).toBe('Account Managers');
     expect(settingsSlugToTab('team-members')).toBe('Team Members');
     expect(settingsSlugToTab('mcp-server')).toBe('Agent');
+    expect(settingsSlugToTab('overview')).toBe('Account');
+    expect(settingsSlugToTab('profile-privacy')).toBe('Account');
   });
 
   it('gates keys on mobile and mcp on native mobile', () => {
@@ -213,12 +213,6 @@ describe('Settings Variant C hub config', () => {
       (tab) => tab.id
     );
     expect(tabs).not.toContain('apps');
-    expect(tabs).toEqual([
-      'overview',
-      'profile',
-      'privacy',
-      'security',
-      'storage',
-    ]);
+    expect(tabs).toEqual(['profile', 'security', 'storage']);
   });
 });

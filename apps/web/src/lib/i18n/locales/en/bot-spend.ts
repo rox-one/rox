@@ -65,10 +65,14 @@ export default {
   runCapZero: 'One run needs more than $0.',
 
   accountRow: 'Bots',
-  accountRowDescription:
-    'What your bots spent on their own today. Starts again on {{when}}.',
+  accountRowDescription: 'What all your bots spend on their own in a day.',
   accountSpent: '{{spent}} of {{limit}}',
   accountLeft: '{{amount}} left',
   accountLoading: 'Loading the limit for bots',
   accountFailed: "Couldn't load the limit for bots.",
+
+  accountSpentToday: 'Spent today',
+  accountOfLimit: 'of {{limit}}',
+  accountNear: 'Ordinary automations are paused until the reset.',
+  accountReached: 'The limit for today is used up. Bots go on after the reset.',
 };
