@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { expect, it } from 'vitest';
 import {
   buildPropertyDataType,

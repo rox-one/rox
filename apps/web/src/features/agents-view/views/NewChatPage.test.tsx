@@ -1,9 +1,5 @@
-import {
-  DEFAULT_LANGUAGE,
-  Language,
-  setInterfaceLanguage,
-  t,
-} from '@app/lib/i18n';
+import '@app/lib/i18n/vitest.setup';
+import { t } from '@app/lib/i18n';
 import type { InputAttachmentData } from '@channel/Input/types';
 import { CURSOR_MODELS } from '@core/component/AI/constant/cursor-models.fixture';
 import { Model } from '@core/component/AI/constant/model';

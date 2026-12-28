@@ -2,11 +2,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_session_core::model::AgentSessionId;
-use macrod_core::domain::{
+use roxd_core::domain::{
     HarnessKind, NativeSessionId, SocketPath, SteeringMode, SteeringTarget, TerminalAddress,
     WorkdirPath,
 };
-use macrod_core::mcp::{
+use roxd_core::mcp::{
     ConnectStatus, DaemonStatus, IpcConnectRequest, IpcErrorCode, IpcRequest, IpcResponse,
     IpcSessionLookup, MAX_IPC_FRAME_BYTES, McpTransport, PROMPT_MACRO_RC, TOOL_REMOTE_CONNECT,
     TOOL_REMOTE_DISCONNECT, TOOL_REMOTE_STATUS,

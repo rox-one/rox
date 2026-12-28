@@ -1,13 +1,8 @@
 [package]
 edition = "2024"
-name = "macrod_cli"
+name = "roxd_cli"
 publish = false
 version = "0.1.0"
-
-# `fake_executor` runs the daemon's own executor through this library.
-[lib]
-name = "roxd"
-path = "src/lib.rs"
 
 [[bin]]
 name = "roxd"
@@ -16,7 +11,8 @@ path = "src/main.rs"
 [dependencies]
 local_services_core = { workspace = true }
 local_services_outbound = { workspace = true }
-macrod_core = { workspace = true }
+roxd_core = { workspace = true }
+roxd_executor = { workspace = true }
 agent_session_id = { workspace = true }
 pairing_id = { workspace = true }
 # Direct crate imports are the whole typegen story: the protocol envelope,

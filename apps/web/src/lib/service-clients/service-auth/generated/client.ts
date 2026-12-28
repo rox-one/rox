@@ -5521,6 +5521,11 @@ export type sessionLoginResponse401 = {
   status: 401;
 };
 
+export type sessionLoginResponse403 = {
+  data: string;
+  status: 403;
+};
+
 export type sessionLoginResponse500 = {
   data: ErrorResponse;
   status: 500;
@@ -5532,6 +5537,7 @@ export type sessionLoginResponseSuccess = sessionLoginResponse200 & {
 export type sessionLoginResponseError = (
   | sessionLoginResponse400
   | sessionLoginResponse401
+  | sessionLoginResponse403
   | sessionLoginResponse500
 ) & {
   headers: Headers;
@@ -5557,9 +5563,16 @@ export const sessionLogin = async (
     method: 'GET',
   });
 
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: sessionLoginResponse['data'] = body ? JSON.parse(body) : {};
+  const data: sessionLoginResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
   return {
     data,
     status: res.status,

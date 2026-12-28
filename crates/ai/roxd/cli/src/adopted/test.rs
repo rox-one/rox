@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use agent_client_protocol::schema::v1::{LoadSessionRequest, PromptRequest, SessionId};
 use agent_session_id::AgentSessionId;
-use macrod_core::adapter::claude_code::encode_claude_project_path;
-use macrod_core::adopted::AdoptRegistration;
-use macrod_core::domain::{HarnessKind, NativeSessionId, SteeringTarget, TerminalAddress};
-use macrod_core::ports::AdoptedStorePort as _;
+use roxd_core::adapter::claude_code::encode_claude_project_path;
+use roxd_core::adopted::AdoptRegistration;
+use roxd_core::domain::{HarnessKind, NativeSessionId, SteeringTarget, TerminalAddress};
+use roxd_core::ports::AdoptedStorePort as _;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 

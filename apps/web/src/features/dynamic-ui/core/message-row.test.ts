@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { PreviewItem } from '@queries/preview';
 import type { MessageContext } from '@queries/preview/types';
 import { describe, expect, it } from 'vitest';

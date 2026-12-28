@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { ColumnLayout } from '@app/components/list/columns/column-layout';
 import { ListColumnHeader } from '@app/components/list/ListColumnHeader';
 import type { PropertyDefinitionDomain } from '@property/types';

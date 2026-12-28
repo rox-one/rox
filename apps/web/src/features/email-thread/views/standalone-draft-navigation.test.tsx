@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { render, waitFor } from '@solidjs/testing-library';
 import { createSignal, onCleanup, Show } from 'solid-js';
 import { expect, it, vi } from 'vitest';

@@ -6,18 +6,15 @@ allowances, credits and settlement live in `ai_billing`, which reads this
 crate's financial usage and never recomputes cost. Layers: [`core`](core/AGENTS.md), [`inbound`](inbound/AGENTS.md), [`outbound`](outbound/AGENTS.md).
 
 ## Recipes
-
 - Price a new model: `core/src/financial.rs` (rate entry) → `src/config.rs`
   (if a new Doppler-sourced rate) → test in `src/config/test.rs`.
 - Mark a feature non-billable: `NON_BILLABLE_AI_FEATURES` in
   `core/src/counting.rs`.
 
 ## Checks
-
 - `just rust-test -p ai_usage_core -p ai_usage_inbound -p ai_usage_outbound`.
 
 ## Gotchas
-
 - `UsageRecorder` (analytics) is best-effort and never fails the originating
   call; `FinancialUsage` (billable) is awaited and fail-closed. Don't conflate
   them when adding a recording path.

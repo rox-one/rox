@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { TimeEntryFieldsFragment } from '@service-storage/graphql/generated/graphql';
 import { createClient, type Exchange, makeResult } from '@urql/core';
 import { getOperationAST } from 'graphql';

@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import {
   PROPERTY_OPTION_IDS,
   SYSTEM_PROPERTY_IDS,

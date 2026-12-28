@@ -13,7 +13,7 @@ mod test;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use macrod_core::domain::{DomainError, SocketPath};
+use roxd_core::domain::{DomainError, SocketPath};
 
 use crate::profiles::ProfileName;
 

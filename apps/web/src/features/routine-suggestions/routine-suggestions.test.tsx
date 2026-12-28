@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { toast } from '@core/component/Toast/Toast';
 import { dismissPromptEverywhere } from '@queries/prompt-dismissals';
 import {

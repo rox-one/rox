@@ -35,8 +35,8 @@ fn cli_subcommands_validate_and_parse_setup_mcp_and_service_unit_flags() {
     assert_eq!(
         only.unwrap(),
         vec![
-            macrod_core::setup_mcp::McpHarness::ClaudeCode,
-            macrod_core::setup_mcp::McpHarness::Codex,
+            roxd_core::setup_mcp::McpHarness::ClaudeCode,
+            roxd_core::setup_mcp::McpHarness::Codex,
         ]
     );
 
