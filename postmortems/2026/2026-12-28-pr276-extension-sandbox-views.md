@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 276
 title: "fix(extensions): finish markdown and send field values in sandboxed views"
 date: 2026-12-28
 area: extensions
@@ -14,7 +14,7 @@ source: written
 
 # fix(extensions): finish markdown and send field values in sandboxed views
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#276](https://github.com/rox-one/rox/pull/276)
 
 ## Symptom
 
