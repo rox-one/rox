@@ -59,6 +59,10 @@ type ToolParserMap = {
     call: types.ConfigureBot;
     response: types.ConfigureBotResponse;
   };
+  ConfigureHomeWidgets: {
+    call: types.ConfigureHomeWidgets;
+    response: types.ConfigureHomeWidgetsResponse;
+  };
   ConnectMcpServer: {
     call: types.ConnectMcpServer;
     response: types.ConnectMcpServerResponse;
@@ -489,6 +493,10 @@ type ToolParserMap = {
     response: types.SurfacesReport;
   };
   ReadForm: { call: types.ReadForm; response: types.ReadResult };
+  ReadHomeWidgets: {
+    call: types.ReadHomeWidgets;
+    response: types.ReadHomeWidgetsResponse;
+  };
   ReadIllustratorDocument: {
     call: types.ReadIllustratorDocument;
     response: types.ReadIllustratorDocumentResponse;
@@ -738,6 +746,10 @@ const toolParserMap = {
   ConfigureBot: {
     call: schemas.ConfigureBot,
     response: schemas.ConfigureBotResponse,
+  },
+  ConfigureHomeWidgets: {
+    call: schemas.ConfigureHomeWidgets,
+    response: schemas.ConfigureHomeWidgetsResponse,
   },
   ConnectMcpServer: {
     call: schemas.ConnectMcpServer,
@@ -1217,6 +1229,10 @@ const toolParserMap = {
     response: schemas.SurfacesReport,
   },
   ReadForm: { call: schemas.ReadForm, response: schemas.ReadResult },
+  ReadHomeWidgets: {
+    call: schemas.ReadHomeWidgets,
+    response: schemas.ReadHomeWidgetsResponse,
+  },
   ReadIllustratorDocument: {
     call: schemas.ReadIllustratorDocument,
     response: schemas.ReadIllustratorDocumentResponse,
@@ -1501,6 +1517,10 @@ type ToolDataMap = {
   ConfigureBot: {
     call: types.ConfigureBot;
     response: types.ConfigureBotResponse;
+  };
+  ConfigureHomeWidgets: {
+    call: types.ConfigureHomeWidgets;
+    response: types.ConfigureHomeWidgetsResponse;
   };
   ConnectMcpServer: {
     call: types.ConnectMcpServer;
@@ -1932,6 +1952,10 @@ type ToolDataMap = {
     response: types.SurfacesReport;
   };
   ReadForm: { call: types.ReadForm; response: types.ReadResult };
+  ReadHomeWidgets: {
+    call: types.ReadHomeWidgets;
+    response: types.ReadHomeWidgetsResponse;
+  };
   ReadIllustratorDocument: {
     call: types.ReadIllustratorDocument;
     response: types.ReadIllustratorDocumentResponse;
