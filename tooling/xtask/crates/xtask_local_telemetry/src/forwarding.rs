@@ -1,10 +1,8 @@
-//! Forwarding the local stack's own telemetry. With `services = true` in the
-//! settings file, `just run_local` starts a forwarder container (Grafana Alloy,
-//! `docker/grafana-forwarder/`) that the machine's lgtm collector copies every
-//! trace, log and metric to, and that sends them on, sampled and tagged with this
-//! machine's name, to the settings' endpoint with its token. `xtask_local` runs
-//! the containers; this module decides whether forwarding is on, names the
-//! machine, and writes the token where only the forwarder reads it.
+//! Whether the settings file asks to forward the local stack's own telemetry
+//! (`services = true`), where to and under which machine name, and writing the
+//! token where only a forwarder (`docker/grafana-forwarder/`) reads it.
+//! `xtask_local` starts no forwarder: it uses the answer to name the instance on
+//! the stack's telemetry and to link the dashboard.
 
 use std::fs::{DirBuilder, File, Permissions};
 use std::io::Write;

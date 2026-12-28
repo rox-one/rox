@@ -49,7 +49,6 @@ fn only_the_login_page_is_addressed_for_a_browser() {
         .position(|argument| argument == "--browser-url")
         .map(|flag| command[flag + 1].clone());
     assert_eq!(browser_url, Some(format!("http://localhost:{port}")));
-    assert_eq!(idp().issuer, "http://outlook-emulator:8080/common/v2.0");
 }
 
 /// Graph only notifies an HTTPS address, so the workers hand the emulator

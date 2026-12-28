@@ -21,8 +21,7 @@ mod test;
 /// What the local `google`/`google_gmail` OIDC identity providers
 /// authenticate against: a real Google OAuth web client from the run env
 /// (the Internal client in the `macro-email-testing` GCP project — see the
-/// macro-2634 proposal), or without one the stack's Gmail emulator
-/// (`google_emulator::idp`).
+/// macro-2634 proposal). Without one the stack has no Google provider.
 pub struct GoogleIdp {
     pub client_id: String,
     pub client_secret: String,
@@ -115,7 +114,7 @@ impl GithubIdp {
 }
 
 /// What the local `microsoft` OIDC identity provider authenticates against:
-/// the stack's Outlook emulator (`microsoft_emulator::idp`). There is no
+/// an Outlook emulator, which the runner does not start. There is no
 /// provider for a real Microsoft client: its registered redirect URIs do not
 /// name a local stack.
 pub struct MicrosoftIdp {

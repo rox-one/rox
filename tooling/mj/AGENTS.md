@@ -39,8 +39,8 @@ label set live in `src/core/report.rs`; sizing types live in `src/core/resources
 
 ## Gotchas
 
-- Off under `CI` and `ROX_LOCAL_TELEMETRY=off`. Missing settings or 401/403
-  fetches a token in a detached process without waiting.
+- Off unless `ROX_LOCAL_TELEMETRY=on` and a settings file exists; nothing creates
+  that file.
 - Failed exports back off 5 min (`~/.local/state/mj`); the next success reports
   drops. Delta metrics: query with `sum_over_time`, not `rate`; find runs via
   traces (`mj.name`).

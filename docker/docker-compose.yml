@@ -689,10 +689,8 @@ services:
       GF_AUTH_BASIC_ENABLED: "false"
       GF_AUTH_DISABLE_SIGNOUT_MENU: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
-      # Empty: nothing leaves the machine. `just run_local` sets it to the
-      # grafana-forwarder below while the local telemetry settings say
-      # `services = true`; the collector then copies everything it receives
-      # there. Changing it recreates the container (run_local does that).
+      # Empty: nothing leaves the machine. `just run_local` never sets it. An
+      # address here would make the collector copy everything it receives there.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${ROX_LGTM_FORWARD_ENDPOINT:-}
       # Store OTLP delta metrics as they arrive. mj (tooling/mj) sends each
       # build command's numbers once, as deltas: a short-lived process has no
@@ -727,11 +725,9 @@ services:
   # grafana-forwarder — profile: grafana-forwarder
   # Sends the lgtm collector's copy of every local stack's telemetry to the
   # hosted Grafana: Grafana Alloy running docker/grafana-forwarder/config.alloy,
-  # which samples traces and tags everything with the machine's name. Started,
-  # updated and removed by `just run_local` from the local telemetry settings
-  # (`services = true`; docs/development/running-locally.md), which copies the
-  # config and the token into a private directory outside every worktree.
-  # Don't start it by hand: without that directory it has no token.
+  # which samples traces and tags everything with the machine's name. Nothing
+  # starts it (docs/development/running-locally.md), and without a directory
+  # holding the config and a token (ROX_GRAFANA_FORWARDER_DIR) it can't send.
   # ============================================================================
   grafana-forwarder:
     profiles:

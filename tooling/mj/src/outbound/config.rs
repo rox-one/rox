@@ -3,10 +3,9 @@
 //!
 //! The collector is the one local build telemetry uses
 //! (`local_telemetry_config`): the endpoint and write-only token in
-//! `~/.config/macro/local-telemetry.toml`, off with `ROX_LOCAL_TELEMETRY=off`,
-//! `enabled = false` or under `CI`. mj never prompts or waits for it: with no
-//! file yet it exports nothing and fetches the token in a detached process,
-//! so a later run exports. A settings problem is one line on stderr and never
+//! `~/.config/macro/local-telemetry.toml`, off unless `ROX_LOCAL_TELEMETRY=on`
+//! and the file exists without `enabled = false`. Nothing creates the file, and
+//! mj never prompts for it. A settings problem is one line on stderr and never
 //! affects the command.
 
 use std::fmt;

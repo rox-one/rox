@@ -10,8 +10,8 @@ process, or in a local stack. Add an endpoint only once our code calls it. Micro
 
 - In a test: `GmailEmulator::start(Seed::with_mailboxes([...]))`, then point the real
   client at `emulator.gmail_url()` (etc.) with `emulator.access_token(email)`.
-- A local stack runs it as a sidecar (`xtask_local`'s `google_emulator.rs`) and sets every
-  `OVERRIDE_*` URL; elsewhere set the typed overrides yourself
+- `email_e2e` runs it as Google; local stacks don't start it. Elsewhere set the typed
+  overrides (`xtask_local`'s `google_emulator.rs` lists them) yourself
   (`.agents/rules/config-and-service-urls.md`).
 - New Gmail endpoint: a `Route` with quota units in `src/fault.rs` → a handler through
   `gate::mailbox_request` in `src/gmail_routes.rs` → a test in `src/test/` with the real

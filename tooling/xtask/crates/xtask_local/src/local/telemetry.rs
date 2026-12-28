@@ -1,4 +1,4 @@
-//! What a run records as local telemetry (on unless the developer opted out):
+//! What a run records as local telemetry (off unless the developer turned it on):
 //! the run, every step, each service build and its slowest crates, and each
 //! container's health wait. Steps are spans placed in their lane and under the
 //! step they ran inside, so a run's trace reads as its waterfall.
