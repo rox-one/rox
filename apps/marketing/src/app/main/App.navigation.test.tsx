@@ -21,9 +21,6 @@ vi.mock('../../lib/theme/utils/themeUtils', () => ({
 vi.mock('../../features/marketing/components/DemoMentionMenu', () => ({
   DemoMentionMenu: () => null,
 }));
-vi.mock('../components/dialogs/DialogTheme', () => ({
-  DialogTheme: () => null,
-}));
 vi.mock('../../features/marketing/components/DemoBookingDialog', () => ({
   DemoBookingDialog: () => null,
 }));

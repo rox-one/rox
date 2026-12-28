@@ -125,7 +125,7 @@ export function MailScene() {
                         );
                       }}
                       aria-pressed={done()}
-                      aria-label={`Задача из письма «${mail.title}»`}
+                      aria-label={`${done() ? 'Задача создана' : 'В задачу'}: письмо «${mail.title}»`}
                     >
                       <SiteIcon name="task" size={13} />
                       {done() ? 'Задача создана' : 'В задачу'}

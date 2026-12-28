@@ -1,7 +1,6 @@
 import { type Component, createSignal, onCleanup, onMount } from 'solid-js';
 import { NoHydration, render } from 'solid-js/web';
 import type { ModuleId } from '../../core/modules';
-import { scenesMoving } from './motion';
 import './scenes.css';
 
 /** The scenes are in the prerendered page only; the browser build drops this
@@ -25,7 +24,14 @@ export function SceneHost(props: { id: ModuleId }) {
     let dispose: (() => void) | undefined;
     let gone = false;
     const start = async () => {
-      const { SCENES } = await import('./index');
+      let SCENES: Record<ModuleId, Component>;
+      try {
+        ({ SCENES } = await import('./index'));
+      } catch {
+        // The still picture stays; the next time it comes near, try again.
+        if (!gone) near.observe(host);
+        return;
+      }
       if (gone) return;
       const Scene = SCENES[props.id];
       host.replaceChildren();
@@ -35,7 +41,7 @@ export function SceneHost(props: { id: ModuleId }) {
     const near = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
-        near.disconnect();
+        near.unobserve(host);
         void start();
       },
       { root: host.closest('#app-scroll-root'), rootMargin: AHEAD }
@@ -48,12 +54,7 @@ export function SceneHost(props: { id: ModuleId }) {
     });
   });
   return (
-    <div
-      ref={host}
-      class="rs-host"
-      data-live={live()}
-      data-still={!scenesMoving()}
-    >
+    <div ref={host} class="rs-host" data-live={live()} inert={!live()}>
       <NoHydration>{prerendered?.[props.id]({})}</NoHydration>
     </div>
   );

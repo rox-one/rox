@@ -166,7 +166,7 @@ export function HomePage() {
   let page!: HTMLElement;
   onMount(() => followPointer(page));
   return (
-    <main ref={page} class="rx rx-home" lang="ru">
+    <main ref={page} class="rx rx-home" lang="ru" data-still={!scenesMoving()}>
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
           <RoxAppIcon size={88} />

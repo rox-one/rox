@@ -1,5 +1,4 @@
 import Calendar from '@icon/system/regular/calendar-blank.svg';
-import Flag from '@icon/system/regular/flag.svg';
 import Folder from '@icon/system/regular/folder-simple.svg';
 import High from '@icon/system/regular/priority-high.svg';
 import Low from '@icon/system/regular/priority-low.svg';
@@ -121,8 +120,10 @@ export function TaskScene() {
     )
   );
 
+  let list!: HTMLDivElement;
   const toggleTask = (id: string) => {
     scene.take();
+    const inList = list.contains(document.activeElement);
     setStatus((all) => ({
       ...all,
       [id]:
@@ -132,11 +133,16 @@ export function TaskScene() {
             : FIRST[id]!
           : 'done',
     }));
+    // The row is drawn anew in its new group, so the focus follows it there.
+    if (inList)
+      list
+        .querySelector<HTMLElement>(`[data-task="${id}"] .rs-round`)
+        ?.focus({ preventScroll: true });
   };
   const togglePart = (part: string) => {
     scene.take();
-    setParts((list) =>
-      list.includes(part) ? list.filter((p) => p !== part) : [...list, part]
+    setParts((all) =>
+      all.includes(part) ? all.filter((p) => p !== part) : [...all, part]
     );
   };
 
@@ -166,7 +172,7 @@ export function TaskScene() {
         </span>
       </div>
 
-      <div class="rs-tasks-list">
+      <div class="rs-tasks-list" ref={list}>
         <For each={STATUSES}>
           {(group) => (
             <section>
@@ -183,7 +189,11 @@ export function TaskScene() {
               <For each={TASKS}>
                 {(item) => (
                   <Show when={status()[item.id] === group.id}>
-                    <div class="rs-task" data-open={picked() === item.id}>
+                    <div
+                      class="rs-task"
+                      data-task={item.id}
+                      data-open={picked() === item.id}
+                    >
                       <button
                         type="button"
                         class="rs-round"
@@ -276,10 +286,6 @@ export function TaskScene() {
               <span>
                 <Folder width="13" height="13" aria-hidden="true" />
                 {current.tag}
-              </span>
-              <span>
-                <Flag width="13" height="13" aria-hidden="true" />
-                До пятницы
               </span>
             </div>
           </div>

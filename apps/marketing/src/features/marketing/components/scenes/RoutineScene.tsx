@@ -30,13 +30,13 @@ const ROUTINES: readonly {
     ],
   },
   {
-    id: 'form',
-    title: 'Ответ в форме',
+    id: 'call',
+    title: 'Конец звонка',
     steps: [
-      { icon: 'form', title: 'Заполнили форму', text: 'По событию' },
-      { icon: 'database', title: 'Добавить запись', text: 'База «Заявки»' },
-      { icon: 'agent', title: 'Подготовить ответ', text: 'Агент' },
-      { icon: 'call', title: 'Предложить встречу', text: 'Ссылка для записи' },
+      { icon: 'call', title: 'Звонок завершён', text: 'По событию' },
+      { icon: 'agent', title: 'Прочитать запись', text: 'Агент' },
+      { icon: 'task', title: 'Завести задачи', text: 'С исполнителями' },
+      { icon: 'chat', title: 'Прислать итоги', text: 'Канал «Запуск»' },
     ],
   },
 ];

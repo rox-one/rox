@@ -6,7 +6,7 @@ package manifest, Vite entry points, TypeScript aliases, styles, assets, and UI
 components. Application UI changes must not alter the website.
 
 The website has two palettes: light, the default (stored under its first name,
-`cream`: white page, ink `#0b0f14`), and dark. The theme toggle in the footer
+`cream`: white page, ink `#16181b`), and dark. The theme toggle in the footer
 (`ThemeToggle`) switches between them and keeps
 the choice in `localStorage` under `macro-site-palette`. `?theme=cream` or
 `?theme=dark` pins a palette for one URL. `/changelog`, `/directory` and
@@ -66,8 +66,9 @@ source. Something planned but not available is shown with a «Скоро» label
 link.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
-stops while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion or pressed the pause button above the cards.
+waits while a pointer or focus is on it, and rests on one finished step when the
+visitor asked for reduced motion. The pause button above the cards stops all
+movement of the page where it is.
 `SceneHost` puts that resting step into the prerendered page and loads the
 scenes' code shortly before the first one is reached, so a new scene must draw
 the same resting step on the server and in the browser. Register it in

@@ -58,7 +58,7 @@ export function ChatScene() {
                     type="button"
                     class="rs-like"
                     aria-pressed={liked()}
-                    aria-label={`Реакция на сообщение: ${message.text}`}
+                    aria-label={`${message.like} ${liked() ? 3 : 2}, реакция на сообщение: ${message.text}`}
                     disabled={!shown(index())}
                     onClick={() =>
                       setLikes((list) =>

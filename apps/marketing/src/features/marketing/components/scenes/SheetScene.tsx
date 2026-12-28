@@ -23,7 +23,7 @@ export function SheetScene() {
     <div class="rs-panel rs-sheet" ref={scene.ref}>
       <p class="rs-head">
         <SiteIcon name="table" size={14} />
-        <code>=СУММ(C2:C5)</code>
+        <code>=SUM(C2:C5)</code>
       </p>
       <table class="rs-table">
         <thead>

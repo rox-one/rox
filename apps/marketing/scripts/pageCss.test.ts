@@ -17,6 +17,10 @@ describe('stillSelector', () => {
     expect(stillSelector('.a > ::after')).toBe('.a > *');
     expect(stillSelector('.a:hover .b')).toBeNull();
     expect(stillSelector('.a:not(:hover)')).toBe('.a');
+    expect(stillSelector('.a:is(:hover, [aria-pressed="true"]) b')).toBe(
+      '.a:is([aria-pressed="true"]) b'
+    );
+    expect(stillSelector('.a:is(:hover, :focus)')).toBeNull();
   });
 });
 

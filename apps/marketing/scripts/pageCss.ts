@@ -103,6 +103,17 @@ export function parseCss(css: string): CssNode[] {
 
 const INTERACTION = /:(?:hover|active|focus(?:-visible|-within)?)\b/;
 
+/** Removes the branches of `:is()` and `:where()` that need a pointer or focus,
+    when another branch can match without them. */
+const withoutInteraction = (selector: string): string =>
+  selector.replace(
+    /:(is|where)\(((?:[^()]|\([^()]*\))*)\)/g,
+    (whole, name, list) => {
+      const calm = splitSelectors(list).filter((s) => !INTERACTION.test(s));
+      return calm.length ? `:${name}(${calm.join(',')})` : whole;
+    }
+  );
+
 /**
  * The form of a selector that can be looked up in a still document, or null
  * when it only applies while someone interacts with the page.
@@ -111,7 +122,7 @@ export function stillSelector(selector: string): string | null {
   // A part that stood alone, as in `.a > ::before`, leaves "any element".
   const drop = (part: string, at: number, whole: string) =>
     at === 0 || /[\s>+~]/.test(whole[at - 1]) ? '*' : '';
-  const still = selector
+  const still = withoutInteraction(selector)
     .replace(/:not\([^()]*\)/g, (part, at, whole) =>
       INTERACTION.test(part) ? drop(part, at, whole) : part
     )
@@ -166,7 +177,7 @@ export function usedCss(nodes: CssNode[], used: ReadonlySet<string>): string {
 }
 
 /** Applies the full stylesheets together, so the page is restyled only once. */
-const APPLY = `<script>function pageCss(link){link.onload=null;link.dataset.later='ready';var all=[].slice.call(document.querySelectorAll('link[data-later]'));if(all.every(function(one){return one.dataset.later}))all.forEach(function(one){one.media='all'})}</script>`;
+const APPLY = `<script>function pageCss(link){link.onload=link.onerror=null;link.dataset.later='ready';var all=[].slice.call(document.querySelectorAll('link[data-later]'));if(all.every(function(one){return one.dataset.later}))all.forEach(function(one){one.media='all'})}</script>`;
 
 const LINK = /<link rel="stylesheet" crossorigin href="(\/[^"]+\.css)">/g;
 
@@ -243,7 +254,7 @@ export class PageCss {
     const [first, ...rest] = hrefs;
     let result = html;
     const later = (href: string) =>
-      `<link data-later rel="stylesheet" crossorigin href="${href}" media="print" onload="pageCss(this)"><noscript><link rel="stylesheet" href="${href}"></noscript>`;
+      `<link data-later rel="stylesheet" crossorigin href="${href}" media="print" onload="pageCss(this)" onerror="pageCss(this)"><noscript><link rel="stylesheet" href="${href}"></noscript>`;
     const linkOf = (href: string) =>
       `<link rel="stylesheet" crossorigin href="${href}">`;
     result = result.replace(

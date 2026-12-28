@@ -211,7 +211,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/github': 'GitHub',
   '/sdk': 'Rox SDK',
   '/pricing': 'Pricing',
-  '/changelog': 'Что нового',
+  '/changelog': 'Changelog',
   '/directory': 'Rox Directory',
   '/plugins': 'Расширения и боты',
   '/download': 'Download',

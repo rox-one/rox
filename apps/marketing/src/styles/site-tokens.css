@@ -24,12 +24,6 @@
   --rx-glass: rgb(0 0 0 / 62%);
   --rx-shine: rgb(255 255 255 / 5%);
   /* A dark panel keeps the same ink in both palettes. */
-  --rx-panel: #11171d;
-  --rx-panel-raised: #171e26;
-  --rx-panel-line: #2a343e;
-  --rx-panel-ink: #fff;
-  --rx-panel-muted: #a9b4bf;
-  --rx-panel-accent: #8fc7ee;
   --rx-mail: #7db4e6;
   --rx-task: #5bc596;
   --rx-call: #eb9b66;
@@ -72,8 +66,6 @@ html[data-palette="cream"] {
     0 12px 32px -12px rgb(0 0 0 / 12%);
   --rx-glass: rgb(255 255 255 / 68%);
   --rx-shine: rgb(255 255 255 / 85%);
-  --rx-panel: #0d1218;
-  --rx-panel-raised: #141b22;
   --rx-mail: #2c6aa8;
   --rx-task: #1b7a50;
   --rx-call: #a4521b;
@@ -109,16 +101,6 @@ html[data-palette="cream"] {
   border-color: var(--rx-line-strong);
   background: var(--rx-bg);
   color: var(--rx-ink);
-}
-.rx-button-on-dark {
-  border-color: #fff;
-  background: #fff;
-  color: #0b0f14;
-}
-.rx-button-ghost {
-  border-color: #4a5560;
-  background: transparent;
-  color: #fff;
 }
 .rx-button:hover {
   opacity: 0.85;
