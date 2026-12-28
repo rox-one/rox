@@ -1,16 +1,18 @@
-import Pause from '@icon/system/regular/pause.svg';
-import Play from '@icon/system/regular/play.svg';
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModuleTile } from '../components/ModuleTile';
+import { MotionSwitch } from '../components/MotionSwitch';
+import { PageHeading } from '../components/PageHeading';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
-import { scenesMoving, setScenesMoving } from '../components/scenes/motion';
+import { scenesMoving } from '../components/scenes/motion';
 import { OPEN } from '../core/availability';
 import { MODULES } from '../core/modules';
 import { GITHUB_URL, type SiteIconName } from '../core/site-links';
+import { followPointer } from '../primitives/followPointer';
+import './page.css';
 import './home-page.css';
 
 const POINTS: readonly {
@@ -130,30 +132,6 @@ const ORBIT: readonly {
   { icon: 'routine', x: 552, y: 170, turn: -9, depth: 28 },
 ];
 
-/** Tells the styles where the pointer is, for the chips and the light on a
-    card. One listener serves the whole page. */
-function followPointer(page: HTMLElement) {
-  if (!window.matchMedia('(hover: hover)').matches) return;
-  page.addEventListener(
-    'pointermove',
-    (event) => {
-      if (!(event.target instanceof Element)) return;
-      const area = event.target.closest<HTMLElement>('.rx-hero, .rx-tile');
-      if (!area) return;
-      const box = area.getBoundingClientRect();
-      const [x, y] = [event.clientX - box.left, event.clientY - box.top];
-      if (area.matches('.rx-tile')) {
-        area.style.setProperty('--mx', `${x}px`);
-        area.style.setProperty('--my', `${y}px`);
-      } else {
-        area.style.setProperty('--px', (x / box.width - 0.5).toFixed(3));
-        area.style.setProperty('--py', (y / box.height - 0.5).toFixed(3));
-      }
-    },
-    { passive: true }
-  );
-}
-
 /** The home page of the website. It is static, so it paints from the HTML. */
 export function HomePage() {
   setPageSeo({
@@ -166,7 +144,12 @@ export function HomePage() {
   let page!: HTMLElement;
   onMount(() => followPointer(page));
   return (
-    <main ref={page} class="rx rx-home" lang="ru" data-still={!scenesMoving()}>
+    <main
+      ref={page}
+      class="rx rx-page rx-home"
+      lang="ru"
+      data-still={!scenesMoving()}
+    >
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
           <RoxAppIcon size={88} />
@@ -191,18 +174,7 @@ export function HomePage() {
             </span>
           )}
         </For>
-        <h1>
-          <For each={HEADING.split(' ')}>
-            {(word, index) => (
-              <>
-                {index() > 0 && ' '}
-                <span class="rx-word" style={{ '--i': index() }}>
-                  {word}
-                </span>
-              </>
-            )}
-          </For>
-        </h1>
+        <PageHeading text={HEADING} />
         <p>
           Почта, чаты, звонки, задачи и документы связаны между собой. Агенты
           работают в том же приложении, что и команда.
@@ -217,19 +189,7 @@ export function HomePage() {
       <section class="rx-section" aria-labelledby="rx-inside">
         <div class="rx-inside">
           <h2 id="rx-inside">Всё работает вместе</h2>
-          <button
-            type="button"
-            class="rx-pause"
-            onClick={() => setScenesMoving(!scenesMoving())}
-          >
-            <Show
-              when={scenesMoving()}
-              fallback={<Play width="13" height="13" aria-hidden="true" />}
-            >
-              <Pause width="13" height="13" aria-hidden="true" />
-            </Show>
-            {scenesMoving() ? 'Остановить движение' : 'Включить движение'}
-          </button>
+          <MotionSwitch />
         </div>
         <div class="rx-bento">
           <For each={MODULES}>{(module) => <ModuleTile module={module} />}</For>

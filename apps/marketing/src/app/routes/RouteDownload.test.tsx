@@ -29,7 +29,8 @@ vi.mock('../../features/marketing/core/availability', () => ({ OPEN: open }));
 const MAC_AND_LINUX = ['/download/mac', '/download/linux'];
 const WITH_INTEL = [...MAC_AND_LINUX, '/download/mac-intel'];
 
-const HINT = 'Not sure? Apple menu → About This Mac shows your chip.';
+const HINT =
+  'Не знаете, какой у вас чип? Откройте меню Apple и пункт «Об этом Mac».';
 
 function visitWith(userAgent: string) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
@@ -40,7 +41,7 @@ function visitWith(userAgent: string) {
   ));
 }
 
-function downloadLinks(list = 'Desktop installers') {
+function downloadLinks(list = 'Приложения для компьютера') {
   return within(screen.getByRole('list', { name: list }))
     .getAllByRole('link')
     .map((link) => [link.textContent, link.getAttribute('href')]);
@@ -48,19 +49,11 @@ function downloadLinks(list = 'Desktop installers') {
 
 beforeEach(() => {
   publish(MAC_AND_LINUX);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal(
     'IntersectionObserver',
     class {
       observe() {}
-      disconnect() {}
-    }
-  );
-  // The phone toggle's sliding indicator measures itself.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
       disconnect() {}
     }
   );
@@ -92,55 +85,55 @@ describe('RouteDownload', () => {
   it('offers a published Mac app and the browser to everyone else', () => {
     publish(['/download/mac'], []);
     visitWith(MAC);
-    expect(downloadLinks()).toEqual([['Download for macOS', '/download/mac']]);
-    expect(screen.queryByText(/Also available for/)).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Mobile app' })).toBeNull();
-    expect(screen.getByText('Available for macOS')).toBeTruthy();
+    expect(downloadLinks()).toEqual([['Скачать для macOS', '/download/mac']]);
+    expect(screen.queryByText(/Есть и для/)).toBeNull();
+    expect(
+      screen.queryByRole('heading', { name: 'Rox на телефоне' })
+    ).toBeNull();
+    expect(screen.getByText('Приложение для macOS.')).toBeTruthy();
     cleanup();
 
     visitWith(LINUX);
-    expect(downloadLinks()).toEqual([['Download for macOS', '/download/mac']]);
+    expect(downloadLinks()).toEqual([['Скачать для macOS', '/download/mac']]);
     expect(
       screen
-        .getByRole('link', { name: 'Use Rox in your browser' })
+        .getByRole('link', { name: 'Откройте Rox в браузере' })
         .getAttribute('href')
     ).toBe('/app');
   });
 
   it('offers only the visitor installer, with the other as a link', () => {
     visitWith(MAC);
-    expect(downloadLinks()).toEqual([['Download for macOS', '/download/mac']]);
+    expect(downloadLinks()).toEqual([['Скачать для macOS', '/download/mac']]);
     expect(
-      screen.getByRole('link', { name: 'Download for Linux' })
+      screen.getByRole('link', { name: 'Скачать для Linux' })
     ).toHaveProperty('pathname', '/download/linux');
     cleanup();
 
     visitWith(LINUX);
-    expect(downloadLinks()).toEqual([
-      ['Download for Linux', '/download/linux'],
-    ]);
+    expect(downloadLinks()).toEqual([['Скачать для Linux', '/download/linux']]);
     expect(
-      screen.getByRole('link', { name: 'Download for macOS' })
+      screen.getByRole('link', { name: 'Скачать для macOS' })
     ).toHaveProperty('pathname', '/download/mac');
   });
 
   it('offers every installer to computers without one', () => {
     visitWith('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
     expect(downloadLinks()).toEqual([
-      ['Download for macOS', '/download/mac'],
-      ['Download for Linux', '/download/linux'],
+      ['Скачать для macOS', '/download/mac'],
+      ['Скачать для Linux', '/download/linux'],
     ]);
-    expect(screen.getByText(/A native Windows app is on the way/)).toBeTruthy();
+    expect(screen.getByText(/Приложения для Windows пока нет/)).toBeTruthy();
     cleanup();
 
     visitWith('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)');
     expect(downloadLinks()).toHaveLength(2);
-    expect(screen.getByText(/On another computer/)).toBeTruthy();
+    expect(screen.getByText(/Другой компьютер/)).toBeTruthy();
   });
 
   it('leaves installer clicks to the browser, not the router', () => {
     visitWith(LINUX);
-    for (const name of ['Download for Linux', 'Download for macOS']) {
+    for (const name of ['Скачать для Linux', 'Скачать для macOS']) {
       // The router cancels the clicks it handles; the edge serves these paths.
       expect(fireEvent.click(screen.getByRole('link', { name }))).toBe(true);
     }
@@ -148,7 +141,7 @@ describe('RouteDownload', () => {
 
   it('records which installer was clicked', () => {
     visitWith(LINUX);
-    const link = screen.getByRole('link', { name: 'Download for macOS' });
+    const link = screen.getByRole('link', { name: 'Скачать для macOS' });
     // jsdom cannot follow the installer link.
     link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);
@@ -158,38 +151,33 @@ describe('RouteDownload', () => {
     );
   });
 
-  it('switches the phone QR code between iPhone and Android', () => {
+  it('shows the codes of both phone stores on a computer', () => {
     visitWith(LINUX);
-    expect(
-      screen.getByRole('img', { name: 'QR code for App Store' })
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'Android' }));
-    expect(
-      screen.getByRole('img', { name: 'QR code for Google Play' })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Get Rox on Google Play' })
-    ).toHaveProperty('href', ANDROID_PLAY_STORE_URL);
-  });
-
-  it('starts the QR code on the visitor phone platform', () => {
-    visitWith('Mozilla/5.0 (Linux; Android 14; Pixel Tablet)');
-    expect(
-      screen.getByRole('img', { name: 'QR code for Google Play' })
-    ).toBeTruthy();
+    for (const [store, url] of [
+      ['App Store', IOS_APP_STORE_URL],
+      ['Google Play', ANDROID_PLAY_STORE_URL],
+    ]) {
+      expect(
+        screen.getByRole('img', { name: `Код для ${store}` })
+      ).toBeTruthy();
+      expect(screen.getByRole('link', { name: store })).toHaveProperty(
+        'href',
+        url
+      );
+    }
   });
 
   it('leads the phone list with the phone platform store', () => {
     visitWith('Mozilla/5.0 (Linux; Android 14; Pixel 8)');
-    expect(downloadLinks('Mobile apps')).toEqual([
-      ['Download for Android', ANDROID_PLAY_STORE_URL],
-      ['Download for iOS', IOS_APP_STORE_URL],
+    expect(downloadLinks('Приложения для телефона')).toEqual([
+      ['Скачать для Android', ANDROID_PLAY_STORE_URL],
+      ['Скачать для iPhone', IOS_APP_STORE_URL],
     ]);
     cleanup();
     visitWith('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
-    expect(downloadLinks('Mobile apps')).toEqual([
-      ['Download for iOS', IOS_APP_STORE_URL],
-      ['Download for Android', ANDROID_PLAY_STORE_URL],
+    expect(downloadLinks('Приложения для телефона')).toEqual([
+      ['Скачать для iPhone', IOS_APP_STORE_URL],
+      ['Скачать для Android', ANDROID_PLAY_STORE_URL],
     ]);
   });
 
@@ -203,21 +191,19 @@ describe('RouteDownload', () => {
 
     it('get no Intel installer until one is published', () => {
       visitWith(MAC);
-      expect(downloadLinks()).toEqual([
-        ['Download for macOS', '/download/mac'],
-      ]);
+      expect(downloadLinks()).toEqual([['Скачать для macOS', '/download/mac']]);
       expect(screen.queryByRole('link', { name: /Intel/ })).toBeNull();
       expect(screen.queryByText(HINT)).toBeNull();
     });
 
-    it('lead with Apple silicon, Intel as a link, and a hint when the browser cannot tell', async () => {
+    it('lead with Apple Silicon, Intel as a link, and a hint when the browser cannot tell', async () => {
       publish(WITH_INTEL);
       visitWith(MAC);
       expect(downloadLinks()).toEqual([
-        ['Download for Apple silicon', '/download/mac'],
+        ['Скачать для Apple Silicon', '/download/mac'],
       ]);
       expect(
-        screen.getByRole('link', { name: 'Download for Intel' })
+        screen.getByRole('link', { name: 'Скачать для Intel' })
       ).toHaveProperty('pathname', '/download/mac-intel');
       expect(await screen.findByText(HINT)).toBeTruthy();
     });
@@ -228,16 +214,14 @@ describe('RouteDownload', () => {
       visitWith(MAC);
       await vi.waitFor(() => {
         expect(downloadLinks()).toEqual([
-          ['Download for Intel', '/download/mac-intel'],
+          ['Скачать для Intel', '/download/mac-intel'],
         ]);
       });
       expect(
-        screen.getByText(
-          'Requires macOS 14 (Sonoma) or later on a Mac with an Intel processor.'
-        )
+        screen.getByText('macOS 14 Sonoma или новее, Mac с процессором Intel')
       ).toBeTruthy();
       expect(
-        screen.getByRole('link', { name: 'Download for Apple silicon' })
+        screen.getByRole('link', { name: 'Скачать для Apple Silicon' })
       ).toHaveProperty('pathname', '/download/mac');
       expect(screen.queryByText(HINT)).toBeNull();
     });
@@ -246,15 +230,15 @@ describe('RouteDownload', () => {
       publish(WITH_INTEL);
       visitWith(LINUX);
       expect(
-        screen.getByRole('link', { name: 'Download for Mac (Intel)' })
+        screen.getByRole('link', { name: 'Скачать для Mac (Intel)' })
       ).toHaveProperty('pathname', '/download/mac-intel');
       cleanup();
 
       visitWith('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
       expect(downloadLinks()).toEqual([
-        ['Download for Mac (Apple silicon)', '/download/mac'],
-        ['Download for Mac (Intel)', '/download/mac-intel'],
-        ['Download for Linux', '/download/linux'],
+        ['Скачать для Mac (Apple Silicon)', '/download/mac'],
+        ['Скачать для Mac (Intel)', '/download/mac-intel'],
+        ['Скачать для Linux', '/download/linux'],
       ]);
       expect(screen.queryByText(HINT)).toBeNull();
     });
@@ -262,7 +246,7 @@ describe('RouteDownload', () => {
     it('record Intel downloads as macos-intel', () => {
       publish(WITH_INTEL);
       visitWith(MAC);
-      const link = screen.getByRole('link', { name: 'Download for Intel' });
+      const link = screen.getByRole('link', { name: 'Скачать для Intel' });
       link.addEventListener('click', (event) => event.preventDefault());
       fireEvent.click(link);
       expect(analytics.trackPosthog).toHaveBeenCalledExactlyOnceWith(

@@ -3,6 +3,7 @@ import type { Component, ParentComponent } from 'solid-js';
 import {
   createEffect,
   createSignal,
+  For,
   lazy,
   on,
   onCleanup,
@@ -23,17 +24,12 @@ import '../../features/marketing/components/site-cta.css';
 import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
 import { OPEN } from '../../features/marketing/core/availability';
+import { PRODUCT_PAGES } from '../../features/marketing/core/product-pages';
 import { HomePage } from '../../features/marketing/views/HomePage';
 import { applyTheme } from '../../lib/theme/utils/themeUtils';
 import { UtilWrap } from '../components/utils/UtilWrap';
 import { analytics } from '../utils/utilAnalytic';
 
-// Only the drawn editors of the product pages can mention something.
-const DemoMentionMenu = lazy(() =>
-  import('../../features/marketing/components/DemoMentionMenu').then(
-    (module) => ({ default: module.DemoMentionMenu })
-  )
-);
 const RouteReplaceApps = lazy(
   () => import('../../features/marketing/views/ReplaceAppsPage')
 );
@@ -79,113 +75,37 @@ const RouteDirectory = lazy(
 const RoutePlugins = lazy(
   () => import('../../features/plugins/views/PluginsPage')
 );
-const RouteTasks = lazy(() =>
-  import('../routes/RouteTasks').then((module) => ({
-    default: module.RouteTasks,
-  }))
-);
 const DocumentationPage = lazy(
   () => import('../../features/documentation/views/DocumentationPage')
 );
-const RouteDemo = lazy(() => import('../routes/RouteDemo'));
-const RouteEmail = lazy(() =>
-  import('../routes/RouteEmail').then((module) => ({
-    default: module.RouteEmail,
-  }))
+const ProductPage = lazy(
+  () => import('../../features/marketing/views/ProductPage')
 );
-const RouteDocuments = lazy(() =>
-  import('../../features/marketing/views/ProductDocumentsPage').then(
-    (module) => ({
-      default: module.RouteDocuments,
-    })
-  )
-);
-const RouteChannels = lazy(() =>
-  import('../../features/marketing/views/ProductChannelsPage').then(
-    (module) => ({
-      default: module.RouteChannels,
-    })
-  )
-);
-const RouteCalls = lazy(() =>
-  import('../../features/marketing/views/ProductCallsPage').then((module) => ({
-    default: module.RouteCalls,
-  }))
-);
-const RouteCrm = lazy(() =>
-  import('../routes/RouteCrm').then((module) => ({ default: module.RouteCrm }))
-);
-const RouteAgents = lazy(() =>
-  import('../../features/marketing/views/ProductAgentsPage').then((module) => ({
-    default: module.RouteAgents,
-  }))
-);
-const RouteGithub = lazy(() =>
-  import('../../features/marketing/views/ProductReviewsPage').then(
-    (module) => ({
-      default: module.RouteGithub,
-    })
-  )
-);
-const RouteSdk = lazy(async () => {
-  const module = await import('../../features/marketing/views/SdkPage');
-  return { default: module.RouteSdk };
-});
-const RouteForms = lazy(
-  () => import('../../features/marketing/views/ProductFormsPage')
-);
-const RouteWorkspaceFeature = lazy(
-  () => import('../../features/marketing/views/WorkspaceFeaturePage')
+const PricingPage = lazy(
+  () => import('../../features/marketing/views/PricingPage')
 );
 // Resolve the requested product module (including its CSS) before replacing
 // prerendered HTML. Otherwise the root paints only the header on a cold visit.
 export function preloadProductRoute(pathname: string) {
   const routes = new Map([
     ['/replace-apps', RouteReplaceApps],
-    ['/pricing', RoutePricing],
+    ['/pricing', PricingPage],
     ['/changelog', RouteChangelog],
     ['/directory', RouteDirectory],
     ['/plugins', RoutePlugins],
-    ['/tasks', RouteTasks],
-    ['/email', RouteEmail],
-    ['/documents', RouteDocuments],
-    ['/channels', RouteChannels],
-    ['/calls', RouteCalls],
-    ['/crm', RouteCrm],
-    ['/agents', RouteAgents],
-    ['/github', RouteGithub],
-    ['/spreadsheets', RouteWorkspaceFeature],
-    ['/databases', RouteWorkspaceFeature],
-    ['/forms', RouteForms],
-    ['/canvas', RouteWorkspaceFeature],
-    ['/snippets', RouteWorkspaceFeature],
-    ['/calendar', RouteWorkspaceFeature],
-    ['/booking-links', RouteWorkspaceFeature],
-    ['/drive', RouteWorkspaceFeature],
-    ['/routines', RouteWorkspaceFeature],
-    ['/skills', RouteWorkspaceFeature],
-    ['/sdk', RouteSdk],
   ]);
   // Every package has a page of its own.
   if (pathname.startsWith('/plugins/')) return RoutePlugins.preload();
   if (/^\/docs(?:\/|$)/.test(pathname)) return DocumentationPage.preload();
-  return routes.get(pathname.replace(/\/$/, ''))?.preload();
+  const path = pathname.replace(/\/$/, '');
+  if (path in PRODUCT_PAGES) return ProductPage.preload();
+  return routes.get(path)?.preload();
 }
 
-const RoutePricing = lazy(() =>
-  import('../routes/RoutePricing').then((module) => ({
-    default: module.RoutePricing,
-  }))
-);
 const RouteDownload = lazy(async () => {
   const module = await import('../routes/RouteDownload');
   return { default: module.RouteDownload };
 });
-const RouteTour = lazy(() =>
-  import('../../features/marketing/views/SalesPage').then((module) => ({
-    default: module.RouteTour,
-  }))
-);
 const RoutePartners = lazy(() =>
   import('../routes/RoutePartners').then((module) => ({
     default: module.RoutePartners,
@@ -232,7 +152,15 @@ const RootLayout: ParentComponent = (props) => {
       location.pathname.replace(/\/$/, '')
     );
   // These pages lay themselves out across the whole width.
-  const isFullWidth = () => /^\/(?:docs(?:\/.*)?)?$/.test(location.pathname);
+  const isFullWidth = () => {
+    const path = location.pathname.replace(/\/$/, '');
+    return (
+      path === '' ||
+      path in PRODUCT_PAGES ||
+      ['/pricing', '/download', '/replace-apps'].includes(path) ||
+      /^\/docs(?:\/|$)/.test(path)
+    );
+  };
 
   // Lets the shared CTA handler navigate client-side (mobile email capture is
   // a site route now), which it can't do on its own outside the Router.
@@ -272,57 +200,40 @@ const RootLayout: ParentComponent = (props) => {
 
   return (
     <>
-      <Show when={!isServer && !isFullWidth()}>
-        <Suspense>
-          <DemoMentionMenu />
-        </Suspense>
-      </Show>
-      <Show
-        when={location.pathname === '/demo'}
-        fallback={
-          <>
-            <div
-              id="app-scroll-root"
-              ref={scrollRef}
-              style={{
-                'overscroll-behavior': 'none',
-                'box-sizing': 'border-box',
-                'scrollbar-width': 'none',
-                'overflow-y': 'scroll',
-                'overflow-x': 'hidden',
-                // Viewport units are NOT scaled by the html `zoom` (--site-scale), so
-                // 100vw would render 10% wider than the screen and shove the centered
-                // grid content off to the right. Divide by the zoom to land exactly
-                // on the real viewport.
-                height: 'calc(100dvh / var(--site-scale, 1))',
-                // The footer rests at the bottom of a short page.
-                display: 'grid',
-                'grid-template-columns': 'minmax(0, 1fr)',
-                'grid-template-rows': '1fr auto',
-                width: 'calc(100vw / var(--site-scale, 1))',
-              }}
-            >
-              <Show when={hasChrome()}>
-                <SiteHeader
-                  currentPath={location.pathname}
-                  scrolled={scrolled()}
-                />
-              </Show>
-              <Show
-                when={isFullWidth()}
-                fallback={<UtilWrap>{props.children}</UtilWrap>}
-              >
-                <Suspense fallback={<div />}>{props.children}</Suspense>
-              </Show>
-              <Show when={hasChrome()}>
-                <SiteFooter />
-              </Show>
-            </div>
-          </>
-        }
+      <div
+        id="app-scroll-root"
+        ref={scrollRef}
+        style={{
+          'overscroll-behavior': 'none',
+          'box-sizing': 'border-box',
+          'scrollbar-width': 'none',
+          'overflow-y': 'scroll',
+          'overflow-x': 'hidden',
+          // Viewport units are NOT scaled by the html `zoom` (--site-scale), so
+          // 100vw would render 10% wider than the screen and shove the centered
+          // grid content off to the right. Divide by the zoom to land exactly
+          // on the real viewport.
+          height: 'calc(100dvh / var(--site-scale, 1))',
+          // The footer rests at the bottom of a short page.
+          display: 'grid',
+          'grid-template-columns': 'minmax(0, 1fr)',
+          'grid-template-rows': '1fr auto',
+          width: 'calc(100vw / var(--site-scale, 1))',
+        }}
       >
-        <Suspense>{props.children}</Suspense>
-      </Show>
+        <Show when={hasChrome()}>
+          <SiteHeader currentPath={location.pathname} scrolled={scrolled()} />
+        </Show>
+        <Show
+          when={isFullWidth()}
+          fallback={<UtilWrap>{props.children}</UtilWrap>}
+        >
+          <Suspense fallback={<div />}>{props.children}</Suspense>
+        </Show>
+        <Show when={hasChrome()}>
+          <SiteFooter />
+        </Show>
+      </div>
     </>
   );
 };
@@ -341,23 +252,9 @@ export const App: Component<{
       <Route path="/docs" component={DocumentationPage} />
       <Route path="/docs/*" component={DocumentationPage} />
       <Route path="/startups" component={RouteStartupsRedirect} />
-      <Route path="/tasks" component={RouteTasks} />
-      <Route path="/demo" component={RouteDemo} />
-      <Route path="/email" component={RouteEmail} />
-      <Route path="/documents" component={RouteDocuments} />
-      <Route path="/channels" component={RouteChannels} />
-      <Route path="/calls" component={RouteCalls} />
-      <Route path="/crm" component={RouteCrm} />
-      <Route path="/agents" component={RouteAgents} />
-      <Route path="/github" component={RouteGithub} />
-      <Route path="/spreadsheets" component={RouteWorkspaceFeature} />
-      <Route path="/databases" component={RouteWorkspaceFeature} />
-      <Route path="/forms" component={RouteForms} />
-      <Route path="/canvas" component={RouteWorkspaceFeature} />
-      <Route path="/snippets" component={RouteWorkspaceFeature} />
-      <Route path="/calendar" component={RouteWorkspaceFeature} />
-      <Route path="/booking-links" component={RouteWorkspaceFeature} />
-      <Route path="/drive" component={RouteWorkspaceFeature} />
+      <For each={Object.keys(PRODUCT_PAGES)}>
+        {(path) => <Route path={path} component={ProductPage} />}
+      </For>
       <Route
         path="/projects"
         component={() => {
@@ -365,17 +262,12 @@ export const App: Component<{
           return <Navigate href={`/tasks${location.search}${location.hash}`} />;
         }}
       />
-      <Route path="/routines" component={RouteWorkspaceFeature} />
-      <Route path="/skills" component={RouteWorkspaceFeature} />
-      <Route path="/sdk" component={RouteSdk} />
 
-      <Route path="/pricing" component={RoutePricing} />
+      <Route path="/pricing" component={PricingPage} />
       <Route path="/changelog" component={RouteChangelog} />
       <Route path="/directory" component={RouteDirectory} />
       <Route path="/plugins/:package?" component={RoutePlugins} />
       <Route path="/download" component={RouteDownload} />
-      {/* Paid-social landing page: noindex and kept out of the nav. */}
-      <Route path="/tour" component={RouteTour} />
       {/* Texts that bind the company, once it has approved them. */}
       {OPEN.legal && (
         <>

@@ -105,9 +105,9 @@ describe('Intel Mac installer', () => {
 
   it('names both Mac installers by chip, and as a Mac off one', () => {
     expect(installerLabel('macos', false, true)).toBe('macOS');
-    expect(installerLabel('macos', true, true)).toBe('Apple silicon');
+    expect(installerLabel('macos', true, true)).toBe('Apple Silicon');
     expect(installerLabel('macos-intel', true, true)).toBe('Intel');
-    expect(installerLabel('macos', true, false)).toBe('Mac (Apple silicon)');
+    expect(installerLabel('macos', true, false)).toBe('Mac (Apple Silicon)');
     expect(installerLabel('macos-intel', true, false)).toBe('Mac (Intel)');
     expect(installerLabel('linux', true, false)).toBe('Linux');
   });

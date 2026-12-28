@@ -2,7 +2,6 @@ import path from 'node:path';
 import { type Browser, chromium, expect, type Page } from '@playwright/test';
 import availability from '../seo/availability.json';
 import { MODULES } from '../src/features/marketing/core/modules';
-import { verifyDemo } from './verifyDemo';
 import { verifyProductPages } from './verifyProductPages';
 
 const WHITE = 'rgb(255, 255, 255)';
@@ -35,7 +34,6 @@ export async function verifyHomepage(
   try {
     browser = await browserType.launch();
     const origin = `http://127.0.0.1:${server.port}`;
-    if (browserType === chromium) await verifyDemo(browser, origin);
     // The light page is the default whatever the operating system asks for.
     for (const [viewport, colorScheme] of [
       [{ width: 1440, height: 1000 }, 'dark'],
