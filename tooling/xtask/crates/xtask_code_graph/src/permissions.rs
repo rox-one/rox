@@ -55,6 +55,14 @@ pub struct PermissionReport {
     pub warnings: Vec<String>,
 }
 
+/// A side effect reached from a contribution handler, with its shortest path.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct EffectPath {
+    pub effect: String,
+    pub steps: u32,
+    pub why: Vec<String>,
+}
+
 /// A part of the extension that needs the capability.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Use {
@@ -64,6 +72,9 @@ pub struct Use {
     pub code: Vec<String>,
     /// Effects the code behind it reaches.
     pub effects: Vec<String>,
+    /// Shortest paths to the effects the code behind it reaches.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub effect_paths: Vec<EffectPath>,
 }
 
 pub struct Revision<'r> {
@@ -177,13 +188,15 @@ fn explain(
     locale: Locale,
 ) -> PermissionReport {
     let linked = revision.linked;
-    let texts = texts(revision.snapshot, manifest, locale);
+    let loaded_texts = texts(revision, manifest, locale);
+    let empty_texts = BTreeMap::new();
+    let texts = loaded_texts.as_ref().unwrap_or(&empty_texts);
     let capability = &permission.capability;
     let uses: Vec<Use> = manifest
         .contributions
         .iter()
         .filter(|c| c.requires.contains(capability))
-        .map(|c| usage(linked, manifest, c, &texts))
+        .map(|c| usage(linked, manifest, c, texts))
         .collect();
 
     let mut warnings = Vec::new();
@@ -218,7 +231,7 @@ fn explain(
 
     let reason = permission.reason_key.as_ref().and_then(|key| {
         let text = texts.get(key).cloned();
-        if text.is_none() {
+        if text.is_none() && loaded_texts.is_some() {
             warnings.push(format!("the text {key} is missing"));
         }
         text
@@ -248,7 +261,11 @@ fn opens(linked: &Linked, capability: &str) -> Option<String> {
         .cloned()
 }
 
-fn texts(snapshot: &Snapshot, manifest: &Manifest, locale: Locale) -> BTreeMap<String, String> {
+fn texts(
+    revision: &Revision,
+    manifest: &Manifest,
+    locale: Locale,
+) -> Option<BTreeMap<String, String>> {
     // `extAgentCalendar` is kept in `ext-agent-calendar.json`.
     let mut name = String::new();
     for c in manifest.locales.namespace.chars() {
@@ -259,11 +276,24 @@ fn texts(snapshot: &Snapshot, manifest: &Manifest, locale: Locale) -> BTreeMap<S
     }
     let path = format!("extensions/locales/{}/{name}.json", locale.as_ref());
 
-    snapshot
-        .data
-        .get(&path)
-        .and_then(|text| serde_json::from_str(text).ok())
-        .unwrap_or_default()
+    if let Some(text) = revision.snapshot.data.get(&path) {
+        return Some(serde_json::from_str(text).unwrap_or_default());
+    }
+
+    // Web-only bundled manifests keep their strings in TypeScript locale modules
+    // under `apps/web/src/lib/i18n/locales/`, not in `extensions/locales/*.json`.
+    let is_web_only = revision
+        .linked
+        .graph
+        .find(&format!("extension:{}", manifest.id))
+        .and_then(|id| revision.linked.graph.nodes.get(id))
+        .and_then(|node| node.file.as_deref())
+        .is_some_and(|file| file.starts_with("apps/web/src/extensions/"));
+    if is_web_only {
+        None
+    } else {
+        Some(BTreeMap::new())
+    }
 }
 
 fn usage(
@@ -298,11 +328,26 @@ fn usage(
     let reached = walk::reach(graph, handlers, Direction::Dependencies, |edge| {
         walk::is_code(edge) && edge.confidence < Confidence::Ambiguous
     });
-    let effects = reached
+    let mut effect_paths: Vec<EffectPath> = reached
         .nodes()
-        .filter_map(|(node, _)| graph.nodes.get(node))
-        .filter(|n| n.kind == NodeKind::Effect)
-        .map(|n| n.id.trim_start_matches("effect:").to_string())
+        .filter_map(|(node, cost)| {
+            let found = graph.nodes.get(node)?;
+            if found.kind != NodeKind::Effect {
+                return None;
+            }
+
+            Some(EffectPath {
+                effect: found.id.trim_start_matches("effect:").to_string(),
+                steps: cost.steps,
+                why: reached.explain(node),
+            })
+        })
+        .collect();
+    effect_paths.sort_by(|a, b| a.effect.cmp(&b.effect));
+
+    let effects = effect_paths
+        .iter()
+        .map(|path| path.effect.clone())
         .collect();
 
     Use {
@@ -315,5 +360,6 @@ fn usage(
         hint: contribution.hint.clone(),
         code,
         effects,
+        effect_paths,
     }
 }

@@ -1,6 +1,6 @@
 # Code graph
 
-`cargo x code-graph` builds one graph of the repository from committed files and
+`just x code-graph` (`just x` runs `cargo x` / `xtask`) builds one graph of the repository from committed files and
 answers four questions: what a change reaches, which tests to run for it, where
 open branches meet, and what a new extension permission opens. Every edge names
 the file and line it comes from and how sure it is; what cannot be read is
@@ -14,24 +14,27 @@ changes. Nothing may use the graph to grant access or to skip a required check.
 
 | Command | Answer |
 | --- | --- |
-| `cargo x code-graph impact` | Tests, routes, SDK methods, commands, effects and unknown areas a change reaches |
-| `cargo x code-graph tests` | The tests to run, as commands, with the chain that led to each package and what may be missed |
-| `cargo x code-graph overlap A B …` | Conflicts, shared functions, tables, migrations and permissions, and code of one branch that uses what another changes |
-| `cargo x code-graph permissions` | New extension capabilities: what each opens, why it is asked for, which code uses it (`--locale ru` for Russian) |
-| `cargo x code-graph explain NODE` | Every edge of one node; part of an id lists the matches |
-| `cargo x code-graph path FROM TO` | The surest chain between two nodes |
-| `cargo x code-graph recall` | Whether the graph finds the tests a finished change edited itself |
-| `cargo x code-graph coverage` | What was read, how edges were found, what is not seen |
-| `cargo x code-graph build --out DIR` | The whole graph as sorted JSON lines and a manifest |
+| `just x code-graph impact` | Tests, routes, SDK methods, commands, effects and unknown areas a change reaches |
+| `just x code-graph tests` | The tests to run, as commands, with the chain that led to each package and what may be missed |
+| `just x code-graph overlap A B …` | Conflicts, shared functions, tables, migrations and permissions, and code of one branch that uses what another changes |
+| `just x code-graph permissions` | New extension capabilities, or all capabilities for one extension with `--extension <ID>`: what each opens, why it is asked for, which code uses it, and the shortest call chain from each contribution's handler to reachable effects (`--locale ru` for Russian); includes web-only bundled manifests under `apps/web/src/extensions/` |
+| `just x code-graph explain NODE` | Every edge of one node; part of an id lists the matches |
+| `just x code-graph path FROM TO` | The surest chain following dependency edges from `FROM` to `TO` |
+| `just x code-graph recall` | Whether the graph finds the tests a finished change edited itself |
+| `just x code-graph coverage` | What was read, how edges were found, what is not seen |
+| `just x code-graph build --out DIR` | The whole graph as sorted JSON lines and a manifest |
 
 A change is `--base` (default `origin/main`, from the merge base) to `--head`
-(default `HEAD`). Uncommitted edits are not read. `--json` gives the same answer
-as data. A question about a change takes about a minute and 2 GB of memory.
+(default `HEAD`); single-revision commands (`explain`, `path`, `coverage`,
+`build`) take `--rev` (default `HEAD`). Uncommitted edits are not read. `--json`
+gives the same answer as data. A question about a change takes about a minute
+and 2 GB of memory.
 
 ```
-cargo x code-graph tests --base origin/main
-cargo x code-graph overlap origin/feat/a origin/feat/b
-cargo x code-graph permissions --base <commit>^ --head <commit>
+just x code-graph tests --base origin/main
+just x code-graph overlap origin/feat/a origin/feat/b
+just x code-graph permissions --base <commit>^ --head <commit>
+just x code-graph permissions --extension <id>
 ```
 
 ## Nodes and edges
@@ -42,7 +45,7 @@ cargo x code-graph permissions --base <commit>^ --head <commit>
 | `Cargo.toml`, `package.json`, `tsconfig.json` | package dependencies, aliases, test scripts |
 | `packages/sdk/specs/*.json`, `#[utoipa::path]` | routes, and the handler behind each |
 | Migrations | tables and views, and the files that make or change them |
-| `extensions/*/rox-extension.json`, `extensions/locales/` | extensions, contributions, capabilities, reasons |
+| `extensions/*/rox-extension.json`, `apps/web/src/extensions/*/rox-extension.json`, `extensions/locales/` | extensions (including web-only bundled manifests), contributions, capabilities, reasons |
 | Notification, topic and agent tool registries | notifications, event topics, agent tools |
 | `src/rules.toml` of the crate | effects no declaration names |
 
@@ -82,7 +85,7 @@ The answer errs towards more. A new interface text changes the message
 catalogue, which every view reads through `t`, so it reaches most web tests.
 
 The selection orders work before a push. It does not replace
-`cargo x nextest-filter`, `vitest --changed` or PR CI, which select by package
+`just x nextest-filter`, `vitest --changed` or PR CI, which select by package
 and stay the ones that decide.
 
 ## How far to trust an overlap

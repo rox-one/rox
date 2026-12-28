@@ -191,3 +191,121 @@ fn a_request_with_a_query_string_sends_data() {
             .any(|n| n.id.starts_with("effect:sends_data"))
     );
 }
+
+#[test]
+fn web_only_manifests_are_included_without_overriding_canonical_extensions() {
+    let web_only_path = "apps/web/src/extensions/rox.markdown/rox-extension.json";
+    let web_only_manifest = r#"{
+      "id": "rox.markdown",
+      "version": "0.1.0",
+      "locales": { "namespace": "extMarkdown" },
+      "contributions": [
+        { "kind": "documentProvider", "id": "markdown", "handler": "markdownEditor" }
+      ],
+      "permissions": [
+        { "capability": "documents.read", "reasonKey": "perm_documents_read_reason" }
+      ]
+    }"#;
+    let web_only_index = "apps/web/src/extensions/rox.markdown/index.ts";
+    let web_only_code = "import manifest from './rox-extension.json';\nimport { markdownEditor } from './editor';\nexport default defineExtension(manifest, { handlers: { markdownEditor } });\n";
+    let web_only_editor = "apps/web/src/extensions/rox.markdown/editor.ts";
+    let web_only_editor_code = "export function markdownEditor() { return 'ok'; }\n";
+
+    let duplicate_web_path = "apps/web/src/extensions/rox.notes/rox-extension.json";
+    let duplicate_web_manifest = r#"{
+      "id": "rox.notes",
+      "version": "9.9.9",
+      "locales": { "namespace": "extNotes" },
+      "permissions": [
+        { "capability": "files.read", "reasonKey": "reason.read" }
+      ]
+    }"#;
+
+    let previous_web_path = "apps/web/src/extensions/rox.archived/previous/rox-extension.json";
+    let previous_web_manifest = r#"{ "id": "rox.archived", "version": "0.1.0" }"#;
+
+    let files = fixture::files(&[
+        (web_only_path, web_only_manifest),
+        (web_only_index, web_only_code),
+        (web_only_editor, web_only_editor_code),
+        (duplicate_web_path, duplicate_web_manifest),
+        (previous_web_path, previous_web_manifest),
+    ]);
+    let linked = fixture::linked(&files);
+
+    // Web-only manifest is registered and its handler is linked.
+    assert!(linked.manifests.contains_key("rox.markdown"));
+    let markdown_node = linked
+        .graph
+        .find("extension:rox.markdown")
+        .and_then(|id| linked.graph.nodes.get(id))
+        .expect("web-only extension node");
+    assert_eq!(markdown_node.file.as_deref(), Some(web_only_path));
+
+    let contribution = linked
+        .graph
+        .find("contribution:rox.markdown/markdown")
+        .expect("web-only contribution node");
+    let handled_by: Vec<_> = linked
+        .graph
+        .outgoing(contribution)
+        .filter(|e| e.kind == EdgeKind::HandledBy)
+        .filter_map(|e| linked.graph.nodes.get(e.to))
+        .map(|n| n.id.as_str())
+        .collect();
+    assert!(
+        handled_by.contains(&"apps/web/src/extensions/rox.markdown/editor.ts#markdownEditor"),
+        "{handled_by:?}"
+    );
+
+    // Canonical `extensions/` manifest wins over `apps/web/src/extensions/` mirror.
+    let notes = linked
+        .manifests
+        .get("rox.notes")
+        .expect("canonical rox.notes manifest");
+    assert_eq!(notes.version, "1.0.0");
+    let notes_node = linked
+        .graph
+        .find("extension:rox.notes")
+        .and_then(|id| linked.graph.nodes.get(id))
+        .expect("canonical extension node");
+    assert_eq!(notes_node.file.as_deref(), Some(fixture::MANIFEST));
+
+    // Archived `/previous/` manifest under `apps/web/src/extensions/` is ignored.
+    assert!(!linked.manifests.contains_key("rox.archived"));
+}
+
+#[test]
+fn dynamodb_batch_write_item_only_marks_deletes_beside_delete_request() {
+    let code = r#"
+use aws_sdk_dynamodb::Client;
+
+pub async fn put_batch(client: &Client) {
+    let _ = client.batch_write_item().put_request().send().await;
+}
+
+pub async fn delete_batch(client: &Client) {
+    let _ = client.batch_write_item().delete_request().send().await;
+}
+"#;
+    let files = fixture::files(&[
+        ("crates/ddb/Cargo.toml", "[package]\nname = \"ddb\"\n"),
+        ("crates/ddb/src/lib.rs", code),
+    ]);
+    let linked = fixture::linked(&files);
+
+    let has_delete = |fn_name: &str| {
+        let node = linked
+            .graph
+            .find(&format!("crates/ddb/src/lib.rs#{fn_name}"))
+            .expect("function node");
+        linked
+            .graph
+            .outgoing(node)
+            .filter_map(|e| linked.graph.nodes.get(e.to))
+            .any(|n| n.id.starts_with("effect:deletes"))
+    };
+
+    assert!(!has_delete("put_batch"));
+    assert!(has_delete("delete_batch"));
+}
