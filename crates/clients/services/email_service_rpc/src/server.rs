@@ -23,6 +23,7 @@ use crate::errors::{EmailErrors, ErrorResponse};
 use crate::generated as proto;
 use crate::generated::{
     AuthorizedAgentMailboxes, AuthorizedDraftReplies, AuthorizedMailAdmin, AuthorizedRecentMail,
+    AuthorizedYandexMailConsent,
 };
 use crate::service::{AgentMailboxes, DraftReplies, MailAdmin, RecentMail};
 
@@ -232,5 +233,40 @@ where
             .await
             .map_err(status)?;
         Ok(Response::new(outcome.into()))
+    }
+}
+
+/// Serve the trusted Yandex consent probe, with the same mTLS caller policy.
+pub fn add_yandex_mail_consent<Verifier>(
+    server: ServerBuilder,
+    verifier: Arc<Verifier>,
+) -> ServerBuilder
+where
+    Verifier: crate::service::YandexMailConsent<Error = ErrorResponse>,
+{
+    server.add_service(
+        AuthorizedYandexMailConsent::new(Adapter { inner: verifier }, caller::policy())
+            .into_server(MAX_MESSAGE_BYTES),
+    )
+}
+#[tonic::async_trait]
+impl<Verifier> proto::yandex_mail_consent_server::YandexMailConsent for Adapter<Verifier>
+where
+    Verifier: crate::service::YandexMailConsent<Error = ErrorResponse>,
+{
+    async fn verify(
+        &self,
+        request: Request<proto::VerifyYandexMailConsentRequest>,
+    ) -> Result<Response<proto::VerifyYandexMailConsentResponse>, Status> {
+        let request = convert::yandex_consent(request.into_inner()).map_err(malformed)?;
+        let receipt = self
+            .inner
+            .verify_yandex_consent(request)
+            .await
+            .map_err(status)?;
+        Ok(Response::new(proto::VerifyYandexMailConsentResponse {
+            verification_id: receipt.verification_id.to_string(),
+            expires_at: Some(rox_rpc::convert::timestamp(receipt.expires_at)),
+        }))
     }
 }

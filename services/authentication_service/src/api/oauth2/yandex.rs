@@ -1,5 +1,5 @@
 //! Dedicated Yandex mailbox callback. A callback is not a sign-in or an
-//! activated inbox; until the email activation port exists this fails closed.
+//! activated inbox; it returns an opaque proof for authenticated completion.
 use crate::api::{
     context::ApiContext, login::sso::is_allowed_original_url,
     oauth2::account_link::build_return_redirect,
@@ -57,7 +57,7 @@ pub(super) async fn handler(
         return StatusCode::BAD_REQUEST.into_response();
     };
     match service.stage_callback(&params.state, code).await {
-        Ok(_) => redirect("email_link_notice", "yandex_activation_pending"),
+        Ok(completion) => redirect("token", &completion.encode()),
         Err(error) => {
             let value = match error {
                 YandexMailError::InvalidState | YandexMailError::InvalidAttempt => "expired",

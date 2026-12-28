@@ -635,3 +635,114 @@ async fn reconnect_during_unknown_submission_settles_without_a_second_transmissi
     let _ = running.await.unwrap();
     assert_eq!(transport.submits.load(Ordering::Acquire), 1);
 }
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn yandex_completion_proves_owner_and_atomically_activates_grant(db: PgPool) {
+    use email_core::inbox_link_completion::LinkCompletionToken;
+    let actor = owner(&db).await;
+    let owner_uuid = Uuid::from_u128(1);
+    let id = Uuid::now_v7();
+    let verification = Uuid::now_v7();
+    let token = LinkCompletionToken::generate();
+    sqlx::query(
+        "INSERT INTO in_progress_user_link(id,rox_user_id,email_provider) VALUES($1,$2,'IMAP')",
+    )
+    .bind(id)
+    .bind(owner_uuid)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(r#"
+      INSERT INTO yandex_mail_oauth_attempts(id,owner_uuid,owner_user_id,device_id,return_uri,candidate_link_id,
+        candidate_sync_generation,candidate_grant_generation,expires_at,claimed_at)
+      VALUES($1,$2,$3,$1,'https://app.rox.one/settings',$1,1,1,now()+interval '10 minutes',now())
+    "#).bind(id).bind(owner_uuid).bind(actor.as_ref()).execute(&db).await.unwrap();
+    // Ciphertext is opaque to this repository; no provider credentials in this fixture.
+    sqlx::query(r#"
+      INSERT INTO yandex_mail_oauth_grants(id,attempt_id,owner_uuid,owner_user_id,link_id,sync_generation,grant_generation,
+        device_id,provider_subject,provider_email,status,sealed_refresh,completion_digest,verification_id,expires_at)
+      VALUES($1,$1,$2,$3,$1,1,1,$1,'synthetic-subject','owner@example.com','pending','{}'::jsonb,$4,$5,now()+interval '10 minutes')
+    "#).bind(id).bind(owner_uuid).bind(actor.as_ref()).bind(token.digest().as_bytes().as_slice()).bind(verification)
+        .execute(&db).await.unwrap();
+    let repo = PgImapConnections(db.clone());
+    let credential_owner = owner_uuid.to_string();
+    assert!(
+        repo.reserve_yandex(
+            &actor,
+            &credential_owner,
+            id,
+            &LinkCompletionToken::generate()
+        )
+        .await
+        .is_err()
+    );
+    assert!(
+        repo.reserve_yandex(&actor, &Uuid::now_v7().to_string(), id, &token)
+            .await
+            .is_err()
+    );
+    let other = RoxUserIdStr::try_from("macro|other@example.com").unwrap();
+    assert!(
+        repo.reserve_yandex(&other, &credential_owner, id, &token)
+            .await
+            .is_err()
+    );
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM email_links WHERE id=$1)")
+        .bind(id)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert!(!exists);
+    let attempt = repo
+        .reserve_yandex(&actor, &credential_owner, id, &token)
+        .await
+        .unwrap();
+    assert_eq!(attempt.binding.link_id, id);
+    assert_eq!(attempt.verification_id, verification);
+    assert!(repo.is_yandex_attempt(&actor, id).await.unwrap());
+    let pending: (String,bool)=sqlx::query_as("SELECT g.status,l.is_sync_active FROM yandex_mail_oauth_grants g JOIN email_links l ON l.id=g.link_id WHERE g.id=$1")
+        .bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(pending, ("reserved".into(), false));
+    let detached: (Option<Uuid>,bool,bool)=sqlx::query_as("SELECT attempt_id,expires_at IS NULL,completion_digest IS NULL FROM yandex_mail_oauth_grants WHERE id=$1").bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(detached, (None, true, true));
+    let remaining: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM in_progress_user_link WHERE id=$1)")
+            .bind(id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(!remaining);
+    let lease = repo.lease(&attempt).await.unwrap();
+    assert_eq!(repo.activate(&lease).await.unwrap(), id);
+    let activated: (String,bool,Option<Uuid>,bool)=sqlx::query_as("SELECT g.status,l.is_sync_active,g.attempt_id,g.completion_digest IS NULL FROM yandex_mail_oauth_grants g JOIN email_links l ON l.id=g.link_id WHERE g.id=$1")
+        .bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(activated, ("active".into(), true, None, true));
+    assert!(
+        repo.reserve_yandex(&actor, &credential_owner, id, &token)
+            .await
+            .unwrap()
+            .completed
+    );
+    assert!(
+        repo.reserve_yandex(
+            &actor,
+            &credential_owner,
+            id,
+            &LinkCompletionToken::generate()
+        )
+        .await
+        .is_err()
+    );
+    sqlx::query(
+        "UPDATE email_links SET is_sync_active=false,disconnect_requested_at=now() WHERE id=$1",
+    )
+    .bind(id)
+    .execute(&db)
+    .await
+    .unwrap();
+    assert!(
+        repo.reserve_yandex(&actor, &credential_owner, id, &token)
+            .await
+            .is_err()
+    );
+}

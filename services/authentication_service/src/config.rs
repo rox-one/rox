@@ -205,6 +205,9 @@ pub struct Config {
     pub yandex_mail_client_secret: YandexMailClientSecret,
     /// Dedicated envelope key, required once the Yandex mail client is enabled.
     pub yandex_mail_token_kms_key_id: YandexMailTokenKmsKeyId,
+    /// Shared rollout fence; enable only with upgraded email service and workers.
+    #[rox_config_default(false)]
+    pub yandex_mail_oauth_enrollment_enabled: bool,
     /// KMS key used to encrypt users' Cursor API keys. Required in practice —
     /// read through [`Config::cursor_api_key_kms_key_id`], which refuses an
     /// absent or blank value at startup.

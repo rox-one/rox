@@ -178,9 +178,15 @@ impl<K: Kms> PgYandexStore<K> {
         &self,
         grant: &VerifiedYandexGrant,
         completion: &LinkCompletionDigest,
+        verification_id: Uuid,
+        verification_expires_at: DateTime<Utc>,
     ) -> Result<AttemptInfo, YandexMailError> {
         let info = self.attempt_info(grant.attempt_id, grant.owner).await?;
-        if grant.device_id != info.device_id || info.expires_at <= Utc::now() {
+        if grant.device_id != info.device_id
+            || info.expires_at <= Utc::now()
+            || verification_expires_at <= Utc::now()
+            || verification_id.is_nil()
+        {
             return Err(YandexMailError::InvalidAttempt);
         }
         let binding = YandexGrantBinding {
@@ -254,13 +260,13 @@ impl<K: Kms> PgYandexStore<K> {
         let count = sqlx::query(r#"
             INSERT INTO yandex_mail_oauth_grants
             (id,attempt_id,owner_uuid,owner_user_id,link_id,sync_generation,grant_generation,
-             device_id,provider_subject,provider_email,status,sealed_refresh,completion_digest,expires_at)
-            VALUES($1,$1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,$11,$12)
+             device_id,provider_subject,provider_email,status,sealed_refresh,completion_digest,expires_at,verification_id)
+            VALUES($1,$1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,$11,$12,$13)
             ON CONFLICT DO NOTHING
         "#).bind(info.id).bind(info.owner_uuid).bind(&info.owner_user_id)
             .bind(info.candidate_link_id).bind(info.candidate_sync_generation).bind(info.candidate_grant_generation)
             .bind(info.device_id).bind(&grant.identity.subject).bind(&grant.identity.email)
-            .bind(Json(sealed)).bind(completion.as_bytes().as_slice()).bind(info.expires_at)
+            .bind(Json(sealed)).bind(completion.as_bytes().as_slice()).bind(info.expires_at.min(verification_expires_at)).bind(verification_id)
             .execute(&mut *tx).await.map_err(db_error)?.rows_affected();
         if count != 1 {
             return Err(YandexMailError::OwnershipConflict);
@@ -307,6 +313,24 @@ impl<K: Kms> PgYandexStore<K> {
         "#).bind(limit.clamp(1,1000)).execute(&self.db).await.map(|r| r.rows_affected()).map_err(db_error)
     }
     /// Erase only a released grant whose exact link generation is no longer active.
+    /// Disconnected/deleted/replaced links immediately fail refresh authorization.
+    /// Erase their durable ciphertext in bounded cleanup rounds. No provider
+    /// token is fetched or exposed while doing so.
+    pub async fn erase_released(&self, limit: i64) -> Result<u64, YandexMailError> {
+        sqlx::query(r#"
+          WITH released AS (
+            SELECT g.id FROM yandex_mail_oauth_grants g
+            WHERE g.status IN('active','reauth_required') AND NOT EXISTS(
+              SELECT 1 FROM email_links l WHERE l.id=g.link_id AND l.rox_id=g.owner_user_id
+                AND l.fusionauth_user_id=g.owner_uuid::text AND l.provider='IMAP' AND l.grant_generation=g.grant_generation
+                AND l.is_sync_active AND l.disconnect_requested_at IS NULL AND l.deleting_at IS NULL)
+            LIMIT $1 FOR UPDATE OF g SKIP LOCKED
+          )
+          UPDATE yandex_mail_oauth_grants g SET status='revoked',sealed_refresh=NULL,lease_id=NULL,lease_until=NULL,updated_at=now()
+          FROM released WHERE g.id=released.id
+        "#).bind(limit).execute(&self.db).await.map_err(db_error).map(|result| result.rows_affected())
+    }
+
     pub async fn revoke_released(
         &self,
         owner: Uuid,

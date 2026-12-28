@@ -12642,6 +12642,7 @@ dependencies = [
  "tower 0.5.3",
  "uuid",
  "workspace-hack",
+ "zeroize",
 ]
 
 [[package]]

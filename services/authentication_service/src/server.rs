@@ -330,18 +330,6 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .map_err(|error| anyhow!("invalid feature flag configuration: {error}"))?;
     let flag_refresh = flag_settings.refresh();
-    let yandex_mail = yandex_mail_config
-        .map(|mail| {
-            crate::yandex_mail::host::YandexMailboxService::new(
-                db.clone(),
-                mail,
-                account_link_state_key.clone(),
-                rox_kms::AwsKms::new(&aws_config),
-            )
-            .map(Arc::new)
-        })
-        .transpose()
-        .context("unable to configure Yandex Mail OAuth")?;
     let microsoft_auth = microsoft_token_cipher.map(|cipher| {
         use crate::{
             domain::microsoft::{MicrosoftAuth, MicrosoftAuthService},
@@ -384,6 +372,21 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .context("failed to configure email service RPC client")?;
     tracing::trace!("initialized email service RPC client");
+
+    let yandex_mail = yandex_mail_config
+        .map(|mail| {
+            crate::yandex_mail::host::YandexMailboxService::new(
+                db.clone(),
+                mail,
+                account_link_state_key.clone(),
+                rox_kms::AwsKms::new(&aws_config),
+                email_rpc_client.clone(),
+                config.yandex_mail_oauth_enrollment_enabled,
+            )
+            .map(Arc::new)
+        })
+        .transpose()
+        .context("unable to configure Yandex Mail OAuth")?;
 
     let email_service_client =
         email_outbound::EmailServiceHttpClient::new(EmailServiceUrl::new()?.to_string());

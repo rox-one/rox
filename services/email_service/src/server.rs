@@ -266,6 +266,10 @@ async fn run_server() -> anyhow::Result<()> {
         }),
         state.agent_mailboxes.clone(),
         state.agent_mail_admin.clone(),
+        std::sync::Arc::new(crate::rpc::YandexConsentRpc {
+            imap: state.imap_connections.clone(),
+            enabled: state.config.yandex_mail_oauth_enrollment_enabled,
+        }),
         internal_rpc_port,
     )
     .await?;
