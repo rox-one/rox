@@ -1,0 +1,296 @@
+import Calendar from '@icon/system/regular/calendar-blank.svg';
+import Folder from '@icon/system/regular/folder-simple.svg';
+import High from '@icon/system/regular/priority-high.svg';
+import Low from '@icon/system/regular/priority-low.svg';
+import Medium from '@icon/system/regular/priority-medium.svg';
+import { createEffect, createSignal, For, on, Show } from 'solid-js';
+import { SiteIcon } from '../SiteIcon';
+import { createScene } from './createScene';
+import { AgentAvatar, Avatar, type Person, Tick } from './parts';
+
+type Status = 'doing' | 'todo' | 'done';
+const STATUSES: readonly { id: Status; title: string }[] = [
+  { id: 'doing', title: 'В работе' },
+  { id: 'todo', title: 'К выполнению' },
+  { id: 'done', title: 'Готово' },
+];
+const PRIORITY = { high: High, medium: Medium, low: Low };
+
+type Task = {
+  id: string;
+  title: string;
+  priority: keyof typeof PRIORITY;
+  who: Person | 'agent';
+  due: string;
+  note: string;
+  parts: readonly string[];
+  tag: string;
+  link: string;
+};
+const TASKS: readonly Task[] = [
+  {
+    id: 'T-41',
+    title: 'Согласовать правки к договору',
+    priority: 'high',
+    who: 'mark',
+    due: 'Сегодня',
+    note: 'Марк отметил два пункта. Нужны сроки и порядок оплаты.',
+    parts: ['Прочитать правки', 'Ответить по срокам', 'Отправить версию 3'],
+    tag: 'Договоры',
+    link: 'Письмо: правки к договору',
+  },
+  {
+    id: 'T-42',
+    title: 'Собрать отзывы после созвона',
+    priority: 'medium',
+    who: 'agent',
+    due: 'Сегодня',
+    note: 'Взять расшифровку и выписать, что просили изменить.',
+    parts: ['Прочитать расшифровку', 'Сгруппировать просьбы'],
+    tag: 'Запуск',
+    link: 'Звонок: запуск, 24 минуты',
+  },
+  {
+    id: 'T-38',
+    title: 'Подготовить страницу запуска',
+    priority: 'medium',
+    who: 'lena',
+    due: '14 янв.',
+    note: 'Тексты готовы, осталось выбрать снимки.',
+    parts: ['Выбрать снимки', 'Проверить на телефоне'],
+    tag: 'Запуск',
+    link: 'Документ: план запуска',
+  },
+  {
+    id: 'T-44',
+    title: 'Обновить цены в таблице',
+    priority: 'low',
+    who: 'oleg',
+    due: '16 янв.',
+    note: 'Новые цены действуют с февраля.',
+    parts: ['Сверить с договором'],
+    tag: 'Финансы',
+    link: 'Таблица: бюджет',
+  },
+  {
+    id: 'T-35',
+    title: 'Пригласить команду',
+    priority: 'low',
+    who: 'anna',
+    due: 'Вчера',
+    note: 'Все четверо уже в Rox.',
+    parts: ['Отправить приглашения'],
+    tag: 'Запуск',
+    link: 'Канал: запуск',
+  },
+];
+const FIRST: Readonly<Record<string, Status>> = {
+  'T-41': 'doing',
+  'T-42': 'doing',
+  'T-38': 'todo',
+  'T-44': 'todo',
+  'T-35': 'done',
+};
+
+/** Navigation, a grouped list and an open task card side by side. */
+export function TaskScene() {
+  const scene = createScene({ steps: 7, rest: 2, interval: 1700 });
+  const [status, setStatus] = createSignal<Record<string, Status>>({
+    ...FIRST,
+  });
+  const [picked, setPicked] = createSignal('T-41');
+  const [parts, setParts] = createSignal<readonly string[]>([
+    'Прочитать правки',
+    'Ответить по срокам',
+  ]);
+  const task = () => TASKS.find((item) => item.id === picked()) ?? TASKS[0]!;
+  const isDone = (id: string) => status()[id] === 'done';
+
+  // The scene ticks off one task by itself until the visitor takes over.
+  createEffect(
+    on(
+      scene.step,
+      (step) => {
+        const [first, second] = [TASKS[0]!, TASKS[1]!];
+        setPicked(step < 5 ? first.id : second.id);
+        setParts([...first.parts.slice(0, Math.min(step, 3))]);
+        setStatus({ ...FIRST, [first.id]: step >= 4 ? 'done' : 'doing' });
+      },
+      { defer: true }
+    )
+  );
+
+  let list!: HTMLDivElement;
+  const toggleTask = (id: string) => {
+    scene.take();
+    const inList = list.contains(document.activeElement);
+    setStatus((all) => ({
+      ...all,
+      [id]:
+        all[id] === 'done'
+          ? FIRST[id] === 'done'
+            ? 'todo'
+            : FIRST[id]!
+          : 'done',
+    }));
+    // The row is drawn anew in its new group, so the focus follows it there.
+    if (inList)
+      list
+        .querySelector<HTMLElement>(`[data-task="${id}"] .rs-round`)
+        ?.focus({ preventScroll: true });
+  };
+  const togglePart = (part: string) => {
+    scene.take();
+    setParts((all) =>
+      all.includes(part) ? all.filter((p) => p !== part) : [...all, part]
+    );
+  };
+
+  return (
+    <div class="rs-panel rs-tasks" ref={scene.ref}>
+      <div class="rs-tasks-side" aria-hidden="true">
+        <span>
+          <SiteIcon name="task" size={13} />
+          Мои задачи
+        </span>
+        <span data-on="true">
+          <SiteIcon name="team" size={13} />
+          Команда
+        </span>
+        <small>Проекты</small>
+        <span>
+          <i data-tone="blue" />
+          Запуск
+        </span>
+        <span>
+          <i data-tone="orange" />
+          Финансы
+        </span>
+        <span>
+          <i data-tone="violet" />
+          Договоры
+        </span>
+      </div>
+
+      <div class="rs-tasks-list" ref={list}>
+        <For each={STATUSES}>
+          {(group) => (
+            <section>
+              <p>
+                <span class="rs-status" data-status={group.id} />
+                {group.title}
+                <small>
+                  {
+                    TASKS.filter((item) => status()[item.id] === group.id)
+                      .length
+                  }
+                </small>
+              </p>
+              <For each={TASKS}>
+                {(item) => (
+                  <Show when={status()[item.id] === group.id}>
+                    <div
+                      class="rs-task"
+                      data-task={item.id}
+                      data-open={picked() === item.id}
+                    >
+                      <button
+                        type="button"
+                        class="rs-round"
+                        role="checkbox"
+                        aria-checked={isDone(item.id)}
+                        aria-label={`Готово: ${item.title}`}
+                        onClick={() => toggleTask(item.id)}
+                      >
+                        <Tick on={isDone(item.id)} />
+                      </button>
+                      <button
+                        type="button"
+                        class="rs-task-open"
+                        aria-pressed={picked() === item.id}
+                        onClick={() => {
+                          scene.take();
+                          setPicked(item.id);
+                        }}
+                      >
+                        <small>{item.id}</small>
+                        <span>{item.title}</span>
+                        {PRIORITY[item.priority]({
+                          width: 13,
+                          height: 13,
+                          'aria-hidden': 'true',
+                        })}
+                        <Show
+                          when={item.who !== 'agent' && item.who}
+                          fallback={<AgentAvatar />}
+                        >
+                          {(who) => <Avatar person={who()} />}
+                        </Show>
+                        <time>{item.due}</time>
+                      </button>
+                    </div>
+                  </Show>
+                )}
+              </For>
+            </section>
+          )}
+        </For>
+      </div>
+
+      {/* Keyed: another task opens as another card. */}
+      <Show when={task()} keyed>
+        {(current) => (
+          <div class="rs-card">
+            <div class="rs-card-title">
+              <button
+                type="button"
+                class="rs-square"
+                role="checkbox"
+                aria-checked={isDone(current.id)}
+                aria-label={`Готово: ${current.title}`}
+                onClick={() => toggleTask(current.id)}
+              >
+                <Tick on={isDone(current.id)} />
+              </button>
+              <b>{current.title}</b>
+            </div>
+            <p>{current.note}</p>
+            <ul>
+              <For each={current.parts}>
+                {(part) => (
+                  <li>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={parts().includes(part)}
+                      onClick={() => togglePart(part)}
+                    >
+                      <span class="rs-round">
+                        <Tick on={parts().includes(part)} />
+                      </span>
+                      {part}
+                    </button>
+                  </li>
+                )}
+              </For>
+            </ul>
+            <span class="rs-object">
+              <SiteIcon name="link" size={13} />
+              {current.link}
+            </span>
+            <div class="rs-card-foot">
+              <span data-tone="yellow">
+                <Calendar width="13" height="13" aria-hidden="true" />
+                {current.due}
+              </span>
+              <span>
+                <Folder width="13" height="13" aria-hidden="true" />
+                {current.tag}
+              </span>
+            </div>
+          </div>
+        )}
+      </Show>
+    </div>
+  );
+}

@@ -30,5 +30,5 @@ it('keeps the prerendered page until the cold product route is ready', async () 
   expect(root.textContent).toBe('Existing product page');
   finish();
   await boot;
-  expect(root.textContent).toBe('Ready product page');
+  await waitFor(() => expect(root.textContent).toBe('Ready product page'));
 });

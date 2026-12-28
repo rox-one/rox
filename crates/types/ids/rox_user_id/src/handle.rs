@@ -1,13 +1,18 @@
 use std::fmt;
 
+mod claim_names;
+pub use claim_names::RESERVED_HANDLES;
+
 #[cfg(test)]
 mod test;
 
 /// The domain used for first-party Rox mailbox addresses.
 pub const ROX_MAIL_DOMAIN: &str = "rox.one";
 
-/// Service, operations, and `rox-one-web` route names that cannot be claimed as handles.
-pub const RESERVED_HANDLES: &[&str] = &[
+// Frozen read-time exclusions from the previous validator. Expanding them would
+// invalidate existing mailboxes, login callbacks and profile lookups. New names
+// only enter the generated admission policy.
+const HISTORICAL_EXCLUSIONS: &[&str] = &[
     "postmaster",
     "abuse",
     "admin",
@@ -100,9 +105,7 @@ pub struct MailboxHandle(String);
 pub struct InvalidMailboxHandle;
 
 impl MailboxHandle {
-    /// Validates `[a-z0-9._-]`, 3–32 bytes, no leading/trailing dot or `..`,
-    /// and rejects the reserved names shared with the Rox mail host. What a
-    /// person or team may claim for themselves.
+    /// Reads an existing name of 3 to 32 bytes. Use [`Self::parse_claim`] for issuance.
     pub fn parse(value: &str) -> Result<Self, InvalidMailboxHandle> {
         Self::parse_from(MIN_CLAIMED_LENGTH, value)
     }
@@ -128,7 +131,7 @@ impl MailboxHandle {
             && !value.starts_with('.')
             && !value.ends_with('.')
             && !value.contains("..")
-            && !RESERVED_HANDLES.contains(&value);
+            && !HISTORICAL_EXCLUSIONS.contains(&value);
 
         if valid {
             Ok(Self(value.to_owned()))
@@ -142,6 +145,21 @@ impl MailboxHandle {
     pub fn parse_normalized(value: &str) -> Result<Self, InvalidMailboxHandle> {
         let normalized = value.trim().to_ascii_lowercase();
         Self::parse(&normalized)
+    }
+
+    /// Normalizes a prospective handle and checks the current admission policy.
+    pub fn parse_claim(value: &str) -> Result<Self, InvalidMailboxHandle> {
+        let handle = Self::parse_normalized(value)?;
+        if handle.reserved_for_claim() {
+            return Err(InvalidMailboxHandle);
+        }
+        Ok(handle)
+    }
+
+    /// Whether the name is a service name or too short for anyone to claim.
+    /// Existing verified ownership must be checked separately before any replay.
+    pub fn reserved_for_claim(&self) -> bool {
+        self.0.len() < MIN_CLAIMED_LENGTH || RESERVED_HANDLES.binary_search(&self.as_str()).is_ok()
     }
 
     /// Returns the handle as its canonical lowercase string.

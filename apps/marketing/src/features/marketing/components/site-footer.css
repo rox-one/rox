@@ -1,69 +1,71 @@
 .rx-footer {
   width: 100%;
-  border-top: 1px solid var(--rx-line);
   background: var(--rx-bg);
 }
 .rx-footer-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
   box-sizing: border-box;
   max-width: var(--rx-width);
   margin: 0 auto;
-  padding: 56px var(--rx-pad) 40px;
+  padding: 0 var(--rx-pad) 28px;
 }
-.rx-footer-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: 32px 24px;
+.rx-footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 32px 0;
+  border-top: 1px solid var(--rx-line);
 }
 .rx-footer p {
-  margin: 0 0 8px;
-  color: var(--rx-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.rx-footer ul {
+  flex: 1 1 240px;
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rx-footer li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
   color: var(--rx-muted);
   font-size: 15px;
-  line-height: 20px;
 }
-.rx-footer li a {
-  padding: 7px 0;
-  color: var(--rx-ink);
-  text-decoration: none;
-}
-.rx-footer li a:hover {
-  color: var(--rx-accent);
+.rx-footer-end,
+.rx-footer nav,
+.rx-footer-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
 }
 .rx-footer-end {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
+  gap: 8px 32px;
   color: var(--rx-muted);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 20px;
 }
-@media (max-width: 600px) {
-  .rx-footer-inner {
-    padding-block: 40px 32px;
+.rx-footer nav {
+  gap: 0 20px;
+}
+.rx-footer-note {
+  gap: 12px;
+}
+.rx-footer nav a {
+  padding: 8px 0;
+  color: var(--rx-muted);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+.rx-footer nav a:hover {
+  color: var(--rx-ink);
+}
+@media (max-width: 767px) {
+  .rx-footer .rx-button {
+    width: 100%;
+    margin-top: 12px;
   }
-  .rx-footer-groups {
+  .rx-footer nav {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 16px;
+    width: 100%;
   }
-  .rx-footer li {
-    min-height: 44px;
-  }
-  .rx-footer li a {
+  .rx-footer nav a {
     padding: 12px 0;
+  }
+  .rx-footer-note {
+    justify-content: space-between;
+    width: 100%;
   }
 }
