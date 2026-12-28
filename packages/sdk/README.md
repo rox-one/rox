@@ -96,7 +96,7 @@ and mint more keys with `macro.apiKeys.create(name)`.
 
 Switch between earlier uploads with `macro.me.update({ profilePicture: macro.images.byId(savedId) })`,
 and read pictures with `macro.me.profilePicture()`, `user.profilePicture()` or
-`macro.users.profilePictures(users)`. Pictures set through Macro are a
+`macro.users.profilePictures(users)`. Pictures set through Rox are a
 `StaticImage`; legacy URL pictures are an `ExternalProfilePicture` (`{ url }`).
 Setting a picture is throttled to once a second per user and uploads to 20 an
 hour; both fail with 429 beyond that.
@@ -168,7 +168,7 @@ The backend rejects a request carrying two credentials with `400 ambiguous crede
 
 ### Accessing our API
 
-Our SDK lets you easily access any Macro "resource":
+Our SDK lets you easily access any Rox "resource":
 
 ```ts
 const doc = macro.documents.byId('doc_123');
@@ -182,7 +182,7 @@ const email = await owner.email();
 
 ### Experimental APIs
 
-Methods, classes, and types annotated with `@experimental <feature-flag-name>` in their JSDoc are gated behind that feature flag on Macro's backend.
+Methods, classes, and types annotated with `@experimental <feature-flag-name>` in their JSDoc are gated behind that feature flag on Rox's backend.
 
 APIs marked `@experimental` might not show up on the frontend or be generally available yet, can fail with `403`/`404` when the flag is off for your account, and may change or be removed before general availability. Use them with caution.
 
@@ -803,7 +803,7 @@ returns thread handles alongside reminder snapshots.
 `thread.readReceipts()` returns open totals for tracked sent messages.
 `thread.readReceiptEvents(message, { maxItems })` iterates detailed opens,
 newest first. Each open carries a message handle, `openedAt`, a coarse device,
-its source, and `readerName` when a person opened their received copy in Macro.
+its source, and `readerName` when a person opened their received copy in Rox.
 Automatic image loads do not prove someone read the email.
 
 `macro.email.recentReadReceipts({ inboxes, maxItems })` iterates the newest
@@ -1251,7 +1251,7 @@ for await (const event of stream) {
   with your cursor (reconnects always do; `listen({ resume })` after a
   restart); best effort beyond it, and without either. Persisted webhooks: at
   least once.
-- Upstream, Macro publishes an event after the change commits, at most once:
+- Upstream, Rox publishes an event after the change commits, at most once:
   a committed change can have no event. If you need certainty, reconcile with
   the list APIs.
 

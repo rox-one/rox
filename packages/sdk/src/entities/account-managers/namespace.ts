@@ -70,7 +70,7 @@ export class AccountManagerNamespace {
   }
 
   /**
-   * Ask `user`, an agent teammate on your team, to manage your account, in your DM. Works only from a person's signed-in Macro app session; an API key or token is refused with 403.
+   * Ask `user`, an agent teammate on your team, to manage your account, in your DM. Works only from a person's signed-in Rox app session; an API key or token is refused with 403.
    * Without `scopes`, everything but `mail_send`.
    *
    * @write

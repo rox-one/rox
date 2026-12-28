@@ -666,7 +666,7 @@ export class CrmPipeline extends RoxEntity<AccessiblePipeline> {
   /**
    * Save up to 5000 entries as a CSV file; check `complete` for a full export.
    *
-   * Saved in the caller's Macro files, laid out as {@link CrmPipeline.exportCsv} returns it.
+   * Saved in the caller's Rox files, laid out as {@link CrmPipeline.exportCsv} returns it.
    *
    * @write
    */
