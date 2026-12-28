@@ -85,6 +85,13 @@ pub async fn list_links_handler(
                 email_address: link.email_address,
                 photo_url: inbox.photo_url,
                 provider: api::link::UserProvider::from(link.provider),
+                imap_auth_mode: (link.provider == email_types::service::link::UserProvider::Imap
+                    && !removing)
+                    .then_some(if inbox.uses_yandex_oauth {
+                        api::link::ImapAuthMode::YandexOauth
+                    } else {
+                        api::link::ImapAuthMode::Password
+                    }),
                 is_sync_active: link.is_sync_active,
                 sync_status,
                 removing,

@@ -13,6 +13,8 @@ pub struct InboxCatalogFacts {
     pub mailbox_issue: Option<email_types::service::link::MailboxIssue>,
     pub unreadable_messages: u32,
     pub link: Link,
+    /// Current exact IMAP grant uses Yandex OAuth, including reauthorization-required grants.
+    pub uses_yandex_oauth: bool,
     pub settings: Settings,
     pub latest_backfill_status: Option<EmailBackfillStatus>,
     pub photo_url: Option<String>,
