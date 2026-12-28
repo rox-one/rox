@@ -1656,6 +1656,7 @@ impl IntoResponse for ScheduledActionApiError {
             let status = match refused {
                 InitiativeError::OnlyOwner => StatusCode::FORBIDDEN,
                 InitiativeError::UnknownBot => StatusCode::NOT_FOUND,
+                InitiativeError::Plan(_) => StatusCode::BAD_REQUEST,
             };
             return (status, refused.to_string()).into_response();
         }
