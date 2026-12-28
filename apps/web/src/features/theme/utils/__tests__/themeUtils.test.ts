@@ -11,10 +11,12 @@ import {
 import {
   applyTheme,
   clearThemePreview,
+  exportTheme,
   previewTheme,
   saveTheme,
   updateMercurySettings,
 } from '../themeUtils';
+import { parseThemeV3Json } from '../themeValidation';
 
 const MERCURY = 'rox-mercury-light';
 
@@ -26,6 +28,7 @@ afterEach(() => {
   updateMercurySettings(DEFAULT_MERCURY_SETTINGS);
   vi.advanceTimersToNextFrame();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('the finish of a theme', () => {
@@ -66,6 +69,15 @@ describe('tuning Mercury', () => {
     expect(mercurySettings()).toMatchObject({ strength: 100, radius: 18 });
   });
 
+  it('gives a slider its new value back within the same event', () => {
+    applyTheme(MERCURY);
+    updateMercurySettings({ radius: 14 });
+    // A slider reports each move twice: the new value, then the one it reads.
+    updateMercurySettings({ radius: mercurySettings().radius });
+    vi.advanceTimersToNextFrame();
+    expect(liveThemeFinish()?.radius).toBe(14);
+  });
+
   it('does not switch a person who uses another theme', () => {
     applyTheme('Macro Light');
     const before = { ...themeColorTokens() };
@@ -73,5 +85,24 @@ describe('tuning Mercury', () => {
     vi.advanceTimersToNextFrame();
     expect(currentThemeId()).toBe('Macro Light');
     expect(themeColorTokens()).toEqual(before);
+  });
+});
+
+describe('copying a theme', () => {
+  const copiedId = async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await exportTheme(MERCURY);
+    return parseThemeV3Json(writeText.mock.calls[0][0])?.id;
+  };
+
+  it('keeps a tuned Mercury apart from the Mercury of whoever opens it', async () => {
+    expect(await copiedId()).toBe(MERCURY);
+    updateMercurySettings({ color: '#8944c7' });
+    const tuned = await copiedId();
+    expect(tuned).not.toBe(MERCURY);
+    expect(await copiedId()).toBe(tuned);
+    updateMercurySettings({ strength: 80 });
+    expect(await copiedId()).not.toBe(tuned);
   });
 });

@@ -1,9 +1,10 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { Telemetry } from '@rox-one/observability';
+import deepEqual from 'fast-deep-equal';
 import { batch, createEffect, on } from 'solid-js';
 import { NEUTRAL_DARK_THEME } from '../constants';
-import type { MercurySettings } from '../mercury/settings';
+import { isDefaultMercury, type MercurySettings } from '../mercury/settings';
 import {
   isMercuryTheme,
   mercurySettings,
@@ -46,15 +47,25 @@ import {
   normalizeThemeColorTokens,
   themeTokenCssVar,
 } from './themeColorTokens';
-import { convertThemev2v3 } from './themeMigrations';
-import { isThemeV2, isThemeV3, parseThemeFinish } from './themeValidation';
+import { parseSharedTheme } from './themeValidation';
+
+/** The theme as it leaves this browser. A tuned Mercury goes under an id of its
+ *  own: under the built-in one, whoever opens it would get their own Mercury. */
+function toSharedTheme(theme: ThemeV3 | undefined): ThemeV3 | undefined {
+  if (!theme || !isMercuryTheme(theme.id)) return theme;
+  const settings = mercurySettings();
+  if (isDefaultMercury(settings)) return theme;
+  const { color, strength, transparency, radius, density } = settings;
+  const tuning = [color.slice(1), strength, transparency, radius, density];
+  return { ...theme, id: [theme.id, ...tuning].join('-') };
+}
 
 /** Copies a theme's JSON for its copy button, which confirms in place. */
 export async function exportTheme(themeId?: string): Promise<boolean> {
   const id = themeId ?? currentThemeId();
-  const theme = JSON.stringify(themes().find((t) => t.id === id));
+  const theme = toSharedTheme(themes().find((t) => t.id === id));
   try {
-    await navigator.clipboard.writeText(theme);
+    await navigator.clipboard.writeText(JSON.stringify(theme));
     return true;
   } catch (error) {
     Telemetry.error(error, { surface: 'theme-export' });
@@ -67,12 +78,7 @@ export async function exportTheme(themeId?: string): Promise<boolean> {
 export async function importThemeFromClipboard(): Promise<void> {
   try {
     const text = await navigator.clipboard.readText();
-    const parsed: unknown = JSON.parse(text);
-    const imported = isThemeV3(parsed)
-      ? parsed
-      : isThemeV2(parsed)
-        ? convertThemev2v3(parsed)
-        : null;
+    const imported = parseSharedTheme(JSON.parse(text));
     if (!imported) {
       toast.alert(t('settingsAppearance.toastInvalid'));
       return;
@@ -83,7 +89,7 @@ export async function importThemeFromClipboard(): Promise<void> {
       name: imported.name,
       version: 3,
       mode: imported.mode,
-      finish: parseThemeFinish(imported.finish),
+      finish: imported.finish,
       colorTokens: normalizeThemeColorTokens(
         imported.colorTokens,
         imported.mode
@@ -266,18 +272,19 @@ export function clearThemePreview(): void {
   showTheme(snapshot);
 }
 
-/** The latest settings of a drag, until the next frame shows them. */
-let pendingMercurySettings: Partial<MercurySettings> | null = null;
+let isRestyleRequested = false;
 
-/** Tunes the Mercury themes, live when one is on. A slider reports every pointer
- *  move and each change restyles the whole page, so changes meet once a frame. */
+/** Tunes the Mercury themes, live when one is on. The settings change at once,
+ *  because a slider reads its value back within the same event. The page follows
+ *  once a frame: a drag reports every move, and each one restyles everything. */
 export function updateMercurySettings(patch: Partial<MercurySettings>): void {
-  const isFrameRequested = pendingMercurySettings !== null;
-  pendingMercurySettings = { ...pendingMercurySettings, ...patch };
-  if (isFrameRequested) return;
+  const next = { ...mercurySettings(), ...patch };
+  if (deepEqual(next, mercurySettings())) return;
+  setMercurySettings(next);
+  if (isRestyleRequested) return;
+  isRestyleRequested = true;
   requestAnimationFrame(() => {
-    setMercurySettings({ ...mercurySettings(), ...pendingMercurySettings });
-    pendingMercurySettings = null;
+    isRestyleRequested = false;
     if (isMercuryTheme(currentThemeId())) applyTheme(currentThemeId());
   });
 }

@@ -3,6 +3,7 @@ import { inputColorTokens, semanticTokens } from '@theme/types/themeTypes';
 import {
   isThemeV2,
   isThemeV3,
+  parseSharedTheme,
   parseThemeFinish,
   parseThemeV2Json,
   parseThemeV3Json,
@@ -245,5 +246,23 @@ describe('parseThemeFinish', () => {
     ['a corner written as CSS', { ...finish, radius: '10px;color:red' }],
   ])('drops %s, so the theme shows with its colors alone', (_, value) => {
     expect(parseThemeFinish(value)).toBeUndefined();
+  });
+});
+
+describe('parseSharedTheme', () => {
+  it('reads both theme versions', () => {
+    expect(parseSharedTheme(JSON.parse(validThemeJson))).toMatchObject({
+      id: 'test-theme-id',
+      version: 3,
+    });
+    expect(parseSharedTheme(validV3Theme)).toMatchObject(validV3Theme);
+    expect(parseSharedTheme({ name: 'No theme' })).toBeNull();
+  });
+
+  it('drops a finish this version cannot show and keeps the colors', () => {
+    const finish = { material: 'mercury', radius: 900, density: 'compact' };
+    const theme = parseSharedTheme({ ...validV3Theme, finish });
+    expect(theme?.finish).toBeUndefined();
+    expect(theme?.colorTokens).toEqual(validV3Theme.colorTokens);
   });
 });
