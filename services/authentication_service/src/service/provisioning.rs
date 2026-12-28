@@ -2408,11 +2408,13 @@ pub trait StarterContentBackend: Send + Sync {
     ) -> Result<Option<String>, String>;
 }
 
-/// Production [`StarterContentBackend`] calling `DocumentStorageRpcClient::initialize_starter_docs`.
+/// Production [`StarterContentBackend`] calling `DocumentStorageRpcClient::initialize_starter_docs`
+/// and provisioning the account's default personal bot once in the owner's language.
 #[derive(Clone)]
 pub struct DssStarterContentBackend {
     pool: PgPool,
     client: Arc<document_storage_rpc::client::DocumentStorageRpcClient>,
+    default_bots: Option<Arc<dyn bots_core::ports::DefaultBots>>,
 }
 
 impl DssStarterContentBackend {
@@ -2420,7 +2422,19 @@ impl DssStarterContentBackend {
         pool: PgPool,
         client: Arc<document_storage_rpc::client::DocumentStorageRpcClient>,
     ) -> Self {
-        Self { pool, client }
+        Self {
+            pool,
+            client,
+            default_bots: None,
+        }
+    }
+
+    pub fn with_default_bots(
+        mut self,
+        default_bots: Arc<dyn bots_core::ports::DefaultBots>,
+    ) -> Self {
+        self.default_bots = Some(default_bots);
+        self
     }
 }
 
@@ -2432,6 +2446,7 @@ impl StarterContentBackend for DssStarterContentBackend {
         operation_id: Uuid,
     ) -> Result<String, ProvisioningBackendError> {
         use document_storage_rpc::Cleanup as _;
+        use rox_user_id::cowlike::CowLike as _;
         let Ok(user_id) =
             rox_user_id::user_id::RoxUserIdStr::parse_from_str(&identity.rox_user_profile_id)
         else {
@@ -2439,6 +2454,29 @@ impl StarterContentBackend for DssStarterContentBackend {
                 "invalid_user_profile_id".to_owned(),
             ));
         };
+        if let Some(default_bots) = &self.default_bots {
+            match default_bots
+                .ensure_default_bot(user_id.clone().into_owned())
+                .await
+            {
+                Ok(status) if status.state == bots_core::models::DefaultBotState::Ready => {}
+                Ok(_) => {
+                    return Err(ProvisioningBackendError::Retryable(
+                        "default_bot_creating".to_owned(),
+                    ));
+                }
+                Err(err) => {
+                    tracing::warn!(
+                        error = ?err,
+                        account_id = %identity.account_id,
+                        "default bot provisioning failed during activation; marking retryable"
+                    );
+                    return Err(ProvisioningBackendError::Retryable(
+                        "default_bot_failed".to_owned(),
+                    ));
+                }
+            }
+        }
         match self
             .client
             .initialize_starter_docs(&user_id, operation_id)
@@ -2854,12 +2892,13 @@ pub struct ProvisioningDependencies {
 }
 
 impl ProvisioningDependencies {
-    /// Builds production dependencies wired to `DocumentStorageRpcClient` and
-    /// `ChannelService`.
+    /// Builds production dependencies wired to `DocumentStorageRpcClient`,
+    /// `ChannelService`, and `DefaultBots`.
     pub fn from_services(
         pool: PgPool,
         document_storage_rpc_client: Arc<document_storage_rpc::client::DocumentStorageRpcClient>,
         channel_service: Arc<crate::api::context::ChannelServiceType>,
+        default_bots: Arc<dyn bots_core::ports::DefaultBots>,
         event_broker: impl RoxEventBroker + Clone,
     ) -> Self {
         let identities = PgAccountIdentityLookup::new(pool.clone());
@@ -2871,7 +2910,8 @@ impl ProvisioningDependencies {
                 receipts.clone(),
             )),
             starter_content: Arc::new(StarterContentProvisioner::new(
-                DssStarterContentBackend::new(pool.clone(), document_storage_rpc_client),
+                DssStarterContentBackend::new(pool.clone(), document_storage_rpc_client)
+                    .with_default_bots(default_bots),
                 identities,
                 receipts.clone(),
             )),
