@@ -45,8 +45,9 @@ export async function sendEmailCode(input: {
   handle?: string;
   password?: string;
   isAgent: boolean;
+  existingAccountOnly?: boolean;
 }): Promise<SendCodeResult> {
-  const { email, handle, password, isAgent } = input;
+  const { email, handle, password, isAgent, existingAccountOnly } = input;
   if (await isPasswordLogin(email)) {
     if (!password) return { t: 'password-required' };
     const tokens = await authServiceClient.passwordLogin({ password, email });
@@ -74,6 +75,7 @@ export async function sendEmailCode(input: {
         ...(handle && { handle }),
         ...(referral_code && { referral_code }),
         ...(isAgent && { is_agent: true }),
+        ...(existingAccountOnly && { existing_account_only: true }),
       }),
     }
   ).catch(() => undefined);
@@ -146,6 +148,7 @@ export async function verifyEmailCode(input: {
         registration_session?: boolean;
         passkey_mode?: string;
         attempt_id?: string;
+        email?: string;
       }
     | undefined;
 
@@ -155,6 +158,7 @@ export async function verifyEmailCode(input: {
       mode: body.passkey_mode === 'assert' ? 'assert' : 'enroll',
       attemptId:
         typeof body.attempt_id === 'string' ? body.attempt_id : undefined,
+      email: typeof body.email === 'string' ? body.email : undefined,
     };
   }
 

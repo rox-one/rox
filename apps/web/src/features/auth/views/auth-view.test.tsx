@@ -9,6 +9,9 @@ import type { FakeAuthWorld } from '../tests/fake-auth-context';
 import { renderWithFakeAuth } from '../tests/render';
 import { AuthView, type SignupJourneySlots } from './auth-view';
 
+/** Sign-in also takes a username, so its field says so. */
+const EMAIL_FIELD = /^(name@company\.com|Email or username)$/;
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -92,7 +95,7 @@ const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 // Stepper swaps steps on the next frame, so each step is awaited.
 const typeEmail = async (value: string) => {
-  fireEvent.input(await screen.findByPlaceholderText('name@company.com'), {
+  fireEvent.input(await screen.findByPlaceholderText(EMAIL_FIELD), {
     target: { value },
   });
   const handle = screen.queryByPlaceholderText('your-name');
@@ -509,7 +512,7 @@ describe('email sign-in', () => {
     expect(changeBtn.className).toContain('border-0');
     expect(changeBtn.className).toContain('bg-transparent');
     click('Change email');
-    await screen.findByPlaceholderText('name@company.com');
+    await screen.findByPlaceholderText(EMAIL_FIELD);
     click('Back to sign in');
     await screen.findByRole('button', { name: 'Continue with email' });
   });
@@ -613,7 +616,7 @@ describe('canonical sign-in screen contract (R-00..R-11)', () => {
 
     // Advance to email step and verify R-05, R-06, R-07, R-08
     click('Continue with email');
-    await screen.findByPlaceholderText('name@company.com');
+    await screen.findByPlaceholderText(EMAIL_FIELD);
 
     const continueBtn = screen.getByRole('button', { name: 'Continue' });
     expect(continueBtn.textContent?.trim()).toBe('');
@@ -799,7 +802,7 @@ describe('desktop sign-up', () => {
       signupJourney: (slots) => <Journey {...slots} />,
     });
     expect(screen.getByTestId('showing-email').textContent).toBe('false');
-    expect(screen.queryByPlaceholderText('name@company.com')).toBeNull();
+    expect(screen.queryByPlaceholderText(EMAIL_FIELD)).toBeNull();
     click('Connect work email');
     expect(screen.queryByTestId('signed-in')).toBeNull();
     await googleSignup;

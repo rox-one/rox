@@ -98,7 +98,9 @@ files:
   - apps/web/src/features/block-write/primitives/**
   - apps/web/src/features/onboarding/primitives/**
   - apps/web/src/features/auth/primitives/**
+  - apps/web/src/features/device-sign-in/primitives/**
   - apps/web/src/features/auth/queries/**
+  - apps/web/src/features/device-sign-in/queries/**
   - apps/web/src/features/block-form/queries/**
   - apps/web/src/features/block-form/primitives/**
   - apps/web/src/features/block-video/queries/**

@@ -70,6 +70,7 @@ import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
 import databaseView from './ru/database-view';
 import desktopSignIn from './ru/desktop-sign-in';
+import deviceSignIn from './ru/device-sign-in';
 import dictation from './ru/dictation';
 import documentLoading from './ru/document-loading';
 import drive from './ru/drive';
@@ -340,6 +341,7 @@ export default {
   modelPicker,
   codexConnection,
   desktopSignIn,
+  deviceSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,

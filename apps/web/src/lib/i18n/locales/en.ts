@@ -68,6 +68,7 @@ import dailyBrief from './en/daily-brief';
 import databaseAnswers from './en/database-answers';
 import databaseView from './en/database-view';
 import desktopSignIn from './en/desktop-sign-in';
+import deviceSignIn from './en/device-sign-in';
 import dictation from './en/dictation';
 import documentLoading from './en/document-loading';
 import drive from './en/drive';
@@ -502,6 +503,7 @@ export default {
   modelPicker,
   codexConnection,
   desktopSignIn,
+  deviceSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,

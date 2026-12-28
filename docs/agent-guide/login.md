@@ -8,7 +8,7 @@
    (`?redirect=`).
 2. Click the button named `Continue with email` in the a11y tree. (One click sometimes only
    focuses it — if no form appears in the next snapshot, click again.)
-3. `fill` the textbox labeled `you@company.com` with the email, click `Continue`.
+3. `fill` the textbox labeled `Email or username` with the email, click `Continue`.
 4. On the local stack the auth service is built with `return_passwordless_code`: the login
    response carries the one-time code and the frontend auto-verifies it, so you are logged in
    immediately — no code entry step ever appears. A code email is still sent and visible in
@@ -233,6 +233,31 @@ In browsers, `/app/login` offers **Sign in with a passkey**: no email address
 and no code. It asks the device for any passkey of the site and requires its
 unlock (Touch ID, PIN). A dismissed prompt says the passkey was not used. An
 address that an organization manages has to sign in through it instead.
+
+## A new device without its passkey
+
+A passkey lives on the device it was made on. A device that is already signed in
+lets the next one in, so the passkey never has to be moved.
+
+- **QR code.** Right after sign-up or a first passkey on a computer, the sign-in card
+  offers **Connect your phone** with a QR code, **Later** skips it. Settings →
+  Sign-in & Devices shows the same code at any time. The code opens
+  `/app/link-device#<code>`, works once and for five minutes. The phone names the account
+  and asks before it connects; the computer then shows the phone and a
+  four-digit number, the same as on the phone, and signs it in on **Yes, it's me**.
+- **Email or username.** `/app/login` takes either. After the emailed code, an
+  account with a passkey asks its signed-in devices: they show the same question
+  at once, or in Settings → Sign-in & Devices. The new device waits and shows
+  the number. **Use a passkey on this device** stays as the other way. The code
+  alone never signs in.
+- A username gets the same answer whether or not it exists, and never shows the
+  address behind it. Accounts of an organization with its own sign-in get no
+  QR code.
+
+To check on a local stack, use two browser contexts with one account that has a
+passkey (Playwright's virtual authenticator makes one). Confirm on the first, and
+see that the second enters the app; decline, and it says so. Open a used or old
+code: the page says that it no longer works.
 
 ## Native iOS 27
 

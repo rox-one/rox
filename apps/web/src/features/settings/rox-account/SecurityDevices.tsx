@@ -1,3 +1,4 @@
+import { ConnectDeviceSettings } from '@app/features/device-sign-in/connect-device-settings';
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import DeviceIcon from '@icon/system/regular/device-mobile-speaker.svg';
@@ -232,6 +233,8 @@ export function SecurityDevices() {
                 passkeys={data().passkeys.length}
                 sessions={data().sessions.length}
               />
+
+              <ConnectDeviceSettings onConnected={query.refetch} />
 
               <SettingsSection title={t('roxAccount.securitySignInSection')}>
                 <SettingsCard>

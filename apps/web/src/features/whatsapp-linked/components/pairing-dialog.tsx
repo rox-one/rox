@@ -1,10 +1,10 @@
 import { t } from '@app/lib/i18n';
 import { ActionDialogShell, Button, Dialog } from '@ui';
+import { QrCode } from '@ui/components/QrCode';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
 import type { PasskeyCeremony } from '../context/whatsapp-linked-context';
 import type { PairingStep } from '../core/pairing';
-import { ConnectionCode } from './connection-code';
 
 const steps = () => [
   t('externalChat.stepOpen'),
@@ -43,9 +43,7 @@ function CodeSlot(props: {
         }
       >
         <Match when={props.qr}>
-          {(qr) => (
-            <ConnectionCode value={qr()} label={t('externalChat.codeLabel')} />
-          )}
+          {(qr) => <QrCode value={qr()} label={t('externalChat.codeLabel')} />}
         </Match>
         <Match when={props.expired}>
           <CodeBox>
@@ -111,7 +109,7 @@ function PasskeyStep(props: {
           <Show when={fidoQr()}>
             {(value) => (
               <div class="flex w-full flex-col items-center gap-2">
-                <ConnectionCode
+                <QrCode
                   value={value()}
                   label={t('externalChat.passkeyCodeLabel')}
                 />

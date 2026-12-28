@@ -1,3 +1,7 @@
+import type {
+  NewDeviceStatus,
+  SignedInDeviceSource,
+} from '@app/features/device-sign-in/context/device-sign-in-source';
 import { createSignal } from 'solid-js';
 import { createStore, produce, unwrap } from 'solid-js/store';
 import type {
@@ -102,6 +106,12 @@ export function createFakeAuth(
       automatic?: boolean;
       finish: () => Promise<BrowserSignInResult>;
     };
+    /** The number a signed-in device shows, and how it answers this one. */
+    approval?: { matchCode: string; status: () => NewDeviceStatus };
+    /** The account a scanned code belongs to. Without it codes are gone. */
+    scannedAccount?: { name: string; email: string };
+    /** Models a computer, which can offer to connect a phone. */
+    connectPhone?: SignedInDeviceSource;
     /** Who the device's passkey belongs to. Without it there is no such sign-in. */
     passkeyOwner?: string | null;
   } = {}
@@ -142,8 +152,44 @@ export function createFakeAuth(
   let automatic = options.browser?.automatic ?? false;
   const { browser, passkeyOwner } = options;
 
+  const answered = (email?: string) => {
+    const status = options.approval?.status() ?? 'expired';
+    if (status === 'signed-in' && email)
+      update((draft) => {
+        draft.pendingEmail = email;
+      });
+    return status;
+  };
+
   const context: AuthContext = {
     session,
+    ...(options.connectPhone && { connectPhone: options.connectPhone }),
+    deviceApproval: {
+      ask: async () => {
+        call('askDevices');
+        return options.approval?.matchCode;
+      },
+      check: async () => answered(),
+      scanned: {
+        linkOwner: async () =>
+          options.scannedAccount
+            ? { t: 'ok', value: { name: options.scannedAccount.name } }
+            : { t: 'gone' },
+        claim: async (code) => {
+          call(`claim:${code}`);
+          return options.approval
+            ? {
+                t: 'ok',
+                value: {
+                  secret: 'secret',
+                  matchCode: options.approval.matchCode,
+                },
+              }
+            : { t: 'gone' };
+        },
+        check: async () => answered(options.scannedAccount?.email),
+      },
+    },
     ...(browser && {
       browserSignIn: {
         claimAutomatic: () => {

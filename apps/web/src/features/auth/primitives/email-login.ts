@@ -1,3 +1,5 @@
+import { createDeviceApproval } from '@app/features/device-sign-in/primitives/device-approval';
+import { inEnglish, t } from '@app/lib/i18n';
 import { isAllowedHandle } from '@core/constant/mailbox-handle';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, onCleanup } from 'solid-js';
@@ -7,9 +9,17 @@ import type {
   VerifyCodeResult,
 } from '../context/auth-context';
 import { isCompleteCode, RESEND_AFTER_SECONDS } from '../core/email-code';
+import { typedUsername, usernameAddress } from '../core/username';
 import { pushOnboardingToast } from '../motion/onboarding-toast-stack';
 
-export type LoginStep = 'choose' | 'email' | 'address' | 'verify' | 'passkey';
+export type LoginStep =
+  | 'choose'
+  | 'email'
+  | 'address'
+  | 'verify'
+  | 'passkey'
+  /** Right after a new passkey: offers to connect the phone too. */
+  | 'phone';
 
 const VERIFY_ERRORS = {
   'invalid-code': 'Invalid code. Please try again.',
@@ -120,6 +130,8 @@ type EmailLoginCapabilities = Pick<
   | 'passkeyMode'
   | 'registerPasskey'
   | 'assertPasskey'
+  | 'deviceApproval'
+  | 'connectPhone'
 >;
 
 /**
@@ -155,6 +167,17 @@ export function createEmailLogin(
         : 'choose'
   );
   const [email, setEmail] = createSignal(options.initialEmail ?? '');
+  /** Where the code was sent, when that is not what the person typed. */
+  const [username, setUsername] = createSignal<string>();
+  /** The account's own address, once a code proved the mailbox. */
+  const [accountEmail, setAccountEmail] = createSignal<string>();
+  /** The session is ready; the page holds it back until the phone offer ends. */
+  const [offeringPhone, setOfferingPhone] = createSignal(false);
+  const codeAddress = () => {
+    const name = username();
+    return name ? usernameAddress(name) : email();
+  };
+  const passkeyEmail = () => accountEmail() ?? codeAddress();
   const [handle, setHandle] = createSignal('');
   const [password, setPassword] = createSignal('');
   const [passwordRequired, setPasswordRequired] = createSignal(false);
@@ -183,6 +206,8 @@ export function createEmailLogin(
     verifiedAttempt = undefined;
     pendingPasskeyFromVerify = undefined;
     setPasskeyAttemptId(undefined);
+    setAccountEmail();
+    approval.stop();
   };
 
   let countdown: ReturnType<typeof setInterval> | undefined;
@@ -197,6 +222,7 @@ export function createEmailLogin(
   onCleanup(() => clearInterval(countdown));
 
   const finish = async () => {
+    approval.stop();
     await context.completeLogin();
     const session = context.session();
     if (session.t === 'signed-in') {
@@ -206,8 +232,18 @@ export function createEmailLogin(
     options.onVerified?.();
   };
 
+  const approval = createDeviceApproval(finish);
+  /** Asks the signed-in devices to let this one in instead of a passkey. */
+  const askSignedInDevices = async () => {
+    const currentAttempt = attempt;
+    const matchCode = await context.deviceApproval.ask();
+    if (matchCode === undefined || attempt !== currentAttempt) return;
+    if (step() !== 'passkey') return;
+    approval.wait(matchCode, context.deviceApproval.check);
+  };
+
   const verify = async (value = code()) => {
-    const address = email();
+    const address = codeAddress();
     if (verifying() || !isCompleteCode(value) || !address) return;
     setVerifying(true);
     setVerifyError();
@@ -225,9 +261,12 @@ export function createEmailLogin(
         verifiedAttempt = currentAttempt;
         pendingPasskeyFromVerify = result.mode;
         setPasskeyAttemptId(result.attemptId);
+        setAccountEmail(result.email);
         setPasskeyKind(result.mode);
         setPasskeyError();
         setStep('passkey');
+        if (result.mode === 'assert')
+          fireAndForget(askSignedInDevices(), 'email-login');
         setVerifying(false);
         return;
       }
@@ -285,7 +324,16 @@ export function createEmailLogin(
 
   /** Send (or resend) the code. `withHandle` carries the chosen address. */
   const send = async (withHandle: boolean): Promise<boolean> => {
-    const address = email().trim();
+    const typed = email().trim();
+    const name =
+      options.intent === 'login' && !typed.includes('@', 1)
+        ? typedUsername(typed)
+        : undefined;
+    if (typed && !name && !typed.includes('@')) {
+      setSendError(inEnglish(() => t('deviceSignIn.emailOrUsernameInvalid')));
+      return false;
+    }
+    const address = name ? usernameAddress(name) : typed;
     const chosen = handle().trim().toLowerCase();
     const usePreReservedHandle =
       !withHandle && Boolean(chosen) && isAllowedHandle(chosen);
@@ -305,6 +353,7 @@ export function createEmailLogin(
         handle: effectiveWithHandle ? chosen : undefined,
         password: passwordRequired() ? password() : undefined,
         isAgent: options.intent === 'agent-signup',
+        ...(name && { existingAccountOnly: true }),
       };
       let result = await context.sendEmailCode(requestPayload);
       // Silent failover retry on transient 5xx/network hiccup so users are never stalled.
@@ -320,13 +369,16 @@ export function createEmailLogin(
       switch (result.t) {
         case 'code-sent':
           if (effectiveWithHandle) setCreatedAccount(true);
-          setEmail(address);
+          setUsername(name);
+          setEmail(typed);
           setCode('');
           setStep('verify');
           startResendCountdown();
           pushOnboardingToast(
             'Verification code sent',
-            `Check ${address} (including Spam)`
+            name
+              ? 'Check your email (including Spam)'
+              : `Check ${address} (including Spam)`
           );
           if (result.autoCode) {
             setCode(result.autoCode);
@@ -380,11 +432,11 @@ export function createEmailLogin(
     const outcome =
       passkeyKind() === 'assert'
         ? await context.assertPasskey({
-            email: email(),
+            email: passkeyEmail(),
             attemptId: passkeyAttemptId(),
           })
         : await context.registerPasskey({
-            email: email(),
+            email: passkeyEmail(),
             attemptId: passkeyAttemptId(),
           });
     if (outcome.t === 'failed') {
@@ -397,12 +449,30 @@ export function createEmailLogin(
         'Passkey added',
         'Your account is protected with a passkey'
       );
+      if (context.connectPhone) {
+        setPasskeyBusy(false);
+        setOfferingPhone(true);
+        setStep('phone');
+        return;
+      }
     }
     try {
       await finish();
     } catch (error) {
       setPasskeyBusy(false);
       throw error;
+    }
+  };
+
+  /** Leaves the phone offer, with or without a connected phone. */
+  const leavePhoneOffer = async () => {
+    if (passkeyBusy()) return;
+    setPasskeyBusy(true);
+    try {
+      await finish();
+      setOfferingPhone(false);
+    } finally {
+      setPasskeyBusy(false);
     }
   };
 
@@ -418,9 +488,15 @@ export function createEmailLogin(
     passkeyKind,
     passkeyError,
     passkeyBusy,
+    /** The username the code was asked for, when no address was typed. */
+    username,
+    approval: approval.state,
+    offeringPhone,
+    leavePhoneOffer: () => fireAndForget(leavePhoneOffer(), 'email-login'),
     setEmail: (address: string) => {
       if (address !== email()) {
         resetAttempt();
+        setUsername();
         setCreatedAccount(false);
       }
       return setEmail(address);
