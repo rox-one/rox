@@ -13,6 +13,11 @@ export default {
   actionCountAtLeast: {
     other: 'At least {{count}} actions',
   },
+  accessPerson: 'That of the session owner and of whoever writes to the agent',
+  accessAgent: "That of the agent's own account and of whoever writes to it",
+  accessRequests:
+    'Answers of the owner: {{approved}} approved, {{denied}} declined',
+  accessPreapproved: 'External actions allowed in advance: {{actions}}',
   fileCount: {
     one: '{{count}} file',
     other: '{{count}} files',

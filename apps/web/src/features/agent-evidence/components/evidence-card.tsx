@@ -3,7 +3,7 @@ import { type TranslationKey, t } from '@app/lib/i18n';
 import { SidePanel } from '@components/app/side-panel';
 import { Button } from '@ui';
 import { cn } from '@ui/utils/classname';
-import { For, type JSX, Show } from 'solid-js';
+import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import {
   countActions,
   countChecks,
@@ -49,6 +49,39 @@ const VERDICT_LABELS: Record<EvidenceVerdict, TranslationKey> = {
   checks_passed: 'agentEvidence.verdictChecksPassed',
 };
 
+/** The rows of the access group. */
+function Access(props: {
+  access: NonNullable<NonNullable<Evidence['setup']>['access']>;
+}) {
+  return (
+    <>
+      <Switch>
+        <Match when={props.access.sessionOwner === 'person'}>
+          <span class="block">{t('agentEvidence.accessPerson')}</span>
+        </Match>
+        <Match when={props.access.sessionOwner === 'agent'}>
+          <span class="block">{t('agentEvidence.accessAgent')}</span>
+        </Match>
+      </Switch>
+      <Show when={props.access.approved + props.access.denied > 0}>
+        <span class="block">
+          {t('agentEvidence.accessRequests', {
+            approved: props.access.approved,
+            denied: props.access.denied,
+          })}
+        </span>
+      </Show>
+      <Show when={props.access.preapproved > 0}>
+        <span class="block">
+          {t('agentEvidence.accessPreapproved', {
+            actions: props.access.preapproved,
+          })}
+        </span>
+      </Show>
+    </>
+  );
+}
+
 /** What an agent's result rests on, all nine groups answered for. */
 export function EvidenceCard(props: {
   evidence: Evidence;
@@ -63,7 +96,8 @@ export function EvidenceCard(props: {
   return (
     <div class="flex flex-col gap-2 text-xs">
       <Verdict evidence={props.evidence} />
-      <SidePanel.Grid>
+      {/* Values wrap here, so a row is as tall as its text. */}
+      <SidePanel.Grid class="auto-rows-[minmax(1.75rem,auto)]">
         <Group evidence={props.evidence} group="source">
           {repositoryName(changes()?.repository ?? '')}{' '}
           <Hash value={changes()?.baseSha} />
@@ -79,7 +113,11 @@ export function EvidenceCard(props: {
         <Group evidence={props.evidence} group="executor">
           {setup()?.model} · {setup()?.harness} · {setup()?.compute}
         </Group>
-        <Group evidence={props.evidence} group="access" />
+        <Group evidence={props.evidence} group="access">
+          <Show when={setup()?.access}>
+            {(access) => <Access access={access()} />}
+          </Show>
+        </Group>
         <Group evidence={props.evidence} group="actions">
           <Show when={props.evidence.actions}>
             {(actions) =>
@@ -195,7 +233,7 @@ function Group(props: {
     <SidePanel.Row label={t(GROUP_LABELS[props.group])}>
       <Show
         when={missingReason(props.evidence, props.group)}
-        fallback={<span class="wrap-anywhere">{props.children}</span>}
+        fallback={<span class="wrap-anywhere py-1">{props.children}</span>}
       >
         {(reason) => (
           <span class="wrap-anywhere text-ink-muted">

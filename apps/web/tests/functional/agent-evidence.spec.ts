@@ -32,6 +32,12 @@ test('green checks do not pass a result that changed its own rules', async ({
     '.github/workflows/checks.yml',
   ]);
   await expect(card.getByText('2 passed, 0 failed, 0 running')).toBeVisible();
+  for (const access of [
+    'That of the session owner and of whoever writes to the agent',
+    'Answers of the owner: 2 approved, 1 declined',
+    'External actions allowed in advance: 3',
+  ])
+    await expect(card.getByText(access, { exact: true })).toBeVisible();
 
   await card.getByRole('button', { name: 'Approve' }).click();
   await expect(card.getByText('Approved by Reviewer')).toBeVisible();
@@ -47,4 +53,24 @@ test('every group is named even when nothing was recorded', async ({
     await expect(card.getByText(group, { exact: true })).toBeVisible();
   await expect(card.getByText('Not recorded', { exact: true })).toHaveCount(9);
   await expect(card.getByRole('button')).toHaveCount(0);
+});
+
+test('a value of several lines does not cover its neighbours', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 1200 });
+  const card = page.getByRole('region', { name: 'Rules changed' });
+  const box = async (text: string) => {
+    const bounds = await card.getByText(text).boundingBox();
+    if (!bounds) throw new Error(`${text} is not shown`);
+    return bounds;
+  };
+  const executor = await box('example-model');
+  const first = await box(
+    'That of the session owner and of whoever writes to the agent'
+  );
+  const last = await box('External actions allowed in advance: 3');
+  const actions = await box('5 actions');
+  expect(first.y).toBeGreaterThanOrEqual(executor.y + executor.height);
+  expect(actions.y).toBeGreaterThanOrEqual(last.y + last.height);
 });

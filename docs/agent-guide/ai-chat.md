@@ -2462,7 +2462,13 @@ these defaults; selecting a file in the tree expands it.
 
 The side panel's **Evidence** section shows once the session has a result. It
 opens with a verdict, then a row for each of nine groups, and a group with
-nothing recorded says so. When the agent changed the rules its result is checked
+nothing recorded says so. **Access** says whose access
+the agent can use (the session owner's, or the agent's own account's, and that of
+whoever writes to it), how often the owner approved or declined a call or a
+bot's request, and how many external actions a personal bot began under a
+permission given in advance. Prompts of the agent's own runtime, such as before
+a shell command, are not counted.
+When the agent changed the rules its result is checked
 by, the files are listed and the verdict is **Needs a person to review it**
 until someone decides; the decision then replaces it. After a capture that
 failed or is still running, the verdict is **There may be a newer result**, and

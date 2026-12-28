@@ -18,6 +18,11 @@ export default {
     many: 'Не менее {{count}} действий',
     other: 'Не менее {{count}} действия',
   },
+  accessPerson: 'Права владельца сессии и тех, кто пишет агенту',
+  accessAgent: 'Права учётной записи агента и тех, кто ему пишет',
+  accessRequests:
+    'Ответы владельца: одобрено {{approved}}, отклонено {{denied}}',
+  accessPreapproved: 'Внешних действий, разрешённых заранее: {{actions}}',
   fileCount: {
     one: '{{count}} файл',
     few: '{{count}} файла',

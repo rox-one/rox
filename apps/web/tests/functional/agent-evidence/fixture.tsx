@@ -27,6 +27,12 @@ const RULES_CHANGED: Evidence = {
     compute: 'default',
     taskId: 'task-1',
     instructionsSha256: 'a1b2c3d4e5f6',
+    access: {
+      sessionOwner: 'person',
+      approved: 2,
+      denied: 1,
+      preapproved: 3,
+    },
   },
   changes: {
     changesetId: '00000000-0000-7000-8000-000000000001',
@@ -47,10 +53,7 @@ const RULES_CHANGED: Evidence = {
     ],
   },
   integrity: { intact: true },
-  missing: [
-    { group: 'access', reason: 'not_supported' },
-    { group: 'review', reason: 'not_recorded' },
-  ],
+  missing: [{ group: 'review', reason: 'not_recorded' }],
   verdict: 'review_required',
 };
 

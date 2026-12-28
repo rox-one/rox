@@ -13,6 +13,7 @@ const EVIDENCE_GROUPS = [
 
 export type EvidenceGroup = (typeof EVIDENCE_GROUPS)[number];
 
+/** `not_supported` comes only from a server older than this page. */
 export type EvidenceMissingReason = 'not_recorded' | 'not_supported';
 
 export type EvidenceVerdict =
@@ -31,6 +32,19 @@ export type EvidenceDecision = 'approved' | 'changes_requested';
 
 export type EvidenceCheck = { name: string; conclusion?: string | null };
 
+/** Whose access the agent can use, and how often it was allowed or refused. */
+type EvidenceAccess = {
+  /** `person` or `agent`; a newer server may add another. */
+  sessionOwner: string;
+  approved: number;
+  denied: number;
+  /**
+   * Actions outside the owner's workspace that a personal bot began under a
+   * mode or a standing permission.
+   */
+  preapproved: number;
+};
+
 /** What is recorded about an agent session's latest result. */
 export type Evidence = {
   setup?: {
@@ -39,6 +53,7 @@ export type Evidence = {
     compute: string;
     taskId?: string | null;
     instructionsSha256?: string | null;
+    access?: EvidenceAccess | null;
   } | null;
   changes?: {
     changesetId: string;

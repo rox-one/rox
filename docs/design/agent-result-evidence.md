@@ -22,7 +22,7 @@ head row, `agent_result_evidence`. An event is one of:
 
 | Kind | Holds | Recorded |
 | --- | --- | --- |
-| `setup` | agent, model, harness, compute size, task, SHA-256 of the instructions | when the first turn is under way, and when it changes |
+| `setup` | agent, model, harness, compute size, task, SHA-256 of the instructions, access | when the first turn is under way, and when it changes |
 | `changes` | repository, base and head commit, changed files with line counts, whether check rules changed | after each turn, once the changes are captured |
 | `actions` | recorded workspace actions counted by verb, action and entity type, and the ids of the code invocations behind them | after each turn |
 | `checks` | the repository, the head commit and its check runs: name, status, conclusion | after each turn, and when the card is opened or reviewed |
@@ -45,7 +45,7 @@ listed under `missing` with a reason, never left out.
 | Source | `changes`: repository and base commit |
 | Instructions | `setup`: task and instructions hash |
 | Executor | `setup`: agent, model, harness, compute |
-| Access | always missing for now: nothing records which grants a session used |
+| Access | `setup`: whose access the agent can use, and how often it was allowed or refused |
 | Actions | `actions` |
 | Changes | `changes`: head commit and files |
 | Checks | `checks`, only for the repository and head commit shown |
@@ -54,6 +54,48 @@ listed under `missing` with a reason, never left out.
 
 `actions` counts what reached the activity history. A runtime's own shell and
 edit calls are not in it; they stay in the session's history.
+
+## Access
+
+`session_owner` says whose account the session belongs to: a `person`'s, or an
+`agent` teammate's own. Each tool call that reaches somebody's data names the
+account it uses, this one or the one of whoever prompted the turn (`acting_as`).
+When anyone but the owner prompted, or nobody did, a call with the owner's
+access waits for the owner. A Google Drive write waits in the owner's own turn
+too. Neither waits once they allowed it for the rest of the session. A teammate
+reaches what is shared with its account, below the
+[levels](agent-object-access.md) people set, and what they approved for its task.
+
+`approved` and `denied` count what waited for the owner in the session, from
+`agent_session_tool_approval` and, for a personal bot, `bot_action_requests`. An
+external action approved in another session counts here when it happened here.
+`preapproved` counts the actions outside its owner's workspace that a personal
+bot began without a request of its own, because a mode or a standing permission
+allowed them. The row is written before the action, which can still fail, or
+wait for the owner as a Drive write does. What was asked, its type and whom it
+reached stay out: everyone who can see the session sees the card.
+
+Not covered:
+
+- which person's access each call used;
+- permission prompts of the agent's own runtime, which people answer in the
+  chat, and what a harness runs without asking;
+- calls made under "don't ask again". The approval that allowed them is counted,
+  with every call that was waiting under it;
+- a personal bot's Rox call held because nobody prompted the turn. It is stored
+  like the bot's own requests, which are already counted;
+- what was approved in another session and stays inside the workspace, such as an
+  edit: it leaves no action here;
+- a personal bot's request answered as the turn ends, or approved and withdrawn
+  before use, for example when the bot is paused. A later event can count fewer
+  than an earlier one;
+- limits narrower than the accounts, such as a suggestion session, which has no
+  connected apps.
+
+Access is a field of `setup` and not a kind of its own. Servers of two versions
+read one log during a deploy and after a rollback, and a server that meets a
+kind it does not know takes the log for edited, while it skips an unknown field.
+The owner is kept as text for the same reason.
 
 ## Integrity
 
