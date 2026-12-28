@@ -1699,6 +1699,7 @@ dependencies = [
  "agent_inmem_core",
  "agent_loop",
  "agent_prompts",
+ "agent_runtime_protocol_core",
  "agent_session_core",
  "agent_session_inbound",
  "agent_tools",

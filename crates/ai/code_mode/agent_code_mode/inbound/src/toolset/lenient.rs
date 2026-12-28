@@ -5,7 +5,13 @@
 //! The value is read as JSON first and then as the expected shape, so a bad
 //! item still fails with the item's own error (an unknown variant names the
 //! variants) rather than an untagged enum's "did not match any variant".
+//!
+//! Some models fill in every optional argument, with null, an empty string, a
+//! zero or an all-zero ID for the ones they mean to leave out. Those read as
+//! absent: refusing them would leave such a model with no way to run a
+//! program, and so with no access to anything in Rox.
 
+use agent_code_mode_core::{ExecutionId, Revision};
 use serde::de::{DeserializeOwned, Error};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -42,4 +48,73 @@ where
             .collect()),
         value => Vec::<String>::deserialize(value).map_err(D::Error::custom),
     }
+}
+
+/// Optional text; blank reads as absent.
+pub(super) fn text<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let text = Option::<String>::deserialize(deserializer)?;
+    Ok(text.filter(|text| !text.trim().is_empty()))
+}
+
+/// An optional execution ID; a blank or all-zero one reads as absent.
+pub(super) fn execution_id<'de, D>(deserializer: D) -> Result<Option<ExecutionId>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Value::deserialize(deserializer)?;
+    if value.is_null() || value.as_str().is_some_and(|id| id.trim().is_empty()) {
+        return Ok(None);
+    }
+    let id = ExecutionId::deserialize(value).map_err(D::Error::custom)?;
+    Ok(Some(id).filter(|id| !id.as_uuid().is_nil()))
+}
+
+/// A deadline; null and zero read as the default.
+pub(super) fn timeout_ms<'de, D>(deserializer: D) -> Result<u64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let timeout = Option::<u64>::deserialize(deserializer)?;
+    Ok(timeout
+        .filter(|timeout| *timeout > 0)
+        .unwrap_or_else(super::default_timeout))
+}
+
+/// An optional revision. One that names no execution (its ID is missing,
+/// all-zero or not a UUID) or changes nothing (no edit has any `old_text`)
+/// could never run, so it reads as absent.
+pub(super) fn revision<'de, D>(deserializer: D) -> Result<Option<Revision>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Value::deserialize(deserializer)?;
+    if value.is_null() || is_placeholder(&value) {
+        return Ok(None);
+    }
+    Revision::deserialize(value)
+        .map(Some)
+        .map_err(D::Error::custom)
+}
+
+/// Whether a revision object only fills the argument in.
+fn is_placeholder(value: &Value) -> bool {
+    let Some(revision) = value.as_object() else {
+        return value.as_str().is_some_and(|text| text.trim().is_empty());
+    };
+    let names_execution = revision
+        .get("execution_id")
+        .and_then(|id| ExecutionId::deserialize(id).ok())
+        .is_some_and(|id| !id.as_uuid().is_nil());
+    let changes_text = match revision.get("edits") {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(edits)) => edits
+            .iter()
+            .any(|edit| edit.get("old_text").and_then(Value::as_str) != Some("")),
+        // Not a list: its own error says what is wrong.
+        Some(_) => true,
+    };
+    !names_execution || !changes_text
 }

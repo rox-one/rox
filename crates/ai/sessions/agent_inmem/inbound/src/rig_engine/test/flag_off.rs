@@ -82,8 +82,8 @@ async fn flag_off_turns_show_the_model_what_main_showed_it() {
         )
         .to_string()
     };
-    let seen = turn_code_tools::TurnCodeTools::new(remote.clone(), kind);
-    let unseen = unseen::CodeModeOnly::new(remote);
+    let seen = turn_code_tools::TurnCodeTools::new(remote.clone(), kind, None);
+    let unseen = unseen::CodeModeOnly::new(remote, None);
     let actual = serde_json::json!({
         "eager_internal_tools": eager_internal_tools(kind),
         "code_mode_tools": agent_inmem_core::mcp::CODE_MODE_MCP_TOOLS,
