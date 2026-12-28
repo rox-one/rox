@@ -6,8 +6,8 @@ import {
   PageQuestions,
   type Question,
 } from '../components/PageParts';
-import { PlanCards, PlanMatrix } from '../components/pricing/PlanCatalogViews';
 import { CostsCall } from '../components/pricing/CostsCall';
+import { PlanCards, PlanMatrix } from '../components/pricing/PlanCatalogViews';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { OPEN } from '../core/availability';
 import { PLAN_CATALOG, PLAN_PRICES } from '../core/plan-catalog';

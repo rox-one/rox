@@ -270,9 +270,16 @@ export function glide(
   const observer = new MutationObserver(() => {
     observer.disconnect();
     clearTimeout(limit);
+    // Motion remembers where a stopped card was and would write that place
+    // back, so every such card gets a new end below.
+    const stopped = new Set<HTMLElement>();
     for (const card of cards()) {
-      gliding.get(card)?.stop();
+      const glide = gliding.get(card);
+      if (!glide) continue;
+      glide.stop();
+      gliding.delete(card);
       card.style.transform = '';
+      stopped.add(card);
     }
     let order = 0;
     const moves = [...cards()]
@@ -280,23 +287,27 @@ export function glide(
       .filter(({ box }) => isNear(box));
     for (const { card, box } of moves) {
       const old = before.get(card);
+      const isMoved = old && (old.top !== box.top || old.left !== box.left);
+      if (!calm && isMoved) stopped.delete(card);
       if (!old) {
         animate(
           card,
           calm ? { opacity: [0, 1] } : { opacity: [0, 1], scale: [0.94, 1] },
           { duration: 0.32, delay: Math.min(order++, 12) * 0.02 }
         );
-      } else if (!calm && (old.top !== box.top || old.left !== box.left)) {
-        gliding.set(
+      } else if (!calm && isMoved) {
+        const move = animate(
           card,
-          animate(
-            card,
-            { x: [old.left - box.left, 0], y: [old.top - box.top, 0] },
-            { type: 'spring', stiffness: 260, damping: 30 }
-          )
+          { x: [old.left - box.left, 0], y: [old.top - box.top, 0] },
+          { type: 'spring', stiffness: 260, damping: 30 }
         );
+        gliding.set(card, move);
+        move.then(() => {
+          if (gliding.get(card) === move) gliding.delete(card);
+        });
       }
     }
+    for (const card of stopped) animate(card, { x: 0, y: 0 }, { duration: 0 });
   });
   observer.observe(root, { childList: true, subtree: true });
   const limit = setTimeout(() => observer.disconnect(), 500);

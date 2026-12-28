@@ -78,9 +78,13 @@ export function Glyph(props: { name: SiteIconName }) {
       if (time?.completed) time.restart();
     };
     card?.addEventListener('pointerenter', replay);
+    // Paper shows the finished drawing, also one nobody has scrolled to.
+    const finish = () => time?.complete();
+    window.addEventListener('beforeprint', finish);
     return () => {
       observer.disconnect();
       card?.removeEventListener('pointerenter', replay);
+      window.removeEventListener('beforeprint', finish);
       time?.cancel();
     };
   });

@@ -4,11 +4,7 @@ import Plus from '@icon/system/regular/plus.svg';
 import { createSignal, For, Show } from 'solid-js';
 import { ctaHref, handleCtaClick } from '../../../../app/utils/utilCta';
 import { OPEN } from '../../core/availability';
-import type { Tone } from '../../core/tones';
 import { formatUsd } from '../../core/format-usd';
-import { slideMark } from '../../motion/behaviours';
-import { loadAnime, loadSpring, onEngine } from '../../motion/engines';
-import { Roll } from '../../motion/Roll';
 import {
   annualSaving,
   type BillingPeriod,
@@ -21,6 +17,10 @@ import {
   planPriceAt,
   planValueLabel,
 } from '../../core/plan-catalog';
+import type { Tone } from '../../core/tones';
+import { slideMark } from '../../motion/behaviours';
+import { loadAnime, loadSpring, onEngine } from '../../motion/engines';
+import { Roll } from '../../motion/Roll';
 import './plans.css';
 
 const TONES: Record<string, Tone> = {

@@ -10,6 +10,13 @@ import {
   Show,
 } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { slideMark } from '../../marketing/motion/behaviours';
+import {
+  isCalm,
+  loadSpring,
+  onEngine,
+  type SpringEngine,
+} from '../../marketing/motion/engines';
 import {
   CHANGE_AREAS,
   CHANGE_KINDS,
@@ -24,13 +31,6 @@ import {
   parseFilter,
   releaseDay,
 } from '../core/changelog';
-import { slideMark } from '../../marketing/motion/behaviours';
-import {
-  isCalm,
-  loadSpring,
-  onEngine,
-  type SpringEngine,
-} from '../../marketing/motion/engines';
 import published from '../data/changelog.json';
 import historyAreas from '../data/history-areas.json';
 import '../../marketing/views/inner-pages.css';

@@ -35,7 +35,8 @@ through `src/features/marketing/motion/`:
   `onEngine(loadAnime | loadSpring, run)` and returns from `run` what to undo.
 - Markup is the finished picture. A page without scripts, or whose library did
   not load, looks complete; only what is still below the screen may be hidden
-  before it moves in (`data-rise`).
+  before it moves in (`data-rise`). A drawing already on screen may start over
+  at once, but never waits empty. Print shows everything finished.
 - Small movement in place plays for everyone. Large movement (tilt, flight,
   parallax, sliding in) asks `isCalm()` first and stays still for a visitor who
   asked for reduced motion. Loops stop while they are out of sight.

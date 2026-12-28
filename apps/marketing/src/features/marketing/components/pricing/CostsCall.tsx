@@ -1,6 +1,6 @@
 import { For } from 'solid-js';
-import { loadSpring, onEngine } from '../../motion/engines';
 import { COMPARISON_TOOLS } from '../../core/pricing-comparison';
+import { isCalm, loadSpring, onEngine } from '../../motion/engines';
 import { RoxAppIcon } from '../RoxAppIcon';
 import { AppLogo } from './AppLogo';
 import './costs.css';
@@ -12,6 +12,7 @@ const APPS = COMPARISON_TOOLS.filter((tool) => SHOWN.includes(tool.id));
 export function CostsCall() {
   let card!: HTMLDivElement;
   onEngine(loadSpring, ({ animate, inView }) => {
+    if (isCalm()) return undefined;
     const apps = [...card.querySelectorAll<HTMLElement>('.rx-costs-app')];
     const gather = (isTogether: boolean) =>
       apps.forEach((app, index) => {
@@ -33,17 +34,18 @@ export function CostsCall() {
     card.addEventListener('pointerenter', enter);
     card.addEventListener('pointerleave', leave);
     // Without a pointer the programs come together once, when they are seen.
+    let back: ReturnType<typeof setTimeout> | undefined;
     const stop = inView(
       card,
       () => {
         gather(true);
-        const back = setTimeout(leave, 1100);
-        return () => clearTimeout(back);
+        back = setTimeout(leave, 1100);
       },
       { amount: 0.6 }
     );
     return () => {
       stop();
+      clearTimeout(back);
       card.removeEventListener('pointerenter', enter);
       card.removeEventListener('pointerleave', leave);
     };

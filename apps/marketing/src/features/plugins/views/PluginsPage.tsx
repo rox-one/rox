@@ -605,6 +605,18 @@ export default function PluginsPage() {
         const icon = parts?.querySelector<HTMLElement>('header .plugins-icon');
         const from = pressed;
         pressed = undefined;
+        const arriving = engine
+          ? [
+              ...(parts?.querySelectorAll<HTMLElement>(
+                '.plugins-columns, .plugins-nearby, header > div'
+              ) ?? []),
+            ]
+          : [];
+        const flying = engine && from ? icon : undefined;
+        // Kept back until the page stands where it is read from: shown at once,
+        // it would be seen finished for a moment and then start over.
+        for (const part of arriving) part.style.opacity = '0';
+        if (flying) flying.style.visibility = 'hidden';
         // The site scrolls every new page to its top in the next frame, so the
         // place in the list is set again after that.
         requestAnimationFrame(() => {
@@ -612,11 +624,11 @@ export default function PluginsPage() {
           requestAnimationFrame(() => {
             settle();
             if (!engine) return;
-            if (icon && from) flyFrom(icon, from, engine);
-            for (const part of parts?.querySelectorAll<HTMLElement>(
-              '.plugins-columns, .plugins-nearby, header > div'
-            ) ?? [])
-              enterPage(part, engine);
+            if (flying && from) {
+              flying.style.visibility = '';
+              flyFrom(flying, from, engine);
+            }
+            for (const part of arriving) enterPage(part, engine);
           });
         });
       },

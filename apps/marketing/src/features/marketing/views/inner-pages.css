@@ -130,7 +130,8 @@
 }
 
 @media print {
-  [data-rise] {
+  :is([data-rise], .rx-hero-text, .changelog-day) {
     opacity: 1 !important;
+    transform: none !important;
   }
 }

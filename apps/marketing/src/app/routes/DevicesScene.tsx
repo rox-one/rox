@@ -13,80 +13,90 @@ export function DevicesScene() {
   onEngine(loadAnime, ({ createTimeline, stagger, svg }) => {
     const all = (name: string) => [...sheet.querySelectorAll<SVGElement>(name)];
     const [thread] = all('.thread');
-    const intro = createTimeline({ autoplay: false })
-      .add(svg.createDrawable(all('.outline')), {
-        draw: ['0 0', '0 1'],
-        duration: 1300,
-        delay: stagger(140),
-        ease: 'inOutCubic',
-      })
-      .add(
-        all('.row'),
-        {
-          opacity: [0, 1],
-          translateX: [-14, 0],
-          duration: 520,
-          delay: stagger(60),
-          ease: 'outQuint',
-        },
-        620
-      );
-    const { translateX, translateY } = svg.createMotionPath(thread);
-    const loop = createTimeline({
-      autoplay: false,
-      loop: true,
-      loopDelay: 700,
-      defaults: { ease: 'outQuint' },
-    });
-    // Each row in turn: ticked here, carried over, ticked there.
-    for (const row of ROWS) {
-      const at = row * 1500;
-      loop
+    const compose = () => {
+      const intro = createTimeline({ autoplay: false })
+        .add(svg.createDrawable(all('.outline')), {
+          draw: ['0 0', '0 1'],
+          duration: 1300,
+          delay: stagger(140),
+          ease: 'inOutCubic',
+        })
         .add(
-          all(`.here-${row}`),
-          { scale: [0, 1], duration: 520, ease: 'outBack(2)' },
-          at
-        )
-        .add(
-          all('.light'),
+          all('.row'),
           {
-            translateX,
-            translateY,
-            opacity: [
-              { from: 0, to: 1, duration: 120 },
-              { to: 1, duration: 520 },
-              { to: 0, duration: 160 },
-            ],
-            duration: 800,
-            ease: 'inOutSine',
+            opacity: [0, 1],
+            translateX: [-14, 0],
+            duration: 520,
+            delay: stagger(60),
+            ease: 'outQuint',
           },
-          at + 260
-        )
-        .add(
-          all(`.there-${row}`),
-          { scale: [0, 1], duration: 520, ease: 'outBack(2)' },
-          at + 980
+          620
         );
-    }
-    loop.add(
-      all('.tick'),
-      { scale: 0, duration: 360, delay: stagger(30) },
-      '+=900'
-    );
-    intro.then(() => loop.play());
-
+      const { translateX, translateY } = svg.createMotionPath(thread);
+      const loop = createTimeline({
+        autoplay: false,
+        loop: true,
+        loopDelay: 700,
+        defaults: { ease: 'outQuint' },
+      });
+      // Each row in turn: ticked here, carried over, ticked there.
+      for (const row of ROWS) {
+        const at = row * 1500;
+        loop
+          .add(
+            all(`.here-${row}`),
+            { scale: [0, 1], duration: 520, ease: 'outBack(2)' },
+            at
+          )
+          .add(
+            all('.light'),
+            {
+              translateX,
+              translateY,
+              opacity: [
+                { from: 0, to: 1, duration: 120 },
+                { to: 1, duration: 520 },
+                { to: 0, duration: 160 },
+              ],
+              duration: 800,
+              ease: 'inOutSine',
+            },
+            at + 260
+          )
+          .add(
+            all(`.there-${row}`),
+            { scale: [0, 1], duration: 520, ease: 'outBack(2)' },
+            at + 980
+          );
+      }
+      loop.add(
+        all('.tick'),
+        { scale: 0, duration: 360, delay: stagger(30) },
+        '+=900'
+      );
+      intro.then(() => loop.play());
+      return { intro, loop };
+    };
+    // Emptied early only while nobody sees it.
+    const isBelow = sheet.getBoundingClientRect().top > window.innerHeight;
+    let times = isBelow ? compose() : undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const time = intro.completed ? loop : intro;
-        entry?.isIntersecting ? time.play() : time.pause();
+        if (!entry?.isIntersecting) {
+          times?.intro.pause();
+          times?.loop.pause();
+          return;
+        }
+        times ??= compose();
+        (times.intro.completed ? times.loop : times.intro).play();
       },
       { threshold: 0.2 }
     );
     observer.observe(sheet);
     return () => {
       observer.disconnect();
-      intro.cancel();
-      loop.cancel();
+      times?.intro.cancel();
+      times?.loop.cancel();
     };
   });
   return (

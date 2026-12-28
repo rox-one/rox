@@ -25,10 +25,10 @@ import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
 import { OPEN } from '../../features/marketing/core/availability';
 import { PRODUCT_PAGES } from '../../features/marketing/core/product-pages';
-import { HomePage } from '../../features/marketing/views/HomePage';
-import { applyTheme } from '../../lib/theme/utils/themeUtils';
 import { enterPage } from '../../features/marketing/motion/behaviours';
 import { loadSpring } from '../../features/marketing/motion/engines';
+import { HomePage } from '../../features/marketing/views/HomePage';
+import { applyTheme } from '../../lib/theme/utils/themeUtils';
 import { UtilWrap } from '../components/utils/UtilWrap';
 import { analytics } from '../utils/utilAnalytic';
 
