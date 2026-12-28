@@ -5,6 +5,7 @@ import {
   recordEmailCodeSignup,
 } from '@app/features/onboarding/onboarding';
 import { useLogout } from '@core/auth/logout';
+import { SSO_ATTEMPT_PARAM } from '@core/auth/sso-attempt';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { deepEqual } from '@core/util/compareUtils';
@@ -41,7 +42,11 @@ export function Login(props: { signupMode?: boolean }) {
   const email = typeof params.email === 'string' ? params.email : undefined;
   const isVerifyReturn = params.step === 'verify' && email !== undefined;
   return (
-    <AuthProvider value={createAppAuthContext()}>
+    <AuthProvider
+      value={createAppAuthContext({
+        returnedSsoAttempt: () => params[SSO_ATTEMPT_PARAM],
+      })}
+    >
       <AuthView
         intent={props.signupMode ? 'signup' : 'login'}
         showApple={getNativeMobilePlatform() === 'ios'}
@@ -93,7 +98,11 @@ export function AgentSignup() {
   const teamInvite = () =>
     typeof params.team_invite === 'string' ? params.team_invite : undefined;
   return (
-    <AuthProvider value={createAppAuthContext()}>
+    <AuthProvider
+      value={createAppAuthContext({
+        returnedSsoAttempt: () => params[SSO_ATTEMPT_PARAM],
+      })}
+    >
       <AuthView
         intent="agent-signup"
         showApple={false}
