@@ -1124,10 +1124,15 @@ pub async fn get_account_passkey_state_for_email(
                 WHERE wc.account_id = a.id
                   AND wc.revoked_at IS NULL
             ) AS active_passkey_count
-        FROM account_user_links l
+        FROM (
+            -- Nearly every id is stored in lower case, so the unique index
+            -- finds it. Only an id with capitals, or none, scans the table.
+            SELECT account_id FROM account_user_links WHERE user_profile_id = LOWER($1)
+            UNION ALL
+            SELECT account_id FROM account_user_links WHERE LOWER(user_profile_id) = LOWER($1)
+            LIMIT 1
+        ) l
         INNER JOIN accounts a ON a.id = l.account_id
-        WHERE LOWER(l.user_profile_id) = LOWER($1)
-        LIMIT 1
         "#,
     )
     .bind(&profile_id)
@@ -1646,7 +1651,9 @@ impl TryFrom<CredentialRow> for StoredCredential {
     }
 }
 
-fn row_to_stored_credential(row: sqlx::postgres::PgRow) -> Result<StoredCredential, WebAuthnError> {
+pub(super) fn row_to_stored_credential(
+    row: sqlx::postgres::PgRow,
+) -> Result<StoredCredential, WebAuthnError> {
     let row: CredentialRow =
         sqlx::FromRow::from_row(&row).map_err(|e| WebAuthnError::Database(e.to_string()))?;
     row.try_into()

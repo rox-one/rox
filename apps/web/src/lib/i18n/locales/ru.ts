@@ -68,6 +68,7 @@ import crmRecord from './ru/crm-record';
 import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
 import databaseView from './ru/database-view';
+import desktopSignIn from './ru/desktop-sign-in';
 import dictation from './ru/dictation';
 import documentLoading from './ru/document-loading';
 import drive from './ru/drive';
@@ -332,6 +333,7 @@ export default {
   settingsAgents,
   modelPicker,
   codexConnection,
+  desktopSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,
