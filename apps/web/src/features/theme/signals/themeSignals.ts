@@ -29,7 +29,7 @@ import {
   isThemeV3,
   parseThemeFinish,
 } from '../utils/themeValidation';
-import { tunedMercuryThemes } from './mercurySignals';
+import { isMercuryTheme, tunedMercuryThemes } from './mercurySignals';
 
 // Read before the signals below: creating and applying them writes these keys.
 const firstVisit = hasNoThemeSettings(
@@ -174,6 +174,10 @@ export const lightModeTheme = () =>
 export const darkModeTheme = () =>
   ownDarkTheme() ??
   startingTheme('dark', globalDefaults().darkTheme, builtInDarkTheme());
+
+/** Whether the light or the dark mode of this person shows Mercury. */
+export const isMercuryInUse = () =>
+  isMercuryTheme(lightModeTheme()) || isMercuryTheme(darkModeTheme());
 
 /** The "Active theme" mode: pin a fixed light or dark theme, or follow the OS
  *  ('system'). Drives which per-mode theme (lightModeTheme/darkModeTheme) is

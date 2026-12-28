@@ -24,11 +24,12 @@ import {
   NEUTRAL_LIGHT_THEME,
   ROX_EXTENDED_THEMES,
 } from '@theme/constants';
-import { isMercuryTheme } from '@theme/signals/mercurySignals';
 import {
   builtInThemes,
   currentThemeId,
   darkModeTheme,
+  isMercuryInUse,
+  isThemeSaved,
   lightModeTheme,
   setDarkModeTheme,
   setIsThemeSaved,
@@ -669,11 +670,9 @@ export function Appearance(props: { section?: 'all' | 'themes' } = {}) {
           </SettingsCard>
         </SettingsSection>
 
-        <Show
-          when={
-            isMercuryTheme(lightModeTheme()) || isMercuryTheme(darkModeTheme())
-          }
-        >
+        {/* Not beside an open theme editor: a change here would restyle the page
+            and drop the draft. */}
+        <Show when={isMercuryInUse() && isThemeSaved()}>
           <MercuryThemeSettings />
         </Show>
 

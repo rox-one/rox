@@ -10,6 +10,7 @@ export default {
   green: 'Green',
   graphite: 'Graphite',
   customColor: 'Custom color',
+  customColorInUse: 'Custom color, now {{color}}',
   strength: 'Color strength',
   strengthDescription: 'How much of the color the window background takes.',
   transparency: 'Transparency',

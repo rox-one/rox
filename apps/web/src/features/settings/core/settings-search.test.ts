@@ -90,6 +90,24 @@ describe('individual settings search', () => {
     expect(defaults(true)).toMatchObject({ tab: 'Agents', target: 'defaults' });
     expect(defaults(false)).toBeUndefined();
   });
+  it('finds each setting of the Mercury theme only while it is in use', () => {
+    const targets = (query: string, mercury: boolean) =>
+      searchSettings(SETTINGS_TAB_GROUPS, query, { mercury })
+        .filter((result) => result.tab === 'Appearance')
+        .map((result) => result.target);
+
+    for (const [query, target] of [
+      ['mercury', 'mercury'],
+      ['density', 'mercury'],
+      ['accent', 'mercury-color'],
+      ['color strength', 'mercury-color-strength'],
+      ['transparency', 'mercury-transparency'],
+      ['rounded corners', 'mercury-rounding'],
+    ]) {
+      expect(targets(query, true)).toContain(target);
+      expect(targets(query, false)).not.toContain(target);
+    }
+  });
   it('finds and targets a signature without knowing its page', () => {
     expect(search('signatre')[0]).toMatchObject({
       tab: 'Email',

@@ -26,21 +26,14 @@ const ALL_HUES =
   'conic-gradient(oklch(0.7 0.17 0), oklch(0.75 0.15 60), oklch(0.8 0.15 110), oklch(0.75 0.15 160), oklch(0.72 0.13 220), oklch(0.65 0.18 280), oklch(0.68 0.2 330), oklch(0.7 0.17 360))';
 
 /** A round color sample, with a ring around the one in use. */
-function Swatch(props: {
-  color: string;
-  background?: string;
-  isPicked: boolean;
-}) {
+function Swatch(props: { background: string; isPicked: boolean }) {
   return (
     <span
       class={cn(
-        'size-5 rounded-full ring-1 ring-inset ring-ink/15 outline-offset-2 outline-(--swatch-color) touch:size-6',
+        'size-5 rounded-full ring-1 ring-inset ring-ink/15 outline-offset-2 outline-ink-muted touch:size-6',
         props.isPicked && 'outline-2'
       )}
-      style={{
-        '--swatch-color': props.color,
-        background: props.background ?? props.color,
-      }}
+      style={{ background: props.background }}
     />
   );
 }
@@ -48,13 +41,17 @@ function Swatch(props: {
 /** Any color outside the presets. */
 function CustomColor(props: { color: string; isPicked: boolean }) {
   // Kept apart from the setting while the picker is open: a gray written as
-  // `#rrggbb` forgets its hue, and the setting follows a frame later.
+  // `#rrggbb` forgets its hue.
   const [picked, setPicked] = createSignal<OklchColor>(getOklch(props.color));
   const pick = (channel: Partial<OklchColor>) => {
     const next = { ...picked(), ...channel };
     setPicked(next);
     updateMercurySettings({ color: toHex(fromLch(next)) });
   };
+  const label = () =>
+    props.isPicked
+      ? t('mercuryTheme.customColorInUse', { color: props.color })
+      : t('mercuryTheme.customColor');
 
   return (
     <ColorPickerPopover
@@ -67,18 +64,17 @@ function CustomColor(props: { color: string; isPicked: boolean }) {
       onOpenChange={(isOpen) => {
         if (isOpen) setPicked(getOklch(props.color));
       }}
-      ariaLabel={t('mercuryTheme.customColor')}
+      ariaLabel={label()}
       class="w-80"
       triggerClass="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent"
       trigger={
         <Tooltip
           as="span"
-          label={t('mercuryTheme.customColor')}
+          label={label()}
           class="flex size-7 items-center justify-center touch:size-11"
         >
           <Swatch
-            color={props.color}
-            background={props.isPicked ? undefined : ALL_HUES}
+            background={props.isPicked ? props.color : ALL_HUES}
             isPicked={props.isPicked}
           />
         </Tooltip>
@@ -87,7 +83,7 @@ function CustomColor(props: { color: string; isPicked: boolean }) {
   );
 }
 
-function ColorRow() {
+function ColorRow(props: { ref: (swatches: HTMLFieldSetElement) => void }) {
   const name = createUniqueId();
   const color = () => mercurySettings().color;
   const presets = createMemo(() => [
@@ -103,9 +99,11 @@ function ColorRow() {
     <SettingsRow
       stackOnNarrow
       label={t('mercuryTheme.color')}
+      target="Mercury color"
       description={t('mercuryTheme.colorDescription')}
     >
       <fieldset
+        ref={props.ref}
         class="flex min-w-0 items-center gap-0.5 touch:-ml-2.5 touch:gap-0"
         aria-label={t('mercuryTheme.color')}
       >
@@ -124,7 +122,7 @@ function ColorRow() {
                   class="sr-only"
                 />
                 <Swatch
-                  color={preset.color}
+                  background={preset.color}
                   isPicked={color() === preset.color}
                 />
               </label>
@@ -142,6 +140,7 @@ function ColorRow() {
 
 function SliderRow(props: {
   label: string;
+  target: string;
   description?: string;
   value: number;
   unit: '%' | ' px';
@@ -155,6 +154,7 @@ function SliderRow(props: {
     <SettingsRow
       stackOnNarrow
       label={props.label}
+      target={props.target}
       description={props.description}
     >
       <Slider
@@ -183,10 +183,16 @@ function SliderRow(props: {
 /** How the Mercury theme looks: one setting for its light and dark theme. The
  *  app around the page is the preview. */
 export function MercuryThemeSettings() {
+  let swatches: HTMLFieldSetElement | undefined;
   const densities = createMemo<{ value: ThemeDensity; label: string }[]>(() => [
     { value: 'compact', label: t('mercuryTheme.compact') },
     { value: 'loose', label: t('mercuryTheme.loose') },
   ]);
+  // Its button leaves with the last change, so focus moves to the first setting.
+  const reset = () => {
+    updateMercurySettings(DEFAULT_MERCURY_SETTINGS);
+    swatches?.querySelector<HTMLInputElement>('input:checked')?.focus();
+  };
 
   return (
     <SettingsSection
@@ -195,19 +201,21 @@ export function MercuryThemeSettings() {
       description={t('mercuryTheme.description')}
       actions={
         <Show when={!isDefaultMercury(mercurySettings())}>
-          <SettingsButton
-            size="sm"
-            onClick={() => updateMercurySettings(DEFAULT_MERCURY_SETTINGS)}
-          >
+          <SettingsButton size="sm" onClick={reset}>
             {t('mercuryTheme.reset')}
           </SettingsButton>
         </Show>
       }
     >
       <SettingsCard class="@container">
-        <ColorRow />
+        <ColorRow
+          ref={(element) => {
+            swatches = element;
+          }}
+        />
         <SliderRow
           label={t('mercuryTheme.strength')}
+          target="Mercury color strength"
           description={t('mercuryTheme.strengthDescription')}
           value={mercurySettings().strength}
           unit="%"
@@ -216,6 +224,7 @@ export function MercuryThemeSettings() {
         />
         <SliderRow
           label={t('mercuryTheme.transparency')}
+          target="Mercury transparency"
           description={t('mercuryTheme.transparencyDescription')}
           value={mercurySettings().transparency}
           unit="%"
@@ -224,6 +233,7 @@ export function MercuryThemeSettings() {
         />
         <SliderRow
           label={t('mercuryTheme.radius')}
+          target="Mercury rounding"
           value={mercurySettings().radius}
           unit=" px"
           min={MERCURY_RADIUS_RANGE.min}

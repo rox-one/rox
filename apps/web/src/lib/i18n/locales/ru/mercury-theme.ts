@@ -10,6 +10,7 @@ export default {
   green: 'Зелёный',
   graphite: 'Графитовый',
   customColor: 'Свой цвет',
+  customColorInUse: 'Свой цвет, сейчас {{color}}',
   strength: 'Сила цвета',
   strengthDescription: 'Насколько заметен этот цвет на фоне окна.',
   transparency: 'Прозрачность',
