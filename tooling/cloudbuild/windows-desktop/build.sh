@@ -77,16 +77,16 @@ step interface
   bun scripts/cache-wasm/cli.ts remove-sidecar --dist dist
   find dist -type f -name '*.map' -delete
   rm -rf dist/web-hosted
-  grep -rqF https://app.rox.one dist/assets
+  grep -rqF https://app.rox.one dist || { echo "https://app.rox.one is not in dist" >&2; exit 1; }
 )
 
-# The C runtime goes into the programs, so no Visual C++ package is needed.
 export SQLX_OFFLINE=true AWS_LC_SYS_PREBUILT_NASM=1
 export XWIN_ARCH=x86_64 XWIN_CACHE_DIR=/build/xwin
-export RUSTFLAGS="-C target-feature=+crt-static"
 
 step roxd
-cargo xwin build --release --package macrod_cli --target "$target"
+# The C runtime goes into roxd here and into the app through tauri-build, which
+# fails to link when this flag is set there too.
+RUSTFLAGS="-C target-feature=+crt-static" cargo xwin build --release --package macrod_cli --target "$target"
 app=apps/web/tauri/src-tauri
 mkdir -p "$app/binaries"
 cp "target/$target/release/roxd.exe" "$app/binaries/roxd-$target.exe"
