@@ -233,6 +233,29 @@ This browser flow must not open a native authentication session. Verify the
 redirect separately from provider completion; arbitrary development hostnames
 are not on the hosted OAuth redirect allowlist.
 
+## Desktop app sign-in through the browser
+
+Signed out, the desktop app opens `/app/desktop-sign-in` in the system browser
+once per launch and shows **Open the browser again** while it waits (up to 10
+minutes). The page shows **Continue as** with the browser's account; one press
+signs the app in, brings its window forward and leaves the tab on `Return to the
+Rox app`. **Use another account** signs the browser out, opens `/app/login` and
+comes back to the same request. A signed-out browser goes there first as well.
+**Continue in browser** starts it again, and **Continue with email** still
+works; its passkey step also continues in the browser, because the system does
+not offer the site's passkeys to the app. After **Sign out** the app waits for a
+press instead of opening the browser. Without the app, open the page with a
+43-character `challenge`, a `state` of at least 16 characters and the `port` of
+a local listener; anything malformed, or the page inside a frame, shows `This
+link does not work` and no button.
+
+## Sign-in with a passkey alone
+
+In browsers, `/app/login` offers **Sign in with a passkey**: no email address
+and no code. It asks the device for any passkey of the site and requires its
+unlock (Touch ID, PIN). A dismissed prompt says the passkey was not used. An
+address that an organization manages has to sign in through it instead.
+
 ## Native iOS 27
 
 The native welcome screen offers `Create new account` and `Log into existing

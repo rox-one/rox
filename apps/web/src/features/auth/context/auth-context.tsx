@@ -46,6 +46,15 @@ export type PasskeyResult =
   | { t: 'asserted' }
   | { t: 'failed'; message: string };
 
+export type BrowserSignInResult =
+  | { t: 'signed-in' }
+  /** Replaced by a newer attempt, or stopped because the page went away. */
+  | { t: 'canceled' }
+  | { t: 'timed-out' }
+  /** This app is older than the page and cannot sign in this way. */
+  | { t: 'unsupported' }
+  | { t: 'failed' };
+
 type AuthEventName = 'login' | 'sign_up_click';
 type TrackAuth = <E extends AuthEventName>(
   event: E,
@@ -80,6 +89,24 @@ export type AuthContext = {
     email: string;
     attemptId?: string;
   }): Promise<PasskeyResult>;
+  /**
+   * Signs in with a passkey alone, without an email address. Absent where the
+   * page cannot use this site's passkeys: the native apps and old browsers.
+   */
+  signInWithPasskey?: () => Promise<PasskeyResult>;
+  /** Desktop app only: signs in with the browser's session. */
+  browserSignIn?: {
+    /** Whether to open the browser unasked. True at most once per launch. */
+    claimAutomatic(): boolean;
+    start(): Promise<BrowserSignInResult>;
+    cancel(): void;
+  };
+  /** Issues the code that signs the desktop app in, or nothing if refused. */
+  authorizeDesktopSignIn(input: {
+    challenge: string;
+    /** The account the person agreed to use; any other is refused. */
+    userId: string;
+  }): Promise<string | undefined>;
   /** Exchanges the auth service's return-URL code for session cookies. */
   redeemSessionToken(token: string): Promise<boolean>;
   /** Refreshes everything that depends on who is signed in. */

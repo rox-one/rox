@@ -1077,6 +1077,36 @@ export type DayConsumption = {
  */
 export type DenyReason = 'allowance_exhausted' | 'free_allowance_exhausted' | 'overage_limit_reached' | 'overage_payment_failed';
 
+export type DesktopSignInCode = {
+    /**
+     * One-time code for the desktop app that owns the secret.
+     */
+    code: string;
+};
+
+export type DesktopSignInRequest = {
+    /**
+     * Base64url SHA-256 of the secret the desktop app keeps (PKCE `S256`).
+     */
+    code_challenge: string;
+    /**
+     * The account the page named when the person agreed. Another tab may have
+     * changed the browser's account since.
+     */
+    user_id: string;
+};
+
+export type DesktopSignInTokenRequest = {
+    /**
+     * The one-time code the website handed over.
+     */
+    code: string;
+    /**
+     * The secret whose hash started this sign-in.
+     */
+    code_verifier: string;
+};
+
 /**
  * Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.
  */
@@ -1962,6 +1992,91 @@ export type HomeLayout = {
 };
 
 /**
+ * Where Home is open.
+ */
+export type HomeSurface = 'desktop' | 'browser' | 'phone';
+
+/**
+ * What one surface saw since its last report.
+ */
+export type HomeSurfaceReport = {
+    /**
+     * What was used since the last report. Dropped unless the person lets
+     * actions be remembered.
+     */
+    actions?: Array<HomeWidgetActionCount>;
+    /**
+     * Where Home is open.
+     */
+    surface: HomeSurface;
+    /**
+     * The widgets it shows, first to last.
+     */
+    widgets: Array<HomeWidgetSighting>;
+    workspace?: null | HomeWorkspace;
+};
+
+/**
+ * The last report of one surface.
+ */
+export type HomeSurfaceSeen = {
+    /**
+     * When it reported.
+     */
+    seenAt: string;
+    /**
+     * Where Home was open.
+     */
+    surface: HomeSurface;
+    /**
+     * The widgets it showed, first to last. A widget not listed was hidden.
+     */
+    widgets: Array<HomeWidgetSighting>;
+    workspace?: null | HomeWorkspace;
+};
+
+/**
+ * What a person can do in a configurable widget.
+ */
+export type HomeWidgetAction = 'open_item' | 'prepare_draft' | 'approve' | 'request_change' | 'configure';
+
+/**
+ * How often one action of one widget was used.
+ */
+export type HomeWidgetActionCount = {
+    /**
+     * The action.
+     */
+    action: HomeWidgetAction;
+    /**
+     * How many times.
+     */
+    count: number;
+    /**
+     * The web app's id for the widget.
+     */
+    widget: string;
+};
+
+/**
+ * How often one action was used in the last 30 days.
+ */
+export type HomeWidgetActionTotal = {
+    /**
+     * The action.
+     */
+    action: HomeWidgetAction;
+    /**
+     * How many times.
+     */
+    count: number;
+    /**
+     * The web app's id for the widget.
+     */
+    widget: string;
+};
+
+/**
  * One widget's place in a layout. Its position in the list is its order.
  */
 export type HomeWidgetPlacement = {
@@ -1980,9 +2095,114 @@ export type HomeWidgetPlacement = {
 };
 
 /**
+ * One person's settings for the configurable Home widgets.
+ */
+export type HomeWidgetSettings = {
+    /**
+     * The mail widget.
+     */
+    mail?: MailWidgetSettings;
+    /**
+     * The sessions widget.
+     */
+    sessions?: SessionsWidgetSettings;
+    /**
+     * What may be remembered.
+     */
+    tracking?: HomeWidgetTracking;
+};
+
+/**
+ * A change to a person's widget settings.
+ */
+export type HomeWidgetSettingsPatch = {
+    mail?: null | MailWidgetPatch;
+    sessions?: null | SessionsWidgetPatch;
+    tracking?: null | HomeWidgetTrackingPatch;
+};
+
+/**
+ * One widget on one surface. Its position in the list is its place.
+ */
+export type HomeWidgetSighting = {
+    /**
+     * The web app's id for the widget.
+     */
+    id: string;
+    state?: null | HomeWidgetState;
+};
+
+/**
  * How much of Home's width a widget takes.
  */
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
+
+/**
+ * What a widget had to show.
+ */
+export type HomeWidgetState = 'ready' | 'empty' | 'error' | 'not_connected' | 'no_access';
+
+/**
+ * What the person lets Home remember beyond where its widgets are. Both are
+ * off until the person turns them on, and turning one off deletes what it
+ * had collected.
+ */
+export type HomeWidgetTracking = {
+    /**
+     * How often each action of a widget is used.
+     */
+    actions?: boolean;
+    /**
+     * The kinds of view open beside Home, and the connected apps.
+     */
+    workspace?: boolean;
+};
+
+/**
+ * A change to what may be remembered. Only the person makes it.
+ */
+export type HomeWidgetTrackingPatch = {
+    /**
+     * Remember how often each action is used.
+     */
+    actions?: boolean | null;
+    /**
+     * Remember the kinds of view open beside Home and the connected apps.
+     */
+    workspace?: boolean | null;
+};
+
+/**
+ * A person's widget settings with everything remembered about their use.
+ */
+export type HomeWidgets = {
+    /**
+     * What was used in the last 30 days, most used first.
+     */
+    actions: Array<HomeWidgetActionTotal>;
+    /**
+     * The settings.
+     */
+    settings: HomeWidgetSettings;
+    /**
+     * The last report of each surface, latest first.
+     */
+    surfaces: Array<HomeSurfaceSeen>;
+};
+
+/**
+ * What surrounds Home: kinds and names only, never titles, ids or content.
+ */
+export type HomeWorkspace = {
+    /**
+     * The outside apps the person has connected, by their short name.
+     */
+    connectedApps: Array<string>;
+    /**
+     * The kinds of view open beside Home, such as `email` or `task`.
+     */
+    views: Array<string>;
+};
 
 export type InitGithubLinkResponse = {
     /**
@@ -2077,6 +2297,58 @@ export type LinkShare = 'PUBLIC' | 'TEAM';
 
 export type LookupRequest = {
     email: string;
+};
+
+/**
+ * A change to the mail widget. What it leaves out stays as it is.
+ */
+export type MailWidgetPatch = {
+    /**
+     * Show the brief: counts of mail to answer, awaiting an answer and due.
+     */
+    brief?: boolean | null;
+    /**
+     * Show the button that prepares a reply draft. It never sends.
+     */
+    drafts?: boolean | null;
+    /**
+     * Show the latest incoming mail.
+     */
+    incoming?: boolean | null;
+    /**
+     * Show mail that needs the person's reply.
+     */
+    needsReply?: boolean | null;
+    /**
+     * How many rows each list has, 1 to 10.
+     */
+    rows?: number | null;
+};
+
+/**
+ * What the mail widget shows.
+ */
+export type MailWidgetSettings = {
+    /**
+     * The brief: how much needs a reply, waits for an answer or is due.
+     */
+    brief?: boolean;
+    /**
+     * The button that prepares a reply draft. It never sends.
+     */
+    drafts?: boolean;
+    /**
+     * The latest incoming mail.
+     */
+    incoming?: boolean;
+    /**
+     * Mail that needs the person's reply.
+     */
+    needsReply?: boolean;
+    /**
+     * How many rows each list has, 1 to 10.
+     */
+    rows?: number;
 };
 
 /**
@@ -2209,6 +2481,29 @@ export type MergeGithubPullRequestResponse = GithubAsyncMergeResult & {
  */
 export type OwnerTimeZone = {
     timeZone?: null | ResolvedTimeZone;
+};
+
+export type PasskeySignInChallenge = {
+    /**
+     * Names this attempt; send it back with the passkey's answer.
+     */
+    attempt_id: string;
+    /**
+     * Base64url challenge for `navigator.credentials.get`.
+     */
+    challenge: string;
+    /**
+     * The site the passkeys belong to.
+     */
+    rp_id: string;
+};
+
+export type PasskeySignInRequest = {
+    attempt_id: string;
+    authenticator_data: string;
+    client_data_json: string;
+    credential_id: string;
+    signature: string;
 };
 
 export type PasswordRequest = {
@@ -2872,6 +3167,50 @@ export type SendMobileWelcomeEmailResponse = {
      * Whether the lead was enrolled (false if they were already enrolled previously)
      */
     sent: boolean;
+};
+
+/**
+ * A change to the sessions widget. What it leaves out stays as it is.
+ */
+export type SessionsWidgetPatch = {
+    /**
+     * Show sessions whose agent has finished.
+     */
+    finished?: boolean | null;
+    /**
+     * Show the proposed next steps and the buttons that answer them.
+     */
+    nextSteps?: boolean | null;
+    /**
+     * How many sessions are listed, 1 to 10.
+     */
+    rows?: number | null;
+    /**
+     * Show sessions that wait for the person.
+     */
+    waiting?: boolean | null;
+};
+
+/**
+ * What the sessions widget shows.
+ */
+export type SessionsWidgetSettings = {
+    /**
+     * Sessions whose agent has finished.
+     */
+    finished?: boolean;
+    /**
+     * The next steps an agent proposed, with the buttons that answer them.
+     */
+    nextSteps?: boolean;
+    /**
+     * How many sessions are listed, 1 to 10.
+     */
+    rows?: number;
+    /**
+     * Sessions that wait for the person.
+     */
+    waiting?: boolean;
 };
 
 /**
@@ -5750,6 +6089,48 @@ export type AppleLoginResponses = {
 
 export type AppleLoginResponse = AppleLoginResponses[keyof AppleLoginResponses];
 
+export type PasskeySignInData = {
+    body: PasskeySignInRequest;
+    path?: never;
+    query?: never;
+    url: '/login/passkey';
+};
+
+export type PasskeySignInErrors = {
+    400: string;
+    403: string;
+    404: string;
+    500: string;
+    502: string;
+};
+
+export type PasskeySignInError = PasskeySignInErrors[keyof PasskeySignInErrors];
+
+export type PasskeySignInResponses = {
+    200: EmptyResponse;
+};
+
+export type PasskeySignInResponse = PasskeySignInResponses[keyof PasskeySignInResponses];
+
+export type PasskeySignInChallengeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/login/passkey/challenge';
+};
+
+export type PasskeySignInChallengeErrors = {
+    500: string;
+};
+
+export type PasskeySignInChallengeError = PasskeySignInChallengeErrors[keyof PasskeySignInChallengeErrors];
+
+export type PasskeySignInChallengeResponses = {
+    200: PasskeySignInChallenge;
+};
+
+export type PasskeySignInChallengeResponse = PasskeySignInChallengeResponses[keyof PasskeySignInChallengeResponses];
+
 export type PasswordLoginData = {
     body: PasswordRequest;
     path?: never;
@@ -6234,6 +6615,51 @@ export type SessionCreationResponses = {
 };
 
 export type SessionCreationResponse = SessionCreationResponses[keyof SessionCreationResponses];
+
+export type DesktopSignInAuthorizeData = {
+    body: DesktopSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/session/desktop/authorize';
+};
+
+export type DesktopSignInAuthorizeErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DesktopSignInAuthorizeError = DesktopSignInAuthorizeErrors[keyof DesktopSignInAuthorizeErrors];
+
+export type DesktopSignInAuthorizeResponses = {
+    200: DesktopSignInCode;
+};
+
+export type DesktopSignInAuthorizeResponse = DesktopSignInAuthorizeResponses[keyof DesktopSignInAuthorizeResponses];
+
+export type DesktopSignInTokenData = {
+    body: DesktopSignInTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/session/desktop/token';
+};
+
+export type DesktopSignInTokenErrors = {
+    400: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    502: ErrorResponse;
+};
+
+export type DesktopSignInTokenError = DesktopSignInTokenErrors[keyof DesktopSignInTokenErrors];
+
+export type DesktopSignInTokenResponses = {
+    200: UserTokensResponse;
+};
+
+export type DesktopSignInTokenResponse = DesktopSignInTokenResponses[keyof DesktopSignInTokenResponses];
 
 export type SessionLoginData = {
     body?: never;
@@ -8015,6 +8441,71 @@ export type PutPersonalHomeLayoutResponses = {
 };
 
 export type PutPersonalHomeLayoutResponse = PutPersonalHomeLayoutResponses[keyof PutPersonalHomeLayoutResponses];
+
+export type GetHomeWidgetsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/home-widgets';
+};
+
+export type GetHomeWidgetsErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetHomeWidgetsError = GetHomeWidgetsErrors[keyof GetHomeWidgetsErrors];
+
+export type GetHomeWidgetsResponses = {
+    200: HomeWidgets;
+};
+
+export type GetHomeWidgetsResponse = GetHomeWidgetsResponses[keyof GetHomeWidgetsResponses];
+
+export type PatchHomeWidgetsData = {
+    body: HomeWidgetSettingsPatch;
+    path?: never;
+    query?: never;
+    url: '/user/home-widgets';
+};
+
+export type PatchHomeWidgetsErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PatchHomeWidgetsError = PatchHomeWidgetsErrors[keyof PatchHomeWidgetsErrors];
+
+export type PatchHomeWidgetsResponses = {
+    200: HomeWidgetSettings;
+};
+
+export type PatchHomeWidgetsResponse = PatchHomeWidgetsResponses[keyof PatchHomeWidgetsResponses];
+
+export type ReportHomeWidgetsData = {
+    body: HomeSurfaceReport;
+    path?: never;
+    query?: never;
+    url: '/user/home-widgets/report';
+};
+
+export type ReportHomeWidgetsErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ReportHomeWidgetsError = ReportHomeWidgetsErrors[keyof ReportHomeWidgetsErrors];
+
+export type ReportHomeWidgetsResponses = {
+    /**
+     * Taken
+     */
+    204: void;
+};
+
+export type ReportHomeWidgetsResponse = ReportHomeWidgetsResponses[keyof ReportHomeWidgetsResponses];
 
 export type GetUserLanguageData = {
     body?: never;

@@ -1,3 +1,6 @@
+import { openInstallerRedirects } from '../../../infra/stacks/website/edge-redirects';
+import availability from '../seo/availability.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 import downloadRedirects from '../seo/download-redirects.json';
 import redirects from '../seo/page-redirects.json';
 /**
@@ -27,6 +30,17 @@ import { verifyHomepage } from './verifyHomepage';
 
 // Built by vite.prerender.config.ts; compiled for SSR so component bodies run
 // without a DOM. Imported dynamically so the polyfill above is in place first.
+/** Only the systems people can install or open Rox on today. */
+const OPERATING_SYSTEMS = [
+  'Web',
+  ...(availability.installers.some((path) => /mac/.test(path))
+    ? ['macOS']
+    : []),
+  ...(availability.installers.some((path) => /linux/.test(path))
+    ? ['Linux']
+    : []),
+].join(', ');
+
 const {
   renderPage,
   renderHomepage,
@@ -345,7 +359,7 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       name: 'Rox',
       url: `${BASE_URL}/`,
       applicationCategory: 'BusinessApplication',
-      operatingSystem: 'macOS, Windows, Web',
+      operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
       offers: {
         '@type': 'Offer',
@@ -392,7 +406,7 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       name: featureName,
       url: canonicalUrl(seo.path),
       applicationCategory: 'BusinessApplication',
-      operatingSystem: 'macOS, Windows, Web',
+      operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       isPartOf: {
@@ -538,7 +552,13 @@ async function main(): Promise<void> {
   const template = fs.readFileSync(templatePath, 'utf-8');
   const manifest: Manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-  const routes = [...STATIC_ROUTES, ...pluginRoutes, ...documentationRoutes];
+  const routes = [
+    ...STATIC_ROUTES.filter(
+      (route) => availability.legal || !LEGAL_PAGES.includes(route)
+    ),
+    ...pluginRoutes,
+    ...documentationRoutes,
+  ];
   const rendered: Array<{ route: string; seo: PageSeo; html: string }> = [];
 
   for (const route of routes) {
@@ -577,7 +597,9 @@ async function main(): Promise<void> {
     );
   }
   // Static-host fallback for installer links; the CDN issues a 302.
-  for (const [source, destination] of Object.entries(downloadRedirects)) {
+  for (const [source, destination] of Object.entries(
+    openInstallerRedirects(downloadRedirects, availability.installers)
+  )) {
     const out = outputPathFor(source);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(

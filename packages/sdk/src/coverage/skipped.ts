@@ -114,6 +114,10 @@ export const authExcluded = [
   'getGtmInviteOffer',
   'getGlobalDefaults',
   'getHomeLayouts',
+  // Settings of the app's own Home widgets, and what Home reports about them.
+  'getHomeWidgets',
+  'patchHomeWidgets',
+  'reportHomeWidgets',
   'getLegacyUserPermissions',
   'getPermissions',
   // Renewal and scheduled-plan details are part of the app's billing settings.
@@ -153,10 +157,14 @@ export const authExcluded = [
   'oauthRedirect',
   // Signing up and signing in with a passkey happen in the app's own pages.
   'completeRegistration',
+  'desktopSignInAuthorize',
+  'desktopSignInToken',
   'passkeyAssert',
   'passkeyChallenge',
   'passkeyLookup',
   'passkeyRegister',
+  'passkeySignIn',
+  'passkeySignInChallenge',
   'putPersonalHomeLayout',
   'putTeamHomeLayout',
   'reserveRegistrationHandle',
