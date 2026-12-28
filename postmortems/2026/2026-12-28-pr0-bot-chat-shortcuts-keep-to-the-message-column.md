@@ -26,13 +26,13 @@ the composer stood in a centered column.
 
 ## Root cause
 
-The row's wrapper combined `macro-message-width` with `max-w-full`. The first
+The row's wrapper combined the message column utility with `max-w-full`. The first
 caps the column at 920px, the second set `max-width: 100%` and won, so the
 wrapper filled the pane and `items-center` had nothing to center.
 
 ## Fix
 
-The wrapper uses `macro-message-width` alone. That utility already sets
+The wrapper uses the column utility alone. It already sets
 `width: 100%` and `max-width: 100%` below 640px.
 
 ## How it was found
