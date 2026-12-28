@@ -6,13 +6,14 @@ use ai_usage_core::AiFeature;
 use ai_usage_core::ports::InvocationFunding;
 use chrono::Duration;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
+use stored_time::StoredTime;
 
 const DOLLAR: u64 = 1_000_000_000_000;
 
 fn rollout_observation() -> (UsageRollout, SeatPeriodObservation) {
     let window = period().period;
     let rollout = UsageRollout {
-        effective_at: window.start + Duration::days(10),
+        effective_at: StoredTime::floor(window.start + Duration::days(10)),
         price_id: "price_40".parse().unwrap(),
         product_id: "prod_40".parse().unwrap(),
     };
@@ -21,7 +22,7 @@ fn rollout_observation() -> (UsageRollout, SeatPeriodObservation) {
         payer: user("payer"),
         subscription: ai_billing_core::period::SubscriptionPeriod {
             event_id: "evt_baseline".parse().unwrap(),
-            event_at: rollout.effective_at,
+            event_at: rollout.effective_at.get(),
             subscription_id: "sub_verified".parse().unwrap(),
             subscription_created_at: window.start - Duration::days(90),
             customer_id: "cus_verified".parse().unwrap(),
@@ -200,7 +201,7 @@ async fn activation_exceptions_are_durable_and_mixed_policy_seats_stay_separate(
     let (rollout, baseline) = rollout_observation();
     let mut delayed = baseline.clone();
     delayed.subscription.event_id = "evt_pre_rollout".parse().unwrap();
-    delayed.subscription.event_at = rollout.effective_at - Duration::seconds(1);
+    delayed.subscription.event_at = rollout.effective_at.get() - Duration::seconds(1);
     assert_eq!(
         repo.observe(&rollout, delayed, true).await.unwrap(),
         PeriodDecision::Exception(ActivationException::Delayed)
@@ -291,7 +292,8 @@ async fn late_seat_uses_existing_item_proof_but_cannot_renew_it(pool: PgPool) {
         PeriodDecision::Exception(ActivationException::UnverifiedRenewal)
     );
     let mut changed_rollout = rollout;
-    changed_rollout.effective_at += Duration::days(1);
+    changed_rollout.effective_at =
+        StoredTime::floor(changed_rollout.effective_at.get() + Duration::days(1));
     assert!(repo.observe(&changed_rollout, renewal, true).await.is_err());
 }
 
@@ -402,7 +404,7 @@ fn rate() -> RateSnapshot {
     RateSnapshot {
         version: RateVersion::new(),
         model: ProviderModel::new("test", "model").unwrap(),
-        effective_at: period().period.start,
+        effective_at: StoredTime::floor(period().period.start),
         tokens: TokenRates {
             input: 1,
             output: 0,

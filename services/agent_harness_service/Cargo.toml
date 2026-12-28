@@ -390,6 +390,7 @@ stream_outbound = {workspace = true, default-features = false}
 service_urls = {workspace = true}
 
 [dev-dependencies]
+stored_time = { workspace = true }
 account_manager_scope = { workspace = true }
 code_execution_environment_core = { workspace = true, features = ["test-support"] }
 code_execution_environment_outbound = { workspace = true, features = ["test-support"] }

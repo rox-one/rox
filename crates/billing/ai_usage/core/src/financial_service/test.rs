@@ -22,7 +22,7 @@ fn rate(request: &BeginInvocation) -> RateSnapshot {
     RateSnapshot {
         version: RateVersion::new(),
         model: request.model.clone(),
-        effective_at: request.occurred_at,
+        effective_at: StoredTime::floor(request.occurred_at),
         tokens: TokenRates {
             input: 1,
             output: 2,

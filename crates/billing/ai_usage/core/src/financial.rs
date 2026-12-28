@@ -11,6 +11,7 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::{Uuid, generate_uuid_v7};
+use stored_time::StoredTime;
 use thiserror::Error;
 
 use super::ports::{AiFeature, FinancialUsage};
@@ -375,7 +376,7 @@ pub struct RateSnapshot {
     /// Actual provider and model to which the rates apply.
     pub model: ProviderModel,
     /// Inclusive start of this version's applicability.
-    pub effective_at: DateTime<Utc>,
+    pub effective_at: StoredTime,
     /// Explicit rates for every normalized token dimension.
     pub tokens: TokenRates,
 }

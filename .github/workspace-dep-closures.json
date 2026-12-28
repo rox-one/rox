@@ -282,6 +282,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_api_keys_outbound": [
@@ -382,6 +383,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_approval_events": [
@@ -576,6 +578,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_changes_inbound": [
@@ -697,6 +700,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_changes_outbound": [
@@ -818,6 +822,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_code_mode_core": [
@@ -990,6 +995,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_code_mode_inbound": [
@@ -1164,6 +1170,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_code_mode_outbound": [
@@ -1394,6 +1401,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -1547,6 +1555,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_egress_inbound": [
@@ -1663,6 +1672,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_egress_outbound": [
@@ -1820,6 +1830,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_evidence_core": [
@@ -1942,6 +1953,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_evidence_inbound": [
@@ -2065,6 +2077,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_evidence_outbound": [
@@ -2188,6 +2201,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_fold": [
@@ -2486,6 +2500,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_harness_inbound": [
@@ -2636,6 +2651,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_harness_outbound": [
@@ -2866,6 +2882,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -3499,6 +3516,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/agent_harness_service",
@@ -3964,6 +3982,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -4428,6 +4447,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -4894,6 +4914,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -4928,6 +4949,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_mail_events": [
@@ -5535,6 +5557,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -5649,6 +5672,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_session_id": [
@@ -5775,6 +5799,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_session_outbound": [
@@ -5979,6 +6004,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -6095,6 +6121,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_session_realtime_outbound": [
@@ -6211,6 +6238,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_tools": [
@@ -6667,6 +6695,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -6791,6 +6820,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_trigger_outbound": [
@@ -6931,6 +6961,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "agent_trigger_service": [
@@ -7197,6 +7228,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/agent_trigger_service"
@@ -7213,6 +7245,7 @@
       "crates/types/ids/rox_uuid",
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "ai_billing_cli": [
@@ -7308,6 +7341,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -7324,6 +7358,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "ai_billing_inbound": [
@@ -7354,6 +7389,7 @@
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "ai_billing_outbound": [
@@ -7398,6 +7434,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "ai_chat_core": [
@@ -7597,6 +7634,7 @@
       "crates/types/ids/rox_user_id",
       "crates/types/ids/rox_uuid",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "ai_usage_inbound": [
@@ -7621,6 +7659,7 @@
       "crates/types/models/model_user",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "ai_usage_outbound": [
@@ -7631,6 +7670,7 @@
       "crates/types/ids/rox_user_id",
       "crates/types/ids/rox_uuid",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "analytics_client": [
@@ -8356,6 +8396,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/authentication_service"
@@ -8781,6 +8822,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -8812,6 +8854,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "brain_gateway_inbound": [
@@ -8844,6 +8887,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "brain_gateway_outbound": [
@@ -8875,6 +8919,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "broadcast": [
@@ -9846,6 +9891,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/calendar_service"
@@ -10091,6 +10137,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "call_recording_preview_handler": [
@@ -10156,6 +10203,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "channel_bots_inbound": [
@@ -10207,6 +10255,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "channel_bots_outbound": [
@@ -10666,6 +10715,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -11217,6 +11267,7 @@
       "crates/types/ids/rox_uuid",
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "cognition_inbound": [
@@ -11237,6 +11288,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/models/ai_tool_annotations",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "cognition_outbound": [
@@ -11258,6 +11310,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "collab_surface_core": [
@@ -11643,6 +11696,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -11957,6 +12011,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/connection_gateway_service"
@@ -12392,6 +12447,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/contacts_service"
@@ -13004,6 +13060,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "cursor_cloud_agents_core": [
@@ -13119,6 +13176,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "cursor_cloud_agents_inbound": [
@@ -13235,6 +13293,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "cursor_cloud_agents_outbound": [
@@ -13354,6 +13413,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "daily_briefs_core": [
@@ -14364,6 +14424,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/deleted_item_poller_service"
@@ -14376,6 +14437,7 @@
       "crates/types/ids/rox_user_id",
       "crates/types/ids/rox_uuid",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "dictation_inbound": [
@@ -14405,6 +14467,7 @@
       "crates/types/models/model_user",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "dictation_outbound": [
@@ -14418,6 +14481,7 @@
       "crates/types/ids/rox_user_id",
       "crates/types/ids/rox_uuid",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "document_id": [
@@ -15121,6 +15185,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/document_storage_service",
@@ -15439,6 +15504,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/document_upload_finalizer_service"
@@ -15565,6 +15631,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "documents_core": [
@@ -15640,6 +15707,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "documents_inbound": [
@@ -15792,6 +15860,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "documents_outbound": [
@@ -15913,6 +15982,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "docx_engine": [
@@ -16144,6 +16214,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/docx_unzip_service"
@@ -16819,6 +16890,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/email_focus_service"
@@ -17324,6 +17396,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "email_reply_writer_inbound": [
@@ -17357,6 +17430,7 @@
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "email_reply_writer_outbound": [
@@ -17392,6 +17466,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "email_rpc_stand_in": [
@@ -17839,6 +17914,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/email_service"
@@ -18540,6 +18616,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -18741,6 +18818,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -18940,6 +19018,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -19263,6 +19342,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/event_stream_service"
@@ -19745,6 +19825,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "font_db": [
@@ -20191,6 +20272,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "github_inbound": [
@@ -20287,6 +20369,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "github_outbound": [
@@ -20377,6 +20460,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "github_pr_notification_types": [
@@ -20882,6 +20966,7 @@
       "crates/types/primitives/filter_ast",
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "graphql_calendar": [
@@ -22587,6 +22672,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -23527,6 +23613,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "image_generation_inbound": [
@@ -23578,6 +23665,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "image_generation_outbound": [
@@ -23627,6 +23715,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "image_optimizer": [
@@ -23957,6 +24046,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "import_drive_core": [
@@ -24168,6 +24258,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "import_jira": [
@@ -24423,6 +24514,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "import_tracker_core": [
@@ -24669,6 +24761,7 @@
       "crates/types/ids/rox_uuid",
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "jev_classifier_outbound": [
@@ -24683,6 +24776,7 @@
       "crates/types/ids/rox_uuid",
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "kafka_util": [
@@ -25111,6 +25205,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "memory_inbound": [
@@ -25155,6 +25250,7 @@
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "memory_outbound": [
@@ -25218,6 +25314,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "mention_utils": [
@@ -25323,6 +25420,7 @@
       "crates/types/models/trigger_context",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "messages_core": [
@@ -25616,6 +25714,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "model_emulator": [
@@ -26339,6 +26438,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/notification_service"
@@ -26451,6 +26551,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "office_runtime_inbound": [
@@ -26550,6 +26651,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "office_runtime_outbound": [
@@ -26665,6 +26767,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "onboarding_core": [
@@ -26780,6 +26883,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "onboarding_inbound": [
@@ -26898,6 +27002,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "onboarding_outbound": [
@@ -27105,6 +27210,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -29197,6 +29303,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "roxd_core": [
@@ -29430,6 +29537,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -29618,6 +29726,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -29870,6 +29979,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -30224,6 +30334,7 @@
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/search_processing_service"
@@ -30365,6 +30476,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -30526,6 +30638,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -30709,6 +30822,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/search_cursor_types",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -31047,6 +31161,7 @@
       "crates/types/models/model_owner",
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "skills_inbound": [
@@ -31155,6 +31270,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "skills_outbound": [
@@ -31265,6 +31381,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "skills_registry_core": [
@@ -31366,6 +31483,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "skills_registry_inbound": [
@@ -31476,6 +31594,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "skills_registry_outbound": [
@@ -31578,6 +31697,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "slack_import_worker": [
@@ -31787,6 +31907,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/slack_import_service"
@@ -32033,6 +32154,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "slides_core": [
@@ -32903,6 +33025,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -33036,6 +33159,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -33572,6 +33696,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "services/static_file_service"
@@ -33582,6 +33707,10 @@
       "crates/platform/config/rox_env_var",
       "crates/platform/http/rox_tower_layers",
       "crates/types/models/sfs_types",
+      "crates/workspace_hack"
+    ],
+    "stored_time": [
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "stream_cli": [
@@ -33828,6 +33957,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -34012,6 +34142,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -34196,6 +34327,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -34399,6 +34531,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -35072,6 +35205,7 @@
       "crates/types/models/trigger_context",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "task_dedup_core": [
@@ -35145,6 +35279,7 @@
       "crates/types/models/trigger_context",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "task_templates_core": [
@@ -35360,6 +35495,7 @@
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "team_id": [
@@ -35438,6 +35574,7 @@
       "crates/types/models/model_owner",
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "teammate_billing_core": [
@@ -35590,6 +35727,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack",
       "tooling/teammate_dm_backfill"
@@ -36108,6 +36246,7 @@
       "crates/types/primitives/non_empty",
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -36325,6 +36464,7 @@
       "crates/types/models/agent_attribution",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "universal_input_inbound": [
@@ -36359,6 +36499,7 @@
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "universal_input_outbound": [
@@ -36397,6 +36538,7 @@
       "crates/types/models/permissions_types",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "upload_extractor_lambda_handler": [
@@ -36635,6 +36777,7 @@
       "crates/types/models/ai_tool_annotations",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "web_search_inbound": [
@@ -36674,6 +36817,7 @@
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "web_search_outbound": [
@@ -36694,6 +36838,7 @@
       "crates/types/models/ai_tool_annotations",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/non_empty",
+      "crates/types/primitives/stored_time",
       "crates/workspace_hack"
     ],
     "webhook_core": [
@@ -36894,6 +37039,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -37099,6 +37245,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],
@@ -37304,6 +37451,7 @@
       "crates/types/primitives/pagination_types",
       "crates/types/primitives/phone_number",
       "crates/types/primitives/s3_key",
+      "crates/types/primitives/stored_time",
       "crates/types/primitives/subsequence_match",
       "crates/workspace_hack"
     ],

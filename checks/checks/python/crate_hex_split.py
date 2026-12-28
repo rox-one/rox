@@ -374,6 +374,7 @@ EXCLUSIONS: dict[str, str | tuple[str, ...]] = {
     "crates/types/models/sfs_types": "types",
     "crates/types/models/shared_types": "types",
     "crates/types/models/soup_property": "types",
+    "crates/types/primitives/stored_time": "types",
     "crates/types/models/stripe_provider": "types",
     "crates/types/primitives/subsequence_match": "types",
     "crates/types/ids/team_id": "types",
