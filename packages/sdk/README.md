@@ -161,6 +161,10 @@ The backend rejects a request carrying two credentials with `400 ambiguous crede
 | `token: 'mbot_…'` | throws. Use `auth: { type: 'bot', token }` or `ROX_BOT_TOKEN`. |
 | `type: 'bot'` | `x-macro-bot-token` plus `x-macro-bot-scope` |
 
+In requests you write yourself, use `x-rox-user-api-key`, `x-rox-bot-token` and
+`x-rox-bot-scope`. The backend accepts both spellings; the SDK sends the older one so that
+it also works with servers that know only that.
+
 ### Accessing our API
 
 Our SDK acts lets you easily access any Macro "resource":

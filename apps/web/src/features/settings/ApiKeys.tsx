@@ -34,7 +34,7 @@ import { SettingsSelect } from './components/settings-select';
 import { SettingsRowsSkeleton } from './components/settings-skeletons';
 import { SettingsCard, SettingsPage, SettingsSection } from './primitives';
 
-const USER_API_KEY_HEADER = 'x-macro-user-api-key';
+const USER_API_KEY_HEADER = 'x-rox-user-api-key';
 
 export function ApiKeys(props: { onOpenModelKeys?: () => void } = {}) {
   const { selectTab } = useSettingsState();
@@ -322,9 +322,9 @@ function CreateApiKeyDialog(props: {
 
   const expirationPreview = createMemo(() => {
     const preset = expirationPreset();
-    if (preset === 'none') return 'Key will never expire unless deleted.';
+    if (preset === 'none') return t('settingsApiKeys.neverExpiresHint');
     if (preset === 'custom' && customExpirationDate().trim().length === 0) {
-      return 'Choose a future date for this key to expire.';
+      return t('settingsApiKeys.chooseDate');
     }
     const resolved = resolveUserApiKeyExpiration(
       preset,
@@ -462,7 +462,7 @@ function CreateApiKeyDialog(props: {
                   <Show when={expirationPreset() === 'custom'}>
                     <input
                       type="date"
-                      aria-label="Custom expiration date"
+                      aria-label={t('settingsApiKeys.customDate')}
                       min={minCustomExpirationDate()}
                       value={customExpirationDate()}
                       disabled={props.pending}

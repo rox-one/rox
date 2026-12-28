@@ -14,6 +14,13 @@ import { anthropicRoute } from './children.ts';
 /** The header a user API key travels in, both from the script and on to Macro. */
 export const keyHeader = 'x-macro-user-api-key';
 
+/** The newer name of `keyHeader`, which the services accept as well. */
+export const newKeyHeader = 'x-rox-user-api-key';
+
+/** The key a request presents, under either name. */
+const presentedKey = (headers: Headers): string =>
+  headers.get(keyHeader) ?? headers.get(newKeyHeader) ?? '';
+
 /**
  * The header that lets the vault answer a credential fetch with a value. Only
  * the agent's own process may send it (`capabilities/credentials`), so the
@@ -33,6 +40,7 @@ export const accountManagerGrantHeader = 'x-macro-account-manager-grant';
 /** Headers that say who is calling: the script's are dropped, and only the agent's key goes on. */
 const dropped = new Set([
   keyHeader,
+  newKeyHeader,
   'authorization',
   'cookie',
   'host',
@@ -45,7 +53,7 @@ const dropped = new Set([
   credentialDeliveryHeader,
   accountManagerGrantHeader,
 ]);
-const botHeaders = 'x-macro-bot-';
+const botHeaders = ['x-macro-bot-', 'x-rox-bot-'];
 
 /** Compares two secrets in time that doesn't depend on where they differ. */
 export const constantTimeEqual = (given: string, expected: string): boolean =>
@@ -269,7 +277,7 @@ const forwardBrain = async ({
       !dropped.has(name) &&
       name !== 'x-api-key' &&
       name !== 'x-goog-api-key' &&
-      !name.startsWith(botHeaders)
+      !botHeaders.some((prefix) => name.startsWith(prefix))
     )
       headers.set(name, value);
   headers.set('authorization', `Bearer ${apiKey}`);
@@ -352,7 +360,7 @@ export const relayHandler =
         send,
         equal,
       });
-    if (!equal(request.headers.get(keyHeader) ?? '', capability))
+    if (!equal(presentedKey(request.headers), capability))
       return refuse(401, 'the relay needs its capability');
     if (isUpgrade(request))
       return refuse(403, 'the relay forwards HTTP API calls only');
@@ -387,7 +395,10 @@ export const relayHandler =
       return refuse(404, 'the relay has no address for that path');
     const headers = new Headers();
     for (const [name, value] of request.headers)
-      if (!dropped.has(name) && !name.startsWith(botHeaders))
+      if (
+        !dropped.has(name) &&
+        !botHeaders.some((prefix) => name.startsWith(prefix))
+      )
         headers.set(name, value);
     headers.set(keyHeader, apiKey);
     const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
@@ -458,7 +469,7 @@ export const socketTarget =
     readonly equal: (given: string, expected: string) => boolean;
   }) =>
   (request: Request): SocketTarget | Response => {
-    if (!equal(request.headers.get(keyHeader) ?? '', capability))
+    if (!equal(presentedKey(request.headers), capability))
       return refuse(401, 'the relay needs its capability');
     if (request.method !== 'GET')
       return refuse(405, 'a relayed socket opens with GET');

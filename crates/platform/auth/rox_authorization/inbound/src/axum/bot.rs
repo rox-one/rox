@@ -4,6 +4,7 @@ use ::axum::{
 };
 use rootcause::Report;
 
+use rox_auth::credential::first_header;
 use rox_authorization_core::models::BotActingUserClaims;
 use rox_authorization_core::models::BotAuthentication;
 use rox_authorization_core::models::BotScope;
@@ -15,10 +16,13 @@ use super::{
     status_rejection,
 };
 
-/// Header carrying a bot authentication token.
-pub use rox_auth::credential::BOT_TOKEN_HEADER;
+/// Header carrying a bot authentication token, and every name it is accepted
+/// under.
+pub use rox_auth::credential::{BOT_TOKEN_HEADER, BOT_TOKEN_HEADERS};
 /// Header carrying the access scope for a bot-authorized request.
-pub const BOT_SCOPE_HEADER: &str = "x-macro-bot-scope";
+pub const BOT_SCOPE_HEADER: &str = "x-rox-bot-scope";
+/// The older name of [`BOT_SCOPE_HEADER`], still accepted.
+pub const LEGACY_BOT_SCOPE_HEADER: &str = "x-macro-bot-scope";
 /// Header carrying the Macro user ID a bot claims to act for.
 pub const BOT_FOR_MACRO_USER_ID_HEADER: &str = "x-macro-bot-for-macro-user-id";
 /// Header carrying the FusionAuth user ID a bot claims to act for.
@@ -51,7 +55,7 @@ where
 }
 
 fn bot_token(headers: &HeaderMap) -> Result<Option<String>, RoxAuthorizationRejection> {
-    let Some(header) = headers.get(BOT_TOKEN_HEADER) else {
+    let Some(header) = first_header(headers, &BOT_TOKEN_HEADERS) else {
         return Ok(None);
     };
     let token = header.to_str().map_err(|_| rejection("unauthorized"))?;
@@ -63,8 +67,14 @@ fn bot_token(headers: &HeaderMap) -> Result<Option<String>, RoxAuthorizationReje
 }
 
 fn bot_scope(headers: &HeaderMap) -> Result<BotScope, RoxAuthorizationRejection> {
-    let scope = headers
-        .get(BOT_SCOPE_HEADER)
+    let current = headers.get(BOT_SCOPE_HEADER);
+    let legacy = headers.get(LEGACY_BOT_SCOPE_HEADER);
+    // Two names that disagree name no one scope.
+    if current.is_some() && legacy.is_some() && current != legacy {
+        return Err(invalid_bot_scope_rejection());
+    }
+    let scope = current
+        .or(legacy)
         .ok_or_else(invalid_bot_scope_rejection)?
         .to_str()
         .map_err(|_| invalid_bot_scope_rejection())?;

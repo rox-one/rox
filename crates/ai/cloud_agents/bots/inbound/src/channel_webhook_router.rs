@@ -39,7 +39,7 @@ use {
     rox_authorization_core::models::RoxAuthorization,
     rox_authorization_core::ports::RoxAuthorizationService,
     rox_authorization_inbound::ACCOUNT_MANAGER_REFUSAL, rox_authorization_inbound::AnyPrincipal,
-    rox_authorization_inbound::BOT_TOKEN_HEADER, rox_authorization_inbound::BotOnly,
+    rox_authorization_inbound::BOT_TOKEN_HEADERS, rox_authorization_inbound::BotOnly,
     rox_authorization_inbound::OptionalMacroAuthorizationExtractor,
     rox_authorization_inbound::RoxAuthorizationExtractor,
     rox_authorization_inbound::RoxAuthorizationRejection,
@@ -48,7 +48,16 @@ use {
 };
 
 /// Header used to authenticate channel bot webhook requests.
-pub const CHANNEL_BOT_TOKEN_HEADER: &str = "x-macro-channel-bot-token";
+pub const CHANNEL_BOT_TOKEN_HEADER: &str = "x-rox-channel-bot-token";
+/// The older name of [`CHANNEL_BOT_TOKEN_HEADER`]: webhooks already set up
+/// send it, so it stays accepted.
+pub const LEGACY_CHANNEL_BOT_TOKEN_HEADER: &str = "x-macro-channel-bot-token";
+const CHANNEL_BOT_TOKEN_HEADERS: [&str; 2] =
+    [CHANNEL_BOT_TOKEN_HEADER, LEGACY_CHANNEL_BOT_TOKEN_HEADER];
+
+fn carries_any(headers: &HeaderMap, names: &[&str]) -> bool {
+    names.iter().any(|name| headers.contains_key(*name))
+}
 
 /// State for the channel bot webhook router.
 pub struct ChannelBotWebhookRouterState<BotSvc, AccessSvc, Auth> {
@@ -120,8 +129,8 @@ where
     type Rejection = RoxAuthorizationRejection;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
-        if parts.headers.contains_key(BOT_TOKEN_HEADER)
-            && parts.headers.contains_key(CHANNEL_BOT_TOKEN_HEADER)
+        if carries_any(&parts.headers, &BOT_TOKEN_HEADERS)
+            && carries_any(&parts.headers, &CHANNEL_BOT_TOKEN_HEADERS)
         {
             return Err(RoxAuthorizationRejection {
                 status: StatusCode::BAD_REQUEST,
@@ -259,8 +268,8 @@ where
     path = "/channels/{channel_id}/webhook",
     params(
         ("channel_id" = Uuid, Path, description = "Channel ID"),
-        ("x-macro-bot-token" = Option<String>, Header, description = "Preferred bot authentication token"),
-        ("x-macro-channel-bot-token" = Option<String>, Header, deprecated, description = "Legacy channel-scoped bot authentication token")
+        ("x-rox-bot-token" = Option<String>, Header, description = "Preferred bot authentication token"),
+        ("x-rox-channel-bot-token" = Option<String>, Header, deprecated, description = "Legacy channel-scoped bot authentication token")
     ),
     request_body = ChannelWebhookRequest,
     responses(
@@ -384,8 +393,9 @@ fn record_preferred_bot(bot: &BotAuthentication) {
 }
 
 fn channel_bot_token(headers: &HeaderMap) -> Result<&str, ChannelBotWebhookHandlerErr> {
-    let token = headers
-        .get(CHANNEL_BOT_TOKEN_HEADER)
+    let token = CHANNEL_BOT_TOKEN_HEADERS
+        .iter()
+        .find_map(|name| headers.get(*name))
         .and_then(|value| value.to_str().ok())
         .ok_or(ChannelBotWebhookHandlerErr::Bot(BotError::Unauthorized))?;
 
