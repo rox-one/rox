@@ -1030,6 +1030,11 @@ export type AiSuggestions = {
 };
 
 /**
+ * How far an approval reaches.
+ */
+export type AllowScope = 'once' | 'session';
+
+/**
  * Body answering a request.
  */
 export type AnswerActionRequest = {
@@ -1314,6 +1319,24 @@ export type BrowserNetworkEvents = {
      */
     entries: Array<BrowserNetworkEvent>;
     nextCursor?: null | EventCursor;
+};
+
+/**
+ * An app Rox serves itself, and how to use it there.
+ */
+export type BuiltInApp = {
+    /**
+     * The app's slug.
+     */
+    app_slug: string;
+    /**
+     * The app's name.
+     */
+    name: string;
+    /**
+     * How to reach its data in Rox. Do this instead of connecting the app.
+     */
+    use_instead: string;
 };
 
 /**
@@ -2164,6 +2187,11 @@ export type CredentialRejectedResponse = {
 export type DecisionVia = 'card' | 'chat' | 'inbox';
 
 /**
+ * Why an asked program didn't run.
+ */
+export type DeclineReason = 'denied' | 'cancelled' | 'expired';
+
+/**
  * HTTP request selecting one provider to probe.
  */
 export type DiscoverAgentCapabilitiesRequest = {
@@ -2195,7 +2223,11 @@ export type DiscoverAgentCapabilitiesResponse = {
  * Discovery metadata and optional markup for a user-controlled auth flow.
  */
 export type DiscoverConnectorsResponse = {
-    built_in?: Array<{ app_slug: string; name: string; use_instead: string }>;
+    /**
+     * Apps Rox serves itself. Use each as it says, never connect it, and do
+     * not read a missing connection as missing access.
+     */
+    built_in?: Array<BuiltInApp>;
     /**
      * Include verbatim only if an advertised tool supports the requested task.
      */
@@ -2670,6 +2702,44 @@ export type ExecutionActivity = {
 export type ExecutionId = string;
 
 /**
+ * What the gate decided about a [`CodeModeKind::Permissions`] execution,
+ * on its record and receipt. Absent on TypeScript executions and on
+ * permission executions that asked nothing, so flag-off records and
+ * receipts serialize exactly as on main.
+ */
+export type ExecutionPermission = {
+    /**
+     * The denied methods.
+     */
+    methods: Array<GatedMethod>;
+    status: 'blocked';
+} | {
+    /**
+     * The methods asked about.
+     */
+    methods: Array<GatedMethod>;
+    /**
+     * Why.
+     */
+    reason: DeclineReason;
+    status: 'declined';
+} | {
+    /**
+     * Who approved it.
+     */
+    answeredBy?: string | null;
+    /**
+     * The methods asked about.
+     */
+    asked: Array<GatedMethod>;
+    /**
+     * Once or for the session.
+     */
+    scope: AllowScope;
+    status: 'allowed';
+};
+
+/**
  * Durable source and final outcome, with historical bridge calls when present.
  * The full journal is not included in the model's tool result.
  */
@@ -2882,6 +2952,41 @@ export type FeelingPoint = {
  * What happened to a file, on the wire.
  */
 export type FileChangeKindDto = 'added' | 'modified' | 'deleted' | 'renamed';
+
+/**
+ * One method a gate decision is about: the catalog's description, its
+ * resolved state and where that came from.
+ */
+export type GatedMethod = {
+    /**
+     * Its SDK entity; absent for a method the SDK doesn't know.
+     */
+    entity?: string | null;
+    /**
+     * The entity's display name; absent for an unknown method.
+     */
+    entityLabel?: string | null;
+    /**
+     * Its kind; absent for an unknown method.
+     */
+    kind?: string | null;
+    /**
+     * Where the state came from.
+     */
+    level: string;
+    /**
+     * The method key, e.g. `Task.rename`.
+     */
+    method: string;
+    /**
+     * Its resolved state.
+     */
+    state: string;
+    /**
+     * One line on what it does; absent for an unknown method.
+     */
+    summary?: string | null;
+};
 
 /**
  * One end of the compared range.
@@ -3575,7 +3680,7 @@ export type PromptTurnOptions = {
 
 /**
  * A country a residential exit can be in: one of the ISO 3166-1 countries
- * Macro buys exits in, as its alpha-2 code.
+ * Rox buys exits in, as its alpha-2 code.
  */
 export type ProxyCountry = 'AU' | 'BR' | 'CA' | 'DE' | 'ES' | 'FR' | 'GB' | 'IE' | 'IN' | 'IT' | 'JP' | 'MX' | 'NL' | 'SG' | 'US';
 
@@ -4579,89 +4684,6 @@ export type WithAgentSessionId = {
      * The session id.
      */
     id: string;
-};
-
-/**
- * How far an approval reaches.
- */
-export type AllowScope = 'once' | 'session';
-
-/**
- * Why an asked program didn't run.
- */
-export type DeclineReason = 'denied' | 'cancelled' | 'expired';
-
-/**
- * What the gate decided about a [`CodeModeKind::Permissions`] execution,
- * on its record and receipt. Absent on TypeScript executions and on
- * permission executions that asked nothing, so flag-off records and
- * receipts serialize exactly as on main.
- */
-export type ExecutionPermission = {
-    /**
-     * The denied methods.
-     */
-    methods: Array<GatedMethod>;
-    status: 'blocked';
-} | {
-    /**
-     * The methods asked about.
-     */
-    methods: Array<GatedMethod>;
-    /**
-     * Why.
-     */
-    reason: DeclineReason;
-    status: 'declined';
-} | {
-    /**
-     * Who approved it.
-     */
-    answeredBy?: string | null;
-    /**
-     * The methods asked about.
-     */
-    asked: Array<GatedMethod>;
-    /**
-     * Once or for the session.
-     */
-    scope: AllowScope;
-    status: 'allowed';
-};
-
-/**
- * One method a gate decision is about: the catalog's description, its
- * resolved state and where that came from.
- */
-export type GatedMethod = {
-    /**
-     * Its SDK entity; absent for a method the SDK doesn't know.
-     */
-    entity?: string | null;
-    /**
-     * The entity's display name; absent for an unknown method.
-     */
-    entityLabel?: string | null;
-    /**
-     * Its kind; absent for an unknown method.
-     */
-    kind?: string | null;
-    /**
-     * Where the state came from.
-     */
-    level: string;
-    /**
-     * The method key, e.g. `Task.rename`.
-     */
-    method: string;
-    /**
-     * Its resolved state.
-     */
-    state: string;
-    /**
-     * One line on what it does; absent for an unknown method.
-     */
-    summary?: string | null;
 };
 
 export type GetAgentAutoArchivePreferencesData = {
