@@ -213,9 +213,9 @@ test('the Display button replaces the layout, Sort and Group buttons, and its me
 test('Show subtasks, below Sort, draws the list as the tree, and the layout has no Tree tab', async ({
   page,
 }) => {
-  await openFixture(page, COLUMNS_FLAG);
+  await openFixture(page, COLUMNS_FLAG, { flags: { 'enable-gantt': false } });
   const menu = await openDisplayMenu(page);
-  // List and Board: the fixture has no Gantt flag.
+  // List and Board: Gantt is switched off.
   await expect(menu.getByRole('radio')).toHaveCount(2);
   await expect(menu.getByRole('radio', { name: 'Tree' })).toHaveCount(0);
   await expect(subtasksSwitch(page)).not.toBeChecked();
@@ -366,8 +366,8 @@ test('without the flag the header keeps its Filter, layout, Sort and Group butto
     'List',
     'Board',
     'Tree',
-    'Sort tasks',
-    'Group by',
+    'Sort tasks: Updated',
+    'Group by: Status',
   ]) {
     await expect(headerButton(page, name)).toBeVisible();
   }
