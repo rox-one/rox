@@ -285,12 +285,27 @@ async function verifyDocumentation(
     await expect(menu.locator('[aria-current="page"]')).toHaveText(
       'Команда и права'
     );
-    await expect(menu.locator('details[open]')).toHaveCount(1);
+    // Every section is unfolded, and the menu shows where the reader is.
+    await expect(menu.locator('details:not([open])')).toHaveCount(0);
+    await expect(menu.locator('[aria-current="page"]')).toBeInViewport();
+    // The SDK page hands a coding agent its instructions.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(`${origin}/sdk`, { waitUntil: 'load' });
+    await page.waitForSelector('#root[data-public-ready="true"]', {
+      state: 'attached',
+    });
+    await page.getByRole('button', { name: 'Настроить с помощью' }).click();
+    await expect(page.getByRole('status')).toContainText(
+      'Промпт успешно скопирован в буфер обмена'
+    );
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+      '@rox-one/sdk'
+    );
     // Links to the former place of a guide continue to its page.
     await page.goto(`${origin}/tasks#guide`, { waitUntil: 'load' });
     await expect(page).toHaveURL(`${origin}/docs/product/tasks`);
     console.log(
-      '[prerender] Documentation: search, section menu and old guide links verified'
+      '[prerender] Documentation: search, section menu, SDK prompt and old guide links verified'
     );
   } finally {
     await page.close();

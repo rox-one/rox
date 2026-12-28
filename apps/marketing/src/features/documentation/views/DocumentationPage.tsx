@@ -3,11 +3,13 @@ import CaretDown from '@icon/system/regular/caret-down.svg';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import { Navigate, useLocation, useNavigate } from '@solidjs/router';
 import {
+  createEffect,
   createMemo,
   createRenderEffect,
   createSignal,
   lazy,
   Match,
+  on,
   Show,
   Suspense,
   Switch,
@@ -166,6 +168,17 @@ export default function DocumentationPage() {
     }
   });
   const page = createMemo(() => findPage(slug()));
+  let side!: HTMLElement;
+  // The unfolded menu is taller than the screen: keep the open guide in view.
+  createEffect(
+    on(slug, () => {
+      const link = side.querySelector<HTMLElement>('[aria-current]');
+      if (!link) return;
+      const top = link.offsetTop - side.scrollTop;
+      if (top < 0 || top + link.offsetHeight > side.clientHeight)
+        side.scrollTop = link.offsetTop - side.clientHeight / 2;
+    })
+  );
   createRenderEffect(() => {
     if (!slug())
       setPageSeo({
@@ -194,7 +207,7 @@ export default function DocumentationPage() {
       <div class="rx docs" classList={{ 'docs-start': !slug() }} lang="ru">
         <DocsTabs search={!!slug()} />
         <div class="docs-layout">
-          <nav class="docs-side" aria-label="Разделы документации">
+          <nav ref={side} class="docs-side" aria-label="Разделы документации">
             <DocsSections current={slug()} />
           </nav>
           <Switch

@@ -100,6 +100,7 @@ const ROUTE_MODULES: Array<[RegExp, string]> = [
     /^\/docs(?:\/.*)?$/,
     'src/features/documentation/views/DocumentationPage.tsx',
   ],
+  [/^\/sdk$/, 'src/features/marketing/views/RoxSdkPage.tsx'],
   [/^\/replace-apps$/, 'src/features/marketing/views/ReplaceAppsPage.tsx'],
   [/^\/legal$/, 'src/app/routes/RouteLegal.tsx'],
   [/^\/terms$/, 'src/app/routes/RouteTerms.tsx'],
@@ -429,9 +430,9 @@ function buildHtml(
   );
 
   const headParts = buildSeoTagsHtml(seo);
-  const moduleKey = PRODUCT_PAGES[route]
-    ? 'src/features/marketing/views/ProductPage.tsx'
-    : ROUTE_MODULES.find(([pattern]) => pattern.test(route))?.[1];
+  const moduleKey =
+    ROUTE_MODULES.find(([pattern]) => pattern.test(route))?.[1] ??
+    (PRODUCT_PAGES[route] && 'src/features/marketing/views/ProductPage.tsx');
   if (moduleKey) {
     const { js, css } = collectChunkAssets(manifest, moduleKey);
     for (const file of css) {

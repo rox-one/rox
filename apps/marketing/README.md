@@ -1189,9 +1189,10 @@ unsupported features. Preserve the typography and live demos when editing copy.
 The documentation has its own start page (`/docs`, `components/DocsHome.tsx`) and
 one page per guide (`views/DocumentationPage.tsx`): the section menu on the
 left, the article in the middle, its outline on the right. The menu is the
-navigation of `apps/docs/docs.json`, nine sections with an icon each, read
-through `core/sections.ts`. The section of the open page is unfolded; the others
-stay one click away. Below 900px the same list opens from a button above the
+navigation of `apps/docs/docs.json`, read through `core/sections.ts`. Every
+section is unfolded until the reader folds it. Each guide carries the icon the app
+gives the same section: `components/DocIcon.tsx` maps its frontmatter `icon` to the
+drawing. Below 900px the same list opens from a button above the
 article. Add a guide by adding its page to `docs.json` with a `sidebarTitle`;
 the menu, the order of the previous and next links, and search follow.
 
