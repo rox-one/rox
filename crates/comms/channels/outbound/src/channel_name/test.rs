@@ -1160,3 +1160,57 @@ async fn a_mixed_case_id_on_the_viewers_domain_counts_as_outside(
     }
     Ok(())
 }
+
+/// A person who is shown by their Rox address and has no name is known by its
+/// handle: the login address names no direct chat, and does not find one.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
+    pool: PgPool,
+) -> anyhow::Result<()> {
+    for (email, handle, shown, chat) in [
+        ("login.private@example.org", "lin", true, channel(1)),
+        ("grace@example.org", "gracehandle", false, channel(2)),
+    ] {
+        sqlx::raw_sql(&format!(
+            r#"
+            WITH person AS (
+                INSERT INTO rox_user (id, username, email, stripe_customer_id)
+                VALUES (gen_random_uuid(), '{email}', '{email}', '{email}') RETURNING id
+            )
+            INSERT INTO "User" (id, email, rox_user_id)
+            SELECT 'macro|{email}', '{email}', id FROM person;
+            WITH account AS (INSERT INTO accounts (id) VALUES (gen_random_uuid()) RETURNING id),
+                 link AS (
+                     INSERT INTO account_user_links (account_id, user_profile_id)
+                     SELECT id, 'macro|{email}' FROM account
+                 ),
+                 handle AS (
+                     INSERT INTO handles (normalized, owner_kind, account_id, state)
+                     SELECT '{handle}', 'account', id, 'active' FROM account
+                 )
+            INSERT INTO public_profiles (owner_kind, owner_id, show_rox_email)
+            SELECT 'account', id, {shown} FROM account;
+            INSERT INTO comms_channels (id, name, channel_type, owner_id)
+            VALUES ('{chat}', NULL, 'direct_message', '{VIEWER}');
+            INSERT INTO comms_channel_participants (channel_id, role, user_id)
+            VALUES ('{chat}', 'owner', '{VIEWER}'), ('{chat}', 'member', 'macro|{email}');
+            "#
+        ))
+        .execute(&pool)
+        .await?;
+    }
+
+    let names = batch_resolve_channel_names(&pool, &[channel(1), channel(2)], viewer()).await?;
+    assert_eq!(names[&channel(1)], "lin");
+    assert_eq!(names[&channel(2)], "grace", "nobody hid this address");
+    for (term, found) in [
+        ("lin", Some(channel(1))),
+        ("login", None),
+        ("grace", Some(channel(2))),
+    ] {
+        let patterns = substring_patterns(term);
+        let matches = match_both_ways(&pool, || search(&patterns, 10)).await?;
+        assert_eq!(ids(&matches), BTreeSet::from_iter(found), "{term}");
+    }
+    Ok(())
+}

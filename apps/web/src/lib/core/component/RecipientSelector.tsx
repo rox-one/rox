@@ -58,6 +58,7 @@ import {
   getRecipientOptionLabel,
   getRecipientOptionName,
   getRecipientOptionValue,
+  getShownRecipientEmail,
   type RecipientOptionFields,
   uniqueRecipientMatches,
 } from './recipient-options';
@@ -209,11 +210,12 @@ function RecipientComboboxItem(props: RecipientComboboxItemProps): JSX.Element {
           {(item) => {
             const option = item();
             const name = getRecipientOptionName(option);
-            const email = getRecipientOptionEmail(option);
+            const email = () => getShownRecipientEmail(option);
 
             // Render the email at reduced opacity (no pipe separator) when a
             // display name is present; otherwise show the email on its own.
-            const showEmail = Boolean(name) && name !== email && Boolean(email);
+            const showEmail = () =>
+              Boolean(name) && name !== email() && Boolean(email());
 
             // Use appropriate id for UserIcon based on type
             const iconId = invalid() ? '?' : option.id;
@@ -225,7 +227,7 @@ function RecipientComboboxItem(props: RecipientComboboxItemProps): JSX.Element {
                   fallback={
                     <UserIcon
                       id={iconId ?? ''}
-                      name={name ?? email ?? ''}
+                      name={name ?? email() ?? ''}
                       size="sm"
                       isDeleted={false}
                     />
@@ -247,18 +249,18 @@ function RecipientComboboxItem(props: RecipientComboboxItemProps): JSX.Element {
                       props.inviteExternalEmails && option.kind === 'custom'
                     }
                     fallback={
-                      <Show when={showEmail} fallback={name || email}>
+                      <Show when={showEmail()} fallback={name || email()}>
                         {name}
                         {/* An en space is the 0.5em gap; unlike a margin, Safari's truncated-text tooltip keeps it. */}
                         {' '}
-                        <span class="opacity-50">{email}</span>
+                        <span class="opacity-50">{email()}</span>
                       </Show>
                     }
                   >
                     <strong class="font-semibold">
                       {t('channelsUi.recipientInvite')}
                     </strong>{' '}
-                    {email}
+                    {email()}
                   </Show>
                 </p>
               </Combobox.ItemLabel>
@@ -907,9 +909,9 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
                             {(userOrContactOption) => {
                               const opt = userOrContactOption();
                               const name = getRecipientOptionName(opt);
-                              const email = getRecipientOptionEmail(opt);
+                              const email = () => getShownRecipientEmail(opt);
 
-                              const displayText = () => name || email;
+                              const displayText = () => name || email();
 
                               return (
                                 <RecipientChip
@@ -924,7 +926,9 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
                                   }
                                   label={displayText() ?? ''}
                                   address={
-                                    displayText() === email ? undefined : email
+                                    displayText() === email()
+                                      ? undefined
+                                      : email()
                                   }
                                   showAddress={props.showChipAddresses}
                                   onRemove={(focused) =>
@@ -941,7 +945,7 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
                                   tooltip={(close) => (
                                     <UserTooltip
                                       displayName={name || ''}
-                                      email={email}
+                                      email={email()}
                                       id={opt.id}
                                       isDeleted={false}
                                       onClose={close}

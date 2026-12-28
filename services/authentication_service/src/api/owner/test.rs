@@ -2064,6 +2064,7 @@ async fn claiming_a_granted_address_later_does_not_open_the_owner_console(db: Pg
         person.account,
         &handle,
         None,
+        None,
     )
     .await
     .unwrap();
