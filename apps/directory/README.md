@@ -12,6 +12,7 @@ HTML. The catalog of extensions is a part of the main site
 | `src/pages.ts` | The pages as HTML |
 | `src/site.css`, `src/site.js` | Styles and the few controls (copy, profile example, menu) |
 | `src/worker.ts` | Addresses, redirects, headers |
+| `../../tooling/site_sign_in` | Recognizes a visitor who is signed in to Rox |
 
 ## Texts
 
