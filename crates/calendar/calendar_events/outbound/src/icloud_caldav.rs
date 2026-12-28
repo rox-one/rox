@@ -96,11 +96,18 @@ impl ICloudEndpoint {
         }
         Ok(Self(url))
     }
+    /// Restore a persisted provider href by repeating the fixed endpoint policy.
+    pub fn from_server_href(href: &str) -> Result<Self, CalDavError> {
+        if !href.starts_with("https://") {
+            return Err(CalDavError::UnsafeEndpoint);
+        }
+        Self::discovery().resolve(href)
+    }
     /// Persistable validated server href. Contains account path; never log it.
     pub fn href(&self) -> &str {
         self.0.as_str()
     }
-    fn member(&self, other: &Self) -> bool {
+    pub(crate) fn member(&self, other: &Self) -> bool {
         self.0.origin() == other.0.origin()
             && self.0.path().ends_with('/')
             && other.0.path().starts_with(self.0.path())

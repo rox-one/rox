@@ -9,6 +9,15 @@ fn scope(owner: Uuid) -> IndependentConnectionScope {
         generation: 1,
     }
 }
+fn discovery() -> super::super::icloud_caldav::DiscoveredAccount {
+    use super::super::icloud_caldav::{DiscoveredAccount, ICloudEndpoint};
+    let base = ICloudEndpoint::discovery();
+    DiscoveredAccount {
+        principal: base.resolve("/123/principal/").unwrap(),
+        home: base.resolve("/123/calendars/").unwrap(),
+        calendars: vec![],
+    }
+}
 fn key() -> KmsKeyId {
     "alias/test-icloud-calendar".parse().unwrap()
 }
@@ -50,23 +59,24 @@ async fn owner_only_generation_fencing_and_disconnect_erase(db: PgPool) {
         .unwrap();
     let store = PgICloudConnections::new(db.clone(), FakeKms::new(), key());
     let secret = SecretString::new("synthetic-app-password".into());
+    let discovered = discovery();
     let wrong = IndependentConnectionScope {
         actor: "macro|other@example.com".into(),
         ..s.clone()
     };
     assert!(
         store
-            .create_verified(&wrong, "alice@example.com", &secret)
+            .create_verified(&wrong, "alice@example.com", &secret, &discovered)
             .await
             .is_err()
     );
     store
-        .create_verified(&s, "alice@example.com", &secret)
+        .create_verified(&s, "alice@example.com", &secret, &discovered)
         .await
         .unwrap();
     assert!(
         store
-            .create_verified(&s, "alice@example.com", &secret)
+            .create_verified(&s, "alice@example.com", &secret, &discovered)
             .await
             .is_err()
     );
@@ -84,7 +94,17 @@ async fn owner_only_generation_fencing_and_disconnect_erase(db: PgPool) {
     );
     assert!(
         store
-            .reconnect_verified(&s, "other@example.com", &secret)
+            .reconnect_verified(&s, "other@example.com", &secret, &discovered)
+            .await
+            .is_err()
+    );
+    let mut different = discovery();
+    different.principal = super::super::icloud_caldav::ICloudEndpoint::discovery()
+        .resolve("/other/principal/")
+        .unwrap();
+    assert!(
+        store
+            .reconnect_verified(&s, "alice@example.com", &secret, &different)
             .await
             .is_err()
     );
@@ -93,6 +113,7 @@ async fn owner_only_generation_fencing_and_disconnect_erase(db: PgPool) {
             &s,
             "alice@example.com",
             &SecretString::new("synthetic-new-password".into()),
+            &discovered,
         )
         .await
         .unwrap();

@@ -58,3 +58,19 @@ cursor or synchronization effect exists yet. The future durable sync lane
 must persist the verified principal, collection membership, generation and
 lease, parse RFC 5545 recurrence/time zone/all-day semantics and reconcile only
 proved complete scope. References: RFC 4791 sections 7.8/7.9 and RFC 6578.
+
+## AC-02b private, fenced cache
+
+Enrollment now persists the verified DAV principal and calendar home, and
+reconnect checks those exact identities as well as the login before replacing
+credentials. Discovery records private unselected collections without deleting
+missing entries. The owner selects a collection; toggling selection increments
+its selection generation and invalidates the lease. A bounded query runs
+without holding a database transaction; commit locks and independently
+rechecks owner, connection generation, selection generation, exact nonce and
+live lease. It only upserts ETag/raw ICS (batch size capped by response bounds).
+An empty result does not delete anything. Reconnect clears stale leases, local
+disconnect fences every later cache commit. No sync token or complete-snapshot
+deletion is implemented; no legacy calendar event/outbox is written. A later
+projection must parse ICS and enforce owner-only reads; runtime UI/worker rollout
+remains disabled until those paths are actually integrated and tested.
