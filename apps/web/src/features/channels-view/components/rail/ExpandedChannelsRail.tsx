@@ -45,6 +45,7 @@ import { CHANNELS_TOUR } from '../../tour';
 import type { ChannelsGroup, ChannelsTab } from '../../types';
 import { ChannelPinnedContacts } from '../ChannelPinnedContacts';
 import { ChannelsEmptyState } from '../ChannelsEmptyState';
+import { ChatListHeading } from '../ChatListSwitch';
 import { ConversationsCreateMenu } from '../ConversationsCreateMenu';
 import { ChannelsMacroMatesSection } from '../macro-mates-section';
 import { ChannelCountPill } from './ChannelCountPill';
@@ -213,10 +214,7 @@ function ExpandedHeader(props: { search: ChannelRailSearch }) {
           />
         )}
       >
-        <div class="flex min-w-0 items-center gap-1">
-          <ViewSidebar.CloseButton />
-          <ViewSidebar.Title>{t('channelsUi.chat')}</ViewSidebar.Title>
-        </div>
+        <ChatListHeading />
       </ViewSidebar.Header>
       <ViewSidebar.Primary class="flex flex-col gap-3">
         <Show when={!isTouchDevice()}>

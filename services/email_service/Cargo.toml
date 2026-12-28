@@ -157,7 +157,7 @@ email_sfs_mappings_core = { workspace = true }
 email_sfs_mappings_outbound = { workspace = true }
 email_thread_summary_core = { workspace = true }
 email_thread_summary_outbound = { workspace = true }
-email_utils = { workspace = true }
+email_utils = { workspace = true, features = ["off_async_workers"] }
 futures = { workspace = true }
 gmail_client = { workspace = true }
 google_token = { workspace = true }

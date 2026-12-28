@@ -217,6 +217,11 @@ function setUpCallState(
       resume: async () => false,
       markResumed: () => {},
     },
+    captions: {
+      captions: () => [],
+      enabled: () => true,
+      setEnabled: () => {},
+    },
     isVideoMuted: () => false,
     remoteParticipants: participants,
     room: () => ({

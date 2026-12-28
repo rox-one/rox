@@ -1423,10 +1423,13 @@ fn a_letter_too_costly_to_parse_is_kept_as_its_source() {
         "Content-Type: multipart/mixed; boundary=b\n\n".to_owned() + &"--b\n\nx\n".repeat(100_000);
     let words = format!("Subject: {}\n\ntext", "=?".repeat(500_000));
     for source in [nested, flat, words] {
-        let parsed = parse_safe_mime(&source).unwrap();
+        let parsed = parse_safe_mime(source.as_bytes()).unwrap();
         assert_eq!(parsed.text_body, Some(source));
     }
 
     let dump = "\n".to_owned() + &"-- a removed line\n".repeat(2_000);
-    assert_ne!(parse_safe_mime(&dump).unwrap().text_body, Some(dump));
+    assert_ne!(
+        parse_safe_mime(dump.as_bytes()).unwrap().text_body,
+        Some(dump)
+    );
 }

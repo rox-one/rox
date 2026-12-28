@@ -695,6 +695,29 @@ pub async fn get_directory_entry_by_handle(
     row.as_ref().map(decode_directory_row).transpose()
 }
 
+/// Whether somebody signs in with the address of `handle` or has a pending
+/// invitation to it. `address_in_use` keeps new handles off such addresses;
+/// this covers a sign-in address that came after the handle.
+pub(crate) async fn receives_sign_in_mail(
+    db: &PgPool,
+    handle: &MailboxHandle,
+) -> Result<bool, RoxProvisioningError> {
+    sqlx::query_scalar!(
+        r#"
+        SELECT EXISTS (
+            SELECT 1 FROM rox_user WHERE email = $1
+        ) OR EXISTS (
+            SELECT 1 FROM owner_invitations
+            WHERE email = $1 AND state = 'pending' AND ends_at > now()
+        ) AS "receives!"
+        "#,
+        handle.email_address(),
+    )
+    .fetch_one(db)
+    .await
+    .map_err(|_| RoxProvisioningError::StorageUnavailable)
+}
+
 /// Looks up a `rox_mailboxes` + `accounts` directory entry by immutable `account_id`.
 pub async fn get_directory_entry_by_account(
     db: &PgPool,

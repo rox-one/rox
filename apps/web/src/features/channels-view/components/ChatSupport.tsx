@@ -12,7 +12,6 @@ import {
   SupportConversation,
   SupportConversationTitle,
 } from '@app/features/support-desk/views/support-conversation';
-import { t } from '@app/lib/i18n';
 import { ChannelDetailLayout } from '@channel/Channel/ChannelDetailLayout';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -20,6 +19,7 @@ import type { SupportChannel } from '@service-storage/support';
 import { type JSX, Show } from 'solid-js';
 import { useChannelsView } from '../channels-view-context';
 import { ChatContacts } from './ChatContacts';
+import { ChatListHeading } from './ChatListSwitch';
 
 /** Chat's list pane: the conversations, or the list chosen in their place. */
 export function ChatListPane(props: { chats: JSX.Element }) {
@@ -66,10 +66,7 @@ function ChatSupport() {
     <div class="flex size-full min-h-0 flex-col bg-panel">
       <Show when={!isTouchDevice()}>
         <ViewSidebar.Header>
-          <div class="flex min-w-0 items-center gap-1">
-            <ViewSidebar.CloseButton />
-            <ViewSidebar.Title>{t('channelSections.chat')}</ViewSidebar.Title>
-          </div>
+          <ChatListHeading />
         </ViewSidebar.Header>
       </Show>
       <SupportChannelList

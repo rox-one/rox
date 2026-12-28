@@ -1,8 +1,6 @@
 import { useViewShell, ViewSidebar } from '@app/components/view-shell';
 import type { ContactEntry } from '@app/features/contacts/core/contact-entries';
 import { ContactsPane } from '@app/features/contacts/views/contacts-pane';
-import { SupportChannelsLink } from '@app/features/support-desk/views/support-channel-list';
-import { t } from '@app/lib/i18n';
 import { pendingDirectMessageRecipient } from '@channel/primitives/pending-direct-messages';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useOptionalChannelDirectory } from '@core/context/channels';
@@ -13,37 +11,9 @@ import {
   openDirectMessage,
   useOpenDirectMessage,
 } from '@core/util/open-direct-message';
-import { Tabs } from '@ui';
 import { createSignal, Show } from 'solid-js';
 import { useChannelsView } from '../channels-view-context';
-
-/**
- * Switches Chat's list between conversations and contacts. The people who answer
- * as support also reach the support channels from here.
- */
-export function ChatListSwitch() {
-  const { list, setList } = useChannelsView();
-  return (
-    <div class="flex shrink-0 flex-col gap-2 px-(--sidebar-gutter) touch:px-(--mobile-chrome-gutter) touch:pt-2 touch:pb-3">
-      <Tabs
-        aria-label={t('contacts.listSwitch')}
-        fullWidth
-        size="md"
-        touch="inset"
-        options={[
-          { value: 'chats', label: t('contacts.chats') },
-          { value: 'contacts', label: t('contacts.contacts') },
-        ]}
-        // A list kept from when the viewer still answered as support.
-        value={list() === 'contacts' ? 'contacts' : 'chats'}
-        onChange={setList}
-      />
-      <Show when={list() !== 'contacts'}>
-        <SupportChannelsLink onOpen={() => setList('support')} />
-      </Show>
-    </div>
-  );
-}
+import { ChatListHeading, ChatListTop } from './ChatListSwitch';
 
 /** Contacts in the place of Chat's conversation list. */
 export function ChatContacts() {
@@ -98,14 +68,11 @@ export function ChatContacts() {
     <div class="flex size-full min-h-0 flex-col bg-panel">
       <Show when={!isTouchDevice()}>
         <ViewSidebar.Header>
-          <div class="flex min-w-0 items-center gap-1">
-            <ViewSidebar.CloseButton />
-            <ViewSidebar.Title>{t('channelSections.chat')}</ViewSidebar.Title>
-          </div>
+          <ChatListHeading />
         </ViewSidebar.Header>
       </Show>
       <ContactsPane
-        top={<ChatListSwitch />}
+        top={<ChatListTop withSwitch={isTouchDevice()} />}
         activeUserId={activeUserId()}
         onOpen={(contact, event) =>
           fireAndForget(openContact(contact, event), 'channels-view.contact')

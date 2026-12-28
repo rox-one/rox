@@ -25,7 +25,7 @@ domain, the frame and the content token) and the
 
 Email: [frontend architecture](architecture/email.md) and
 [backend composition and boundaries](architecture/email-backend.md), including
-the [private IMAP/SMTP engine](architecture/imap-engine.md) and its [port coverage](design/imap-smtp-port-ledger.md).
+the [mail for @rox.one](architecture/rox-mail.md), the [private IMAP/SMTP engine](architecture/imap-engine.md) and its [port coverage](design/imap-smtp-port-ledger.md).
 
 Public events (webhooks, live streams, SDK): [event streams](architecture/event-streams.md)
 and the [access model](../crates/platform/events/event_access/ACCESS_MODEL.md).

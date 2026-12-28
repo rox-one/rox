@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            COALESCE(sum(recipients) FILTER (WHERE sender_handle = $1), 0) AS \"mailbox!\",\n            COALESCE(sum(recipients), 0) AS \"all!\",\n            COALESCE((\n                SELECT a.created_at > now() - make_interval(days => $2)\n                FROM rox_mailboxes m\n                JOIN accounts a ON a.id = m.account_id\n                WHERE m.handle = $1\n            ), true) AS \"is_new!\"\n        FROM rox_outbound_sends\n        WHERE created_at > now() - INTERVAL '24 hours'\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mailbox!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "all!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "is_new!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "43e653ba22b3b6b003e79e9aa6106c8a14923d5280d7a122ab55555fa9ecb986"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM rox_outbound_sends WHERE created_at < now() - INTERVAL '2 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "6b2bbf1e419efbcd8c010979605c61131261a3fc582a604ea8b6c760c6f5b608"
+}
