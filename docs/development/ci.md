@@ -448,6 +448,22 @@ your branch before merging anything that spans services:
 ```bash
 gh workflow run stand_check.yml --ref <branch>
 ```
+For a frontend/backend interaction, opt into a narrow Chromium smoke on the
+same disposable stand:
+
+```bash
+gh workflow run stand_check.yml --ref <branch> -f browser_smoke=true
+```
+
+This runs the existing Rust suite, then the two authenticated document/channel
+tests in `apps/web/tests/e2e/local-smoke.spec.ts`, sharing the same seeded local
+stack and using one Chromium worker. The Vite server binds to loopback; the
+local token is passed via environment, not the command. No browser screenshot,
+trace or HTML report is uploaded. Ordinary pull
+requests and manual runs without the input still run Rust only. The optional
+build/start/test command is limited to 120 minutes, leaving time for cleanup on
+the disposable GitHub runner.
+
 
 `CI gate` does not wait for it. It needs no label and gets no secret, which is
 what lets it run a fork's code: keep it that way (`stand_check/test.rs`). The
