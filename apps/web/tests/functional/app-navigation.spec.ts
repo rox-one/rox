@@ -37,6 +37,17 @@ const cutTexts = (page: Page) =>
       .map((text) => text.textContent)
   );
 
+/** How far the middle of the top menu is from the middle of the window. */
+const offCenter = (page: Page) =>
+  page.locator('[data-nav-middle]').evaluate((menu) => {
+    const parts = [...menu.querySelectorAll('button')]
+      .filter((button) => !button.closest('[inert]'))
+      .map((button) => button.getBoundingClientRect());
+    const left = Math.min(...parts.map((part) => part.left));
+    const right = Math.max(...parts.map((part) => part.right));
+    return Math.abs((left + right) / 2 - window.innerWidth / 2);
+  });
+
 test('starts as a narrow column of icons with every section', async ({
   page,
 }) => {
@@ -158,23 +169,30 @@ for (const labels of ['none', 'below', 'beside'])
         await open(page, { position: 'top', labels, density, utilities });
         for (const width of [700, 1000, 1280, 1920, 2560]) {
           await page.setViewportSize({ width, height: 700 });
-          await expect
-            .poll(() =>
-              page.locator('[data-nav-middle]').evaluate((menu) => {
-                const parts = [...menu.querySelectorAll('button')]
-                  .filter((button) => !button.closest('[inert]'))
-                  .map((button) => button.getBoundingClientRect());
-                const left = Math.min(...parts.map((part) => part.left));
-                const right = Math.max(...parts.map((part) => part.right));
-                return Math.abs((left + right) / 2 - window.innerWidth / 2);
-              })
-            )
-            .toBeLessThanOrEqual(2);
+          await expect.poll(() => offCenter(page)).toBeLessThanOrEqual(2);
           await expect(item(page, 'settings')).toBeInViewport({ ratio: 1 });
           expect(await cutTexts(page)).toEqual([]);
         }
       }
     });
+
+test('keeps the top menu in the middle when window tabs move under it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await open(page, { position: 'top', labels: 'below' });
+  const move = page.getByRole('button', { name: 'Move window tabs' });
+  const create = page.locator('[data-sidebar-next-create]');
+  const before = (await create.boundingBox())!.x;
+  await move.click();
+  await expect
+    .poll(async () => (await create.boundingBox())!.x)
+    .toBeGreaterThan(before + 40);
+  await expect.poll(() => offCenter(page)).toBeLessThanOrEqual(2);
+  await move.click();
+  await expect.poll(async () => (await create.boundingBox())!.x).toBe(before);
+  await expect.poll(() => offCenter(page)).toBeLessThanOrEqual(2);
+});
 
 for (const labels of ['none', 'below', 'beside'])
   test(`Create and Search stay as they are under the pointer, names ${labels}`, async ({

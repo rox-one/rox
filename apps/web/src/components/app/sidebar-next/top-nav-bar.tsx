@@ -55,7 +55,8 @@ export const TopNavBar = (props: {
   const navItems = createMemo(() => visibleNavItems(gates()));
 
   // Both sides take the room of the wider one, so the middle of what is left
-  // is the middle of the window, also when the sections fill the bar.
+  // is the middle of the window, also when the sections fill the bar. The
+  // observer ignores a change of padding, so the padding is inside.
   let start!: HTMLDivElement;
   let end!: HTMLDivElement;
   const [sideWidth, setSideWidth] = createSignal(0);
@@ -109,17 +110,17 @@ export const TopNavBar = (props: {
         class="theme-backdrop relative flex w-full shrink-0 items-center gap-2 overflow-hidden bg-[var(--color-rail-bg)]"
       >
         <div class="flex shrink-0" style={side()}>
-          <div
-            ref={start}
-            data-nav-side="start"
-            class={cn(
-              'flex w-max items-center gap-1',
-              props.atWindowTop ? 'pl-[var(--title-bar-inset)]' : 'pl-3'
-            )}
-          >
-            <BrandButton />
-            <SidebarRailCreateButton />
-            <SearchRailButton />
+          <div ref={start} class="w-max">
+            <div
+              class={cn(
+                'flex items-center gap-1',
+                props.atWindowTop ? 'pl-[var(--title-bar-inset)]' : 'pl-3'
+              )}
+            >
+              <BrandButton />
+              <SidebarRailCreateButton />
+              <SearchRailButton />
+            </div>
           </div>
         </div>
 

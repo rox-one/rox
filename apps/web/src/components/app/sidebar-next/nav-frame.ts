@@ -49,7 +49,8 @@ export function createNavFrame(
     (): SidebarStyle =>
       isFeatureEnabled(enableRoxOverhaulNav) ? prefs() : DEFAULT_SIDEBAR_STYLE
   );
-  const wide = createMediaQuery(NAMED_ACTIONS_MEDIA);
+  const wide =
+    position === 'top' ? createMediaQuery(NAMED_ACTIONS_MEDIA) : () => false;
   const left = createMemo(() => leftNavSpec(style()));
   return {
     position,
@@ -57,8 +58,7 @@ export function createNavFrame(
     left,
     sections: createMemo(() => fit(left())),
     top: createMemo(() => topNavSpec(style())),
-    namedActions: () =>
-      position === 'top' && style().labels !== 'none' && wide(),
+    namedActions: () => wide() && style().labels !== 'none',
   };
 }
 
