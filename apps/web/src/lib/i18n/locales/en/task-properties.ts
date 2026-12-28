@@ -187,4 +187,5 @@ export default {
   duplicateUrl: 'This URL has already been added',
   addOptionNamed: 'Add "{{name}}"',
   tagsCount: { one: '{{count}} tag', other: '{{count}} tags' },
+  saveFailed: 'Failed to save properties',
 };
