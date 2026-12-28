@@ -11,6 +11,19 @@ export type ConnectorAction = {
   description: string;
 };
 
+/**
+ * An app Rox serves itself, such as the user's Gmail inbox: never connect it
+ * and never read its absence among the connected apps as missing access.
+ */
+export type BuiltInApp = {
+  /** The app's catalog slug, e.g. `gmail`. */
+  slug: string;
+  /** Display name, e.g. `Gmail`. */
+  name: string;
+  /** Where to read it in Rox, and where the user connects the account. */
+  useInstead: string;
+};
+
 /** A connector's verified capabilities and the account's connection status. */
 export type ConnectorInspection = {
   /** Whether the execution's account has the app connected and enabled. */
@@ -25,6 +38,8 @@ export type ConnectorInspection = {
    * verbatim, and only when one of `actions` supports the user's task.
    */
   connectMarkup: string | undefined;
+  /** Set when Rox serves the app itself; do what `useInstead` says. */
+  builtIn: BuiltInApp | undefined;
 };
 
 /**
@@ -49,7 +64,11 @@ export class Connector {
     client: RoxClient,
     execution: CodeExecution,
     appName: string,
-  ): Promise<{ connectors: Connector[]; moreResults: boolean }> {
+  ): Promise<{
+    connectors: Connector[];
+    moreResults: boolean;
+    builtIn: BuiltInApp[];
+  }> {
     const response = await discover(client, execution, {
       operation: 'search',
       query: appName,
@@ -69,6 +88,7 @@ export class Connector {
           ),
       ),
       moreResults: response.result.more_results,
+      builtIn: builtInApps(response),
     };
   }
 
@@ -92,6 +112,7 @@ export class Connector {
       actions: response.result.tools,
       actionsTruncated: response.result.tools_truncated,
       connectMarkup: response.connect_markup ?? undefined,
+      builtIn: builtInApps(response)[0],
     };
   }
 
@@ -103,6 +124,14 @@ export class Connector {
       description: this.description,
     };
   }
+}
+
+function builtInApps(response: DiscoverConnectorsResponse): BuiltInApp[] {
+  return (response.built_in ?? []).map((app) => ({
+    slug: app.app_slug,
+    name: app.name,
+    useInstead: app.use_instead,
+  }));
 }
 
 async function discover(

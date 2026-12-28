@@ -2195,6 +2195,7 @@ export type DiscoverAgentCapabilitiesResponse = {
  * Discovery metadata and optional markup for a user-controlled auth flow.
  */
 export type DiscoverConnectorsResponse = {
+    built_in?: Array<{ app_slug: string; name: string; use_instead: string }>;
     /**
      * Include verbatim only if an advertised tool supports the requested task.
      */

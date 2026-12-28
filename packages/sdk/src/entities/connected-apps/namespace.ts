@@ -3,16 +3,16 @@ import { unwrap } from '../../utils';
 import type { RoxClient } from '../../utils/client';
 import type { CodeExecution } from '../agent-sessions/code-execution';
 import { ConnectedApp, type ConnectedTool } from './connected-app';
-import { Connector } from './connector';
+import { type BuiltInApp, Connector } from './connector';
 
 export type { ConnectMcpServerResponse };
 
 /**
  * The apps the user connected for their agents (Slack, Linear, GitHub,
- * Notion, Gmail and others through Macro Connect) and the custom MCP servers
+ * Notion and others through Macro Connect) and the custom MCP servers
  * they added, reached from a session's code execution.
  *
- * @routing Use when the work needs a connected third-party app or MCP server (Slack, Linear, GitHub, Notion, Jira, Google Sheets, a custom MCP server): reading or changing data in it, or calling one of its tools; not Macro's own documents, email, channels or calendar.
+ * @routing Use when the work needs a connected third-party app or MCP server (Slack, Linear, GitHub, Notion, Jira, Google Sheets, a custom MCP server): reading or changing data in it, or calling one of its tools; not Macro's own documents, channels, email or calendar, which is where a connected Gmail, Outlook or Google Calendar account is read.
  *
  * @agent
  * ## Connected apps
@@ -75,7 +75,9 @@ export class ConnectedAppNamespace {
   /**
    * Search the catalog of apps the user could connect, by app name (e.g.
    * `Linear`, not a task description). Inspect a result before recommending
-   * it: its description alone does not show what it can do.
+   * it: its description alone does not show what it can do. An app Rox
+   * serves itself (Gmail, Outlook, their calendars) comes back in `builtIn`
+   * instead: do what its `useInstead` says.
    *
    * @readonly
    * @mcp-exclude Needs the CodeExecution of a running program.
@@ -83,7 +85,11 @@ export class ConnectedAppNamespace {
   discover(
     execution: CodeExecution,
     appName: string,
-  ): Promise<{ connectors: Connector[]; moreResults: boolean }> {
+  ): Promise<{
+    connectors: Connector[];
+    moreResults: boolean;
+    builtIn: BuiltInApp[];
+  }> {
     return Connector.search(this.client, execution, appName);
   }
 
