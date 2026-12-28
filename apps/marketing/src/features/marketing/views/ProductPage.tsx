@@ -2,7 +2,6 @@ import { useLocation } from '@solidjs/router';
 import { For, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { ModuleTile } from '../components/ModuleTile';
-import { MotionSwitch } from '../components/MotionSwitch';
 import {
   Page,
   PageEnd,
@@ -58,10 +57,6 @@ export default function ProductPage() {
       <section class="rx-section" aria-label={`${page.name}: живой пример`}>
         <div class="rx-tile rx-stage">
           <SceneHost id={page.scene} />
-        </div>
-        <div class="rx-stage-note">
-          <small>Пример живой: нажимайте на кнопки и строки</small>
-          <MotionSwitch />
         </div>
       </section>
 

@@ -67,8 +67,15 @@ link.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
 waits while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion. The pause button above the cards stops all
-movement of the page where it is.
+visitor asked for reduced motion. After three rounds its steps stop on
+that one by themselves, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
+Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
+pressed, or moved with the arrows, and a finger can still scroll the page.
+
+The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
+floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
+an icon grows a little. Change these for all of them, not for one page.
+
 `SceneHost` puts that resting step into the prerendered page and loads the
 scenes' code shortly before the first one is reached, so a new scene must draw
 the same resting step on the server and in the browser. Register it in
