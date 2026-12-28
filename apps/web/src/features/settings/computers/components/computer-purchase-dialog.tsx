@@ -98,7 +98,7 @@ export function ComputerPurchaseStep(props: {
           <Match when={soldOut()}>
             <div
               role="status"
-              class="flex flex-col gap-1 rounded-lg border border-edge-muted p-4"
+              class="flex flex-col gap-1 rounded-lg border border-card-line bg-card-fill p-4"
             >
               <p class="text-sm text-ink">{t('computers.soldOutTitle')}</p>
               <p class="text-sm text-ink-muted text-pretty">

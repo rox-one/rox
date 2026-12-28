@@ -126,7 +126,7 @@ export function StopScreen(props: {
   return (
     <div
       role="alert"
-      class="flex flex-col gap-3 rounded-xl border border-edge bg-surface p-5"
+      class="flex flex-col gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-5"
     >
       <p class="flex items-center gap-2 text-xs font-semibold tracking-wide text-failure-ink uppercase">
         <Prohibit class="size-4" aria-hidden="true" />
@@ -160,7 +160,7 @@ export function ClosedNotice(props: {
   reason: 'closed' | 'deadline' | 'table-gone';
 }) {
   return (
-    <div class="flex items-center gap-3 rounded-xl border border-edge bg-surface p-5 text-sm text-ink">
+    <div class="flex items-center gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-5 text-sm text-ink">
       <Lock class="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
       <Switch>
         <Match when={props.reason === 'table-gone'}>
@@ -302,7 +302,7 @@ export function Confirmation(props: {
       <Show when={props.receipt.length > 0}>
         <section
           aria-label="Your answers"
-          class="overflow-hidden rounded-xl border border-edge bg-surface"
+          class="overflow-hidden rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface))"
         >
           <h2 class="border-b border-edge-divider px-4 py-2.5 text-xs font-semibold tracking-wide text-ink-muted uppercase">
             Your answers

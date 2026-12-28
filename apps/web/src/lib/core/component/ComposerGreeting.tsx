@@ -12,6 +12,7 @@ export function ComposerGreeting(props: {
   return (
     <Dynamic
       component={props.as ?? 'h2'}
+      data-composer-greeting
       class="m-0 flex items-center justify-center gap-3 font-[Roboto_Slab_Variable] text-[28px] font-[315] light-mode:font-[390] leading-[1.2] tracking-[-0.025em] text-ink light-mode:text-ink/80"
     >
       <span

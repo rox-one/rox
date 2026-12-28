@@ -34,7 +34,7 @@ export function AttachmentChip(props: {
           href={props.url(fileId())}
           target="_blank"
           rel="noopener noreferrer"
-          class="flex h-12 max-w-sm items-center gap-2 rounded-lg border border-edge-muted px-3 text-sm text-ink hover:bg-hover"
+          class="flex h-12 max-w-sm items-center gap-2 rounded-lg border border-card-line bg-card-fill px-3 text-sm text-ink hover:bg-card-hover"
           data-linked-inbound-attachment="ready"
         >
           <FileIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function InboundAttachmentPlaceholder(props: {
 }) {
   return (
     <div
-      class="flex h-12 max-w-sm items-center gap-2 rounded-lg border border-edge-muted px-3 text-sm text-ink-muted"
+      class="flex h-12 max-w-sm items-center gap-2 rounded-lg border border-card-line bg-card-fill px-3 text-sm text-ink-muted"
       data-linked-inbound-attachment={props.state}
     >
       <Switch>

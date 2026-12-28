@@ -137,7 +137,7 @@ function RecentSessionsContent(props: { limit?: number }) {
             {(session) => (
               <button
                 type="button"
-                class="group flex w-full items-center gap-3.5 rounded-xl border border-edge-muted bg-active px-4 py-3 text-left transition-colors hover:bg-hover"
+                class="group flex w-full items-center gap-3.5 rounded-xl border border-card-line bg-(--card-fill,var(--color-active)) px-4 py-3 text-left transition-colors hover:bg-card-hover"
                 onClick={(event) => openChat(session.id, event)}
               >
                 <ChatProviderIcon

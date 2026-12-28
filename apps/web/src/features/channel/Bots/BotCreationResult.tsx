@@ -100,7 +100,7 @@ export function BotCreationResult(props: {
         </Show>
 
         <Show when={props.channels.length === 0}>
-          <div class="rounded-lg border border-edge-muted bg-ink/[0.025] px-3 py-2.5 text-xs text-ink-muted">
+          <div class="rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025] px-3 py-2.5 text-xs text-ink-muted">
             {t('settingsBots.inviteForUrl')}
           </div>
         </Show>

@@ -79,7 +79,7 @@ export function SettingsPageSkeleton(props: { label?: string }) {
           <Skeleton.Line size="title" width={160} class="mb-6" />
         </Show>
         <Skeleton.Line size="base" width={112} class="mb-2" />
-        <span class="block rounded-xl border border-edge-muted">
+        <span class="block rounded-xl border border-card-line bg-card-fill">
           <SettingsRowsSkeleton count={3} control="none" />
         </span>
       </Skeleton.Root>

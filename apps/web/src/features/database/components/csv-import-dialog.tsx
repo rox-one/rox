@@ -82,7 +82,7 @@ export function CsvImportDialog(props: {
                 onInput={(event) => setName(event.currentTarget.value)}
               />
             </label>
-            <div class="max-h-56 overflow-auto rounded-md border border-edge-muted">
+            <div class="max-h-56 overflow-auto rounded-md border border-card-line bg-card-fill">
               <table class="w-full border-collapse text-left text-xs">
                 <thead class="bg-canvas-base text-ink-muted">
                   <tr>

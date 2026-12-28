@@ -30,7 +30,7 @@ export function CredentialField(props: {
           <span class="text-xs text-ink-muted">{props.help}</span>
         </Show>
       </div>
-      <div class="flex min-w-0 items-center gap-2 rounded-lg border border-edge-muted bg-ink/[0.025] px-3 py-2">
+      <div class="flex min-w-0 items-center gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025] px-3 py-2">
         <input
           readOnly
           value={props.value}
