@@ -1,21 +1,26 @@
 Rox's SDK: a Typescript library for harnessing the power of Rox
 
-**[Read the SDK documentation](https://sdk.rox.one)** — a quick start,
-plain-English entity guide, and complete API reference, served by the SDK docs Worker.
+It works with [app.rox.one](https://app.rox.one). The source is in
+[rox-one/rox](https://github.com/rox-one/rox/tree/main/packages/sdk).
 
 - **`generated/`**: generated Typescript types and a HeyAPI client from Rox's
   OpenAPI specs.
 - **`src/`**: a hand-written ergonomic SDK layer that provides an "orm"-y API.
 
-The [SDK reference build](../sdk-docs/README.md) uses TypeDoc to generate linked
-Markdown and HTML from these sources at build time; the HTML is served with the
-included static docs Worker.
+The [SDK reference build](https://github.com/rox-one/rox/blob/main/packages/sdk-docs/README.md) uses TypeDoc to generate linked
+Markdown and HTML from these sources at build time.
 
 ## Usage
 
 ### Getting started
 
-To get started, make a Rox client
+Install the package:
+
+```sh
+npm install @rox-one/sdk
+```
+
+Then make a Rox client:
 
 ```ts
 import { Rox } from '@rox-one/sdk';
@@ -84,7 +89,7 @@ undoing an import. Never send passwords, tokens or other secrets in imported dat
 
 An agent has its own account and seat. Invite one with
 `(await macro.teams.current()).invite('agent@example.com', { agent: true })` from your own
-key (an agent's program is refused), or sign up at https://rox.one/app/signup/agent. After signing in, the agent sees its API key once in the
+key (an agent's program is refused), or sign up at https://app.rox.one/app/signup/agent. After signing in, the agent sees its API key once in the
 web app and uses it like any other key. It can set up its profile with
 `macro.me.update({ name, profilePicture: await macro.me.uploadProfilePicture(bytes, options) })`
 and mint more keys with `macro.apiKeys.create(name)`.
@@ -117,7 +122,7 @@ the newest grant between it and the person, in any status:
 `macro.accountManagers.between(person)`. Approval activates the grant at once.
 
 `asManaged()` returns a client with the same options and API key that also sends
-`x-macro-account-manager-grant: <grant id>`; it throws for bot auth or a bearer token.
+the grant id with each request; it throws for bot auth or a bearer token.
 Requests through it act as the managed account, limited to the grant's scopes and
 never reaching its managers, API keys and other credentials, sign-in, or deleting the
 account, until either side calls `grant.revoke()` or the managed account revokes it in
@@ -130,13 +135,13 @@ A grant reaches only its scopes: `mail_read`, `mail_send`, `documents`, `tasks`,
 `askToManage(person, { scopes })` (without them, everything but `mail_send`); asking
 again while the request is pending changes its scopes. The person chooses the scopes
 when approving and can change them later in Settings → Account Managers. A call
-outside them answers 403 with the scope it needed in `x-macro-account-manager-scope`.
+outside them answers 403 and names the scope it needed in a response header.
 
 #### Bot token
 
 ```ts
 const asBot = new Rox({ auth: { type: 'bot', token: process.env.ROX_BOT_TOKEN } });
-const asWolf = asBot.requestedAs('macro|wolf@rox.one');
+const asTeammate = asBot.requestedAs(teammate); // a `User` handle
 ```
 
 Bot requests carry an access scope. `user` uses the requested-as user's access, and is the default when `requestedAs` is set. `team` uses the owning team's access, for team-owned bots, and is the default otherwise. Pass `auth: { type: 'bot', token, scope: ... }` to override.
@@ -149,25 +154,21 @@ A session token, for code running with a signed-in user. Sent as `Authorization:
 const macro = new Rox({ auth: { type: 'user', token: () => session.accessToken() } });
 ```
 
-#### Which header goes out
+#### Which credential goes out
 
 The backend rejects a request carrying two credentials with `400 ambiguous credentials`. The SDK sets exactly one.
 
-| You passed | Header sent |
+| You passed | Sent as |
 | --- | --- |
-| `apiKey: '…'` | `x-macro-user-api-key: …` |
-| `token: 'mak_…'` or `ROX_API_KEY=mak_…` | `x-macro-user-api-key: mak_…` |
+| `apiKey: '…'` | an API key, whatever its prefix |
+| `token: 'mak_…'` or `ROX_API_KEY=mak_…` | an API key |
 | `token: '<jwt>'` or `ROX_API_KEY=<jwt>` | `Authorization: Bearer <jwt>` |
 | `token: 'mbot_…'` | throws. Use `auth: { type: 'bot', token }` or `ROX_BOT_TOKEN`. |
-| `type: 'bot'` | `x-macro-bot-token` plus `x-macro-bot-scope` |
-
-In requests you write yourself, use `x-rox-user-api-key`, `x-rox-bot-token` and
-`x-rox-bot-scope`. The backend accepts both spellings; the SDK sends the older one so that
-it also works with servers that know only that.
+| `type: 'bot'` | a bot token plus its access scope |
 
 ### Accessing our API
 
-Our SDK acts lets you easily access any Macro "resource":
+Our SDK lets you easily access any Macro "resource":
 
 ```ts
 const doc = macro.documents.byId('doc_123');
@@ -675,9 +676,18 @@ await macro.routines.create({
     {
       type: 'code',
       title: 'Post hello',
-      source: `export async function main({ macro }: StepContext) {
-  await macro.channels.byId(channelId).send('Hello');
+      source: `export async function main({ knobs }: StepContext) {
+  await knobs.channel.send('Hello');
 }`,
+      knobs: [
+        {
+          type: 'entity',
+          name: 'channel',
+          label: 'Channel to post in',
+          entity_types: ['channel'],
+          value: { type: 'channel', entity: channel },
+        },
+      ],
     },
   ],
   dangerouslyOperateAsUser: true,
@@ -722,7 +732,7 @@ await routine.update({
     filters: [
       {
         events: ['github'],
-        github: { events: ['workflow_run'], actions: ['completed'], repositories: ['macro-inc/macro'] },
+        github: { events: ['workflow_run'], actions: ['completed'], repositories: ['rox-one/rox'] },
         match: [
           { path: ['workflow_run', 'name'], equals: 'CI' },
           { path: ['workflow_run', 'conclusion'], in: ['failure', 'timed_out'] },
@@ -1375,15 +1385,29 @@ document parent; `createComment` → `entityMessageCreate`; `editComment` →
 `entityMessageCreate`; `editCrmComment` → `entityMessageEdit`;
 `deleteCrmComment` → `entityMessageDeleteMessage`.
 
+## Upgrading from 0.7
+
+- The client class is `Rox`. The older alias for it is gone.
+- `readBodyRox`, `readRestoreBodyRox`, `BodyNames` and `RestoreBodyNames` are
+  gone.
+- Requests go to `https://app.rox.one` by default. The hosts built into 0.7 no
+  longer answer.
+
+## License
+
+AGPL-3.0-only; the full text is in `LICENSE.txt`. This is a modified version of
+an earlier AGPL-3.0 work, changed by Rox since 2026. The source of each version
+is in [rox-one/rox](https://github.com/rox-one/rox/tree/main/packages/sdk).
+
 # Developing
 
 This section is just if you are contributing to the SDK.
 
 ## Releases
 
-See [Releasing the SDK](RELEASING.md) for version bumps, npm trusted publishing,
+See [Releasing the SDK](https://github.com/rox-one/rox/blob/main/packages/sdk/RELEASING.md) for version bumps, npm trusted publishing,
 provenance verification, and tag-triggered recovery. Agents can use the
-[`release-sdk`](../../.agents/skills/release-sdk/SKILL.md) skill.
+[`release-sdk`](https://github.com/rox-one/rox/blob/main/.agents/skills/release-sdk/SKILL.md) skill.
 
 ## Coverage checking
 

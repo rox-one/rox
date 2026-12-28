@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
+import { toReleaseNames } from './release-names';
 
 const sdk = resolve(import.meta.dir, '..');
 // TypeScript 7's package exports hide `bin/`, so locate the CLI from its manifest.
@@ -13,8 +14,10 @@ const tsc = join(
   'bin',
   'tsc',
 );
-const manifest = await Bun.file(join(sdk, 'package.json')).json();
-const temporary = await mkdtemp(join(tmpdir(), 'macro-sdk-pack-'));
+// What npm publishes, written by `build-release.ts`.
+const release = join(sdk, 'release');
+const manifest = await Bun.file(join(release, 'package.json')).json();
+const temporary = await mkdtemp(join(tmpdir(), 'rox-sdk-pack-'));
 
 async function run(command: string[], cwd: string): Promise<string> {
   const child = Bun.spawn(command, { cwd, stdout: 'pipe', stderr: 'pipe' });
@@ -38,7 +41,7 @@ try {
         '--pack-destination',
         temporary,
       ],
-      sdk,
+      release,
     ),
   );
   const files = new Set<string>(
@@ -73,6 +76,15 @@ try {
     [],
     'Unexpected files in tarball',
   );
+  assert(files.has('LICENSE.txt'), 'The tarball has no license');
+  for (const file of files) {
+    const text = await Bun.file(join(release, file)).text();
+    assert.equal(toReleaseNames(file), file, `${file} has the older name`);
+    // The license is not ours to edit.
+    if (file !== 'LICENSE.txt') {
+      assert.equal(toReleaseNames(text), text, `${file} has the older name`);
+    }
+  }
 
   for (const runtime of ['core', 'browser', 'node']) {
     const consumer = join(temporary, runtime);
@@ -116,7 +128,7 @@ try {
 
     const source =
       runtime === 'core'
-        ? "import { Macro } from '@rox-one/sdk'; console.log(Macro);"
+        ? "import { Rox } from '@rox-one/sdk'; console.log(new Rox({ token: 'test' }).webAppUrl);"
         : `import { connectRoom, publishScreen } from '@rox-one/sdk/calls/${runtime}';
            console.log(connectRoom, publishScreen);`;
     await run(['node', '--input-type=module', '-e', source], consumer);

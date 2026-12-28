@@ -31,8 +31,15 @@ the root Bun workspace, so `bun install` here resolves from the root `bun.lock`:
 ```sh
 bun install --frozen-lockfile
 bun run check && bun test && bun run coverage && bun run build && bun run check:pack
-npm pack --dry-run --ignore-scripts
+npm pack ./release --dry-run --ignore-scripts
 ```
+
+`bun run build` ends with `release/`, the tree npm publishes. It is `dist/` with
+the names of [`scripts/release-names.ts`](scripts/release-names.ts): the source
+still calls its class `Macro` and its examples `macro`, because code mode and
+routines depend on those names, and the published package says `Rox` and `rox`.
+Values the API defines (header names, the `macro|` prefix of user ids, enum
+values) stay as they are. Never publish `packages/sdk` itself.
 
 The compiled JavaScript and declaration files referenced by `exports` must
 appear in the package listing. `check:pack` installs the tarball into isolated
@@ -63,7 +70,7 @@ when publication is not intended. The release runs these steps:
    unit-tested in [`tests/release.test.ts`](tests/release.test.ts); `semver`
    does the comparing.
 3. For a new version, runs `check`, `test`, `coverage`, `build`, `check:pack`.
-4. `npm publish --access public --tag "$DIST_TAG"` over OIDC trusted publishing. A prerelease
+4. `npm publish ./release --access public --tag "$DIST_TAG"` over OIDC trusted publishing. A prerelease
    version publishes under the `next` dist-tag so it never becomes what a plain
    `npm install` resolves to.
 5. Pushes the lightweight tag `sdk-vX.Y.Z` at the released commit.
@@ -77,7 +84,7 @@ and a successful publish whose release tag was not confirmed.
 Verify:
 
 ```sh
-gh run list --repo id-2/0-macro --workflow release-sdk.yml --branch main \
+gh run list --repo rox-one/rox --workflow release-sdk.yml --branch main \
   --json databaseId,headSha,status,conclusion,url
 npm view "@rox-one/sdk@<version>" version repository dist.tarball dist.attestations --json --registry=https://registry.npmjs.org
 npm view @rox-one/sdk dist-tags --json --registry=https://registry.npmjs.org
@@ -104,8 +111,8 @@ configuration or establish maintainer access:
 | Setting | Value |
 | --- | --- |
 | Provider | GitHub Actions |
-| Organization | `id-2` |
-| Repository | `0-macro` |
+| Organization | `rox-one` |
+| Repository | `rox` |
 | Workflow filename | `release-sdk.yml` |
 | Environment | Leave blank; the job declares no environment |
 | Allowed actions | Allow direct publishing with `npm publish` |
@@ -121,7 +128,7 @@ within npm's two-day activation window; otherwise the configuration expires
 and must be registered again.
 
 `packages/sdk/package.json` must keep repository metadata matching
-`https://github.com/id-2/0-macro`. Both jobs use GitHub-hosted runners, Node 24,
+`https://github.com/rox-one/rox`. Both jobs use GitHub-hosted runners, Node 24,
 and npm 11.5.1 or newer, as required for this trusted publishing path. The SDK
 PR check has read-only repository access and receives no inherited secrets.
 
