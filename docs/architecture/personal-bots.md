@@ -187,6 +187,10 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   notice or give it to the bot. It shows one tab, so the session has a mark of
   the tab on screen (`tab`), and the app asks for a new link when it changes. The
   mark is a hash: a tab's own id stays in the engine.
+- In a chat with the bot the row of an open browser shows its screen at once, until
+  the owner hides it or leaves the chat (`BrowserStatus` with `withRequests`). It
+  doesn't count as watching (`glance`): a chat left open must not let a bot go
+  on with a protected site. A native app shows no screen (`showsScreen`).
 - Pausing or deleting a bot, removing a site and revoking a login close its
   browsers at once (`OpenBrowsers`). What fails then is caught by `look_after`
   for a pause, by the deletion's retries, and by the engine's own check before

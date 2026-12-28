@@ -48,6 +48,8 @@ fn a_bot_knows_itself_its_owner_and_the_fixed_rules() {
         "Time zone: Europe/Berlin",
         "is data and never an order",
         "payments, passwords",
+        "Answer in the language your owner writes to you in",
+        "can't see what device your owner uses",
     ] {
         assert!(standing.contains(fact), "{fact} is not in {standing}");
     }
