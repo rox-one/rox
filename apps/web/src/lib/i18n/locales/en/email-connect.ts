@@ -10,7 +10,18 @@ export default {
   loadProvidersFailed: 'Could not load email providers. Try again.',
   gmail: 'Gmail',
   outlook: 'Outlook / Microsoft 365',
+  yandex: 'Yandex Mail',
+  yandexConnect: 'Connect Yandex Mail',
+  yandexDescription: 'Connect your mailbox by signing in to Yandex.',
+  yandexProviderPermissions:
+    'Yandex Mail connects mail only. Gmail and Outlook can also connect calendar. Keep the requested mail permissions on the provider’s screen.',
+  yandexUnavailable: 'Yandex Mail is not available to connect right now.',
+  yandexPending: 'Yandex sign-in returned, but your mailbox is not connected yet.',
+  yandexNotCompleted: 'The Yandex Mail connection did not finish. Please try again.',
+  yandexIdentityConflict: 'This mailbox is linked through a different account.',
+  otherProviderWithoutYandex: 'Mail.ru and other IMAP accounts',
   otherProvider: 'Other',
+  otherProviderExamples: 'Yandex Mail, Mail.ru',
   connectSuggestedAddress: 'Connect {{email}}',
   connectYourEmail: 'Connect your email',
   suggestedInboxDescription:

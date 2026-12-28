@@ -72,9 +72,9 @@ impl BotProposalRepo for PgBotsRepo {
             r#"
             INSERT INTO bot_change_proposals (
                 id, user_id, bot_id, proposed_by, change, previous, subject,
-                object_version, expires_at
+                object_version, expires_at, agent_session_id
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
             ON CONFLICT (
                 user_id,
                 (COALESCE(bot_id, '00000000-0000-0000-0000-000000000000'::uuid)),
@@ -86,7 +86,10 @@ impl BotProposalRepo for PgBotsRepo {
                 subject = EXCLUDED.subject,
                 object_version = EXCLUDED.object_version,
                 created_at = now(),
-                expires_at = EXCLUDED.expires_at
+                expires_at = EXCLUDED.expires_at,
+                agent_session_id = COALESCE(
+                    EXCLUDED.agent_session_id, bot_change_proposals.agent_session_id
+                )
             RETURNING
                 id, bot_id, proposed_by, change, previous, subject, object_version,
                 status, created_at, expires_at
@@ -104,6 +107,7 @@ impl BotProposalRepo for PgBotsRepo {
             new.subject,
             new.object_version,
             new.expires_at,
+            new.agent_session,
         )
         .fetch_one(&self.pool)
         .await

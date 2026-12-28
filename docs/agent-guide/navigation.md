@@ -697,12 +697,14 @@ The outer sidebar is a narrow column of icons with every available section on
 it; names appear in tooltips. **Settings → Appearance → Navigation** changes
 that per browser: six ready looks, then each part on its own. The parts are the
 place (left, top), names (icons only, beside, below), four sizes, the button
-look (free, pills, one capsule), alignment of a top bar, where Help, Settings
-and the account stand, shortcuts always shown (`G → F`), the icon set, how the
+look (free, pills, one capsule), where Help, Settings and the account stand, shortcuts always shown (`G → F`), the icon set, how the
 open section's icon differs (soft tint, outline, filled), and the interface
 scale. The list under them has a switch and an order for each section; **Reset
-look** keeps both. In the desktop app with the navigation at the top, **Window
-tabs** can also stand under it, together with Back, Forward and the split buttons.
+look** keeps both. At the top the sections start as pills and always stand in the
+middle of the window; where names are shown, **Create** and **Search** have no
+tooltip, and from 1024px of window width they carry their name and key inside. In
+the desktop app with the navigation at the top, **Window tabs** can also stand
+under it, together with Back, Forward and the split buttons.
 
 The interface scale starts at 80% on desktop, in the browser and in the desktop
 app, and a scale someone chose before stays. In a browser it is the root font
@@ -840,7 +842,7 @@ its existing tabs. Work is the default and the choice is remembered
 per user across reloads. Work lists chat sessions and legacy chats; Code lists
 coding sessions only, newest first. Each mode's empty state is its own ("No
 conversations yet." / "No coding conversations yet."). Opening a session of the
-other kind from outside Agents (a link, Home, Ask AI) switches the mode to match;
+other kind from outside Agents (a link, Home, Ask Rox) switches the mode to match;
 switching modes while a session is open returns to that mode's New conversation.
 New agent sessions use one dot in the left slot for activity and notifications:
 pulsing accent for starting/working, amber for waiting for input, and solid accent
@@ -1386,7 +1388,7 @@ which fills the row with no duplicate create action. Other views keep their
 right-aligned New button without an AI input. The row
 hides during search, when a page supplies its own reply or compose controls
 (including the full-screen new-email composer, whose send actions sit in its
-header), or when an editable field outside Ask AI is focused on a touch device. The AI draft
+header), or when an editable field outside Ask Rox is focused on a touch device. The AI draft
 is preserved when the row returns.
 The New button also hides while the software keyboard is open or a live call
 view is in the foreground. Leaving the call view restores the current page's
@@ -1472,7 +1474,7 @@ Routines**): tapping a routine closes the settings sheet and opens it, and
 **Create routine** opens the composer.
 
 A routine one of another routine's runs created (from a code step or the
-Ask AI step's session, while that run was in progress) is its **sub-routine**
+Ask Rox step's session, while that run was in progress) is its **sub-routine**
 and is not a row of its own. On desktop the creating routine's card ends its last line with **· N
 sub-routines**; they are listed on its page. Touch devices list top-level
 routines only. The creating routine's page has a **Created by this routine** section
@@ -1495,9 +1497,9 @@ that starts it, as a group named **Sub-routine <name>**: its icon (a button
 that opens the icon picker when routine appearance is on), its name (edited in
 place), a pill for what starts it (**Once · dynamic time**, **Once · N min
 later**, **Repeats · <schedule>**), **Started with** and the inputs each spawn
-gives it, then its own step cards, whose knobs, Ask AI instructions, order and
+gives it, then its own step cards, whose knobs, Ask Rox instructions, order and
 **Show code** work as the routine's own, with no **Add step**; its last step
-can't be deleted, and an Ask AI step can't be duplicated (here or in the
+can't be deleted, and an Ask Rox step can't be duplicated (here or in the
 routine). A step that starts a sibling with `macro.routines.spawn('<id>', ...)`
 places that definition too. Definitions no step starts follow the steps under
 **Sub-routines no step starts yet**. Edits save with the routine; removing the
@@ -1630,7 +1632,7 @@ label it Finance and make a task to pay it", finding the labels, tags,
 channels, folders, people and agents it names with the user's access; one it
 can't find, or that matches several, is left for the user to pick, and
 anything it had to create for the routine, such as a new database, is listed
-on the review; an **Ask AI** step it writes requires the connected apps it
+on the review; an **Ask Rox** step it writes requires the connected apps it
 uses, and an app it needs that the user hasn't connected is listed under
 **Connections** as not connected, with **Connect**), **Templates** (with
 `enable-routine-starter-templates` on) shows the first four available
@@ -1644,7 +1646,7 @@ would do before anything is created: the goal and numbered steps, or **One
 question first** with **Continue**, or why it can't be done. **Edit task** goes
 back to the description. **Create routine from plan** drafts a routine and opens
 it with **Enabled** off; it is saved only by **Create routine**. When its steps
-aren't one code step followed by one **Ask AI** step, a toast says that it
+aren't one code step followed by one **Ask Rox** step, a toast says that it
 can't be confirmed as a plan.
 
 On touch devices, the floating **Routine** button and the header's **Create
@@ -1664,21 +1666,21 @@ pane. Nothing is written before **Create routine**. The unsent draft is kept for
 three minutes after the last edit, so reloading `/app/routines/new` resumes it;
 starting another routine (the creator or a template card) while the page is
 open replaces it with the new one. A routine
-whose only step is **Ask AI** saves in the original single-agent form.
+whose only step is **Ask Rox** saves in the original single-agent form.
 
 **Steps.** A routine runs its steps in order and stops at the first failed
 step. There are two kinds. **Code** steps run TypeScript against Macro's SDK;
 AI writes them (**Draft it**, the starter templates, or a conversation about
 the routine), and they run with the owner's access. Each shows the sentence
-of what it does, with its values to change; its code is in the step's ⋯ menu. Code, type-check problems, code changes, a paused routine's reason and proposed update, a run's step output and a failed run's errors can be selected and copied. **Ask AI** hands the run to a model or agent with instructions; it sees
+of what it does, with its values to change; its code is in the step's ⋯ menu. Code, type-check problems, code changes, a paused routine's reason and proposed update, a run's step output and a failed run's errors can be selected and copied. **Ask Rox** hands the run to a model or agent with instructions; it sees
 the triggering event and what earlier steps returned, a routine has one, and
 its required apps go to it. The tray under the last step card (like the tray
 under Home's composer) holds **Then… say what should happen next**, where AI
 adds the next step; where AI can't write steps it is **Add step**, which
-offers **Ask AI** while the routine has none.
+offers **Ask Rox** while the routine has none.
 
 Steps are numbered, labelled groups. A code step (title with a **Code** badge)
-always shows its sentence with its values, never folding. An **Ask AI** step
+always shows its sentence with its values, never folding. An **Ask Rox** step
 reads as one line closed (the first line of its instructions); click its
 header to open or close it. New steps and a routine's only step start open. On a routine's page the **Steps** heading carries how
 many AI calls a run makes (**1 AI call per email**); what runs did is on the
@@ -1826,20 +1828,20 @@ payment consent** jumps to that card. The panel then follows the run to its resu
 since the plan was shown, it has to be reviewed again. Below are labelled sections, each on a raised surface:
 **Trigger** (with **Next run** at its right) holds the trigger sentences above;
 **Steps** (with the AI calls per run at its right) holds
-the steps (a single **Ask AI** step for routines without other steps; it holds
+the steps (a single **Ask Rox** step for routines without other steps; it holds
 the **Who** model or agent token and the instructions; a single-agent routine
 written through the API with base instructions shows them above the step as
 **Saved instructions that run first**); **Connections**, shown
-when the routine has an **Ask AI** step or apps, lists its apps or **No
+when the routine has an **Ask Rox** step or apps, lists its apps or **No
 connections added** with **Add connection**; and **Runs & notifications** has
 **Show runs in Home and Agents**, **Runs as** (the owner, whose access steps
 and AI use) and, when the routine has a code step, **Act as me** (off by
 default; when on, posts, emails and comments from code steps appear as written
-by the owner, with no Agent badge; **Ask AI** steps stay the agent's). There is no details panel: next run sits beside **Trigger**, the
+by the owner, with no Agent badge; **Ask Rox** steps stay the agent's). There is no details panel: next run sits beside **Trigger**, the
 last run under the title, and a routine made from a template links to it there
 (**From a template ↗**). The **Run options** menu
 contains **Turn on** / **Turn off** and **Copy prompt**, which copies the
-instructions of the first **Ask AI** step, including unsaved edits.
+instructions of the first **Ask Rox** step, including unsaved edits.
 
 **Runs** has two panes. The list groups runs under **Today**, **Yesterday** and
 dates; each row has a status icon (check, cross, dashed circle for skipped, minus
@@ -1858,7 +1860,7 @@ in another split. **Back to routines** returns to the list in the same pane.
 
 The apps chip in New routine (**Add apps**) and **Add connection** under
 **Connections** on a routine's page open the app picker: search the Pipedream catalog and pick the apps the
-routine's **Ask AI** step needs, on top of the agent's own. Each picked app
+routine's **Ask Rox** step needs, on top of the agent's own. Each picked app
 shows **Connected**, or **Not connected** with a **Connect** button that opens
 Pipedream Connect, for the routine owner. Until every listed app is connected
 the composer names the rest (**Connect Notion, which this routine requires.**)
@@ -1866,12 +1868,12 @@ and Overview does not save; the server rejects the save too. A run whose app
 was disconnected later fails before a session opens, and the failed run in
 **Runs** names the routine's apps ("This routine needs GitHub connected.
 Connect it under Connections on the routine's page, then run it again.").
-When the routine starts with its **Ask AI** step, **Run now**, the row menu's
+When the routine starts with its **Ask Rox** step, **Run now**, the row menu's
 **Run** and a routine card's **Run now** say the same under **Failed to start
 run** (a card: **Could not run routine**); a routine whose code steps come
 first says **Run started**, and only **Runs** has the reason. A routine whose
 agent can't use apps is refused the same way, naming the apps to remove. A routine
-with apps needs an **Ask AI** step ("Apps are for an Ask AI step. Add one, or
+with apps needs an **Ask Rox** step ("Apps are for an Ask Rox step. Add one, or
 remove the apps."). Agents whose runtime opens its own sessions (macrod, other
 external runtimes) cannot take routine apps.
 
@@ -1894,6 +1896,18 @@ limit of N active routines. Pause or delete a routine to activate another.** On
 Free, Pro, and Business the **Upgrade your plan** paywall opens as well, with
 that advice. Saving a routine paused always works. An owner over the limit after
 a downgrade keeps their active routines but can't activate more until under it.
+
+Every plan includes 10,000 free routine runs a calendar month (UTC), and the
+first $1 of AI in each (model prices) doesn't use the plan's AI allowance. AI
+past $1 in a run does, and a run without allowance left fails there. **Runs this month** above the
+list on **All** and **Runs**, on phones too, shows how many are used and when the
+count starts over; **Settings → Usage** shows the same meter. On Free, runs stop
+at the last one: a routine that comes up is skipped, its history says why, the
+owner is notified once that month, and **Run now** fails with **This month's free
+runs are used up**. Paid plans go on, with the AI of later runs from the plan. A
+run counts once when it starts, however it ends, and so does each sub-routine's;
+trials don't count. The AI that checks a trigger's condition, trials and
+drafting still use the allowance.
 
 An `m-document-mention` with `blockName: "routine"`, the returned routine ID,
 and the saved name renders as a clickable mention in an agent reply. Once the
@@ -1939,7 +1953,7 @@ is filled in as it is; the viewer edits any field they want. A value that
 can't be filled in for the viewer is required, and its field shows red: an
 item knob naming something they can't open (emptied, with its dashed **+**
 pick), the items an event trigger watches (**Choose …**), a task property
-filter's projects they can't open, a once time already past, an Ask AI
+filter's projects they can't open, a once time already past, an Ask Rox
 step's agent that their own agent picker doesn't offer (emptied; its **Who**
 picker shows red, listed as **Agent for step N**), and a mention in
 the instructions of an item they can't open, which becomes a red **Missing

@@ -199,6 +199,13 @@ def should_preserve_legacy_macro_com(rel: str) -> bool:
         return True
     if rel == "apps/marketing/src/app/utils/metaHost.test.ts":
         return True
+    # RoxD tells the former program's settings file from its own by this address.
+    if rel in (
+        "crates/ai/roxd/cli/src/config/owner.rs",
+        "crates/ai/roxd/cli/src/config/owner/test.rs",
+        "crates/ai/roxd/cli/src/service/test.rs",
+    ):
+        return True
     if rel.startswith("tooling/pii/"):
         return True
     # Descriptions of older pull requests link sessions on the former domain.

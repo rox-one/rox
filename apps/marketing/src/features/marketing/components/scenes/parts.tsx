@@ -1,35 +1,53 @@
 import { For, type JSX, type ParentProps } from 'solid-js';
+import { type Action, hint } from './hint';
+import { AgentMark, PEOPLE, type Person } from './people';
 
-/** Invented people. The same four appear in every scene. */
-export const PEOPLE = {
-  anna: { name: 'Анна', tone: 'blue' },
-  mark: { name: 'Марк', tone: 'green' },
-  lena: { name: 'Лена', tone: 'violet' },
-  oleg: { name: 'Олег', tone: 'orange' },
-} as const;
-export type Person = keyof typeof PEOPLE;
+export { AgentMark, PEOPLE, type Person };
 
-export function Avatar(props: { person: Person }) {
+const PERSON_ACTIONS: readonly Action[] = [
+  { icon: 'chat', title: 'Написать', done: 'Чат открыт' },
+  { icon: 'call', title: 'Позвонить', done: 'Вызов идёт' },
+];
+
+/** A person's face. The hint says whether they are here and what they do, and
+    offers to write or call. */
+export function Avatar(props: {
+  person: Person;
+  /** What the person does right now, in lower case. */
+  doing?: string;
+  /** When they were here last; without it they are online. */
+  away?: string;
+}) {
   return (
-    <span class="rs-avatar" data-tone={PEOPLE[props.person].tone}>
+    <span
+      class="rs-avatar"
+      data-tone={PEOPLE[props.person].tone}
+      ref={hint(() => ({
+        who: props.person,
+        title: PEOPLE[props.person].name,
+        online: !props.away,
+        note: props.away ?? ['В сети', props.doing].filter(Boolean).join(', '),
+        actions: PERSON_ACTIONS,
+      }))}
+    >
       {PEOPLE[props.person].name[0]}
     </span>
   );
 }
 
-/** The agent's avatar: the app icon, still. */
-export function AgentAvatar() {
+/** The agent's face. */
+export function AgentAvatar(props: { doing?: string }) {
   return (
-    <span class="rs-avatar rs-avatar-agent">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M6 18V6h8.5a3.4 3.4 0 0 1 0 6.8H6m6.8 0L18 18"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
+    <span
+      class="rs-avatar rs-avatar-agent"
+      ref={hint(() => ({
+        who: 'agent',
+        title: 'Агент',
+        online: true,
+        note: props.doing ?? 'Работает рядом с командой',
+      }))}
+    >
+      <AgentMark />
     </span>
   );
 }
@@ -61,7 +79,7 @@ export function Fold(props: ParentProps<{ open: boolean; class?: string }>) {
 /** Buttons that pick one of the scene's views. */
 export function Pills<T extends string>(props: {
   label: string;
-  options: readonly { id: T; title: JSX.Element }[];
+  options: readonly { id: T; title: JSX.Element; about?: string }[];
   value: T;
   onPick: (id: T) => void;
 }) {
@@ -74,6 +92,7 @@ export function Pills<T extends string>(props: {
             type="button"
             aria-pressed={props.value === option.id}
             onClick={() => props.onPick(option.id)}
+            ref={option.about ? hint(option.about) : undefined}
           >
             {option.title}
           </button>

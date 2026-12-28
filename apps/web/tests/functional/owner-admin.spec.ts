@@ -2,6 +2,10 @@ import { expect, type Page, test } from '@playwright/test';
 
 async function openConsole(page: Page, section: string, width: number) {
   await page.setViewportSize({ width, height: 844 });
+  // The console is in Russian only, so its shared names are read in Russian too.
+  await page.addInitScript(() =>
+    localStorage.setItem('interface-language-v1', 'ru')
+  );
   await page.route('https://**', (route) => route.abort());
   await page.goto(
     `/tests/functional/owner-admin/index.html?section=${section}`,

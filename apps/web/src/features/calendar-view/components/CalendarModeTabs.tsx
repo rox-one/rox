@@ -4,7 +4,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { writeClipboardData } from '@core/util/dataTransfer';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useNavigate } from '@solidjs/router';
-import { Button, cn } from '@ui';
+import { Button, cn, SelectionLens } from '@ui';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
 
@@ -63,11 +63,13 @@ export function CalendarModeTabs(props: CalendarModeTabsProps) {
       role="tablist"
       aria-label={t('calendarExtra.modesLabel')}
       data-testid="calendar-mode-tabs"
+      data-lens-group
       class={cn(
-        'flex h-8 max-w-full shrink-0 items-stretch gap-0.5 overflow-x-auto rounded-lg border border-edge bg-surface p-0.5 touch:h-11',
+        'relative flex h-8 max-w-full shrink-0 items-stretch gap-0.5 overflow-x-auto rounded-control border border-transparent bg-(--segment-track) p-0.5 touch:h-11 mercury:rounded-lg',
         props.class
       )}
     >
+      <SelectionLens />
       <For each={CALENDAR_MODES}>
         {(mode) => {
           const isActive = () => props.activeMode === mode;
@@ -82,9 +84,9 @@ export function CalendarModeTabs(props: CalendarModeTabsProps) {
               onClick={() => props.onChange(mode)}
               onKeyDown={(event) => moveByKey(event, mode)}
               class={cn(
-                'relative shrink-0 whitespace-nowrap rounded-md px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-edge-focus',
+                'relative shrink-0 whitespace-nowrap rounded-segment mercury:rounded-md px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-edge-focus',
                 isActive()
-                  ? 'bg-active font-semibold text-ink after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-accent after:content-[""]'
+                  ? 'font-semibold text-ink'
                   : 'font-medium text-ink-muted hover:bg-hover hover:text-ink'
               )}
             >

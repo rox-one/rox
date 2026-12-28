@@ -30,8 +30,14 @@ function title(proposal: BotProposal) {
         ? t('botProposals.routineImportant', { name })
         : t('botProposals.routineNormal', { name })
     )
+    .with({ kind: 'allow_site' }, ({ site }) =>
+      t('botProposals.allowSite', { site })
+    )
     .exhaustive();
 }
+
+const asksForSite = (proposal: BotProposal) =>
+  proposal.change.kind === 'allow_site';
 
 function valueText(value: ProposalValue) {
   return match(value)
@@ -55,7 +61,7 @@ function valueText(value: ProposalValue) {
 
 function Value(props: { label?: string; value: ProposalValue }) {
   return (
-    <div class="grid min-w-0 content-start gap-1 rounded-lg border border-edge-muted px-3 py-2">
+    <div class="grid min-w-0 content-start gap-1 rounded-lg border border-card-line bg-card-fill px-3 py-2">
       <Show when={props.label}>
         <span class="text-xs text-ink-muted">{props.label}</span>
       </Show>
@@ -123,7 +129,14 @@ export function BotProposalCard(props: {
   onReject(): void;
 }) {
   return (
-    <Card title={title(props.proposal)} note={t('botProposals.waiting')}>
+    <Card
+      title={title(props.proposal)}
+      note={
+        asksForSite(props.proposal)
+          ? t('botProposals.allowSiteNote')
+          : t('botProposals.waiting')
+      }
+    >
       <Rows rows={proposalRows(props.proposal)} />
       <Show when={props.refusal}>
         <span role="alert" class="text-sm text-failure">
@@ -137,7 +150,9 @@ export function BotProposalCard(props: {
           disabled={props.answering}
           onClick={() => props.onApply()}
         >
-          {t('botProposals.apply')}
+          {asksForSite(props.proposal)
+            ? t('botProposals.allow')
+            : t('botProposals.apply')}
         </Button>
         <Button
           size="sm"

@@ -1,5 +1,9 @@
 /** @vitest-environment jsdom */
 import { DEFAULT_LANGUAGE, setInterfaceLanguage } from '@app/lib/i18n';
+import type * as AuthorizeGithub from '@core/auth/authorize-github';
+import type * as Platform from '@core/util/platform';
+import { ThrownResultError } from '@core/util/result';
+import type { TooManyPendingLinksError } from '@service-auth/pending-links-refusal';
 import { cleanup, render, screen } from '@solidjs/testing-library';
 import {
   afterAll,
@@ -24,10 +28,15 @@ vi.mock('@queries/auth/github-link', () => ({
   readGithubLinkStatus: mocks.status,
   useGithubLinkStatusQuery: () => ({ isSuccess: false }),
 }));
-vi.mock('@core/auth/authorize-github', () => ({
-  linkGithubAccount: mocks.link,
-}));
-vi.mock('@core/util/platform', () => ({
+vi.mock('@core/auth/authorize-github', async (importOriginal) => {
+  const actual = await importOriginal<typeof AuthorizeGithub>();
+  return {
+    ...actual,
+    linkGithubAccount: mocks.link,
+  };
+});
+vi.mock('@core/util/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof Platform>()),
   isDesktopPlatform: () => mocks.desktop,
 }));
 vi.mock('@core/mobile/isNativeMobilePlatform', () => ({
@@ -90,6 +99,62 @@ describe('the GitHub connect page', () => {
     render(() => <GithubConnectPage />);
     expect(
       await screen.findByText('Finish connecting GitHub in your browser.')
+    ).toBeTruthy();
+  });
+
+  it('surfaces a 429 pending-links refusal distinctly', async () => {
+    mocks.status.mockResolvedValue('unlinked');
+    const retryAt = new Date(Date.now() + 60 * 60 * 1000);
+    mocks.link.mockRejectedValue(
+      new ThrownResultError([
+        {
+          code: 'TOO_MANY_PENDING_LINKS',
+          message: 'too many in progress links',
+          retryAt,
+        } as TooManyPendingLinksError,
+      ])
+    );
+    render(() => <GithubConnectPage />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(
+      'Too many connection attempts are already in progress.'
+    );
+    expect(alert.textContent).toContain('Try again at');
+  });
+
+  it('surfaces a missing GitHub IdP configuration distinctly', async () => {
+    mocks.status.mockResolvedValue('unlinked');
+    mocks.link.mockRejectedValue(
+      new ThrownResultError([
+        {
+          code: 'GITHUB_NOT_CONFIGURED',
+          message: 'identity provider not found',
+        },
+      ])
+    );
+    render(() => <GithubConnectPage />);
+    expect(
+      await screen.findByText(
+        'GitHub connection isn’t configured for this workspace yet.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('surfaces an upstream outage distinctly', async () => {
+    mocks.status.mockResolvedValue('unlinked');
+    mocks.link.mockRejectedValue(
+      new ThrownResultError([
+        {
+          code: 'GITHUB_UNAVAILABLE',
+          message: 'The sign-in service is temporarily unavailable.',
+        },
+      ])
+    );
+    render(() => <GithubConnectPage />);
+    expect(
+      await screen.findByText(
+        'GitHub connection is temporarily unavailable. Try again shortly.'
+      )
     ).toBeTruthy();
   });
 });

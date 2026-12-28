@@ -13,7 +13,9 @@ Pinned tab, the same favorites.
   trip to the Rox server in ms (not the delay to the machine). Press it for each
   machine's status and where it runs.
 - **Ask Rox** starts an agent chat in the right panel with the text as its
-  first message. If starting fails, the text returns to the field.
+  first message. If starting fails, the text returns to the field. In Mercury it
+  is the full request field, with files, mentions, and the agent's settings; files
+  stay in it, and **Send** waits, until the session has them.
 - **Customize** opens layout editing. A banner offers **Done**, **Cancel** and
   **Restore default**; nothing is saved before Done. Move a widget by dragging it or with
   its arrow buttons, choose a labelled width, or hide it; a live region reads out
@@ -46,6 +48,12 @@ Pinned tab, the same favorites.
 - **Disk** counts uploads of the person's own files, the trash included. "At
   least" means files from before counting began are not in the number yet
   ([recount](../runbooks/storage-usage-recount.md)).
+
+In the Mercury theme the request comes first, the lists of the day's work follow,
+and references come last. A row names its state, step, sender, and time; sessions
+that wait for the person or failed come first for a day after their last change, and one that finishes in view is
+announced. The button beside a widget's title names the list it opens (**All
+sessions**, **All tasks**). Other themes keep the rows described above.
 
 ### Daily brief
 
@@ -415,7 +423,7 @@ longer notifies the thread. Settings → notifications lists them under `AI`.
 ## Home — `/app/component/home`
 
 Greeting, example prompt buttons (`Draft a document`, `Draft an email`,
-`Search & research`), and the desktop `Ask AI` composer. Mobile Home keeps its
+`Search & research`), and the desktop `Ask Rox` composer. Mobile Home keeps its
 New action without a floating AI input. Finishing onboarding
 without a deep link lands here. The retired Getting Started page's old
 `/app/getting-started` and `/app/component/getting-started` links also open Home.

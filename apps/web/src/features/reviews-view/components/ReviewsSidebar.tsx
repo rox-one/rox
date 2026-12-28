@@ -28,6 +28,7 @@ import BrowserTabIcon from '@icon/system/regular/arrow-square-out.svg';
 import SplitIcon from '@icon/system/regular/columns.svg';
 import EyeIcon from '@icon/system/regular/eye.svg';
 import GitPullRequestIcon from '@icon/system/regular/git-pull-request.svg';
+import IssueIcon from '@icon/system/regular/record.svg';
 import StarIcon from '@icon/system/regular/star.svg';
 import UserIcon from '@icon/system/regular/user.svg';
 import UserCircleCheckIcon from '@icon/system/regular/user-circle-check.svg';
@@ -43,15 +44,21 @@ import { makePersisted } from '@solid-primitives/storage';
 import { TagDot } from '@ui';
 import { type Component, createMemo, createSignal, For, Show } from 'solid-js';
 import {
-  REVIEWS_SCOPES,
-  type ReviewsScope,
+  REVIEWS_TABS,
   type ReviewsStatusTabId,
+  type ReviewsTab,
 } from '../reviews-types';
-import { RepositoriesPromotion } from './RepositoriesPromotion';
-import { ReviewsStatusTabs } from './ReviewsStatusTabs';
+import {
+  ReviewsRepositories,
+  type ReviewsRepositoriesProps,
+} from './ReviewsRepositories';
+import {
+  type ReviewsStatusSubject,
+  ReviewsStatusTabs,
+} from './ReviewsStatusTabs';
 
-const SCOPE_ITEMS: Record<
-  ReviewsScope,
+const TAB_ITEMS: Record<
+  ReviewsTab,
   { label: string; icon: Component<{ class?: string }> }
 > = {
   all: {
@@ -83,6 +90,12 @@ const SCOPE_ITEMS: Record<
       return t('reviewsView.scopeReviewRequests');
     },
     icon: EyeIcon,
+  },
+  issues: {
+    get label() {
+      return t('reviewsView.issues');
+    },
+    icon: IssueIcon,
   },
 };
 
@@ -347,14 +360,17 @@ function ReviewAgents(props: {
 
 export function ReviewsSidebar(props: {
   search: string;
+  searchLabel: string;
   onSearchChange: (search: string) => void;
   /** The status toggle; omitted when the status selection is custom or the board shows. */
   status?: {
     value: ReviewsStatusTabId | undefined;
     onChange: (value: ReviewsStatusTabId) => void;
+    subject?: ReviewsStatusSubject;
   };
-  scope: ReviewsScope;
-  onScopeChange: (scope: ReviewsScope) => void;
+  tab: ReviewsTab;
+  onTabChange: (tab: ReviewsTab) => void;
+  repositories: ReviewsRepositoriesProps;
   labels: GithubPullRequestLabel[];
   activeLabels: readonly string[];
   onActiveLabelsChange: (labels: string[]) => void;
@@ -364,8 +380,6 @@ export function ReviewsSidebar(props: {
   onActiveAgentsChange: (tools: string[]) => void;
   onOpenReview: OpenReviewHandler;
   activeForeignEntityId?: string;
-  /** The list itself asks to connect GitHub, so the sidebar doesn't too. */
-  connectShown?: boolean;
 }) {
   return (
     <ViewSidebar.Root
@@ -386,8 +400,8 @@ export function ReviewsSidebar(props: {
       <Show when={isTouchDevice()}>
         <ViewSidebar.Primary class="flex flex-col gap-2">
           <SearchBar
-            label={t('reviewsView.searchReviews')}
-            placeholder={t('reviewsView.searchReviews')}
+            label={props.searchLabel}
+            placeholder={props.searchLabel}
             autocomplete="off"
             value={props.search}
             onValueChange={props.onSearchChange}
@@ -399,6 +413,7 @@ export function ReviewsSidebar(props: {
               <ReviewsStatusTabs
                 value={status().value}
                 onChange={status().onChange}
+                subject={status().subject}
               />
             )}
           </Show>
@@ -412,24 +427,25 @@ export function ReviewsSidebar(props: {
           headerless
         >
           <ViewSidebar.Nav aria-label={t('reviewsView.pullRequestViews')}>
-            <For each={REVIEWS_SCOPES}>
-              {(scope) => {
-                const Icon = SCOPE_ITEMS[scope].icon;
+            <For each={REVIEWS_TABS}>
+              {(tab) => {
+                const Icon = TAB_ITEMS[tab].icon;
                 return (
                   <ViewSidebar.Item
-                    active={props.scope === scope}
-                    onClick={() => props.onScopeChange(scope)}
+                    active={props.tab === tab}
+                    onClick={() => props.onTabChange(tab)}
                   >
                     <ViewSidebar.Icon>
                       <Icon class="size-4" />
                     </ViewSidebar.Icon>
-                    <span class="truncate">{SCOPE_ITEMS[scope].label}</span>
+                    <span class="truncate">{TAB_ITEMS[tab].label}</span>
                   </ViewSidebar.Item>
                 );
               }}
             </For>
           </ViewSidebar.Nav>
         </ViewSidebar.Section>
+        <ReviewsRepositories {...props.repositories} />
         <ReviewFavorites
           onOpenReview={props.onOpenReview}
           activeForeignEntityId={props.activeForeignEntityId}
@@ -444,9 +460,6 @@ export function ReviewsSidebar(props: {
           activeLabels={props.activeLabels}
           onActiveLabelsChange={props.onActiveLabelsChange}
         />
-        <Show when={!props.connectShown}>
-          <RepositoriesPromotion class="mt-auto" />
-        </Show>
       </ViewSidebar.Content>
     </ViewSidebar.Root>
   );

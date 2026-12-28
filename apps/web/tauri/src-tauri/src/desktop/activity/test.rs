@@ -104,23 +104,27 @@ fn long_jobs_never_exhaust_the_loop_even_when_counts_keep_changing() {
 }
 
 #[test]
-fn system_preference_and_manual_pause_stop_motion_but_preserve_meaning() {
+fn only_a_manual_pause_stops_the_letters_and_it_preserves_meaning() {
     let mut clock = Playback::launch();
     let mut r = Report {
         reduced_motion: true,
         ..user()
     };
-    assert_eq!(clock.tick(r, false, 0).signal, Signal::Idle);
+    assert_eq!(clock.tick(r, false, 0).signal, Signal::Intro);
     r.uploads = 2;
-    let paused = clock.tick(r, false, 30);
+    // Reduced motion does not slow or stop the letters.
+    let reduced = clock.tick(r, false, 1200);
+    assert_eq!((reduced.signal, reduced.frame_ms), (Signal::Upload, 1200));
+    assert!(reduced.wake_ms.is_some());
+    let paused = clock.tick(r, true, 1230);
     assert_eq!(
         (paused.signal, paused.frame_ms, paused.wake_ms),
         (Signal::Upload, 0, None)
     );
     r.reduced_motion = false;
-    assert_eq!(clock.tick(r, true, 40), paused);
-    assert!(clock.tick(r, false, 80).wake_ms.is_some());
-    assert_eq!(clock.tick(r, true, 140), paused);
+    assert_eq!(clock.tick(r, true, 1240), paused);
+    assert!(clock.tick(r, false, 1280).wake_ms.is_some());
+    assert_eq!(clock.tick(r, true, 1340), paused);
 }
 
 #[test]

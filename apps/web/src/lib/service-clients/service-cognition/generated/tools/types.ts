@@ -9610,13 +9610,13 @@ export interface CreateProjectResponse {
  *
  * Steps run in order and a failed step stops the run:
  * - `code`: TypeScript against Rox's SDK, for anything that acts or decides: labeling or archiving email, setting properties, creating tasks, posting messages, or judging items with `macro.ai.decide`. See Code steps at the end.
- * - `agent` ("Ask AI"): hand off to a model (`model`) or an agent from ListAgents (`agent.bot_id`, optional `model` override): a built-in agent, or one the user owns or can use, including one on a self-hosted runtime, which need not be online to save the routine (a run it cannot serve fails and shows in ReadRoutine history). Give it `instructions`, for open-ended work such as drafting, research or summarizing many items. It sees the triggering event and what earlier steps returned. A routine has at most one agent step. To schedule yourself, use your own persona id as `agent.bot_id`. Apps the agent needs beyond its own go in `requiredApps`.
+ * - `agent` ("Ask Rox"): hand off to a model (`model`) or an agent from ListAgents (`agent.bot_id`, optional `model` override): a built-in agent, or one the user owns or can use, including one on a self-hosted runtime, which need not be online to save the routine (a run it cannot serve fails and shows in ReadRoutine history). Give it `instructions`, for open-ended work such as drafting, research or summarizing many items. It sees the triggering event and what earlier steps returned. A routine has at most one agent step. To schedule yourself, use your own persona id as `agent.bot_id`. Apps the agent needs beyond its own go in `requiredApps`.
  *
  * A routine whose agent step runs one of the user's personal bots belongs to that bot. It has that one step and no code steps or sub-routines. Created here, it is saved switched off (`enabled: false`, `blockedBy: ["awaiting_dry_run"]`) and runs only once the user tries it out and switches it on: say so, and never say it is running. You can show what it would do with `RunRoutine` and `dryRun: true`, which sends nothing; the user still tries it out themselves before switching it on. Changing its steps or trigger switches it off again until another trial. If you are a personal bot, create routines only for yourself, with your own persona id as `agent.bot_id`; you can switch routines off but not on, and what the service says only the user can do, tell the user instead of trying another way.
  *
  * Prefer code, except in a personal bot's routine: it is exact and cheap, and it can read many items, loop and decide. Use an agent step only for open-ended work, and put it last.
  *
- * By default, code steps' posts, comments and emails are attributed to Rox's agent acting for the user. `dangerouslyOperateAsUser: true` makes them appear written by the user, with no agent badge. Set it ONLY when the user explicitly asks for the routine to act as them, send as them or post as them; never infer it from the task, and leave it out otherwise. Ask AI steps stay attributed to their agent either way.
+ * By default, code steps' posts, comments and emails are attributed to Rox's agent acting for the user. `dangerouslyOperateAsUser: true` makes them appear written by the user, with no agent badge. Set it ONLY when the user explicitly asks for the routine to act as them, send as them or post as them; never infer it from the task, and leave it out otherwise. Ask Rox steps stay attributed to their agent either way.
  *
  * Example, label invoices as they arrive. Triggers: `[{"type":"event","events":["email.message_received"]}]`. Its `steps` string holds:
  * [{"type":"code","title":"Label invoices","summary":"Asks AI whether the new email is an invoice and adds the inbox's label for invoices if so.","knobs":[{"type":"question","name":"isInvoice","label":"it's an invoice or a payment request","value":"Is this email an invoice or a payment request?"},{"type":"text","name":"label","label":"Label for invoices","value":"Finance"}],"sentence":"When {?isInvoice}, label it {label}.","source":"export async function main({ macro, trigger, knobs }: StepContext) {\n  if (trigger.kind !== 'event') return { labeled: false };\n  const { probabilities } = await macro.ai.decide({\n    input: { subject: trigger.item.email?.subject },\n    questions: { isInvoice: knobs.isInvoice },\n  });\n  if ((probabilities.isInvoice ?? 0) < 0.5) return { labeled: false };\n  const thread = macro.email.byId(trigger.item.entity_id);\n  const inbox = (await thread.link()).id;\n  for (const label of await macro.email.labels()) {\n    if ((await label.linkId()) === inbox && (await label.name()) === knobs.label) {\n      await thread.addLabel(label);\n      return { labeled: true };\n    }\n  }\n  throw new Error('There is no label named ' + knobs.label + '. Change the label for invoices.');\n}\n"}]
@@ -9639,7 +9639,7 @@ export interface CreateProjectResponse {
  *   - `steps.<id>` is the output of a code step before this one, typed from that step's code. Changing what a step returns can break the steps that read it; every code step is checked with the others.
  *   - `knobs.<name>` is a knob's value, typed from the knob: a `choice` is the union of its options, and an `entity` the SDK handle of each kind it lists, as `macro.channels.byId`, `documents.byId`, `projects.byId`, `users.byId`, `tasks.byId`, `email.byId`, `chats.byId`, `crm.companyById`, `crm.contactById`, `initiatives.byId` or `databases.byId` gives it. With several kinds it is their union: check its `entityType` (`'channel'`, `'email_thread'`, `'crm_company'`, …; a task's is `'document'`) before calling what only one kind has.
  *   - `subRoutines.<id>` is one of the routine's sub-routines (below), and `inputs.<name>` the values the step that spawned this routine gave it (`{}` unless it was spawned).
- * - What `main` returns is the step's output: JSON (dates become strings) of at most 64 KB. Return only what later steps need, such as ids and counts, not whole items; a larger output fails the step. An Ask AI step after it sees it too.
+ * - What `main` returns is the step's output: JSON (dates become strings) of at most 64 KB. Return only what later steps need, such as ids and counts, not whole items; a larger output fails the step. An Ask Rox step after it sees it too.
  * - Call SDK methods as their declarations show, with `await`. Don't import anything.
  * - Judge with `macro.ai.decide({ input, questions })`: `questions` maps keys to yes/no questions, and `probabilities[key]` in the answer is from 0 to 1 (treat 0.5 and above as yes). Ask every question about one item in one call. Pass question knobs as the questions: `questions: { aboutMoney: knobs.aboutMoney }`. Build questions in code only when they come from data, such as one per label the owner has. To pick one of several options (a label, a priority, a person), ask one question per option and take the most likely one that reaches 0.5.
  * - Never hard-code an id. Items the step is about are entity knobs, a folder or project an event's item must be in included, which the code checks: a trigger's `entities` are the items its events are about, never the folders they are in. Resolve the rest in code, from the SDK (labels, properties, the people on an item), by what the data says.
@@ -9649,7 +9649,7 @@ export interface CreateProjectResponse {
  * Sub-routines: when a run must start other routines (a follow-up for each thread it handles, a check tomorrow on what it did today), define each kind once in the routine's `sub_routines`, never as steps written into a string inside the code. Each is `{ "id", "name", "trigger", "inputs", "steps" }`, with `appearance` and `description` optional:
  * - `id` is how code names it (`check_replies`), `name` the name each routine spawned from it gets ("Check for thread replies").
  * - `trigger` is `{ "type": "once" }` (runs at the `at` its spawn gives, else `after_minutes` after the spawn, else at once) or `{ "type": "cron", "schedule", "timezone" }`.
- * - `inputs` are the values that change with each spawn (the thread, the person, the date), each `{ "name", "type", "description" }`: `type` is `text`, `number`, `boolean`, `text_list` or `json` (never `null`), and a `value` makes it optional with that default. Its steps read them as `inputs.<name>`, and its Ask AI step is told them. Anything its owner would set once is a knob of its steps instead.
+ * - `inputs` are the values that change with each spawn (the thread, the person, the date), each `{ "name", "type", "description" }`: `type` is `text`, `number`, `boolean`, `text_list` or `json` (never `null`), and a `value` makes it optional with that default. Its steps read them as `inputs.<name>`, and its Ask Rox step is told them. Anything its owner would set once is a knob of its steps instead.
  * - `steps` are its own steps, written and checked like the routine's, with their own knobs. The routine and its sub-routines hold at most 40 code steps between them.
  * - A code step of the routine spawns one with `await subRoutines.check_replies.spawn({ inputs: { threadId }, at, key: threadId })`: `inputs` as the definition declares them, `at` (ISO 8601) for a `once` trigger, `key` so spawning for the same item again updates that sub-routine instead of adding one, and optionally `name`, or `trigger` to replace the definition's. A sub-routine's own steps spawn siblings with `macro.routines.spawn('<id>', options)`.
  *
@@ -10293,7 +10293,7 @@ export interface ToolRelation {
   tableId: string;
 }
 /**
- * Find an integration when an external app is missing or a workflow requires an unconnected account, including native import tools that need a connector. Use SearchTools for available actions. Search by app name, then inspect a returned app_slug to see its actual tools and connection status. Only recommend connecting if an advertised tool supports the task; an app's name alone is not evidence. Inspection does not load or execute tools. If suitable and unconnected, include the returned connect_markup in your reply and explain what connecting enables. After connection, use SearchTools again in the same agent session to load and call the new tools.
+ * Find an integration when an external app is missing or a workflow requires an unconnected account, including native import tools that need a connector. Mail and calendars are not external apps: Rox syncs the user's Gmail, Outlook and Google Calendar itself, so read them as Rox's own email and calendar, and follow `built_in` when a result has it. Use SearchTools for available actions. Search by app name, then inspect a returned app_slug to see its actual tools and connection status. Only recommend connecting if an advertised tool supports the task; an app's name alone is not evidence. Inspection does not load or execute tools. If suitable and unconnected, include the returned connect_markup in your reply and explain what connecting enables. After connection, use SearchTools again in the same agent session to load and call the new tools.
  */
 export interface DiscoverConnectors {
   request: DiscoveryRequest;
@@ -10307,6 +10307,11 @@ export interface DiscoverConnectorsResponse {
    * Include verbatim only if an advertised tool supports the requested task.
    */
   connect_markup?: string | null;
+  /**
+   * Apps Rox serves itself. Use each as it says, never connect it, and do
+   * not read a missing connection as missing access.
+   */
+  built_in?: BuiltInApp[];
 }
 /**
  * A verified app identity from the directory.
@@ -10337,6 +10342,23 @@ export interface ConnectorTool {
    * What the action supports.
    */
   description: string;
+}
+/**
+ * An app Rox serves itself, and how to use it there.
+ */
+export interface BuiltInApp {
+  /**
+   * The app's slug.
+   */
+  app_slug: string;
+  /**
+   * The app's name.
+   */
+  name: string;
+  /**
+   * How to reach its data in Rox. Do this instead of connecting the app.
+   */
+  use_instead: string;
 }
 /**
  * Start a new coding agent session for a task using an agent returned by ListCodingAgents. Pass a self-contained task with the relevant repository, requirements, findings, and acceptance criteria; the coding agent does not inherit this conversation. Returns a live session reference after its first prompt is accepted, not completed code. Dispatch once per task and do not retry automatically after an uncertain failure.
@@ -18349,7 +18371,7 @@ export interface SearchSkillsResponse {
   results: SkillSearchResult[];
 }
 /**
- * Find tools by keyword: Rox tools whose parameters are not loaded yet, and tools from connected integrations (e.g. Slack, Gmail, Linear, GitHub). The top matches are loaded automatically, with their parameters: call them on your next step, by exact name when they are in your tool list and otherwise through `CallLoadedTool`. Matches past the auto-load cap come back under `additional_matches` and need `LoadTools` first. Tools sent with every request (such as `ExecuteCode`, when you have it) are never loaded by search; matching ones are named under `already_available`, so call them directly. Searching is cheap, so cast a wide net.
+ * Find tools by keyword: Rox tools whose parameters are not loaded yet, and tools from connected integrations (e.g. Slack, Linear, GitHub). The top matches are loaded automatically, with their parameters: call them on your next step, by exact name when they are in your tool list and otherwise through `CallLoadedTool`. Matches past the auto-load cap come back under `additional_matches` and need `LoadTools` first. Tools sent with every request (such as `ExecuteCode`, when you have it) are never loaded by search; matching ones are named under `already_available`, so call them directly. `ExecuteCode` is always named there: everything in Rox itself, the user's email and calendars included, is read through it, so a search that finds no tool for those never means you lack access. Searching is cheap, so cast a wide net.
  */
 export interface SearchTools {
   /**
@@ -20205,7 +20227,7 @@ export interface CodeGuide {
   markdown: string;
 }
 /**
- * Copy turn_id from the current prompt’s hidden invocation context; never substitute another turn’s ID for a stale call. Run a TypeScript ES module in Deno. It is type-checked against the SDK before it runs: a program with type errors never runs, and the errors come back with their line numbers to fix. To fix or change a program this session already sent, whatever its outcome, pass revise: {execution_id: the executionId it reported, edits: [{old_text, new_text}]} instead of source, so only the changed lines go out, never the whole module again. Export async function main({macro, session, execution}: CodeContext); return {data: <JSON>}. Type every function parameter the checker cannot infer. Optional reviews: [{kind: "email" | "calendar", id: "..."}] defaults to an empty list when omitted. Optional images: up to 2 PNGs from the SDK, e.g. images: [await canvas.render()]; you see their pixels with the result, so return a render to look at a canvas. The host supplies real public Rox SDK handles authenticated as the explicitly selected acting_as account. Optional imports: import {Macro} from "@rox-one/sdk"; import Handlebars from "handlebars". main also receives token, hosts, webAppUrl, sessionId and executionId for explicit SDK construction. Never print, return or persist token. No package installation.
+ * Copy turn_id from the current prompt’s hidden invocation context; never substitute another turn’s ID for a stale call. Run a TypeScript ES module in Deno. It is type-checked against the SDK before it runs: a program with type errors never runs, and the errors come back with their line numbers to fix. To fix or change a program this session already sent, whatever its outcome, pass revise: {execution_id: the executionId it reported, edits: [{old_text, new_text}]} and an empty source, so only the changed lines go out, never the whole module again. Export async function main({macro, session, execution}: CodeContext); return {data: <JSON>}. Type every function parameter the checker cannot infer. Optional reviews: [{kind: "email" | "calendar", id: "..."}] defaults to an empty list when omitted. Optional images: up to 2 PNGs from the SDK, e.g. images: [await canvas.render()]; you see their pixels with the result, so return a render to look at a canvas. The host supplies real public Rox SDK handles authenticated as the explicitly selected acting_as account. Optional imports: import {Macro} from "@rox-one/sdk"; import Handlebars from "handlebars". main also receives token, hosts, webAppUrl, sessionId and executionId for explicit SDK construction. Never print, return or persist token. No package installation.
  *
  * Prefer ExecuteCode for supported Rox work, including a single precise call, batching independent reads with Promise.all(...). Entity indexes and key symbol references are often already loaded in `<rox_sdk>` in context: go straight to ExecuteCode without calling DescribeCodeTools or ReadCodeDocs whenever the methods and types you need are already shown in context. Only call ReadCodeDocs (all needed symbols together in one call) for a symbol whose reference is not already in context, and only call DescribeCodeTools for an entity not loaded in context or for workflow guides.
  *
@@ -20240,7 +20262,7 @@ export interface ExecuteCode {
    */
   turn_id: string;
   /**
-   * TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Import { Macro } from '@rox-one/sdk' and Handlebars from 'handlebars'. Export async function main({token, hosts, webAppUrl}: CodeContext) { const macro = new Macro({token, hosts, webAppUrl}); return {data: ...}; }. The optional reviews array defaults to empty. Dependencies are preinstalled; no package downloads. The token, hosts and webAppUrl are supplied by the runner; never return or log the token. Omit it when you send revise.
+   * TypeScript module, at most 64 KiB, type-checked against the SDK before it runs. Import { Macro } from '@rox-one/sdk' and Handlebars from 'handlebars'. Export async function main({token, hosts, webAppUrl}: CodeContext) { const macro = new Macro({token, hosts, webAppUrl}); return {data: ...}; }. The optional reviews array defaults to empty. Dependencies are preinstalled; no package downloads. The token, hosts and webAppUrl are supplied by the runner; never return or log the token. Always write the whole program here; a call without one runs nothing. Only when you send revise, send an empty string.
    */
   source?: string | null;
   /**

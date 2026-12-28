@@ -23,6 +23,8 @@ arbitrary = { version = "1.4.2", default-features = false, features = ["derive"]
 arrayvec = { version = "0.7.6" }
 aws-config = { version = "1.8.17", features = ["behavior-version-latest"] }
 aws-credential-types = { version = "1.2.14", default-features = false, features = ["hardcoded-credentials", "test-util"] }
+aws-lc-rs = { version = "1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+aws-lc-sys = { version = "0.45.0", default-features = false, features = ["prebuilt-nasm"] }
 aws-runtime = { version = "1.7.4", default-features = false, features = ["event-stream", "http-02x", "http-1x", "sigv4a"] }
 aws-sdk-sts = { version = "1.104.0", default-features = false, features = ["default-https-client", "rt-tokio"] }
 aws-sigv4 = { version = "1.4.4", features = ["http0-compat", "sign-eventstream", "sigv4a"] }
@@ -135,7 +137,8 @@ quote = { version = "1.0.45" }
 rand-274715c4dabd11b0 = { package = "rand", version = "0.9.4" }
 rand-93f6ce9d446188ac = { package = "rand", version = "0.10.4" }
 rand-c38e5c1d305a1b54 = { package = "rand", version = "0.8.6", features = ["small_rng"] }
-rand_chacha = { version = "0.9.0", default-features = false, features = ["std"] }
+rand_chacha-274715c4dabd11b0 = { package = "rand_chacha", version = "0.9.0", default-features = false, features = ["std"] }
+rand_chacha-468e82937335b1c9 = { package = "rand_chacha", version = "0.3.1", default-features = false, features = ["std"] }
 rand_core-274715c4dabd11b0 = { package = "rand_core", version = "0.9.5", default-features = false, features = ["os_rng", "std"] }
 rand_core-3b31131e45eafb45 = { package = "rand_core", version = "0.6.4", default-features = false, features = ["std"] }
 regex = { version = "1.13.1" }
@@ -147,6 +150,7 @@ rust-embed-utils = { version = "8.11.0", default-features = false, features = ["
 rustc-hash = { version = "2.1.2" }
 rustix = { version = "1.1.6", default-features = false, features = ["event", "mount", "process", "pty", "std", "termios"] }
 rustls = { version = "0.23.46", default-features = false, features = ["logging", "prefer-post-quantum", "ring", "std", "tls12"] }
+rustls-pki-types = { version = "1.14.1", features = ["std"] }
 rustls-webpki = { version = "0.103.16", default-features = false, features = ["aws-lc-rs", "ring", "std"] }
 schemars = { version = "1.2.1", features = ["chrono04", "uuid1"] }
 scopeguard = { version = "1.2.0" }
@@ -210,6 +214,8 @@ arbitrary = { version = "1.4.2", default-features = false, features = ["derive"]
 arrayvec = { version = "0.7.6" }
 aws-config = { version = "1.8.17", features = ["behavior-version-latest"] }
 aws-credential-types = { version = "1.2.14", default-features = false, features = ["hardcoded-credentials", "test-util"] }
+aws-lc-rs = { version = "1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+aws-lc-sys = { version = "0.45.0", default-features = false, features = ["prebuilt-nasm"] }
 aws-runtime = { version = "1.7.4", default-features = false, features = ["event-stream", "http-02x", "http-1x", "sigv4a"] }
 aws-sdk-sts = { version = "1.104.0", default-features = false, features = ["default-https-client", "rt-tokio"] }
 aws-sigv4 = { version = "1.4.4", features = ["http0-compat", "sign-eventstream", "sigv4a"] }
@@ -325,7 +331,8 @@ quote = { version = "1.0.45" }
 rand-274715c4dabd11b0 = { package = "rand", version = "0.9.4" }
 rand-93f6ce9d446188ac = { package = "rand", version = "0.10.4" }
 rand-c38e5c1d305a1b54 = { package = "rand", version = "0.8.6", features = ["small_rng"] }
-rand_chacha = { version = "0.9.0", default-features = false, features = ["std"] }
+rand_chacha-274715c4dabd11b0 = { package = "rand_chacha", version = "0.9.0", default-features = false, features = ["std"] }
+rand_chacha-468e82937335b1c9 = { package = "rand_chacha", version = "0.3.1", default-features = false, features = ["std"] }
 rand_core-274715c4dabd11b0 = { package = "rand_core", version = "0.9.5", default-features = false, features = ["os_rng", "std"] }
 rand_core-3b31131e45eafb45 = { package = "rand_core", version = "0.6.4", default-features = false, features = ["std"] }
 regex = { version = "1.13.1" }
@@ -337,6 +344,7 @@ rust-embed-utils = { version = "8.11.0", default-features = false, features = ["
 rustc-hash = { version = "2.1.2" }
 rustix = { version = "1.1.6", default-features = false, features = ["event", "mount", "process", "pty", "std", "termios"] }
 rustls = { version = "0.23.46", default-features = false, features = ["logging", "prefer-post-quantum", "ring", "std", "tls12"] }
+rustls-pki-types = { version = "1.14.1", features = ["std"] }
 rustls-webpki = { version = "0.103.16", default-features = false, features = ["aws-lc-rs", "ring", "std"] }
 schemars = { version = "1.2.1", features = ["chrono04", "uuid1"] }
 scopeguard = { version = "1.2.0" }

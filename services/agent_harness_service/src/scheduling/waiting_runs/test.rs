@@ -117,6 +117,21 @@ fn a_conversation_is_told_how_the_owners_turn_in_the_browser_ended() {
     assert!(told(RequestEnd::Interrupted).contains("closed before they were done"));
 }
 
+#[test]
+fn a_conversation_is_told_whether_its_bot_may_visit_a_site() {
+    let told = |allowed| {
+        site_prompt(&AnsweredSite {
+            owner: RoxUserIdStr::parse_from_str("macro|owner@rox.one").unwrap(),
+            bot: BotId::TEST_A,
+            agent_session: Uuid::nil(),
+            site: "example.com".to_owned(),
+            allowed,
+        })
+    };
+    assert!(told(true).contains("allowed your browser to visit example.com"));
+    assert!(told(false).contains("doesn't want your browser to visit example.com"));
+}
+
 /// A queued prompt loses its binding, so a sponsored one is taken back; any
 /// other may wait its turn.
 #[tokio::test]

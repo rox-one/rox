@@ -78,7 +78,7 @@ const capUse = (cap: CapUse): AgentMailCapUse => ({
   resetsAt: cap.resetsAt ? new Date(cap.resetsAt) : undefined,
 });
 
-/** Mail the agent expects, as Macro recorded it. */
+/** Mail the agent expects, as Rox recorded it. */
 export type AgentMailExpectation = {
   /** The sender's domain, normalized: lowercase, without `www.`. */
   fromDomain: string;
@@ -122,7 +122,7 @@ export class AgentMailboxNamespace {
 
   /**
    * Mail that woke the agent, or will, recorded after the arrival whose
-   * `eventId` is `after` (from the start of what Macro keeps when absent),
+   * `eventId` is `after` (from the start of what Rox keeps when absent),
    * oldest first, at most 50. An agent catches up on these after its event
    * stream was down; each is the same arrival a `mail.received` event names.
    * Automated and high-risk mail that never wakes the agent is left out.
@@ -225,7 +225,7 @@ export class AgentMailboxNamespace {
 
   /**
    * Expect mail from a site's domain until `until` (at most an hour from
-   * now; later is cut to that). Macro normally leaves out automated mail
+   * now; later is cut to that). Rox normally leaves out automated mail
    * (no-reply senders, lists, auto-replies), so a site's verification code
    * would never wake the agent; while the expectation is open, automated mail
    * from `fromDomain` or a subdomain of it (`tm.example.com` for

@@ -1,36 +1,25 @@
 import { For, Show } from 'solid-js';
+import { OPEN } from '../../core/availability';
 import type { SiteIconName } from '../../core/site-links';
+import { RoxAppIcon } from '../RoxAppIcon';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
-import { AgentAvatar, Fold, Pills, Tick } from './parts';
+import { hint } from './hint';
+import { OWN_IDS, OwnName, OwnRow } from './own-agents';
 
+/** What the model reads, and the object it returns for it. */
 const JOBS: readonly {
-  id: string;
+  icon: SiteIconName;
   title: string;
-  ask: string;
-  steps: readonly string[];
+  about: string;
+  doing: string;
   result: { icon: SiteIconName; title: string; note: string };
 }[] = [
   {
-    id: 'call',
-    title: 'Подготовить созвон',
-    ask: 'Подготовь меня к созвону по запуску в 15:00',
-    steps: [
-      'Нашёл 4 письма и 2 задачи по запуску',
-      'Прочитал расшифровку прошлого звонка',
-      'Собрал повестку в документ',
-    ],
-    result: { icon: 'doc', title: 'Повестка: запуск', note: '3 вопроса' },
-  },
-  {
-    id: 'mail',
-    title: 'Разобрать почту',
-    ask: 'Что из писем за утро нельзя отложить?',
-    steps: [
-      'Просмотрел 27 новых писем',
-      'Отложил рассылки и уведомления',
-      'Завёл задачу по письму о договоре',
-    ],
+    icon: 'mail',
+    title: 'Почта',
+    about: 'Показать, как R1 Max разбирает письма',
+    doing: 'Читает 27 новых писем',
     result: {
       icon: 'task',
       title: 'Согласовать правки',
@@ -38,69 +27,124 @@ const JOBS: readonly {
     },
   },
   {
-    id: 'deal',
-    title: 'Проверить сделку',
-    ask: 'Что мы обещали «Северу» и что уже сделали?',
-    steps: [
-      'Открыл карточку в CRM и переписку',
-      'Сравнил обещания с задачами',
-      'Отметил один открытый вопрос',
-    ],
+    icon: 'task',
+    title: 'Задачи',
+    about: 'Показать, как R1 Max сверяет обещания',
+    doing: 'Сверяет задачи с обещаниями',
     result: { icon: 'crm', title: 'Север', note: '4 из 5 выполнено' },
   },
+  {
+    icon: 'call',
+    title: 'Звонки',
+    about: 'Показать, как R1 Max готовит созвон',
+    doing: 'Готовит созвон в 15:00',
+    result: { icon: 'doc', title: 'Повестка: запуск', note: '3 вопроса' },
+  },
 ];
-/** The question, three steps, the result, and a pause to read it. */
-const PHASES = 6;
+/** A question goes in, the model works, the result is there. */
+const PHASES = 3;
+/** The middle of every row, in hundredths of the drawing. */
+const ROWS = [16, 50, 84];
+const way = (row: number, from: number) =>
+  `M${from} ${ROWS[row]}C${(from + 50) / 2} ${ROWS[row]} ${(from + 50) / 2} 50 50 50`;
 
-/** An agent takes a request, shows its steps and returns an object of Rox. */
+/** The model in the middle: the work of Rox on one side, own agents on the
+    other. What it reads flows in, and an object of Rox comes out. */
 export function AgentScene() {
   const scene = createScene({
     steps: JOBS.length * PHASES,
     rest: PHASES - 1,
-    interval: 1100,
+    interval: 1500,
   });
-  const job = () => JOBS[Math.floor(scene.step() / PHASES)] ?? JOBS[0]!;
+  const active = () => Math.floor(scene.step() / PHASES);
+  const job = () => JOBS[active()] ?? JOBS[0]!;
   const phase = () => scene.step() % PHASES;
+  const isBusy = () => phase() < PHASES - 1;
   return (
     <div class="rs-panel rs-agent" ref={scene.ref}>
-      {/* Keyed, so every request plays its entrance again. */}
-      <Show when={job()} keyed>
-        {(current) => (
-          <div class="rs-agent-talk">
-            <p class="rs-bubble">{current.ask}</p>
-            <div class="rs-agent-answer">
-              <AgentAvatar />
-              <div>
-                <For each={current.steps}>
-                  {(step, index) => (
-                    <Fold open={phase() >= index()}>
-                      <span class="rs-agent-step">
-                        <Tick on={phase() > index()} />
-                        {step}
-                      </span>
-                    </Fold>
-                  )}
-                </For>
-                <Fold open={phase() >= 4}>
-                  <span class="rs-object">
-                    <SiteIcon name={current.result.icon} size={14} />
-                    <b>{current.result.title}</b>
-                    <small>{current.result.note}</small>
-                  </span>
-                </Fold>
-              </div>
-            </div>
-          </div>
-        )}
-      </Show>
-      <Pills
-        label="Пример поручения агенту"
-        options={JOBS}
-        value={job().id}
-        onPick={(id) =>
-          scene.go(JOBS.findIndex((item) => item.id === id) * PHASES + 4)
-        }
-      />
+      <div class="rs-core" data-busy={isBusy()}>
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <For each={JOBS}>
+            {(_, row) => (
+              <path d={way(row(), 10)} data-on={active() === row()} />
+            )}
+          </For>
+          <For each={JOBS}>
+            {(_, row) => <path d={way(row(), 90)} data-open={OPEN.roxd} />}
+          </For>
+        </svg>
+        <fieldset class="rs-core-side">
+          <legend class="rx-sr-only">Что читает R1 Max</legend>
+          <For each={JOBS}>
+            {(item, index) => (
+              <button
+                type="button"
+                class="rs-core-chip"
+                aria-pressed={active() === index()}
+                onClick={() => scene.go(index() * PHASES + PHASES - 1)}
+                ref={hint(item.about)}
+              >
+                <SiteIcon name={item.icon} size={14} />
+                {item.title}
+              </button>
+            )}
+          </For>
+        </fieldset>
+        <div
+          class="rs-core-mark"
+          ref={hint(() => ({
+            who: 'agent',
+            title: 'Rox R1 Max',
+            note: isBusy() ? job().doing : 'Модель Rox для агентов',
+            rows: [
+              ['Видит', 'то, к чему у вас есть доступ'],
+              ['Отвечает', 'готовым документом, задачей или записью'],
+            ],
+          }))}
+        >
+          <RoxAppIcon size={76} />
+          <p>
+            <b>Rox R1 Max</b>
+            <small>модель Rox</small>
+          </p>
+        </div>
+        <div class="rs-core-side">
+          <For each={OWN_IDS.slice(0, ROWS.length)}>
+            {(id) => <OwnName id={id} class="rs-core-chip" />}
+          </For>
+        </div>
+      </div>
+      <div class="rs-core-result">
+        <Show
+          when={!isBusy() && job()}
+          keyed
+          fallback={<small>{job().doing}</small>}
+        >
+          {(current) => (
+            <span
+              class="rs-object"
+              ref={hint({
+                icon: current.result.icon,
+                title: current.result.title,
+                note: `Результат: ${current.result.note}`,
+                rows: [
+                  ['Подготовил', 'Rox R1 Max'],
+                  ['Изменено', 'сегодня в 10:43'],
+                ],
+              })}
+            >
+              <SiteIcon name={current.result.icon} size={14} />
+              <b>{current.result.title}</b>
+              <small>{current.result.note}</small>
+            </span>
+          )}
+        </Show>
+      </div>
+      <OwnRow />
     </div>
   );
 }

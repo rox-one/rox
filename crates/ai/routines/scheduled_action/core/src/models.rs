@@ -322,6 +322,16 @@ pub enum ActionPolicyError {
         .0.max_active()
     )]
     RoutineLimitReached(RoutineLimit),
+    #[error(
+        "You've used this month's {limit} automation runs. They start again on the 1st, or \
+         upgrade to run more now."
+    )]
+    MonthlyRunsUsedUp {
+        /// The plan's runs in a month.
+        limit: u32,
+        /// Whether this is the first run refused for it this month.
+        first: bool,
+    },
     #[error("{0}")]
     InvalidAppearance(String),
     #[error("only a routine suggestion session may suggest routines")]
@@ -385,7 +395,7 @@ pub enum ActionPolicyError {
     #[error("{0}. Tell them what you would change and let them do it.")]
     NeedsOwner(OwnerDecision),
     #[error(
-        "a personal bot's routine has one Ask AI step, run by that bot, and no code steps or \
+        "a personal bot's routine has one Ask Rox step, run by that bot, and no code steps or \
          sub-routines"
     )]
     BotRoutineOnlyAsksBot,
@@ -401,7 +411,7 @@ pub enum ActionPolicyError {
     #[error("try this routine out before switching it on")]
     NotTriedOut,
     #[error(
-        "only a routine of one code step followed by one Ask AI step can be confirmed as a plan"
+        "only a routine of one code step followed by one Ask Rox step can be confirmed as a plan"
     )]
     PlanUnsupported,
     #[error("this routine is on and starts by itself: switch it off to confirm one run of it")]

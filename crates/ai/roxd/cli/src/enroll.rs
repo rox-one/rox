@@ -2,7 +2,7 @@
 //!
 //! The control plane hands the computer one
 //! [`Enrollment`](hosted_runtimes_core::enrollment::Enrollment) in a file.
-//! Enrolling writes `macrod.toml` for the deployment it names and claims the
+//! Enrolling writes `roxd.toml` for the deployment it names and claims the
 //! pre-approved harness pairing. Every step is safe to re-run until the
 //! enrolled marker exists.
 //!
@@ -82,7 +82,7 @@ impl FromStr for EnrollmentSource {
 pub struct EnrollOptions {
     /// Where the enrollment JSON comes from.
     pub from: EnrollmentSource,
-    /// The `macrod.toml` macrod serves from. Takes its directory's owner.
+    /// The `roxd.toml` macrod serves from. Takes its directory's owner.
     pub config: PathBuf,
     /// Workspace for a newly created config.
     pub workspace: PathBuf,
@@ -367,7 +367,7 @@ async fn read_mmds_enrollment(
     Ok(Some(body))
 }
 
-/// The deployment URLs `macrod.toml` stores, from the enrollment's typed
+/// The deployment URLs `roxd.toml` stores, from the enrollment's typed
 /// deployment.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct DeploymentUrls {
@@ -402,6 +402,7 @@ fn write_config(
             config: Some(options.config.clone()),
             profile: None,
             agent: None,
+            agent_command: None,
             workspace: Some(options.workspace.clone()),
         },
         agent,

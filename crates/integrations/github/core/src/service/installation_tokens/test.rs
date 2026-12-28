@@ -2,8 +2,8 @@ use super::*;
 use crate::models::AppJwt;
 use crate::models::{
     EnrichedGithubPullRequest, GithubAuthenticatedUser, GithubKey, GithubPullRequestDetails,
-    GithubSetupAccessToken, GithubUserInstallation, ResolvedTeamTaskReference, RoxTaskId,
-    TeamTaskReference,
+    GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
+    GithubUserInstallationRepository, ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference,
 };
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -77,6 +77,14 @@ impl GithubSyncRepo for FakeRepo {
         _references: &[TeamTaskReference],
     ) -> Result<Vec<ResolvedTeamTaskReference>, Self::Err> {
         unimplemented!("minting a token does not resolve task references")
+    }
+
+    async fn filter_installation_tasks(
+        &self,
+        _installation_id: &str,
+        _task_ids: &[RoxTaskId],
+    ) -> Result<Vec<RoxTaskId>, Self::Err> {
+        unimplemented!("this service links no tasks")
     }
 
     async fn get_rox_ids_by_github_user_ids(
@@ -229,6 +237,21 @@ impl GithubSyncClient for FakeClient {
         unimplemented!("ownership comes from our own records, not from GitHub")
     }
 
+    async fn list_user_installation_repositories(
+        &self,
+        _access_token: &str,
+        _installation_id: u64,
+    ) -> Result<Vec<GithubUserInstallationRepository>, GithubError> {
+        unimplemented!("this service sets no installation up")
+    }
+
+    async fn count_installation_repositories(
+        &self,
+        _access_token: &str,
+    ) -> Result<u64, GithubError> {
+        unimplemented!("this service sets no installation up")
+    }
+
     async fn get_authenticated_user(
         &self,
         _access_token: &str,
@@ -268,6 +291,14 @@ impl GithubSyncClient for FakeClient {
     async fn list_open_pull_requests(
         &self,
         _access_token: &str,
+    ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
+        unimplemented!("minting a token does not list pull requests")
+    }
+
+    async fn list_repositories_open_pull_requests(
+        &self,
+        _access_token: &str,
+        _repositories: &[GithubRepositoryName],
     ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
         unimplemented!("minting a token does not list pull requests")
     }

@@ -37,7 +37,11 @@ fn badge(signal: Signal) -> Option<usize> {
 }
 
 pub(super) fn frame_index(ms: u64) -> usize {
-    SAMPLES[((ms % PERIOD_MS) * SAMPLES.len() as u64 / PERIOD_MS) as usize]
+    SAMPLES[slot(ms)]
+}
+
+fn slot(ms: u64) -> usize {
+    ((ms % PERIOD_MS) * SAMPLES.len() as u64 / PERIOD_MS) as usize
 }
 
 /// Invert the sample lookup at the next distinct slot. Rounding each deadline
@@ -64,10 +68,11 @@ fn tray_frame(index: usize) -> &'static [u8] {
 }
 
 pub(super) fn tray(signal: Signal, ms: u64, surface: glass::Surface) -> Vec<u8> {
-    let mut pixels = tray_frame(frame_index(ms)).to_vec();
+    let index = frame_index(ms);
+    let mut pixels = tray_frame(index).to_vec();
     let template = cfg!(target_os = "macos");
     if !template {
-        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms);
+        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms, index);
     }
     if let Some(index) = badge(signal) {
         composite(&mut pixels, tray_frame(index), template);

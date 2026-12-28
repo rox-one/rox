@@ -221,7 +221,7 @@ export function ImportProgress(props: Props): JSX.Element {
                 {t('connectorImport.cancelledKeepsImported')}
               </p>
             </Show>
-            <ul class="divide-y divide-edge-divider overflow-hidden rounded-lg border border-edge-muted">
+            <ul class="divide-y divide-edge-divider overflow-hidden rounded-lg border border-card-line bg-card-fill">
               <Index each={job().conversations}>
                 {(conversation) => (
                   <ConversationProgress

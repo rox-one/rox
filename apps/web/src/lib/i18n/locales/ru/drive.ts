@@ -172,8 +172,8 @@ export default {
   filterSourceDefault: 'Файлы Диска',
   filterScopeAll: 'Все файлы',
   filterScopeAttachments: 'Вложения из почты',
-  askAi: 'Спросить ИИ',
-  askAiTooltip: 'Спросить Rox ИИ об этом представлении или выборе',
+  askAi: 'Спросить Rox',
+  askAiTooltip: 'Спросить Rox об этом представлении или выборе',
 
   // Bulk & item actions
   move: 'Переместить',

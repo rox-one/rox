@@ -9,7 +9,7 @@
 //!
 //! A first run starts unpaired: the panel offers pairing (press `p`), the
 //! user approves the printed code in the web app, and the minted harness
-//! credential is embedded in the sensitive `~/.macrod/macrod.toml` (or a named
+//! credential is embedded in the sensitive `~/.roxd/roxd.toml` (or a named
 //! profile's config, see [`profiles`]). Once paired, the
 //! daemon connects to the runtime gateway and bridges the configured ACP
 //! harness, making model discovery available before any agents exist. Each
@@ -19,6 +19,7 @@
 mod acp_line;
 mod acp_mux;
 mod adopted;
+mod carry_over;
 mod clients;
 mod computer;
 mod config;
@@ -82,11 +83,11 @@ struct Args {
     /// Internal browser helper, isolated so terminal browsers cannot claim the TUI's stdin.
     #[arg(long, hide = true)]
     open_url: Option<String>,
-    /// Config file for the control panel; defaults to `~/.macrod/macrod.toml`,
+    /// Config file for the control panel; defaults to `~/.roxd/roxd.toml`,
     /// the one `roxd service` also uses.
     #[arg(long, conflicts_with = "profile")]
     config: Option<PathBuf>,
-    /// Serve the named profile, `~/.macrod/profiles/<name>.toml`: another
+    /// Serve the named profile, `~/.roxd/profiles/<name>.toml`: another
     /// machine on this computer. `roxd profiles` lists them.
     #[arg(long)]
     profile: Option<ProfileName>,
@@ -140,17 +141,20 @@ enum Command {
         /// Keep running when stdin closes, for system service managers.
         #[arg(long)]
         ignore_stdin_eof: bool,
-        /// Config file; defaults to `~/.macrod/macrod.toml`, created when the
+        /// Config file; defaults to `~/.roxd/roxd.toml`, created when the
         /// setup flags are given.
         #[arg(long, conflicts_with = "profile")]
         config: Option<PathBuf>,
-        /// Named profile, `~/.macrod/profiles/<name>.toml`, instead of the
+        /// Named profile, `~/.roxd/profiles/<name>.toml`, instead of the
         /// default config.
         #[arg(long)]
         profile: Option<ProfileName>,
         /// Agent preset id from `detect-agents`, e.g. `claude-code`.
         #[arg(long)]
         agent: Option<String>,
+        /// Command line of any other ACP agent, e.g. `my-agent --acp`.
+        #[arg(long, value_name = "COMMAND", conflicts_with = "agent")]
+        agent_command: Option<String>,
         /// Absolute directory sessions run in; created when missing.
         #[arg(long)]
         workspace: Option<std::path::PathBuf>,
@@ -180,10 +184,10 @@ enum Command {
     DetectAgents,
     /// Report the service config's state as JSON without running anything.
     Inspect {
-        /// Config file; defaults to `~/.macrod/macrod.toml`.
+        /// Config file; defaults to `~/.roxd/roxd.toml`.
         #[arg(long, conflicts_with = "profile")]
         config: Option<PathBuf>,
-        /// Named profile, `~/.macrod/profiles/<name>.toml`, instead of the
+        /// Named profile, `~/.roxd/profiles/<name>.toml`, instead of the
         /// default config.
         #[arg(long)]
         profile: Option<ProfileName>,
@@ -193,7 +197,7 @@ enum Command {
     Profiles,
     /// Run the local MCP stdio server for coding harnesses (`/macro-rc`).
     Mcp {
-        /// Named profile, `~/.macrod/profiles/<name>.toml`, to connect to.
+        /// Named profile, `~/.roxd/profiles/<name>.toml`, to connect to.
         #[arg(long)]
         profile: Option<ProfileName>,
     },
@@ -218,7 +222,7 @@ enum Command {
     /// Run Rox's own services on this computer: choose modules, start, stop
     /// and look at each service.
     Local {
-        /// RoxD directory; defaults to `~/.macrod`.
+        /// RoxD directory; defaults to `~/.roxd`.
         #[arg(long)]
         home: Option<PathBuf>,
         #[command(subcommand)]
@@ -226,7 +230,7 @@ enum Command {
     },
     /// Install, uninstall, or inspect the OS background service unit for `macrod`.
     ServiceUnit {
-        /// Named profile, `~/.macrod/profiles/<name>.toml`.
+        /// Named profile, `~/.roxd/profiles/<name>.toml`.
         #[arg(long)]
         profile: Option<ProfileName>,
         #[command(subcommand)]
@@ -250,9 +254,11 @@ enum ConfigSelectionError {
         suggestion: ProfileName,
     },
     #[error(transparent)]
+    Foreign(#[from] config::owner::ForeignConfig),
+    #[error(transparent)]
     Lock(#[from] LockError),
     #[error(transparent)]
-    Adopt(#[from] profiles::AdoptError),
+    CarryOver(#[from] carry_over::CarryOverError),
     #[error("{0}")]
     Other(rootcause::Report),
 }
@@ -265,36 +271,25 @@ impl From<rootcause::Report> for ConfigSelectionError {
 
 /// Pick and lock the config the control panel serves.
 ///
-/// With neither `--config` nor `--profile`: a `./macrod.toml` an older
-/// release read from this folder moves into `~/.macrod` and is served, so its
-/// runtime keeps its identity; otherwise the default config, and when another
-/// macrod already serves that, an offer (on a terminal) to start another
-/// runtime under a new profile.
+/// With neither `--config` nor `--profile`: the default config, and when
+/// another macrod already serves that, an offer (on a terminal) to start
+/// another runtime under a new profile.
 fn select_tui_config(
     config: Option<PathBuf>,
     profile: Option<ProfileName>,
 ) -> Result<(ConfigSelection, ConfigLock), ConfigSelectionError> {
+    if config.is_none() {
+        carry_over::from_shared_folder()?;
+    }
     if config.is_some() || profile.is_some() {
         let selection = ConfigSelection::resolve(config, profile)?;
+        config::refuse_foreign(&selection.path)?;
         let lock = config::lock(&selection.path)?;
         return Ok((selection, lock));
     }
     let home = MacrodHome::locate()?;
-    let folder = std::env::current_dir()
-        .context("could not read the current directory")
-        .map_err(|report| ConfigSelectionError::Other(report.into_dynamic()))?;
-    if let Some(adopted) = profiles::adopt_folder_config(&folder, &home)? {
-        let announcement = adopted.announcement();
-        eprintln!("roxd: {announcement}");
-        tracing::info!(
-            from = %adopted.from.display(),
-            to = %adopted.selection.path.display(),
-            "{announcement}"
-        );
-        let lock = config::lock(&adopted.selection.path)?;
-        return Ok((adopted.selection, lock));
-    }
     let selection = ConfigSelection::default_in(&home);
+    config::refuse_foreign(&selection.path)?;
     let path = match config::lock(&selection.path) {
         Ok(lock) => return Ok((selection, lock)),
         Err(LockError::Held { path }) => path,
@@ -318,6 +313,7 @@ fn select_tui_config(
         return Err(ConfigSelectionError::DefaultServed { path, suggestion });
     };
     let selection = ConfigSelection::profile_in(&home, profile);
+    config::refuse_foreign(&selection.path)?;
     let lock = config::lock(&selection.path)?;
     Ok((selection, lock))
 }
@@ -362,6 +358,7 @@ async fn main() -> ExitCode {
             config,
             profile,
             agent,
+            agent_command,
             workspace,
         }) => {
             // stdout is the event protocol: logs go to stderr, like herdr-acp.
@@ -371,6 +368,7 @@ async fn main() -> ExitCode {
                 config,
                 profile,
                 agent,
+                agent_command,
                 workspace,
             })
             .await
@@ -423,6 +421,7 @@ async fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Some(Command::Profiles) => {
+            carry_over::from_shared_folder_or_warn();
             let listed = MacrodHome::locate().and_then(|home| {
                 profiles::list(&home)
                     .context("could not list the profiles")
@@ -444,6 +443,7 @@ async fn main() -> ExitCode {
             tracing_subscriber::fmt()
                 .with_writer(std::io::stderr)
                 .init();
+            carry_over::from_shared_folder_or_warn();
             return match mcp_server::run(mcp_server::McpOptions { profile }).await {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(error) => {
@@ -495,6 +495,9 @@ async fn main() -> ExitCode {
             };
         }
         Some(Command::Inspect { config, profile }) => {
+            if config.is_none() {
+                carry_over::from_shared_folder_or_warn();
+            }
             return match service::inspect_json(config, profile) {
                 Ok(inspection) => {
                     println!("{inspection}");

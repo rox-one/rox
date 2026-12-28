@@ -104,6 +104,7 @@ function Entry(props: {
     state.dismiss();
     next?.focus({ preventScroll: true });
   };
+  let poster: HTMLImageElement | undefined;
   const entry = () => ({
     title: props.tutorial.title,
     snippet: props.tutorial.snippet,
@@ -121,7 +122,13 @@ function Entry(props: {
           <TutorialPillView {...entry()} class={props.class} />
         </Match>
         <Match when={props.variant === 'card'}>
-          <TutorialCardView {...entry()} posterUrl={props.tutorial.posterUrl} />
+          <TutorialCardView
+            {...entry()}
+            posterUrl={props.tutorial.posterUrl}
+            posterRef={(element) => {
+              poster = element;
+            }}
+          />
         </Match>
         <Match when={props.variant === 'sidebar'}>
           <TutorialSidebarItemView
@@ -142,6 +149,9 @@ function Entry(props: {
         length={shown().length}
         videoUrl={shown().videoUrl}
         posterUrl={shown().posterUrl}
+        thumbnail={() =>
+          shown().posterUrl === props.tutorial.posterUrl ? poster : undefined
+        }
         onPlayStarted={state.recordPlay}
         more={more()}
         onSelectTutorial={state.show}

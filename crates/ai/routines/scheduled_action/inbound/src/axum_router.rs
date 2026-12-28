@@ -1058,7 +1058,7 @@ where
         (status = 403, body = String, description = "It runs a personal bot, and an API key asked"),
         (status = 404, body = String),
         (status = 409, body = String, description = "Action is already running, or something blocks it"),
-        (status = 402, body = AiAdmissionErrorBody, description = "AI allowance exhausted, or the daily limit for the owner's bots"),
+        (status = 402, body = AiAdmissionErrorBody, description = "AI allowance or the month's runs exhausted, or the daily limit for the owner's bots"),
         (status = 422, body = RoutineAppsErrorBody, description = "The routine's apps aren't all connected, or its agent can't use apps"),
         (status = 503, body = AiAdmissionErrorBody, description = "AI usage validation unavailable; retry later"),
         (status = 500, body = String),
@@ -1137,7 +1137,7 @@ where
         (status = 403, body = String, description = "An API key or a program asked: only the owner themselves can confirm"),
         (status = 404, body = String),
         (status = 409, body = String, description = "The routine changed or is on, it is running, or this confirmation already started a run"),
-        (status = 402, body = AiAdmissionErrorBody, description = "AI allowance exhausted"),
+        (status = 402, body = AiAdmissionErrorBody, description = "AI allowance or the month's runs exhausted"),
         (status = 422, body = RoutineAppsErrorBody, description = "The routine's apps aren't all connected, or its agent can't use apps"),
         (status = 503, body = AiAdmissionErrorBody, description = "AI usage validation unavailable; retry later"),
         (status = 500, body = String),
@@ -1581,6 +1581,9 @@ pub struct RoutineLimitErrorBody {
     pub plan: PlanTier,
 }
 
+/// The code of a run refused because its owner used up the month's runs.
+const MONTHLY_RUNS_USED_UP: &str = "monthly_runs_used_up";
+
 /// Stable code clients match on, distinct from AI allowance codes.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -1656,6 +1659,7 @@ impl IntoResponse for ScheduledActionApiError {
             let status = match refused {
                 InitiativeError::OnlyOwner => StatusCode::FORBIDDEN,
                 InitiativeError::UnknownBot => StatusCode::NOT_FOUND,
+                InitiativeError::Plan(_) => StatusCode::BAD_REQUEST,
             };
             return (status, refused.to_string()).into_response();
         }
@@ -1689,6 +1693,16 @@ impl IntoResponse for ScheduledActionApiError {
                         Json(SponsorshipErrorBody {
                             error: policy.to_string(),
                             reason: *reason,
+                        }),
+                    )
+                        .into_response();
+                }
+                ActionPolicyError::MonthlyRunsUsedUp { .. } => {
+                    return (
+                        StatusCode::PAYMENT_REQUIRED,
+                        Json(AiAdmissionErrorBody {
+                            error: policy.to_string(),
+                            code: MONTHLY_RUNS_USED_UP.to_owned(),
                         }),
                     )
                         .into_response();

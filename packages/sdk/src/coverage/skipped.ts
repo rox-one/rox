@@ -112,6 +112,8 @@ export const authExcluded = [
   'postDailyBriefShown',
   'putDailyBrief',
   'getGithubPullRequestMergeability',
+  // A live issue search with the person's own GitHub account, for Reviews.
+  'searchGithubIssues',
   // PR page lifecycle controls follow the existing web-only GitHub actions.
   'getGithubPullRequestMergeOptions',
   // Internal progress reader for the same web-only PR lifecycle actions.
@@ -164,6 +166,11 @@ export const authExcluded = [
   'completeRegistration',
   'desktopSignInAuthorize',
   'desktopSignInToken',
+  // Rox's other sites use these through tooling/site_sign_in/rox-sso.js.
+  'siteSignInAuthorize',
+  'siteSignInReady',
+  'siteSignInStart',
+  'siteSignInToken',
   'passkeyAssert',
   'passkeyChallenge',
   'passkeyLookup',
@@ -363,7 +370,7 @@ export const emailExcluded = [
   'getReadReceiptPixel',
   'healthCheckLinks',
   'healthHandler',
-  // Interactive account enrollment accepts passwords only in Macro's connection dialog.
+  // Interactive account enrollment accepts passwords only in Rox's connection dialog.
   'imapConnect',
   // Mail server setup and folder routing belong to the owner's mailbox settings UI.
   'getImapMailboxSettings',
@@ -429,6 +436,7 @@ export const scheduledActionExcluded = [
   'discardRoutineDraftJob', // The routine editor's background drafting.
   'listScheduledActionCodeUpgrades', // The routine page's review of SDK upgrades.
   'listScheduledActionUnusableItems', // The routine page's knobs needing a new pick; a run fails the step with the same reason.
+  'getMonthlyRuns', // The app's meter of the month's free runs; a refused run says so itself.
   'routineCatalog', // The new-routine flow's templates.
   'listRoutineSuggestions', // The app's suggestion surfaces; agents use CreateRoutine.
   'startSuggestionGeneration', // Onboarding starts the person's generation once the inbox connects.
@@ -512,7 +520,7 @@ export const storageExcluded = [
   // person's own signed-in session; API keys and programs are refused.
   'setAccountManagerScopes',
   // Renewing an account manager's access takes the managed person's own
-  // session: an API key, a Macro API token or a manager's key is refused.
+  // session: an API key, a Rox API token or a manager's key is refused.
   'renewAccountManagerGrant',
   // Asking to join a channel-shared event, and its sharer's request list,
   // are web-app actions.

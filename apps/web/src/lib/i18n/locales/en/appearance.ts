@@ -57,7 +57,7 @@ export default {
   roxBooking: 'Booking links',
   roxMark: 'Rox icon',
   roxMarkHint:
-    'The mark moves through R, O and X everywhere in Rox and takes the colors of your theme. A badge on its corner shows what Rox is doing.',
+    'The mark turns R, O and X into other shapes and colors everywhere in Rox and follows your theme. A badge on its corner shows what Rox is doing.',
   roxPalette: 'Palette',
   roxLoop: 'Loop',
   title: 'Change icon',

@@ -712,6 +712,7 @@ const SERVICE_PREFIXES: &[&str] = &[
     "/email",
     "/notification",
     "/scheduled-action",
+    "/static-file",
     "/unfurl",
 ];
 

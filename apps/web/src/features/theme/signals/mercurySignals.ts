@@ -27,10 +27,17 @@ export const [mercurySettings, setMercurySettings] = makePersistedState(
   }
 );
 
+/**
+ * Settings shown in place of the person's own while they compare the two. They
+ * are never stored: a reload, or leaving the settings, brings the own ones back.
+ */
+export const [comparedMercurySettings, setComparedMercurySettings] =
+  createSignal<MercurySettings>();
+
 /** The tuned Mercury themes, or none while the built-in ones apply as they are. */
 export const tunedMercuryThemes = createRoot(() =>
   createMemo<ThemeV3[]>(() => {
-    const settings = mercurySettings();
+    const settings = comparedMercurySettings() ?? mercurySettings();
     if (isDefaultMercury(settings)) return [];
     return [
       createMercuryTheme('light', settings),

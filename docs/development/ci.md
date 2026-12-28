@@ -12,8 +12,8 @@ workflows they call and `PR Privacy Check` run on GitHub-hosted ones:
 Namespace cache steps. They start cold on smaller machines, so they take longer.
 They enter the flake's `ci` dev shell: `default` without the tools no check runs.
 A check that needs one of those takes it off the list in `nix/cloud-storage.nix`.
-Everything else, including the end-to-end suites, still asks for Namespace and
-waits in the queue.
+[Stand check](#stand-check) runs on one too. Everything else, including the
+other end-to-end suites, still asks for Namespace and waits in the queue.
 
 Run CI deliberately: at a checkpoint, a coherent locally tested chunk you want
 real CI on before building further, or when you think the PR is done. Never
@@ -39,6 +39,17 @@ for it. Typecheck still runs a
 few small package tests beside their type checks (such as the SDK docs and
 the Lexical Service endpoints) and the CAPTCHA vision lab's `check:gate`.
 Run the tests your change affects before you ask for CI.
+
+A requested `run-ci` on a branch of this repository also starts **Code graph
+advisory** alongside the usual checks. It analyzes the PR's committed base and
+head and publishes only aggregate impact, test-candidate and unknown-coverage
+counts in the job summary. The graph's recommendations are advisory: the
+required gate has no dependency on this job, it does not execute selected test
+commands, and an unavailable or empty report does not mean the change is safe.
+Raw graph evidence is not logged, uploaded or posted on the PR. To inspect the
+recommended commands and dependency chains privately, run
+`just x code-graph impact --base <base-commit> --head <head-commit>` or
+`just x code-graph tests --base <base-commit> --head <head-commit>` locally.
 
 `PR CI` builds no desktop installer either. Desktop tags build and launch
 the macOS, Linux and Windows apps; to try a branch's Windows installer first,
@@ -430,6 +441,45 @@ last pass.
 Run the fix on its branch by hand, as above, before merging it. The next push
 or sweep that passes records the workflow passing; nothing is posted to Macro
 Alerts (the connectors channel still gets a recovery post).
+
+## Stand check
+
+`Stand check` (`stand_check.yml`) builds every backend service from the commit,
+starts the whole local stack on one GitHub machine, adds made-up people, runs
+`just local-e2e-rust` through the stack's gateway and removes the stack. The
+machine is discarded afterwards, so there is no stand to pay for or to clean up,
+and nobody can open it: the logs and the job summary (minutes taken, least
+memory and disk left) are all it leaves.
+
+It runs on a pull request that changes the stack or its tests (`docker/`, the
+seed, `xtask_local`, `crates/testing/local_e2e*`). A change to a service does
+not start it, because the build has no cache and is long; start it by hand on
+your branch before merging anything that spans services:
+
+```bash
+gh workflow run stand_check.yml --ref <branch>
+```
+For a frontend/backend interaction, opt into a narrow Chromium smoke on the
+same disposable stand:
+
+```bash
+gh workflow run stand_check.yml --ref <branch> -f browser_smoke=true
+```
+
+This runs the existing Rust suite, then the two authenticated document/channel
+tests in `apps/web/tests/e2e/local-smoke.spec.ts`, sharing the same seeded local
+stack and using one Chromium worker. The Vite server binds to loopback; the
+local token is passed via environment, not the command. No browser screenshot,
+trace or HTML report is uploaded. Ordinary pull
+requests and manual runs without the input still run Rust only. The optional
+build/start/test command is limited to 120 minutes, leaving time for cleanup on
+the disposable GitHub runner.
+
+
+`CI gate` does not wait for it. It needs no label and gets no secret, which is
+what lets it run a fork's code: keep it that way (`stand_check/test.rs`). The
+stack's login server answers with the sign-in code and its keys are published in
+this repository, so never open such a stack to a network.
 
 ## CodeQL
 

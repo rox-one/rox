@@ -103,6 +103,14 @@ impl GithubSyncRepo for FakeRepo {
         unimplemented!("listing repositories does not resolve task references")
     }
 
+    async fn filter_installation_tasks(
+        &self,
+        _installation_id: &str,
+        _task_ids: &[RoxTaskId],
+    ) -> Result<Vec<RoxTaskId>, Self::Err> {
+        unimplemented!("this service links no tasks")
+    }
+
     async fn get_rox_ids_by_github_user_ids(
         &self,
         _github_user_ids: &[String],

@@ -2,8 +2,8 @@ import Color from 'colorjs.io';
 import { describe, expect, it } from 'vitest';
 import {
   paletteTokens,
-  type ThemeColorMode,
   type ThemeColorTokens,
+  themeCharacters,
 } from '../types/themeTypes';
 import { createMercuryTheme } from './create-mercury-theme';
 import { DEFAULT_MERCURY_SETTINGS, MERCURY_COLORS } from './settings';
@@ -51,14 +51,17 @@ function over(color: Color, background: Color, alpha = color.alpha): Color {
 type Pair = [name: string, text: string, background: Color, ratio: number];
 
 /** Every text and icon on the backgrounds the app puts it on. */
-function pairsOf(mode: ThemeColorMode, tokens: ThemeColorTokens): Pair[] {
-  const rail = srgb(tokens[mode === 'light' ? 'rail-bg' : 'backdrop-top']);
+function pairsOf(tokens: ThemeColorTokens): Pair[] {
+  const rails = (['rail-top', 'rail-foot'] as const).map(
+    (token) => [token, srgb(tokens[token] ?? '')] as const
+  );
   const surfaces = [
     'surface-0',
     'surface-1',
     'surface-2',
     'view-sidebar',
     'card',
+    'well',
   ] as const;
   const backgrounds: [string, Color][] = surfaces.flatMap((token) => {
     const surface = srgb(tokens[token] ?? '');
@@ -95,20 +98,23 @@ function pairsOf(mode: ThemeColorMode, tokens: ThemeColorTokens): Pair[] {
       srgb(tokens['rail-badge'] ?? ''),
       4.5,
     ],
-    ...(['rail-hover', 'rail-pressed'] as const).map(
-      (token): Pair => [
-        `rail item on ${token}`,
-        tokens['rail-ink-muted'] ?? '',
-        over(srgb(tokens[token] ?? ''), rail),
+    ...rails.flatMap(([end, rail]): Pair[] => [
+      [`rail item on ${end}`, tokens['rail-ink-muted'] ?? '', rail, 4.5],
+      ...(['rail-hover', 'rail-pressed'] as const).map(
+        (token): Pair => [
+          `${token} on ${end}`,
+          tokens['rail-ink-muted'] ?? '',
+          over(srgb(tokens[token] ?? ''), rail),
+          4.5,
+        ]
+      ),
+      [
+        `open rail item on ${end}`,
+        tokens['rail-active-ink'] ?? '',
+        over(srgb(tokens['rail-active'] ?? ''), rail),
         4.5,
-      ]
-    ),
-    [
-      'open rail item',
-      tokens['rail-active-ink'] ?? '',
-      over(srgb(tokens['rail-active'] ?? ''), rail),
-      4.5,
-    ],
+      ],
+    ]),
   ];
 }
 
@@ -116,17 +122,21 @@ describe.each(MODES)('Mercury in %s mode', (mode) => {
   it.each(Object.entries(COLORS))(
     'stays readable with %s at any strength and transparency',
     (_, color) => {
-      const unreadable = STEPS.flatMap((strength) =>
+      const looks = themeCharacters.flatMap((character) =>
+        STEPS.map((strength) => ({ character, strength }))
+      );
+      const unreadable = looks.flatMap(({ character, strength }) =>
         STEPS.flatMap((transparency) => {
           const { colorTokens } = createMercuryTheme(mode, {
             ...DEFAULT_MERCURY_SETTINGS,
+            character,
             color,
             strength,
             transparency,
           });
-          return pairsOf(mode, colorTokens)
+          return pairsOf(colorTokens)
             .map(([name, text, background, ratio]) => ({
-              name: `${name}, strength ${strength}, transparency ${transparency}`,
+              name: `${name}, ${character}, strength ${strength}, transparency ${transparency}`,
               contrast: srgb(text).contrast(background, 'WCAG21'),
               ratio,
             }))

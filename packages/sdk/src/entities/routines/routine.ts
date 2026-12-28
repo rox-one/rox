@@ -169,7 +169,7 @@ export type RoutineKnobItem =
  * pick another item without new code. A knob with nothing picked yet holds
  * `null`. A stored routine passed back gives each picked item again as a
  * handle (`{ type: 'channel', entity: macro.channels.byId(value.id) }`), as
- * its Ask AI step gives its agent.
+ * its Ask Rox step gives its agent.
  */
 export type RoutineKnobOptions =
   | Exclude<RoutineKnob, { type: 'entity' }>
@@ -184,7 +184,7 @@ export type CodeStepOptions = Omit<CodeStep, 'knobs'> & {
 
 /**
  * A routine step. A `code` step runs TypeScript against this SDK, as the
- * routine's owner; an `agent` ("Ask AI") step hands the run to a model or
+ * routine's owner; an `agent` ("Ask Rox") step hands the run to a model or
  * agent with instructions. A routine has at most one agent step.
  */
 export type RoutineStepOptions =
@@ -206,7 +206,7 @@ export type RoutineStepOptions =
       tools?: string[];
     };
 
-/** An app outside Macro that a routine's Ask AI step uses. */
+/** An app outside Rox that a routine's Ask Rox step uses. */
 export interface RoutineApp {
   /**
    * The integration's id, e.g. `linear` or `google`: a connected app's `key`,
@@ -233,7 +233,7 @@ export type SubRoutineOptions = Omit<
 > & {
   /** Its steps, run in order, as a routine's. */
   steps: readonly RoutineStepOptions[];
-  /** Apps its Ask AI step uses, as a routine's {@link RoutineCommonOptions.apps}. */
+  /** Apps its Ask Rox step uses, as a routine's {@link RoutineCommonOptions.apps}. */
   apps?: readonly RoutineApp[];
 };
 
@@ -242,7 +242,7 @@ interface RoutineCommonOptions {
   /** Display name. */
   name: string;
   /**
-   * Schedules or Macro events that start the routine. A cron `schedule` has 6
+   * Schedules or Rox events that start the routine. A cron `schedule` has 6
    * or 7 fields: `sec min hour day-of-month month day-of-week [year]`.
    */
   trigger: RoutineTriggerOptions;
@@ -255,7 +255,7 @@ interface RoutineCommonOptions {
   runVisibility?: RunVisibility;
   /**
    * An icon and color for what the routine does, picked by the agent writing
-   * it: `{ icon: { kind: 'macro', name }, color }`, with `name` from Macro's
+   * it: `{ icon: { kind: 'macro', name }, color }`, with `name` from Rox's
    * icon catalog (a check or save naming another lists the catalog). Saved
    * on create, and on an update made for the routine's owner, unless the
    * owner chose the routine's look with {@link Routine.setAppearance}, which
@@ -263,9 +263,9 @@ interface RoutineCommonOptions {
    */
   appearance?: EntityAppearance;
   /**
-   * Apps outside Macro (Linear, GitHub, Notion…) the routine's Ask AI step
+   * Apps outside Rox (Linear, GitHub, Notion…) the routine's Ask Rox step
    * uses. The owner must have each connected: saving and every run check.
-   * Only an Ask AI step reaches them, so a routine without one requires
+   * Only an Ask Rox step reaches them, so a routine without one requires
    * none. An update that omits `apps` is refused while the routine requires
    * some; pass `[]` to remove them.
    */
@@ -274,7 +274,7 @@ interface RoutineCommonOptions {
 
 /**
  * A routine that hands each run to one model or agent: the older form, which
- * runs as one Ask AI step. Write new routines as {@link StepsRoutineOptions}.
+ * runs as one Ask Rox step. Write new routines as {@link StepsRoutineOptions}.
  */
 export interface AgentRoutineOptions extends RoutineCommonOptions {
   /** Instructions delivered to the agent. */
@@ -297,7 +297,7 @@ export interface AgentRoutineOptions extends RoutineCommonOptions {
   subRoutines?: never;
 }
 
-/** A routine that runs code and Ask AI steps in order. */
+/** A routine that runs code and Ask Rox steps in order. */
 export interface StepsRoutineOptions extends RoutineCommonOptions {
   /** Run in order; a failed step stops the run. Saving type-checks the code. */
   steps: readonly RoutineStepOptions[];
@@ -305,7 +305,7 @@ export interface StepsRoutineOptions extends RoutineCommonOptions {
    * Make code steps' messages, comments and emails appear written by the
    * owner, with no agent badge. Set it only when the user explicitly asked
    * for the routine to act, send or post as them; never infer it from what
-   * the routine does. Omitted, writes are attributed to Macro's agent acting
+   * the routine does. Omitted, writes are attributed to Rox's agent acting
    * for the owner, and an update that omits it turns it off.
    */
   dangerouslyOperateAsUser?: boolean;
@@ -322,7 +322,7 @@ export interface StepsRoutineOptions extends RoutineCommonOptions {
   agent?: never;
 }
 
-/** Configuration of a routine: code and Ask AI steps, or the older single agent task. */
+/** Configuration of a routine: code and Ask Rox steps, or the older single agent task. */
 export type RoutineOptions = AgentRoutineOptions | StepsRoutineOptions;
 
 /** How a routine belongs to one of the user's own bots. */
@@ -349,7 +349,7 @@ export type RoutineDryRun = Omit<DryRunView, 'run_id'> & {
 /** A scheduled or event-triggered agent task. */
 export class Routine extends RoxEntity<ScheduledActionResponse> {
   /**
-   * The routine's URL in the Macro web app; hand it to users as the link.
+   * The routine's URL in the Rox web app; hand it to users as the link.
    *
    * @readonly
    */

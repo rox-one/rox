@@ -15,6 +15,7 @@ import {
 } from 'solid-js';
 import {
   getReviewsStatusTabs,
+  type ReviewsStatusSubject,
   ReviewsStatusTabs,
 } from '../components/ReviewsStatusTabs';
 import type { ReviewsStatusTabId } from '../reviews-types';
@@ -29,6 +30,7 @@ export function ReviewsListHeader(props: {
   status?: {
     value: ReviewsStatusTabId | undefined;
     onChange: (value: ReviewsStatusTabId) => void;
+    subject?: ReviewsStatusSubject;
   };
   /** Filters, layout, view options, New, then Search. */
   children: JSX.Element;
@@ -72,6 +74,7 @@ export function ReviewsListHeader(props: {
                 ref={setTabs}
                 value={status().value}
                 onChange={status().onChange}
+                subject={status().subject}
                 iconOnly={iconTabs()}
                 class="shrink-0"
               />

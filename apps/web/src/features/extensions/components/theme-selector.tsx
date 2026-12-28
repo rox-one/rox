@@ -50,7 +50,7 @@ export function ThemeSelector(props: {
   return (
     <section
       aria-labelledby="extension-theme-title"
-      class="flex flex-col gap-2 rounded-lg border border-edge-muted bg-surface p-3"
+      class="flex flex-col gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-surface)) p-3"
       data-section="theme"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">

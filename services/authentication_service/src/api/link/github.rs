@@ -5,6 +5,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use rox_db_client::in_progress_user_link::BeginInboxLinkError;
 use rox_middleware::tracking::ClientIp;
 use serde_utils::urlencode::UrlEncoded;
 use shared_types::response::{EmptyResponse, ErrorResponse};
@@ -21,7 +22,10 @@ use {
 
 use crate::{
     account_link_state::{AccountLinkState, LinkProvider, sign_account_link_state},
-    api::context::{ApiContext, AuthorizationService},
+    api::{
+        context::{ApiContext, AuthorizationService},
+        link::pending_links::{TooManyPendingLinksResponse, too_many_pending_links},
+    },
 };
 
 #[cfg(test)]
@@ -55,7 +59,9 @@ pub enum InitGithubLinkError {
     InvalidUserId(#[from] uuid::Error),
     /// Too many in-progress links
     #[error("too many in progress links")]
-    TooManyInProgressLinks,
+    TooManyInProgressLinks {
+        retry_at: chrono::DateTime<chrono::Utc>,
+    },
     /// Internal error
     #[error("internal error occurred")]
     InternalError(#[from] anyhow::Error),
@@ -75,7 +81,9 @@ impl IntoResponse for InitGithubLinkError {
         let message = self.to_string();
         let status_code: StatusCode = match self {
             InitGithubLinkError::InvalidUserId(_) => StatusCode::BAD_REQUEST,
-            InitGithubLinkError::TooManyInProgressLinks => StatusCode::TOO_MANY_REQUESTS,
+            InitGithubLinkError::TooManyInProgressLinks { retry_at } => {
+                return too_many_pending_links(message, retry_at);
+            }
             InitGithubLinkError::Upstream(error)
             | InitGithubLinkError::GithubServiceError(GithubError::Upstream(error)) => {
                 return error.into_response();
@@ -189,7 +197,7 @@ pub(crate) struct InitGithubLinkQueryParams {
         responses(
             (status = 200, body=InitGithubLinkResponse),
             (status = 400, body=ErrorResponse),
-            (status = 429, body=ErrorResponse),
+            (status = 429, body=TooManyPendingLinksResponse),
             (status = 401, body=ErrorResponse),
             (status = 500, body=ErrorResponse),
             (status = 502, body=UpstreamErrorResponse),
@@ -207,26 +215,10 @@ pub async fn init_github_link_handler(
     let fusion_user_id = &authorization.authorization.user.user_context.fusion_user_id;
     let initiator =
         rox_uuid::string_to_uuid(fusion_user_id).context("fusion user id must be a uuid")?;
-    // TODO: this should probably be a middleware or extractor
-    // Check count of in-progress links
-    let count =
-        rox_db_client::in_progress_user_link::count_existing_in_progress_user_links_for_user(
-            &ctx.db,
-            fusion_user_id,
-        )
-        .await?;
-
-    if count >= 5 {
-        return Err(InitGithubLinkError::TooManyInProgressLinks);
-    }
-
-    // Create in-progress link
-    let link_id =
-        rox_db_client::in_progress_user_link::create_in_progress_user_link(&ctx.db, fusion_user_id)
-            .await?;
-
-    // Get Github integration identity provider ID from context
-    let github_idp_id = &ctx
+    // Validate the FusionAuth identity provider and build the OAuth URL before
+    // inserting an `in_progress_user_link` row so misconfiguration or upstream
+    // outages never leak pending attempts against the user's 24-hour cap.
+    let github_idp_id = ctx
         .auth_client
         .get_identity_provider_id_by_name("github")
         .await
@@ -238,12 +230,14 @@ pub async fn init_github_link_handler(
             }
         })?;
 
+    let link_id = rox_uuid::generate_uuid_v7();
+
     // Build the signed OAuth state. The callback refuses state it did not sign,
     // state issued for another provider, and state whose pending link belongs
     // to a different user.
     let state = AccountLinkState::new(
         LinkProvider::Github,
-        github_idp_id.clone(),
+        github_idp_id,
         link_id,
         initiator,
         original_url.map(|x| x.0.to_string()),
@@ -258,6 +252,17 @@ pub async fn init_github_link_handler(
         .github_link_service
         .construct_oauth_url(&redirect_uri, &state)
         .map_err(InitGithubLinkError::GithubServiceError)?;
+
+    rox_db_client::in_progress_user_link::begin_github_link(&ctx.db, initiator, link_id)
+        .await
+        .map_err(|error| match error {
+            BeginInboxLinkError::TooManyPending { retry_at } => {
+                InitGithubLinkError::TooManyInProgressLinks { retry_at }
+            }
+            BeginInboxLinkError::Database(error) => {
+                InitGithubLinkError::InternalError(error.into())
+            }
+        })?;
 
     Ok(Json(InitGithubLinkResponse {
         authorization_url,

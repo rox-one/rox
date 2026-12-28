@@ -1,17 +1,20 @@
 /* Shared look of the website chrome, the home page and the documentation.
    The light values apply under data-palette='cream', the site's default. */
 :root {
-  --rx-bg: #000;
+  --rx-bg: #0c0d0e;
   --rx-ink: #fff;
-  --rx-muted: #a9b4bf;
-  --rx-line: #232c35;
-  --rx-line-strong: #3a4651;
-  --rx-card: #11171d;
-  --rx-card-hover: #161d24;
-  --rx-raised: #1a2129;
+  --rx-muted: #a3a8ae;
+  --rx-line: #26292d;
+  --rx-line-strong: #3d4247;
+  --rx-card: #17191b;
+  --rx-card-hover: #1e2124;
+  --rx-raised: #212427;
   --rx-soft: #14202b;
   --rx-soft-ink: #b9dcf5;
-  --rx-accent: #8fc7ee;
+  --rx-accent: #7cc0f5;
+  /* The one bright colour: what is chosen, lit or on its way. */
+  --rx-vivid: #3f9df0;
+  --rx-good: #4cc48d;
   --rx-mark: #7fa8c4;
   --rx-button: #fff;
   --rx-button-ink: #0b0f14;
@@ -21,8 +24,14 @@
   --rx-float:
     0 0 0 1px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 30%),
     0 16px 40px -12px rgb(0 0 0 / 60%);
-  --rx-glass: rgb(0 0 0 / 62%);
-  --rx-shine: rgb(255 255 255 / 5%);
+  --rx-glass: rgb(32 35 39 / 46%);
+  /* Light along the upper edge of glass. */
+  --rx-glass-edge: inset 0 1px 0 rgb(255 255 255 / 12%);
+  --rx-pill: rgb(255 255 255 / 12%);
+  --rx-pill-shadow: none;
+  --rx-bar-shadow:
+    0 0 0 1px rgb(255 255 255 / 9%), 0 8px 28px -8px rgb(0 0 0 / 70%);
+  --rx-shine: rgb(255 255 255 / 4.6%);
   /* A dark panel keeps the same ink in both palettes. */
   --rx-mail: #7db4e6;
   --rx-task: #5bc596;
@@ -32,11 +41,20 @@
   --rx-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   /* Headings of the product, pricing and text pages. */
   --site-heading-font: var(--rx-font);
-  --site-heading-weight: 300;
+  --site-heading-weight: 480;
+  --rx-heading: 480;
   --rx-width: 1280px;
   --rx-pad: clamp(20px, 2.8vw, 40px);
   --rx-gap: clamp(72px, 8.9vw, 128px);
-  --rx-header: 56px;
+  /* The menu floats: a gap, the bar and a gap. */
+  --rx-header-gap: 10px;
+  --rx-header-bar: 48px;
+  --rx-header: calc(2 * var(--rx-header-gap) + var(--rx-header-bar));
+  /* How much of a tone colors a card, see `--rx-tile`. */
+  --rx-tile-mail: #16212c;
+  --rx-tile-task: #14251f;
+  --rx-tile-call: #241d19;
+  --rx-tile-doc: #221f2e;
   --rx-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* A spring with one soft overshoot (stiffness 180, damping 17), sampled. */
   --rx-spring: linear(
@@ -46,30 +64,45 @@
   );
 }
 html[data-palette="cream"] {
-  --rx-bg: #fff;
-  --rx-ink: #16181b;
-  --rx-muted: #62676e;
-  --rx-line: #ebebe9;
-  --rx-line-strong: #d5d6d4;
-  --rx-card: #f6f6f4;
-  --rx-card-hover: #f1f1ee;
+  --rx-bg: #fafaf8;
+  --rx-ink: #0c0d0f;
+  --rx-muted: #63676d;
+  --rx-line: #e6e6e2;
+  --rx-line-strong: #d0d0cb;
+  --rx-card: #f1f1ed;
+  --rx-card-hover: #e9e9e4;
   --rx-raised: #fff;
-  --rx-soft: #eaf5fe;
-  --rx-soft-ink: #27506f;
-  --rx-accent: #2f5f86;
+  --rx-soft: #e3f1fe;
+  --rx-soft-ink: #14507f;
+  --rx-accent: #1766a8;
+  --rx-vivid: #2586dd;
+  --rx-good: #0f8050;
   --rx-mark: #486780;
-  --rx-button: #16181b;
+  --rx-button: #0c0d0f;
   --rx-button-ink: #fff;
-  --rx-shadow: 0 1px 2px rgb(0 0 0 / 3%), 0 24px 60px -16px rgb(0 0 0 / 16%);
+  --rx-shadow:
+    0 2px 4px rgb(24 22 16 / 4%), 0 28px 64px -18px rgb(24 22 16 / 22%);
   --rx-float:
-    0 0 0 1px rgb(20 22 25 / 5%), 0 1px 2px rgb(0 0 0 / 3%),
-    0 12px 32px -12px rgb(0 0 0 / 12%);
-  --rx-glass: rgb(255 255 255 / 68%);
-  --rx-shine: rgb(255 255 255 / 85%);
-  --rx-mail: #2c6aa8;
-  --rx-task: #1b7a50;
-  --rx-call: #a4521b;
-  --rx-doc: #6b4fa3;
+    0 0 0 1px rgb(24 22 16 / 5%), 0 1px 2px rgb(24 22 16 / 5%),
+    0 4px 10px -3px rgb(24 22 16 / 7%), 0 12px 24px -12px rgb(24 22 16 / 13%);
+  --rx-glass: rgb(255 255 255 / 38%);
+  --rx-glass-edge:
+    inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(255 255 255 / 40%);
+  --rx-pill: #fff;
+  --rx-pill-shadow:
+    0 1px 2px rgb(15 23 42 / 6%), 0 0 0 0.5px rgb(15 23 42 / 6%);
+  --rx-bar-shadow:
+    0 0 0 1px rgb(24 22 16 / 7%), 0 2px 4px rgb(24 22 16 / 4%),
+    0 14px 36px -10px rgb(24 22 16 / 16%);
+  --rx-tile-mail: #e6eff9;
+  --rx-tile-task: #e3f2ea;
+  --rx-tile-call: #faeee4;
+  --rx-tile-doc: #eeeaf9;
+  --rx-shine: rgb(255 255 255 / 78%);
+  --rx-mail: #1766b8;
+  --rx-task: #0b7a4b;
+  --rx-call: #b34a0c;
+  --rx-doc: #6a45c4;
 }
 
 .rx-button {
@@ -84,7 +117,7 @@ html[data-palette="cream"] {
   border-radius: 999px;
   background: var(--rx-button);
   color: var(--rx-button-ink);
-  font: 400 14px/20px var(--rx-font);
+  font: 500 14px/20px var(--rx-font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -157,12 +190,7 @@ html[data-palette="cream"] {
     min-height: 44px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rx-app-icon,
-  .rx-button {
-    transition: none;
-  }
-  .rx-button:is(:hover, :active) {
-    transform: none;
-  }
+/* The page behind everything, so nothing white shows past its ends. */
+body {
+  background-color: var(--rx-bg);
 }

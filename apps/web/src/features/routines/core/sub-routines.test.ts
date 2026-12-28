@@ -148,7 +148,7 @@ describe('inlineSubRoutines', () => {
     ]);
   });
 
-  it('reads the prompt of the create’s own Ask AI step', () => {
+  it('reads the prompt of the create’s own Ask Rox step', () => {
     const source = `
       await macro.routines.create({
         name: 'Nudge',

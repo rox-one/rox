@@ -139,7 +139,8 @@ test('selects hub tabs by click and keyboard, with focus on the shown tab', asyn
   await page.keyboard.press('End');
   await expect(section).toHaveText('bots');
   await expect(tab('Webhook bots')).toBeFocused();
-  await expect(tab('Webhook bots')).toBeInViewport({ ratio: 1 });
+  // A row scrolls by whole pixels, so its end can be a fraction short.
+  await expect(tab('Webhook bots')).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press('ArrowRight');
   await expect(section).toHaveText('catalog');
   await expect(tab('Catalog')).toBeFocused();
@@ -577,7 +578,7 @@ for (const width of [390, 1280]) {
       await expect(files.getByText('Removed by the rollback')).toHaveCount(2);
       await expect(
         files.getByText(
-          'Changed or used after the import, so the rollback kept it'
+          'Changed or used after the import, or part of a later import, so the rollback kept it'
         )
       ).toHaveCount(1);
       await page.screenshot({

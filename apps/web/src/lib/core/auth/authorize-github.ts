@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { desktopAppLink } from '@core/auth/desktop-app-link';
 import {
   createNativeAuthSession,
@@ -7,11 +8,13 @@ import { toast } from '@core/component/Toast/Toast';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isDesktopPlatform } from '@core/util/platform';
+import { ThrownResultError } from '@core/util/result';
 import {
   githubLinkAuthorizationUrl,
   invalidateGithubLinkStatus,
 } from '@queries/auth';
 import { Telemetry } from '@rox-one/observability';
+import { findTooManyPendingLinks } from '@service-auth/pending-links-refusal';
 
 /**
  * Where GitHub consent started from the desktop app returns. The system
@@ -86,4 +89,49 @@ export async function linkGithubAccount(
   failureMessage: string
 ): Promise<boolean> {
   return await authorizeGithub(githubLinkAuthorizationUrl, failureMessage);
+}
+
+function formatRetryAt(retryAt: Date): string {
+  const locale = formatLocale();
+  const now = new Date();
+  const sameDay =
+    retryAt.getFullYear() === now.getFullYear() &&
+    retryAt.getMonth() === now.getMonth() &&
+    retryAt.getDate() === now.getDate();
+  return sameDay
+    ? new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(retryAt)
+    : new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(retryAt);
+}
+
+/**
+ * Turns a failed GitHub link initiation error into a user-facing message so
+ * rate limits, missing server configuration, and upstream outages surface
+ * distinctly instead of a generic failure.
+ */
+export function describeGithubConnectError(
+  error: unknown,
+  fallback: string
+): string {
+  if (!(error instanceof ThrownResultError)) return fallback;
+  const pending = findTooManyPendingLinks(error.errors);
+  if (pending) {
+    if (pending.retryAt && pending.retryAt.getTime() > Date.now()) {
+      return t('githubConnect.tooManyPendingAt', {
+        time: formatRetryAt(pending.retryAt),
+      });
+    }
+    return t('githubConnect.tooManyPending');
+  }
+  if (error.errors.some((entry) => entry.code === 'GITHUB_NOT_CONFIGURED')) {
+    return t('githubConnect.notConfigured');
+  }
+  if (error.errors.some((entry) => entry.code === 'GITHUB_UNAVAILABLE')) {
+    return t('githubConnect.unavailable');
+  }
+  return fallback;
 }

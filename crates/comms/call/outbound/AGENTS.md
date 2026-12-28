@@ -6,7 +6,8 @@ The outbound adapters behind the core's ports: storage, queues and external clie
 
 - `ai_call_summarizer`: AI-backed summarizer implementing `CallSummarizer`.
 - `channel_threads`: Channel thread roots implementing `ChannelThreads`.
-- `livekit_rtc_client`: LiveKit RTC client adapter implementing `CallRtcClient`.
+- `livekit_rtc_client`: LiveKit RTC client adapter implementing `CallRtcClient`; starts no
+  recorder when the recordings' storage refuses a write (`recording_upload`).
 - `pg_call_repo`: Postgres-backed repository implementing `CallRepository`.
 - `pg_imported_call_repo`: Atomic import persistence and owner-scoped reads.
 - `pg_voice_repo`: Postgres-backed repository implementing `VoiceRepository`.

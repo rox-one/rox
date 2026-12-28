@@ -50,14 +50,16 @@ async function previewErrorResponseHandler(
   return aiUsageErrorResponseHandler(response);
 }
 
-/** Why a run didn't start: usage limits, and the routine's apps. */
+/** Why a run didn't start: usage and run limits, and the routine's apps. */
 export type RunErrorCode =
   | typeof AI_USAGE_LIMIT_ERROR
+  | typeof MONTHLY_RUNS_ERROR
   | typeof ROUTINE_APPS_ERROR;
 
 async function runErrorResponseHandler(response: Response) {
   return (
     (await readAiUsageLimitError(response)) ??
+    (await readMonthlyRunsError(response)) ??
     (await readRoutineAppsError(response)) ??
     statusError(response.status)
   );
@@ -99,6 +101,7 @@ import {
   getAcceptSuggestionUrl,
   getDismissSuggestionUrl,
   getExecuteRoutinePlanUrl,
+  getGetMonthlyRunsUrl,
   getGetRoutinePlanUrl,
   getGetSuggestionGenerationUrl,
   getListSuggestionsUrl,
@@ -121,6 +124,7 @@ import type {
   ExecutionRecordResponse,
   GenerationOverview,
   InProgressExecution,
+  MonthlyRuns,
   PlanPreview,
   PreviewTaskPlanRequest,
   RegenerationCooldown,
@@ -138,6 +142,7 @@ import type {
   UnusableKnob,
 } from './generated/schemas';
 
+import { type MONTHLY_RUNS_ERROR, readMonthlyRunsError } from './monthly-runs';
 import {
   type ROUTINE_LIMIT_ERROR,
   routineLimitErrorResponseHandler,
@@ -276,6 +281,12 @@ export const scheduledActionClient = {
     );
     return result.map(() => ({ success: true }));
   },
+
+  /** The caller's routine runs this month, and how many it includes. */
+  getMonthlyRuns: async () =>
+    scheduledActionFetch<MonthlyRuns>(getGetMonthlyRunsUrl(), {
+      method: 'GET',
+    }),
 
   runNow: async (args: { scheduleId: string }) =>
     fetchWithToken<InProgressExecution, RunErrorCode>(

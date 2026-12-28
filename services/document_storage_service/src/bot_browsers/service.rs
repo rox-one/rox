@@ -21,10 +21,12 @@ use bots_core::{
         BotBrowserHandBack, BotBrowserRequest, BotBrowserRequestStatus, BotBrowserScreenMode,
         BotBrowserSession, BotBrowserState, BrowserControl, BrowserScreenError, ScreenAddress,
     },
+    proposals::{SiteAsk, ask_for_site},
 };
 use bots_outbound::{
     browser_access::PgBrowserAccess,
     browser_sessions::{NewBrowser, PgBrowserSessions, RequestEnd, WaitingRequest},
+    pg_bots_repo::PgBotsRepo,
 };
 use extension_packages::agent_browser::{
     ACCESS_CHANGED, AgentBrowser, BrowserRuntime, BrowserSessionRecord, BrowserSessionView,
@@ -44,6 +46,9 @@ use uuid::Uuid;
 use super::charges::charge_until;
 use super::storage::BotBrowserStorage;
 use crate::extensions_runtime::BotBrowser;
+
+/// The package's code for a page off the owner's list.
+const HOST_NOT_ALLOWED: &str = "host_not_allowed";
 
 /// How often open browsers are looked after.
 const LOOK_AFTER_EVERY: Duration = Duration::from_secs(30);
@@ -86,6 +91,8 @@ pub(super) enum StepEnd {
     /// The owner has to watch first. Holds the browser, when it was opened for
     /// this.
     WaitsToBeWatched(Option<Value>),
+    /// The owner has to allow this site first, and was asked in the bot's chat.
+    WaitsForSite(Site),
 }
 
 /// See the module.
@@ -93,6 +100,7 @@ pub(crate) struct BotBrowserService<R> {
     pub(super) runtime: Arc<R>,
     pub(super) db: PgPool,
     pub(super) store: PgBrowserSessions,
+    pub(super) proposals: PgBotsRepo,
     pub(super) access: Arc<BrowserAccess<PgBrowserAccess>>,
     pub(super) logins: BrowserLogins<PgBrowserAccess>,
     pub(super) notices: Arc<dyn BrowserNotices>,
@@ -173,8 +181,69 @@ impl<R: BrowserRuntime + 'static> BotBrowserService<R> {
         }
     }
 
-    /// Take the step `tool` of `working` with `input`.
+    /// Take the step `tool` of `working` with `input`. A site its owner hasn't
+    /// allowed is put before them instead.
     pub(super) async fn step(
+        &self,
+        user: &RoxUserIdStr<'static>,
+        working: WorkingBot,
+        tool: &str,
+        input: &Value,
+    ) -> anyhow::Result<StepEnd> {
+        let end = self.take_step(user, working, tool, input).await?;
+        let off_the_list =
+            matches!(&end, StepEnd::Refused(reason) if reason.starts_with(HOST_NOT_ALLOWED));
+        let address = input.get("url").and_then(Value::as_str);
+        let (true, Some(Ok(host))) = (off_the_list, address.map(page_host)) else {
+            return Ok(end);
+        };
+        Ok(self
+            .ask_for_site(user, working, &host)
+            .await?
+            .unwrap_or(end))
+    }
+
+    /// Ask the owner to allow `host`; `None` when that can't help.
+    async fn ask_for_site(
+        &self,
+        user: &RoxUserIdStr<'static>,
+        working: WorkingBot,
+        host: &str,
+    ) -> anyhow::Result<Option<StepEnd>> {
+        let Some(site) = self.access.site_to_allow(working.bot, host).await? else {
+            return Ok(None);
+        };
+        let asked = ask_for_site(
+            &self.proposals,
+            SiteAsk {
+                owner: user,
+                bot: working.bot,
+                // A run doesn't wait: the owner may answer days later.
+                agent_session: working.run.is_none().then_some(working.agent_session),
+                site: &site,
+            },
+        )
+        .await?;
+        let Some(proposal) = asked else {
+            return Ok(Some(StepEnd::Refused(
+                "sites_waiting: your owner already has several sites of yours to answer in your \
+                 chat. Open no other new site until they did."
+                    .to_owned(),
+            )));
+        };
+        tracing::info!(proposal = %proposal.id, bot = %working.bot, "asked an owner to allow a site");
+        Ok(Some(if working.run.is_none() {
+            StepEnd::WaitsForSite(site)
+        } else {
+            StepEnd::Refused(format!(
+                "{HOST_NOT_ALLOWED}: your owner hasn't allowed {} yet and was asked in your chat. \
+                 Don't wait for it: finish what doesn't need it, then end your turn.",
+                site.as_str()
+            ))
+        }))
+    }
+
+    async fn take_step(
         &self,
         user: &RoxUserIdStr<'static>,
         working: WorkingBot,
@@ -635,7 +704,7 @@ fn screen_error(error: PackageError) -> BrowserScreenError {
         "session_stopped_or_expired" | SESSION_CLOSED => BrowserScreenError::Closed,
         "control_not_taken" => BrowserScreenError::NotTaken,
         "control_revoked" | REVISION_CONFLICT => BrowserScreenError::Changed,
-        "host_not_allowed" => BrowserScreenError::PageNotListed,
+        HOST_NOT_ALLOWED => BrowserScreenError::PageNotListed,
         ROX_HOST | ACCESS_CHANGED | "bot_paused" => BrowserScreenError::Refused,
         // A page that is just being replaced can't answer either.
         "browser_busy" | "browser_unavailable" | "page_timeout" | "page_failed" => {

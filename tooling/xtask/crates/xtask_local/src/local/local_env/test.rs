@@ -230,6 +230,19 @@ fn boot_stubs_are_local_only() {
     );
 }
 
+/// document_storage_service reads both at boot and exits without them, which
+/// took every document and channel route off a stack without Doppler.
+#[test]
+fn document_storage_boot_keys_are_present_without_doppler() {
+    let env = local_env();
+    for key in ["GROQ_API_KEY", "POSTHOG_API_KEY"] {
+        assert!(
+            env.get(key).is_some_and(|value| !value.is_empty()),
+            "{key} is missing, so document_storage_service would not start"
+        );
+    }
+}
+
 /// authentication_service refuses to start unless every configured Stripe
 /// price id has this shape
 /// (`services/authentication_service/src/config.rs::configured_price_id`).

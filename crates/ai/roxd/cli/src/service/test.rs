@@ -34,7 +34,7 @@ fn creates_a_config_from_setup_flags() {
     let directory = tempfile::tempdir().expect("temp dir");
     // Neither the config directory nor the workspace exist yet; setup
     // creates both.
-    let path = directory.path().join("state").join("macrod.toml");
+    let path = directory.path().join("state").join("roxd.toml");
     let workspace = directory.path().join("workspace");
     let agent = agent_catalog::custom("hermes acp").expect("custom agent");
 
@@ -45,6 +45,7 @@ fn creates_a_config_from_setup_flags() {
             config: None,
             profile: None,
             agent: Some("custom".to_owned()),
+            agent_command: None,
             workspace: Some(workspace.clone()),
         },
         Some(agent),
@@ -63,7 +64,7 @@ fn creates_a_config_from_setup_flags() {
 #[test]
 fn reconfigures_without_dropping_credentials() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
     let workspace = directory.path().join("workspace");
     let agent = agent_catalog::custom("hermes acp").expect("custom agent");
     configure(
@@ -73,6 +74,7 @@ fn reconfigures_without_dropping_credentials() {
             config: None,
             profile: None,
             agent: Some("custom".to_owned()),
+            agent_command: None,
             workspace: Some(workspace),
         },
         Some(agent),
@@ -97,6 +99,7 @@ fn reconfigures_without_dropping_credentials() {
             config: None,
             profile: None,
             agent: None,
+            agent_command: None,
             workspace: Some(moved.clone()),
         },
         None,
@@ -113,7 +116,7 @@ fn reconfigures_without_dropping_credentials() {
 #[test]
 fn reconfiguring_drops_settings_older_releases_wrote() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
     let workspace = directory.path().join("workspace");
     std::fs::write(
         &path,
@@ -151,6 +154,7 @@ path = "{workspace}"
             config: None,
             profile: None,
             agent: Some("custom".to_owned()),
+            agent_command: None,
             workspace: Some(workspace.clone()),
         },
         Some(agent_catalog::custom("hermes acp").expect("custom agent")),
@@ -172,7 +176,7 @@ path = "{workspace}"
 #[test]
 fn creating_a_config_requires_an_agent() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
     let error = configure(
         &path,
         &ServiceOptions {
@@ -180,6 +184,7 @@ fn creating_a_config_requires_an_agent() {
             config: None,
             profile: None,
             agent: None,
+            agent_command: None,
             workspace: Some(directory.path().to_owned()),
         },
         None,
@@ -191,7 +196,7 @@ fn creating_a_config_requires_an_agent() {
 #[tokio::test]
 async fn system_service_mode_exits_cleanly_when_config_missing_or_unpaired() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let missing_path = directory.path().join("macrod.toml");
+    let missing_path = directory.path().join("roxd.toml");
 
     // Missing config under `--ignore-stdin-eof` exits cleanly (status 0) so
     // launchd / systemd / Task Scheduler do not crash-loop before pairing.
@@ -200,6 +205,7 @@ async fn system_service_mode_exits_cleanly_when_config_missing_or_unpaired() {
         config: Some(missing_path.clone()),
         profile: None,
         agent: None,
+        agent_command: None,
         workspace: None,
     })
     .await
@@ -219,6 +225,7 @@ async fn system_service_mode_exits_cleanly_when_config_missing_or_unpaired() {
         config: Some(missing_path),
         profile: None,
         agent: None,
+        agent_command: None,
         workspace: None,
     })
     .await
@@ -352,4 +359,191 @@ mod wait_for_claim {
 
         assert!(error.to_string().contains("expired"), "{error}");
     }
+}
+
+/// A home directory where another program keeps `config` in `.macrod`.
+struct SharedFolder {
+    home: tempfile::TempDir,
+    config: &'static str,
+}
+
+impl SharedFolder {
+    const OLD: &'static str = r#"[macro]
+api_url = "https://gateway.macro.com/agent-harness"
+storage_url = "https://gateway.macro.com/dss"
+
+[identity]
+scope = "personal"
+
+[harness]
+command = "hermes"
+
+[workspace]
+path = "/work"
+
+[credentials]
+harness_id = "00000000-0000-0000-0000-0000004a125a"
+token = "mhns_other"
+"#;
+    const CURRENT: &'static str = r#"# [macro]
+# api_url = "https://gateway.macro.com/agent-harness"
+
+[harness]
+command = "hermes"
+
+[workspace]
+path = "/work"
+
+[credentials]
+harness_id = "00000000-0000-0000-0000-0000004a125a"
+token = "mhns_other"
+"#;
+
+    fn with(config: &'static str) -> Self {
+        let home = tempfile::tempdir().expect("home");
+        let computer = Self { home, config };
+        std::fs::create_dir(computer.path().parent().expect("folder")).expect("folder");
+        std::fs::write(computer.path(), config).expect("config");
+        computer
+    }
+
+    fn path(&self) -> PathBuf {
+        self.home.path().join(".macrod").join("macrod.toml")
+    }
+
+    /// The file is as the other program left it, and nothing was put beside it.
+    fn assert_untouched(&self) {
+        assert_eq!(
+            std::fs::read_to_string(self.path()).expect("config"),
+            self.config
+        );
+        let names: Vec<_> = std::fs::read_dir(self.path().parent().expect("folder"))
+            .expect("folder")
+            .map(|entry| entry.expect("entry").file_name())
+            .collect();
+        assert_eq!(names, ["macrod.toml"]);
+    }
+
+    fn options(&self) -> ServiceOptions {
+        ServiceOptions {
+            agent_command: None,
+            ignore_stdin_eof: false,
+            config: Some(self.path()),
+            profile: None,
+            agent: None,
+            workspace: None,
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_service_neither_starts_on_nor_touches_another_programs_file() {
+    for config in [SharedFolder::OLD, SharedFolder::CURRENT] {
+        let computer = SharedFolder::with(config);
+
+        let error = run(computer.options()).await.expect_err("refused");
+        assert!(needs_action(&error), "{error:?}");
+
+        // Setting the computer up would have rewritten the file.
+        let workspace = computer.home.path().join("work");
+        let error = run(ServiceOptions {
+            workspace: Some(workspace.clone()),
+            ..computer.options()
+        })
+        .await
+        .expect_err("refused");
+        assert!(needs_action(&error), "{error:?}");
+        assert!(!workspace.exists());
+
+        // An OS service manager must not restart it in a loop.
+        run(ServiceOptions {
+            ignore_stdin_eof: true,
+            ..computer.options()
+        })
+        .await
+        .expect("a clean exit");
+
+        computer.assert_untouched();
+    }
+}
+
+#[tokio::test]
+async fn another_running_program_is_not_mistaken_for_a_roxd() {
+    let computer = SharedFolder::with(SharedFolder::CURRENT);
+    let _other_running = config::lock(&computer.path()).expect("lock");
+
+    let error = run(computer.options()).await.expect_err("refused");
+
+    assert!(needs_action(&error), "{error:?}");
+}
+
+#[test]
+fn no_edit_reaches_another_programs_file() {
+    let computer = SharedFolder::with(SharedFolder::CURRENT);
+
+    configure(
+        &computer.path(),
+        &ServiceOptions {
+            workspace: Some(computer.home.path().to_owned()),
+            ..computer.options()
+        },
+        None,
+    )
+    .expect_err("refused");
+
+    computer.assert_untouched();
+}
+
+#[test]
+fn inspect_reports_no_config_to_start_on_beside_another_program() {
+    for config in [SharedFolder::OLD, SharedFolder::CURRENT] {
+        let computer = SharedFolder::with(config);
+
+        let inspection: serde_json::Value =
+            serde_json::from_str(&inspect_json(Some(computer.path()), None).expect("inspect"))
+                .expect("JSON");
+
+        assert_eq!(inspection["exists"], false);
+        assert_eq!(inspection["paired"], false);
+        assert!(
+            inspection["error"]
+                .as_str()
+                .is_some_and(|error| error.contains("not a Rox settings file"))
+        );
+        computer.assert_untouched();
+    }
+}
+
+#[test]
+fn a_config_rox_created_in_the_shared_folder_keeps_working() {
+    let home = tempfile::tempdir().expect("home");
+    let path = home.path().join(".macrod").join("macrod.toml");
+    configure(
+        &path,
+        &ServiceOptions {
+            agent_command: None,
+            ignore_stdin_eof: false,
+            config: None,
+            profile: None,
+            agent: Some("custom".to_owned()),
+            workspace: Some(home.path().join("work")),
+        },
+        Some(agent_catalog::custom("hermes acp").expect("custom agent")),
+    )
+    .expect("configure");
+    ConfigForm::load(&path)
+        .expect("load form")
+        .persist_credentials(&HarnessCredentials {
+            harness_id: HarnessId::TEST_A,
+            token: "mhns_test_secret".to_owned(),
+            pairing_id: None,
+        })
+        .expect("persist credentials");
+
+    let inspection: serde_json::Value =
+        serde_json::from_str(&inspect_json(Some(path), None).expect("inspect")).expect("JSON");
+
+    assert_eq!(inspection["exists"], true);
+    assert_eq!(inspection["paired"], true);
+    assert_eq!(inspection["error"], serde_json::Value::Null);
 }

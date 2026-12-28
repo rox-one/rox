@@ -241,6 +241,7 @@ check	pr-ci.yml	rox-box-vm/vm-tests	Macro box VM tests / macro box VM tests
 check	pr-ci.yml	macrod-update/linux	macrod update / macrod update (linux)
 check	pr-ci.yml	macrod-update/macos	macrod update / macrod update (macos)
 check	pr-ci.yml	macrod-update/windows	macrod update / macrod update (windows)
+check	pr-ci.yml	code-graph-advisory	Code graph advisory
 check	pr-ci.yml	gate	CI gate
 check	pr-privacy-check.yml	check	PR text has no personal or support-channel details
 check	publish-android-play.yml	publish	Upload to internal testing
@@ -280,6 +281,7 @@ check	reusable_deploy_service.yml	deploy	Deploy ${{ inputs.service-name }}
 check	reusable_preview_service.yml	preview	preview
 check	rox_ext_e2e.yml	suite	Extensions end-to-end
 check	sdk-check.yml	check-package	SDK Package Check
+check	stand_check.yml	stand	Servers on a temporary stand
 check	sync-public-releases.yml	sync	Copy releases to the public repository
 check	teammate-runtime-release.yml	release	Publish the teammate runtime release
 check	test_macro_box_vm.yml	vm-tests	macro box VM tests

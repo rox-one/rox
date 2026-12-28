@@ -1,6 +1,6 @@
 /* Website chrome sets its own type, apart from the pages it surrounds. */
 .rx {
-  font: 300 16px/24px var(--rx-font);
+  font: 400 16px/24px var(--rx-font);
   letter-spacing: 0;
   color: var(--rx-ink);
 }
@@ -12,13 +12,16 @@
   outline-offset: 2px;
 }
 
+/* A bar of glass that floats over the page, whatever is scrolled below it. */
 .rx-header {
   position: fixed;
   z-index: 80;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--rx-header);
+  top: var(--rx-header-gap);
+  right: 16px;
+  left: 16px;
+  max-width: calc(var(--rx-width) - 2 * var(--rx-pad) + 36px);
+  height: var(--rx-header-bar);
+  margin: 0 auto;
 }
 /* The glass is a layer of its own: a blurred header would keep the panels
    inside it from blurring the page. */
@@ -26,36 +29,47 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-bottom: 1px solid transparent;
+  border-radius: 999px;
   background: var(--rx-glass);
-  backdrop-filter: blur(16px) saturate(1.6);
-  transition: border-color 160ms ease;
+  box-shadow: var(--rx-bar-shadow), var(--rx-glass-edge);
+  backdrop-filter: blur(20px) saturate(1.9);
+  transition: background-color 240ms ease;
 }
-.rx-header[data-scrolled]::before,
-.rx-header[data-open="true"]::before {
-  border-color: color-mix(in srgb, var(--rx-line) 70%, transparent);
+/* Text scrolls under the bar now, so the glass gets a little denser. */
+.rx-header[data-scrolled]::before {
+  background: color-mix(in srgb, var(--rx-bg) 18%, var(--rx-glass));
+}
+/* How far the page is read, along the lower edge of the bar. */
+.rx-progress {
+  position: absolute;
+  right: 26px;
+  bottom: 0;
+  left: 26px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--rx-vivid) 30%);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 .rx-header-bar {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   box-sizing: border-box;
-  max-width: var(--rx-width);
   height: 100%;
-  margin: 0 auto;
-  padding: 0 var(--rx-pad);
+  padding: 0 6px 0 14px;
 }
 .rx-logo {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
   min-height: 44px;
+  padding: 0 6px;
   color: var(--rx-ink);
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
   text-decoration: none;
 }
 .rx-header-actions {
@@ -95,7 +109,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--rx-ink);
-  font: 350 13.5px/20px var(--rx-font);
+  font: 450 13.5px/20px var(--rx-font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -137,7 +151,7 @@
   border-radius: 12px;
   color: var(--rx-ink);
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 20px;
   text-decoration: none;
   transition: background-color 160ms ease;
@@ -161,7 +175,7 @@ a.rx-menu-link:hover > svg {
   display: block;
   color: var(--rx-muted);
   font-size: 12.5px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 18px;
 }
 .rx-menu-title {
@@ -178,14 +192,53 @@ a.rx-menu-link:hover > svg {
     flex: 1 1 auto;
     justify-content: center;
   }
-  .rx-nav-item:hover,
-  .rx-nav-item[aria-current],
-  .rx-nav-item[aria-expanded="true"] {
-    background: color-mix(in srgb, var(--rx-ink) 5%, transparent);
+  .rx-nav-item {
+    min-height: 34px;
+  }
+  .rx-nav-item:is(:hover, [aria-current], [aria-expanded="true"]) {
+    background: var(--rx-pill);
+    box-shadow: var(--rx-pill-shadow);
+  }
+  /* One pill slides from item to item: to the pointer, else to the open menu,
+     else to the current page. */
+  @supports (anchor-name: --rx) and selector(:has(a)) {
+    .rx-nav-item:is(:hover, [aria-current], [aria-expanded="true"]) {
+      background: none;
+      box-shadow: none;
+    }
+    .rx-nav-item {
+      z-index: 1;
+    }
+    .rx-nav-item:hover,
+    .rx-nav:not(:has(.rx-nav-item:hover)) .rx-nav-item[aria-expanded="true"],
+    .rx-nav:not(:has(.rx-nav-item:is(:hover, [aria-expanded="true"])))
+      .rx-nav-item[aria-current] {
+      anchor-name: --rx-pill;
+    }
+    .rx-nav::after {
+      content: "";
+      position: absolute;
+      position-anchor: --rx-pill;
+      top: anchor(top, 50%);
+      right: anchor(right, 50%);
+      bottom: anchor(bottom, 50%);
+      left: anchor(left, 50%);
+      border-radius: 999px;
+      background: var(--rx-pill);
+      box-shadow: var(--rx-pill-shadow);
+      opacity: 0;
+      transition:
+        left 420ms var(--rx-ease),
+        right 420ms var(--rx-ease),
+        opacity 200ms ease;
+    }
+    .rx-nav:has(.rx-nav-item:is(:hover, [aria-current], [aria-expanded="true"]))::after {
+      opacity: 1;
+    }
   }
   .rx-nav-login {
     position: absolute;
-    right: calc(var(--rx-pad) + 212px);
+    right: 224px;
   }
   .rx-new {
     position: absolute;
@@ -197,7 +250,7 @@ a.rx-menu-link:hover > svg {
   }
   .rx-menu-panel {
     position: absolute;
-    top: calc(100% + 10px);
+    top: calc(100% + 14px);
     left: 0;
     width: 280px;
     padding: 10px;
@@ -209,6 +262,10 @@ a.rx-menu-link:hover > svg {
     overflow-y: auto;
     transform-origin: 40px 0;
     animation: rx-menu-in 420ms var(--rx-spring);
+  }
+  .rx-menu-link {
+    animation: rx-menu-in 460ms var(--rx-spring) backwards;
+    animation-delay: calc(40ms + var(--i, 0) * 28ms);
   }
   .rx-menu-panel[data-columns="3"] {
     display: grid;
@@ -233,13 +290,15 @@ a.rx-menu-link:hover > svg {
     width: 44px;
     height: 44px;
   }
+  /* The menu fills the page behind the bar, which stays where it is. */
   .rx-header[data-open="true"] .rx-nav {
     position: fixed;
-    inset: calc(var(--rx-header) + 1px) 0 0;
+    z-index: -1;
+    inset: 0;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding: 8px var(--rx-pad) 40px;
+    padding: calc(var(--rx-header) + 4px) var(--rx-pad) 40px;
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--rx-bg);
@@ -251,7 +310,7 @@ a.rx-menu-link:hover > svg {
     border-bottom: 1px solid var(--rx-line);
     border-radius: 0;
     font-size: 18px;
-    font-weight: 300;
+    font-weight: 450;
     line-height: 24px;
   }
   .rx-nav-item svg {
@@ -275,8 +334,13 @@ a.rx-menu-link:hover > svg {
   }
 }
 @media (max-width: 419px) {
+  .rx-header {
+    right: 10px;
+    left: 10px;
+  }
   .rx-header-bar {
     gap: 8px;
+    padding-left: 12px;
   }
   .rx-header-actions {
     gap: 0;
@@ -284,12 +348,5 @@ a.rx-menu-link:hover > svg {
   .rx-header-actions .rx-button {
     padding: 0 12px;
     font-size: 13px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rx-header *,
-  .rx-header::before {
-    animation: none !important;
-    transition: none !important;
   }
 }

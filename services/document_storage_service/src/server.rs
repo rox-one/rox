@@ -46,6 +46,7 @@ use documents_inbound::axum_router::DocumentRouterState;
 use documents_outbound::pg_document_repo::PgDocumentRepo;
 use documents_outbound::s3_upload_url::S3UploadUrlAdapter;
 use dynamodb_client::DynamodbClient;
+use email_links_core::ports::InboxDirectory as _;
 use embedding::embedding_provider::openai::TextEmbedding3Small;
 use entity_registry_core::OwnerGrantPolicy;
 use entity_registry_db_utils::OwnedEntityRegistrar;
@@ -424,6 +425,15 @@ async fn run_server() -> anyhow::Result<()> {
         "initialized db connection"
     );
 
+    // With the switch on, agent_loop asks this before every model call.
+    let email_links = email_links_outbound::PgEmailLinks::new(db.clone());
+    agent_loop::install_direct_ai_policy(Arc::new(
+        move |user: rox_user_id::user_id::RoxUserIdStr<'static>| {
+            let email_links = email_links.clone();
+            async move { Ok(email_links.has_google_mail(user.as_ref()).await?) }
+        },
+    ));
+
     let readonly_limits = db_pools::readonly_limits(config.environment);
 
     let readonly_connection = async {
@@ -652,9 +662,13 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .context("unable to create opensearch client")?;
 
-    if let Err(e) = opensearch_client.health().await {
-        tracing::error!(error=?e, "error connecting to opensearch");
-        return Err(e);
+    if config.opensearch_required_at_start {
+        opensearch_client
+            .health()
+            .await
+            .inspect_err(|error| tracing::error!(?error, "error connecting to opensearch"))?;
+    } else {
+        tracing::info!("starting without a check of the search index");
     }
     tracing::trace!("initialized opensearch client");
 
@@ -2330,6 +2344,7 @@ async fn run_server() -> anyhow::Result<()> {
             .coding_agent_tool_context
             .sessions
             .clone(),
+        bot_browsers.access.clone(),
         open_browsers.clone(),
     );
     consumer_tracker.spawn(crate::bot_changes::finish_deletions(

@@ -155,7 +155,7 @@ export function TaskGroupHeader(props: {
         <Layer depth={3}>
           <ComposerSurface
             as="div"
-            resting
+            resting="band"
             data-highlighted={props.focused || undefined}
             class={cn(
               'group/header relative mr-1 my-0.5 w-[calc(100%-0.5rem)] rounded-xl text-ink-muted hover:bg-active',

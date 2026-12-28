@@ -104,7 +104,7 @@ pub(crate) enum ProfileResolution {
     Invalid(String),
 }
 
-/// Execute one validated MCP `tools/call` against this user's `~/.macrod`.
+/// Execute one validated MCP `tools/call` against this user's `~/.roxd`.
 pub(crate) async fn execute_tool_call(
     call: McpToolCall,
     cli_profile: Option<&str>,
@@ -115,7 +115,7 @@ pub(crate) async fn execute_tool_call(
         Err(error) => {
             return tool_result_response(
                 call.id,
-                &format!("Could not locate ~/.macrod directory: {error}"),
+                &format!("Could not locate ~/.roxd directory: {error}"),
                 None,
                 true,
             );
@@ -176,7 +176,26 @@ pub(crate) async fn execute_tool_call_in_home(
 /// 3. Sole running profile
 /// 4. Ambiguous error listing running profiles if >1 are running
 /// 5. Default profile if paired, else sole paired profile, else default (unpaired)
+///
+/// A profile whose file is another program's is refused: the socket beside it
+/// is that program's too.
 pub(crate) fn resolve_target_profile(
+    home: &MacrodHome,
+    tool_profile: Option<&str>,
+    cli_profile: Option<&str>,
+) -> ProfileResolution {
+    match choose_target_profile(home, tool_profile, cli_profile) {
+        ProfileResolution::Selected(target) => {
+            match crate::config::refuse_foreign(&target.config_path) {
+                Ok(()) => ProfileResolution::Selected(target),
+                Err(foreign) => ProfileResolution::Invalid(foreign.to_string()),
+            }
+        }
+        other => other,
+    }
+}
+
+fn choose_target_profile(
     home: &MacrodHome,
     tool_profile: Option<&str>,
     cli_profile: Option<&str>,
@@ -238,8 +257,8 @@ fn build_default_target(home: &MacrodHome) -> ProfileResolution {
 }
 
 fn build_explicit_profile(home: &MacrodHome, requested: &str) -> ProfileResolution {
-    // Prefer a named profile `~/.macrod/profiles/default.toml` only when it
-    // actually exists on disk; otherwise `"default"` selects `~/.macrod/macrod.toml`.
+    // Prefer a named profile `~/.roxd/profiles/default.toml` only when it
+    // actually exists on disk; otherwise `"default"` selects `~/.roxd/roxd.toml`.
     if requested == DEFAULT_PROFILE_NAME {
         if let Ok(named) = requested.parse::<ProfileName>() {
             let named_path = home.profile_config(&named);
@@ -676,6 +695,10 @@ fn format_disconnect_output(id: Value, output: DisconnectToolOutput) -> Value {
     tool_result_response(id, &text, structured, false)
 }
 
+/// Opens a config created without the template. The address shows whose file
+/// it is; see [`crate::config::owner`].
+const CREATED_CONFIG_HEADER: &str = "# Settings of Rox (https://app.rox.one) on this computer.\n\n";
+
 enum PairedConfigState {
     Paired(Box<Config>),
     Unpaired(RoxApi),
@@ -926,7 +949,8 @@ fn persist_claimed_credentials(
     creds_table["token"] = toml_edit::value(credentials.token.clone());
     doc["credentials"] = toml_edit::Item::Table(creds_table);
 
-    crate::private_file::write(config_path, doc.to_string().as_bytes())?;
+    let contents = format!("{CREATED_CONFIG_HEADER}{doc}");
+    crate::private_file::write(config_path, contents.as_bytes())?;
     Ok(())
 }
 

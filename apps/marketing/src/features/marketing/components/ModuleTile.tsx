@@ -1,17 +1,27 @@
 import Arrow from '@icon/system/regular/arrow-up-right.svg';
-import type { MODULES } from '../core/modules';
+import type { Module, ModuleId } from '../core/modules';
+import { Show } from 'solid-js';
 import { SiteIcon } from './SiteIcon';
-import { SceneHost } from './scenes/SceneHost';
+import { SceneDeck } from './scenes/SceneDeck';
 
-/** A part of Rox: its name, one sentence and a scene that can be tried. The
-    card leads to the page of the part; the scene keeps its own presses. */
-export function ModuleTile(props: { module: (typeof MODULES)[number] }) {
+/** A part of Rox: its name, one sentence and scenes that can be tried. The
+    card leads to the page of the part; the scenes keep their own presses. */
+export function ModuleTile(props: { module: Module & { id: ModuleId } }) {
   return (
     <article class="rx-tile" data-kind={props.module.id}>
       <div class="rx-tile-head">
         <h3>
           <SiteIcon name={props.module.icon} />
-          <a href={props.module.href}>{props.module.title}</a>
+          <a href={props.module.href}>
+            {props.module.title}{' '}
+            <span>
+              {props.module.aside}
+              <Show when={props.module.strong}>
+                {' '}
+                <b>{props.module.strong}</b>
+              </Show>
+            </span>
+          </a>
         </h3>
         <Arrow
           class="rx-tile-arrow"
@@ -21,7 +31,7 @@ export function ModuleTile(props: { module: (typeof MODULES)[number] }) {
         />
         <p>{props.module.text}</p>
       </div>
-      <SceneHost id={props.module.id} />
+      <SceneDeck id={props.module.id} />
     </article>
   );
 }

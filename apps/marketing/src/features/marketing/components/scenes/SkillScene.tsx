@@ -1,6 +1,7 @@
 import { For, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { AgentAvatar, Fold, Tick } from './parts';
 
 const SKILLS = [
@@ -46,6 +47,15 @@ export function SkillScene() {
                 type="button"
                 aria-pressed={index() === place()}
                 onClick={() => scene.go(place() * PHASES + 4)}
+                ref={hint({
+                  icon: 'skill',
+                  title: skill.title,
+                  note: `Навык, правил: ${skill.rules.length}`,
+                  rows: [
+                    ['Автор', 'Анна'],
+                    ['Вызов', `/${skill.title}`],
+                  ],
+                })}
               >
                 <SiteIcon name="skill" size={14} />
                 {skill.title}
@@ -57,19 +67,32 @@ export function SkillScene() {
       <Show when={SKILLS[index()] ?? SKILLS[0]} keyed>
         {(skill) => (
           <div class="rs-agent-talk">
-            <p class="rs-bubble">
+            <p
+              class="rs-bubble"
+              ref={hint({
+                who: 'anna',
+                title: 'Ваш запрос',
+                note: `С навыком «${skill.title}», сегодня в 10:42`,
+              })}
+            >
               <span class="rs-tag" data-tone="blue">
                 /{skill.title}
               </span>{' '}
               {skill.ask}
             </p>
             <div class="rs-agent-answer">
-              <AgentAvatar />
+              <AgentAvatar doing="Работает по навыку" />
               <div>
                 <For each={skill.rules}>
                   {(rule, place) => (
                     <Fold open={phase() >= place()}>
-                      <span class="rs-agent-step">
+                      <span
+                        class="rs-agent-step rs-text"
+                        ref={hint(() => ({
+                          title: `Правило ${place() + 1} из ${skill.rules.length}`,
+                          note: phase() > place() ? 'Соблюдено' : 'Выполняется',
+                        }))}
+                      >
                         <Tick on={phase() > place()} />
                         {rule}
                       </span>

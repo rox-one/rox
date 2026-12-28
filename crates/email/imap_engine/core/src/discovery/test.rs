@@ -48,3 +48,49 @@ fn fastmail_discovery_preserves_the_validated_identity_in_both_usernames() {
     assert_eq!(smtp.host, "smtp.fastmail.com");
     assert!(settings.steer.is_none());
 }
+
+#[test]
+fn mail_ru_domains_offer_tls_mail_settings_and_app_password_help() {
+    for domain in ["mail.ru", "inbox.ru", "bk.ru", "list.ru", "internet.ru"] {
+        let address =
+            rox_user_id::email::EmailStr::try_from(format!("User+Tag@{domain}")).unwrap();
+        let settings = discover(&address.0).unwrap();
+        assert_eq!(settings.provider.as_deref(), Some("Mail.ru"));
+        assert_eq!(
+            settings.help_url.as_deref(),
+            Some("https://help.mail.ru/mail/login/mailer/")
+        );
+        assert!(settings.steer.is_none());
+        assert!(!settings.host_confirmation_required);
+
+        let imap = settings.imap.unwrap();
+        let smtp = settings.smtp.unwrap();
+        assert_eq!(imap.username, address.0.email_str());
+        assert_eq!(smtp.username, address.0.email_str());
+        assert_eq!(imap.host, "imap.mail.ru");
+        assert_eq!((imap.port, imap.tls), (993, TlsMode::Implicit));
+        assert_eq!(smtp.host, "smtp.mail.ru");
+        assert_eq!((smtp.port, smtp.tls), (465, TlsMode::Implicit));
+    }
+}
+
+#[test]
+fn yandex_domains_offer_existing_tls_settings_and_app_password_help() {
+    for domain in ["yandex.com", "yandex.ru", "yandex.by", "yandex.kz", "ya.ru"] {
+        let address = rox_user_id::email::EmailStr::try_from(format!("user@{domain}")).unwrap();
+        let settings = discover(&address.0).unwrap();
+        assert_eq!(settings.provider.as_deref(), Some("Yandex"));
+        assert!(settings.help_url.is_some());
+        assert!(settings.steer.is_none());
+        assert!(!settings.host_confirmation_required);
+
+        let imap = settings.imap.unwrap();
+        let smtp = settings.smtp.unwrap();
+        assert_eq!(imap.username, address.0.email_str());
+        assert_eq!(smtp.username, address.0.email_str());
+        assert_eq!(imap.host, "imap.yandex.com");
+        assert_eq!((imap.port, imap.tls), (993, TlsMode::Implicit));
+        assert_eq!(smtp.host, "smtp.yandex.com");
+        assert_eq!((smtp.port, smtp.tls), (465, TlsMode::Implicit));
+    }
+}

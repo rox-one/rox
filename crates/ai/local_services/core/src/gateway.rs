@@ -29,6 +29,10 @@ pub const CONTAINER: &str = "rox-gateway";
 pub const STATUS_HOST: &str = "services";
 /// The state every page and program reads, next to the status page.
 pub const STATUS_FILE: &str = "status.json";
+/// Where the services ask which features are on, on their own network.
+pub const FLAGS_ORIGIN: &str = "http://rox-gateway";
+/// The file the gateway answers that question with, inside its container.
+pub const FLAGS_MOUNT: &str = "/srv/flags/api/flags";
 /// The status page.
 pub const STATUS_PAGE: &str = include_str!("gateway/status.html");
 
@@ -46,6 +50,16 @@ const GLOBAL: &str = "\
 http:// {
 	respond /healthz 200
 	respond 421
+}
+
+# The services ask here which features are on.
+http://rox-gateway {
+	handle /api/flags {
+		header Content-Type application/json
+		root * /srv/flags
+		file_server
+	}
+	respond 404
 }
 ";
 
@@ -66,6 +80,29 @@ const SHARED: &str = "\
 	root * /srv/status
 	file_server
 }
+";
+
+/// The built app, which knows itself under `/app/`. A page of it that is no
+/// file is `index.html`; a missing part of the program is missing, or a tab
+/// that was open during an update would read the page as a script.
+const APP: &str = "\
+	redir / \"/app/?{query}\" 302
+	redir /app /app/ 308
+	handle_path /app/* {
+		root * /srv/app
+		header Cache-Control no-cache
+		@part path *.js *.css *.wasm *.woff2 *.json
+		handle @part {
+			file_server
+		}
+		handle {
+			try_files {path} /index.html
+			file_server
+		}
+	}
+	handle {
+		respond 404
+	}
 ";
 
 /// The name of `service`'s own address, for one that answers requests.
@@ -162,8 +199,7 @@ pub fn caddyfile() -> String {
     }
     let _ = write!(
         app,
-        "\tredir /{STATUS_HOST} /{STATUS_HOST}/\n\thandle_path /{STATUS_HOST}/* {{\n\t\timport status_page\n\t}}\n\
-         \thandle {{\n\t\troot * /srv/app\n\t\ttry_files {{path}} /index.html\n\t\tfile_server\n\t}}\n"
+        "\tredir /{STATUS_HOST} /{STATUS_HOST}/\n\thandle_path /{STATUS_HOST}/* {{\n\t\timport status_page\n\t}}\n{APP}"
     );
     site(&mut text, None, &app);
     site(&mut text, Some(STATUS_HOST), "\timport status_page\n");

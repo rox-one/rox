@@ -1,4 +1,4 @@
-//! Focused, comment-preserving edits to `macrod.toml`.
+//! Focused, comment-preserving edits to `roxd.toml`.
 
 use std::path::{Path, PathBuf};
 
@@ -98,8 +98,10 @@ pub struct ConfigForm {
 }
 
 impl ConfigForm {
-    /// Load an existing config as an editable document.
+    /// Load an existing config as an editable document. Another program's file
+    /// is refused, so nothing roxd does can change it.
     pub fn load(path: &Path) -> rootcause::Result<Self> {
+        crate::config::refuse_foreign(path)?;
         let raw = std::fs::read_to_string(path)
             .context(format!("failed to read config at {}", path.display()))?;
         let doc = raw
@@ -168,7 +170,7 @@ impl ConfigForm {
                 .storage_path
                 .as_ref()
                 .map(|path| path.display().to_string())
-                .unwrap_or_else(|| "Automatic (~/.macrod/herdr)".to_owned()),
+                .unwrap_or_else(|| "Automatic (~/.roxd/herdr)".to_owned()),
             Setting::HerdrFocus => if config.herdr.focus {
                 "Foreground"
             } else {

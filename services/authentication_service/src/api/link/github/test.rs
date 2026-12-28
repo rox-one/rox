@@ -11,6 +11,7 @@ use utoipa::OpenApi;
 
 use super::*;
 use crate::api::{
+    github_issues::SearchGithubIssuesError,
     github_pull_requests::{
         EnrichGithubPullRequestsProxyError, MergeGithubPullRequestError,
         UpdateGithubPullRequestError,
@@ -88,6 +89,19 @@ async fn a_sign_in_outage_while_starting_a_link_is_service_unavailable() {
     );
 }
 
+#[tokio::test]
+async fn too_many_in_progress_links_returns_429_with_retry_at() {
+    let retry_at = chrono::DateTime::parse_from_rfc3339("2026-12-29T12:00:00Z")
+        .unwrap()
+        .with_timezone(&chrono::Utc);
+    let response = InitGithubLinkError::TooManyInProgressLinks { retry_at }.into_response();
+
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    let body = json_body(response).await;
+    assert_eq!(body["message"], "too many in progress links");
+    assert_eq!(body["retry_at"], "2026-12-29T12:00:00Z");
+}
+
 #[test]
 fn a_github_outage_while_deleting_a_link_is_service_unavailable() {
     let response =
@@ -104,6 +118,7 @@ fn a_github_outage_on_pull_request_routes_is_service_unavailable() {
         EnrichGithubPullRequestsProxyError::Github(outage()).into_response(),
         MergeGithubPullRequestError::Github(outage()).into_response(),
         UpdateGithubPullRequestError::Github(outage()).into_response(),
+        SearchGithubIssuesError::Github(outage()).into_response(),
     ];
 
     for response in responses {
@@ -123,6 +138,7 @@ fn github_link_routes_document_upstream_failures() {
         ("/github_pull_requests/draft", "post"),
         ("/github_pull_requests/state", "post"),
         ("/github_pull_requests/mergeability", "post"),
+        ("/github_issues/search", "post"),
     ];
 
     for (path, method) in operations {
@@ -139,5 +155,11 @@ fn github_link_routes_document_upstream_failures() {
         openapi["components"]["schemas"]
             .get("UpstreamErrorResponse")
             .is_some()
+    );
+    assert_eq!(
+        openapi["paths"]["/link/github"]["post"]["responses"]["429"]["content"]["application/json"]
+            ["schema"]["$ref"]
+            .as_str(),
+        Some("#/components/schemas/TooManyPendingLinksResponse")
     );
 }

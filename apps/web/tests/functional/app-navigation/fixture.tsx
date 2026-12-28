@@ -16,6 +16,7 @@ import {
 import { createTestPolicy } from '@app/lib/split-router/tests/fixtures';
 import { setGlobalSplitManager } from '@app/signal/splitLayout';
 import { NavigationLayout } from '@components/app/sidebar-next/navigation-layout';
+import { TopNavBar } from '@components/app/sidebar-next/top-nav-bar';
 import {
   SidebarPrefsProvider,
   type SidebarStyle,
@@ -37,11 +38,12 @@ import { render } from 'solid-js/web';
 
 const params = new URLSearchParams(window.location.search);
 const top = params.has('top');
+const [atWindowTop, setAtWindowTop] = createSignal(false);
 const topBar = params.has('broken')
   ? () => {
       throw new Error('The top bar is broken');
     }
-  : undefined;
+  : () => <TopNavBar atWindowTop={atWindowTop()} />;
 
 const [content, setContent] = createSignal<SplitContent>({
   type: 'component',
@@ -88,6 +90,13 @@ function NavigationFixture() {
           </main>
         </NavigationLayout>
       </div>
+      <button
+        type="button"
+        class="absolute bottom-0"
+        onClick={() => setAtWindowTop((above) => !above)}
+      >
+        Move window tabs
+      </button>
       <output class="sr-only">{content().id}</output>
     </SplitRouter.Root>
   );

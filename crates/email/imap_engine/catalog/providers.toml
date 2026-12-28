@@ -93,11 +93,20 @@ smtp_port = 465
 
 [[provider]]
 name = "Yandex"
-domains = ["yandex.com", "yandex.ru"]
+domains = ["yandex.com", "yandex.ru", "yandex.by", "yandex.kz", "ya.ru"]
 mx = "(?:^|\\.)mx\\.yandex\\.net$"
 imap = "imap.yandex.com"
 smtp = "smtp.yandex.com"
 smtp_port = 465
+help_url = "https://yandex.ru/support/yandex-360/customers/mail/ru/mail-clients/microsoft-outlook"
+
+[[provider]]
+name = "Mail.ru"
+domains = ["mail.ru", "inbox.ru", "bk.ru", "list.ru", "internet.ru"]
+imap = "imap.mail.ru"
+smtp = "smtp.mail.ru"
+smtp_port = 465
+help_url = "https://help.mail.ru/mail/login/mailer/"
 
 [[provider]]
 name = "Zone"

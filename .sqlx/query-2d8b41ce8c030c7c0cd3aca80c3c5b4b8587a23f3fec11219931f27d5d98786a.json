@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE scheduled_action_run_month SET limit_reached_at = $3\n            WHERE user_id = $1 AND month = $2 AND limit_reached_at IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d8b41ce8c030c7c0cd3aca80c3c5b4b8587a23f3fec11219931f27d5d98786a"
+}

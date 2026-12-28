@@ -15,9 +15,12 @@ export type PostAuthTarget =
  * onboarding opens already on the team, instead of burying the invite six
  * steps in, where most invitees quit before reaching it. The desktop app
  * waits for its sign-in page only so long, and does its own onboarding.
+ * Another Rox site waits for its visitor back.
  */
 function comesBeforeOnboarding(path: string): boolean {
-  return /^\/((team|channel)-invite|desktop-sign-in)(\?|$)/.test(path);
+  return /^\/((team|channel)-invite|desktop-sign-in|site-sign-in)(\?|$)/.test(
+    path
+  );
 }
 
 /**

@@ -33,7 +33,7 @@
 
 .changelog h1 {
 	font-size: 38px;
-	font-weight: 300;
+	font-weight: var(--rx-heading);
 	line-height: 42px;
 	letter-spacing: -0.04em;
 }
@@ -73,6 +73,77 @@
 	background-color: var(--rx-card);
 }
 
+.changelog-kinds {
+	position: relative;
+	display: flex;
+	margin: 0;
+	padding: 3px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--rx-card);
+}
+.changelog .changelog-kinds button {
+	position: relative;
+	border: 0;
+	background: none;
+	color: var(--rx-muted);
+}
+.changelog .changelog-kinds button[aria-pressed="true"] {
+	color: var(--rx-ink);
+}
+.changelog-kinds:not([data-sliding]) button[aria-pressed="true"] {
+	background: var(--rx-raised);
+	box-shadow: var(--rx-float);
+}
+
+/* The line of time to the left of the dates, where there is room for it. */
+.changelog-days {
+	position: relative;
+}
+.changelog-days::before,
+.changelog-line {
+	position: absolute;
+	top: 32px;
+	bottom: 0;
+	left: -28px;
+	width: 1.5px;
+	border-radius: 2px;
+	background: var(--rx-line);
+	content: "";
+}
+.changelog-line {
+	z-index: 1;
+	background: var(--rx-mail);
+	transform: scaleY(0);
+	transform-origin: top;
+}
+.changelog-day {
+	position: relative;
+}
+.changelog-day::before {
+	position: absolute;
+	top: 28px;
+	left: -31.5px;
+	z-index: 2;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--rx-raised);
+	box-shadow: 0 0 0 1.5px var(--rx-mail);
+	content: "";
+	transition: background-color 0.2s;
+}
+.changelog-day:hover::before {
+	background: var(--rx-mail);
+}
+@media (max-width: 1119px) {
+	.changelog-days::before,
+	.changelog-line,
+	.changelog-day::before {
+		display: none;
+	}
+}
+
 .changelog-day {
 	display: grid;
 	grid-template-columns: 136px minmax(0, 1fr);
@@ -106,9 +177,16 @@
 	margin-top: 10px;
 }
 .changelog h3 {
+	display: flex;
+	gap: 8px;
+	color: var(--rx-muted);
 	font-size: 15px;
-	font-weight: 500;
+	font-weight: 450;
 	line-height: 24px;
+}
+.changelog h3 svg {
+	flex: none;
+	margin-top: 4px;
 }
 .changelog-group {
 	display: grid;
@@ -143,16 +221,27 @@
 	list-style: none;
 }
 .changelog li {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
 	padding: 1px 0;
 	color: var(--rx-muted);
+}
+/* The links form a column of their own at the right edge. */
+#app-scroll-root .changelog li a {
+	flex: none;
+	align-self: start;
+	color: var(--rx-muted);
+	font-size: 12.5px;
+	font-variant-numeric: tabular-nums;
+}
+#app-scroll-root .changelog li:hover a {
+	color: var(--rx-ink);
 }
 .changelog strong {
 	margin-right: 2px;
 	color: var(--rx-ink);
 	font-weight: 450;
-}
-.changelog small {
-	font-size: 12.5px;
 }
 
 .changelog-end:not(:empty),
@@ -188,6 +277,15 @@
 		padding: 0 28px 0 12px;
 		font-size: 16px;
 	}
+	.changelog-kinds {
+		flex: 1 1 100%;
+		justify-content: space-between;
+	}
+	.changelog .changelog-kinds button {
+		flex: auto;
+		min-height: 40px;
+		padding: 0 8px;
+	}
 	.changelog-day {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
@@ -212,6 +310,15 @@
 	.changelog h4 {
 		padding: 0 5px;
 		font-size: 11px;
+	}
+	.changelog li {
+		gap: 8px;
+	}
+	#app-scroll-root .changelog li a {
+		/* As tall as its row and wide enough for a finger. */
+		align-self: stretch;
+		min-width: 44px;
+		text-align: right;
 	}
 	.changelog-end button {
 		min-height: 44px;

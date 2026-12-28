@@ -464,6 +464,9 @@ async fn fetch_stored_value(
     Ok(None)
 }
 
+/// Writes one value of a person's package storage and returns its new revision.
+/// With `if_revision` the stored revision must match; a key that holds nothing
+/// has revision 0, so `Some(0)` creates it and never replaces a value.
 async fn upsert_user_data(
     pool: &PgPool,
     profile_id: Uuid,
@@ -483,6 +486,25 @@ async fn upsert_user_data(
             StatusCode::TOO_MANY_REQUESTS,
             "quota_exceeded",
         ));
+    }
+
+    if if_revision == Some(0) {
+        let created = sqlx::query_scalar::<_, i64>(
+            "INSERT INTO extension_user_data (profile_id, package_id, user_id, key, value, revision, updated_at)
+             VALUES ($1, $2, $3, $4, $5, 1, now())
+             ON CONFLICT (profile_id, package_id, user_id, key) DO NOTHING
+             RETURNING revision",
+        )
+        .bind(profile_id)
+        .bind(package_id)
+        .bind(user_id)
+        .bind(key)
+        .bind(value)
+        .fetch_optional(pool)
+        .await
+        .map_err(RuntimeError::db)?;
+
+        return created.ok_or_else(|| RuntimeError::new(StatusCode::CONFLICT, "invalid_input"));
     }
 
     if let Some(expected_rev) = if_revision {

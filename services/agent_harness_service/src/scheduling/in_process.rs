@@ -866,6 +866,7 @@ fn map_service_error(error: anyhow::Error) -> anyhow::Error {
             | ActionPolicyError::PlanOfActiveRoutine
             | ActionPolicyError::PlanChanged
             | ActionPolicyError::PlanAlreadyRan => conflict_because(&policy.for_caller()),
+            ActionPolicyError::MonthlyRunsUsedUp { .. } => not_run(&policy.to_string()),
             ActionPolicyError::RoutineLimitReached(_) => routine_limit_reached(&policy.to_string()),
             ActionPolicyError::NotFound
             | ActionPolicyError::NotSuggesting

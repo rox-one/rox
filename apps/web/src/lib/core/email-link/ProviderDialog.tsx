@@ -38,6 +38,9 @@ const LOADING_ROW_WIDTHS = [48, 184] as const;
 /** What the person came to connect, named by the entry point they used. */
 export type ConnectPurpose = 'email' | 'calendar';
 
+/** Yandex is a connect method, not a persisted mailbox provider. */
+export type EmailConnectProvider = UserProvider | 'YANDEX';
+
 /**
  * Shared provider choice for onboarding, empty states and additional inboxes.
  * Outlook appears only when the server offers it to this user. Opened from a
@@ -46,12 +49,13 @@ export type ConnectPurpose = 'email' | 'calendar';
  */
 export function EmailProviderDialog(
   props: ManagedDialogProps & {
-    onSelect: (provider: UserProvider) => void;
+    onSelect: (provider: EmailConnectProvider) => void;
     disabled?: boolean;
     outlookAvailable: boolean;
     purpose?: ConnectPurpose;
     gmailAvailable?: boolean;
     imapAvailable?: boolean;
+    yandexAvailable?: boolean;
     loading?: boolean;
     failed?: boolean;
     onRetry?: () => void;
@@ -79,7 +83,12 @@ export function EmailProviderDialog(
           <div class="flex flex-col gap-4">
             <Dialog.Description class="text-ink-muted text-sm/5">
               <Show
-                when={props.imapAvailable || props.loading || props.failed}
+                when={
+                  props.imapAvailable ||
+                  props.yandexAvailable ||
+                  props.loading ||
+                  props.failed
+                }
                 fallback={
                   props.outlookAvailable
                     ? t('emailConnect.googleOrMicrosoftDescription')
@@ -168,6 +177,28 @@ export function EmailProviderDialog(
                     />
                   </Show>
                 </Button>
+                <Show when={props.yandexAvailable === true}>
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    class="justify-start"
+                    disabled={props.disabled}
+                    onClick={() => props.onSelect('YANDEX')}
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="flex size-5 shrink-0 items-center justify-center"
+                    >
+                      <EnvelopeIcon class="size-5" />
+                    </span>
+                    {t('emailConnect.yandex')}
+                    <CaretRightIcon
+                      class="ml-auto size-4 shrink-0 text-ink-extra-muted"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                </Show>
                 <Show when={props.imapAvailable}>
                   <Button
                     variant="secondary"
@@ -183,7 +214,16 @@ export function EmailProviderDialog(
                     >
                       <EnvelopeIcon class="size-5" />
                     </span>
-                    {t('emailConnect.otherProvider')}
+                    <span class="flex min-w-0 flex-col items-start text-left leading-tight">
+                      <span>{t('emailConnect.otherProvider')}</span>
+                      <span class="text-xs text-ink-muted">
+                        {t(
+                          props.yandexAvailable
+                            ? 'emailConnect.otherProviderWithoutYandex'
+                            : 'emailConnect.otherProviderExamples'
+                        )}
+                      </span>
+                    </span>
                     <BetaBadge />
                     <CaretRightIcon
                       class="ml-auto size-4 shrink-0 text-ink-extra-muted"
@@ -195,7 +235,11 @@ export function EmailProviderDialog(
             </Show>
             <Show when={!props.failed}>
               <p class="text-ink-subtle text-xs/4">
-                {t('emailConnect.providerPermissions')}
+                {t(
+                  props.yandexAvailable
+                    ? 'emailConnect.yandexProviderPermissions'
+                    : 'emailConnect.providerPermissions'
+                )}
               </p>
             </Show>
           </div>
@@ -217,7 +261,7 @@ export function EmailProviderDialog(
 /** Shared loading/error handling for settings, onboarding and another account. */
 export function EmailProviderSelectionDialog(
   props: ManagedDialogProps & {
-    onSelect: (provider: UserProvider) => void;
+    onSelect: (provider: EmailConnectProvider) => void;
     mailOnly: boolean;
     disabled?: boolean;
     purpose?: ConnectPurpose;
@@ -230,14 +274,21 @@ export function EmailProviderSelectionDialog(
     (open) => (open ? fetchEmailConnectionProviders() : undefined),
     { initialValue: cachedEmailConnectionProviders() }
   );
-  const [pending, setPending] = createSignal<UserProvider>();
-  const isOffered = (provider: UserProvider) => {
+  const [pending, setPending] = createSignal<EmailConnectProvider>();
+  const isOffered = (provider: EmailConnectProvider) => {
     if (availability.error) return false;
     const read = availability.latest;
     return match(provider)
       .with('GMAIL', () => read?.gmail !== false)
       .with('OUTLOOK', () => read?.outlook === true)
       .with('IMAP', () => props.mailOnly && read?.imap === true)
+      .with(
+        'YANDEX',
+        () =>
+          props.mailOnly &&
+          props.purpose !== 'calendar' &&
+          read?.yandex === true
+      )
       .with('ROX', () => false)
       .exhaustive();
   };
@@ -247,9 +298,9 @@ export function EmailProviderSelectionDialog(
     setPending(undefined);
     if (isOffered(choice)) untrack(() => props.onSelect(choice));
   });
-  const choose = (provider: UserProvider) => {
+  const choose = (provider: EmailConnectProvider) => {
     if (availability.loading) setPending(provider);
-    else props.onSelect(provider);
+    else if (isOffered(provider)) props.onSelect(provider);
   };
   return (
     <EmailProviderDialog
@@ -266,6 +317,7 @@ export function EmailProviderSelectionDialog(
       gmailAvailable={isOffered('GMAIL')}
       outlookAvailable={isOffered('OUTLOOK')}
       imapAvailable={isOffered('IMAP')}
+      yandexAvailable={isOffered('YANDEX')}
     />
   );
 }
@@ -277,11 +329,11 @@ export function EmailProviderSelectionDialog(
 export async function selectEmailProvider(
   owner: Owner | null,
   mailOnly = true,
-  onSelection?: (provider: UserProvider, dialog: DialogHandle) => void,
+  onSelection?: (provider: EmailConnectProvider, dialog: DialogHandle) => void,
   purpose?: ConnectPurpose
-): Promise<UserProvider | undefined> {
+): Promise<EmailConnectProvider | undefined> {
   const trace = Telemetry.captureContext();
-  let selected: UserProvider | undefined;
+  let selected: EmailConnectProvider | undefined;
   const handle = openDialog(
     EmailProviderSelectionDialog,
     {

@@ -218,8 +218,8 @@ export default {
   filterScopeDefault: 'Default',
   filterScopeAll: 'All files',
   filterScopeAttachments: 'Email attachments',
-  askAi: 'Ask AI',
-  askAiTooltip: 'Ask Rox AI about this view or selection',
+  askAi: 'Ask Rox',
+  askAiTooltip: 'Ask Rox about this view or selection',
 
   // Bulk & item actions
   move: 'Move',

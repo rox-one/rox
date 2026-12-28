@@ -573,7 +573,7 @@ function MobileDriveGridCard(props: {
           tabIndex={isPendingFolder() ? -1 : 0}
           aria-busy={isPendingFolder() || undefined}
           class={cn(
-            'flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl border border-edge-muted bg-panel px-3 py-2 select-none',
+            'flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 select-none',
             isPendingFolder() && 'opacity-60 pointer-events-none'
           )}
           onClick={(event) => {
@@ -615,7 +615,7 @@ function MobileDriveGridCard(props: {
         data-drive-mobile-card={props.row.id}
         role="button"
         tabIndex={0}
-        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-edge-muted bg-panel select-none"
+        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-panel)) select-none"
         onClick={(event) => props.onActivate(props.row.entity, event)}
       >
         <div class="relative flex h-24 w-full items-center justify-center border-b border-edge-muted/70 bg-inset/60">
@@ -1234,7 +1234,7 @@ export function DriveRedesignMobileWorkspace(props: { tour?: JSX.Element }) {
 
                           <Show when={splitBands().folders.length > 0}>
                             <section class="mb-5">
-                              <h2 class="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                              <h2 class="mb-2 px-1 text-xs font-semibold text-ink-muted">
                                 {t('drive.folders')}
                               </h2>
                               <div class="grid grid-cols-2 gap-2.5">
@@ -1256,7 +1256,7 @@ export function DriveRedesignMobileWorkspace(props: { tour?: JSX.Element }) {
                           <Show when={splitBands().files.length > 0}>
                             <section>
                               <Show when={splitBands().folders.length > 0}>
-                                <h2 class="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                                <h2 class="mb-2 px-1 text-xs font-semibold text-ink-muted">
                                   {t('drive.filesSection')}
                                 </h2>
                               </Show>

@@ -31,10 +31,12 @@ import type {
   GenerationStarted,
   GetScheduledActionUsageParams,
   Initiative,
+  InitiativeChange,
   InProgressExecution,
   ListRoutineSuggestionsParams,
   ListScheduledActionsParams,
   ListSuggestionsParams,
+  MonthlyRuns,
   NameTopic,
   NewSuggestion,
   PlanPreview,
@@ -63,7 +65,6 @@ import type {
   RunUsage,
   RunUsageRequest,
   ScheduledActionResponse,
-  SetInitiative,
   SetScheduledActionEnabled,
   ShareRoutineTemplate,
   SpawnSubRoutine,
@@ -1035,8 +1036,8 @@ export const getGetBotInitiativeUrl = (botId: string) => {
 };
 
 /**
- * @summary Whether one of the user's bots looks through their services each working
-morning and proposes things in its chat.
+ * @summary Whether one of the user's bots looks through their services on its own and
+proposes things in its chat, when it looks and what it may bring.
  */
 export const getBotInitiative = async (
   botId: string,
@@ -1110,16 +1111,17 @@ export const getSetBotInitiativeUrl = (botId: string) => {
 };
 
 /**
- * @summary Let one of the user's bots look for things to propose, or stop it.
+ * @summary Let one of the user's bots look for things to propose, say when and which,
+or stop it.
  */
 export const setBotInitiative = async (
   botId: string,
-  setInitiative: SetInitiative,
+  initiativeChange: InitiativeChange,
   options?: RequestInit
 ): Promise<setBotInitiativeResponse> => {
   const res = await fetch(getSetBotInitiativeUrl(botId), {
     ...options,
-    ...jsonRequestOptions('PUT', setInitiative, options?.headers),
+    ...jsonRequestOptions('PUT', initiativeChange, options?.headers),
   });
 
   const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
@@ -1137,6 +1139,68 @@ export const setBotInitiative = async (
     status: res.status,
     headers: res.headers,
   } as setBotInitiativeResponse;
+};
+
+export type getMonthlyRunsResponse200 = {
+  data: MonthlyRuns;
+  status: 200;
+};
+
+export type getMonthlyRunsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getMonthlyRunsResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getMonthlyRunsResponseSuccess = getMonthlyRunsResponse200 & {
+  headers: Headers;
+};
+export type getMonthlyRunsResponseError = (
+  | getMonthlyRunsResponse401
+  | getMonthlyRunsResponse500
+) & {
+  headers: Headers;
+};
+
+export type getMonthlyRunsResponse =
+  | getMonthlyRunsResponseSuccess
+  | getMonthlyRunsResponseError;
+
+export const getGetMonthlyRunsUrl = () => {
+  return `/scheduled-actions/monthly-runs`;
+};
+
+/**
+ * @summary How many runs the user's automations started this month, and how many
+their plan allows.
+ */
+export const getMonthlyRuns = async (
+  options?: RequestInit
+): Promise<getMonthlyRunsResponse> => {
+  const res = await fetch(getGetMonthlyRunsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getMonthlyRunsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getMonthlyRunsResponse;
 };
 
 export type spawnSubRoutineResponse200 = {

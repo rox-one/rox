@@ -310,7 +310,7 @@ export function ChatInput(props: ChatInputComponentProps) {
   const SendButton = () => (
     <UiSendButton
       appearance="composer"
-      tooltip={{ content: 'Ask AI', placement: 'top', shortcut: 'enter' }}
+      tooltip={{ content: 'Ask Rox', placement: 'top', shortcut: 'enter' }}
       disabled={!canSendMessage()}
       class="touch:rounded-full"
       onClick={() => sendMessage()}
@@ -486,7 +486,7 @@ export function ChatInput(props: ChatInputComponentProps) {
                 onConnect={itemDrop.onConnect}
                 placeholder={
                   props.placeholder ??
-                  (isTouchDevice() ? 'Ask AI…' : 'Ask AI, @mention anything')
+                  (isTouchDevice() ? 'Ask Rox…' : 'Ask Rox, @mention anything')
                 }
                 initialValue={props.initialValue}
                 autofocus={

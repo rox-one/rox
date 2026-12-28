@@ -21,10 +21,13 @@ import '../../styles/body-headings.css';
 import '../../features/setup/cream-preview.css';
 import '../../styles/site-tokens.css';
 import '../../features/marketing/components/site-cta.css';
+import { BackToTop } from '../../features/marketing/components/BackToTop';
 import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
 import { OPEN } from '../../features/marketing/core/availability';
 import { PRODUCT_PAGES } from '../../features/marketing/core/product-pages';
+import { enterPage } from '../../features/marketing/motion/behaviours';
+import { loadSpring } from '../../features/marketing/motion/engines';
 import { HomePage } from '../../features/marketing/views/HomePage';
 import { applyTheme } from '../../lib/theme/utils/themeUtils';
 import { UtilWrap } from '../components/utils/UtilWrap';
@@ -81,6 +84,9 @@ const DocumentationPage = lazy(
 const ProductPage = lazy(
   () => import('../../features/marketing/views/ProductPage')
 );
+const RoxSdkPage = lazy(
+  () => import('../../features/marketing/views/RoxSdkPage')
+);
 const PricingPage = lazy(
   () => import('../../features/marketing/views/PricingPage')
 );
@@ -90,16 +96,19 @@ export function preloadProductRoute(pathname: string) {
   const routes = new Map([
     ['/replace-apps', RouteReplaceApps],
     ['/pricing', PricingPage],
+    ['/sdk', RoxSdkPage],
     ['/changelog', RouteChangelog],
     ['/directory', RouteDirectory],
     ['/plugins', RoutePlugins],
   ]);
   // Every package has a page of its own.
   if (pathname.startsWith('/plugins/')) return RoutePlugins.preload();
+  if (/^\/download(?:\/|$)/.test(pathname)) return RouteDownload.preload();
   if (/^\/docs(?:\/|$)/.test(pathname)) return DocumentationPage.preload();
   const path = pathname.replace(/\/$/, '');
+  const own = routes.get(path);
+  if (own) return own.preload();
   if (path in PRODUCT_PAGES) return ProductPage.preload();
-  return routes.get(path)?.preload();
 }
 
 const RouteDownload = lazy(async () => {
@@ -134,6 +143,9 @@ agentic hivemind for yourn business
 the iphone of tokens
 macbook of protons
 */
+
+/** The element that holds a page. */
+const PAGE = 'main, .changelog, .light-page';
 
 const RootLayout: ParentComponent = (props) => {
   const location = useLocation();
@@ -187,6 +199,35 @@ const RootLayout: ParentComponent = (props) => {
     )
   );
 
+  // Another page comes in softly. It may still be loading, so the next frames
+  // look for it; inside the guides and the catalog the page stays the same.
+  let shown: Element | null = null;
+  onMount(() => {
+    shown = scrollRef.querySelector<HTMLElement>(PAGE);
+  });
+  createEffect(
+    on(
+      () => location.pathname,
+      () => {
+        let frames = 90;
+        const look = () => {
+          const main = scrollRef?.querySelector<HTMLElement>(PAGE);
+          if (!main || main === shown) {
+            if (frames-- > 0) requestAnimationFrame(look);
+            return;
+          }
+          shown = main;
+          loadSpring().then(
+            (engine) => enterPage(main, engine),
+            () => {}
+          );
+        };
+        requestAnimationFrame(look);
+      },
+      { defer: true }
+    )
+  );
+
   onMount(() => {
     if (!scrollRef) return;
     const handleScroll = () => {
@@ -232,6 +273,7 @@ const RootLayout: ParentComponent = (props) => {
         </Show>
         <Show when={hasChrome()}>
           <SiteFooter />
+          <BackToTop root={() => scrollRef} />
         </Show>
       </div>
     </>
@@ -253,7 +295,12 @@ export const App: Component<{
       <Route path="/docs/*" component={DocumentationPage} />
       <Route path="/startups" component={RouteStartupsRedirect} />
       <For each={Object.keys(PRODUCT_PAGES)}>
-        {(path) => <Route path={path} component={ProductPage} />}
+        {(path) => (
+          <Route
+            path={path}
+            component={path === '/sdk' ? RoxSdkPage : ProductPage}
+          />
+        )}
       </For>
       <Route
         path="/projects"

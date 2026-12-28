@@ -88,7 +88,7 @@ export function ProfilesList(props: {
       <Show when={(props.packs ?? []).length > 0}>
         <section
           aria-labelledby="extension-packs-title"
-          class="flex flex-col gap-3 rounded-2xl border border-edge-muted bg-surface p-4"
+          class="flex flex-col gap-3 rounded-2xl border border-card-line bg-(--card-fill,var(--color-surface)) p-4"
           data-section="packs"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">

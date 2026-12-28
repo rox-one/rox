@@ -139,25 +139,36 @@ describe('shared mark clock', () => {
   it('keeps the login and idle marks together through the second loop', () => {
     const mark = play('intro');
     const small = play('idle');
-    for (const t of [0, 930, 1500, 2700, 3600, 4530, 5100, 6300, 7200]) {
+    for (const t of [0, 930, 1500, 2700, 3700, 4530, 5100, 5700, 6680, 7560]) {
       vi.advanceTimersByTime(t - performance.now());
       paint(t);
       expect(mark.getAttribute('d')).toBe(frame('idle', t));
       expect(small.getAttribute('d')).toBe(mark.getAttribute('d'));
     }
-    expect(frame('idle', signatureMs + 1500)).toBe(contour('o', 'o', 0, 1));
-    expect(frame('intro', signatureMs + 2700)).toBe(contour('x', 'x', 0, 1));
+    expect(frame('idle', signatureMs + 3700)).toBe(contour('o', 'o', 0, 1));
+    // X rests half a turn round, where it looks the same.
+    expect(frame('intro', signatureMs + 5700)).toBe(
+      contour('x', 'x', 0, 1, { turn: -Math.PI })
+    );
     expect(frame('idle', signatureMs)).toBe(initial);
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
-    expect(mark.getAttribute('d')).toBe(initial);
     const mounted = play('intro');
-    expect(pending.size).toBe(0);
-    expect(vi.getTimerCount()).toBe(0);
+    const upload = play('download');
+    // Reduced motion changes nothing: the mark spins and morphs for everyone.
+    for (const t of [13400, 14000, 14300, 16700, 18900, 20100]) {
+      vi.advanceTimersByTime(t - performance.now());
+      paint(t);
+      for (const path of [mark, small, mounted]) {
+        expect(path.getAttribute('d')).toBe(frame('idle', t));
+        expect(path.hasAttribute('opacity')).toBe(false);
+      }
+      expect(upload.getAttribute('d')).toBe(frame('download', t));
+    }
     motion.matches = false;
     motion.dispatchEvent(new Event('change'));
     expect(pending.size).toBe(1);
-    paint(8100);
+    paint(20800);
     expect(mounted.getAttribute('d')).toBe(mark.getAttribute('d'));
     expect(mark.getAttribute('d')).not.toBe(initial);
   });
@@ -206,22 +217,23 @@ describe('shared mark clock', () => {
     if (!tab) throw new Error('Missing favicon controller');
     stop.push(tab.dispose);
     tab.setBadge('#abcdef');
-    vi.advanceTimersByTime(2700);
+    vi.advanceTimersByTime(5700);
     const letter = shape;
-    expect(ink).toBe('#4F91BC');
+    expect(ink).toBe(finishes.clear.tones[3]);
     expect(letter).not.toBe(initial);
     tab.setFinish(finishes.prism);
     expect(shape).toBe(letter);
-    expect(ink).toBe('#434D92');
+    expect(ink).toBe(finishes.prism.tones[3]);
     expect(fill).toBe('#abcdef');
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
-    expect(shape).toBe(initial);
-    expect(vi.getTimerCount()).toBe(0);
-    motion.matches = false;
-    motion.dispatchEvent(new Event('change'));
+    expect(shape).toBe(letter);
+    vi.advanceTimersByTime(700);
+    expect(new Set([letter, initial]).has(shape)).toBe(false);
+    vi.advanceTimersByTime(signatureMs - 700);
     expect(shape).toBe(letter);
     expect(vi.getTimerCount()).toBe(1);
+    motion.matches = false;
     tab.setState('error');
     expect(shape).toBe(letter);
     expect(overlay).toBe(still('error'));
@@ -230,7 +242,7 @@ describe('shared mark clock', () => {
     tab.setState('idle');
     hidden = true;
     document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(2400);
+    vi.advanceTimersByTime(4900);
     expect(shape).toBe(contour('o', 'o', 0, 1));
     expect(overlay).toBe('');
     expect(fill).toBe('#abcdef');
@@ -246,7 +258,7 @@ it('exports a static fallback and a finite contour for every section', () => {
     for (const product of products) {
       const svg = productSvg(material, product, true);
       expect(svg).not.toMatch(/NaN|Infinity|undefined|<script/);
-      expect(svg).toContain('prefers-reduced-motion');
+      expect(svg).not.toContain('prefers-reduced-motion');
       expect(svg).toContain('<animate');
       const still = productSvg(material, product);
       expect(still).not.toContain('<animate');
@@ -340,10 +352,10 @@ it('keeps the legacy indices and imports every new preset without a broken seam'
   }
 });
 
-it('exports explicit hold coordinates and a reduced-motion fallback for the main mark', () => {
+it('exports explicit hold coordinates and the same motion for everyone', () => {
   for (const steps of Object.values(presets)) {
     const svg = productSvg('clear', undefined, true, steps);
-    expect(svg).toContain('prefers-reduced-motion');
+    expect(svg).not.toContain('prefers-reduced-motion');
     expect(svg).toContain(`dur="${durationOf(steps)}ms"`);
     const times = svg
       .match(/keyTimes="([^"]+)"/)?.[1]

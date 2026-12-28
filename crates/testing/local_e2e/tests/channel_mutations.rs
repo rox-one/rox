@@ -343,7 +343,13 @@ async fn create_private_contract_channel(
     })
 }
 
-async fn create_public_contract_channel(
+/// A public channel as older accounts still have: the API no longer creates them, so this
+/// makes a private one and changes its stored type.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "local E2E fixture SQL is validated against the runtime stack"
+)]
+async fn existing_public_contract_channel(
     ctx: &ChannelContractContext,
     prefix: &str,
 ) -> anyhow::Result<ContractChannel> {
@@ -354,11 +360,16 @@ async fn create_public_contract_channel(
         &ctx.api,
         &ctx.users.actor_token,
         name.clone(),
-        "public",
+        "private",
         &[&ctx.users.bob.user_id],
     )
     .await
     .with_context(|| format!("{} create public contract channel", ctx.api.label()))?;
+    sqlx::query("UPDATE comms_channels SET channel_type = 'public' WHERE id = $1::uuid")
+        .bind(&created.id)
+        .execute(&ctx.pool)
+        .await
+        .context("failed to make the contract channel public")?;
     Ok(ContractChannel {
         id: created.id,
         name,
@@ -457,7 +468,7 @@ async fn public_channel_allows_join_and_leave_for_non_participant() -> anyhow::R
 async fn assert_public_join_leave_access_control_contract(
     ctx: &ChannelContractContext,
 ) -> anyhow::Result<()> {
-    let public = create_public_contract_channel(ctx, "access-public").await?;
+    let public = existing_public_contract_channel(ctx, "access-public").await?;
 
     require_success(
         ctx.http
@@ -614,7 +625,7 @@ async fn public_join_and_leave_updates_membership_and_contacts() -> anyhow::Resu
 async fn assert_public_join_leave_side_effect_contract(
     ctx: &ChannelContractContext,
 ) -> anyhow::Result<()> {
-    let public = create_public_contract_channel(ctx, "membership-public").await?;
+    let public = existing_public_contract_channel(ctx, "membership-public").await?;
     assert_db_channel(&ctx.pool, &public.id, Some(&public.name), "public").await?;
 
     let contacts_since = db_now(&ctx.pool).await?;
@@ -688,7 +699,7 @@ async fn channel_rename_persists_name() -> anyhow::Result<()> {
 async fn assert_channel_rename_side_effect_contract(
     ctx: &ChannelContractContext,
 ) -> anyhow::Result<()> {
-    let channel = create_public_contract_channel(ctx, "rename-channel").await?;
+    let channel = create_private_contract_channel(ctx, "rename-channel").await?;
     let renamed = ctx.suffix("renamed-channel");
     patch_channel_name_via(
         &ctx.http,
@@ -699,7 +710,7 @@ async fn assert_channel_rename_side_effect_contract(
         &renamed,
     )
     .await?;
-    assert_db_channel(&ctx.pool, &channel.id, Some(&renamed), "public").await?;
+    assert_db_channel(&ctx.pool, &channel.id, Some(&renamed), "private").await?;
     Ok(())
 }
 

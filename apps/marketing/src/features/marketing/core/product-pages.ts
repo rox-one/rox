@@ -3,6 +3,7 @@ import { OPEN } from './availability';
 import type { ModuleId } from './modules';
 import { catalogRow, PLAN_CATALOG } from './plan-catalog';
 import type { SiteIconName } from './site-links';
+import type { Tone } from './tones';
 
 /**
  * The texts of the product pages; `views/ProductPage.tsx` is their one layout.
@@ -563,12 +564,17 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       {
         q: 'Можно ли подключить своего агента?',
         a: [
+          OPEN.roxd
+            ? 'Да. Claude Code, Codex, OpenCode, Hermes и другие работают в Rox по открытому протоколу ACP (Agent Client Protocol). Их соединяет RoxD, он входит в приложение для компьютера.'
+            : 'Claude Code, Codex и другие агенты появятся позже, через RoxD и открытый протокол ACP.',
+          ...(OPEN.mcp
+            ? [
+                'А Claude, ChatGPT и любой клиент с MCP увидит ваши письма, задачи и документы.',
+              ]
+            : []),
           OPEN.github
             ? 'Cursor подключается в настройках, его агенты запускаются из Rox на вашем тарифе.'
             : 'Подключение Cursor появится позже.',
-          OPEN.mcp
-            ? 'Claude Code, Codex и другие агенты подключаются по MCP.'
-            : 'Claude Code, Codex и другие агенты появятся позже.',
         ].join(' '),
       },
     ],
@@ -1371,9 +1377,21 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         icon: 'connect',
-        title: 'Свой ИИ по MCP',
-        text: 'Claude Code, Codex и другие агенты получат доступ к вашему рабочему пространству.',
+        title: 'Свои агенты по ACP',
+        text: 'Claude Code, Codex, OpenCode и другие работают в чатах и задачах Rox через RoxD на вашем компьютере.',
+        soon: !OPEN.roxd,
+        link: OPEN.roxd
+          ? { title: 'Как подключить', href: '/docs/AI/bring-your-own' }
+          : undefined,
+      },
+      {
+        icon: 'code',
+        title: 'Клиенты с MCP',
+        text: 'Claude, ChatGPT и любой клиент с MCP видит ваши письма, задачи и документы.',
         soon: !OPEN.mcp,
+        link: OPEN.mcp
+          ? { title: 'Как подключить', href: '/docs/AI/mcp/overview' }
+          : undefined,
       },
       {
         icon: 'mail',
@@ -1425,11 +1443,15 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
         icon: 'start',
         title: '1. Установите пакет',
         text: 'Выполните npm install @rox-one/sdk. Нужен Node.js или Bun.',
+        link: {
+          title: 'Пакет на npm',
+          href: 'https://www.npmjs.com/package/@rox-one/sdk',
+        },
       },
       {
         icon: 'lock',
         title: '2. Создайте ключ',
-        text: 'Настройки, раздел «API-ключи». Передайте ключ программе в переменной ROX_API_KEY.',
+        text: 'Настройки, раздел «Интеграции», вкладка «Ключи API». Передайте ключ программе в переменной ROX_API_KEY.',
       },
       {
         icon: 'search',
@@ -1471,9 +1493,37 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
     ],
     action: {
-      title: 'Пакет на npm',
-      href: 'https://www.npmjs.com/package/@rox-one/sdk',
+      title: 'Rox SDK',
+      href: '/docs/developers/sdk',
     },
     related: ['agent', 'database', 'chat'],
   },
 };
+
+/** The pages by what they are for, in the colours of the cards. */
+export const PART_GROUPS: readonly {
+  title: string;
+  tone: Tone;
+  paths: readonly string[];
+}[] = [
+  {
+    title: 'Общение',
+    tone: 'mail',
+    paths: ['/email', '/channels', '/calls', '/calendar', '/booking-links'],
+  },
+  {
+    title: 'Работа',
+    tone: 'task',
+    paths: ['/tasks', '/documents', '/canvas', '/drive', '/snippets'],
+  },
+  {
+    title: 'Данные',
+    tone: 'call',
+    paths: ['/crm', '/databases', '/spreadsheets', '/forms', '/integrations'],
+  },
+  {
+    title: 'ИИ и разработка',
+    tone: 'doc',
+    paths: ['/agents', '/routines', '/skills', '/sdk', '/github'],
+  },
+];

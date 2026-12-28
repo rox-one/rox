@@ -8,7 +8,7 @@ use properties_types::service::property_change_source::{GithubAccount, PropertyC
 use regex::Regex;
 use serde::Deserialize;
 
-use super::GithubError;
+use super::{GithubError, GithubRepositoryName};
 
 /// Action reported by GitHub after an installation setup flow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +57,33 @@ impl GithubSetupAccessToken {
 pub struct GithubUserInstallation {
     /// GitHub's numeric installation identifier.
     pub id: u64,
+}
+
+/// A repository of an installation, as one GitHub user sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct GithubUserInstallationRepository {
+    /// GitHub's numeric repository identifier.
+    pub id: u64,
+    /// What the user may do in the repository. Absent grants nothing.
+    #[serde(default)]
+    pub permissions: GithubUserRepositoryPermissions,
+}
+
+/// A GitHub user's own role in a repository.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct GithubUserRepositoryPermissions {
+    /// Whether the user administers the repository.
+    #[serde(default)]
+    pub admin: bool,
+}
+
+/// One page of an installation's repositories.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GithubUserInstallationRepositoriesPage {
+    /// Number of repositories across every page.
+    pub total_count: u64,
+    /// Repositories returned on this page.
+    pub repositories: Vec<GithubUserInstallationRepository>,
 }
 
 /// The GitHub user behind an OAuth user access token.
@@ -221,6 +248,7 @@ impl ValidatedGithubWebhookEvent {
             }
             GithubWebhookEventType::CheckRun
             | GithubWebhookEventType::Installation
+            | GithubWebhookEventType::InstallationRepositories
             | GithubWebhookEventType::Unknown(_) => {}
         }
         texts
@@ -275,6 +303,7 @@ impl ValidatedGithubWebhookEvent {
             }
             GithubWebhookEventType::CheckRun
             | GithubWebhookEventType::Installation
+            | GithubWebhookEventType::InstallationRepositories
             | GithubWebhookEventType::Unknown(_) => None,
         }
     }
@@ -314,7 +343,9 @@ impl ValidatedGithubWebhookEvent {
                 self.payload.get("pull_request").is_some()
             }
             GithubWebhookEventType::CheckRun => self.pull_number().is_some(),
-            GithubWebhookEventType::Installation | GithubWebhookEventType::Unknown(_) => false,
+            GithubWebhookEventType::Installation
+            | GithubWebhookEventType::InstallationRepositories
+            | GithubWebhookEventType::Unknown(_) => false,
         }
     }
 
@@ -341,6 +372,25 @@ impl ValidatedGithubWebhookEvent {
             .get("installation")
             .and_then(|i| i.get("id"))
             .and_then(|v| v.as_u64())
+    }
+
+    /// The repositories an `installation_repositories` event added. A name the
+    /// payload spells in a shape GitHub does not use is left out.
+    pub fn repositories_added(&self) -> Vec<GithubRepositoryName> {
+        self.payload
+            .get("repositories_added")
+            .and_then(|repositories| repositories.as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|repository| {
+                let (owner, repo) = repository.get("full_name")?.as_str()?.split_once('/')?;
+                Some(GithubRepositoryName {
+                    owner: owner.to_string(),
+                    repo: repo.to_string(),
+                })
+            })
+            .filter(GithubRepositoryName::is_valid)
+            .collect()
     }
 
     /// The pull request and GitHub account behind this event's task status
@@ -407,6 +457,7 @@ impl ValidatedGithubWebhookEvent {
             GithubWebhookEventType::PullRequest
             | GithubWebhookEventType::CheckRun
             | GithubWebhookEventType::Installation
+            | GithubWebhookEventType::InstallationRepositories
             | GithubWebhookEventType::Unknown(_) => {
                 return texts;
             }
@@ -560,6 +611,9 @@ pub enum GithubWebhookEventType {
     CheckRun,
     /// `installation` events (app installed/uninstalled)
     Installation,
+    /// `installation_repositories` events (repositories added to or removed
+    /// from an existing installation)
+    InstallationRepositories,
     /// Any event type we don't handle
     Unknown(String),
 }
@@ -574,6 +628,7 @@ impl GithubWebhookEventType {
             "pull_request_review_comment" => Self::PullRequestReviewComment,
             "check_run" => Self::CheckRun,
             "installation" => Self::Installation,
+            "installation_repositories" => Self::InstallationRepositories,
             other => Self::Unknown(other.to_string()),
         }
     }

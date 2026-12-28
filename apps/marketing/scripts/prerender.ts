@@ -1,8 +1,8 @@
 import { openInstallerRedirects } from '../../../infra/stacks/website/edge-redirects';
 import availability from '../seo/availability.json';
-import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 import downloadRedirects from '../seo/download-redirects.json';
 import redirects from '../seo/page-redirects.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 /**
  * Build-time Solid SSR for the homepage and public feature pages.
  *
@@ -21,9 +21,9 @@ import redirects from '../seo/page-redirects.json';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Window as HappyWindow } from 'happy-dom';
+import type { PageSeo } from '../src/app/utils/utilSeo';
 import { PLAN_PRICES } from '../src/features/marketing/core/plan-catalog';
 import { PRODUCT_PAGES } from '../src/features/marketing/core/product-pages';
-import type { PageSeo } from '../src/app/utils/utilSeo';
 import { PageCss } from './pageCss';
 import { verifyHomepage } from './verifyHomepage';
 
@@ -38,6 +38,9 @@ const OPERATING_SYSTEMS = [
   'Web',
   ...(availability.installers.some((path) => /mac/.test(path))
     ? ['macOS']
+    : []),
+  ...(availability.installers.some((path) => /windows/.test(path))
+    ? ['Windows']
     : []),
   ...(availability.installers.some((path) => /linux/.test(path))
     ? ['Linux']
@@ -100,6 +103,7 @@ const ROUTE_MODULES: Array<[RegExp, string]> = [
     /^\/docs(?:\/.*)?$/,
     'src/features/documentation/views/DocumentationPage.tsx',
   ],
+  [/^\/sdk$/, 'src/features/marketing/views/RoxSdkPage.tsx'],
   [/^\/replace-apps$/, 'src/features/marketing/views/ReplaceAppsPage.tsx'],
   [/^\/legal$/, 'src/app/routes/RouteLegal.tsx'],
   [/^\/terms$/, 'src/app/routes/RouteTerms.tsx'],
@@ -429,9 +433,9 @@ function buildHtml(
   );
 
   const headParts = buildSeoTagsHtml(seo);
-  const moduleKey = PRODUCT_PAGES[route]
-    ? 'src/features/marketing/views/ProductPage.tsx'
-    : ROUTE_MODULES.find(([pattern]) => pattern.test(route))?.[1];
+  const moduleKey =
+    ROUTE_MODULES.find(([pattern]) => pattern.test(route))?.[1] ??
+    (PRODUCT_PAGES[route] && 'src/features/marketing/views/ProductPage.tsx');
   if (moduleKey) {
     const { js, css } = collectChunkAssets(manifest, moduleKey);
     for (const file of css) {
@@ -540,7 +544,7 @@ async function main(): Promise<void> {
   }
   // A redirected installer can leave the fallback tab open during a download.
   const tabIcon =
-    '<link rel="icon" href="/rox-intro.svg?v=311d42b2e31e" type="image/svg+xml"><script defer src="/rox-favicon.js"></script>';
+    '<link rel="icon" href="/rox-intro.svg?v=3c92187e5597" type="image/svg+xml"><script defer src="/rox-favicon.js"></script>';
   // Static-host fallback; the CDN and local servers issue the actual HTTP 308.
   for (const [source, destination] of Object.entries(redirects)) {
     const out = source.endsWith('.md')

@@ -343,6 +343,8 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         // Its route refuses every program.
         "auth.patchTeamMemberPlan",
         "auth.postProfilePictures",
+        // Marks the person's own daily brief as seen that day.
+        "auth.postDailyBriefShown",
         // Its route refuses a scoped session tools.
         "cognition.sendChatMessage",
         // Stopping a chat's stream reaches nobody and starts nothing.

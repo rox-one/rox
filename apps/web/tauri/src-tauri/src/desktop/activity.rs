@@ -113,7 +113,7 @@ pub(crate) fn install(app: &AppHandle<AppRuntime>) {
     };
     let mut initial = Inputs::default();
     // Before first paint respect the native setting on macOS. On Windows
-    // wait for the webview to report the user's OS preference.
+    // keep the light still until the webview reports the OS preference.
     #[cfg(target_os = "macos")]
     {
         initial.report.reduced_motion = macos::reduce_motion();
@@ -256,6 +256,8 @@ async fn render(
         let now = started.elapsed().as_millis() as u64;
         let tick = clock.tick(input.report, input.paused, now);
         let signal = tick.signal;
+        // The letters move under reduced motion too. Only the light on the
+        // tile stays still there.
         let frame = (signal, art::frame_index(tick.frame_ms));
         let labels = (input, signal);
         let surface = art::glass::Surface {

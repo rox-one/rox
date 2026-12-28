@@ -4,8 +4,8 @@ import availability from '../seo/availability.json';
 import { MODULES } from '../src/features/marketing/core/modules';
 import { verifyProductPages } from './verifyProductPages';
 
-const WHITE = 'rgb(255, 255, 255)';
-const BLACK = 'rgb(0, 0, 0)';
+const PAPER = 'rgb(250, 250, 248)';
+const BLACK = 'rgb(12, 13, 14)';
 
 /** Verify the prerendered homepage keeps its first paint while becoming interactive. */
 export async function verifyHomepage(
@@ -55,7 +55,7 @@ export async function verifyHomepage(
         await page.evaluate(() =>
           Promise.all([
             document.fonts.load('32px "Inter Variable"'),
-            document.fonts.load('32px "Inter Variable"', 'Одно'),
+            document.fonts.load('32px "Inter Variable"', 'Универсальное'),
           ])
         );
         const heading = await headingLocator.elementHandle();
@@ -63,21 +63,25 @@ export async function verifyHomepage(
         const before = await heading.boundingBox();
         const initialText = await heading.textContent();
         await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-        await expect(page.locator('body')).toHaveCSS('background-color', WHITE);
+        await expect(page.locator('body')).toHaveCSS('background-color', PAPER);
         await expect(page.locator('.rx-home')).toHaveCSS(
           'background-color',
-          WHITE
+          PAPER
         );
         await expect(headingLocator).toHaveCSS('font-family', /Inter Variable/);
         // Section styles must also be linked before hydration.
-        await expect(page.locator('.rx-bento .rx-tile')).toHaveCount(
+        await expect(page.locator('.rx-home .rx-tile')).toHaveCount(
           MODULES.length
         );
-        await expect(page.locator('.rx-bento')).toHaveCSS('display', 'grid');
+        await expect(page.locator('.rx-bento').first()).toHaveCSS(
+          'display',
+          'grid'
+        );
         if (isPhone) {
           // A page rule for wide screens once squeezed the cards on a phone.
           const narrow = await page
             .locator('.rx-bento')
+            .first()
             .evaluate((grid) =>
               [...grid.children]
                 .filter((card) => card.clientWidth < grid.clientWidth)
@@ -132,7 +136,7 @@ export async function verifyHomepage(
         }
         // A still scene gives way to the working one before it is reached.
         const chat = page.locator('[data-kind="chat"]');
-        await expect(chat.locator('.rs-message')).toHaveCount(3);
+        await expect(chat.locator('.rs-chat-talk .rs-message')).toHaveCount(4);
         await chat.scrollIntoViewIfNeeded();
         await expect(chat.locator('.rs-host')).toHaveAttribute(
           'data-live',
@@ -247,7 +251,7 @@ async function verifyStoredDarkPalette(
     });
     await expect(home).toHaveCSS('background-color', BLACK);
     await page.getByRole('button', { name: 'Светлая тема' }).click();
-    await expect(home).toHaveCSS('background-color', WHITE);
+    await expect(home).toHaveCSS('background-color', PAPER);
     expect(
       await page.evaluate(() => localStorage.getItem('macro-site-palette'))
     ).toBe('cream');
@@ -285,12 +289,29 @@ async function verifyDocumentation(
     await expect(menu.locator('[aria-current="page"]')).toHaveText(
       'Команда и права'
     );
-    await expect(menu.locator('details[open]')).toHaveCount(1);
+    // Every section is unfolded, and the menu shows where the reader is.
+    await expect(menu.locator('details:not([open])')).toHaveCount(0);
+    await expect(menu.locator('[aria-current="page"]')).toBeInViewport();
+    // The SDK page hands a coding agent its instructions.
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(`${origin}/sdk`, { waitUntil: 'load' });
+    await page.waitForSelector('#root[data-public-ready="true"]', {
+      state: 'attached',
+    });
+    await page.getByRole('button', { name: 'Настроить с помощью' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'буфер обмена' })
+    ).toContainText('Промпт успешно скопирован в буфер обмена');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+      '@rox-one/sdk'
+    );
     // Links to the former place of a guide continue to its page.
     await page.goto(`${origin}/tasks#guide`, { waitUntil: 'load' });
     await expect(page).toHaveURL(`${origin}/docs/product/tasks`);
     console.log(
-      '[prerender] Documentation: search, section menu and old guide links verified'
+      '[prerender] Documentation: search, section menu, SDK prompt and old guide links verified'
     );
   } finally {
     await page.close();

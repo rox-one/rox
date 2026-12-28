@@ -445,7 +445,7 @@ describe('mixed Agents sidebar', () => {
 
     expect(badge()).toBeNull();
     fireEvent.keyDown(
-      await openOption('Показать скрытые запуски автоматизаций', 'menuitemcheckbox'),
+      await openOption('Показать скрытые запуски', 'menuitemcheckbox'),
       { key: 'Enter' }
     );
     await waitFor(() => expect(change).toHaveBeenLastCalledWith(true));

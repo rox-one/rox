@@ -13,6 +13,20 @@ match for the filters each have their own state, and the applied filters are
 listed above the board. The board's columns scroll sideways, with buttons and
 from the keyboard, and their widths follow the pane.
 
+The sidebar **Repositories** section lists every connected repository: those the
+GitHub App reaches and those with synced pull requests. A click shows one
+repository alone, a second click or **All repositories** shows them all, and
+**Filter → Repository** picks several. Pull requests and issues share the
+choice, which is remembered per person on the device. Rows name their
+repository. **Connect repositories** opens the GitHub App install page, or links
+the GitHub account first. A repository connected without pull requests can take
+ten minutes to appear.
+
+**GitHub issues** (`?tab=issues`) lists issues of the chosen repositories, read
+live from GitHub with the viewer's own account, so a repository they cannot
+read is left out. One search covers at most 100 repositories. A row opens the
+issue on GitHub.
+
 The sidebar **Labels** section lists GitHub labels, not Macro tags. Keep this
 section separate from Macro tag lists. GitHub labels are also available in
 **Filter pull requests → Label** on desktop and **Open pull request filters →

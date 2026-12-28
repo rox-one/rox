@@ -31,6 +31,7 @@ import { useRoutineCatalog } from './queries/catalog';
 import { createRoutineListSource } from './queries/routine-sources';
 import { RoutineDetail } from './routine-detail';
 import { startRoutineDraft } from './routine-draft-start';
+import { RoutineMonthlyRuns } from './routine-monthly-runs';
 import {
   ROUTINE_HISTORY_SEARCH,
   routineContent,
@@ -148,6 +149,7 @@ function RoutinesContent() {
                 onReview={() => open('new', panel.isPanelActive())}
               />
             }
+            monthlyRuns={<RoutineMonthlyRuns class="mb-7" />}
             templates={
               starterTemplates().enabled
                 ? featuredTemplates(catalog(), true)

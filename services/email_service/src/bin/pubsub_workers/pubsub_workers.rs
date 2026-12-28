@@ -685,7 +685,10 @@ async fn main() -> anyhow::Result<()> {
         .with_writes_enabled(config.outlook_writes_enabled),
         worker_cancellation_token.clone(),
     ));
-    let imap_flags = email_service::composition::imap_enrollment(flags.clone());
+    let imap_flags = email_service::composition::imap_enrollment(
+        flags.clone(),
+        config.imap_enrollment_allowlist.as_deref(),
+    )?;
     worker_tracker.spawn(email_service::imap_runtime::recover(
         email_core::mailbox::imap_connection::ImapConnectionService {
             repository: email_service::outbound::imap_connection::PgImapConnections(db.clone()),

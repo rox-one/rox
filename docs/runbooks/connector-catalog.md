@@ -86,6 +86,33 @@ connection keeps its state in their connections list. `user_copy` (on the row or
 source) is what users are told; the web has defaults. It must never name a
 source.
 
+## Personal cloud files (transport only)
+
+The `integrations_outbound::cloud_files` transport reads Yandex Disk's REST
+API with a per-user OAuth token and Mail.ru Cloud's WebDAV endpoint with a
+per-user application password:
+
+- [Yandex Disk API](https://yandex.com/dev/disk/rest/)
+- [Mail.ru Cloud WebDAV](https://help.mail.ru/cloud/desktop/webdav/)
+
+The transport does not hold grants or advertise either app. Do not insert
+healthy catalog rows for these apps until a source is registered and lists
+them. The remaining connection lifecycle belongs in an in-repository
+source composed by `integration_catalog` (not a second catalog):
+
+- Yandex: register a dedicated OAuth application for read-only disk access,
+  use server-side authorization-code exchange and one-use, user-bound
+  Redis state; refresh with rotation and reject expired/revoked grants.
+- Mail.ru: authenticated app-password enrollment, verified against the
+  fixed WebDAV origin before persisting a connection. No primary password.
+- Both: seal credentials using `rox_kms` and owner-bound encryption
+  context (CS-72); implement update, disconnect, account deletion,
+  credential identity, and existing actor/audit semantics. A removed local
+  credential is not proof of vendor revocation.
+- Register catalog rows only after source, enrollment UI, API access, and
+  cross-user/invalid-credential/reconnect tests pass. Do not enable a
+  production source or create production secrets from a development test.
+
 ## Scenarios
 
 | Scenario | What you change | What users see |

@@ -149,7 +149,7 @@ export default {
   // The row for pairing the user's computer to run coding agents
   localAgentsName: 'Coding agents on your computer',
   localAgentsDescription:
-    'Pair your computer so Rox agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into Rox.',
+    'Pair your computer so Rox agents run on Claude Code, Codex, OpenCode, or any other ACP agent there, with each session streamed into Rox.',
   localAgentsSetUpNamed: 'Set up local agents',
   // Any other app: agents use it, and what Rox can import from it
   // ({{items}} is what comes over, such as "Pages and wikis")
@@ -186,6 +186,7 @@ export default {
   factOwner: 'Whose connection',
   factAccess: 'Access and permissions',
   factSync: 'Sync',
+  factTasks: 'Tasks',
   factHistory: 'History',
   factLimits: 'Limits',
   factDisconnect: 'If you disconnect',
@@ -212,6 +213,8 @@ export default {
     'Pull requests and repositories. You choose the repositories on GitHub, when you install the Rox GitHub App.',
   githubSync:
     'Pull requests sync from the repositories where the Rox GitHub App is installed. Rox doesn’t report when it last ran.',
+  githubTasks:
+    'A pull request that names a task links to it. If GitHub is connected for a team, only tasks the team can edit are linked. Share a task with the team to link it.',
   githubDisconnect:
     'Rox stops syncing pull requests and repository access for agents until you reconnect.',
   granolaOwner: 'The Granola account whose key you enter.',

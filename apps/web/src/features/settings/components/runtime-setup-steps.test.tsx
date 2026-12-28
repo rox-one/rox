@@ -40,6 +40,7 @@ function renderSteps(bundled: BundledRuntime) {
       thisComputer={({ defaultWorkspace }) => (
         <LocalRuntimeSetupPanel
           capabilities={{
+            supportsAgentCommand: async () => false,
             detectAgents: async () => [
               {
                 id: 'claude-code',

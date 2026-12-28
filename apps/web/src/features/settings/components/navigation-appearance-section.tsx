@@ -29,8 +29,7 @@ import { NavigationPreview } from './navigation-preview';
 type Preset = {
   id: string;
   label: () => string;
-  style: Pick<SidebarStyle, 'position' | 'labels' | 'density' | 'look'> &
-    Partial<Pick<SidebarStyle, 'align'>>;
+  style: Pick<SidebarStyle, 'position' | 'labels' | 'density' | 'look'>;
 };
 
 /** Ready looks to start from; every part of them can be changed below. */
@@ -51,17 +50,6 @@ const PRESETS: readonly Preset[] = [
     style: { position: 'left', labels: 'below', density: 'C', look: 'free' },
   },
   {
-    id: 'top-free',
-    label: () => t('settingsNavigation.presetTopFree'),
-    style: {
-      position: 'top',
-      labels: 'beside',
-      density: 'C',
-      look: 'free',
-      align: 'center',
-    },
-  },
-  {
     id: 'top-pills',
     label: () => t('settingsNavigation.presetTopPills'),
     style: {
@@ -69,7 +57,16 @@ const PRESETS: readonly Preset[] = [
       labels: 'beside',
       density: 'C',
       look: 'pills',
-      align: 'center',
+    },
+  },
+  {
+    id: 'top-free',
+    label: () => t('settingsNavigation.presetTopFree'),
+    style: {
+      position: 'top',
+      labels: 'beside',
+      density: 'C',
+      look: 'free',
     },
   },
   {
@@ -80,7 +77,6 @@ const PRESETS: readonly Preset[] = [
       labels: 'none',
       density: 'C',
       look: 'capsule',
-      align: 'center',
     },
   },
 ];
@@ -145,7 +141,10 @@ function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
             { value: 'top', label: t('settingsNavigation.top') },
           ]}
           value={prefs().position}
-          onChange={(position) => setSidebarStyle({ position })}
+          // Each place starts with the look made for it.
+          onChange={(position) =>
+            setSidebarStyle({ position, look: undefined })
+          }
         />
       </SettingsRow>
       <SettingsRow label={t('settingsNavigation.labels')}>
@@ -185,19 +184,6 @@ function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
           onChange={(look) => setSidebarStyle({ look })}
         />
       </SettingsRow>
-      <Show when={isTop()}>
-        <SettingsRow label={t('settingsNavigation.align')}>
-          <Tabs
-            aria-label={t('settingsNavigation.align')}
-            options={[
-              { value: 'start', label: t('settingsNavigation.alignStart') },
-              { value: 'center', label: t('settingsNavigation.alignCenter') },
-            ]}
-            value={prefs().align}
-            onChange={(align) => setSidebarStyle({ align })}
-          />
-        </SettingsRow>
-      </Show>
       <SettingsRow
         label={t('settingsNavigation.utilities')}
         description={t('settingsNavigation.utilitiesHint')}
@@ -375,7 +361,7 @@ function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
       <ul
         ref={list}
         aria-label={t('settingsNavigation.order')}
-        class="flex flex-col divide-y divide-edge-muted rounded-xl border border-edge-muted"
+        class="flex flex-col divide-y divide-edge-muted rounded-xl border border-card-line bg-card-fill"
       >
         <For each={items()}>
           {(item, index) => {

@@ -1483,7 +1483,7 @@ the focused row leaves the list without a list `e` (a reply in Signal marks it
 done, or another device archives it), focus moves to the row that took its
 place, not the first row. The `⋯` email title menu
 right after the subject's last word (beside **Show full subject** when the subject
-is cut), in place of Copy subject, holds **Ask AI**,
+is cut), in place of Copy subject, holds **Ask Rox**,
 **Create a Task**, and the other thread actions. On desktop, **Mark as unread**, **Mark done**,
 and reminders share one outlined group at the right of that header. Separate
 groups contain **Previous item** / **Next item**, icon-only **Ask Macro** / **Create

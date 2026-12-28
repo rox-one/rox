@@ -1,3 +1,4 @@
+mod installation_repositories;
 mod lifecycle;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -8,8 +9,9 @@ use crate::{
         GithubAppInstallationSource, GithubAuthenticatedUser, GithubError,
         GithubInstallationAccessToken, GithubKey, GithubPullRequestCheckRun,
         GithubPullRequestComment, GithubPullRequestDetails, GithubPullRequestStatus,
-        GithubSetupAccessToken, GithubUserInstallation, ResolvedTeamTaskReference, RoxTaskId,
-        TeamTaskReference, ValidatedGithubWebhookEvent,
+        GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
+        GithubUserInstallationRepository, GithubUserRepositoryPermissions,
+        ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference, ValidatedGithubWebhookEvent,
     },
     ports::{GithubSyncClient, GithubSyncRepo, GithubSyncService},
 };
@@ -393,6 +395,7 @@ struct StubSyncRepo {
     /// several of the installation's teams.
     #[allow(clippy::type_complexity)]
     team_task_references: Mutex<HashMap<(String, String, i32), Vec<(uuid::Uuid, RoxTaskId)>>>,
+    installation_tasks: Mutex<HashMap<String, Vec<RoxTaskId>>>,
     /// Maps github_user_id -> rox_ids for installation event lookups.
     ///
     /// A github_user_id may map to multiple Macro users because multiple Macro
@@ -417,6 +420,7 @@ impl StubSyncRepo {
         Self {
             tasks: Mutex::new(HashMap::new()),
             team_task_references: Mutex::new(HashMap::new()),
+            installation_tasks: Mutex::new(HashMap::new()),
             github_links: Mutex::new(HashMap::new()),
             github_login_links: Mutex::new(HashMap::new()),
             user_teams: Mutex::new(HashMap::new()),
@@ -485,6 +489,15 @@ impl StubSyncRepo {
             ))
             .or_default()
             .push((team_id, task_id));
+        self
+    }
+
+    /// Limit an installation to these tasks. One without a limit covers all.
+    fn with_installation_tasks(self, installation_id: &str, task_ids: Vec<RoxTaskId>) -> Self {
+        self.installation_tasks
+            .lock()
+            .unwrap()
+            .insert(installation_id.to_string(), task_ids);
         self
     }
 
@@ -596,6 +609,22 @@ impl GithubSyncRepo for StubSyncRepo {
         }
 
         Ok(resolved)
+    }
+
+    async fn filter_installation_tasks(
+        &self,
+        installation_id: &str,
+        task_ids: &[RoxTaskId],
+    ) -> Result<Vec<RoxTaskId>, Self::Err> {
+        let tasks = self.installation_tasks.lock().unwrap();
+        Ok(task_ids
+            .iter()
+            .filter(|task_id| match tasks.get(installation_id) {
+                Some(covered) => covered.contains(task_id),
+                None => true,
+            })
+            .cloned()
+            .collect())
     }
 
     async fn get_rox_ids_by_github_user_ids(
@@ -784,10 +813,19 @@ struct PullRequestDetailsCall {
     number: u64,
 }
 
+fn user_repository(id: u64, admin: bool) -> GithubUserInstallationRepository {
+    GithubUserInstallationRepository {
+        id,
+        permissions: GithubUserRepositoryPermissions { admin },
+    }
+}
+
 struct StubSyncClient {
     setup_code_exchange_calls: Mutex<Vec<(String, String, String)>>,
     user_installation_list_calls: Mutex<Vec<String>>,
     user_installations: Mutex<Vec<GithubUserInstallation>>,
+    user_repositories: Mutex<Vec<GithubUserInstallationRepository>>,
+    covered_repositories: Mutex<u64>,
     authenticated_user_calls: Mutex<Vec<String>>,
     authenticated_user_id: Mutex<u64>,
     fail_setup_code_exchange: Mutex<bool>,
@@ -809,6 +847,8 @@ impl StubSyncClient {
             setup_code_exchange_calls: Mutex::new(Vec::new()),
             user_installation_list_calls: Mutex::new(Vec::new()),
             user_installations: Mutex::new(Vec::new()),
+            user_repositories: Mutex::new(vec![user_repository(1, true)]),
+            covered_repositories: Mutex::new(1),
             authenticated_user_calls: Mutex::new(Vec::new()),
             authenticated_user_id: Mutex::new(TEST_GITHUB_USER_ID),
             fail_setup_code_exchange: Mutex::new(false),
@@ -830,6 +870,16 @@ impl StubSyncClient {
             .iter()
             .map(|id| GithubUserInstallation { id: *id })
             .collect();
+    }
+
+    /// Set what the user sees of an installation, and how many repositories it covers.
+    fn set_installation_repositories(
+        &self,
+        seen: Vec<GithubUserInstallationRepository>,
+        covered: u64,
+    ) {
+        *self.user_repositories.lock().unwrap() = seen;
+        *self.covered_repositories.lock().unwrap() = covered;
     }
 
     fn fail_setup_code_exchange(&self) {
@@ -939,6 +989,21 @@ impl GithubSyncClient for StubSyncClient {
         Ok(self.user_installations.lock().unwrap().clone())
     }
 
+    async fn list_user_installation_repositories(
+        &self,
+        _access_token: &str,
+        _installation_id: u64,
+    ) -> Result<Vec<GithubUserInstallationRepository>, GithubError> {
+        Ok(self.user_repositories.lock().unwrap().clone())
+    }
+
+    async fn count_installation_repositories(
+        &self,
+        _access_token: &str,
+    ) -> Result<u64, GithubError> {
+        Ok(*self.covered_repositories.lock().unwrap())
+    }
+
     async fn get_authenticated_user(
         &self,
         access_token: &str,
@@ -1038,6 +1103,30 @@ impl GithubSyncClient for StubSyncClient {
             .push(access_token.to_string());
 
         Ok(self.open_pull_requests.lock().unwrap().clone())
+    }
+
+    async fn list_repositories_open_pull_requests(
+        &self,
+        access_token: &str,
+        repositories: &[GithubRepositoryName],
+    ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
+        self.list_open_pull_requests_calls
+            .lock()
+            .unwrap()
+            .push(access_token.to_string());
+
+        Ok(self
+            .open_pull_requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|pull_request| {
+                repositories.iter().any(|repository| {
+                    repository.owner == pull_request.owner && repository.repo == pull_request.repo
+                })
+            })
+            .cloned()
+            .collect())
     }
 
     async fn list_repository_branches(
@@ -1931,6 +2020,73 @@ async fn pr_with_task_id_in_title() {
         comments[0].body,
         format!("[My Task](https://rox.one/app/task/{KNOWN_TASK_UUID})")
     );
+}
+
+/// An event of installation 12345 that names the known task.
+fn task_naming_event(event_type: &str, action: &str, merged: bool) -> ValidatedGithubWebhookEvent {
+    let title = "fixes MACRO-2BuyvtY3aeEvHx4uG8iD51";
+    let mut payload = serde_json::json!({
+        "action": action,
+        "repository": {
+            "name": "my-repo",
+            "owner": { "login": "my-org" }
+        },
+        "installation": { "id": 12345 }
+    });
+    if event_type == "pull_request" {
+        payload["pull_request"] = serde_json::json!({
+            "number": 42,
+            "title": title,
+            "body": null,
+            "head": { "ref": "feature/some-branch" },
+            "merged": merged
+        });
+    } else {
+        payload["issue"] = serde_json::json!({
+            "number": 42,
+            "title": "some feature",
+            "body": null,
+            "pull_request": { "url": "https://api.github.com/repos/my-org/my-repo/pulls/42" }
+        });
+        payload["comment"] = serde_json::json!({ "body": title });
+    }
+    ValidatedGithubWebhookEvent::new(event_type.to_string(), payload)
+}
+
+#[tokio::test]
+async fn an_event_links_only_its_installations_tasks() {
+    let events = [
+        ("pull_request", "opened", false),
+        ("pull_request", "edited", false),
+        ("pull_request", "closed", true),
+        ("issue_comment", "created", false),
+    ];
+    let known_task = RoxTaskId::from_uuid(&KNOWN_TASK_UUID.parse().unwrap());
+    for (event_type, action, merged) in events {
+        let event = task_naming_event(event_type, action, merged);
+
+        let (service, documents) = make_sync_service_with_repo_and_doc_service(
+            StubSyncRepo::new().with_installation_tasks("12345", vec![known_task.clone()]),
+        );
+        service.process_webhook_event(&event).await.unwrap();
+        assert!(
+            !documents.task_status_calls().is_empty() || !service.client.pr_comments().is_empty(),
+            "{event_type} {action} reaches a covered task"
+        );
+
+        let (service, documents) = make_sync_service_with_repo_and_doc_service(
+            StubSyncRepo::new().with_installation_tasks("12345", vec![]),
+        );
+        service.process_webhook_event(&event).await.unwrap();
+        assert!(
+            documents.task_status_calls().is_empty(),
+            "{event_type} {action}"
+        );
+        assert!(
+            service.client.pr_comments().is_empty(),
+            "{event_type} {action}"
+        );
+    }
 }
 
 #[tokio::test]
@@ -6062,6 +6218,44 @@ async fn complete_installation_setup_rejects_foreign_installation() {
 
     assert!(matches!(result, Err(GithubError::InstallationNotOwned)));
     assert!(service.repo.installation_sources().is_empty());
+}
+
+#[tokio::test]
+async fn complete_installation_setup_needs_admin_on_every_repository() {
+    let cases = [
+        ("no admin role", vec![user_repository(1, false)], 1),
+        (
+            "admin on some",
+            vec![user_repository(1, true), user_repository(2, false)],
+            2,
+        ),
+        ("covers more than listed", vec![user_repository(1, true)], 2),
+        ("nothing listed", vec![], 0),
+    ];
+    for (case, seen, covered) in cases {
+        for action in ["install", "update"] {
+            let service = make_setup_sync_service();
+            service.client.set_user_installations(&[7]);
+            service
+                .client
+                .set_installation_repositories(seen.clone(), covered);
+
+            let result = service
+                .complete_installation_setup(
+                    &installation_setup_state(None, chrono::Utc::now().timestamp() + 60),
+                    Some("code"),
+                    Some(7),
+                    action,
+                )
+                .await;
+
+            assert!(
+                matches!(result, Err(GithubError::InstallationNotOwned)),
+                "{case}, {action}"
+            );
+            assert!(service.repo.installation_sources().is_empty(), "{case}");
+        }
+    }
 }
 
 #[tokio::test]

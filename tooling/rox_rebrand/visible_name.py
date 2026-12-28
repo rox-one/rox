@@ -127,6 +127,8 @@ READS_OLDER_TEXT: frozenset[str] = frozenset({
     "apps/web/src/features/video-tutorials/BlockTutorial.test.tsx",
     # Its people and projects are found by typing "macro".
     "apps/web/src/features/command/rank-command-search-items.test.ts",
+    # Warns whoever has had the older app on the computer.
+    "apps/marketing/src/app/routes/OlderAppWarning.tsx",
 })
 
 # ASCII classes on purpose: in Japanese the next letter follows without a space.
@@ -149,9 +151,8 @@ SAVED_VALUE_RE = re.compile(
 THEME_NAME_RE = re.compile(r"(\bname: ')Macro(-Gruvbox')")
 
 # The agent program on a person's computer is built as `roxd`, so every command
-# line, path to the executable and sentence about it has to say so. Its config
-# folder, service, log and release file names stay `macrod`: installed copies
-# look for them.
+# line, path to the executable and sentence about it has to say so. Its log and
+# release file names stay `macrod`: installed copies look for them.
 PROGRAM_SCOPES: tuple[str, ...] = (
     "crates/ai/roxd/",
     "apps/web/scripts/",
@@ -207,6 +208,65 @@ TS_TOKEN_RE = re.compile(
     r"""`(?:\\[\s\S]|\$\{(?:[^{}`]|\{[^{}]*\}|`(?:\\[\s\S]|[^`\\])*`)*\}|[^`\\])*`|"""
     r"""(?<=[(,=:\[!&|?{};\n])[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+/"""
 )
+
+
+# People ask Rox, the product's assistant, so the action has its name wherever
+# it is offered or spoken of: "Ask Rox", never "Ask AI".
+ASK_RE = re.compile(r"\bAsk (?:Rox )?AI\b")
+# The assistant reads the comments of the SDK as its guide.
+ASK_SCOPES: tuple[str, ...] = ("docs/agent-guide/", "packages/sdk/README.md", "packages/sdk/src/")
+# Tables that say which competing products can do the same, and descriptions the
+# API reference is generated from.
+ASK_KEPT: frozenset[str] = frozenset({
+    "apps/marketing/src/app/components/featureGraphics/CallsGraphics.tsx",
+    "apps/marketing/src/features/marketing/components/calls/CallsComparison.tsx",
+    "crates/ai/routines/scheduled_action/inbound/src/axum_router.rs",
+})
+
+
+def rename_ask(rel: str, text: str) -> str:
+    if rel in ASK_KEPT or ASK_RE.search(text) is None:
+        return text
+    suffix = Path(rel).suffix.lower()
+    if in_source_prose(rel) or (rel.startswith(ASK_SCOPES) and suffix in {".md", ".ts"}):
+        return ASK_RE.sub("Ask Rox", text)
+    if in_scope(rel):
+        return "\n".join(
+            line if _is_comment(line, suffix) else ASK_RE.sub("Ask Rox", line) for line in text.split("\n")
+        )
+    if not in_source_scope(rel):
+        return text
+
+    def rename(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if token.startswith(("//", "/*")) or SQL_RE.search(token):
+            return token
+        return ASK_RE.sub("Ask Rox", token)
+
+    return (RUST_TOKEN_RE if suffix == ".rs" else TS_TOKEN_RE).sub(rename, text)
+
+
+# The SDK's comments, which an agent reads as its guide and repeats to people.
+# There the SDK's class is always code: in backticks, in a link, or imported.
+GUIDE_SCOPES: tuple[str, ...] = ("packages/sdk/README.md", "packages/sdk/src/")
+GUIDE_CODE_RE = re.compile(r"`[^`\n]*`|\{@link[^}\n]*\}|\bimport\b[^\n]*\bfrom\b")
+
+
+def in_guide(rel: str) -> bool:
+    return rel.startswith(GUIDE_SCOPES) and Path(rel).suffix.lower() in {".md", ".ts"}
+
+
+def _rename_guide(text: str, suffix: str) -> str:
+    def rename(line: str) -> str:
+        if "Macro" not in line or (suffix != ".md" and not _is_comment(line, suffix)):
+            return line
+        kept = [m.span() for regex in (GUIDE_CODE_RE, SOURCE_KEPT_RE) for m in regex.finditer(line)]
+        return NAME_RE.sub(
+            lambda m: m.group(0) if any(a <= m.start() < b for a, b in kept) else "Rox",
+            line,
+        )
+
+    return "\n".join(rename(line) for line in text.split("\n"))
 
 
 def in_scope(rel: str) -> bool:
@@ -293,10 +353,12 @@ def _rename_line(line: str, suffix: str) -> str:
 
 
 def rename_visible_name(rel: str, text: str) -> str:
-    text = rename_program(rel, text)
+    text = rename_ask(rel, rename_program(rel, text))
     if "Macro" not in text:
         return text
     suffix = Path(rel).suffix.lower()
+    if in_guide(rel):
+        text = _rename_guide(text, suffix)
     if not in_scope(rel):
         if in_source_prose(rel):
             return _rename_outside_kept(text)
@@ -308,7 +370,7 @@ def rename_visible_name(rel: str, text: str) -> str:
 
 def leftovers(root: Path) -> list[str]:
     files = subprocess.run(
-        ["git", "-C", str(root), "grep", "-lzw", "Macro", "--", *(f"{scope}*" for scope in (*SCOPES, *SOURCE_SCOPES, *SOURCE_PROSE_FILES))],
+        ["git", "-C", str(root), "grep", "-lzw", "Macro", "--", *(f"{scope}*" for scope in (*SCOPES, *SOURCE_SCOPES, *SOURCE_PROSE_FILES, *GUIDE_SCOPES))],
         capture_output=True, text=True,
     ).stdout.split("\0")
     found: list[str] = []
@@ -316,8 +378,12 @@ def leftovers(root: Path) -> list[str]:
         ["git", "-C", str(root), "grep", "-lzw", "macrod", "--", *(f"{scope}*" for scope in PROGRAM_SCOPES)],
         capture_output=True, text=True,
     ).stdout.split("\0")
-    for rel in sorted({*files, *programs} - {""}):
-        if not (in_scope(rel) or in_source_scope(rel) or in_source_prose(rel) or rel in programs):
+    asks = subprocess.run(
+        ["git", "-C", str(root), "grep", "-lzE", "Ask (Rox )?AI", "--", *(f"{scope}*" for scope in (*SCOPES, *SOURCE_SCOPES, *SOURCE_PROSE_FILES, *ASK_SCOPES))],
+        capture_output=True, text=True,
+    ).stdout.split("\0")
+    for rel in sorted({*files, *programs, *asks} - {""}):
+        if not (in_scope(rel) or in_source_scope(rel) or in_source_prose(rel) or in_guide(rel) or rel in programs or rel in asks):
             continue
         path = root / rel
         if path.is_symlink() or not path.is_file():

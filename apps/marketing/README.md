@@ -6,7 +6,7 @@ package manifest, Vite entry points, TypeScript aliases, styles, assets, and UI
 components. Application UI changes must not alter the website.
 
 The website has two palettes: light, the default (stored under its first name,
-`cream`: white page, ink `#16181b`), and dark. The theme toggle in the footer
+`cream`: page `#fafaf8`, ink `#0c0d0f`), and dark. The theme toggle in the footer
 (`ThemeToggle`) switches between them and keeps
 the choice in `localStorage` under `macro-site-palette`. `?theme=cream` or
 `?theme=dark` pins a palette for one URL. `/directory` and
@@ -22,11 +22,32 @@ palettes, the font, the header height and the 1200px page width. The header,
 footer, homepage, search and documentation are written against these tokens and
 sit under the `.rx` class. Older pages keep their own styles, which
 `cream-preview.css` recolors for the light palette. Headings are Inter at weight
-300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
+480 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
 Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
-file; there is no animation library, because CSS and the browser's own
-animation timelines cover what the site does.
+file. CSS and the browser's own animation timelines come first; what they cannot do
+goes through `primitives/motion.ts`, see the homepage below. The pages behind the
+homepage (products, prices, downloads, extensions, changelog) keep what they share
+in `src/features/marketing/motion/`:
+
+- A component animates inside `onEngine(loadAnime | loadSpring, run)` and returns
+  from `run` what to undo. Never import `animejs` or `motion` in a page: only the
+  functions named in `primitives/motionAnime.ts` and `primitives/motionSprings.ts`
+  reach the build, after the page is shown.
+- Markup is the finished picture. A page without scripts, or whose library did
+  not load, looks complete; only what is still below the screen may be hidden
+  before it moves in (`data-rise`). A drawing already on screen may start over
+  at once, but never waits empty. Print shows everything finished.
+- A visitor who asked for reduced motion still gets a living page. Whatever stays
+  in its place plays for everyone: fades, colour, drawn lines, counters, the
+  running examples, hover. Only travel, parallax, tilt and zoom ask `isCalm()`
+  first, and each of them has a counterpart in place. Two small marks travel for
+  everyone: the pill of a row of choices and the lights on the threads of a page's
+  opening. Loops stop out of sight.
+- A page and a card take one of four colours with `data-tone` (`core/tones.ts`,
+  `views/inner-pages.css`); use `--tone`, not a hue of your own.
+- `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
+  `.rx-tile`, headings, buttons and FAQs, so a new page gets them without code.
 
 The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
 `unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside
@@ -56,28 +77,49 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the app window that takes one letter to a
-task, a contract and a reply (`components/home/HeroWindow.tsx`), a card for every module, how the records
-link to each other, the code sample, and the closing action. The modules, their
-order, names and texts are in `core/modules.ts`. Each card shows a small working
+in order: one headline with one action, the strip of statistics, a card for every
+module, how the records link to each other, the own models, the code sample, and the
+closing action. The modules, their
+order, names and texts are in `core/modules.ts`; the widths and tints of the cards in
+`views/home-page.css`. A card may add a second, quiet part to its heading (`aside`). Each card shows a small working
 scene from `components/scenes/`, drawn in HTML with invented data; do not replace
 it with a screenshot. Never add customer logos, quotes or numbers without a
 source. Something planned but not available is shown with a «Скоро» label and no
 link.
 
+The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser and shows
+the same «Нагрузка смоделирована» note as that site while its answer has
+`dataSource: "demo"`. Without an answer it keeps its height and shows words. The prices in
+`components/home/ModelCards.tsx` are also in the guide `apps/docs/developers/api.mdx`.
+`LinkedObjects.tsx` holds the stories about linked records: every step names what is done
+by hand without the link and what happens with it.
+
 A scene is a list of steps driven by `createScene`: it plays only while in view,
-waits while a pointer or focus is on it, and rests on one finished step when the
-visitor asked for reduced motion. After three rounds its steps stop on
-that one by themselves, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
+waits while a pointer or focus is on it. A card of the home page has several scenes
+(`components/scenes/stories/`, titles in `scene-ids.ts`): `SceneDeck` shows them one after
+another in a random order, with a dot for each. A card has the room of its tallest scene
+from the start (`.rs-host[data-scene]` in `scenes.css`, measure it at 390, 820, 1080 and
+1280px) and never gets lower while it plays, so no scene moves the page below it. After three rounds a scene
+that is alone in its card stops on its resting step by itself, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
+
+Every part of a scene tells about itself: put `ref={hint(...)}` from
+`components/scenes/hint.tsx` on it, with what the app shows there. A person has a
+state (online, reading, editing), a message has its time, a task its assignee and
+due date, an icon button its name. Take the contents from the app when it has
+such a card. The same card opens on a pointer, on a tap and from the keyboard:
+a panel is one stop for Tab, and the left and right arrows walk through its parts. A part inside a button
+is not a stop of its own: the hint of the button tells the same.
+Hints are not in the prerendered HTML. Do not use `title` in a scene.
 
 The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
 floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
 an icon grows a little. Change these for all of them, not for one page.
 
-`SceneHost` puts that resting step into the prerendered page and loads the
-scenes' code shortly before the first one is reached, so a new scene must draw
+`SceneHost` and `SceneDeck` put that resting step into the prerendered page and loads the
+scenes' code shortly before the first one is reached (`stills.ts` carries the picture over
+when a page is drawn again after loading), so a new scene must draw
 the same resting step on the server and in the browser. Register it in
 `components/scenes/index.ts` under its module id.
 
@@ -86,17 +128,35 @@ icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
 every menu link in the prerendered HTML, hidden until opened. The «New» badge
 above Changelog is always shown. The one action of the header is `SignupButton`,
-and the footer has none; there is no public installer yet, so nothing offers a
-download. Page actions use
-`.rx-button`.
+and the footer has none. «Скачать» is a plain link to `/download` in the footer
+and a second button on the homepage (`DownloadButton`), shown only while something can
+be installed; the header has none. Page actions use `.rx-button`.
+
+The header is a bar of glass that floats over the page (`site-header.css`). One pill
+slides to the item under the pointer, else to the open menu or the current page. The
+line at its lower edge shows how far the page is read. `SiteLogo` is the word alone in the
+header and the footer; the moving icon belongs to the opening of the home page.
+`BackToTop` appears in the lower right corner after the first screen.
+
+The four tones of the cards are `--rx-tile-*` in `styles/site-tokens.css`, the bright
+colour is `--rx-vivid`, headings use `--rx-heading`. A heading says the point in ink and
+the rest in `.rx-quiet` grey.
+
+Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
+them after the first paint, so a page must read and work without them, and every helper
+returns a function that stops it. Small movement in its place (the mark, a scene's
+steps inside its panel, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
+tilting, following the pointer) stops with reduced motion: check `isCalm` in code, or
+use `prefers-reduced-motion: no-preference` in CSS. What the home page adds is in
+`components/home/animateHome.ts`.
 
 ### Product pages
 
 Every product page (`PRODUCT_PAGES` in `core/product-pages.ts`) is one component,
 `views/ProductPage.tsx`, and one record of Russian text: a title, a lead, the scene to
 show, six facts, related modules and questions. To change or add a page, edit the
-record; the routes, the prerender list, the titles, the search data and the checks
-read the same file. Its icon and module name come from `core/modules.ts`, so the page,
+record and add its address to `PART_GROUPS`, the four cards at the end of every page; the
+routes, the prerender list, the titles, the search data and the checks read the same file. Its icon and module name come from `core/modules.ts`, so the page,
 the menu and the homepage card always agree. Scenes that only a page uses are in
 `components/scenes/page-scenes.ts`.
 
@@ -109,7 +169,7 @@ guidance on `/pricing`.
 State only what the hosted app does today, not what the code can do; name what is
 planned with «Скоро». The guides, the plans and `/github` follow `seo/availability.json`
 by themselves. When GitHub, Cursor, Outlook, IMAP, MCP or the imports open in the app, also update the texts in
-`core/product-pages.ts` and `core/modules.ts`, the lists in `ConnectScene.tsx` and the
+`core/product-pages.ts` and `core/modules.ts`, the MCP sample in `HomePage.tsx`, the lists in `ConnectScene.tsx` and the
 mailboxes in `MailScene.tsx`, and the list of agent tools in `apps/docs/ru/product/agents.mdx`.
 
 The retired `/demo`, `/start` and `/tour` redirect to `/`
@@ -218,21 +278,23 @@ is unchanged; run `apps/web` separately when testing local signup changes.
 ### What is not open yet
 
 `seo/availability.json` is the one switch for what people can already get:
-`installers` (paths of `seo/download-redirects.json` whose file is on the
-`desktop-stable` release), `phoneApps` (`ios`, `android`, once an app is in the store
+`installers` (paths of `seo/download-redirects.json` whose file is on a public
+release; `/download/mac` and `/download/windows` are open), `appInstallers` (the ones the
+app's own Downloads page links to; closed while the files are unsigned, since only the
+website's page says how to open them), `phoneApps` (`ios`, `android`, once an app is in the store
 as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 `trustCenter` (security.rox.one is up) and `legal` (the company approved the terms, the
 privacy policy, the data processing agreement, the partner program and the account
 deletion page, `LEGAL_PAGES`), and what the hosted app connects: `outlook`, `imports`
 (Notion, Linear and Slack), `github` (also Cursor, whose sessions need a repository) and
-`billing` (paid plans can be chosen). Three more hold terms the site already names but the
-hosted app does not deliver yet: `roxMail` (a person's @rox.one address receives and sends
-outside mail), `callNotes` (a live call transcript and a summary of what was said) and
+`billing` (paid plans can be chosen). Three more hold terms the site names whether or
+not the hosted app delivers them: `roxMail` (a person's @rox.one address receives and sends
+outside mail; open), `callNotes` (a live call transcript and a summary of what was said) and
 `routineRuns` (10,000 routine runs a month for every account). While `legal` is closed, these pages are not built and nothing
 links to them. Read the file
 through `core/availability.ts`. A closed
-item is marked «Скоро» or left out, and its buttons open the web app: `/download`
-becomes “Rox в браузере” with the planned apps, unpublished `/download/…` paths
+item is marked «Скоро» or left out, and its buttons open the web app: with no installer
+`/download` becomes “Rox уже в браузере”, unpublished `/download/…` paths
 lead there, the menus and the homepage drop the MCP links and sample, and guides show
 their `<Soon of="mcp">` notice and hide `<Open of="mcp">` text. Open an item only after
 checking its address, then rebuild and deploy the site with the website stack. The app
@@ -242,22 +304,25 @@ Store address in the app's `native-update-link.ts` and in `core/desktopDownloads
 
 ### Download page
 
-Until an app is published the page says that Rox runs in the browser and lists the
-planned apps as «Скоро». Once apps are published, a Mac or Linux visitor gets one
-primary button for their own installer (the DMG for its Mac's chip, or the x86_64
-AppImage) and the other systems as quiet links. Windows, ChromeOS, tablets (an iPad's
-Mac user agent is told apart by its touch screen), undetected computers and the
-prerendered HTML get every installer as equal secondary buttons and a link to the web
-app. Platforms come from `DESKTOP_PLATFORMS` in `desktopDownloads.ts`, and only
-published ones are offered. The chip comes from Chromium's architecture hint
-(`navigator.userAgentData`); a browser that can't say gets Apple Silicon and a line on
-how to check. Intel clicks send `platform: 'macos-intel'`.
-The buttons and links send `desktop_download_clicked` and link to
-`/download/mac`, `/download/mac-intel` and `/download/linux`, which redirect to the
-current release's installers (`seo/download-redirects.json`), so the page never names a
-version. Phone apps show QR codes on a computer and store buttons on a phone, which
-never sees desktop installers. Check the installer link, keyboard navigation, and
-desktop and mobile layouts.
+`seo/download-redirects.json` is the one place that names a release. To offer a new
+one, change the address of its file there, one line per system (Mac and Windows may
+be on different versions), check that the address answers without signing in, and
+rebuild the site. The page reads the version and the kind of file from the name
+(`readInstallerFile`): a `.dmg` and a `.zip` get their own first step. The releases are
+pre-releases, so `releases/latest` does not find them.
+
+The homepage button names the visitor's computer («Скачать для Mac с Apple Silicon»)
+and opens this page, which starts the file: only here are the warning and the steps.
+Browsers do not reliably say which processor a Mac has, so a line under the button
+sends Intel Macs to the browser. The first screen offers a Mac or Windows visitor the
+file for that system and the browser as the second button; every other device gets the browser. The prerendered
+HTML offers every file. Below, each published system has a card with its requirements,
+the file and how to open it, since neither app is signed; the rest are «Скоро». The
+warning about computers with Macro repeats the release page: drop or change it here
+when the release no longer says it. An iPad's Mac user agent is told apart by its touch
+screen, and a phone or tablet sees no file for a computer. The buttons send
+`desktop_download_clicked` and link to `/download/mac` and `/download/windows`.
+Check the links, keyboard navigation, and desktop and mobile layouts.
 
 Before the first prerender build, install Chromium with
 `bunx playwright install chromium --only-shell` (add `--with-deps` on Linux CI).
@@ -323,7 +388,16 @@ and native previews.
 `/changelog` is a Russian page with an English name and the only page of changes: one
 list of all dates, newest first. A date is grouped by area of the app
 (`CHANGE_AREAS` sets the order) and inside an area by kind: Новое, Улучшено,
-Исправлено. An entry with several areas is listed once, under the first one.
+Исправлено. An entry with several areas is listed once, under the first one;
+`views/AreaIcon.tsx` holds the icons of the areas, the same as in the app.
+
+Every entry ends with one link to `rox-one/rox`: the issue it grew out of, named at
+the end of its note as `(#18)`, or else its pull request. Older entries link to their
+commit, because their pull requests are in another repository; the commits are listed
+in `changelog/history-commits.json`. Before adding a note, check that the linked page
+describes no weakness that the live app still has and quotes no private
+conversation. If the issue does, leave its number out: the entry then links to the
+pull request.
 
 The list has two sources:
 
@@ -1189,9 +1263,10 @@ unsupported features. Preserve the typography and live demos when editing copy.
 The documentation has its own start page (`/docs`, `components/DocsHome.tsx`) and
 one page per guide (`views/DocumentationPage.tsx`): the section menu on the
 left, the article in the middle, its outline on the right. The menu is the
-navigation of `apps/docs/docs.json`, nine sections with an icon each, read
-through `core/sections.ts`. The section of the open page is unfolded; the others
-stay one click away. Below 900px the same list opens from a button above the
+navigation of `apps/docs/docs.json`, read through `core/sections.ts`. Every
+section is unfolded until the reader folds it. Each guide carries the icon the app
+gives the same section: `components/DocIcon.tsx` maps its frontmatter `icon` to the
+drawing. Below 900px the same list opens from a button above the
 article. Add a guide by adding its page to `docs.json` with a `sidebarTitle`;
 the menu, the order of the previous and next links, and search follow.
 
@@ -1227,7 +1302,7 @@ The build also runs `scripts/verify-docs-redirects.ts` against the permanent
 records in `apps/docs/docs.json`, the captured old-host sitemap, every current
 guide, Markdown export, and media file. Preserve the published URL baseline
 when adding redirects. `--origin=<static-preview-origin>` additionally checks
-HTTP responses. `seo/page-redirects.json` is the single map for retired website routes: local servers and CloudFront return 308 responses preserving queries and fragments, with static fallback pages for other hosts. Deploy the website stack with the site to activate edge records. `seo/download-redirects.json` holds the stable desktop installer links (`/download/mac`, `/download/mac-intel`, `/download/linux`): temporary 302s to the fixed-name assets on the `desktop-stable` GitHub release, served the same three ways. Link to these paths, never to a versioned installer. The guides retain scoped styles for previews restored from the
+HTTP responses. `seo/page-redirects.json` is the single map for retired website routes: local servers and CloudFront return 308 responses preserving queries and fragments, with static fallback pages for other hosts. Deploy the website stack with the site to activate edge records. `seo/download-redirects.json` holds the desktop installer links (`/download/mac`, `/download/mac-intel`, `/download/windows`, `/download/linux`): temporary 302s to files on GitHub releases, served the same three ways. Link to these paths, never to a versioned installer. The guides retain scoped styles for previews restored from the
 live docs; these do not change the visual feature pages.
 
 ### Product comparison links

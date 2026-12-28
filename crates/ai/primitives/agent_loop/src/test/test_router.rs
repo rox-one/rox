@@ -549,3 +549,42 @@ fn rox_fallback_routes_fast_and_unknown_models_to_rox_r1_max() {
         );
     }
 }
+
+/// A router whose direct client is told apart by its host.
+fn direct_router() -> ModelRouter {
+    let direct = openai::CompletionsClient::builder()
+        .api_key("test-direct-key")
+        .base_url("http://direct.test/v1")
+        .build()
+        .unwrap();
+    test_router()
+        .with_openai_client("groq", direct.clone())
+        .with_direct_client(direct)
+}
+
+#[test]
+fn direct_calls_reach_only_the_direct_provider() {
+    let router = direct_router();
+    for (asked, served) in [
+        ("anthropic/claude-opus-4-8", "groq/qwen/qwen3.8-27b"),
+        ("openai/gpt-5.5", "groq/qwen/qwen3.8-27b"),
+        ("rox/rox-r1-max", "groq/qwen/qwen3.8-27b"),
+        ("local/openai/gpt-oss-20b", "groq/qwen/qwen3.8-27b"),
+        ("", "groq/qwen/qwen3.8-27b"),
+        ("groq/gpt-oss-120b", "groq/openai/gpt-oss-120b"),
+        ("groq/openai/gpt-oss-20b", "groq/openai/gpt-oss-20b"),
+    ] {
+        let routed = router.route_direct(asked).unwrap();
+        assert!(matches!(routed, RoutedModel::OpenAiChatCompletions(_)));
+        assert_eq!(routed.id(), served, "asked for `{asked}`");
+    }
+}
+
+#[test]
+fn a_direct_call_without_the_providers_key_is_refused() {
+    let router = test_router().with_rox_fallback(true);
+    assert!(matches!(
+        router.route_direct("anthropic/claude-opus-4-8"),
+        Err(AgentError::DirectOnly(_))
+    ));
+}

@@ -43,7 +43,7 @@ impl<
 
         // Resolve all extracted IDs against the document service to validate
         // they are actual task documents (filters out false positives like "macro-inc")
-        let resolved_all = self.resolve_tasks(&task_ids).await;
+        let resolved_all = self.resolve_tasks(event, &task_ids).await;
 
         if resolved_all.validated_task_ids.is_empty() {
             tracing::debug!("no valid task documents found for extracted IDs");
@@ -124,7 +124,7 @@ impl<
 
         // Resolve all extracted IDs against the document service to validate
         // they are actual task documents (filters out false positives like "macro-inc")
-        let resolved_all = self.resolve_tasks(&task_ids).await;
+        let resolved_all = self.resolve_tasks(event, &task_ids).await;
 
         if resolved_all.validated_task_ids.is_empty() {
             tracing::debug!("no valid task documents found for extracted IDs");
@@ -239,7 +239,7 @@ impl<
         );
 
         // resolve_tasks validates each ID is an actual task document
-        let resolved = self.resolve_tasks(&all_task_ids).await;
+        let resolved = self.resolve_tasks(event, &all_task_ids).await;
 
         // No bot comment on close
         let status = if is_merged {

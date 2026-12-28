@@ -1,14 +1,16 @@
 import { type Flow, flowFrame, presets, type Step } from './flow';
-import { frame, holdMs, type MarkState, still } from './motion';
+import { frame, holdMs, type MarkState, still, toneAt } from './motion';
+import { toneCss } from './tone';
 
 // Repeated loaders share one clock and one path calculation per state.
+// The mark spins and morphs for everyone, also under reduced motion: it is
+// small, and a pose that only fades reads as a broken logo.
 function createPlayer() {
   const active = new Map<
     SVGPathElement,
-    { state: MarkState; flow?: Flow }
+    { state: MarkState; flow?: Flow; tones?: readonly string[] }
   >();
   const visible = new Set<SVGPathElement>();
-  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let request: number | undefined;
   let wake: number | undefined;
   let lastSlot = -1;
@@ -18,7 +20,7 @@ function createPlayer() {
       window.clearTimeout(wake);
       wake = undefined;
     }
-    if (!visible.size || document.hidden || motion?.matches) {
+    if (!visible.size || document.hidden || delay === Infinity) {
       if (request !== undefined) cancelAnimationFrame(request);
       request = undefined;
       lastSlot = -1;
@@ -27,6 +29,11 @@ function createPlayer() {
     } else {
       request ??= requestAnimationFrame(draw);
     }
+  }
+
+  function paint(path: SVGPathElement, color: string) {
+    if (path.getAttribute('stroke') !== color)
+      path.setAttribute('stroke', color);
   }
 
   function draw(now: number) {
@@ -42,7 +49,7 @@ function createPlayer() {
     for (const path of visible) {
       const item = active.get(path);
       if (!item) continue;
-      const { state, flow } = item;
+      const { state, flow, tones } = item;
       const ms = now;
       if (state === 'loading' || state === 'sync') {
         const steps =
@@ -61,6 +68,8 @@ function createPlayer() {
         if (delay > 0) delay = Math.min(delay, holdMs(state, ms));
       }
       if (path.getAttribute('d') !== d) path.setAttribute('d', d);
+      const tone = tones && toneAt(state, ms);
+      if (tone) paint(path, toneCss(tones, tone));
     }
     // Sleep only when every visible contour is holding its pose.
     schedule(delay > 0 ? now + delay - performance.now() : 0);
@@ -84,31 +93,34 @@ function createPlayer() {
 
   function remove(path: SVGPathElement) {
     if (!active.delete(path)) return;
+    path.removeAttribute('stroke');
     visible.delete(path);
     observer?.unobserve(path);
     if (!visible.size) schedule();
     if (!active.size) {
-      motion?.removeEventListener?.('change', resume);
       document.removeEventListener('visibilitychange', resume);
       player = undefined;
     }
   }
 
   function resume() {
-    if (motion?.matches) {
-      for (const [path, { state }] of active) {
-        path.setAttribute('d', still(state));
-      }
-    }
     schedule();
   }
 
-  return (path: SVGPathElement, state: MarkState, flow?: Flow) => {
+  return (
+    path: SVGPathElement,
+    state: MarkState,
+    flow?: Flow,
+    tones?: readonly string[]
+  ) => {
     if (!active.size) {
-      motion?.addEventListener?.('change', resume);
       document.addEventListener('visibilitychange', resume);
     }
-    active.set(path, { state: state === 'intro' ? 'idle' : state, flow });
+    active.set(path, {
+      state: state === 'intro' ? 'idle' : state,
+      flow,
+      tones,
+    });
     if (observer) observer.observe(path);
     else visible.add(path);
     schedule();
@@ -116,10 +128,12 @@ function createPlayer() {
   };
 }
 let player: ReturnType<typeof createPlayer> | undefined;
+/** `tones` are the letters' colors. Without them the path keeps its stroke. */
 export function animateMark(
   path: SVGPathElement,
   state: MarkState,
-  flow?: Flow
+  flow?: Flow,
+  tones?: readonly string[]
 ) {
   path.setAttribute('d', still(state));
   if (
@@ -129,5 +143,5 @@ export function animateMark(
   )
     return;
   player ??= createPlayer();
-  return player(path, state, flow);
+  return player(path, state, flow, tones);
 }

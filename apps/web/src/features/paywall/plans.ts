@@ -150,6 +150,10 @@ const ACTIVE_ROUTINES: Record<PlanTier, number> = {
   max: 10_000,
 };
 
+/** Routine runs a month that are free on any plan, with $1 of AI in each; Free
+ * stops there. Mirrors `FREE_MONTHLY_ROUTINE_RUNS` in `ai_billing_core`. */
+const FREE_MONTHLY_RUNS = 10_000;
+
 /** Everyone's storage on any plan, in GB, until the operator raises a plan's:
  * the server's catalog then carries it. Mirrors `PERSONAL_QUOTA_BYTES`. */
 const BUILT_IN_STORAGE_GB = 1000;
@@ -190,6 +194,16 @@ export const planActiveRoutines = (catalog?: PlanCatalog) =>
   byTier((tier) =>
     activeRoutines(tier, catalog).toLocaleString(formatLocale())
   );
+
+/** What a month of routine runs costs on each plan. */
+export const planMonthlyRuns = () => {
+  const total = FREE_MONTHLY_RUNS.toLocaleString(formatLocale());
+  return byTier((tier) =>
+    tier === 'free'
+      ? t('onboardingPlans.runsFree', { total })
+      : t('onboardingPlans.runsPaid', { total })
+  );
+};
 
 export const planStorageLabels = (catalog?: PlanCatalog) =>
   byTier((tier) => {
@@ -299,12 +313,16 @@ export function planBenefits(
   const routines = t('settingsPlans.routines', {
     count: activeRoutines(tier, catalog),
   });
+  const runs = t('settingsPlans.freeRuns', {
+    total: FREE_MONTHLY_RUNS.toLocaleString(formatLocale()),
+  });
   return match(tier)
     .with('free', () => [
       t('settingsPlans.modelR1'),
       ...(aiUsageBilling ? [usage] : []),
       t('settingsPlans.mcp'),
       routines,
+      runs,
       t('settingsPlans.inboxes', { count: 2 }),
       storageBenefit('free', catalog),
     ])
@@ -313,6 +331,7 @@ export function planBenefits(
       t('settingsPlans.allModels'),
       ...(aiUsageBilling ? [usage] : []),
       routines,
+      runs,
       t('settingsPlans.inboxesUnlimited'),
       storageBenefit('premium', catalog),
     ])
@@ -320,6 +339,7 @@ export function planBenefits(
       t('settingsPlans.everythingIn', { plan: PREMIUM_PLAN.name }),
       usage,
       routines,
+      runs,
       t('settingsPlans.security'),
       t('settingsPlans.invoicing'),
       t('settingsPlans.support'),
@@ -329,6 +349,7 @@ export function planBenefits(
       t('settingsPlans.everythingIn', { plan: BUSINESS_PLAN.name }),
       usage,
       routines,
+      runs,
       storageBenefit('max', catalog),
     ])
     .exhaustive();
@@ -358,6 +379,10 @@ export function planFeatures(aiUsageBilling: boolean): PlanFeature[] {
     {
       label: t('onboardingPlans.featureRoutines'),
       values: planActiveRoutines(),
+    },
+    {
+      label: t('onboardingPlans.featureRuns'),
+      values: planMonthlyRuns(),
     },
     {
       label: t('onboardingPlans.featureOnboarding'),

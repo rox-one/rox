@@ -2,7 +2,8 @@ import { createEffect, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createKanban, type Lanes } from './createKanban';
 import { createScene } from './createScene';
-import { Avatar, type Person } from './parts';
+import { hint } from './hint';
+import { Avatar, PEOPLE, type Person } from './parts';
 
 const STAGES = ['Новые', 'Переговоры', 'Договор'] as const;
 const DEALS: readonly {
@@ -11,6 +12,9 @@ const DEALS: readonly {
   who: Person;
   tone: string;
   last: string;
+  /** The latest contact and the next step, for the hint. */
+  said: string;
+  next: string;
   icon: 'mail' | 'call' | 'chat';
 }[] = [
   {
@@ -19,6 +23,8 @@ const DEALS: readonly {
     who: 'mark',
     tone: 'blue',
     last: 'письмо сегодня',
+    said: 'Письмо сегодня: «нужен расчёт на двадцать человек»',
+    next: 'Отправить расчёт до 15 января',
     icon: 'mail',
   },
   {
@@ -27,6 +33,8 @@ const DEALS: readonly {
     who: 'lena',
     tone: 'orange',
     last: 'звонок вчера',
+    said: 'Звонок вчера, 12 минут: обсудили сроки',
+    next: 'Показать Rox команде в четверг',
     icon: 'call',
   },
   {
@@ -35,6 +43,8 @@ const DEALS: readonly {
     who: 'anna',
     tone: 'violet',
     last: 'звонок сегодня',
+    said: 'Звонок сегодня, 24 минуты: согласны на условия',
+    next: 'Подготовить договор',
     icon: 'call',
   },
   {
@@ -43,6 +53,8 @@ const DEALS: readonly {
     who: 'oleg',
     tone: 'green',
     last: 'сообщение',
+    said: 'Сообщение: «подписали, спасибо!»',
+    next: 'Назначить встречу для запуска',
     icon: 'chat',
   },
 ];
@@ -80,7 +92,12 @@ export function CrmScene() {
       <div class="rs-crm-heads">
         <For each={STAGES}>
           {(title, stage) => (
-            <p>
+            <p
+              ref={hint(() => ({
+                title: `Этап «${title}»`,
+                note: `Сделок: ${DEALS.filter((deal) => board.lane(deal.id) === stage()).length}, на ${sum(stage())} тыс.`,
+              }))}
+            >
               {title}
               <small>{sum(stage())} тыс.</small>
             </p>
@@ -101,10 +118,20 @@ export function CrmScene() {
               style={board.place(deal.id)}
               aria-label={`${deal.id}, этап «${STAGES[board.lane(deal.id)]}». Стрелки двигают сделку`}
               {...board.handlers(deal.id)}
+              ref={hint(() => ({
+                icon: 'crm',
+                title: deal.id,
+                note: `${deal.sum} тыс., этап «${STAGES[board.lane(deal.id)]}»`,
+                rows: [
+                  ['Ведёт', PEOPLE[deal.who].name],
+                  ['Последнее', deal.said],
+                  ['Дальше', deal.next],
+                ],
+              }))}
             >
               <span>
                 <b>{deal.id}</b>
-                <Avatar person={deal.who} />
+                <Avatar person={deal.who} doing="ведёт эту сделку" />
               </span>
               <small>
                 <SiteIcon name={deal.icon} size={12} />

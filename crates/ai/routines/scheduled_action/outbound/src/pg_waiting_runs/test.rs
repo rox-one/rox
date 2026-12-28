@@ -61,6 +61,7 @@ impl Fixture {
                 run_id,
                 started_at,
                 dry_run: None,
+                monthly_limit: None,
             })
             .await
             .unwrap();

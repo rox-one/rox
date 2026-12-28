@@ -12,7 +12,7 @@ const PAGES: readonly Checked[] = [
   })),
   { route: '/pricing', example: '.rx-plan' },
   { route: '/replace-apps', example: '.rx-costs' },
-  { route: '/download', example: '.rx-hero .rx-button' },
+  { route: '/download', example: '.rx-hero .rx-button:visible' },
 ];
 const AT_ONCE = 4;
 const DEVICES = {
@@ -75,11 +75,11 @@ async function verifyPage(
     if (heading) await expect(title).toHaveText(heading);
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     // These must hold before the scripts can repair missing styles. A stale
-    // list of assets once painted the logo 1000px wide.
-    const brand = await page.locator('.rx-header .rx-logo > img').boundingBox();
-    expect(brand?.width, `${route}: first-paint logo width`).toBe(26);
+    // list of assets once painted the header without its styles.
+    const brand = await page.locator('.rx-header .rx-logo').boundingBox();
+    expect(brand?.height, `${route}: first-paint logo height`).toBe(44);
     await expect(title).toHaveCSS('font-family', /Inter Variable/);
-    await expect(title).toHaveCSS('font-weight', '300');
+    await expect(title).toHaveCSS('font-weight', '480');
     await expect(page.locator(example).first(), route).toBeVisible();
     releaseScripts();
     await page.waitForSelector('#root[data-public-ready="true"]', {

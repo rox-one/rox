@@ -4,3 +4,5 @@
 
 pub mod compose;
 pub mod files;
+pub mod install;
+mod keys;

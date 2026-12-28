@@ -362,7 +362,10 @@ pub(crate) async fn api_context(deps: ApiDependencies) -> anyhow::Result<ApiCont
                 engine.clone(),
                 crate::composition::imap_provider_hints(),
             ),
-            enrollment: crate::composition::imap_enrollment(flags.clone()),
+            enrollment: crate::composition::imap_enrollment(
+                flags.clone(),
+                config.imap_enrollment_allowlist.as_deref(),
+            )?,
         },
     );
     Ok(ApiContext {
@@ -725,6 +728,20 @@ impl crate::api::email::inbound::InboundMailboxLookup for PgInboundStore {
         })
     }
 
+    fn receives_sign_in_mail<'a>(
+        &'a self,
+        handle: &'a rox_user_id::handle::MailboxHandle,
+    ) -> crate::api::email::inbound::BoxFuture<
+        'a,
+        Result<bool, crate::api::email::inbound::InboundEmailError>,
+    > {
+        Box::pin(async move {
+            crate::outbound::rox_provisioning::receives_sign_in_mail(&self.pool, handle)
+                .await
+                .map_err(|_| crate::api::email::inbound::InboundEmailError::StorageUnavailable)
+        })
+    }
+
     fn lookup_by_account(
         &self,
         account_id: uuid::Uuid,
@@ -920,6 +937,7 @@ impl crate::api::email::inbound::InboundMessageStore for PgInboundStore {
                 to_headers: draft.to_headers.clone(),
                 attachments: draft.attachments.clone(),
                 received_at_unix: stored_received_at.timestamp(),
+                is_spam: draft.is_spam,
             };
             let projected = crate::outbound::rox_inbound_projection::project_inbound_delivery(
                 &self.pool,
@@ -934,6 +952,7 @@ impl crate::api::email::inbound::InboundMessageStore for PgInboundStore {
                 InboundEmailError::StorageUnavailable
             })?;
 
+            let in_mailbox = projected.is_some();
             let thread_id = projected
                 .map(|p| p.thread_id)
                 .or(parent_thread_id)
@@ -955,6 +974,7 @@ impl crate::api::email::inbound::InboundMessageStore for PgInboundStore {
                     received_at_unix: stored_received_at.timestamp(),
                 },
                 deduplicated,
+                in_mailbox,
             })
         })
     }

@@ -1,5 +1,12 @@
 import { flowFrame, presets } from './flow';
 import { contour, type Glyph } from './geometry';
+import {
+  signatureAt,
+  signatureMs,
+  signaturePath,
+  signatureTone,
+  type Tone,
+} from './signature';
 export type MarkState =
   | 'idle'
   | 'intro'
@@ -23,14 +30,9 @@ type Beat = readonly [
   hold: number,
   move: number,
 ];
-// Durations in ms. The same three beats drive the app, tab, websites and Dock.
+// The widgets on iOS swap still letters on this shorter clock.
 export const letterHoldMs = 620;
 export const letterMoveMs = 580;
-const signature: Beat[] = [
-  ['r', 'o', 21, letterHoldMs, letterMoveMs],
-  ['o', 'x', 22, letterHoldMs, letterMoveMs],
-  ['x', 'r', 23, letterHoldMs, letterMoveMs],
-];
 const thinking: Beat[] = [
   ['play', 'triangle', 21, 200, 740],
   ['triangle', 'r', 21, 160, 640],
@@ -40,7 +42,8 @@ const thinking: Beat[] = [
 export const transferMs = 1100;
 const duration = (track: Beat[]) =>
   track.reduce((sum, step) => sum + step[3] + step[4], 0);
-export const signatureMs = duration(signature);
+
+export { signatureMs };
 export const introMs = signatureMs;
 export const thinkingMs = duration(thinking);
 
@@ -78,8 +81,10 @@ export function holdMs(state: MarkState, ms: number): number {
     const loop = state === 'loading' ? presets.Play : presets.Bubble;
     return Math.max(0, flowFrame(loop, ms).delay);
   }
-  if (state !== 'idle' && state !== 'intro' && state !== 'thinking') return 0;
-  const slot = beatAt(state === 'thinking' ? thinking : signature, ms);
+  if (state === 'idle' || state === 'intro')
+    return Math.max(0, signatureAt(ms).rest);
+  if (state !== 'thinking') return 0;
+  const slot = beatAt(thinking, ms);
   return slot ? Math.max(0, slot.beat[3] - slot.t) : 0;
 }
 function play(track: Beat[], elapsed: number) {
@@ -89,7 +94,7 @@ function play(track: Beat[], elapsed: number) {
   return contour(from, to, (slot.t - hold) / move, effect);
 }
 export function frame(state: MarkState, ms: number) {
-  if (state === 'intro' || state === 'idle') return play(signature, ms);
+  if (state === 'intro' || state === 'idle') return signaturePath(ms);
   if (state === 'loading') return flowFrame(presets.Play, ms).path;
   if (state === 'sync') return flowFrame(presets.Bubble, ms).path;
   if (state === 'thinking') return play(thinking, ms);
@@ -102,6 +107,11 @@ export function frame(state: MarkState, ms: number) {
       : `M50 ${75 + offset}V${25 + offset}M27 ${48 + offset}l23-23 23 23`;
   }
   return still(state);
+}
+/** Which colors the letter shows. Only the resting mark has several: a loader
+ * or a status keeps the one color that carries its meaning. */
+export function toneAt(state: MarkState, ms: number): Tone | undefined {
+  if (state === 'idle' || state === 'intro') return signatureTone(ms);
 }
 // Slot IDs stay independent of the user's choice of resting glyph set.
 type Section = readonly [Glyph, Glyph, number, number];

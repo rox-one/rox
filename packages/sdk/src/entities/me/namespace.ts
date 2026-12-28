@@ -59,7 +59,7 @@ export interface UpdateAgentProfileOptions {
   voice?: string;
 }
 
-/** An agent teammate's profile, as Macro shows it after a change. */
+/** An agent teammate's profile, as Rox shows it after a change. */
 export interface AgentProfile {
   name: string;
   jobDescription: string;
@@ -91,7 +91,7 @@ export interface AgentSpend {
   countedCostCents: number;
 }
 
-/** An agent teammate's owner's time zone, as Macro resolves a person's. */
+/** An agent teammate's owner's time zone, as Rox resolves a person's. */
 export interface AgentOwnerTimeZone {
   /** The IANA zone, such as `America/New_York`. */
   timeZone: string;
@@ -155,7 +155,7 @@ export class MeNamespace {
   /**
    * Your current profile picture, read fresh from the auth service.
    *
-   * @returns A `StaticImage` for a picture set through Macro (usable with
+   * @returns A `StaticImage` for a picture set through Rox (usable with
    * {@link MeNamespace.update}), an `ExternalProfilePicture` for an older
    * picture stored as a bare URL, or `undefined` if you have none.
    *
@@ -282,7 +282,7 @@ export class MeNamespace {
    * The time zone of an agent teammate's owner (who invited it while they
    * are on its team, else the team's owner): the default they chose in
    * calendar settings, else their primary calendar's; `undefined` while
-   * neither names one. Only the owner sets it, in Macro. Only for an agent
+   * neither names one. Only the owner sets it, in Rox. Only for an agent
    * teammate calling with its own key; anyone else is refused
    * (`RoxNotFoundError`).
    *
@@ -343,9 +343,9 @@ export class MeNamespace {
    * Called only by an agent teammate's own runtime, from its scheduler; a
    * program never needs it (schedules report themselves). Says when the
    * agent next has something scheduled (a reminder, a 9:00 wake), or
-   * `undefined` when nothing is, so the Macro computer it runs on is awake
+   * `undefined` when nothing is, so the Rox computer it runs on is awake
    * for it instead of hibernated. A time more than an hour past is ignored.
-   * Returns false when no Macro computer runs the caller (an agent on a
+   * Returns false when no Rox computer runs the caller (an agent on a
    * computer of its own, or a person).
    *
    * @write

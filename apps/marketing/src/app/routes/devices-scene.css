@@ -1,0 +1,51 @@
+.rx-devices {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rx-devices :is(.outline, .thread, .hair) {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tone) 62%, var(--rx-raised));
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.rx-devices .outline {
+  fill: var(--rx-raised);
+}
+.rx-devices .hair {
+  stroke: var(--rx-line);
+  stroke-width: 1.5;
+}
+.rx-devices .thread {
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.rx-devices :is(.dot, .bar) {
+  fill: color-mix(in oklab, var(--rx-ink) 11%, var(--rx-raised));
+}
+.rx-devices .side {
+  fill: color-mix(in oklab, var(--tone) 22%, var(--rx-raised));
+}
+.rx-devices .box {
+  fill: none;
+  stroke: var(--rx-line-strong);
+  stroke-width: 1.6;
+}
+.rx-devices .light {
+  fill: var(--tone);
+  opacity: 0;
+}
+.rx-devices .tick {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rx-devices .tick circle {
+  fill: var(--tone);
+}
+.rx-devices .tick path {
+  fill: none;
+  stroke: var(--rx-raised);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -192,6 +192,13 @@ pub struct Config {
     pub opensearch_url: OpensearchUrl,
     pub opensearch_username: OpensearchUsername,
     pub opensearch_password: OpensearchPassword,
+    /// Whether the search index has to answer before this server starts
+    /// (`OPENSEARCH_REQUIRED_AT_START`). A deployment that cannot search must
+    /// not replace one that can, so it does unless a local installation, where
+    /// search is a choice, says otherwise. Requests that search fail either way
+    /// while the index is away.
+    #[rox_config_default(true)]
+    pub opensearch_required_at_start: bool,
     pub github_sync_app_url: GithubSyncAppUrl,
     pub github_sync_app_client_id: GithubSyncAppClientId,
     pub github_installation_state_secret: GithubInstallationStateSecret,

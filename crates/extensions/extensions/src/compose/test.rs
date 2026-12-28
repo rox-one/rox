@@ -43,6 +43,7 @@ use crate::inbound::http::model::CatalogQuery;
 use crate::inbound::http::ports::{Caller as HttpCaller, ExtensionLifecycle as HttpLifecyclePort};
 use crate::outbound::authority_pg::{ConsentCheck, PgAuthority, Redemption};
 
+mod agent_safe_mode;
 mod bots;
 mod test_bundle;
 

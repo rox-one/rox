@@ -261,8 +261,15 @@ fn main() -> Result<(), Report> {
                 snapshot: &pair.head.snapshot,
                 linked: &pair.head.linked,
             };
+            let base = permissions::Revision {
+                snapshot: &pair.base.snapshot,
+                linked: &pair.base.linked,
+            };
+            let changed_files = loader
+                .repo
+                .changes(&pair.base.snapshot.commit, &pair.head.snapshot.commit)?;
             let answer = permissions::Answer {
-                extensions: permissions::changes(&pair.base.linked, &revision, locale),
+                extensions: permissions::changes(&base, &revision, locale, &changed_files),
                 unread: pair.head.linked.unread_manifests.clone(),
             };
             print(range.json, &answer, report::permissions)

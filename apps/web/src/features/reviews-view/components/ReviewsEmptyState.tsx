@@ -8,32 +8,30 @@ import { Match, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
 import {
   type ReviewsScope,
+  type ReviewsTab,
   scopeMatchesViewerGithubId,
 } from '../reviews-types';
 
-const IDENTITY_SUBJECTS: Record<ReviewsScope, () => string> = {
+const IDENTITY_SUBJECTS: Record<ReviewsTab, () => string> = {
   all: () => t('reviewsView.scopeSubjectAll'),
   authored: () => t('reviewsView.scopeSubjectAuthored'),
   assigned: () => t('reviewsView.scopeSubjectAssigned'),
   involving: () => t('reviewsView.scopeSubjectInvolving'),
   review_requests: () => t('reviewsView.scopeSubjectReviewRequests'),
+  issues: () => t('reviewsView.issuesSubject'),
 };
 
-export function ReviewsEmptyState(props: {
-  scope: ReviewsScope;
-  search: string;
-  hasFilters: boolean;
-  hasAuthorIdentity: boolean;
+/** Asks to connect the GitHub account the view's contents are read with. */
+export function ReviewsIdentityState(props: {
+  tab: ReviewsTab;
   githubAccountStatus?: GithubLinkStatus | 'error';
-  onClearSearch: () => void;
-  onClearFilters: () => void;
   /** Start the GitHub grant; `reconnect` renews an expired link. */
   onConnectGithub: (reconnect: boolean) => void;
   /** Read the GitHub account again after it could not be read. */
   onRetryGithub: () => void;
 }) {
   const identityCopy = () => {
-    const subject = IDENTITY_SUBJECTS[props.scope]();
+    const subject = IDENTITY_SUBJECTS[props.tab]();
     const retry = {
       label: t('reviewsView.tryAgain'),
       onClick: props.onRetryGithub,
@@ -72,10 +70,7 @@ export function ReviewsEmptyState(props: {
         },
       }));
   };
-  const notConnected = () =>
-    props.githubAccountStatus !== undefined &&
-    props.githubAccountStatus !== 'linked';
-  const Identity = () => (
+  return (
     <EmptyStatePanel
       centered
       graphic={GitPullRequestIcon}
@@ -83,6 +78,32 @@ export function ReviewsEmptyState(props: {
       title={identityCopy().title}
       description={identityCopy().description}
       primaryAction={identityCopy().action}
+    />
+  );
+}
+
+export function ReviewsEmptyState(props: {
+  scope: ReviewsScope;
+  search: string;
+  hasFilters: boolean;
+  hasAuthorIdentity: boolean;
+  githubAccountStatus?: GithubLinkStatus | 'error';
+  onClearSearch: () => void;
+  onClearFilters: () => void;
+  /** Start the GitHub grant; `reconnect` renews an expired link. */
+  onConnectGithub: (reconnect: boolean) => void;
+  /** Read the GitHub account again after it could not be read. */
+  onRetryGithub: () => void;
+}) {
+  const notConnected = () =>
+    props.githubAccountStatus !== undefined &&
+    props.githubAccountStatus !== 'linked';
+  const Identity = () => (
+    <ReviewsIdentityState
+      tab={props.scope}
+      githubAccountStatus={props.githubAccountStatus}
+      onConnectGithub={props.onConnectGithub}
+      onRetryGithub={props.onRetryGithub}
     />
   );
 

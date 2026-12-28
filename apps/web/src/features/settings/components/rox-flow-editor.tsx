@@ -262,7 +262,7 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
             {(step, i) => (
               <button
                 type="button"
-                class="size-9 rounded-medium border border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
+                class="size-9 rounded-lg border border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
                 aria-pressed={index() === i}
                 aria-label={`${t('appearance.roxStep')} ${i + 1} · ${symbols[glyphs[step().symbol]]()}`}
                 onClick={() => {
@@ -360,7 +360,7 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
         <div class="flex flex-wrap gap-2 mt-3 items-center">
           <button
             type="button"
-            class="size-9 rounded-medium border border-edge disabled:opacity-40"
+            class="size-9 rounded-lg border border-edge disabled:opacity-40"
             aria-label={t('appearance.roxBack')}
             disabled={index() === 0}
             onClick={() => move(-1)}
@@ -369,7 +369,7 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
           </button>
           <button
             type="button"
-            class="size-9 rounded-medium border border-edge disabled:opacity-40"
+            class="size-9 rounded-lg border border-edge disabled:opacity-40"
             aria-label={t('appearance.roxNext')}
             disabled={index() === steps().length - 1}
             onClick={() => move(1)}

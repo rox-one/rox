@@ -88,7 +88,7 @@ export type TokenSource = string | (() => string | Promise<string>);
 export type BotScope = 'user' | 'team';
 
 /**
- * How the SDK authenticates with Macro.
+ * How the SDK authenticates with Rox.
  *
  * A user has exactly one of two credential fields.
  *
@@ -125,7 +125,7 @@ export interface RoxOpts {
   /** Shorthand for `auth: { type: 'user', token }`. Accepts a Settings API
    * key (`mak_…`) or a bearer token. */
   token?: TokenSource;
-  /** Which Macro environment to talk to. Falls back to the ROX_ENV env
+  /** Which Rox environment to talk to. Falls back to the ROX_ENV env
    * var, then `'prod'`. */
   env?: Env;
   /** Override individual service hosts (e.g. point one at localhost). */
@@ -146,7 +146,7 @@ export interface RoxOpts {
   /**
    * Send the active OpenTelemetry trace context (`traceparent`, `tracestate`)
    * with every request, through the propagator the process registered, so
-   * Macro's spans for the call join the caller's trace. Off by default: a
+   * Rox's spans for the call join the caller's trace. Off by default: a
    * browser would need the headers allowed cross-origin. A process with no
    * propagator or no active span sends nothing.
    */

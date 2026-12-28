@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@solidjs/testing-library';
+import { createSignal } from 'solid-js';
 import {
   afterAll,
   afterEach,
@@ -18,6 +19,7 @@ import {
 } from 'vitest';
 import { featuredTemplates } from '../core/routine-templates';
 import type { RoutineRow } from '../core/types';
+import type { RoutineListTab } from '../routine-navigation';
 import { TEST_CATALOG } from '../tests/catalog';
 import type { RoutineRowMenuActions } from './routine-row-menu';
 import { type RoutinesDiscover, RoutinesList } from './routines-list';
@@ -65,7 +67,7 @@ const rows: RoutineRow[] = [
     when: 'Weekdays at 9:00 AM',
     whenKind: 'schedule',
     does: 'Sum up my day',
-    ai: 'Ask AI',
+    ai: 'Ask Rox',
     group: 'schedule',
     lastRun: {
       startedAt: '2026-11-02T09:00:00Z',
@@ -86,7 +88,7 @@ const rows: RoutineRow[] = [
     when: 'New email received',
     whenKind: 'email',
     does: 'Label invoices · Archive newsletters',
-    ai: 'Ask AI',
+    ai: 'Ask Rox',
     group: 'activity',
     lastRun: {
       startedAt: '2026-11-01T09:00:00Z',
@@ -116,6 +118,33 @@ function setup(overrides: Partial<Parameters<typeof RoutinesList>[0]> = {}) {
   return props;
 }
 describe('routines list', () => {
+  it.each([false, true])(
+    "keeps the month's runs above All and Runs, touch %s",
+    (touch) => {
+      device.touch = touch;
+      const [tab, setTab] = createSignal<RoutineListTab>('all');
+      render(() => (
+        <RoutinesList
+          rows={rows}
+          loading={false}
+          error={false}
+          onCreate={vi.fn()}
+          onOpen={vi.fn()}
+          onToggle={vi.fn()}
+          onRetry={vi.fn()}
+          monthlyRuns={<p>42 of 10,000</p>}
+          discover={{ row: () => null, page: () => null, unseen: () => false }}
+          tab={tab()}
+        />
+      ));
+      expect(screen.getByText('42 of 10,000')).toBeTruthy();
+      setTab('runs');
+      expect(screen.getByText('42 of 10,000')).toBeTruthy();
+      setTab('discover');
+      expect(screen.queryByText('42 of 10,000')).toBeNull();
+    }
+  );
+
   it('filters routines and agents without losing navigation', () => {
     const props = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Search routines' }));

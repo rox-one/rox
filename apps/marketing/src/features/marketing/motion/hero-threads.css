@@ -1,0 +1,36 @@
+.rx-threads {
+  position: absolute;
+  top: calc(var(--rx-hero-top) - 4px);
+  left: 50%;
+  width: 1200px;
+  height: 300px;
+  margin-left: -600px;
+  pointer-events: none;
+}
+.rx-threads > svg path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tone) 42%, var(--rx-line-strong));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.rx-threads > svg circle {
+  fill: var(--tone);
+  opacity: 0;
+}
+.rx-thread-end {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: -26px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--tone) 9%, var(--rx-raised));
+  box-shadow: var(--rx-float);
+  color: var(--tone);
+}
+@media (max-width: 1239px) {
+  .rx-threads {
+    display: none;
+  }
+}

@@ -81,8 +81,7 @@ fn menu(mtm: MainThreadMarker, actions: &[Retained<DockAction>]) -> Option<Retai
         let item = NSMenuItem::new(mtm);
         item.setTitle(&NSString::from_str(title));
         item.setEnabled(match id {
-            OPEN => true,
-            PAUSE => !report.reduced_motion,
+            OPEN | PAUSE => true,
             _ => destination(id, report).is_some(),
         });
         // SAFETY: Only DockAction instances are stored in ACTIONS, and the

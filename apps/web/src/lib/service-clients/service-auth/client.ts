@@ -56,6 +56,8 @@ import type {
   PatchUserTutorialRequest,
   PutCursorDefaultModelRequest,
   ReadGithubPullRequestMergeStatus,
+  SearchGithubIssuesRequest,
+  SearchGithubIssuesResponse,
   SendMobileWelcomeEmailResponse,
   SetGithubPullRequestAutoMergeRequest,
   SetGithubPullRequestDraftRequest,
@@ -126,6 +128,11 @@ const authHost = SERVER_HOSTS['auth-service'];
  * inbox that is already connected, so the screen lists calendar access alone.
  */
 export type ConsentScopes = 'gmail' | 'gmail_and_calendar' | 'calendar';
+
+// Older auth deployments omit the Yandex capability. Callers must require
+// an explicit true, not just a successful capabilities response.
+type EmailConnectionOffers = EmailConnectionProviders & { yandex?: boolean };
+type InitYandexLinkResponse = { authorization_url: string; link_id: string };
 
 const authApiFetch = <T extends ObjectLike>(
   input: string,
@@ -386,7 +393,7 @@ export const authServiceClient = {
     const params = new URLSearchParams();
     if (originalUrl) params.set('original_url', originalUrl);
     const query = params.size > 0 ? `?${params}` : '';
-    return fetchWithAuth<EmailConnectionProviders>(
+    return fetchWithAuth<EmailConnectionOffers>(
       `${authHost}/link/email/providers${query}`,
       { method: 'GET' }
     );
@@ -871,6 +878,21 @@ export const authServiceClient = {
         method: 'POST',
         body: JSON.stringify(args),
         errorResponseHandler: githubErrorResponseHandler,
+      })
+    ).map((result) => result);
+  },
+  async searchGithubIssues(args: SearchGithubIssuesRequest) {
+    return (
+      await fetchWithAuth<
+        SearchGithubIssuesResponse,
+        GithubReauthenticationErrorCode
+      >(`${authHost}/github_issues/search`, {
+        method: 'POST',
+        body: JSON.stringify(args),
+        errorResponseHandler: githubErrorResponseHandler,
+        // No link (404), no readable repository (403) and an expired token
+        // (428) are answers, not failures.
+        trace: { expectedStatusCodes: [403, ...GITHUB_LINK_STATUS_ANSWERS] },
       })
     ).map((result) => result);
   },
@@ -1426,8 +1448,38 @@ export const authServiceClient = {
       ? `${authHost}/link/github?original_url=${encodeURIComponent(originalUrl)}`
       : `${authHost}/link/github`;
     return (
-      await fetchWithAuth<InitGithubLinkResponse>(url, {
+      await fetchWithAuth<
+        InitGithubLinkResponse,
+        | 'TOO_MANY_PENDING_LINKS'
+        | 'GITHUB_NOT_CONFIGURED'
+        | 'GITHUB_UNAVAILABLE'
+      >(url, {
         method: 'POST',
+        errorResponseHandler: async (response) => {
+          if (response.status === 429) {
+            return readTooManyPendingLinks(response);
+          }
+          const message = await readErrorMessage(response);
+          if (
+            response.status === 500 &&
+            message === 'identity provider not found'
+          ) {
+            return {
+              code: 'GITHUB_NOT_CONFIGURED',
+              message,
+            };
+          }
+          if (response.status === 502 || response.status === 503) {
+            return {
+              code: 'GITHUB_UNAVAILABLE',
+              message: message ?? `HTTP error! status: ${response.status}`,
+            };
+          }
+          return {
+            code: 'HTTP_ERROR',
+            message: message ?? `HTTP error! status: ${response.status}`,
+          };
+        },
       })
     ).map((result) => result.authorization_url);
   },
@@ -1512,6 +1564,31 @@ export const authServiceClient = {
           code: 'HTTP_ERROR',
           message: `HTTP error! status: ${response.status}`,
         };
+      },
+    });
+  },
+
+  /** Connect Yandex Mail via OAuth (mail only). */
+  async initYandexLink(
+    originalUrl: string,
+    options?: { reconnectLinkId?: string }
+  ) {
+    const params = new URLSearchParams({
+      original_url: encodeURIComponent(originalUrl),
+    });
+    if (options?.reconnectLinkId)
+      params.set('reconnect_link_id', options.reconnectLinkId);
+    return fetchWithAuth<
+      InitYandexLinkResponse,
+      'PAYMENT_REQUIRED' | 'TOO_MANY_PENDING_LINKS'
+    >(`${authHost}/link/yandex?${params}`, {
+      method: 'POST',
+      errorResponseHandler: async (response) => {
+        if (response.status === 402) {
+          return { code: 'PAYMENT_REQUIRED', message: 'Payment required' };
+        }
+        if (response.status === 429) return readTooManyPendingLinks(response);
+        return statusError(response.status);
       },
     });
   },

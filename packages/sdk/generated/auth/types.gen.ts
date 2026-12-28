@@ -1460,6 +1460,89 @@ export type GithubAutoMerge = {
     mergeMethod: GithubMergeMethod;
 };
 
+/**
+ * One issue.
+ */
+export type GithubIssue = {
+    /**
+     * The logins of who it is assigned to.
+     */
+    assigneeLogins: Array<string>;
+    /**
+     * The login of who opened it, absent for a deleted account.
+     */
+    authorLogin?: string | null;
+    /**
+     * How many comments it has.
+     */
+    comments: number;
+    /**
+     * When it was opened.
+     */
+    createdAt: string;
+    /**
+     * The issue's labels.
+     */
+    labels: Array<GithubIssueLabel>;
+    /**
+     * The issue's number in its repository.
+     */
+    number: number;
+    /**
+     * The account the repository lives under.
+     */
+    owner: string;
+    /**
+     * The repository's name.
+     */
+    repo: string;
+    /**
+     * Whether the issue is open.
+     */
+    state: GithubIssueState;
+    /**
+     * The issue's title.
+     */
+    title: string;
+    /**
+     * When it last changed.
+     */
+    updatedAt: string;
+    /**
+     * The issue's page on GitHub.
+     */
+    url: string;
+};
+
+/**
+ * How the person asking takes part in the issues to list.
+ */
+export type GithubIssueInvolvement = 'any' | 'authored' | 'assigned' | 'involved';
+
+/**
+ * A label on an issue.
+ */
+export type GithubIssueLabel = {
+    /**
+     * The label's color, six hexadecimal digits without `#`.
+     */
+    color?: string | null;
+    /**
+     * The label's name.
+     */
+    name: string;
+};
+
+/**
+ * Whether an issue is open.
+ */
+export type GithubIssueState = 'open' | 'closed';
+
+/**
+ * Which issues to list by state.
+ */
+export type GithubIssueStateFilter = 'open' | 'closed' | 'all';
+
 export type GithubLinkStatusResponse = {
     /**
      * Stable ID of the authenticated user's linked GitHub account.
@@ -1802,6 +1885,20 @@ export type GithubPullRequestUser = {
      * The user's GitHub login, when known.
      */
     login?: string | null;
+};
+
+/**
+ * A repository named by its owner and name.
+ */
+export type GithubRepositoryName = {
+    /**
+     * The account the repository lives under.
+     */
+    owner: string;
+    /**
+     * The repository's name, without its owner.
+     */
+    repo: string;
 };
 
 /**
@@ -3129,6 +3226,50 @@ export type ScheduledSeatPlan = {
 };
 
 /**
+ * Request body for one page of issues across several repositories.
+ */
+export type SearchGithubIssuesRequest = {
+    /**
+     * How the person asking takes part; every issue by default.
+     */
+    involvement?: GithubIssueInvolvement;
+    /**
+     * The page to read, from 1; the first by default.
+     */
+    page?: number | null;
+    /**
+     * The repositories to read, at most [`SearchGithubIssuesRequest::MAX_REPOSITORIES`].
+     */
+    repositories: Array<GithubRepositoryName>;
+    /**
+     * Which issues to list by state; open ones by default.
+     */
+    state?: GithubIssueStateFilter;
+    /**
+     * Words an issue's title, body or comments contain.
+     */
+    text?: string | null;
+};
+
+/**
+ * One page of issues, the most recently updated first.
+ */
+export type SearchGithubIssuesResponse = {
+    /**
+     * The page's issues. Repositories the person cannot see add none.
+     */
+    issues: Array<GithubIssue>;
+    /**
+     * The page to ask for next, absent on the last one.
+     */
+    nextPage?: number | null;
+    /**
+     * How many issues match in all.
+     */
+    totalCount: number;
+};
+
+/**
  * The paid plan a seat is billed at. Every member of a paying team has one;
  * a team may mix them, and its Stripe subscription carries one seat item per
  * plan in use. Variants are ordered cheapest first, so `<` compares plans.
@@ -3347,6 +3488,72 @@ export type SetupProgress = {
  * Steps a new computer goes through, in order.
  */
 export type SetupStep = 'creating' | 'booting' | 'connecting' | 'ready';
+
+/**
+ * The Rox sites that may ask. Adding one here is what lets it in.
+ */
+export type Site = 'stats' | 'status' | 'computer' | 'media' | 'directory' | 'ventures';
+
+export type SiteSignInCode = {
+    /**
+     * One-time code for the site that owns the secret.
+     */
+    code: string;
+};
+
+export type SiteSignInReady = {
+    /**
+     * Whether the browser sent a session with this request. `false` also when
+     * it withholds cookies from another site's page.
+     */
+    signed_in: boolean;
+};
+
+export type SiteSignInRequest = {
+    client: Site;
+    /**
+     * Base64url SHA-256 of the secret the site keeps (PKCE `S256`).
+     */
+    code_challenge: string;
+};
+
+/**
+ * Sent as a form, so the browser needs no preflight.
+ */
+export type SiteSignInTokenRequest = {
+    client: Site;
+    /**
+     * The one-time code the visitor came back with.
+     */
+    code: string;
+    /**
+     * The secret whose hash started this sign-in.
+     */
+    code_verifier: string;
+};
+
+/**
+ * Who a site's visitor is.
+ */
+export type SiteVisitor = {
+    /**
+     * The address the person chose to show, for sites whose forms ask for one.
+     * Absent when they chose none: the one they sign in with stays private.
+     */
+    email?: string | null;
+    /**
+     * The account's id for this site alone.
+     */
+    id: string;
+    /**
+     * The display name.
+     */
+    name: string;
+    /**
+     * The unique name, without `@`. Absent when the account has none yet.
+     */
+    username?: string | null;
+};
 
 export type SsoRequiredResponse = {
     /**
@@ -5371,6 +5578,41 @@ export type VerifyEmailLinkResponses = {
 
 export type VerifyEmailLinkResponse = VerifyEmailLinkResponses[keyof VerifyEmailLinkResponses];
 
+export type SearchGithubIssuesData = {
+    body: SearchGithubIssuesRequest;
+    path?: never;
+    query?: never;
+    url: '/github_issues/search';
+};
+
+export type SearchGithubIssuesErrors = {
+    401: ErrorResponse;
+    /**
+     * None of the repositories can be read
+     */
+    403: ErrorResponse;
+    /**
+     * No GitHub link
+     */
+    404: ErrorResponse;
+    /**
+     * Too many or malformed repositories
+     */
+    422: ErrorResponse;
+    428: ErrorResponse;
+    500: ErrorResponse;
+    502: UpstreamErrorResponse;
+    503: UpstreamErrorResponse;
+};
+
+export type SearchGithubIssuesError = SearchGithubIssuesErrors[keyof SearchGithubIssuesErrors];
+
+export type SearchGithubIssuesResponses = {
+    200: SearchGithubIssuesResponse;
+};
+
+export type SearchGithubIssuesResponse2 = SearchGithubIssuesResponses[keyof SearchGithubIssuesResponses];
+
 export type SetGithubPullRequestAutoMergeData = {
     body: SetGithubPullRequestAutoMergeRequest;
     path?: never;
@@ -5935,7 +6177,7 @@ export type InitGithubLinkData = {
 export type InitGithubLinkErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
-    429: ErrorResponse;
+    429: TooManyPendingLinksResponse;
     500: ErrorResponse;
     502: UpstreamErrorResponse;
     503: UpstreamErrorResponse;
@@ -6687,6 +6929,83 @@ export type SessionLoginResponses = {
 };
 
 export type SessionLoginResponse = SessionLoginResponses[keyof SessionLoginResponses];
+
+export type SiteSignInAuthorizeData = {
+    body: SiteSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/session/site/authorize';
+};
+
+export type SiteSignInAuthorizeErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SiteSignInAuthorizeError = SiteSignInAuthorizeErrors[keyof SiteSignInAuthorizeErrors];
+
+export type SiteSignInAuthorizeResponses = {
+    200: SiteSignInCode;
+};
+
+export type SiteSignInAuthorizeResponse = SiteSignInAuthorizeResponses[keyof SiteSignInAuthorizeResponses];
+
+export type SiteSignInReadyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/site/ready';
+};
+
+export type SiteSignInReadyResponses = {
+    200: SiteSignInReady;
+};
+
+export type SiteSignInReadyResponse = SiteSignInReadyResponses[keyof SiteSignInReadyResponses];
+
+export type SiteSignInStartData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The site that sends the visitor. The page's script reads the rest:
+         * `state`, `code_challenge` and `prompt`.
+         */
+        client: Site;
+    };
+    url: '/session/site/start';
+};
+
+export type SiteSignInStartErrors = {
+    400: unknown;
+};
+
+export type SiteSignInStartResponses = {
+    200: unknown;
+};
+
+export type SiteSignInTokenData = {
+    body: SiteSignInTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/session/site/token';
+};
+
+export type SiteSignInTokenErrors = {
+    400: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SiteSignInTokenError = SiteSignInTokenErrors[keyof SiteSignInTokenErrors];
+
+export type SiteSignInTokenResponses = {
+    200: SiteVisitor;
+};
+
+export type SiteSignInTokenResponse = SiteSignInTokenResponses[keyof SiteSignInTokenResponses];
 
 export type GetSystemStatusData = {
     body?: never;

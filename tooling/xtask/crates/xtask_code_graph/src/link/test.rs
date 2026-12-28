@@ -191,3 +191,200 @@ fn a_request_with_a_query_string_sends_data() {
             .any(|n| n.id.starts_with("effect:sends_data"))
     );
 }
+
+#[test]
+fn web_only_manifests_are_included_without_overriding_canonical_extensions() {
+    let web_only_path = "apps/web/src/extensions/rox.markdown/rox-extension.json";
+    let web_only_manifest = r#"{
+      "id": "rox.markdown",
+      "version": "0.1.0",
+      "locales": { "namespace": "extMarkdown" },
+      "contributions": [
+        { "kind": "documentProvider", "id": "markdown", "handler": "markdownEditor" }
+      ],
+      "permissions": [
+        { "capability": "documents.read", "reasonKey": "perm_documents_read_reason" }
+      ]
+    }"#;
+    let web_only_index = "apps/web/src/extensions/rox.markdown/index.ts";
+    let web_only_code = "import manifest from './rox-extension.json';\nimport { markdownEditor } from './editor';\nexport default defineExtension(manifest, { handlers: { markdownEditor } });\n";
+    let web_only_editor = "apps/web/src/extensions/rox.markdown/editor.ts";
+    let web_only_editor_code = "export function markdownEditor() { return 'ok'; }\n";
+
+    let duplicate_web_path = "apps/web/src/extensions/rox.notes/rox-extension.json";
+    let duplicate_web_manifest = r#"{
+      "id": "rox.notes",
+      "version": "9.9.9",
+      "locales": { "namespace": "extNotes" },
+      "permissions": [
+        { "capability": "files.read", "reasonKey": "reason.read" }
+      ]
+    }"#;
+
+    let previous_web_path = "apps/web/src/extensions/rox.archived/previous/rox-extension.json";
+    let previous_web_manifest = r#"{ "id": "rox.archived", "version": "0.1.0" }"#;
+
+    let files = fixture::files(&[
+        (web_only_path, web_only_manifest),
+        (web_only_index, web_only_code),
+        (web_only_editor, web_only_editor_code),
+        (duplicate_web_path, duplicate_web_manifest),
+        (previous_web_path, previous_web_manifest),
+    ]);
+    let linked = fixture::linked(&files);
+
+    // Web-only manifest is registered and its handler is linked.
+    assert!(linked.manifests.contains_key("rox.markdown"));
+    let markdown_node = linked
+        .graph
+        .find("extension:rox.markdown")
+        .and_then(|id| linked.graph.nodes.get(id))
+        .expect("web-only extension node");
+    assert_eq!(markdown_node.file.as_deref(), Some(web_only_path));
+
+    let contribution = linked
+        .graph
+        .find("contribution:rox.markdown/markdown")
+        .expect("web-only contribution node");
+    let handled_by: Vec<_> = linked
+        .graph
+        .outgoing(contribution)
+        .filter(|e| e.kind == EdgeKind::HandledBy)
+        .filter_map(|e| linked.graph.nodes.get(e.to))
+        .map(|n| n.id.as_str())
+        .collect();
+    assert!(
+        handled_by.contains(&"apps/web/src/extensions/rox.markdown/editor.ts#markdownEditor"),
+        "{handled_by:?}"
+    );
+
+    // Canonical `extensions/` manifest wins over `apps/web/src/extensions/` mirror.
+    let notes = linked
+        .manifests
+        .get("rox.notes")
+        .expect("canonical rox.notes manifest");
+    assert_eq!(notes.version, "1.0.0");
+    let notes_node = linked
+        .graph
+        .find("extension:rox.notes")
+        .and_then(|id| linked.graph.nodes.get(id))
+        .expect("canonical extension node");
+    assert_eq!(notes_node.file.as_deref(), Some(fixture::MANIFEST));
+
+    // Archived `/previous/` manifest under `apps/web/src/extensions/` is ignored.
+    assert!(!linked.manifests.contains_key("rox.archived"));
+}
+
+#[test]
+fn dynamodb_batch_write_item_only_marks_deletes_beside_delete_request() {
+    let code = r#"
+use aws_sdk_dynamodb::Client;
+
+pub async fn put_batch(client: &Client) {
+    let _ = client.batch_write_item().put_request().send().await;
+}
+
+pub async fn delete_batch(client: &Client) {
+    let _ = client.batch_write_item().delete_request().send().await;
+}
+"#;
+    let files = fixture::files(&[
+        ("crates/ddb/Cargo.toml", "[package]\nname = \"ddb\"\n"),
+        ("crates/ddb/src/lib.rs", code),
+    ]);
+    let linked = fixture::linked(&files);
+
+    let has_delete = |fn_name: &str| {
+        let node = linked
+            .graph
+            .find(&format!("crates/ddb/src/lib.rs#{fn_name}"))
+            .expect("function node");
+        linked
+            .graph
+            .outgoing(node)
+            .filter_map(|e| linked.graph.nodes.get(e.to))
+            .any(|n| n.id.starts_with("effect:deletes"))
+    };
+
+    assert!(!has_delete("put_batch"));
+    assert!(has_delete("delete_batch"));
+}
+
+#[test]
+fn direct_model_sdk_calls_are_inferred_without_generic_create_calls() {
+    let path = "apps/web/src/models.ts";
+    let code = r#"
+import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
+import { embed, embedMany, generateImage, experimental_transcribe, experimental_generateSpeech } from "ai";
+
+export async function chat(api: OpenAI) { return api.chat.completions.create({}); }
+export async function embedding(api: OpenAI) { return api.embeddings.create({}); }
+export async function speech(api: OpenAI) { return api.audio.speech.create({}); }
+export async function anthropic(api: Anthropic) { return api.messages.create({}); }
+export async function google(api: GoogleGenAI) { return api.models.generateContent({}); }
+export async function sdkEmbed() { return embed({}); }
+export async function sdkEmbedMany() { return embedMany({}); }
+export async function sdkImage() { return generateImage({}); }
+export async function sdkTranscribe() { return experimental_transcribe({}); }
+export async function sdkSpeech() { return experimental_generateSpeech({}); }
+export async function ordinary(db: Db) { return db.tasks.create({}); }
+"#;
+    let linked = fixture::linked(&fixture::files(&[(path, code)]));
+    let graph = &linked.graph;
+    let has_paid_call = |name| {
+        let node = graph.find(&format!("{path}#{name}")).expect("function");
+        graph
+            .outgoing(node)
+            .filter_map(|edge| graph.nodes.get(edge.to))
+            .any(|node| node.id.starts_with("effect:paid_llm"))
+    };
+    for name in [
+        "chat",
+        "embedding",
+        "speech",
+        "anthropic",
+        "google",
+        "sdkEmbed",
+        "sdkEmbedMany",
+        "sdkImage",
+        "sdkTranscribe",
+        "sdkSpeech",
+    ] {
+        assert!(has_paid_call(name), "{name}");
+    }
+    assert!(!has_paid_call("ordinary"));
+}
+
+#[test]
+fn rust_vendor_sdk_and_speech_gateway_are_inferred() {
+    let vendor = "crates/openai/src/lib.rs";
+    let speech = "services/agent_harness_service/src/speech_gateway.rs";
+    let linked = fixture::linked(&fixture::files(&[
+        ("crates/openai/Cargo.toml", "[package]\nname = \"openai\"\n"),
+        (
+            vendor,
+            "use async_openai::Client; pub async fn chat(client: Client) { client.chat().create(request).await; }",
+        ),
+        (
+            "services/agent_harness_service/Cargo.toml",
+            "[package]\nname = \"agent_harness_service\"\n",
+        ),
+        (
+            speech,
+            "pub async fn connect() { connect_async_with_config(request, None, false).await; }",
+        ),
+    ]));
+    let graph = &linked.graph;
+    for (path, name) in [(vendor, "chat"), (speech, "connect")] {
+        let id = graph.find(&format!("{path}#{name}")).expect("function");
+        assert!(
+            graph
+                .outgoing(id)
+                .filter_map(|edge| graph.nodes.get(edge.to))
+                .any(|node| node.id.starts_with("effect:paid_llm")),
+            "{path}#{name}"
+        );
+    }
+}

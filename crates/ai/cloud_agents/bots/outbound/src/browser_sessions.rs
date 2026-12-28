@@ -111,6 +111,22 @@ pub struct EndedRequest {
     pub end: RequestEnd,
 }
 
+/// The owner's answer to a bot that asked to visit a site, which its
+/// conversation hasn't heard of.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnsweredSite {
+    /// The bot's owner.
+    pub owner: RoxUserIdStr<'static>,
+    /// The bot.
+    pub bot: BotId,
+    /// The conversation.
+    pub agent_session: Uuid,
+    /// The site.
+    pub site: String,
+    /// Whether the bot may visit it now.
+    pub allowed: bool,
+}
+
 impl WaitingRequest {
     /// Whether the owner is only asked to watch.
     #[must_use]
@@ -635,6 +651,47 @@ impl PgBrowserSessions {
             })
         })
         .collect()
+    }
+
+    /// Take the answers to bots that asked to visit a site, at most `limit`.
+    /// Each is given out once, like [`Self::take_ended`]'s.
+    pub async fn take_answered_sites(&self, limit: u16) -> Result<Vec<AnsweredSite>, Report> {
+        let rows = sqlx::query!(
+            r#"
+            WITH due AS MATERIALIZED (
+                SELECT answered.id
+                FROM bot_change_proposals AS answered
+                JOIN bots AS its_bot ON its_bot.id = answered.bot_id
+                WHERE answered.agent_session_id IS NOT NULL
+                  AND answered.told_at IS NULL
+                  AND answered.status IN ('applied', 'rejected')
+                  AND its_bot.deleted_at IS NULL AND its_bot.paused_at IS NULL
+                ORDER BY answered.resolved_at
+                LIMIT $1
+                FOR UPDATE OF answered SKIP LOCKED
+            )
+            UPDATE bot_change_proposals AS proposal SET told_at = now()
+            WHERE proposal.id = ANY(ARRAY(SELECT due.id FROM due))
+            RETURNING proposal.bot_id AS "bot_id!",
+                      proposal.agent_session_id AS "agent_session_id!",
+                      proposal.subject AS "site!", proposal.status = 'applied' AS "allowed!",
+                      proposal.user_id AS "owner: RoxUserIdStr<'static>"
+            "#,
+            i64::from(limit),
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(storage)?;
+        Ok(rows
+            .into_iter()
+            .map(|row| AnsweredSite {
+                owner: row.owner,
+                bot: BotId::new_from_uuid(row.bot_id),
+                agent_session: row.agent_session_id,
+                site: row.site,
+                allowed: row.allowed,
+            })
+            .collect())
     }
 
     /// What `run` asked its owner to do in its browser: what is still open,

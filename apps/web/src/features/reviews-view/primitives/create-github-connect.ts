@@ -1,5 +1,8 @@
 import { t } from '@app/lib/i18n';
-import { authorizeGithub } from '@core/auth/authorize-github';
+import {
+  authorizeGithub,
+  describeGithubConnectError,
+} from '@core/auth/authorize-github';
 import { toast } from '@core/component/Toast/Toast';
 import {
   useInitGithubLinkMutation,
@@ -27,8 +30,8 @@ export function createGithubConnect() {
             : initGithubLink.mutateAsync(callbackUrl),
         failure()
       );
-    } catch {
-      toast.failure(failure());
+    } catch (error) {
+      toast.failure(describeGithubConnectError(error, failure()));
     }
   };
 }
