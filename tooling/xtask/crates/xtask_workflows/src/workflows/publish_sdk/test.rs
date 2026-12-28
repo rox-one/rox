@@ -13,7 +13,7 @@ fn publishes_matching_tags_with_oidc_on_a_github_runner() {
     assert!(yaml.contains(SDK_TAG_PATTERN));
     assert!(yaml.contains("runs-on: ubuntu-latest"));
     assert!(yaml.contains("id-token: write"));
-    assert!(yaml.contains("npm publish --access public"));
+    assert!(yaml.contains("npm publish ./release --access public"));
     assert!(yaml.contains("tag version $version does not match package version $package_version"));
     assert!(yaml.contains("git merge-base --is-ancestor \"$GITHUB_SHA\" origin/main"));
     assert_eq!(
@@ -77,7 +77,7 @@ fn recovery_uses_the_same_version_policy_and_dist_tag_as_main() {
     assert_eq!(publish["id"].as_str(), Some("publish"));
     assert_eq!(
         publish["run"].as_str(),
-        Some("npm publish --access public --tag \"$DIST_TAG\"")
+        Some("npm publish ./release --access public --tag \"$DIST_TAG\"")
     );
     assert_eq!(
         publish["env"]["DIST_TAG"].as_str(),

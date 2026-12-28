@@ -730,5 +730,21 @@
 	"/docs/switch-to-rox": "/docs/switch-to-macro",
 	"/docs/switch-to-rox.md": "/docs/switch-to-macro.md",
 	"/downloads": "/download",
-	"/posts/why-rox-is-open-source": "/"
+	"/posts/why-rox-is-open-source": "/",
+	"/docs/changelog": "/changelog",
+	"/docs/changelog.md": "/changelog",
+	"/docs/changelog/introduction": "/changelog",
+	"/docs/changelog/introduction.md": "/changelog",
+	"/docs/changelog/2025-12": "/changelog",
+	"/docs/changelog/2025-12.md": "/changelog",
+	"/docs/changelog/2026-01": "/changelog",
+	"/docs/changelog/2026-01.md": "/changelog",
+	"/docs/changelog/2026-02": "/changelog",
+	"/docs/changelog/2026-02.md": "/changelog",
+	"/docs/changelog/2026-03": "/changelog",
+	"/docs/changelog/2026-03.md": "/changelog",
+	"/docs/changelog/2026-04": "/changelog",
+	"/docs/changelog/2026-04.md": "/changelog",
+	"/docs/changelog/2026-05": "/changelog",
+	"/docs/changelog/2026-05.md": "/changelog"
 }

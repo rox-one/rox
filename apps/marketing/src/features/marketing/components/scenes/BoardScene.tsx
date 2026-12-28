@@ -32,6 +32,8 @@ const inside = (value: number) => Math.min(88, Math.max(12, value));
 export function BoardScene() {
   const scene = createScene({ steps: PATH.length, rest: 0, interval: 1800 });
   let board!: HTMLDivElement;
+  /** From the pointer to the middle of the held card, in percent. */
+  let grip: readonly [number, number] = [0, 0];
   const [spots, setSpots] = createSignal<
     readonly (readonly [number, number])[]
   >(CARDS.map((card) => card.at));
@@ -45,8 +47,8 @@ export function BoardScene() {
     const box = board.getBoundingClientRect();
     move(
       index,
-      ((event.clientX - box.left) / box.width) * 100,
-      ((event.clientY - box.top) / box.height) * 100
+      grip[0] + (event.clientX / box.width) * 100,
+      grip[1] + (event.clientY / box.height) * 100
     );
   };
   const KEYS: Record<string, readonly [number, number]> = {
@@ -89,6 +91,12 @@ export function BoardScene() {
             aria-label={`${card.title}. Двигайте стрелками или мышью`}
             onPointerDown={(event) => {
               event.currentTarget.setPointerCapture(event.pointerId);
+              const box = board.getBoundingClientRect();
+              const [x, y] = spots()[index()]!;
+              grip = [
+                x - (event.clientX / box.width) * 100,
+                y - (event.clientY / box.height) * 100,
+              ];
               setHeld(index());
             }}
             onPointerMove={(event) => drag(event, index())}

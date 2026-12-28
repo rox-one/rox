@@ -57,7 +57,6 @@ let stop: () => void;
 let report: Inputs['report'];
 function mount(user = 'viewer') {
   const [language, setLanguage] = createSignal('ru');
-  const [reflections, setReflections] = createSignal(true);
   const [material, setMaterial] = createSignal<Material>('clear');
   let row!: Parameters<Inputs['subscribeRows']>[0];
   const opened: string[] = [];
@@ -68,7 +67,6 @@ function mount(user = 'viewer') {
       user,
       language,
       material,
-      reflections,
       subscribeRows: (fn) => {
         row = fn;
         return () => {};
@@ -76,7 +74,7 @@ function mount(user = 'viewer') {
       open: (action, _, session) => opened.push(session?.() ?? action),
     });
   });
-  return { row, opened, setLanguage, setMaterial, setReflections };
+  return { row, opened, setLanguage, setMaterial };
 }
 
 beforeEach(() => {
@@ -558,7 +556,7 @@ it('shares decision, background and interruption counts without disclosing desti
 });
 
 it('negotiates material independently and forgets it when a legacy shell takes over', async () => {
-  const { setMaterial, setReflections, row } = mount();
+  const { setMaterial, row } = mount();
   row('viewer', 'session', 'blocked');
   setMaterial('clear');
   await vi.advanceTimersByTimeAsync(0);
@@ -573,11 +571,10 @@ it('negotiates material independently and forgets it when a legacy shell takes o
   capabilities({ generation, supportsMaterial: true });
   await vi.advanceTimersByTimeAsync(0);
   expect(latest()).toMatchObject({ material: 'clear', waiting: 1 });
-  setReflections(false);
   setMaterial('frost');
   setMaterial('prism');
   await vi.advanceTimersByTimeAsync(100);
-  expect(latest()).toMatchObject({ material: 'prism', reflections: false });
+  expect(latest()).toMatchObject({ material: 'prism' });
   capabilities({ generation: generation + 1 });
   capabilities({ generation, supportsMaterial: true });
   await vi.advanceTimersByTimeAsync(0);

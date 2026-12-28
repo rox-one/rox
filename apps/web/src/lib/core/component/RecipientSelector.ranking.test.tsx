@@ -255,3 +255,21 @@ it.each(inboxes)(
     );
   }
 );
+
+it('offers only the person shown by a typed Rox address, not a new one', async () => {
+  const person: CombinedRecipientItem = {
+    kind: 'user',
+    id: 'macro|login@example.org',
+    data: {
+      id: 'macro|login@example.org',
+      email: 'login@example.org',
+      shownEmail: 'lin@rox.one',
+      name: 'Lin',
+    },
+  };
+  const selector = renderSelector([person], 'me@rox.one');
+  fireEvent.input(selector.input, { target: { value: 'lin@rox.one' } });
+  const rows = await selector.suggestions();
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toContain('Lin');
+});

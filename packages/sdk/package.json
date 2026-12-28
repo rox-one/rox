@@ -3,11 +3,24 @@
   "version": "0.9.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/id-2/0-macro.git",
+    "url": "git+https://github.com/rox-one/rox.git",
     "directory": "packages/sdk"
   },
   "type": "module",
-  "description": "Libary for interacting with Rox.one",
+  "description": "TypeScript SDK for Rox: documents, tasks, email, calendar, channels, databases and agents on app.rox.one",
+  "license": "AGPL-3.0-only",
+  "author": "Rox (https://rox.one)",
+  "homepage": "https://github.com/rox-one/rox/tree/main/packages/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/rox-one/rox/issues"
+  },
+  "keywords": [
+    "rox",
+    "sdk",
+    "documents",
+    "tasks",
+    "agents"
+  ],
   "main": "./dist/src/macro.js",
   "module": "./dist/src/macro.js",
   "types": "./dist/src/macro.d.ts",
@@ -53,8 +66,9 @@
     "generate": "bun scripts/generate.ts",
     "build:js": "bun scripts/build.ts",
     "build:types": "tsc -p tsconfig.build.json",
-    "build": "bun run build:js && bun run build:types",
-    "prepublishOnly": "bun run build",
+    "build:release": "bun scripts/build-release.ts",
+    "build": "bun run build:js && bun run build:types && bun run build:release",
+    "prepublishOnly": "echo 'Publish the built release: npm publish ./release' && exit 1",
     "check": "tsc --noEmit",
     "lint": "biome check",
     "format": "biome format --write",

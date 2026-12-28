@@ -1,5 +1,6 @@
-import { createEffect, createSignal, For, on } from 'solid-js';
+import { createEffect, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
+import { createKanban, type Lanes } from './createKanban';
 import { createScene } from './createScene';
 import { Avatar, type Person } from './parts';
 
@@ -45,35 +46,35 @@ const DEALS: readonly {
     icon: 'chat',
   },
 ];
-const FIRST: Readonly<Record<string, number>> = {
-  Север: 0,
-  Маяк: 0,
-  Линия: 1,
-  Берег: 2,
-};
-const CARD = 74;
+/** The pipeline step by step; the scene starts and rests on the first one. */
+const PLAY: readonly Lanes[] = [
+  [['Север', 'Маяк'], ['Линия'], ['Берег']],
+  [['Маяк'], ['Север', 'Линия'], ['Берег']],
+  [['Маяк'], ['Север'], ['Линия', 'Берег']],
+  [[], ['Север', 'Маяк'], ['Линия', 'Берег']],
+];
 
-/** Deals move along the pipeline; a press moves one by hand. */
+/** Deals move along the pipeline; the visitor drags them. */
 export function CrmScene() {
   const scene = createScene({ steps: 4, rest: 0, interval: 2300 });
-  const [stages, setStages] = createSignal<Record<string, number>>({
-    ...FIRST,
+  const board = createKanban({
+    titles: STAGES,
+    first: PLAY[0]!,
+    height: 218,
+    card: 64,
+    step: 74,
+    onTake: scene.take,
   });
   createEffect(
-    on(
-      scene.step,
-      (step) =>
-        setStages({
-          ...FIRST,
-          Север: step >= 1 ? 1 : 0,
-          Линия: step >= 2 ? 2 : 1,
-          Маяк: step >= 3 ? 1 : 0,
-        }),
-      { defer: true }
-    )
+    on(scene.step, (step) => board.setLanes(PLAY[step] ?? PLAY[0]!), {
+      defer: true,
+    })
   );
-  const inStage = (stage: number) =>
-    DEALS.filter((deal) => stages()[deal.id] === stage);
+  const sum = (stage: number) =>
+    DEALS.filter((deal) => board.lane(deal.id) === stage).reduce(
+      (total, deal) => total + deal.sum,
+      0
+    );
   return (
     <div class="rs-panel rs-crm" ref={scene.ref}>
       <div class="rs-crm-heads">
@@ -81,47 +82,41 @@ export function CrmScene() {
           {(title, stage) => (
             <p>
               {title}
-              <small>
-                {inStage(stage()).reduce((sum, deal) => sum + deal.sum, 0)} тыс.
-              </small>
+              <small>{sum(stage())} тыс.</small>
             </p>
           )}
         </For>
       </div>
       <div class="rs-crm-board">
+        <Show when={board.slot()}>
+          {(slot) => <i class="rs-slot" style={slot()} />}
+        </Show>
         <For each={DEALS}>
-          {(deal) => {
-            const stage = () => stages()[deal.id] ?? 0;
-            return (
-              <button
-                type="button"
-                data-tone={deal.tone}
-                style={{
-                  left: `calc(${(stage() * 100) / 3}% + 4px)`,
-                  top: `${inStage(stage()).indexOf(deal) * CARD}px`,
-                }}
-                aria-label={`${deal.id}, этап «${STAGES[stage()]}». Передвинуть дальше`}
-                onClick={() => {
-                  scene.take();
-                  setStages((all) => ({
-                    ...all,
-                    [deal.id]: ((all[deal.id] ?? 0) + 1) % STAGES.length,
-                  }));
-                }}
-              >
-                <span>
-                  <b>{deal.id}</b>
-                  <Avatar person={deal.who} />
-                </span>
-                <small>
-                  <SiteIcon name={deal.icon} size={12} />
-                  {deal.last}
-                </small>
-              </button>
-            );
-          }}
+          {(deal) => (
+            <button
+              type="button"
+              data-tone={deal.tone}
+              class="rs-drag"
+              data-held={board.held()?.id === deal.id}
+              style={board.place(deal.id)}
+              aria-label={`${deal.id}, этап «${STAGES[board.lane(deal.id)]}». Стрелки двигают сделку`}
+              {...board.handlers(deal.id)}
+            >
+              <span>
+                <b>{deal.id}</b>
+                <Avatar person={deal.who} />
+              </span>
+              <small>
+                <SiteIcon name={deal.icon} size={12} />
+                {deal.last}
+              </small>
+            </button>
+          )}
         </For>
       </div>
+      <span class="rx-sr-only" role="status">
+        {board.said()}
+      </span>
     </div>
   );
 }

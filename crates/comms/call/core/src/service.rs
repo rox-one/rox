@@ -77,6 +77,10 @@ use super::ports::{
     RecordingStorage, VoiceRepository,
 };
 
+/// How long a finished call waits for the last transcript lines before it is
+/// summarized. They are recognized a few seconds after everyone has left.
+const LATE_TRANSCRIPT_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// The concrete call service implementation.
 pub struct CallServiceImpl<
     R: CallRepository,
@@ -526,8 +530,11 @@ impl<
     /// Refresh the record for its current grant audience. The gateway carries
     /// only the call ID, and the record read checks access again.
     fn publish_call_record_change(&self, call: &Call, message_type: &'static str) {
-        let call_id = call.id;
-        let reach = CallListReach::new(call.channel_id.is_some());
+        self.publish_record_change(call.id, call.channel_id.is_some(), message_type);
+    }
+
+    fn publish_record_change(&self, call_id: Uuid, in_channel: bool, message_type: &'static str) {
+        let reach = CallListReach::new(in_channel);
         let access = self.entity_access_service.clone();
         let connection = Arc::clone(&self.connection_service);
         let span = tracing::info_span!("call.record.change", call.id = %call_id, message_type);
@@ -2351,7 +2358,7 @@ impl<
         Ok(())
     }
 
-    #[tracing::instrument(err, skip(self, segment))]
+    #[tracing::instrument(err, skip(self, segment), fields(outcome = tracing::field::Empty))]
     async fn ingest_transcript_segment(
         &self,
         room_name: &Uuid,
@@ -2361,12 +2368,14 @@ impl<
             return Ok(());
         }
 
-        let call = self
+        let Some(call) = self
             .repo
             .get_call_by_room_name(&room_name.to_string())
             .await
             .map_err(|e| CallError::Internal(e.into()))?
-            .ok_or_else(|| CallError::NotFound(room_name.to_string()))?;
+        else {
+            return self.ingest_late_segment(room_name, &segment).await;
+        };
 
         // Keep only what was said while the call was recorded: an agent that
         // outlives its owner's stop, or a segment still in flight, or one
@@ -2379,6 +2388,7 @@ impl<
             .map_err(|e| CallError::Internal(e.into()))?;
         let ended_at = segment.ended_at.unwrap_or_else(chrono::Utc::now);
         if !recording.is_some_and(|recording| recording.transcribes(segment.started_at, ended_at)) {
+            tracing::Span::current().record("outcome", "not_recorded");
             tracing::info!(call_id = %call.id, "dropped a transcript segment said while the recording was stopped");
             return Ok(());
         }
@@ -2420,11 +2430,16 @@ impl<
             _ => None,
         };
 
-        self.repo
+        let stored = self
+            .repo
             .create_transcript_segment(&call.id, &call.room_name, &segment, voice_id)
             .await
             .map_err(|e| CallError::Internal(e.into()))?;
+        if !stored {
+            return self.ingest_late_segment(room_name, &segment).await;
+        }
 
+        tracing::Span::current().record("outcome", "live");
         Ok(())
     }
 
@@ -2851,6 +2866,28 @@ impl<
     B: RoxEventBroker + Clone,
 > CallServiceImpl<R, C, Cn, E, N, S, Sm, V, Vr, B>
 {
+    /// Add a segment whose session has ended to the call's record, and tell
+    /// the people who see the call that its transcript grew.
+    async fn ingest_late_segment(
+        &self,
+        room_name: &Uuid,
+        segment: &TranscriptSegmentRequest,
+    ) -> Result<(), CallError> {
+        let added = self
+            .repo
+            .append_ended_session_transcript(&room_name.to_string(), segment)
+            .await
+            .map_err(|e| CallError::Internal(e.into()))?;
+        let Some(call) = added else {
+            tracing::Span::current().record("outcome", "no_session");
+            return Err(CallError::NotFound(room_name.to_string()));
+        };
+
+        tracing::Span::current().record("outcome", "late");
+        self.publish_record_change(call.call_id, call.in_channel, "call_participant_left");
+        Ok(())
+    }
+
     /// Fire-and-forget spawn of [`CallService::summarize_call`] for `call_id`.
     ///
     /// Called after the `call_records` row is persisted so that summarization
@@ -2865,6 +2902,9 @@ impl<
         let repo = self.repo.clone();
         let event_broker = self.event_broker.clone();
         tokio::spawn(async move {
+            // The last words are still being recognized when the call ends.
+            tokio::time::sleep(LATE_TRANSCRIPT_WAIT).await;
+
             if let Err(e) = generate_and_persist_custom_speakers(&repo, &summarizer, &call_id).await
             {
                 tracing::error!(error=?e, %call_id, "failed to generate custom speakers before summarization");

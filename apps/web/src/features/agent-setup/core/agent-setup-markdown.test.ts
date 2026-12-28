@@ -30,7 +30,7 @@ describe('agentSetupMarkdown', () => {
     ).toEqual(
       expect.arrayContaining([
         'https://rox.one/docs',
-        'https://sdk.rox.one',
+        'https://www.npmjs.com/package/@rox-one/sdk',
       ])
     );
   });

@@ -26,6 +26,12 @@ export const OPEN: {
   github: boolean;
   /** The hosted app takes payments, so a paid plan can be chosen. */
   billing: boolean;
+  /** A person's own @rox.one address receives and sends outside mail. */
+  roxMail: boolean;
+  /** Calls get a live transcript, and a summary of what was said after. */
+  callNotes: boolean;
+  /** Every account gets 10,000 routine runs a month, on the Free plan too. */
+  routineRuns: boolean;
 } = availability;
 
 /** Pages that bind the company. They stay out of the build until approved. */

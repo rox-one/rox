@@ -36,9 +36,6 @@ export default {
     'Invalid sequence. Choose a Rox One v4 JSON file with 1 to 40 steps.',
   roxImport: 'Import JSON',
   roxReset: 'Reset motion',
-  roxLight: 'Reflections',
-  roxLightHint:
-    'Move your pointer or touch a glass tile to shift the light. Reduced motion keeps the light still.',
   roxTheme: 'Match the theme',
   roxMaterial: 'Match the material',
   roxExport: 'Product icon',

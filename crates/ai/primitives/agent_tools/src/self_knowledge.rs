@@ -87,7 +87,7 @@ channels.
   https://rox.one/docs/switch-to-macro.md ·
   https://rox.one/docs/integrations/github.md ·
   https://rox.one/docs/security.md · https://rox.one/docs/support.md
-- Changelog: https://rox.one/docs/changelog/introduction.md
+- Changelog: https://rox.one/changelog (no `.md`)
 
 ## Running Claude Code or Codex through roxd
 

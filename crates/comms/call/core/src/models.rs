@@ -260,6 +260,15 @@ impl CallRecordingState {
     }
 }
 
+/// The ended call a late transcript segment was added to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LateTranscriptCall {
+    /// The call's id.
+    pub call_id: Uuid,
+    /// Whether the call belongs to a channel.
+    pub in_channel: bool,
+}
+
 /// A live call whose recording was just marked stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoppedCallRecording {
