@@ -173,7 +173,9 @@ export function PhoneAgentsList(props: {
         ? 'No Rox conversations match.'
         : 'Среди диалогов Rox совпадений нет.';
     }
-    if (props.archived) return t('agentWork.noArchivedConversationsTitle');
+    if (props.archived && props.archivedTotalCount === 0) {
+      return t('agentWork.noArchivedConversationsTitle');
+    }
     return t('agentWork.noFilterMatches');
   };
   const collectionTitle = () =>

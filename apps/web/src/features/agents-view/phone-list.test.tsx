@@ -423,13 +423,32 @@ describe('phone Agents list', () => {
     expect(screen.getByRole('button', { name: 'Show sidebar' })).toBeTruthy();
   });
 
+  it('does not call a filtered archive empty', () => {
+    render(() => (
+      <Harness
+        archived
+        rows={[
+          {
+            type: 'agent_session',
+            id: 'read-row',
+            status: 'acp_ready',
+            botId: 'agent',
+            name: 'Read session',
+            ownerId: 'owner',
+          },
+        ]}
+        filters={{ ...EMPTY_CONVERSATION_FILTERS, status: ['unread'] }}
+      />
+    ));
+    expect(screen.queryByText('No archived conversations')).toBeNull();
+    expect(
+      screen.getByText('No conversations match these filters.')
+    ).toBeTruthy();
+  });
+
   it('does not claim empty history or a total before pagination finishes', () => {
     render(() => <Harness archived hasNextPage />);
-    expect(
-      screen.queryByText(
-        /No Rox conversations match|Среди диалогов Rox совпадений нет/
-      )
-    ).toBeNull();
+    expect(screen.queryByText('No archived conversations')).toBeNull();
     expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Search conversations' })
