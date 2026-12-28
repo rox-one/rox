@@ -4,8 +4,8 @@ import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
 import { Fold, Pills } from './parts';
 
-/** Three mailboxes of one person, all of them Gmail. */
-type Box = 'work' | 'personal' | 'project';
+/** The two mailboxes a free account connects, both of them Gmail. */
+type Box = 'work' | 'personal';
 
 const MAILS: readonly {
   box: Box;
@@ -24,7 +24,7 @@ const MAILS: readonly {
     unread: true,
   },
   {
-    box: 'project',
+    box: 'work',
     from: 'Анна',
     title: 'Созвон в 15:00',
     text: 'прислала ссылку и повестку',
@@ -39,7 +39,7 @@ const MAILS: readonly {
     time: '9:10',
   },
   {
-    box: 'project',
+    box: 'personal',
     from: 'Олег',
     title: 'Материалы для сайта',
     text: 'фотографии и тексты в папке',
@@ -59,10 +59,9 @@ const FILTERS: readonly { id: Filter; title: string }[] = [
   { id: 'all', title: 'Все ящики' },
   { id: 'work', title: 'Рабочий' },
   { id: 'personal', title: 'Личный' },
-  { id: 'project', title: 'Проект' },
 ];
 /** Before the new letter, with it, then one box after another. */
-const STEPS: readonly Filter[] = ['all', 'all', 'work', 'personal', 'project'];
+const STEPS: readonly Filter[] = ['all', 'all', 'work', 'personal'];
 
 /** Letters of several mailboxes in one list, sorted out by box. */
 export function MailScene() {

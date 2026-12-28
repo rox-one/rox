@@ -3,6 +3,7 @@ import { setPageSeo } from '../../../app/utils/utilSeo';
 import { Page, PageEnd, PageHero } from '../components/PageParts';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { SignupButton } from '../components/SignupButton';
+import { OPEN } from '../core/availability';
 import { formatUsd } from '../core/format-usd';
 import { PLAN_PRICES } from '../core/plan-catalog';
 import {
@@ -90,7 +91,12 @@ function Costs() {
           {summary().differenceCents >= 0 ? 'Экономия' : 'Rox дороже на'}
           <strong>{formatUsd(Math.abs(summary().differenceCents))}</strong>
         </p>
-        <small>Pro стоит {PLAN_PRICES.pro.monthly} за человека в месяц.</small>
+        <small>
+          Pro стоит {PLAN_PRICES.pro.monthly} за человека в месяц.
+          {OPEN.billing
+            ? ''
+            : ' Оплата скоро откроется, пока работает бесплатный тариф.'}
+        </small>
         <SignupButton event="replace_apps" />
       </aside>
     </div>

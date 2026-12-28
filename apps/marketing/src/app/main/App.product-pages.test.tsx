@@ -29,8 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Both addresses share one component, so the router keeps it mounted and only
-// the text may change.
+// Both addresses share one component, which reads its page when it is mounted.
 it('replaces the text and the title when moving between product pages', async () => {
   render(() => <App />);
   await screen.findByRole('heading', {

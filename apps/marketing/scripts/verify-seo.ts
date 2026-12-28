@@ -297,7 +297,7 @@ for (const route of [
   ...(availability.github ? ['/github'] : []),
   '/pricing',
   ...(availability.legal ? ['/partners'] : []),
-  '/docs/switch-to-macro',
+  ...(availability.imports ? ['/docs/switch-to-macro'] : []),
 ]) {
   assert(
     home.querySelector(`a[href="${route}"]`),

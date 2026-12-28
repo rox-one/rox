@@ -17,12 +17,18 @@ type Service = {
 };
 
 const SERVICES: readonly Service[] = [
-  { id: 'google', icon: Google, title: 'Google', text: 'Почта и календарь' },
-  { id: 'cursor', icon: Cursor, title: 'Cursor', text: 'Агенты для кода' },
+  { id: 'gmail', icon: Google, title: 'Gmail', text: 'Письма и ответы' },
+  {
+    id: 'calendar',
+    icon: Google,
+    title: 'Google Календарь',
+    text: 'Встречи и запись',
+  },
 ];
 /** Not connected in the app yet. Move a line up once it is. */
 const SOON: readonly Service[] = [
   { id: 'github', icon: GitHub, title: 'GitHub', text: 'Код и проверки' },
+  { id: 'cursor', icon: Cursor, title: 'Cursor', text: 'Агенты для кода' },
   {
     id: 'microsoft',
     icon: Microsoft,

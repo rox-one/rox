@@ -351,7 +351,10 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       applicationCategory: 'BusinessApplication',
       operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      // Calls are the one page about a paid feature, so it has no free offer.
+      ...(route === '/calls'
+        ? {}
+        : { offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }),
       isPartOf: {
         '@type': 'SoftwareApplication',
         name: 'Rox',

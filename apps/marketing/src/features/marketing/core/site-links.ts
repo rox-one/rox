@@ -177,7 +177,7 @@ const EXTENSION_LINKS: readonly ProductLink[] = [
   {
     icon: 'connect',
     title: 'Интеграции',
-    description: 'Почта, календари и агенты',
+    description: 'Почта, календари и сервисы',
     href: '/integrations',
   },
   {
@@ -241,7 +241,9 @@ export const FOOTER_LINKS: readonly SiteLink[] = [
   { title: 'Тарифы', href: '/pricing' },
   DOWNLOAD_LINK,
   { title: 'Что заменяет Rox', href: '/replace-apps' },
-  { title: 'Переезд в Rox', href: '/docs/switch-to-macro' },
+  ...(OPEN.imports
+    ? [{ title: 'Переезд в Rox', href: '/docs/switch-to-macro' }]
+    : []),
   { title: 'Безопасность', href: '/docs/security' },
   { title: 'Поддержка', href: '/docs/support' },
   { title: 'Исходный код', href: GITHUB_URL },

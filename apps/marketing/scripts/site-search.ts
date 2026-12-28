@@ -98,7 +98,7 @@ export function publicSearchPages(
     ([href, page]): SearchPage => ({
       href,
       title: page.name,
-      context: 'Продукт',
+      context: page.soon ? 'Скоро' : 'Продукт',
       text: [
         page.heading,
         page.lead,

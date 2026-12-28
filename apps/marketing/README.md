@@ -99,9 +99,9 @@ guidance on `/pricing`.
 
 State only what the hosted app does today, not what the code can do; name what is
 planned with «Скоро». The guides, the plans and `/github` follow `seo/availability.json`
-by themselves. When GitHub, Outlook, IMAP or the imports open in the app, also update the texts in
+by themselves. When GitHub, Cursor, Outlook, IMAP, MCP or the imports open in the app, also update the texts in
 `core/product-pages.ts` and `core/modules.ts`, the lists in `ConnectScene.tsx` and the
-mailboxes in `MailScene.tsx`.
+mailboxes in `MailScene.tsx`, and the list of agent tools in `apps/docs/ru/product/agents.mdx`.
 
 The retired `/demo`, `/start` and `/tour` redirect to `/`
 (`seo/page-redirects.json`). Their code, the old product views and the components
@@ -214,7 +214,9 @@ is unchanged; run `apps/web` separately when testing local signup changes.
 as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 `trustCenter` (security.rox.one is up) and `legal` (the company approved the terms, the
 privacy policy, the data processing agreement, the partner program and the account
-deletion page, `LEGAL_PAGES`). While `legal` is closed, these pages are not built and nothing
+deletion page, `LEGAL_PAGES`), and what the hosted app connects: `outlook`, `imports`
+(Notion, Linear and Slack), `github` (also Cursor, whose sessions need a repository) and
+`billing` (paid plans can be chosen). While `legal` is closed, these pages are not built and nothing
 links to them. Read the file
 through `core/availability.ts`. A closed
 item is marked «Скоро» or left out, and its buttons open the web app: `/download`
