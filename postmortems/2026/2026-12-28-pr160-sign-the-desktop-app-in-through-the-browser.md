@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 160
 title: "fix(auth): sign the desktop app in through the browser, without an emailed code"
 date: 2026-12-28
 area: "auth"
@@ -24,7 +24,7 @@ source: written
 
 # fix(auth): sign the desktop app in through the browser, without an emailed code
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#160](https://github.com/rox-one/rox/pull/160).
 
 ## Symptom
 
