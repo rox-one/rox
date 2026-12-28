@@ -3,8 +3,15 @@ import { deepEqual } from '@core/util/compareUtils';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CheckIcon from '@icon/system/regular/check.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
+import { createSolidMachine } from '@rox-one/machine/solid';
 import { Button, CopyButton, OptionSelect, ToggleSwitch } from '@ui';
-import { createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
+import { For, type JSX, onCleanup, Show } from 'solid-js';
+import {
+  type ProfileSave,
+  type ProfileSaveEvent,
+  profileSave,
+  SAVED_NOTE_MS,
+} from '../core/profile-save';
 import { SettingsCard, SettingsRow, SettingsSection } from '../primitives';
 import { createEntrance } from '../primitives/entrance';
 import {
@@ -28,10 +35,6 @@ type ProfileDraft = Pick<
   | 'allowIndexing'
   | 'dmPolicy'
 >;
-
-type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
-
-const SAVED_NOTE_MS = 3000;
 
 const editableFields = (snapshot: ProfilePrivacySnapshot): ProfileDraft => ({
   displayName: snapshot.displayName,
@@ -132,7 +135,7 @@ function ShareLinkRow(props: { label: string; url: string }) {
 /** Stays at the bottom of the screen while the profile has unsaved changes. */
 function SaveBar(props: {
   dirty: boolean;
-  state: SaveState;
+  state: ProfileSave['t'];
   onCancel: () => void;
   onSave: () => void;
 }) {
@@ -198,10 +201,20 @@ export function ProfilePrivacySections(props: {
   const [draft, setDraft] = useScopedDraft<ProfileDraft | undefined>(
     () => undefined
   );
-  const [saveState, setSaveState] = useScopedDraft<SaveState>(() => 'idle');
-  const [savedTimer, setSavedTimer] =
-    createSignal<ReturnType<typeof setTimeout>>();
-  onCleanup(() => clearTimeout(savedTimer()));
+  const saving = createSolidMachine<ProfileSave, ProfileSaveEvent>({
+    initial: { t: 'idle' },
+    def: profileSave,
+    scopes: {
+      saved: (_state, dispatch) => {
+        const timer = setTimeout(
+          () => dispatch({ t: 'note-ended' }),
+          SAVED_NOTE_MS
+        );
+        return () => clearTimeout(timer);
+      },
+    },
+  });
+  onCleanup(scope.registerScopeReset(() => saving.dispatch({ t: 'reset' })));
 
   const values = () => draft() ?? editableFields(props.data);
   const dirty = () => {
@@ -212,17 +225,17 @@ export function ProfilePrivacySections(props: {
   };
   const edit = (change: Partial<ProfileDraft>) => {
     setDraft({ ...values(), ...change });
-    if (saveState() !== 'saving') setSaveState('idle');
+    saving.dispatch({ t: 'edited' });
   };
   const cancel = () => {
     setDraft(undefined);
-    setSaveState('idle');
+    saving.dispatch({ t: 'reset' });
   };
 
   const save = async () => {
-    if (saveState() === 'saving') return;
+    if (saving.matches('saving')) return;
     const sent = values();
-    setSaveState('saving');
+    saving.dispatch({ t: 'started' });
     const req = scope.beginScopedRequest();
     const isCurrent = () =>
       !req.context.signal.aborted && scope.scopeEpoch() === req.epoch;
@@ -235,15 +248,9 @@ export function ProfilePrivacySections(props: {
       props.query.mutateLocal(updated);
       // Anything typed while this was being saved stays as a new draft.
       if (deepEqual(draft(), sent)) setDraft(undefined);
-      setSaveState('saved');
-      clearTimeout(savedTimer());
-      setSavedTimer(
-        setTimeout(() => {
-          if (saveState() === 'saved') setSaveState('idle');
-        }, SAVED_NOTE_MS)
-      );
+      saving.dispatch({ t: 'succeeded' });
     } catch {
-      if (isCurrent()) setSaveState('failed');
+      if (isCurrent()) saving.dispatch({ t: 'failed' });
     } finally {
       req.finish();
     }
@@ -374,10 +381,10 @@ export function ProfilePrivacySections(props: {
         </SettingsCard>
       </SettingsSection>
 
-      <Show when={dirty() || saveState() === 'saved'}>
+      <Show when={dirty() || saving.matches('saved')}>
         <SaveBar
           dirty={dirty()}
-          state={saveState()}
+          state={saving.state().t}
           onCancel={cancel}
           onSave={() => fireAndForget(save(), 'rox-profile-save')}
         />

@@ -32,8 +32,8 @@ const isSettingsActive = () => {
 };
 
 /**
- * Opens the Downloads settings page (desktop installers and the phone app's
- * QR codes). Drawn like Help and Settings beside it, and hidden wherever the
+ * Opens the Downloads settings page (desktop installers and the phone
+ * apps). Drawn like Help and Settings beside it, and hidden wherever the
  * page is unavailable or has nothing to download yet. The desktop app is
  * already installed, so it keeps the page in Settings but not on the rail.
  */

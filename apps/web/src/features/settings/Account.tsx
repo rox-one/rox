@@ -681,7 +681,7 @@ export function Account(props: { onNavigateTab?: (tab: OverviewTab) => void }) {
   const isSettingsTabAvailable = useSettingsTabAvailable();
   const overview = useOverviewQuery();
   const profile = useProfilePrivacyQuery();
-  usePending('settings.account', () => overview.loading());
+  usePending('settings.account', () => overview.loading() || profile.loading());
 
   return (
     <SettingsPage title={t('settingsAccount.title')}>

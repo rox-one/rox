@@ -34,7 +34,7 @@ const labels = {
   en: {
     title: 'Personal model limits',
     refresh: 'Refresh limits',
-    loading: 'Loading model limits…',
+    loading: 'Getting model limits',
     error: 'Could not load model limits',
     empty: 'No model limit data',
     remaining: 'Remaining',

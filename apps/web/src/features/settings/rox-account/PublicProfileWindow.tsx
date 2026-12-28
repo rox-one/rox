@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { usePending } from '@app/observability/flow';
 import { openExternalUrl } from '@core/util/url';
 import ReloadIcon from '@icon/system/regular/arrow-clockwise.svg';
 import OpenOutsideIcon from '@icon/system/regular/arrow-square-out.svg';
@@ -124,6 +125,7 @@ function Page(props: { handle: string }) {
       profile: await fetchPublicProfile(props.handle, ctx.signal),
     })
   );
+  usePending('settings.public-profile', () => query.loading());
   const url = () => publicProfileUrl(props.handle);
 
   return (
@@ -156,17 +158,10 @@ function Page(props: { handle: string }) {
           icon={<CopyIcon class="size-4" />}
           onClick={() => copyText(url())}
         />
-        <Button
+        <Dialog.CloseButton
+          as={Button}
           variant="ghost"
           size="icon-sm"
-          aria-label={t('roxAccount.publicPageOutside')}
-          tooltip={t('roxAccount.publicPageOutside')}
-          onClick={() => openExternalUrl(url())}
-        >
-          <OpenOutsideIcon class="size-4" />
-        </Button>
-        <Dialog.CloseButton
-          class="flex size-7 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink"
           aria-label={t('roxAccount.close')}
         >
           <XIcon class="size-4" />

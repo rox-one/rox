@@ -306,7 +306,6 @@ export default {
   publicPageTitle: 'Public page',
   publicPageReload: 'Reload the page',
   publicPageCopy: 'Copy the page link',
-  publicPageOutside: 'Open in your browser',
   publicPageLoading: 'Loading the public page',
   publicPageFailed: "The page didn't load",
   publicPageFailedText: 'Check your connection and try again.',

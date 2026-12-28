@@ -286,7 +286,6 @@ export default {
   publicPageTitle: 'Публичная страница',
   publicPageReload: 'Обновить страницу',
   publicPageCopy: 'Скопировать ссылку на страницу',
-  publicPageOutside: 'Открыть в браузере',
   publicPageLoading: 'Загружаем публичную страницу',
   publicPageFailed: 'Страница не загрузилась',
   publicPageFailedText: 'Проверьте подключение и попробуйте ещё раз.',

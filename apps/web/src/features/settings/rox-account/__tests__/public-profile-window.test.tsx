@@ -111,7 +111,7 @@ it('shows the page a signed-out visitor gets, asked for without the session', as
   expect(init?.credentials).toBe('omit');
 });
 
-it('opens safe links and the page itself outside, and drops unsafe links', async () => {
+it('opens safe links outside and drops unsafe links', async () => {
   answer(200, PROFILE);
   openWindow();
 
@@ -120,11 +120,6 @@ it('opens safe links and the page itself outside, and drops unsafe links', async
     'https://example.com/me'
   );
   expect(screen.queryByText('Плохая')).toBeNull();
-
-  fireEvent.click(screen.getByRole('button', { name: 'Открыть в браузере' }));
-  expect(mocks.openExternalUrl).toHaveBeenLastCalledWith(
-    'https://rox.one/@alice'
-  );
 });
 
 it('says that nothing is published when the profile is closed', async () => {

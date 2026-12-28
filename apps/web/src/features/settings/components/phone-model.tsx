@@ -1,8 +1,15 @@
 import { RoxMark } from '@core/component/RoxMark';
 import { cn } from '@ui';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
-const CARD_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3'];
+function ScreenRow(props: { class: string }) {
+  return (
+    <span class="flex items-center gap-2 rounded-lg border border-edge-muted p-1.5">
+      <span class="size-4 shrink-0 rounded-full bg-active" />
+      <span class={cn('h-1.5 rounded-full bg-active', props.class)} />
+    </span>
+  );
+}
 
 /** A drawn phone with Rox on its screen. Decorative; the text beside says it. */
 export function PhoneModel(props: { platform: 'ios' | 'android' }) {
@@ -42,14 +49,9 @@ export function PhoneModel(props: { platform: 'ios' | 'android' }) {
           <span class="text-sm font-medium text-ink">Rox</span>
         </div>
         <div class="flex flex-col gap-2 p-2.5 pb-5">
-          <For each={CARD_WIDTHS}>
-            {(width) => (
-              <span class="flex items-center gap-2 rounded-lg border border-edge-muted p-1.5">
-                <span class="size-4 shrink-0 rounded-full bg-active" />
-                <span class={cn('h-1.5 rounded-full bg-active', width)} />
-              </span>
-            )}
-          </For>
+          <ScreenRow class="w-3/4" />
+          <ScreenRow class="w-1/2" />
+          <ScreenRow class="w-2/3" />
         </div>
         <span
           class={cn(
