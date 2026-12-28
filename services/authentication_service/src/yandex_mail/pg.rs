@@ -487,14 +487,14 @@ impl<K: Kms + 'static> YandexGrantStore for PgYandexStore<K> {
         let row=sqlx::query_as::<_,GrantRow>(r#"
           UPDATE yandex_mail_oauth_grants g SET lease_id=$5,lease_until=now()+make_interval(secs=>$6::double precision),updated_at=now()
           FROM email_links l, "User" u
-          WHERE g.owner_uuid=$1 AND g.link_id=$2 AND g.grant_generation=$4 AND g.status='active'
+          WHERE g.owner_uuid=$1 AND g.link_id=$2 AND g.sync_generation=$3 AND g.grant_generation=$4 AND g.status='active'
             AND (g.lease_id IS NULL OR g.lease_until<=now())
             AND u.rox_user_id=g.owner_uuid AND u.id=g.owner_user_id
             AND l.id=g.link_id AND l.rox_id=u.id AND l.provider='IMAP'
             AND l.fusionauth_user_id=g.owner_uuid::text AND lower(l.email_address)=lower(g.provider_email)
             AND l.sync_generation=$3 AND l.grant_generation=$4 AND l.is_sync_active
             AND l.disconnect_requested_at IS NULL AND l.deleting_at IS NULL AND NOT l.needs_reauth
-          RETURNING g.owner_uuid,g.owner_user_id,g.link_id,l.sync_generation,g.grant_generation,
+          RETURNING g.owner_uuid,g.owner_user_id,g.link_id,g.sync_generation,g.grant_generation,
             g.device_id,g.provider_subject,g.provider_email,g.sealed_refresh
         "#).bind(owner).bind(link).bind(sync_generation).bind(generation).bind(lease_id).bind(REFRESH_LEASE_SECONDS as f64)
             .fetch_optional(&self.db).await.map_err(db_error)?.ok_or(YandexMailError::InvalidAttempt)?;
@@ -521,7 +521,7 @@ impl<K: Kms + 'static> YandexGrantStore for PgYandexStore<K> {
         let count=sqlx::query(r#"
           UPDATE yandex_mail_oauth_grants g SET sealed_refresh=$7,lease_id=NULL,lease_until=NULL,updated_at=now()
           FROM email_links l, "User" u
-          WHERE g.owner_uuid=$1 AND g.owner_user_id=$2 AND g.link_id=$3 AND g.grant_generation=$5 AND g.lease_id=$6
+          WHERE g.owner_uuid=$1 AND g.owner_user_id=$2 AND g.link_id=$3 AND g.sync_generation=$4 AND g.grant_generation=$5 AND g.lease_id=$6
             AND g.status='active' AND g.lease_until>now()
             AND u.id=g.owner_user_id AND u.rox_user_id=g.owner_uuid
             AND l.id=g.link_id AND l.rox_id=u.id AND l.provider='IMAP'
@@ -545,8 +545,8 @@ impl<K: Kms + 'static> YandexGrantStore for PgYandexStore<K> {
         let changed=sqlx::query(r#"
             UPDATE yandex_mail_oauth_grants g
             SET lease_id=NULL,lease_until=NULL,status=CASE WHEN $6 THEN 'reauth_required' ELSE status END,updated_at=now()
-            WHERE owner_uuid=$1 AND owner_user_id=$2 AND link_id=$3 AND grant_generation=$4 AND lease_id=$5 AND status='active'
-        "#).bind(lease.owner).bind(&lease.owner_user_id).bind(lease.link).bind(lease.generation).bind(lease.lease_id).bind(reauth)
+            WHERE owner_uuid=$1 AND owner_user_id=$2 AND link_id=$3 AND grant_generation=$4 AND lease_id=$5 AND status='active' AND sync_generation=$7
+        "#).bind(lease.owner).bind(&lease.owner_user_id).bind(lease.link).bind(lease.generation).bind(lease.lease_id).bind(reauth).bind(lease.sync_generation)
            .execute(&mut *tx).await.map_err(db_error)?.rows_affected();
         if changed == 1 && reauth {
             sqlx::query(r#"
