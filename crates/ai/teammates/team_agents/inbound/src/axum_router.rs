@@ -15,7 +15,7 @@ use axum::{
 };
 use hosted_runtimes_core::models::PurchaseRefusalCode;
 use model_error_response::ErrorResponse;
-use rox_authorization_inbound::{ACCOUNT_MANAGER_GRANT_HEADER, USER_API_KEY_HEADER};
+use rox_authorization_inbound::{ACCOUNT_MANAGER_GRANT_HEADER, USER_API_KEY_HEADERS};
 use rox_user_id::cowlike::CowLike;
 use rox_user_id::user_id::RoxUserIdStr;
 use serde::Deserialize;
@@ -317,8 +317,9 @@ where
     }
     // The API key the report authenticated with, which the extractor has
     // already verified is this agent's; another credential carries none.
-    let presented_key = headers
-        .get(USER_API_KEY_HEADER)
+    let presented_key = USER_API_KEY_HEADERS
+        .iter()
+        .find_map(|name| headers.get(*name))
         .and_then(|value| value.to_str().ok())
         .and_then(|value| AgentApiKey::parse(value.to_owned()).ok());
     state

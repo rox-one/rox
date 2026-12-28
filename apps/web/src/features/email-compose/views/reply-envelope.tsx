@@ -7,6 +7,7 @@ import type { Accessor } from 'solid-js';
 import { createUniqueId, Show } from 'solid-js';
 import { FromInboxSelector } from '../components/from-inbox-selector';
 import { RecipientDropRow } from '../components/recipient-drop-row';
+import { withShownAddresses } from '../components/shown-recipients';
 import type {
   EmailInbox,
   EmailRecipientSourceFactory,
@@ -131,7 +132,7 @@ export function ReplyEnvelope(props: ReplyEnvelopeProps) {
       selectedOptions={props.values()[field.field]}
       addedElsewhere={recipientsOfOtherFields(props.values(), field.field)}
       setSelectedOptions={(values) =>
-        props.fields.setRecipients(field.field, values)
+        props.fields.setRecipients(field.field, withShownAddresses(values))
       }
       triggerMode="input"
       portalScope={field.mobile ? props.portalScope() : undefined}

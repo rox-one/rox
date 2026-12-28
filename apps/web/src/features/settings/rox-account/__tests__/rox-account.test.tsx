@@ -1041,7 +1041,7 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
 });
 
 describe('T22: Inference Keys, App API Keys separation, and one-time claim security', () => {
-  it('clearly distinguishes App API Keys (x-macro-user-api-key) from Model Keys (Authorization: Bearer on https://api.rox.one/v1)', async () => {
+  it('clearly distinguishes App API Keys (x-rox-user-api-key) from Model Keys (Authorization: Bearer on https://api.rox.one/v1)', async () => {
     const client = makeClient();
 
     render(() => (
@@ -1052,12 +1052,12 @@ describe('T22: Inference Keys, App API Keys separation, and one-time claim secur
     ));
 
     // App API Keys distinction
-    expect(
-      screen.getByText('Доступ к приложению (x-macro-user-api-key)')
-    ).toBeTruthy();
+    expect(screen.getByText('Доступ к приложению Rox')).toBeTruthy();
+    expect(screen.getAllByText(/x-rox-user-api-key/).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain('x-macro-');
     expect(
       screen.getByText(
-        'Нужны ключи моделей для https://api.rox.one/v1 (Authorization: Bearer)?'
+        'Для https://api.rox.one/v1 эти ключи не подходят. Там нужен ключ моделей.'
       )
     ).toBeTruthy();
 

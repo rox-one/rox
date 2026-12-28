@@ -62,7 +62,7 @@ use rox_authorization_inbound::ActingUser;
 use rox_authorization_inbound::INTERNAL_MACRO_USER_ID_HEADER;
 use rox_authorization_inbound::RoxAuthorizationExtractor;
 use rox_authorization_inbound::RoxAuthorizationState;
-use rox_authorization_inbound::USER_API_KEY_HEADER;
+use rox_authorization_inbound::USER_API_KEY_HEADERS;
 use rox_user_id::user_id::RoxUserIdStr;
 use sha2::{Digest as _, Sha256};
 use std::convert::Infallible;
@@ -281,8 +281,9 @@ async fn principal<B: BotOwners>(
 /// An opaque, stable id for the API key on the request: a truncated SHA-256
 /// of the key, never the key.
 fn api_key_digest(headers: &HeaderMap) -> String {
-    let key = headers
-        .get(USER_API_KEY_HEADER)
+    let key = USER_API_KEY_HEADERS
+        .iter()
+        .find_map(|name| headers.get(*name))
         .map(|value| value.as_bytes())
         .unwrap_or_default();
     hex::encode(&Sha256::digest(key)[..12])

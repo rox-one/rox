@@ -209,6 +209,14 @@ CROSS JOIN LATERAL (
                     JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id
                     WHERE u.id = other.user_id
                 ),
+                (
+                    -- Someone shown by their Rox address goes by its handle,
+                    -- never by the address they sign in with.
+                    SELECT split_part(shown.address, '@', 1)
+                    FROM person_shown_addresses shown
+                    WHERE shown.user_profile_id = other.user_id
+                    LIMIT 1
+                ),
                 split_part(split_part(other.user_id, '|', 2), '@', 1)
             )
         END

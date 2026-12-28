@@ -10568,11 +10568,11 @@ export const PostChannelBotWebhookParams = zod.object({
 });
 
 export const PostChannelBotWebhookHeader = zod.object({
-  'x-macro-bot-token': zod
+  'x-rox-bot-token': zod
     .string()
     .nullish()
     .describe('Preferred bot authentication token'),
-  'x-macro-channel-bot-token': zod
+  'x-rox-channel-bot-token': zod
     .string()
     .nullish()
     .describe('Legacy channel-scoped bot authentication token'),

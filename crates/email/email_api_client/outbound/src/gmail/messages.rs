@@ -8,6 +8,7 @@ use base64::{
 };
 use email_types::email::service::thread::ThreadSummary;
 use email_types::gmail::MessagePart;
+use email_utils::off_async_workers::off_async_workers;
 use uuid::Uuid;
 
 use email_api_client_core::models::{
@@ -87,6 +88,21 @@ fn collect_calendar_parts(root: &MessagePart) -> Result<Vec<CalendarPart>, Email
     Ok(result)
 }
 
+/// Converts `messages` provider messages away from the async workers: cleaning
+/// their HTML takes milliseconds a message, and a thread can hold hundreds.
+async fn convert<T: Send + 'static>(
+    messages: usize,
+    conversion: impl FnOnce() -> Result<T, EmailApiError> + Send + 'static,
+) -> Result<T, EmailApiError> {
+    off_async_workers(messages, conversion)
+        .await
+        // The queues drop a permanent failure. Redelivered, the mail ends on
+        // the dead-letter queue, where its loss is seen.
+        .map_err(|error| EmailApiError::Transient {
+            message: error.to_string(),
+        })?
+}
+
 impl MailboxMessageClient for GmailApiClientRepository {
     async fn get_message(
         &self,
@@ -103,15 +119,18 @@ impl MailboxMessageClient for GmailApiClientRepository {
             return Ok(None);
         };
 
-        // Extract calendar parts from the wire resource we already hold so
-        // ingest never needs a second messages.get for the same message.
-        let calendar_parts = collect_calendar_parts(&resource.payload)?;
-        let message = map_message_resource_to_service(resource, link_id)?;
+        convert(1, move || {
+            // Extract calendar parts from the wire resource we already hold so
+            // ingest never needs a second messages.get for the same message.
+            let calendar_parts = collect_calendar_parts(&resource.payload)?;
+            let message = map_message_resource_to_service(resource, link_id)?;
 
-        Ok(Some(MessageWithCalendarParts {
-            message,
-            calendar_parts,
-        }))
+            Ok(Some(MessageWithCalendarParts {
+                message,
+                calendar_parts,
+            }))
+        })
+        .await
     }
 
     async fn get_message_label_ids(
@@ -189,30 +208,33 @@ impl MailboxMessageClient for GmailApiClientRepository {
             .get_thread(access_token.expose_secret(), provider_thread_id)
             .await
             .map_err(map_gmail_error)?;
-        // Collect calendar parts from the wire messages before conversion
-        // consumes them, so a thread read needs no messages.get per message.
-        let mut calendar_parts = resource
-            .messages
-            .iter()
-            .map(|message| {
-                Ok((
-                    message.id.clone(),
-                    collect_calendar_parts(&message.payload)?,
-                ))
-            })
-            .collect::<Result<HashMap<_, _>, EmailApiError>>()?;
-        Ok(map_thread_resource_to_service(resource, link_id)?
-            .messages
-            .into_iter()
-            .map(|message| MessageWithCalendarParts {
-                calendar_parts: message
-                    .provider_id
-                    .as_ref()
-                    .and_then(|id| calendar_parts.remove(id))
-                    .unwrap_or_default(),
-                message,
-            })
-            .collect())
+        convert(resource.messages.len(), move || {
+            // Collect calendar parts from the wire messages before conversion
+            // consumes them, so a thread read needs no messages.get per message.
+            let mut calendar_parts = resource
+                .messages
+                .iter()
+                .map(|message| {
+                    Ok((
+                        message.id.clone(),
+                        collect_calendar_parts(&message.payload)?,
+                    ))
+                })
+                .collect::<Result<HashMap<_, _>, EmailApiError>>()?;
+            Ok(map_thread_resource_to_service(resource, link_id)?
+                .messages
+                .into_iter()
+                .map(|message| MessageWithCalendarParts {
+                    calendar_parts: message
+                        .provider_id
+                        .as_ref()
+                        .and_then(|id| calendar_parts.remove(id))
+                        .unwrap_or_default(),
+                    message,
+                })
+                .collect())
+        })
+        .await
     }
 
     async fn list_threads(
@@ -281,3 +303,6 @@ impl MailboxMessageClient for GmailApiClientRepository {
             .map_err(map_gmail_error)
     }
 }
+
+#[cfg(test)]
+mod test;

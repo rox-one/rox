@@ -183,7 +183,7 @@ export default {
     'Bearer keys for external OpenAI-compatible clients at https://api.rox.one/v1. Separate from Rox App API keys.',
   inferenceKeysEndpointLabel: 'API Base URL',
   inferenceKeysAuthHeaderNotice:
-    'Use Authorization: Bearer <key> with https://api.rox.one/v1. Do not send model keys in x-macro-user-api-key.',
+    'Use Authorization: Bearer <key> with https://api.rox.one/v1. Do not send model keys in x-rox-user-api-key.',
   inferenceKeysListSection: 'Your model keys',
   inferenceKeysCreateNameLabel: 'Key label',
   inferenceKeysCreateNamePlaceholder: 'e.g. Cursor, local CLI',
@@ -207,9 +207,9 @@ export default {
     'Key created, paid access is not configured yet.',
   inferenceKeysTestSuccess: 'Connection succeeded · estimated cost: {{cost}}',
   inferenceKeysTestFailed: 'Connection test failed',
-  appApiKeysBadge: 'App access (x-macro-user-api-key)',
+  appApiKeysBadge: 'Rox app access',
   appApiKeysSignpost:
-    'Need OpenAI-compatible model keys for https://api.rox.one/v1 (Authorization: Bearer)?',
+    'These keys don’t work with https://api.rox.one/v1. Use a model key there.',
   appApiKeysOpenModelKeys: 'Open Model Keys',
 
   // Models -> Inference Usage

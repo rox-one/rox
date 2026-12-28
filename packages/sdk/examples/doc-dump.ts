@@ -14,8 +14,8 @@ const docId = docArg.startsWith('http')
 
 const env = (process.env.ROX_ENV ?? 'dev') as Env;
 const headers: Record<string, string> = {
-  'x-macro-bot-token': botToken,
-  'x-macro-bot-scope': actAs ? 'user' : 'team',
+  'x-rox-bot-token': botToken,
+  'x-rox-bot-scope': actAs ? 'user' : 'team',
 };
 if (actAs) {
   headers['x-macro-bot-for-macro-user-id'] = actAs;

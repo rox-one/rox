@@ -1,7 +1,7 @@
 export default {
   title: 'Sign in to the Rox app',
   body: 'The Rox app on this computer asks to use the account you are signed in with here.',
-  continueAs: 'Continue as {{email}}',
+  continueAs: 'Continue as {{account}}',
   continue: 'Continue',
   otherAccount: 'Use another account',
   hint: 'To use another account, you sign out here first. Did not open the Rox app? Close this tab.',

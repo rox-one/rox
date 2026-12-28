@@ -12,7 +12,7 @@ use uuid::Uuid;
 /// Prefix written onto every newly minted key.
 pub const KEY_PREFIX: &str = "mak_";
 
-/// Prefixes reserved for Rox application API keys (`x-macro-user-api-key`).
+/// Prefixes reserved for Rox application API keys (`x-rox-user-api-key`).
 ///
 /// Keys matching these prefixes MUST NEVER be accepted as Bearer credentials
 /// on the model inference gateway (`https://api.rox.one/v1`).
@@ -21,7 +21,7 @@ pub const APP_API_KEY_PREFIXES: &[&str] = &[KEY_PREFIX, "rox_app_", "rox_app_", 
 /// Prefixes reserved for OmniRoute / Rox model inference Bearer keys.
 ///
 /// Keys matching these prefixes MUST NEVER be accepted in
-/// `x-macro-user-api-key` (application API authentication) and must be
+/// `x-rox-user-api-key` (application API authentication) and must be
 /// rejected before any database or cache lookup.
 pub const INFERENCE_KEY_PREFIXES: &[&str] =
     &["ROX_", "sk-rox-", "sk-or-", "or-", "or_", "omni-", "omni_"];
@@ -29,7 +29,7 @@ pub const INFERENCE_KEY_PREFIXES: &[&str] =
 /// Domain boundary classification for an API key presented by a caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyDomainKind {
-    /// Rox application API key (`x-macro-user-api-key`, e.g. `mak_...`, `rox_app_...`).
+    /// Rox application API key (`x-rox-user-api-key`, e.g. `mak_...`, `rox_app_...`).
     AppApiKey,
     /// Model inference Bearer key (`https://api.rox.one/v1`, e.g. `ROX_...`, `sk-rox-...`, `or_...`, `omni_...`).
     InferenceKey,
@@ -40,9 +40,9 @@ pub enum KeyDomainKind {
 /// Cross-domain API key rejection error (RX-11 / T18).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum KeyDomainViolation {
-    /// A model inference Bearer key was presented in `x-macro-user-api-key`.
+    /// A model inference Bearer key was presented in `x-rox-user-api-key`.
     #[error(
-        "model inference API keys cannot be used as Rox application API keys (x-macro-user-api-key)"
+        "model inference API keys cannot be used as Rox application API keys (x-rox-user-api-key)"
     )]
     InferenceKeyInAppApiHeader,
     /// A Rox application API key was presented as a model inference Bearer token.
@@ -98,7 +98,7 @@ pub fn classify_key_domain(presented: &str) -> KeyDomainKind {
     KeyDomainKind::Unknown
 }
 
-/// Reject OmniRoute / Rox model inference keys presented in `x-macro-user-api-key`.
+/// Reject OmniRoute / Rox model inference keys presented in `x-rox-user-api-key`.
 ///
 /// Call this before any PostgreSQL or cache lookup so an inference key can never
 /// authenticate against Rox application APIs.
@@ -325,7 +325,7 @@ impl From<KeyDomainViolation> for UserApiKeyError {
     fn from(violation: KeyDomainViolation) -> Self {
         match violation {
             KeyDomainViolation::InferenceKeyInAppApiHeader => UserApiKeyError::Forbidden(
-                "model inference API keys cannot be used as Rox application API keys (x-macro-user-api-key)",
+                "model inference API keys cannot be used as Rox application API keys (x-rox-user-api-key)",
             ),
             KeyDomainViolation::AppApiKeyInInferenceBearer => UserApiKeyError::Forbidden(
                 "Rox application API keys cannot be used as Bearer keys for the model inference API",

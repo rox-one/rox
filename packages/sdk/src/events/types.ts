@@ -137,8 +137,8 @@ export type EventHandler<E extends EventName> = (
 
 /** The headers Macro sends on every webhook delivery. */
 export interface DeliveryHeaders {
-  event?: string; // X-Macro-Event
-  eventId?: string; // X-Macro-Event-Id
-  timestamp?: string; // X-Macro-Timestamp
-  signature?: string; // X-Macro-Signature
+  event?: string; // X-Rox-Event
+  eventId?: string; // X-Rox-Event-Id
+  timestamp?: string; // X-Rox-Timestamp
+  signature?: string; // X-Rox-Signature
 }

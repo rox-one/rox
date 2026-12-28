@@ -79,7 +79,7 @@ async fn the_owner_keeps_the_new_name_and_the_old_one_stays_closed(db: PgPool) {
             .await
             .unwrap()
     );
-    claim_handle_for_account_in_tx(&mut conn, account, &hi, None)
+    claim_handle_for_account_in_tx(&mut conn, account, &hi, None, None)
         .await
         .expect("the owner signs in again");
 
@@ -90,7 +90,7 @@ async fn the_owner_keeps_the_new_name_and_the_old_one_stays_closed(db: PgPool) {
                 .unwrap()
         );
         assert!(
-            claim_handle_for_account_in_tx(&mut conn, account, &ssh, None)
+            claim_handle_for_account_in_tx(&mut conn, account, &ssh, None, None)
                 .await
                 .is_err()
         );
@@ -107,7 +107,7 @@ async fn the_owner_keeps_the_new_name_and_the_old_one_stays_closed(db: PgPool) {
     assert!(claim_handle(&db, &other.to_string(), &hi).await.is_err());
     for name in [&hi, &ssh] {
         assert!(matches!(
-            claim_handle_for_account_in_tx(&mut conn, other_account, name, None).await,
+            claim_handle_for_account_in_tx(&mut conn, other_account, name, None, None).await,
             Err(HandleError::InvalidOrReserved)
         ));
         assert!(matches!(

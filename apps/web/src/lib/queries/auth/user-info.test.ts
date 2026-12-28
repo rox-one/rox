@@ -203,6 +203,41 @@ it('recovers a failed post-login identity refresh and reopens the account gate',
   dispose();
 });
 
+it('gives up on an identity request that never answers and asks again', async () => {
+  vi.useFakeTimers();
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.current = queryClient;
+  const identity = { id: 'macro|viewer@example.com', authenticated: true };
+  auth.getLegacyUserPermissions
+    .mockReset()
+    .mockReturnValueOnce(new Promise<never>(() => {}))
+    .mockResolvedValueOnce(ok(identity));
+  await resetQueryAccountSession();
+
+  const dispose = createRoot((cleanup) => {
+    QueryClientProvider({
+      client: queryClient,
+      get children() {
+        useUserInfoQuery();
+        return null;
+      },
+    });
+    return cleanup;
+  });
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(auth.getLegacyUserPermissions).toHaveBeenCalledOnce();
+  expect(queryAccountSessionPending()).toBe(true);
+
+  await vi.advanceTimersByTimeAsync(20_000);
+  const [abandoned] = auth.getLegacyUserPermissions.mock.calls[0];
+  expect(abandoned.signal.aborted).toBe(true);
+  expect(auth.getLegacyUserPermissions).toHaveBeenCalledTimes(2);
+  expect(currentQueryAccount()?.userId).toBe(identity.id);
+  dispose();
+});
+
 it('retires contact handles on true-to-true login with unchanged client and host', async () => {
   client.current = new QueryClient();
   await beginCacheWriteSession(async () => {}).ready;
