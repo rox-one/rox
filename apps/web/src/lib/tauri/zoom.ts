@@ -54,6 +54,8 @@ const [zoom, setZoom] = makePersistedState(createSignal<number>(DEFAULT_ZOOM), {
 
 function apply(factor: number): void {
   setZoom(factor);
+  // The macOS window buttons keep their size; what clears them divides by this.
+  document.documentElement.style.setProperty('--desktop-zoom', String(factor));
   // Rejects while the webview is being torn down or reloaded, where the next
   // launch re-applies the saved factor anyway.
   fireAndForget(getCurrentWebview().setZoom(factor), 'desktop-zoom');

@@ -44,7 +44,7 @@ function TitleBarControls() {
     <div
       data-tauri-drag-region
       data-desktop-title-bar
-      class="absolute inset-x-0 top-0 flex h-[40px] items-center justify-between pt-1 pl-[88px] pr-3 select-none"
+      class="absolute inset-x-0 top-0 flex h-[40px] items-center justify-between pt-1 pl-[calc(88px/var(--desktop-zoom,1))] pr-3 select-none"
     >
       <div class="flex items-center gap-1">
         <Button
