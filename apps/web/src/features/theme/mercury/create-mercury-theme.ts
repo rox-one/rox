@@ -29,6 +29,8 @@ const FILL_CONTRAST = 1.5;
 /** How dark a pressed row gets, and how much accent a selected row takes. */
 const PRESSED_TINT = 0.06;
 const SELECTED_TINT = 0.12;
+/** The strongest accent tint a tag puts behind its own accent text. */
+const TAG_TINT = 0.15;
 
 /** The tint the shell takes: the accent's hue at one lightness, with a share
  *  of the accent's chroma up to a limit. */
@@ -291,7 +293,7 @@ export function createMercuryTheme<Mode extends ThemeColorMode>(
   const { l, c, h } = lch(picked);
   const accent = [
     () => hardestSurface,
-    (candidate: Color) => over(candidate, SELECTED_TINT, rows),
+    (candidate: Color) => over(candidate, TAG_TINT, rows),
   ].reduce(
     (fitted, backgroundOf) => readable(fitted, backgroundOf, TEXT_CONTRAST),
     mode === 'light'

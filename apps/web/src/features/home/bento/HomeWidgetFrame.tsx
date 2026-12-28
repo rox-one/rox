@@ -62,7 +62,7 @@ export function HomeWidgetFrame(props: {
         </h2>
         <HomeHint
           label={`${t('home.about', { title: title() })}. ${hint()}`}
-          class="flex size-6 shrink-0 items-center justify-center text-ink-extra-muted hover:bg-hover hover:text-ink"
+          class="relative flex size-6 shrink-0 items-center justify-center text-ink-extra-muted hover:bg-hover hover:text-ink mercury:touch:touch-reach"
           content={
             <>
               <p>{hint()}</p>

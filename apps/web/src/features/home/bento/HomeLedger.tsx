@@ -72,7 +72,9 @@ export function HomeLedgerRow(props: { item: HomeListItem }) {
           <span
             class={cn(
               'min-w-12 shrink-0 text-right text-xs tabular-nums',
-              parts()?.late ? 'text-failure' : 'text-ink-muted'
+              parts()?.late
+                ? 'text-failure mercury:text-failure-ink'
+                : 'text-ink-muted'
             )}
           >
             {props.item.detail}

@@ -208,6 +208,11 @@ html[data-theme-finish='mercury'][data-theme-light][data-touch-device='true'] {
     --color-surface: var(--color-panel);
   }
 
+  /* Its pane fills the screen, so the plain layer in it is the pane itself. */
+  [data-split-id] [data-depth='0'] {
+    --layer-surface: var(--color-panel);
+  }
+
   /* A phone's sheets and menus are the only glass that covers rows of text. */
   .menu-surface {
     --glass-blur: 20px;
@@ -512,5 +517,26 @@ html[data-theme-finish='mercury'][data-theme-light]:not([data-touch-device='true
     > ::before {
       content: none;
     }
+  }
+}
+
+/* Ink faded by its alpha is still text to read, so it stops at the quietest
+   steps that were fitted to their backgrounds. It stays a utility: a hover or
+   an unread state of the same element still wins. */
+@layer utilities {
+  html:where([data-theme-finish='mercury']) .text-ink\/60 {
+    color: var(--color-ink-muted);
+  }
+
+  html:where([data-theme-finish='mercury']) .text-ink\/40,
+  html:where([data-theme-finish='mercury']) .text-ink\/45,
+  html:where([data-theme-finish='mercury']) .text-ink\/50,
+  html:where([data-theme-finish='mercury']) .text-ink-muted\/60,
+  html:where([data-theme-finish='mercury']) .text-ink-muted\/65,
+  html:where([data-theme-finish='mercury']) .text-ink-muted\/70,
+  html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/60,
+  html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/70,
+  html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/80 {
+    color: var(--color-ink-extra-muted);
   }
 }

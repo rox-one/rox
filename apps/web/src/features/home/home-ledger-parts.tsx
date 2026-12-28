@@ -62,7 +62,11 @@ const EntityMark = (props: { entity: EntityData }) => (
     }
     aria-hidden="true"
   >
-    <EntityRowIcon entity={props.entity} class="text-current" suppressClick />
+    <EntityRowIcon
+      entity={props.entity}
+      class="text-current mercury:[.rounded-full_&]:text-surface"
+      suppressClick
+    />
   </span>
 );
 
@@ -90,7 +94,7 @@ function SessionState(props: { standing: 'waiting' | 'failed' }) {
     <span
       class={
         props.standing === 'failed'
-          ? 'shrink-0 text-xs font-medium text-failure'
+          ? 'shrink-0 text-xs font-medium text-failure mercury:text-failure-ink'
           : 'shrink-0 text-xs font-medium text-alert-ink'
       }
     >

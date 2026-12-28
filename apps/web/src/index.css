@@ -164,6 +164,16 @@
 /* For a subtree whose `--color-ink` follows each element (`currentColor`):
    the tint is computed per element there, as it was everywhere before. The
    class lets Chrome's ancestor filter skip every element outside it. */
+/* A finger's 44px around a control that is drawn smaller. The control has to be
+   positioned and must not clip. */
+@utility touch-reach {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
 @utility selection-root {
   &::selection,
   & ::selection {
