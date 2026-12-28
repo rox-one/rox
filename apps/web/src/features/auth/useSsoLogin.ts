@@ -6,6 +6,7 @@ import {
   DESKTOP_AUTH_CALLBACK_URL,
   openDesktopAuthSession,
 } from '@core/auth/native-auth';
+import { beginSsoAttempt } from '@core/auth/sso-attempt';
 import { toast } from '@core/component/Toast/Toast';
 import { SERVER_HOSTS, usesLocalStackProxy } from '@core/constant/servers';
 import { useEmailLinks } from '@core/email-link';
@@ -21,7 +22,10 @@ import { type Span, Telemetry } from '@rox-one/observability';
 import { authServiceClient } from '@service-auth/client';
 import { useLocation } from '@solidjs/router';
 import { DEVELOPMENT_PROXY_PREFIX } from '../../lib/core/constant/developmentProxy';
-import { desktopAuthCallbackUrl } from './core/post-auth-target';
+import {
+  desktopAuthCallbackUrl,
+  SSO_ATTEMPT_PARAM,
+} from './core/post-auth-target';
 
 /**
  * Run the hosted flow in the system browser and return through the `rox://`
@@ -45,7 +49,8 @@ async function startDesktopSso(
     'original_url',
     desktopAuthCallbackUrl(
       DESKTOP_AUTH_CALLBACK_URL,
-      new URL(window.location.href).searchParams.get('redirect')
+      new URL(window.location.href).searchParams.get('redirect'),
+      beginSsoAttempt()
     )
   );
 
@@ -162,7 +167,8 @@ export function useSsoLogin(opts?: {
 
     const desktop = isPlatform('desktop');
 
-    if (desktop || needsSessionCodeHandoff(authUrl)) {
+    const handsOffCode = desktop || needsSessionCodeHandoff(authUrl);
+    if (handsOffCode) {
       authUrl.searchParams.set('is_mobile', 'true');
     }
 
@@ -203,13 +209,21 @@ export function useSsoLogin(opts?: {
     }
 
     const from = location.state?.originalLocation;
-    const returnUrl = from
-      ? `${window.location.origin}${from.pathname}${from.search}${from.hash}`
-      : window.location.href;
+    const returnUrl = new URL(
+      from
+        ? `${window.location.origin}${from.pathname}${from.search}${from.hash}`
+        : window.location.href
+    );
+    if (handsOffCode) {
+      returnUrl.searchParams.set(SSO_ATTEMPT_PARAM, beginSsoAttempt());
+    }
     // Encoded once more: the auth service URL-decodes `original_url` again
     // after reading it from the query (`UrlEncoded<Url>`), which would split a
     // `?redirect=` that has its own `&` or `#`.
-    authUrl.searchParams.set('original_url', encodeURIComponent(returnUrl));
+    authUrl.searchParams.set(
+      'original_url',
+      encodeURIComponent(returnUrl.toString())
+    );
 
     analytics.track(analyticsEvent, { method: idp_name }, analyticsProviders);
 

@@ -2,6 +2,7 @@ import {
   appendMetaClickIds,
   metaClickHeaders,
 } from '@app/lib/analytics/metaClickIds';
+import { forgetSsoAttempts, isOwnSsoAttempt } from '@core/auth/sso-attempt';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
 import { Telemetry } from '@rox-one/observability';
@@ -523,10 +524,23 @@ export function signInWithPasskey(): Promise<PasskeyResult> {
   });
 }
 
-/** Exchanges the session code an SSO return carries for session cookies. */
-export async function exchangeSessionCode(token: string): Promise<boolean> {
+/**
+ * Exchanges the session code an SSO return carries for session cookies, if
+ * `attempt`, which the return names, was started here.
+ */
+export async function exchangeSessionCode(
+  token: string,
+  attempt: unknown
+): Promise<boolean> {
+  if (!isOwnSsoAttempt(attempt)) {
+    console.error('The sign-in that returned was not started here');
+    return false;
+  }
   const result = await authServiceClient.sessionLogin({ session_code: token });
-  if (result.isErr())
+  if (result.isErr()) {
     console.error('Failed to redeem session code', result.error);
-  return result.isOk();
+    return false;
+  }
+  forgetSsoAttempts();
+  return true;
 }

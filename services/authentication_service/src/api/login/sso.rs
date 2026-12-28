@@ -9,9 +9,11 @@ use axum::{
 use rox_middleware::tracking::ClientIp;
 use serde_utils::urlencode::UrlEncoded;
 use shared_types::response::ErrorResponse;
+use tower_cookies::Cookies;
 use url::Url;
 use utoipa::ToSchema;
 
+pub(in crate::api) mod browser;
 #[cfg(test)]
 mod tests;
 
@@ -24,6 +26,9 @@ pub struct SsoState {
     /// Whether this sign-in started on the agent signup page.
     #[serde(default)]
     pub is_agent: bool,
+    /// The browser this sign-in started in, as [`browser::mark`] names it.
+    #[serde(default)]
+    pub browser: Option<String>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -137,9 +142,10 @@ fn sign_in_prompt(idp_name: &str) -> Option<&'static str> {
     )]
 // `query` and `headers` are skipped: original_url and login_hint can carry
 // tokens or an email, and the header map can carry a session cookie.
-#[tracing::instrument(skip(ctx, query, headers), fields(idp_name = ?query.idp_name, idp_id = ?query.idp_id, is_mobile = query.is_mobile, is_agent = query.is_agent))]
+#[tracing::instrument(skip(ctx, cookies, query, headers), fields(idp_name = ?query.idp_name, idp_id = ?query.idp_id, is_mobile = query.is_mobile, is_agent = query.is_agent))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
+    cookies: Cookies,
     headers: HeaderMap,
     ip_context: ClientIp,
     query: Query<LoginQueryParams>,
@@ -239,14 +245,8 @@ pub async fn handler(
         original_url,
         referral_code,
         is_agent,
+        browser: Some(browser::mark(&cookies)),
     };
-
-    // Only include state if it has a value
-    let sso_state = (state.is_mobile
-        || state.is_agent
-        || state.original_url.is_some()
-        || state.referral_code.is_some())
-    .then_some(state);
 
     // The create-user webhook does not see this browser. Stash click ids for
     // this address and user agent. A different browser at the same address
@@ -277,12 +277,12 @@ pub async fn handler(
             &idp_id,
             login_hint.as_deref(),
             prompt,
-            sso_state,
+            Some(state),
         ),
         None => ctx.auth_client.construct_oauth2_authorize_url(
             &idp_id,
             login_hint.as_deref(),
-            sso_state,
+            Some(state),
         ),
     }
     .map_err(|e| {

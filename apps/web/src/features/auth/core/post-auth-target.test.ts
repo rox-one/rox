@@ -113,18 +113,24 @@ describe('desktopAuthCallbackUrl', () => {
     'carries a redirect through the auth service (double decode: %o)',
     (doubleDecode) => {
       const redirect = '/team-invite?id=abc&source=email';
-      const callback = desktopAuthCallbackUrl('rox:///login', redirect);
-      expect(callback.startsWith('rox:///login?redirect=')).toBe(true);
+      const callback = desktopAuthCallbackUrl(
+        'rox:///login',
+        redirect,
+        'attempt-1'
+      );
+      expect(
+        callback.startsWith('rox:///login?sso_attempt=attempt-1&redirect=')
+      ).toBe(true);
       expect(redirectAfterAuthService(callback, doubleDecode)).toBe(redirect);
     }
   );
 
   it.each<[unknown]>([[null], ['https://evil.example'], ['//evil.example']])(
-    'leaves the callback alone for %o',
+    'carries only the attempt for %o',
     (redirect) => {
-      expect(desktopAuthCallbackUrl('rox:///login', redirect)).toBe(
-        'rox:///login'
-      );
+      expect(
+        desktopAuthCallbackUrl('rox:///login', redirect, 'attempt-1')
+      ).toBe('rox:///login?sso_attempt=attempt-1');
     }
   );
 });
