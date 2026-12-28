@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
   perSystem =
-    { system, ... }:
+    { config, system, ... }:
     let
       inherit (inputs)
         nixpkgs
@@ -1341,6 +1341,26 @@
         }
       );
 
+      # mj for the `ci` shell. mj measures nothing under CI, where compiling it
+      # took each job with an empty store over a minute, so there it only runs
+      # the command after `--`.
+      # It runs as `sh`: bash would source `$BASH_ENV`, the whole dev shell in CI,
+      # and put back the LD_LIBRARY_PATH that the Playwright recipes unset.
+      mjPassThrough = pkgs.writeTextFile {
+        name = "mj";
+        executable = true;
+        destination = "/bin/mj";
+        text = ''
+          #!${pkgs.runtimeShellPackage}/bin/sh
+          for arg; do
+            shift
+            if [ "$arg" = -- ]; then exec "$@"; fi
+          done
+          echo "mj: expected a command after --" >&2
+          exit 2
+        '';
+      };
+
       shellTools =
         with pkgs;
         [
@@ -1779,6 +1799,42 @@
               BINDGEN_EXTRA_CLANG_ARGS = "-I${pkgs.glibc.dev}/include -I${pkgs.gcc.cc}/lib/gcc/${pkgs.stdenv.hostPlatform.config}/${pkgs.gcc.version}/include";
             }
           );
+
+        # `default` for the checks that run on GitHub-hosted machines
+        # (`github_hosted` in xtask_workflows). Each job there starts with an
+        # empty store, so this leaves out the tools that no check runs:
+        # qualifier compiles from source, and playwright-mcp's browsers are over
+        # 1 GB. A tool listed here must stay unused by those workflows.
+        ci = config.devShells.default.overrideAttrs (old: {
+          buildInputs = [
+            mjPassThrough
+          ]
+          ++ pkgs.lib.subtractLists (
+            [
+              daytona
+              kache
+              mj
+              nsc
+              qualifier
+            ]
+            ++ (with pkgs; [
+              bacon
+              cargo-cross
+              cargo-expand
+              cargo-info
+              cargo-lambda
+              cargo-udeps
+              cloudflared
+              just-lsp
+              kcat
+              playwright
+              playwright-mcp
+              pnpm
+              taplo
+              typescript-language-server
+            ])
+          ) old.buildInputs;
+        });
 
         # Keep release builds independent of optional developer tools in the
         # default shell. In particular, adding Hermes there must not make

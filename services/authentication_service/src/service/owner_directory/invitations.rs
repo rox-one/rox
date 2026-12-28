@@ -1,8 +1,12 @@
 use super::{Change, ChangeError, Command, Grant, check_plan, grant, overlaps};
-use crate::service::{owner_membership, signup_policy::SignupPolicy};
+use crate::service::{
+    owner_admins,
+    owner_membership::{self, Role},
+    signup_policy::{SignupPolicy, SignupPolicyDenial, issued_mailbox_handle},
+};
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
-use sqlx::{Connection, PgConnection};
+use sqlx::{Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
 pub(super) enum Action {
@@ -12,6 +16,8 @@ pub(super) enum Action {
         plan_tier: String,
         ends_at: DateTime<Utc>,
         team_id: Option<Uuid>,
+        team_role: Role,
+        platform_admin: bool,
     },
     ExistingAccount,
     ExistingInvitation,
@@ -38,6 +44,52 @@ async fn existing_account(
         [] => Ok(None),
         [Some(id)] => Ok(Some(*id)),
         _ => Err(ChangeError::Conflict),
+    }
+}
+
+/// Whether someone already answers mail sent to this first-party address, so
+/// that inviting it would let a second person sign in with it.
+async fn mailbox_taken(conn: &mut PgConnection, email: &str) -> Result<bool, ChangeError> {
+    let Some(handle) = issued_mailbox_handle(email) else {
+        return Ok(false);
+    };
+    Ok(sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT FROM handles WHERE normalized=$1
+                       AND (state<>'reserved' OR expires_at>now()))
+             OR EXISTS(SELECT FROM rox_user WHERE lower(username)=$1)",
+    )
+    .bind(handle.as_str())
+    .fetch_one(conn)
+    .await?)
+}
+
+/// Whether `email` may register. A first-party address may only while an owner's
+/// invitation to exactly that address is open.
+pub(crate) async fn authorize_signup(
+    db: &PgPool,
+    policy: &SignupPolicy,
+    email: &str,
+) -> Result<(), SignupPolicyDenial> {
+    let Err(denial) = policy.authorize_public_email(email) else {
+        return Ok(());
+    };
+    if policy.authorize_invited_email(email).is_err() {
+        return Err(denial);
+    }
+    let invited = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT FROM owner_invitations
+                       WHERE email=lower(btrim($1)) AND state='pending' AND ends_at>now())",
+    )
+    .bind(email)
+    .fetch_one(db)
+    .await;
+    match invited {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(denial),
+        Err(error) => {
+            tracing::warn!(error = %error, "could not check for an owner invitation");
+            Err(denial)
+        }
     }
 }
 
@@ -79,14 +131,19 @@ pub(super) async fn prepare(
             plan_tier,
             ends_at,
             team_id,
+            team_role,
+            platform_admin,
         } => {
             check_plan(&plan_tier)?;
+            if team_id.is_none() && matches!(team_role, Role::Admin) {
+                return Err(ChangeError::Invalid);
+            }
             let email = email.trim().to_ascii_lowercase();
             let display_name = display_name.trim().to_owned();
             if email.len() > 254
                 || !email_validator::is_valid_email(&email)
                 || SignupPolicy::allow_all()
-                    .authorize_public_email(&email)
+                    .authorize_invited_email(&email)
                     .is_err()
                 || display_name.is_empty()
                 || display_name.chars().count() > 120
@@ -137,9 +194,13 @@ pub(super) async fn prepare(
             {
                 return Err(ChangeError::Conflict);
             }
+            if mailbox_taken(conn, &email).await? {
+                return Err(ChangeError::Conflict);
+            }
             let version = team_version(conn, team_id).await?;
             let after = json!({"state":"pending", "delivery_state":"queued", "plan_tier":plan_tier,
-                               "team_id":team_id, "team_version":version, "role":team_id.map(|_| "member"),
+                               "team_id":team_id, "team_version":version, "role":team_id.map(|_| team_role),
+                               "platform_admin":platform_admin,
                                "ends_at":ends_at, "activation_required":true});
             return Ok((
                 Change {
@@ -153,6 +214,8 @@ pub(super) async fn prepare(
                     plan_tier,
                     ends_at,
                     team_id,
+                    team_role,
+                    platform_admin,
                 },
             ));
         }
@@ -222,6 +285,8 @@ impl Action {
                 plan_tier,
                 ends_at,
                 team_id,
+                team_role,
+                platform_admin,
             } => {
                 sqlx::query!(
                     "UPDATE owner_invitations SET state='expired', resolved_at=now()
@@ -232,11 +297,12 @@ impl Action {
                 .await?;
                 let result = sqlx::query(
                     "INSERT INTO owner_invitations(invitation_id,command_id,created_by,email,display_name,
-                                                   team_id,plan_tier,ends_at,delivery_id,team_inviter_profile)
+                                                   team_id,plan_tier,ends_at,delivery_id,team_inviter_profile,
+                                                   team_role,platform_admin)
                      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$2,
                          CASE WHEN $6 IS NOT NULL THEN
                             (SELECT user_profile_id FROM account_user_links WHERE account_id=$3 AND is_primary)
-                         END)
+                         END,$9,$10)
                      ON CONFLICT DO NOTHING",
                 )
                 .bind(target)
@@ -247,6 +313,8 @@ impl Action {
                 .bind(team_id)
                 .bind(plan_tier)
                 .bind(ends_at)
+                .bind(team_role.as_str())
+                .bind(platform_admin)
                 .execute(conn)
                 .await?;
                 if result.rows_affected() != 1 {
@@ -274,6 +342,7 @@ impl Action {
     }
 }
 
+#[derive(sqlx::FromRow)]
 struct Pending {
     invitation_id: Uuid,
     command_id: Uuid,
@@ -287,18 +356,21 @@ struct Pending {
     signup_account_id: Option<Uuid>,
     sent_at: Option<DateTime<Utc>>,
     signup_due: bool,
+    team_role: String,
+    platform_admin: bool,
 }
 
 async fn pending(conn: &mut PgConnection, email: &str) -> Result<Option<Pending>, sqlx::Error> {
-    sqlx::query_as!(
-        Pending,
-        r#"SELECT invitation_id, command_id, created_by, created_at, display_name, team_id, plan_tier,
-                  ends_at, now() AS "starts_at!", signup_account_id, sent_at,
-                  (signup_retry_at<=statement_timestamp()) AS "signup_due!"
-           FROM owner_invitations WHERE email=$1 AND state='pending' AND ends_at>clock_timestamp()
-           FOR UPDATE"#,
-        email,
-    ).fetch_optional(conn).await
+    sqlx::query_as::<_, Pending>(
+        "SELECT invitation_id, command_id, created_by, created_at, display_name, team_id, plan_tier,
+                ends_at, now() AS starts_at, signup_account_id, sent_at,
+                (signup_retry_at<=statement_timestamp()) AS signup_due, team_role, platform_admin
+         FROM owner_invitations WHERE email=$1 AND state='pending' AND ends_at>clock_timestamp()
+         FOR UPDATE",
+    )
+    .bind(email)
+    .fetch_optional(conn)
+    .await
 }
 
 async fn matches_signup(
@@ -342,7 +414,7 @@ pub(crate) async fn accept_invitation(
     }
 
     if invitation.sent_at.is_some() {
-        return apply_signup(conn, account_id, invitation).await;
+        return apply_signup(conn, account_id, &email, invitation).await;
     }
 
     // Mail can still be in flight, its acknowledgment lost, or its worker
@@ -388,7 +460,7 @@ pub(super) async fn recover(
         return Ok(false);
     }
 
-    if policy.authorize_public_email(&candidate.email).is_err()
+    if policy.authorize_invited_email(&candidate.email).is_err()
         || !matches_signup(
             conn,
             candidate.account_id,
@@ -400,7 +472,7 @@ pub(super) async fn recover(
     {
         conflict(conn, invitation.invitation_id).await?;
     } else {
-        apply_signup(conn, candidate.account_id, invitation).await?;
+        apply_signup(conn, candidate.account_id, &candidate.email, invitation).await?;
     }
     Ok(true)
 }
@@ -418,6 +490,7 @@ async fn conflict(conn: &mut PgConnection, invitation_id: Uuid) -> Result<(), sq
 async fn apply_signup(
     conn: &mut PgConnection,
     account_id: Uuid,
+    email: &str,
     invitation: Pending,
 ) -> Result<(), sqlx::Error> {
     if overlaps(conn, account_id, invitation.starts_at, invitation.ends_at).await? {
@@ -437,8 +510,10 @@ async fn apply_signup(
         let Some(invited_by) = invited_by else {
             return conflict(conn, invitation.invitation_id).await;
         };
+        let role = Role::from_column(&invitation.team_role);
         let mut savepoint = conn.begin().await?;
-        let result = owner_membership::add_invited_member(&mut savepoint, team, account_id).await;
+        let result =
+            owner_membership::add_invited_member(&mut savepoint, team, account_id, role).await;
         let result = match result {
             Err(ChangeError::Database(error)) if owner_membership::lock_busy(&error) => Ok(None),
             result => result,
@@ -449,6 +524,7 @@ async fn apply_signup(
                     &mut savepoint,
                     team,
                     &profile,
+                    role,
                     invitation.invitation_id,
                     &invited_by,
                 )
@@ -487,6 +563,16 @@ async fn apply_signup(
         },
     )
     .await?;
+    if invitation.platform_admin {
+        owner_admins::admit_invited(
+            conn,
+            email,
+            account_id,
+            invitation.created_by,
+            invitation.command_id,
+        )
+        .await?;
+    }
     sqlx::query!(
         "INSERT INTO public_profiles(owner_kind,owner_id,display_name) VALUES ('account',$1,$2)
          ON CONFLICT (owner_kind,owner_id) DO UPDATE SET display_name=excluded.display_name,

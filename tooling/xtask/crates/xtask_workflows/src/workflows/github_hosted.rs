@@ -2,14 +2,15 @@
 //!
 //! This repository has no Namespace runners, so a job with a Namespace label
 //! waits for one until GitHub cancels it. [`github_hosted`] moves a workflow's
-//! jobs to the matching GitHub-hosted machines and drops the steps that only
-//! work on Namespace. The workflow modules stay as they are upstream.
+//! jobs to the matching GitHub-hosted machines, drops the steps that only work
+//! on Namespace and enters the smaller `ci` dev shell. The workflow modules stay
+//! as they are upstream.
 //!
 //! Only `PR CI`, `Main Tests`, the workflows they call and `PR Privacy Check`
 //! go through it.
 //! Deploys and releases keep their labels: moving them would start them.
 
-use gh_workflow::{Job, JobKind, Run, RunsOn, Step, StepValue, Workflow};
+use gh_workflow::{Input, Job, JobKind, Run, RunsOn, Step, StepValue, Workflow};
 
 use crate::workflows::runners;
 
@@ -24,6 +25,16 @@ const NAMESPACE_STEPS: &[&str] = &[
     "Seal the kept cargo target",
     "Configure Namespace remote sccache",
 ];
+
+/// Composite actions that enter a dev shell and take its name as `shell`.
+const DEV_SHELL_ACTIONS: &[&str] = &[
+    "./.github/actions/setup-nix-dev-shell",
+    "./.github/actions/setup-reqs-web",
+];
+
+/// The flake's dev shell without the tools no check runs. A hosted job builds
+/// its shell from an empty Nix store every time.
+const CI_SHELL: &str = "ci";
 
 /// GitHub's machines have fewer cores and start without a warm volume, so a
 /// moved job gets this many times its Namespace limit.
@@ -100,17 +111,27 @@ fn hosted_step(step: StepValue) -> Option<StepValue> {
     {
         return None;
     }
-    let mounts_cache = step
-        .uses
-        .as_ref()
-        .is_some_and(|uses| uses.to_string().starts_with(CACHE_ACTION));
-    if !mounts_cache {
+    let uses = step.uses.as_ref().map(ToString::to_string);
+    let uses = uses.as_deref().unwrap_or_default();
+    if DEV_SHELL_ACTIONS.contains(&uses) {
+        return Some(in_ci_shell(step));
+    }
+    if !uses.starts_with(CACHE_ACTION) {
         return Some(step);
     }
     // The volume also gave the job its disk space.
     step.if_condition
         .is_none()
         .then(|| free_disk_space().into())
+}
+
+/// The dev shell step with [`CI_SHELL`], unless it names a shell of its own.
+fn in_ci_shell(mut step: StepValue) -> StepValue {
+    let with = step.with.get_or_insert_with(Input::default);
+    with.0
+        .entry("shell".to_owned())
+        .or_insert_with(|| CI_SHELL.into());
+    step
 }
 
 /// Remove the toolchains in GitHub's Linux image that no check uses. The Nix

@@ -32,7 +32,11 @@ pub fn setup_reqs_web() -> CompositeAction {
         "playwright",
         ActionInput::optional("Install Playwright and cache", ""),
     )
-    .add_step(LocalSetupNixDevShell::new("Setup Nix dev shell"))
+    .add_input(
+        "shell",
+        ActionInput::optional("Flake `devShells` attribute to enter.", "default"),
+    )
+    .add_step(LocalSetupNixDevShell::new("Setup Nix dev shell").shell(input::<Str>("shell")))
     .add_step(
         Step::new("Setup bunfig.toml")
             .run("echo \"[run]\" >> bunfig.toml\necho \"bun = true\" >> bunfig.toml\n")
