@@ -84,3 +84,39 @@ async fn catalog_and_reserved_domains_never_initialize_network_discovery() {
     assert!(!discovery::valid_host(local_domain));
     assert!(hints.resolver.get().is_none());
 }
+
+#[test]
+fn proton_custom_domain_mx_is_unavailable_not_an_imap_server() {
+    let identity = EmailStr::parse_from_str("owner@custom.example.com").unwrap();
+    let (hint, outcome) = classify_mx(
+        &identity.0,
+        &[
+            (10, "mail.protonmail.ch.".into()),
+            (20, "mailsec.protonmail.ch.".into()),
+        ],
+    );
+    assert!(matches!(outcome, HintOutcome::Hit));
+    assert_eq!(hint.provider.as_deref(), Some("Proton Mail"));
+    assert_eq!(hint.steer, Some(DiscoverySteer::NoMailbox));
+    assert!(hint.imap.is_none() && hint.smtp.is_none());
+
+    let (hint, outcome) = classify_mx(
+        &identity.0,
+        &[(10, "mail.protonmail.ch.evil.example.".into())],
+    );
+    assert!(matches!(outcome, HintOutcome::Miss));
+    assert!(hint.provider.is_none() && hint.imap.is_none() && hint.smtp.is_none());
+}
+
+#[tokio::test]
+async fn unsupported_vk_and_proton_direct_domains_never_initialize_dns() {
+    let hints = ProviderHints::default();
+    for (domain, provider) in [("vk.com", "VK Mail"), ("proton.me", "Proton Mail")] {
+        let identity = EmailStr::try_from(format!("owner@{domain}")).unwrap();
+        let hint = hints.lookup(&identity.0).await.unwrap();
+        assert_eq!(hint.provider.as_deref(), Some(provider));
+        assert_eq!(hint.steer, Some(DiscoverySteer::NoMailbox));
+        assert!(hint.imap.is_none() && hint.smtp.is_none());
+    }
+    assert!(hints.resolver.get().is_none());
+}

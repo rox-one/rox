@@ -213,9 +213,19 @@ name = "Apple private relay"
 domains = ["privaterelay.appleid.com"]
 steer = "none"
 
+# The vendor's specific VK Mail FAQ says external mail clients are unavailable.
+# VK ID sign-in and the VK social-network domain are not mailbox OAuth.
+[[provider]]
+name = "VK Mail"
+domains = ["vk.com"]
+steer = "none"
+help_url = "https://help.mail.ru/vkmail/faq/client/"
+
 # https://proton.me/support/why-you-need-bridge
+# Official custom-domain MX records are also Proton, not remote IMAP hosts.
 [[provider]]
 name = "Proton Mail"
 domains = ["proton.me", "protonmail.com", "protonmail.ch", "pm.me"]
+mx = "^(?:mail|mailsec)\\.protonmail\\.ch$"
 steer = "none"
 help_url = "https://proton.me/mail/bridge"
