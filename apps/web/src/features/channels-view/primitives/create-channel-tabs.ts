@@ -11,6 +11,16 @@ import {
 
 export type ChannelTabs = ReturnType<typeof createChannelTabs>;
 
+/** Built-in channel sections belong in the unified top bar, never as user pins. */
+export function isUserChannelPin(tab: ChannelTabItem): boolean {
+  return (
+    !tab.builtin &&
+    tab.kind !== 'chat' &&
+    tab.kind !== 'files' &&
+    tab.kind !== 'tasks'
+  );
+}
+
 /**
  * What is pinned in a conversation. Changes show at once and stay on this
  * device when the server can't be reached; `false` means the server refused.
@@ -22,15 +32,15 @@ export function createChannelTabs(options: {
   const [tabsByChannel, setTabsByChannel] = usePreference<
     Record<string, ChannelTabItem[]>
   >(CHANNEL_TABS_PREFERENCE_KEY, { default: {} });
-  const read = (channelId: string) => tabsByChannel()[channelId] ?? [];
+  const read = (channelId: string) =>
+    (tabsByChannel()[channelId] ?? []).filter(isUserChannelPin);
   const write = (channelId: string, tabs: ChannelTabItem[]) =>
     setTabsByChannel((all) => ({ ...all, [channelId]: tabs }));
   const tabs = createMemo(() => read(options.channelId()));
 
   const load = async (channelId: string) => {
     const remote = await options.api?.listTabs?.(channelId);
-    const pinned = remote?.filter((tab) => !tab.builtin) ?? [];
-    if (pinned.length > 0) write(channelId, pinned);
+    if (remote !== undefined) write(channelId, remote.filter(isUserChannelPin));
   };
   createEffect(
     on(options.channelId, (channelId) =>
@@ -67,6 +77,7 @@ export function createChannelTabs(options: {
       } catch (error) {
         if (error instanceof ChannelTabRefusedError) return false;
       }
+      if (!isUserChannelPin(tab)) return false;
       write(channelId, [...read(channelId), tab]);
       return true;
     },

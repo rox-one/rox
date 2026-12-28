@@ -40,6 +40,7 @@ import { ChannelCallsTab } from '@channel/Calls/ChannelCallsTab';
 import { ChannelInviteButton } from '@channel/channel-invite-button';
 import { ChannelTitleIcon } from '@channel/components/ChannelTopIcon';
 import { ChannelParticipantsTab } from '@channel/Participants/ChannelParticipantsTab';
+import { ChannelTasksTab } from '@channel/Tasks/ChannelTasksTab';
 import { useGlobalBlockOrchestrator } from '@components/app/GlobalAppState';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import { HeaderIsland } from '@components/app/split-layout/components/HeaderIsland';
@@ -763,6 +764,22 @@ function ChannelDetailContent(props: ChannelDetailProps) {
                         composerFocusRequest={props.composerFocusRequest}
                         onEscapeToList={props.onEscapeToList}
                       />
+                    </TraceFlow>
+                  </Suspense>
+                </Match>
+                <Match when={activeTab() === 'tasks'}>
+                  <Suspense
+                    fallback={
+                      <Skeleton.List
+                        label={t('channelView.loadingTasks')}
+                        variant="entity"
+                        count={6}
+                        class="p-2"
+                      />
+                    }
+                  >
+                    <TraceFlow name="channel.tasks.view">
+                      <ChannelTasksTab channelId={channelId} />
                     </TraceFlow>
                   </Suspense>
                 </Match>
