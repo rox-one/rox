@@ -58,7 +58,9 @@ fn parse_stored_links(json: &str) -> Vec<PublicProfileLink> {
 
 fn link_host(url: &str) -> &str {
     let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    let host = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let authority = rest.split(['/', '\\', '?', '#']).next().unwrap_or(rest);
+    // `https://rox.one@evil.example` opens evil.example.
+    let host = authority.rsplit('@').next().unwrap_or(authority);
     host.strip_prefix("www.").unwrap_or(host)
 }
 
