@@ -4,6 +4,9 @@ import { type Accessor, createContext, useContext } from 'solid-js';
 export type AuthUser = {
   id: string;
   email: string | undefined;
+  /** The claimed username, without the at sign. */
+  handle?: string;
+  name?: string;
   tutorialComplete: boolean;
   isAgent: boolean;
 };

@@ -26,6 +26,7 @@ import {
 } from './core/post-auth-target';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
+import { AccountAvatar } from './views/account-avatar';
 import { AuthView } from './views/auth-view';
 import { DesktopSignInView } from './views/desktop-sign-in-view';
 
@@ -131,6 +132,7 @@ export function DesktopSignIn() {
         framed={window.top !== window}
         leave={(url) => window.location.assign(url)}
         onOtherAccount={signOut}
+        avatar={(user) => <AccountAvatar user={user} />}
         pending={() => <OnboardingPending />}
         signedOut={(request) => (
           <PostLoginRedirect target={loginPath(request)} />
