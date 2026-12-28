@@ -964,7 +964,7 @@ async fn ingest_after_stop(ended_at: Option<DateTime<Utc>>) -> usize {
     repo.expect_create_transcript_segment()
         .returning(move |_, _, _, _| {
             counter.fetch_add(1, Ordering::SeqCst);
-            Box::pin(async { Ok(()) })
+            Box::pin(async { Ok(true) })
         });
     let service = stop_service(
         repo,
@@ -987,6 +987,50 @@ async fn transcript_said_before_the_stop_is_kept_and_after_it_is_dropped() {
     );
     // A segment with no end arrives now, long after the stop.
     assert_eq!(ingest_after_stop(None).await, 0);
+}
+
+/// Ingest a line whose session `live` still finds, or not, into an ended
+/// call that `takes_late_line`.
+async fn ingest_late(live: bool, takes_late_line: bool) -> Result<(), CallError> {
+    let mut repo = MockCallRepository::new();
+    repo.expect_get_call_by_room_name().returning(move |_| {
+        Box::pin(async move { Ok(live.then(|| started_event_call(STARTED_EVENT_CREATOR))) })
+    });
+    repo.expect_get_call_recording()
+        .returning(|_| Box::pin(async { Ok(Some(CallRecordingSettings::default().into())) }));
+    // The session ended between the lookup and the write.
+    repo.expect_create_transcript_segment()
+        .times(usize::from(live))
+        .returning(|_, _, _, _| Box::pin(async { Ok(false) }));
+    repo.expect_append_ended_session_transcript()
+        .times(1)
+        .returning(move |_, _| {
+            Box::pin(async move {
+                Ok(
+                    takes_late_line.then_some(crate::models::LateTranscriptCall {
+                        call_id: STARTED_EVENT_CHANNEL_ID,
+                        in_channel: true,
+                    }),
+                )
+            })
+        });
+    stop_service(
+        repo,
+        MockCallRtcClient::new(),
+        RecordingConnectionService::default(),
+    )
+    .ingest_transcript_segment(&STARTED_EVENT_CHANNEL_ID, transcript_segment(None))
+    .await
+}
+
+#[tokio::test]
+async fn last_words_recognized_after_the_call_ended_reach_its_record() {
+    assert!(ingest_late(false, true).await.is_ok());
+    assert!(ingest_late(true, true).await.is_ok());
+    assert!(matches!(
+        ingest_late(false, false).await,
+        Err(CallError::NotFound(_))
+    ));
 }
 
 #[test]
@@ -1992,7 +2036,7 @@ async fn ingest_into(state: CallRecordingState, said_from: DateTime<Utc>) -> usi
     repo.expect_create_transcript_segment()
         .returning(move |_, _, _, _| {
             counter.fetch_add(1, Ordering::SeqCst);
-            Box::pin(async { Ok(()) })
+            Box::pin(async { Ok(true) })
         });
     let service = stop_service(
         repo,

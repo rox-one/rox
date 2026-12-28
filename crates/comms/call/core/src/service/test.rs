@@ -3395,7 +3395,7 @@ async fn summarize_call_publishes_record_summarized_event() {
     assert!(observed_failing_broker.events().is_empty());
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn spawned_summarization_publishes_record_summarized_event() {
     let event_broker = RecordingEventBroker::default();
     let summarizer = StubCallSummarizer::new(
@@ -3410,6 +3410,8 @@ async fn spawned_summarization_publishes_record_summarized_event() {
     );
 
     service.spawn_summarize_call(SUMMARIZED_EVENT_CALL_ID);
+    // The clock is paused: this passes the wait for the last transcript lines.
+    tokio::time::sleep(super::LATE_TRANSCRIPT_WAIT).await;
     wait_for_spawned_work(|| !event_broker.events().is_empty()).await;
     assert_summarized_event(&event_broker, true);
 
@@ -3429,6 +3431,8 @@ async fn spawned_summarization_publishes_record_summarized_event() {
     );
 
     service.spawn_summarize_call(SUMMARIZED_EVENT_CALL_ID);
+    // The clock is paused: this passes the wait for the last transcript lines.
+    tokio::time::sleep(super::LATE_TRANSCRIPT_WAIT).await;
     wait_for_spawned_work(|| failing_broker.attempts() == 2).await;
     assert!(failing_broker.events().is_empty());
 }
