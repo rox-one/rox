@@ -63,6 +63,8 @@ export function attachSelectionLens(
   lens: HTMLElement,
   glint: HTMLElement
 ): void {
+  // jsdom has none, and without sizes there is nothing to place.
+  if (typeof ResizeObserver === 'undefined') return;
   let option: HTMLElement | null = null;
   let goal: Box | undefined;
   let isChosenAnew = false;
@@ -123,8 +125,11 @@ export function attachSelectionLens(
     goal = next;
     lens.style.opacity = '1';
     lens.style.borderRadius = getComputedStyle(option).borderRadius;
-    if (isTrip && canMove() && !isModality('keyboard')) return travel(next);
+    const isPointerTrip = isTrip && !isModality('keyboard');
+    if (isPointerTrip && canMove()) return travel(next);
     stop();
+    // Themes without Mercury's motion move it by a CSS transition.
+    lens.toggleAttribute('data-gliding', isPointerTrip);
     place(next);
     if (canMove()) warmUpMotion();
   };

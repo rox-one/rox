@@ -562,7 +562,7 @@ export function ScopeSwitcher(props: {
         aria-label={t('roxAccount.scopeSwitcherLabel')}
         title={t('roxAccount.scopeSwitcherHint')}
         data-lens-group
-        class="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-0.5 mercury:relative mercury:bg-(--segment-track)"
+        class="relative grid grid-cols-2 gap-1 rounded-control bg-(--segment-track) p-0.5"
         onKeyDown={handleTabKeyDown}
       >
         <SelectionLens />
