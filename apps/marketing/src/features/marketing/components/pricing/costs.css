@@ -52,8 +52,10 @@
   width: 30px;
   height: 30px;
 }
-.rx-costs-apps > .rx-app-icon {
+.rx-costs-rox {
   position: relative;
+  display: grid;
+  border-radius: 19px;
   margin-left: 40px;
 }
 
@@ -255,7 +257,7 @@
     width: 46px;
     height: 46px;
   }
-  .rx-costs-apps > .rx-app-icon {
+  .rx-costs-rox {
     margin-left: 26px;
   }
 }

@@ -129,7 +129,166 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- Movement in place ----
+   For every visitor, also with reduced motion: nothing here travels. */
+@property --wash {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --wash-ink {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --turn {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --drawn {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+/* Colour spreads over a card from a point, see `wash` in ../motion. The id
+   that nothing has lifts it over every background a card can have. */
+[data-wash]:not(#none) {
+  background-image: radial-gradient(
+    circle farthest-corner at var(--wash-x) var(--wash-y),
+    color-mix(
+        in oklab,
+        var(--tone, var(--rx-accent)) var(--wash-ink),
+        transparent
+      )
+      var(--wash),
+    transparent calc(var(--wash) + 22%)
+  );
+  animation: rx-wash 1100ms cubic-bezier(0.22, 0.7, 0.3, 1);
+}
+@keyframes rx-wash {
+  from {
+    --wash: 0%;
+    --wash-ink: 28%;
+  }
+  to {
+    --wash: 110%;
+    --wash-ink: 0%;
+  }
+}
+/* A line runs around the card under the pointer. */
+.plugins-cards a {
+  position: relative;
+}
+:is(.rx-card, .rx-cost, .plugins-cards a)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from -40deg,
+    color-mix(in oklab, var(--tone, var(--rx-accent)) 60%, transparent)
+      var(--turn),
+    transparent 0
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  transition: --turn 620ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (hover: hover) {
+  :is(.rx-card, .rx-cost, .plugins-cards a):hover::after {
+    --turn: 100%;
+  }
+}
+/* An icon is drawn around its middle. */
+.rx-hero-chip > svg,
+.plugins-package header .plugins-icon svg,
+.rx-parts a svg,
+.rx-inner .rx-tile h3 svg,
+.plugins-cards .plugins-icon svg {
+  mask-image: conic-gradient(#000 var(--drawn), rgb(0 0 0 / 18%) 0);
+}
+@keyframes rx-sweep {
+  from {
+    --drawn: 0%;
+  }
+}
+.rx-hero-chip > svg,
+.plugins-package header .plugins-icon svg {
+  animation: rx-sweep 1100ms ease-out;
+}
+.rx-parts > [data-drawn] a svg {
+  animation: rx-sweep 760ms ease-out backwards;
+  animation-delay: calc(var(--i) * 45ms);
+}
+[data-wash] .plugins-icon svg {
+  animation: rx-sweep 760ms ease-out;
+}
+@media (hover: hover) {
+  .rx-inner .rx-tile:hover h3 svg,
+  .rx-parts > div:not([data-drawn]) > a:hover svg,
+  .plugins-cards a:hover .plugins-icon svg {
+    animation: rx-sweep 620ms ease-out;
+  }
+}
+/* Lines of a small picture: they draw when the card is reached and under the
+   pointer. */
+.rx-lines path {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+[data-wash] .rx-lines path {
+  animation: rx-draw 900ms cubic-bezier(0.6, 0, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 170ms);
+}
+@media (hover: hover) {
+  .rx-card:hover .rx-lines path {
+    animation: rx-draw 900ms cubic-bezier(0.6, 0, 0.2, 1) backwards;
+    animation-delay: calc(var(--i) * 170ms);
+  }
+}
+@keyframes rx-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+/* The heading comes into focus where it stands. */
+.plugins h1 .rx-word {
+  animation: rx-focus 900ms var(--rx-ease) backwards;
+  animation-delay: calc(var(--i) * 80ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rx-inner h1 .rx-word {
+    animation: rx-focus 900ms var(--rx-ease) backwards;
+    animation-delay: calc(var(--i) * 80ms);
+  }
+  .rx-inner .rx-faq__item[open] .rx-faq__answer {
+    animation: rx-appear 420ms ease-out;
+  }
+}
+@keyframes rx-focus {
+  from {
+    opacity: 0.12;
+    filter: blur(7px);
+  }
+}
+@keyframes rx-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media print {
+  .rx-inner .rx-word {
+    opacity: 1 !important;
+  }
   :is([data-rise], .rx-hero-text, .changelog-day) {
     opacity: 1 !important;
     transform: none !important;

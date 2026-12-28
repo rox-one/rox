@@ -30,7 +30,7 @@ goes through `primitives/motion.ts`, see the homepage below. The pages behind th
 homepage (products, prices, downloads, extensions, changelog) keep what they share
 in `src/features/marketing/motion/`:
 
-- A component animates inside `onEngine(withAnime | withSprings, run)` and returns
+- A component animates inside `onEngine(loadAnime | loadSpring, run)` and returns
   from `run` what to undo. Never import `animejs` or `motion` in a page: only the
   functions named in `primitives/motionAnime.ts` and `primitives/motionSprings.ts`
   reach the build, after the page is shown.

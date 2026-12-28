@@ -25,6 +25,10 @@ export function Roll(props: {
         const anime = await loadAnime().catch(() => undefined);
         if (isStopped) return;
         if (!anime) return write(value);
+        shown.animate?.([{ color: 'var(--tone, var(--rx-accent))' }, {}], {
+          duration: 1100,
+          easing: 'ease-in',
+        });
         const run = anime.animate(state, {
           value,
           duration: 620,

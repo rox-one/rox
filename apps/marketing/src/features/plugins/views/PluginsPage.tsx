@@ -7,17 +7,22 @@ import {
   createSignal,
   For,
   on,
+  onCleanup,
+  onMount,
   Show,
   untrack,
 } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import '../../marketing/components/light-page.css';
+import { Words } from '../../marketing/components/PageHeading';
 import type { Tone } from '../../marketing/core/tones';
 import {
   enterPage,
   flyFrom,
   glide,
   slideMark,
+  washOnPress,
+  washWhenSeen,
 } from '../../marketing/motion/behaviours';
 import {
   loadAnime,
@@ -84,8 +89,12 @@ function PackageIcon(props: { name: string }) {
 }
 
 function Cards(props: { packages: CatalogPackage[]; onOpen?: () => void }) {
+  let list!: HTMLUListElement;
+  onMount(() =>
+    onCleanup(washWhenSeen(list.querySelectorAll<HTMLElement>('a')))
+  );
   return (
-    <ul class="plugins-cards">
+    <ul ref={list} class="plugins-cards">
       <For each={props.packages}>
         {(item) => (
           <li data-tone={TONES[item.group]}>
@@ -236,7 +245,9 @@ function PackageList(props: { onOpen: () => void }) {
   return (
     <>
       <header class="plugins-hero">
-        <h1>Что можно добавить в Rox</h1>
+        <h1>
+          <Words text="Что можно добавить в Rox" />
+        </h1>
         <p>
           Расширения и боты для почты, документов, задач и кода. У каждого
           заранее видно, к чему он получит доступ.
@@ -409,15 +420,27 @@ function PackageDetails(props: { item: CatalogPackage; listPath: string }) {
     packages
       .filter((item) => item.group === props.item.group && item !== props.item)
       .slice(0, 3);
+  let article!: HTMLElement;
+  onMount(() =>
+    onCleanup(
+      washWhenSeen(article.querySelectorAll<HTMLElement>('.plugins-box'))
+    )
+  );
   return (
-    <article class="plugins-package" data-tone={TONES[props.item.group]}>
+    <article
+      ref={article}
+      class="plugins-package"
+      data-tone={TONES[props.item.group]}
+    >
       <A href={props.listPath} class="plugins-back">
         ← Каталог
       </A>
       <header>
         <PackageIcon name={props.item.icon} />
         <div>
-          <h1 tabindex="-1">{props.item.name}</h1>
+          <h1 tabindex="-1">
+            <Words text={props.item.name} />
+          </h1>
           <p>{props.item.summary}</p>
         </div>
         <a class="plugins-pill is-dark" href={APP_URL}>
@@ -572,6 +595,7 @@ export default function PluginsPage() {
 
   let page!: HTMLDivElement;
   let engine: SpringEngine | undefined;
+  onMount(() => onCleanup(washOnPress(page)));
   onEngine(loadSpring, (loaded) => {
     engine = loaded;
     return undefined;

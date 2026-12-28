@@ -18,6 +18,9 @@
   max-width: none;
   padding-inline: clamp(12px, 12vw, 190px);
 }
+.rx-apps .rx-lines {
+  margin: 6px 0 20px -8px;
+}
 .rx-apps strong {
   font-size: 19px;
   font-weight: 350;

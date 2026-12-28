@@ -1,7 +1,8 @@
 import { useLocation } from '@solidjs/router';
-import { For, Show } from 'solid-js';
+import { For, onCleanup, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { ModuleTile } from '../components/ModuleTile';
+import { Words } from '../components/PageHeading';
 import {
   Page,
   PageEnd,
@@ -20,6 +21,7 @@ import { loadSpring, onEngine } from '../motion/engines';
 import { Glyph } from '../motion/Glyph';
 import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 import { forwardGuideHash } from '../primitives/forwardGuideHash';
+import { whenSeen } from '../primitives/motion';
 
 function Link(props: { title: string; href: string; class?: string }) {
   const away = () => isExternal(props.href);
@@ -49,14 +51,33 @@ function neighbours(page: ProductPageText): SiteIconName[] {
 function AllParts(props: { path: string }) {
   let row!: HTMLDivElement;
   onEngine(loadSpring, (engine) => slideMark(row, engine));
+  // Their icons are drawn one after another once the row is reached.
+  onMount(() => {
+    if (row.getBoundingClientRect().top < window.innerHeight) return;
+    let drawn: ReturnType<typeof setTimeout> | undefined;
+    onCleanup(() => clearTimeout(drawn));
+    onCleanup(
+      whenSeen(
+        row,
+        () => {
+          row.dataset.drawn = '';
+          drawn = setTimeout(() => delete row.dataset.drawn, 2200);
+        },
+        { once: true }
+      )
+    );
+  });
   return (
     <nav class="rx-section rx-parts" aria-labelledby="parts">
-      <h2 id="parts">Все части Rox</h2>
+      <h2 id="parts">
+        <Words text="Все части Rox" />
+      </h2>
       <div ref={row}>
         <span class="rx-slide" aria-hidden="true" />
         <For each={Object.entries(PRODUCT_PAGES)}>
-          {([href, part]) => (
+          {([href, part], index) => (
             <a
+              style={{ '--i': index() }}
               href={href}
               data-tone={toneOf(part.icon)}
               aria-current={href === props.path ? 'page' : undefined}
@@ -130,7 +151,9 @@ export default function ProductPage() {
       </section>
 
       <section class="rx-section" aria-labelledby="related">
-        <h2 id="related">Работает вместе</h2>
+        <h2 id="related">
+          <Words text="Работает вместе" />
+        </h2>
         <div class="rx-bento rx-related">
           <For each={related}>{(module) => <ModuleTile module={module} />}</For>
         </div>

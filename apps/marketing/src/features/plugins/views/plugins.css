@@ -545,8 +545,3 @@ html:has(.plugins) {
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.plugins-ticks i {
-		transition: none;
-	}
-}
