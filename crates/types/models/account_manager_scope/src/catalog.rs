@@ -1272,12 +1272,12 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     // merge
     ("POST", "/merge", NEVER),
     ("GET", "/merge/verify/{code}", NEVER),
-    // messages
     // messenger-bots
     ("GET", "/messenger-bots", NEVER),
     ("GET", "/messenger-bots/{provider}/chats", NEVER),
     ("POST", "/messenger-bots/{provider}/connect", NEVER),
     ("POST", "/messenger-bots/{provider}/disconnect", NEVER),
+    // messages
     ("GET", "/messages/{parent_type}/{parent_id}", MESSAGES),
     ("POST", "/messages/{parent_type}/{parent_id}", MESSAGES),
     (
