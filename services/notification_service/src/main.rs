@@ -13,6 +13,7 @@ use ::notification_outbound::kafka_realtime::KafkaRealtimeSender;
 use ::notification_outbound::mobile::MobilePushAdapter;
 use ::notification_outbound::notification_events::PgNotificationEventsReceiver;
 use ::notification_outbound::rate_limit::RedisRateLimitAdapter;
+use ::notification_outbound::shown_addresses::ShownAddresses;
 use ::notification_outbound::websocket::WebSocketGatewayAdapter;
 use ::rate_limit_core::RateLimitServiceImpl;
 use anyhow::Context;
@@ -229,18 +230,24 @@ pub async fn main() -> anyhow::Result<()> {
         KafkaRealtimeSender::new(realtime_event_broker),
     );
 
-    let mobile_adapter = MobilePushAdapter {
-        push_service: aws_sdk_sns::Client::new(&aws_config),
-        apns_bundle_id: config.apple_bundle_id.as_ref().to_string(),
-        voip_bundle_id: None,
-    };
+    let mobile_adapter = ShownAddresses::new(
+        MobilePushAdapter {
+            push_service: aws_sdk_sns::Client::new(&aws_config),
+            apns_bundle_id: config.apple_bundle_id.as_ref().to_string(),
+            voip_bundle_id: None,
+        },
+        db.clone(),
+    );
 
     let ses_client = aws_sdk_sesv2::Client::new(&aws_config);
     let email_adapter = SignedUnsubscribeLinks::new(
-        EmailAdapter::new(
-            ses_client,
-            crate::env::SENDER_ADDRESS.clone(),
-            config.ses_configuration_set.value().map(str::to_owned),
+        ShownAddresses::new(
+            EmailAdapter::new(
+                ses_client,
+                crate::env::SENDER_ADDRESS.clone(),
+                config.ses_configuration_set.value().map(str::to_owned),
+            ),
+            db.clone(),
         ),
         service_urls::NotificationServiceUrl::new_for_environment(config.environment)?
             .parse_url()?,

@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
-import { roxIdToEmail, tryRoxId } from '@core/user/roxId';
+import { getShownEmail } from '@core/user/displayName';
+import { tryRoxId } from '@core/user/roxId';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import * as EmailValidator from 'email-validator';
@@ -24,20 +25,14 @@ export function useMeetingTeammatesSource(
     people: createMemo(() => {
       const viewerId = tryRoxId(userId() ?? '');
       if (!viewerId || !belongsToViewer()) return [];
-      const viewerEmailKey = roxIdToEmail(viewerId).toLowerCase();
       const seen = new Set<string>();
       return (team()?.members ?? []).flatMap(
         (member): MeetingInvitePerson[] => {
           const id = tryRoxId(member.user_id);
-          if (!id || id === userId()) return [];
-          const email = roxIdToEmail(id);
+          if (!id || id.toLowerCase() === viewerId.toLowerCase()) return [];
+          const email = getShownEmail(id) ?? '';
           const emailKey = email.toLowerCase();
-          if (
-            emailKey === viewerEmailKey ||
-            !EmailValidator.validate(email) ||
-            seen.has(emailKey)
-          )
-            return [];
+          if (!EmailValidator.validate(email) || seen.has(emailKey)) return [];
           seen.add(emailKey);
           return [{ id, email, name: displayName(id) || email }];
         }

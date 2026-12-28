@@ -4,8 +4,9 @@ import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import type { ContactIdFilterSource } from '@queries/contacts/filter-source';
 import { type Accessor, createMemo } from 'solid-js';
-import { roxIdToEmail, tryRoxId } from './roxId';
+import { tryRoxId } from './roxId';
 import type { IUser } from './types';
+import { idToDisplayName, idToShownEmail } from './util';
 
 /** Shared presentation for suggestion rows and independently resolved chips. */
 export function contactFilterRow(
@@ -14,12 +15,13 @@ export function contactFilterRow(
   viewer: string | undefined
 ) {
   const roxId = tryRoxId(id.toLowerCase());
-  const email = user?.email ?? (roxId ? roxIdToEmail(roxId) : id);
-  const name = user?.name || email.split('@')[0] || email;
+  const email = user?.email ?? idToShownEmail(id.toLowerCase());
+  const name =
+    user?.name || email.split('@')[0] || idToDisplayName(id.toLowerCase());
   const label =
     id.toLowerCase() === viewer
       ? t('viewMenus.contactMe', { name })
-      : user?.name || email;
+      : user?.name || email || name;
   return {
     email,
     option: {

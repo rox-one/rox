@@ -31,6 +31,7 @@ mod link;
 #[allow(unused_imports)]
 mod merge;
 mod mobile_welcome_email;
+mod new_session;
 
 mod github_pull_requests;
 mod global_defaults;
@@ -337,6 +338,12 @@ fn api_router(state: ApiContext) -> Router {
                 .merge(home_layouts_inbound::axum_router::personal_home_layout_router(
                     home_layouts_state.clone(),
                 ))
+                .merge(home_layouts_inbound::widgets_router::home_widgets_router(
+                    home_layouts_inbound::widgets_router::HomeWidgetsRouterState::new(
+                        state.home_widgets_service.clone(),
+                        state.authorization_state.clone(),
+                    ),
+                ))
                 .merge(
                     workspace_layouts_inbound::axum_router::workspace_layouts_router(
                         workspace_layouts_inbound::axum_router::WorkspaceLayoutsRouterState::new(
@@ -457,7 +464,7 @@ fn api_router(state: ApiContext) -> Router {
             ),
         )
         .nest("/jwt", jwt::router())
-        .nest("/session", session::router())
+        .nest("/session", session::router(state.clone()))
         .merge(ai_billing_inbound::ai_billing_router(
             ai_billing_inbound::AiBillingRouterState {
                 service: state.ai_billing_service.clone(),

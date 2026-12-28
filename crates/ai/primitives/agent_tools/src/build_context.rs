@@ -549,6 +549,7 @@ pub async fn build_tool_service_context_from_env(
         documents_outbound::adapters::ClientDocumentAdapters::new(
             lexical_client.clone(),
             sync_client.clone(),
+            pool.clone(),
         ),
     )
     .with_presentation_files(
@@ -945,6 +946,10 @@ pub async fn build_tool_service_context_from_env(
         skills_registry_tool_context,
         initiative_tool_context,
         time_tracking_tool_context,
+        home_widgets_tool_context: crate::tool_context::build_home_widgets_tool_context(
+            pool.clone(),
+            entity_access_service.clone(),
+        ),
         team_tool_context: crate::tool_context::build_team_tool_context(pool.clone()),
         crm_tool_context,
         pipeline_tool_context,

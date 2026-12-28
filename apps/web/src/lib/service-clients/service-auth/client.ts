@@ -31,6 +31,9 @@ import type {
   DailyBriefShownRequest,
   DailyBriefShownResponse,
   DailyBriefState,
+  DesktopSignInCode,
+  DesktopSignInRequest,
+  DesktopSignInTokenRequest,
   EmailConnectionProviders,
   EnrichGithubPullRequestsProxyRequest,
   EnrichGithubPullRequestsResponse,
@@ -41,6 +44,10 @@ import type {
   GithubPullRequestNumber,
   GmailLinkStatusResponse,
   HomeLayout,
+  HomeSurfaceReport,
+  HomeWidgetSettings,
+  HomeWidgetSettingsPatch,
+  HomeWidgets,
   InitGithubLinkResponse,
   InitGmailLinkResponse,
   InitOutlookLinkResponse,
@@ -422,6 +429,40 @@ export const authServiceClient = {
     }
     return result;
   },
+  /** Issues the one-time code that signs the desktop app in as this person. */
+  async desktopSignInAuthorize(args: DesktopSignInRequest) {
+    return fetchWithAuth<DesktopSignInCode>(
+      `${authHost}/session/desktop/authorize`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      }
+    );
+  },
+  /** Trades that code for the desktop app's own session. Never retried: the code works once. */
+  async desktopSignInToken(
+    args: DesktopSignInTokenRequest,
+    init?: Pick<SafeFetchInit, 'trace'>
+  ) {
+    const result = await authApiFetch<UserTokensResponse>(
+      '/session/desktop/token',
+      {
+        trace: init?.trace,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      }
+    );
+    if (result.isOk()) {
+      setAccessTokenData({
+        accessToken: result.value.access_token,
+        refreshToken: result.value.refresh_token,
+        expiresAt: getExpiresAt(result.value.access_token),
+      });
+    }
+    return result;
+  },
   async deleteUser() {
     const result = await fetchWithAuth<GenericSuccessResponse>(
       `${authHost}/user/me`,
@@ -622,6 +663,26 @@ export const authServiceClient = {
     return fetchWithAuth<EmptyResponse>(`${authHost}/team/home-layout`, {
       method: 'DELETE',
     });
+  },
+  /** The caller's settings for the configurable Home widgets. */
+  async getHomeWidgets() {
+    return fetchWithAuth<HomeWidgets>(`${authHost}/user/home-widgets`, {
+      method: 'GET',
+    });
+  },
+  /** Changes what the patch names and leaves the rest. */
+  async updateHomeWidgets(patch: HomeWidgetSettingsPatch) {
+    return fetchWithAuth<HomeWidgetSettings>(`${authHost}/user/home-widgets`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+  /** Says which widgets this surface shows and what was used on it. */
+  async reportHomeSurface(report: HomeSurfaceReport) {
+    return fetchWithAuth<EmptyResponse>(
+      `${authHost}/user/home-widgets/report`,
+      { method: 'POST', body: JSON.stringify(report) }
+    );
   },
   /** What the team used; for a plain member, only their own row. */
   async getTeamUsage() {

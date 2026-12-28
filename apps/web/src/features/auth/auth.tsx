@@ -4,6 +4,7 @@ import {
   OnboardingPending,
   recordEmailCodeSignup,
 } from '@app/features/onboarding/onboarding';
+import { useLogout } from '@core/auth/logout';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { deepEqual } from '@core/util/compareUtils';
@@ -12,6 +13,11 @@ import { useNavigate, useSearchParams } from '@solidjs/router';
 import { createMemo, onMount } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AuthProvider, type AuthUser } from './context/auth-context';
+import {
+  type DesktopSignInRequest,
+  desktopSignInPath,
+  parseDesktopSignIn,
+} from './core/desktop-sign-in';
 import { sessionTokenParam } from './core/email-code';
 import {
   AGENT_SETUP_PATH,
@@ -21,6 +27,7 @@ import {
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AuthView } from './views/auth-view';
+import { DesktopSignInView } from './views/desktop-sign-in-view';
 
 /**
  * /login and /signup. Once authenticated, first-time web users (desktop and
@@ -95,6 +102,38 @@ export function AgentSignup() {
           <PostLoginRedirect
             target={agentSignupDestination(user(), teamInvite())}
           />
+        )}
+      />
+    </AuthProvider>
+  );
+}
+
+/** /desktop-sign-in: the page the desktop app opens to sign in with this browser. */
+export function DesktopSignIn() {
+  const [params] = useSearchParams();
+  const page = createMemo(() => parseDesktopSignIn({ ...params }), undefined, {
+    equals: deepEqual,
+  });
+  const loginPath = (request: DesktopSignInRequest) =>
+    `/login?redirect=${encodeURIComponent(desktopSignInPath(request))}`;
+  const signOut = useLogout({
+    returnTo: () => {
+      const current = page();
+      return current.t === 'request'
+        ? `/app${loginPath(current.request)}`
+        : undefined;
+    },
+  });
+  return (
+    <AuthProvider value={createAppAuthContext()}>
+      <DesktopSignInView
+        page={page()}
+        framed={window.top !== window}
+        leave={(url) => window.location.assign(url)}
+        onOtherAccount={signOut}
+        pending={() => <OnboardingPending />}
+        signedOut={(request) => (
+          <PostLoginRedirect target={loginPath(request)} />
         )}
       />
     </AuthProvider>

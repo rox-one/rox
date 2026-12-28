@@ -142,7 +142,7 @@ fn authenticates_by_cookie(parts: &mut Parts) -> bool {
 
 /// Best-effort owner reporting for passkey sign-in outcomes. Never blocks the
 /// request and never changes its result; failures are only logged.
-fn note_signin(
+pub(super) fn note_signin(
     db: &sqlx::PgPool,
     source: &'static str,
     kind: &str,
@@ -168,7 +168,7 @@ fn text(status: StatusCode, body: &'static str) -> Response {
     (status, body).into_response()
 }
 
-fn map_webauthn_error(err: WebAuthnError) -> Response {
+pub(super) fn map_webauthn_error(err: WebAuthnError) -> Response {
     match err {
         WebAuthnError::Database(_) => {
             tracing::error!(error = ?err, "webauthn database error");
@@ -497,7 +497,7 @@ async fn upgrade_registration_session(
     Ok(Some(held.access_token))
 }
 
-async fn record_passkey_stepups(
+pub(super) async fn record_passkey_stepups(
     db: &sqlx::PgPool,
     headers: &HeaderMap,
     issued_access_token: Option<&str>,
@@ -699,7 +699,7 @@ async fn activate_pending_registration(
     .map_err(database_error)?
     .ok_or_else(|| text(StatusCode::CONFLICT, "registration subject changed"))?;
 
-    if let Ok(handle) = MailboxHandle::parse_normalized(&user.username) {
+    if let Ok(handle) = MailboxHandle::parse_issued_normalized(&user.username) {
         complete_registration_in_tx(
             conn,
             &CompleteRegistrationInput {

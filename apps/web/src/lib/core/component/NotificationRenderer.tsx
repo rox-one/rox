@@ -1,7 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { InlineItemPreview } from '@core/component/ItemPreview';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
-import { getDisplayName, roxIdToEmail, tryRoxId } from '@core/user';
+import { getDisplayName, getShownEmail, tryRoxId } from '@core/user';
 import { formatDate } from '@core/util/date';
 import {
   getNotificationAction,
@@ -25,7 +25,7 @@ export function NotificationRenderer(props: NotificationRendererProps) {
     getDisplayName(roxId(), { emailFallback: 'local-part' });
   const emailFallback = () => {
     const mid = roxId();
-    return mid ? roxIdToEmail(mid) : actorId() || undefined;
+    return mid ? getShownEmail(mid) : actorId() || undefined;
   };
   const displayName = () =>
     actorName() || emailFallback() || t('notificationText.someone');

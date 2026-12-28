@@ -79,6 +79,14 @@ view shows **Loading access requests…** until its own request-state read lands
 never a request row or **Could not load access requests** left over from before
 the change, and a document deleted while it is open shows the not-found view.
 
+Edits made offline stay in the browser under the account that made them, for every
+collaborative file type. In the same browser another account neither sees nor sends
+them; they go out when their author opens the document again. Edits stored before
+this was so have no known author: an editor who opens the document sees **Unsent
+edits on this device**. **They're mine, add them** adds and sends them as that
+account's; **Leave them here** keeps them unsent, and the question returns after a
+reload.
+
 In **People with access**, a non-owner can use **Request access** beneath the
 owner to request a supported upgrade (**Comment** or **Edit**). PDFs offer
 Comment; view-only email sharing has no upgrade. Requests can be sent or changed
@@ -3707,6 +3715,21 @@ draft and returns focus to the input; an agent already in the draft is checked
 and disabled, and an offline agent is disabled. Nothing starts until the comment
 is posted. Each mentioned agent then starts its own session and answers in that
 comment's thread. Replies have no button: type `@` to mention more agents.
+
+### Suggested edits
+
+An agent in a markdown thread on selected text can suggest a replacement for it.
+The reply shows the text it read struck through, the replacement, and **Waiting for a
+decision** (`data-suggested-edit`, `data-status`). **Accept** and **Reject** appear only
+for people who can edit the document; agents, bots and API keys are refused by the
+server. Several agents can suggest edits on one passage, each under its own reply.
+Accept replaces the text only while it still reads as it did when the edit was
+suggested; otherwise a toast says the text has changed, the document stays as it is,
+and the edit can still be rejected. An accept whose outcome was lost shows **Being
+applied** with only **Accept**, which finishes it. Editor undo does not take back an
+accepted edit. Once the text is deleted the thread moves to Discussion, where its
+suggestions can be read but not decided. At most 50 can wait in one thread. Another viewer's card updates on a new
+reply or when their window regains focus.
 
 Discussion and thread loading errors use compact muted text and a separate
 **Retry** button. Retry is disabled while fetching. A missing parent or thread

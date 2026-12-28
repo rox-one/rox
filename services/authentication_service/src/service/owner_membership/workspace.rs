@@ -544,7 +544,7 @@ mod tests {
         let team = create_team(&mut tx, owner).await;
         for member in [departing, other] {
             assert!(
-                add_invited_member(&mut tx, team, member)
+                add_invited_member(&mut tx, team, member, super::super::Role::Member)
                     .await
                     .unwrap()
                     .is_some()

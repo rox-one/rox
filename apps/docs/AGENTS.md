@@ -1,8 +1,7 @@
 # docs
 
-Customer-facing reference for `rox.one/docs`, built and styled by
-`apps/marketing` (`src/features/documentation`). Keep one content source here; never
-duplicate guides in the website.
+Customer-facing reference for `rox.one/docs`, built and styled by `apps/marketing`
+(`src/features/documentation`). The only content source; the site shows `ru/<page>.mdx`.
 
 ## Recipes
 
@@ -10,13 +9,14 @@ duplicate guides in the website.
   publication and the ordered host cutover.
 - Rename, move or remove a page or heading: update app links to
   `https://docs.rox.one/<page>#<heading>` in the same change.
+- Change a page: change `ru/<page>.mdx` with it (`README.md`, "Russian texts").
 - Consolidate a page: keep its details, add permanent redirects to `docs.json` and
   `apps/marketing/seo/page-redirects.json`, and run the redirect check.
 
 ## Checks
 
 From `apps/marketing`: `bun run dev` (preview at `/docs`); `bun run build` (validates MDX,
-links, assets and prerendered pages); `bun run check:docs-redirects`.
+links, assets, pages); `bun run check:docs-redirects`; `bun run check:docs-translations`.
 
 ## Gotchas
 
@@ -33,8 +33,8 @@ links, assets and prerendered pages); `bun run check:docs-redirects`.
 - CRM merge guidance keeps company history on the kept company and person history on
   the kept person once record Activity reaches customers (until then the page leaves
   merge history out); viewing a record does not grant access to private properties.
-- Keep Security brief: no certification Rox does not hold itself, a link to
-  `https://security.rox.one`, and the reporting and self-hosting contacts.
+- Keep Security brief: no certification Rox does not hold itself, and its contacts.
+- What is not open yet (`apps/marketing/seo/availability.json`) gets `<Soon of="mcp">`.
 
 ## Style
 

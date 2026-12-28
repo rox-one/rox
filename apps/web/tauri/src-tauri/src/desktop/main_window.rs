@@ -57,7 +57,12 @@ fn build(
     let handle = app.clone();
     let window = tauri::WebviewWindowBuilder::from_config(app, config)?
         .on_new_window(move |url, _features| navigation.on_new_window(&handle, &url));
-    (windows.configure)(window).build()
+    let window = (windows.configure)(window).build()?;
+    // A window of the wrong size is still usable; one that failed to build is not.
+    if let Err(error) = crate::window_state::grow_to_minimum(&window, config) {
+        tracing::warn!(?error, label = %config.label, "unable to apply the minimum window size");
+    }
+    Ok(window)
 }
 
 /// Shows, unminimizes and focuses each startup window, recreating any that no

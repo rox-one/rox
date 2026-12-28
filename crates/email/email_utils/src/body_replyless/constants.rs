@@ -28,10 +28,10 @@ lazy_static! {
         "#
     ).unwrap();
 
-    // Regex for "From: ... Sent: ..." blocks, common in Outlook.
-    // MODIFIED: Use non-greedy `.*?` to match the shortest possible block and avoid over-matching in long threads.
-    pub static ref FROM_SENT_RE: Regex = Regex::new(
-        r#"(?is)From:.*(Sent:|Date:).*To:.*Subject:.*"#
+    /// The labels of an Outlook "From: … Sent: … To: … Subject:" header. No
+    /// label ends another, so matches never overlap.
+    pub static ref HEADER_LABEL_RE: Regex = Regex::new(
+        r"(?i)From:|Sent:|Date:|To:|Subject:"
     ).unwrap();
 
     // Regex for other common text splitters.

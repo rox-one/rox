@@ -1652,22 +1652,23 @@ async fn load_visible_tasks_json(
     limit: i64,
 ) -> Result<Vec<Value>, RuntimeError> {
     let rows = sqlx::query(
-        r#"SELECT d.id, d.name, d.owner
-           FROM "Document" d
-           WHERE d."deletedAt" IS NULL
-             AND d."fileType" = 'task'
-             AND (
-                 d.owner = $1
-                 OR EXISTS (
-                     SELECT 1 FROM entity_access ea
-                     WHERE ea.entity_id::text = d.id AND ea.entity_type = 'document'
-                       AND (
-                           ea.source_id = $1
-                           OR ea.source_id IN (SELECT tu.team_id::text FROM team_user tu WHERE tu.user_id = $1)
-                       )
-                 )
-             )
-           ORDER BY d."updatedAt" DESC
+        r#"WITH visible AS (
+               SELECT ea.entity_id::text AS id
+               FROM entity_access ea
+               WHERE ea.entity_type = 'document'
+                 AND ea.source_id = ANY (ARRAY(
+                     SELECT $1
+                     UNION ALL
+                     SELECT tu.team_id::text FROM team_user tu WHERE tu.user_id = $1
+                 ))
+               UNION
+               SELECT d.id FROM "Document" d WHERE d.owner = $1
+           )
+           SELECT d.id, d.name, d.owner
+           FROM visible
+           JOIN document_sub_type s ON s.document_id = visible.id AND s.sub_type = 'task'
+           JOIN "Document" d ON d.id = visible.id AND d."deletedAt" IS NULL
+           ORDER BY d."updatedAt" DESC, d.id
            LIMIT $2"#,
     )
     .bind(user_id)

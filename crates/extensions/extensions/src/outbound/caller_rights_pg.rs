@@ -267,13 +267,13 @@ impl CallerRights for PgCallerRights {
                 team,
             } => {
                 // `sessions.start` creates a new session (target id is a sentinel such as
-                // `new-fork` or `new-import`); require membership in the target team and
-                // read access to any enclosing project.
+                // `new-fork` or `new-import`); require membership in the target team, if it
+                // names one, and read access to any enclosing project. Without a team the
+                // session is the caller's own, as in a personal profile.
                 if capability == Capability::SessionsStart {
-                    let Some(team_id) = team else {
-                        return Ok(false);
-                    };
-                    if !self.is_team_member(user_id, team_id.0).await? {
+                    if let Some(team_id) = team
+                        && !self.is_team_member(user_id, team_id.0).await?
+                    {
                         return Ok(false);
                     }
                     if let Some(project_id) = project {
@@ -624,7 +624,32 @@ mod test {
                 .unwrap()
         );
 
-        // 5. CuratorQueue: registered user allowed for CatalogPropose, unregistered user denied.
+        // 5. Starting a session: in one's own team or in none, never in a project or a team
+        // that the caller cannot open.
+        let start = |team: Option<Uuid>, project: Option<Uuid>| Target::Entity {
+            object: ObjectKind::AgentSession,
+            id: Uuid::now_v7().to_string(),
+            project,
+            team: team.map(TeamId),
+        };
+        let project = Uuid::now_v7();
+        grant_entity(&pool, project, "project", ALICE, "user", "view").await;
+        for (user, target, allowed) in [
+            (ALICE, start(None, None), true),
+            (ALICE, start(None, Some(project)), true),
+            (BOB, start(None, Some(project)), false),
+            (BOB, start(Some(team_id), None), true),
+            (BOB, start(Some(Uuid::nil()), None), false),
+            (STRANGER, start(None, None), false),
+        ] {
+            let held = rights
+                .holds(&uid(user), Capability::SessionsStart, &target)
+                .await
+                .unwrap();
+            assert_eq!(held, allowed, "{user} {target:?}");
+        }
+
+        // 6. CuratorQueue: registered user allowed for CatalogPropose, unregistered user denied.
         assert!(
             rights
                 .holds(

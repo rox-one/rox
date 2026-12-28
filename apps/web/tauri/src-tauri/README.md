@@ -252,11 +252,11 @@ windows, Windows and Linux close as before.
 
 ## App icons and launch screens
 
-Desktop and mobile launchers use the resting R from
-[`../../public/rox-mark.svg`](../../public/rox-mark.svg). Keep the geometric
-path and stroke width in that source. Native launch screens show the same
-96-point or 96-dp tile on pale blue as the first web frame. The web view
-owns in-window motion after startup. A web-only update cannot change a launcher icon.
+Desktop and mobile launchers use the opening R from the shared
+[geometry](../../src/lib/core/identity/geometry.ts). Regenerate the packs
+when the geometric path, radius, ink or stroke width changes. Native launch
+screens show the same 96-point or 96-dp tile on pale blue as the first web
+frame. The web view owns in-window motion after startup. A web-only update cannot change a launcher icon.
 
 The native desktop status menu and macOS Dock use frames from the same mark.
 Run `bun tooling/rox_identity/desktop.ts --check` from the repository root
@@ -282,8 +282,8 @@ start hidden and reset when the main document is lost or the user signs out.
 Pinning changes neither the Dock priority nor the unread badge.
 
 A capable native shell acknowledges the bridge before accepting progress.
-The Dock can fill the stem, bowl and leg of the R independently. A single
-plan takes the entire R. With two plans the second takes the bowl and leg.
+The Dock draws up to three separate progress lanes below the moving letters.
+Each measurement remains visible during every morph, including O and X.
 Each menu row can show up to three percentages even when an alert takes
 priority in the Dock. Only open, unfinished agent turns with explicit plan
 entries and outgoing transfers with measured bytes contribute fractions.
@@ -291,15 +291,18 @@ Downloads and sessions without a known denominator keep their activity symbol.
 
 During work and transfers, one or two jobs play at 1.125×, three to seven
 at 1.25× and eight or more at 1.375×. Starting up and alerts retain their
-original pace. A count change never restarts the bounded animation or
-shifts its current frame. The rate follows activity seen by this client.
+original pace. A count change keeps the current phase. The rate follows
+activity seen by this client.
 
-A failure uses an exclamation mark so it stays distinct from the X at
-launch even in the monochrome menu bar. Waiting, success and error move
-once on arrival. Reduced motion selects the resting pose.
+The Dock and tray repeat R → O → X → R from sign-in onwards. The independent
+status badge leaves that clock running during transfers, decisions and errors.
+Motion pauses on request and under Reduce Motion. The icon then retains the
+first R, badge and any progress until motion resumes. The pre-login preference
+event carries a boolean and cannot acknowledge a pending menu action.
 
-Linux uses one frame per state because AppIndicator writes each frame to
-disk. The AppImage bundles Ayatana. If neither supported indicator library
+On Linux, AppIndicator needs a temporary PNG for each update. The renderer
+skips repeated poses and samples transitions at 120 ms intervals to limit
+writes. The AppImage bundles Ayatana. If neither supported indicator library
 loads, the desktop starts without a tray. To verify the menu, start a
 download, check its count under Transfers, then reload the main window.
 The old count should disappear and the transfer action should stay disabled
@@ -922,7 +925,7 @@ as for every platform below. The update feed does wait for the Windows jobs to e
 timers.
 
 Signing uses Azure Artifact Signing (formerly Trusted Signing). The bundler
-signs `Macro.exe`, `roxd.exe`, the uninstaller and the installer through
+signs `Rox.exe`, `roxd.exe`, the uninstaller and the installer through
 `scripts/sign_windows_file.ps1`, which runs SignTool with Microsoft's dlib. CI
 holds no signing secret: the job's GitHub OIDC token, for the
 `desktop-windows-signing` environment, signs in as an Entra app. Setting it up
@@ -939,7 +942,7 @@ after a person has tested a signed build on Windows 10 and 11 (sign-in through
 the browser and the `macro://` callback, cold and warm; notifications; calls
 with camera, microphone and screen share; macrod; an update between two signed
 builds). Only then does the installer reach the release as
-`Macro-<version>-x86_64-windows-setup.exe` and the update feed as
+`Rox-<version>-x86_64-windows-setup.exe` and the update feed as
 `windows-x86_64`. Until then a Windows build installed from the workflow
 artifact finds no `windows-x86_64` in the feed and reports itself up to date
 (`platform_missing`).
@@ -975,7 +978,9 @@ The desktop window reopens at its last size, position, maximized, and
 fullscreen state (`src/window_state.rs`, backed by `tauri-plugin-window-state`).
 The `tauri.conf.json` window size only applies to the first launch. A saved
 position that no longer lands on a connected monitor is ignored and the OS
-places the window. State is written to `.window-state.json` in the app config
+places the window. A saved size below the config's `minWidth` and `minHeight`
+grows to them, since macOS applies a minimum only to resizing by hand; keep the
+two equal in every desktop config. State is written to `.window-state.json` in the app config
 directory on quit; delete that file to reset. Mobile is unaffected.
 
 Launching Macro while it is already running exits the new process in
@@ -1132,7 +1137,7 @@ or rebuild an already published tag; publish a higher version for fixes/reverts.
 The combined desktop workflow is the only publisher. It exports the final
 relocated/signed macOS app, notarizes and staples it, and archives it as
 `.app.tar.gz`, once per Mac architecture. The Intel build
-(`Macro-<version>-x86_64-darwin.{dmg,app.tar.gz}`, feed key `darwin-x86_64`)
+(`Rox-<version>-x86_64-darwin.{dmg,app.tar.gz}`, feed key `darwin-x86_64`)
 runs on release tags only once `../desktop-cef/cef-codecs.json` pins its codec
 CEF.
 
@@ -1194,8 +1199,8 @@ adds the src-tauri `cargo test`, linked with the DMG build's Apple linker
 
 Public download links never name a version. While `desktop-stable` serves a
 release's `latest.json`, the next step of the same job copies that release's
-installers onto `desktop-stable` as `Macro-macos-arm64.dmg`,
-`Macro-macos-x86_64.dmg` and `Macro-linux-x86_64.AppImage`, so they always match what auto-update installs. Each
+installers onto `desktop-stable` as `Rox-macos-arm64.dmg`,
+`Rox-macos-x86_64.dmg` and `Rox-linux-x86_64.AppImage`, so they always match what auto-update installs. Each
 copy is uploaded under a staging name and then renamed over the old one, so the
 link is never missing for the length of an upload; an installer whose bytes are
 already there is skipped, and reruns of an older tag change nothing. Customers
@@ -1346,7 +1351,7 @@ Browser sessions instead have `app.runtime=browser`.
 Quit an existing Macro instance first, then launch the built **app bundle**:
 
 ```sh
-open -a /absolute/path/to/Macro.app --args --record-memory \
+open -a /absolute/path/to/Rox.app --args --record-memory \
   --otel-traces-url https://macro-prox-prod.macroverse.workers.dev/i/otlp/v1/traces
 ```
 

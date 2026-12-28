@@ -1,3 +1,6 @@
+import { openInstallerRedirects } from '../../../infra/stacks/website/edge-redirects';
+import availability from '../seo/availability.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 import downloadRedirects from '../seo/download-redirects.json';
 import redirects from '../seo/page-redirects.json';
 /**
@@ -27,6 +30,17 @@ import { verifyHomepage } from './verifyHomepage';
 
 // Built by vite.prerender.config.ts; compiled for SSR so component bodies run
 // without a DOM. Imported dynamically so the polyfill above is in place first.
+/** Only the systems people can install or open Rox on today. */
+const OPERATING_SYSTEMS = [
+  'Web',
+  ...(availability.installers.some((path) => /mac/.test(path))
+    ? ['macOS']
+    : []),
+  ...(availability.installers.some((path) => /linux/.test(path))
+    ? ['Linux']
+    : []),
+].join(', ');
+
 const {
   renderPage,
   renderHomepage,
@@ -345,7 +359,7 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       name: 'Rox',
       url: `${BASE_URL}/`,
       applicationCategory: 'BusinessApplication',
-      operatingSystem: 'macOS, Windows, Web',
+      operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
       offers: {
         '@type': 'Offer',
@@ -392,7 +406,7 @@ function buildJsonLd(route: string, seo: PageSeo, rootHtml: string): string[] {
       name: featureName,
       url: canonicalUrl(seo.path),
       applicationCategory: 'BusinessApplication',
-      operatingSystem: 'macOS, Windows, Web',
+      operatingSystem: OPERATING_SYSTEMS,
       description: seo.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       isPartOf: {
@@ -538,7 +552,13 @@ async function main(): Promise<void> {
   const template = fs.readFileSync(templatePath, 'utf-8');
   const manifest: Manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-  const routes = [...STATIC_ROUTES, ...pluginRoutes, ...documentationRoutes];
+  const routes = [
+    ...STATIC_ROUTES.filter(
+      (route) => availability.legal || !LEGAL_PAGES.includes(route)
+    ),
+    ...pluginRoutes,
+    ...documentationRoutes,
+  ];
   const rendered: Array<{ route: string; seo: PageSeo; html: string }> = [];
 
   for (const route of routes) {
@@ -562,6 +582,9 @@ async function main(): Promise<void> {
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, buildHtml(template, manifest, route, html, seo));
   }
+  // A redirected installer can leave the fallback tab open during a download.
+  const tabIcon =
+    '<link rel="icon" href="/rox-intro.svg?v=311d42b2e31e" type="image/svg+xml"><script defer src="/rox-favicon.js"></script>';
   // Static-host fallback; the CDN and local servers issue the actual HTTP 308.
   for (const [source, destination] of Object.entries(redirects)) {
     const out = source.endsWith('.md')
@@ -570,16 +593,18 @@ async function main(): Promise<void> {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(
       out,
-      `<!doctype html><html><head><meta name="robots" content="noindex"><link rel="canonical" href="${BASE_URL}${destination}"><title>Page moved</title><script>location.replace(${JSON.stringify(destination)}+location.search+location.hash)</script></head><body><a href="${destination}">Continue to the page</a></body></html>`
+      `<!doctype html><html><head><meta name="robots" content="noindex">${tabIcon}<link rel="canonical" href="${BASE_URL}${destination}"><title>Page moved</title><script>location.replace(${JSON.stringify(destination)}+location.search+location.hash)</script></head><body><a href="${destination}">Continue to the page</a></body></html>`
     );
   }
   // Static-host fallback for installer links; the CDN issues a 302.
-  for (const [source, destination] of Object.entries(downloadRedirects)) {
+  for (const [source, destination] of Object.entries(
+    openInstallerRedirects(downloadRedirects, availability.installers)
+  )) {
     const out = outputPathFor(source);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(
       out,
-      `<!doctype html><html><head><meta name="robots" content="noindex"><title>Downloading Rox</title><script>location.replace(${JSON.stringify(destination)})</script></head><body><a href="${destination}">Download Rox</a></body></html>`
+      `<!doctype html><html><head><meta name="robots" content="noindex">${tabIcon}<title>Downloading Rox</title><script>location.replace(${JSON.stringify(destination)})</script></head><body><a href="${destination}">Download Rox</a></body></html>`
     );
   }
   const homepage = await renderHomepage();

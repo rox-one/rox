@@ -162,6 +162,39 @@ pub(crate) async fn read(conn: &mut PgConnection, _query: Value) -> Result<Value
     }))
 }
 
+/// Gives an invited person the console access their invitation promised, once
+/// their address is confirmed. Access they already have is left as it is.
+pub(crate) async fn admit_invited(
+    conn: &mut PgConnection,
+    email: &str,
+    account: Uuid,
+    invited_by: Uuid,
+    command_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO owner_platform_admins (
+             email, account_id, role, note, granted_by_account_id, granted_by_command_id
+         ) VALUES ($1,$2,'admin','По приглашению владельца',$3,$4)
+         ON CONFLICT ((lower(email))) DO UPDATE SET
+             account_id = EXCLUDED.account_id,
+             role = EXCLUDED.role,
+             note = EXCLUDED.note,
+             granted_by_account_id = EXCLUDED.granted_by_account_id,
+             granted_by_command_id = EXCLUDED.granted_by_command_id,
+             granted_at = now(),
+             revoked_at = NULL,
+             revoked_by_command_id = NULL
+         WHERE owner_platform_admins.revoked_at IS NOT NULL",
+    )
+    .bind(email)
+    .bind(account)
+    .bind(invited_by)
+    .bind(command_id)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum AdminCommand {

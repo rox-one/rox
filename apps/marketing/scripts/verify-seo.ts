@@ -4,7 +4,9 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Window } from 'happy-dom';
 import baseline from '../seo/migration-baseline.json';
+import availability from '../seo/availability.json';
 import redirects from '../seo/page-redirects.json';
+import { LEGAL_PAGES } from '../src/features/marketing/core/availability';
 
 const directory = path.resolve(import.meta.dirname, '../dist');
 const origin = (process.env.VITE_APP_BASE_URL || 'https://rox.one').replace(
@@ -32,7 +34,9 @@ const updatedTitles: Record<string, string> = {
   '/calls': 'Rox Calls — Team-level memory',
   '/channels': 'Rox Chat — Focused team chat',
   '/documents': 'Rox Docs | Write With Your Team and Your Agents',
-  '/download': 'Download Rox Alpha',
+  '/download': availability.installers.length
+    ? 'Download Rox Alpha'
+    : 'Rox в браузере',
   '/tasks': 'Rox Tasks — Task management for people and agents',
 };
 
@@ -42,7 +46,9 @@ const linksByRoute = new Map<string, string[]>();
 const documentsByRoute = new Map<string, ReturnType<typeof parse>>();
 const indexedRoutes = baseline.routes.filter(
   ({ path }) =>
-    !baseline.retiredPaths.includes(path) && !Object.hasOwn(redirects, path)
+    !baseline.retiredPaths.includes(path) &&
+    !Object.hasOwn(redirects, path) &&
+    (availability.legal || !LEGAL_PAGES.includes(path))
 );
 for (const previous of indexedRoutes) {
   assert(
@@ -167,6 +173,16 @@ for (const route of routes.filter(
   documentsByRoute.set(route, doc);
 }
 
+// A page that binds the company is built only after its approval.
+if (!availability.legal)
+  for (const route of LEGAL_PAGES) {
+    assert(!routes.includes(route), `Closed page in sitemap: ${route}`);
+    assert(
+      !fs.existsSync(path.join(directory, route.slice(1), 'index.html')),
+      `Closed page in the build: ${route}`
+    );
+  }
+
 // Include new pages such as /legal in the crawl graph, not only the migration baseline.
 for (const route of routes) {
   const doc = documentsByRoute.get(route) ?? parse(htmlFor(route));
@@ -182,11 +198,28 @@ for (const route of routes) {
   );
 }
 
+// The signup shell bypasses the public router. Both entry points need a
+// single favicon owner, including all pages emitted by the prerenderer.
+function verifyTabIcon(route: string, doc: ReturnType<typeof parse>) {
+  assert.equal(doc.querySelectorAll('link[rel="icon"]').length, 1, route);
+  assert.equal(
+    doc.querySelector('link[rel="icon"]')?.getAttribute('href'),
+    '/rox-intro.svg?v=311d42b2e31e',
+    `${route}: missing animated tab icon`
+  );
+  assert.equal(
+    doc.querySelectorAll('script[src="/rox-favicon.js"]').length,
+    1,
+    `${route}: missing or duplicate tab animation`
+  );
+}
+
 // Check destinations as well as reachability: a link to an unknown page or a
 // removed fragment can be crawlable while still sending readers to a dead end.
 let internalLinks = 0;
 let localAssets = 0;
 for (const [route, doc] of documentsByRoute) {
+  verifyTabIcon(route, doc);
   for (const link of doc.querySelectorAll('a[href]')) {
     const url = new URL(link.getAttribute('href')!, `${origin}${route}`);
     if (url.origin !== origin) continue;
@@ -216,7 +249,7 @@ for (const [route, doc] of documentsByRoute) {
     }
   }
   for (const element of doc.querySelectorAll(
-    'img[src], script[src], link[rel="stylesheet"], link[rel="preload"], link[rel="modulepreload"], video[src], source[src]'
+    'img[src], script[src], link[rel="icon"], link[rel="stylesheet"], link[rel="preload"], link[rel="modulepreload"], video[src], source[src]'
   )) {
     const reference =
       element.getAttribute('src') ?? element.getAttribute('href');
@@ -279,7 +312,7 @@ for (const route of [
   '/agents',
   '/github',
   '/pricing',
-  '/partners',
+  ...(availability.legal ? ['/partners'] : []),
   '/docs/switch-to-macro',
 ]) {
   assert(
@@ -297,8 +330,10 @@ for (const route of [
     !routes.includes(route),
     `Noindex route leaked into sitemap: ${route}`
   );
+  const doc = parse(htmlFor(route));
+  verifyTabIcon(route, doc);
   assert(
-    parse(htmlFor(route))
+    doc
       .querySelector('meta[name="robots"]')
       ?.getAttribute('content')
       ?.includes('noindex'),

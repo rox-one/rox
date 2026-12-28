@@ -9,7 +9,10 @@ export type RoxId = string & { readonly [RoxIdBrand]: never };
  * Type guard to check if a string is a valid RoxId.
  */
 export function isRoxId(str: string): str is RoxId {
-  return (str.startsWith('macro|') && str.slice(6).includes('@')) || (str.startsWith('rox|') && str.slice(4).includes('@'));
+  return (
+    (str.startsWith('macro|') && str.slice(6).includes('@')) ||
+    (str.startsWith('rox|') && str.slice(4).includes('@'))
+  );
 }
 
 /**

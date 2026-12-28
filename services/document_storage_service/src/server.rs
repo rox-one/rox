@@ -2841,6 +2841,7 @@ async fn run_server() -> anyhow::Result<()> {
         pool: db.clone(),
         authorization: authorization_state.clone(),
         host_calls: Arc::new(crate::extensions_host_calls::HostCallBackends {
+            runs_sessions: false,
             workspace: Arc::new(crate::extensions_host_calls::ServiceWorkspace {
                 documents: document_service.clone(),
                 access: entity_access_service.clone(),
@@ -4065,6 +4066,7 @@ async fn run_server() -> anyhow::Result<()> {
             adapters: documents_outbound::adapters::ClientDocumentAdapters::new(
                 lexical_client.clone(),
                 sync_service_client.clone(),
+                db.clone(),
             ),
         },
         config: Arc::new(config),
