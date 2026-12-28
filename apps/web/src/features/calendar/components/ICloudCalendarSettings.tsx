@@ -108,7 +108,9 @@ function CollectionRows(props: {
             description={
               item.selected && !item.lastSyncedAt
                 ? t('calendar.icloudPending')
-                : t('calendar.icloudPrivate')
+                : item.selected && item.reconcilePending
+                  ? t('calendar.icloudPartial')
+                  : t('calendar.icloudPrivate')
             }
           >
             <div class="flex items-center gap-2">

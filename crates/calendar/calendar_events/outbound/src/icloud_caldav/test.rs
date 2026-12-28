@@ -109,3 +109,22 @@ fn privilege_set_is_explicit_and_never_guessed() {
         privileges(&successful_properties(aggregate.child(DAV, b"response").unwrap()).unwrap());
     assert!(result.can_create && result.can_update && result.can_delete);
 }
+
+#[test]
+fn only_explicit_read_404_or_410_is_missing() {
+    assert_eq!(missing_status(StatusCode::NOT_FOUND), Ok(true));
+    assert_eq!(missing_status(StatusCode::GONE), Ok(true));
+    assert_eq!(missing_status(StatusCode::OK), Ok(false));
+    assert_eq!(
+        missing_status(StatusCode::UNAUTHORIZED),
+        Err(CalDavError::ReauthRequired)
+    );
+    for status in [
+        StatusCode::FORBIDDEN,
+        StatusCode::MOVED_PERMANENTLY,
+        StatusCode::INTERNAL_SERVER_ERROR,
+        StatusCode::NO_CONTENT,
+    ] {
+        assert_eq!(missing_status(status), Err(CalDavError::Unavailable));
+    }
+}

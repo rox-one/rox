@@ -261,7 +261,7 @@ impl<K: Kms> PgICloudConnections<K> {
           .bind(discovery.principal.href()).bind(discovery.home.href())
           .execute(&mut *tx).await.map_err(unavailable)?.rows_affected();
         changed(count)?;
-        sqlx::query("UPDATE calendar_independent_collections SET lease_id=NULL,lease_until=NULL,write_lease_id=NULL,write_lease_until=NULL,can_create=false,can_update=false,can_delete=false,privilege_generation=privilege_generation+1,next_due_at=now(),last_synced_at=NULL,last_query_start=NULL,last_query_end=NULL,last_query_generation=NULL WHERE connection_id=$1")
+        sqlx::query("UPDATE calendar_independent_collections SET lease_id=NULL,lease_until=NULL,write_lease_id=NULL,write_lease_until=NULL,can_create=false,can_update=false,can_delete=false,privilege_generation=privilege_generation+1,reconcile_pending=false,next_due_at=now(),last_synced_at=NULL,last_query_start=NULL,last_query_end=NULL,last_query_generation=NULL WHERE connection_id=$1")
           .bind(scope.connection).execute(&mut *tx).await.map_err(unavailable)?;
         tx.commit().await.map_err(unavailable)?;
         Ok(next)
