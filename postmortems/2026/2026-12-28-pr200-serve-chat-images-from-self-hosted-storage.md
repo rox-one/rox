@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 200
 title: "fix(storage): serve chat images from self-hosted storage"
 date: 2026-12-28
 area: "storage"
@@ -19,7 +19,7 @@ source: written
 
 # fix(storage): serve chat images from self-hosted storage
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#200](https://github.com/rox-one/rox/pull/200).
 
 ## Symptom
 
