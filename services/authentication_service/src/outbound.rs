@@ -13,6 +13,7 @@ mod internal_cleanup;
 pub mod invite_rewards;
 pub mod microsoft;
 pub mod paid_plan;
+pub mod person_addresses;
 pub(crate) mod seat_plan_sales;
 pub mod signup_recovery;
 pub mod stripe_audit;

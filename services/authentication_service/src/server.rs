@@ -874,6 +874,7 @@ async fn run_server() -> anyhow::Result<()> {
         ));
     let shown_emails = Arc::new(crate::domain::shown_emails::ShownEmails::new(
         agent_mailbox_outbound::pg::PgAgentMailboxRepository::new(db.clone()),
+        crate::outbound::person_addresses::PgPersonAddresses::new(db.clone()),
     ));
     let domain_notice_service = Arc::new(teams_core::domain_notice::DomainNoticeServiceImpl::new(
         // The notice goes to the admin's email correspondents, read from

@@ -16,10 +16,11 @@ use uuid::Uuid;
 
 use super::{
     owner_change::{Change, ChangeError},
+    owner_membership::Role,
     owner_policy::entitlement_rights,
 };
 pub(crate) use delivery::deliver_invitations;
-pub(crate) use invitations::accept_invitation;
+pub(crate) use invitations::{accept_invitation, authorize_signup};
 pub(crate) use lookup::read;
 pub(crate) use people::names;
 
@@ -33,6 +34,10 @@ enum Command {
         plan_tier: String,
         ends_at: DateTime<Utc>,
         team_id: Option<Uuid>,
+        #[serde(default)]
+        team_role: Role,
+        #[serde(default)]
+        platform_admin: bool,
     },
     Resend {
         invitation_id: Uuid,

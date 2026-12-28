@@ -9,19 +9,22 @@ fn team(name: &str, slug: &str) -> SupportClient {
 }
 
 #[test]
-fn a_channel_is_named_after_the_teams_handle() {
-    assert_eq!(
-        team("Acme Inc", "ACME").channel_name(),
-        "Служба поддержки x ACME"
-    );
+fn a_channel_is_named_after_the_team_whatever_its_handle() {
+    for handle in ["ACME", "MACRO"] {
+        assert_eq!(
+            team("Acme Inc", handle).channel_name(),
+            "Служба поддержки x Acme Inc"
+        );
+    }
 }
 
 #[test]
-fn a_team_without_its_own_handle_is_named_by_its_name() {
-    assert_eq!(
-        team("Acme Inc", "MACRO").channel_name(),
-        "Служба поддержки x Acme Inc"
-    );
+fn a_persons_channel_is_named_after_their_handle() {
+    let person = SupportClient {
+        owner: SupportOwner::Person("macro|sam@example.com".into()),
+        ..team("Sam Lee", "sam")
+    };
+    assert_eq!(person.channel_name(), "Служба поддержки x sam");
 }
 
 #[test]

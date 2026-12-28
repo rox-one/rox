@@ -38,6 +38,30 @@ impl MailboxAddresses for Mailboxes {
     }
 }
 
+/// Lin is shown by a Rox address; everybody else by their own.
+struct People {
+    unavailable: bool,
+}
+
+impl PersonAddresses for People {
+    type Err = std::io::Error;
+
+    async fn chosen_addresses(
+        &self,
+        people: &[String],
+    ) -> Result<HashMap<String, String>, Self::Err> {
+        if self.unavailable {
+            return Err(std::io::Error::other("database down"));
+        }
+
+        Ok(people
+            .iter()
+            .filter(|id| *id == "macro|lin.private@example.com")
+            .map(|id| (id.clone(), "lin@rox.one".to_owned()))
+            .collect())
+    }
+}
+
 fn name(id: &str) -> UserName {
     UserName {
         id: id.to_owned(),
@@ -52,7 +76,10 @@ fn name(id: &str) -> UserName {
 
 #[tokio::test]
 async fn an_agent_shows_its_mailbox_address_and_a_person_their_email() {
-    let shown = ShownEmails::new(Mailboxes { unavailable: false });
+    let shown = ShownEmails::new(
+        Mailboxes { unavailable: false },
+        People { unavailable: false },
+    );
     let mut names = vec![
         name("macro|Grace@Example.com"),
         name("macro|ada-1@agents.macro.invalid"),
@@ -78,7 +105,10 @@ async fn an_agent_shows_its_mailbox_address_and_a_person_their_email() {
 
 #[tokio::test]
 async fn agents_show_no_address_when_mailboxes_cannot_be_read() {
-    let shown = ShownEmails::new(Mailboxes { unavailable: true });
+    let shown = ShownEmails::new(
+        Mailboxes { unavailable: true },
+        People { unavailable: false },
+    );
 
     let emails = shown
         .emails(&[
@@ -92,4 +122,36 @@ async fn agents_show_no_address_when_mailboxes_cannot_be_read() {
         vec![Some("grace@example.com".to_owned()), None],
         "the names still answer, and the placeholder is never shown"
     );
+}
+
+#[tokio::test]
+async fn a_person_who_chose_a_rox_address_never_shows_the_one_they_sign_in_with() {
+    let shown = ShownEmails::new(
+        Mailboxes { unavailable: false },
+        People { unavailable: false },
+    );
+
+    let emails = shown
+        .emails(&["macro|Lin.Private@example.com", "macro|grace@example.com"])
+        .await;
+
+    assert_eq!(
+        emails,
+        vec![
+            Some("lin@rox.one".to_owned()),
+            Some("grace@example.com".to_owned()),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn nobodys_email_is_shown_while_their_choice_cannot_be_read() {
+    let shown = ShownEmails::new(
+        Mailboxes { unavailable: false },
+        People { unavailable: true },
+    );
+
+    let emails = shown.emails(&["macro|lin.private@example.com"]).await;
+
+    assert_eq!(emails, vec![None]);
 }

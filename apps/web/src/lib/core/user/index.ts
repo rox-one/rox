@@ -31,4 +31,9 @@ export {
   tryRoxId,
 } from './roxId';
 export type * from './types';
-export { emailToId, idToDisplayName, idToEmail } from './util';
+export {
+  emailToId,
+  idToDisplayName,
+  idToEmail,
+  idToShownEmail,
+} from './util';

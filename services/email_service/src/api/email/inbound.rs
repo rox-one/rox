@@ -208,7 +208,7 @@ impl InboundMailboxLookup for InMemoryInboundStore {
         handle: &'a str,
     ) -> BoxFuture<'a, Result<Option<InboundMailboxRecord>, InboundEmailError>> {
         let result = (|| {
-            let Ok(parsed) = MailboxHandle::parse_normalized(handle) else {
+            let Ok(parsed) = MailboxHandle::parse_issued_normalized(handle) else {
                 return Ok(None);
             };
             let guard = self
