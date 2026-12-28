@@ -245,6 +245,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
     if (this.snapshotInterval !== undefined) {
       clearInterval(this.snapshotInterval);
       this.snapshotInterval = undefined;
+      this.snapshotDueAt = undefined;
     }
 
     this.awareness.updateLocalAwareness(undefined);
@@ -437,6 +438,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
           return;
         this.log('debug', 'engine: persisting snapshot', {
           operations: doc.opCount(),
+          waitedMs: Date.now() - this.snapshotDueAt,
         });
         const snapshot = this.exportSnapshot(doc, frontiers);
         await this.snapshotStore.save(snapshot);
