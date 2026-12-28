@@ -13,6 +13,7 @@ import {
   ProductHero,
   ProductPage,
 } from '../../features/marketing/components/product/ProductPage';
+import { OPEN } from '../../features/marketing/core/availability';
 import {
   PLAN_CATALOG,
   PLAN_PRICES,
@@ -252,10 +253,20 @@ const faqItems: Array<{ q: string; a: JSX.Element; block?: boolean }> = [
     q: 'How do you use my data?',
     a: (
       <>
-        Workspace access follows your sharing permissions. For details on data
-        collection, processing, retention, and AI handling, see our{' '}
-        <a href="/privacy">privacy policy</a> and{' '}
-        <a href="/terms">terms of service</a> for full details.
+        Workspace access follows your sharing permissions.{' '}
+        <Show
+          when={OPEN.legal}
+          fallback={
+            <>
+              For questions about your data, write to{' '}
+              <a href="mailto:support@rox.one">support@rox.one</a>.
+            </>
+          }
+        >
+          For details on data collection, processing, retention, and AI
+          handling, see our <a href="/privacy">privacy policy</a> and{' '}
+          <a href="/terms">terms of service</a>.
+        </Show>
       </>
     ),
   },
