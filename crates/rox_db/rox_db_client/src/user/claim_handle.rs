@@ -120,7 +120,7 @@ pub async fn claim_handle(
     let account_id =
         resolve_or_create_account_id_in_tx(&mut tx, fusionauth_user_id, &email).await?;
 
-    match claim_handle_for_account_in_tx(&mut tx, account_id, handle, None).await {
+    match claim_handle_for_account_in_tx(&mut tx, account_id, handle, None, Some(&email)).await {
         Ok(_) => {
             tx.commit().await?;
             Ok(())
