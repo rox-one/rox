@@ -155,6 +155,9 @@
             document.documentElement.style.fontSize = `${zoom * 100}%`;
           }
           shell.insertAdjacentHTML("afterbegin", '<div class="bs-rail"></div><div class="bs-content"></div>');
+          // A dark theme gets the dark tile; the app then colors it to the theme.
+          const page = parseFloat(/oklch\(\s*([\d.]+)/.exec(theme?.color)?.[1]);
+          if (page < 0.5) shell.querySelector(".bs-mark").src = "/rox-mark-night.svg?v=70f506a5710c";
         }
       } catch (err) {
         console.error("Failed to draw boot shell: ", err);

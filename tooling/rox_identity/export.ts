@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { finishes, surface } from "../../apps/web/src/lib/core/identity/finish";
+import { type Finish, finishes, night, surface } from "../../apps/web/src/lib/core/identity/finish";
 import { frame, initial, letterMoveMs, pen, signatureMs } from "../../apps/web/src/lib/core/identity/motion";
 import { productSvg } from "../../apps/web/src/lib/core/identity/products";
 import { siteIllustrations } from "./site-illustrations";
@@ -42,14 +42,14 @@ svgSamples.splice(index + 1, 0, {
 const values = svgSamples.map(({ d }) => d).join(";");
 const times = svgSamples.map(({ time }) => time / signatureMs).join(";");
 const animation = `<animate attributeName="d" dur="${signatureMs}ms" keyTimes="${times}" values="${values}" repeatCount="indefinite"/>`;
-const attrs = `fill="none" stroke="${ink}" stroke-width="${pen}" stroke-linecap="round" stroke-linejoin="round"`;
-function mark(size: number, moving = true) {
-	const resting = `<path id="form" ${attrs} d="${initial}"/>`;
+const attrs = (ink: string) => `fill="none" stroke="${ink}" stroke-width="${pen}" stroke-linecap="round" stroke-linejoin="round"`;
+function mark(size: number, moving = true, finish: Finish = finishes.clear) {
+	const resting = `<path id="form" ${attrs(finish.ink)} d="${initial}"/>`;
 	const active = `<style>.rox-motion{display:none}@media(prefers-reduced-motion:no-preference){.rox-motion{display:inline}.rox-rest{display:none}}</style>
 <g class="rox-rest">${resting}</g>
-<path class="rox-motion" ${attrs} d="${initial}">${animation}</path>`;
+<path class="rox-motion" ${attrs(finish.ink)} d="${initial}">${animation}</path>`;
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
-${surface("rox", "clear")}
+${surface("rox", finish)}
 ${moving ? active : resting}
 </svg>\n`;
 }
@@ -57,6 +57,8 @@ ${moving ? active : resting}
 const intro = mark(192);
 siteIllustrations(intro, emit);
 emit("apps/web/public/rox-mark.svg", mark(1024));
+// The boot screen of a saved dark theme.
+emit("apps/web/public/rox-mark-night.svg", mark(1024, true, night));
 emit("tooling/rox_identity/launcher.svg", mark(1024, false));
 emit("tooling/rox_identity/rox-play.motion.svg", productSvg("clear", undefined, true));
 emit("apps/marketing/public/rox-intro.svg", intro);
