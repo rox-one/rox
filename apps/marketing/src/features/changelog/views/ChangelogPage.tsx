@@ -13,7 +13,6 @@ import {
   releaseHeading,
   usedAreas,
 } from '../core/changelog';
-import '../../marketing/components/light-page.css';
 import published from '../data/changelog.json';
 import './changelog.css';
 
@@ -101,7 +100,7 @@ export default function ChangelogPage() {
   });
 
   return (
-    <div class="light-page changelog" lang="ru">
+    <div class="rx changelog" lang="ru">
       <header>
         <h1>Changelog</h1>
         <p>Новые возможности, улучшения и исправления, которые уже работают.</p>

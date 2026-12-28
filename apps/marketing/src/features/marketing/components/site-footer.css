@@ -52,9 +52,15 @@
   color: var(--rx-ink);
 }
 @media (max-width: 767px) {
+  /* The header keeps the same button in view. */
   .rx-footer .rx-button {
-    width: 100%;
-    margin-top: 12px;
+    display: none;
+  }
+  .rx-footer-top {
+    padding: 28px 0 12px;
+  }
+  .rx-footer p {
+    flex-basis: 100%;
   }
   .rx-footer nav {
     display: grid;
