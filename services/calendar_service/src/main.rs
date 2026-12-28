@@ -393,6 +393,28 @@ async fn main() -> anyhow::Result<()> {
             worker_cancellation_token.clone(),
         ));
     }
+    let icloud = if config.calendar_sync_enabled && config.icloud_calendar_read_enabled {
+        let key = config
+            .icloud_calendar_kms_key_id
+            .as_deref()
+            .filter(|v| !v.trim().is_empty())
+            .ok_or_else(|| anyhow::anyhow!("iCloud calendar requires a dedicated KMS key"))?
+            .parse::<rox_kms::KmsKeyId>()
+            .map_err(|_| anyhow::anyhow!("invalid iCloud calendar KMS key"))?;
+        Some(Arc::new(
+            calendar_service::api::icloud::ICloudHost::new(
+                db.clone(),
+                rox_kms::AwsKms::new(&aws_config),
+                key,
+            )
+            .context("could not initialize iCloud read-only calendar")?,
+        ))
+    } else {
+        None
+    };
+    if let Some(host) = icloud.as_ref() {
+        worker_tracker.spawn(host.clone().run_due(worker_cancellation_token.clone()));
+    }
     let api_result = calendar_service::api::setup_and_serve(ApiContext {
         correlation: agent_correlation_inbound::CorrelationState::new(
             agent_correlation_outbound::PgCorrelationRepository(db.clone()),
@@ -413,6 +435,7 @@ async fn main() -> anyhow::Result<()> {
         calendar_sharing_service,
         scheduling_service,
         meeting_links,
+        icloud,
     })
     .await;
 

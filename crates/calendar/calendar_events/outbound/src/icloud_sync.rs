@@ -25,6 +25,12 @@ pub struct ICloudCollectionSummary {
     pub selected: bool,
     /// Latest successful bounded query.
     pub last_synced_at: Option<DateTime<Utc>>,
+    /// Latest proved query coverage, not an assertion of all-time completeness.
+    pub coverage_start: Option<DateTime<Utc>>,
+    /// Exclusive end of that query coverage.
+    pub coverage_end: Option<DateTime<Utc>>,
+    /// Credential generation which produced the coverage.
+    pub coverage_generation: Option<i64>,
 }
 /// Exact durable lease, including both connection and selection generations.
 pub struct ICloudSyncLease {
@@ -33,6 +39,13 @@ pub struct ICloudSyncLease {
     endpoint: ICloudEndpoint,
     selection_generation: i64,
     nonce: Uuid,
+}
+/// A due private collection, scoped from current durable owner identity.
+pub struct DueICloudCollection {
+    /// Exact current owner/credential generation.
+    pub scope: IndependentConnectionScope,
+    /// Selected collection.
+    pub collection: Uuid,
 }
 /// PostgreSQL store for the independent CalDAV lane.
 pub struct PgICloudSync(pub PgPool);
@@ -96,9 +109,9 @@ impl PgICloudSync {
         scope: &IndependentConnectionScope,
     ) -> Result<Vec<ICloudCollectionSummary>, Error> {
         scope.validate()?;
-        let rows: Vec<(Uuid, String, bool, Option<DateTime<Utc>>)> = sqlx::query_as(
+        let rows: Vec<(Uuid, String, bool, Option<DateTime<Utc>>,Option<DateTime<Utc>>,Option<DateTime<Utc>>,Option<i64>)> = sqlx::query_as(
             r#"
-      SELECT k.id,k.display_name,k.selected,k.last_synced_at FROM calendar_independent_collections k
+      SELECT k.id,k.display_name,k.selected,k.last_synced_at,k.last_query_start,k.last_query_end,k.last_query_generation FROM calendar_independent_collections k
       JOIN calendar_independent_connections c ON c.id=k.connection_id
       JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
       WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
@@ -116,11 +129,22 @@ impl PgICloudSync {
         Ok(rows
             .into_iter()
             .map(
-                |(id, display_name, selected, last_synced_at)| ICloudCollectionSummary {
+                |(
                     id,
                     display_name,
                     selected,
                     last_synced_at,
+                    coverage_start,
+                    coverage_end,
+                    coverage_generation,
+                )| ICloudCollectionSummary {
+                    id,
+                    display_name,
+                    selected,
+                    last_synced_at,
+                    coverage_start,
+                    coverage_end,
+                    coverage_generation,
                 },
             )
             .collect())
@@ -139,7 +163,11 @@ impl PgICloudSync {
         selection_generation=CASE WHEN selected<>$3 THEN selection_generation+1 ELSE selection_generation END,
         lease_id=CASE WHEN selected<>$3 THEN NULL ELSE lease_id END,
         lease_until=CASE WHEN selected<>$3 THEN NULL ELSE lease_until END,
-        next_due_at=CASE WHEN selected<>$3 THEN now() ELSE next_due_at END
+        next_due_at=CASE WHEN selected<>$3 THEN now() ELSE next_due_at END,
+        last_synced_at=CASE WHEN selected<>$3 THEN NULL ELSE last_synced_at END,
+        last_query_start=CASE WHEN selected<>$3 THEN NULL ELSE last_query_start END,
+        last_query_end=CASE WHEN selected<>$3 THEN NULL ELSE last_query_end END,
+        last_query_generation=CASE WHEN selected<>$3 THEN NULL ELSE last_query_generation END
       WHERE connection_id=$1 AND id=$2
     "#).bind(scope.connection).bind(collection).bind(selected).execute(&mut *tx).await.map_err(unavailable)?.rows_affected();
         if count != 1 {
@@ -183,7 +211,12 @@ impl PgICloudSync {
         &self,
         lease: &ICloudSyncLease,
         resources: &[CalendarResource],
+        starts_at: DateTime<Utc>,
+        ends_at: DateTime<Utc>,
     ) -> Result<(), Error> {
+        if ends_at <= starts_at || ends_at - starts_at > chrono::Duration::days(366) {
+            return Err(Error::Invalid);
+        }
         if resources.len() > 10_000
             || resources.iter().any(|r| {
                 !lease.endpoint.member(&r.href)
@@ -231,10 +264,10 @@ impl PgICloudSync {
       WHERE calendar_independent_resources.etag<>EXCLUDED.etag OR calendar_independent_resources.connection_generation<>EXCLUDED.connection_generation
     "#).bind(lease.collection).bind(hrefs).bind(etags).bind(data).bind(lease.scope.generation).execute(&mut *tx).await.map_err(unavailable)?;
         let count=sqlx::query(r#"
-      UPDATE calendar_independent_collections SET lease_id=NULL,lease_until=NULL,last_synced_at=now(),next_due_at=now()+interval '10 minutes'
-      WHERE id=$1 AND connection_id=$2 AND selection_generation=$3 AND lease_id=$4 AND lease_until>now()
+      UPDATE calendar_independent_collections SET lease_id=NULL,lease_until=NULL,last_synced_at=now(),next_due_at=now()+interval '10 minutes',last_query_start=$5,last_query_end=$6,last_query_generation=$7
+      WHERE id=$1 AND connection_id=$2 AND selection_generation=$3 AND lease_id=$4 AND lease_until>clock_timestamp()
     "#).bind(lease.collection).bind(lease.scope.connection).bind(lease.selection_generation).bind(lease.nonce)
-      .execute(&mut *tx).await.map_err(unavailable)?.rows_affected();
+      .bind(starts_at).bind(ends_at).bind(lease.scope.generation).execute(&mut *tx).await.map_err(unavailable)?.rows_affected();
         if count != 1 {
             return Err(Error::Changed);
         }
@@ -249,6 +282,35 @@ impl PgICloudSync {
       .execute(&self.0).await.map_err(unavailable)?;
         Ok(())
     }
+    /// Bounded internal scheduling candidates. Never expose this to users or
+    /// agents; claim() independently repeats owner and selection fences.
+    pub async fn due(&self, limit: i64) -> Result<Vec<DueICloudCollection>, Error> {
+        let rows:Vec<(Uuid,String,Uuid,i64,Uuid)>=sqlx::query_as(r#"
+          SELECT c.owner_uuid,c.owner_user_id,c.id,c.generation,k.id
+          FROM calendar_independent_collections k
+          JOIN calendar_independent_connections c ON c.id=k.connection_id
+          JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
+          WHERE c.status='active' AND c.provider='icloud_caldav' AND c.verified_principal IS NOT NULL
+            AND c.calendar_home IS NOT NULL AND k.selected AND k.next_due_at<=now()
+            AND (k.lease_id IS NULL OR k.lease_until<=now()) AND NOT COALESCE(u."isAgent",false)
+          ORDER BY k.next_due_at,k.id LIMIT $1
+        "#).bind(limit.clamp(1,20)).fetch_all(&self.0).await.map_err(unavailable)?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(owner, actor, connection, generation, collection)| DueICloudCollection {
+                    scope: IndependentConnectionScope {
+                        owner,
+                        actor,
+                        connection,
+                        generation,
+                    },
+                    collection,
+                },
+            )
+            .collect())
+    }
+
     /// Run one trusted owner-scoped bounded read. No global worker or public API
     /// is composed until the calendar projection and rollout gates are ready.
     pub async fn sync_window<K: Kms>(
@@ -269,7 +331,7 @@ impl PgICloudSync {
             }
         };
         match transport.query(&lease.endpoint, start, end, &auth).await {
-            Ok(resources) => self.commit(&lease, &resources).await,
+            Ok(resources) => self.commit(&lease, &resources, start, end).await,
             Err(CalDavError::ReauthRequired) => {
                 self.defer(&lease).await?;
                 store.require_reauth(scope).await?;

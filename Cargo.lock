@@ -6729,6 +6729,7 @@ dependencies = [
  "rox_entrypoint",
  "rox_env",
  "rox_env_var",
+ "rox_kms",
  "rox_event_broker_core",
  "rox_event_broker_outbound",
  "rox_queues",
@@ -6754,6 +6755,7 @@ dependencies = [
  "utoipa-swagger-ui",
  "uuid",
  "workspace-hack",
+ "zeroize",
 ]
 
 [[package]]

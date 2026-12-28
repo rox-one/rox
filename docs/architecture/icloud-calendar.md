@@ -96,3 +96,32 @@ PGlite synthetic matching schema applied both migrations, prepared all 17
 actual SQL statements and exercised owner, selection, stale lease, generation,
 principal, non-destructive cache, disconnect and owner-only projection filters.
 Full workspace compilation and an actual iCloud account remain unverified.
+
+## AC-03b gated calendar service
+
+The calendar service mounts a separate /icloud read lane (gateway prefix
+/calendar). The feature requires CALENDAR_SYNC_ENABLED,
+ICLOUD_CALENDAR_READ_ENABLED and a dedicated ICLOUD_CALENDAR_KMS_KEY_ID;
+otherwise availability is false and all data operations are refused.
+Only a person's own signed session is admitted, not SDK, internal, agent,
+account-manager or program execution. The database independently checks
+canonical ownership. Five discovery attempts per owner per 10 minutes are
+leased durably and an eight-request per-process semaphore bounds discovery.
+Credential DTOs are redacted/non-Debug, app-password storage zeroized on drop.
+New connections verify actual Apple principal/home; no auto-selection.
+Owner selection and explicit sync remain generation fenced, background due
+work polls selected calendars and uses the same durable lease. The read-only
+events response contains local UI-only IDs, not underlying hrefs or legacy
+mutations. Unreadable resource count and explicit HTTP failures prevent false
+empty-success behavior. No public sharing, agent access, reminders, invites,
+remote deletes or writes. Full service and UI integration verification still required.
+
+The cache records the last successfully queried start/end and connection
+generation. Selection changes and reconnect clear coverage. The events DTO
+reports `syncPending` and `partialCoverage` separately from unreadable
+resources: a first sync or date window beyond proved coverage does not render
+as an authoritative empty calendar. Synthetic PGlite applied all three
+migrations and prepared the 19 distinct dynamic SQL statements (20 including
+a duplicate scheduling statement); rate cap/reset, due selection, coverage
+and owner/lease lifecycle passed. The isolated Rust module suite remains
+15/15 after these changes. Full calendar-service check pending.
