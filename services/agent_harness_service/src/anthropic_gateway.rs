@@ -942,7 +942,9 @@ async fn forward<Sessions: AgentSessionRepo, Computers: BotComputers>(
                 Some(agent) => UsageContext::new(AiFeature::AgentSession, owner)
                     .with_entity(entity)
                     .with_agent_user(agent.clone()),
-                None => UsageContext::new(AiFeature::AgentSession, owner).with_entity(entity),
+                None => UsageContext::new(AiFeature::AgentSession, owner)
+                    .with_entity(entity)
+                    .with_agent_session(entity),
             };
             match sponsorship_hold_id {
                 Some(hold_id) => context.with_sponsorship_hold_id(hold_id),

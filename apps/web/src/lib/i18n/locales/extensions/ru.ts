@@ -5357,6 +5357,7 @@ export const ruExtensionNamespaces = {
     label_family_total: 'С дочерними: {{amount}} {{currency}}',
     label_cache_split: 'Чтение кэша {{read}} / запись {{write}} {{currency}}',
     error_permission_denied: 'Доступ к записям расхода не выдан.',
+    error_report_failed: 'Не удалось загрузить стоимость. Попробуйте позже.',
     error_pricing_unavailable:
       'Не удалось прочитать тариф. Показаны токены без стоимости.',
     label_budget: 'Бюджет сессии',

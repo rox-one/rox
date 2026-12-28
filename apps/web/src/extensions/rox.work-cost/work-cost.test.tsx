@@ -201,6 +201,30 @@ describe('rox.work-cost web (B18)', () => {
     expect(diags.map((d) => d.code)).toContain('permission_revoked');
   });
 
+  it('failure: the chip stays hidden and the panel does not blame permissions', async () => {
+    const host = makeHost(fullReport);
+    host.storage.get = async () => {
+      throw Object.assign(new Error('down'), { code: 'host_unavailable' });
+    };
+    const chip = render(() =>
+      WorkCostHeaderChip({
+        host,
+        slot: 'thread-header-row',
+        props: { conversation: 'agent', conversationId: 'S' },
+      })
+    );
+    const panel = render(() =>
+      WorkCostPanel({
+        host,
+        target: { type: 'agent-session', id: 'S', title: 'S' },
+      })
+    );
+    expect(await panel.findByText('error_report_failed')).toBeTruthy();
+    expect(chip.queryByTestId('work-cost-header-chip')).toBeNull();
+    chip.unmount();
+    panel.unmount();
+  });
+
   it('cleanup: disable clears registrations and listeners, delete-data empties cache', async () => {
     const host = makeHost(fullReport);
     expect(await deleteAllWorkCostData(host)).toBe(1);
