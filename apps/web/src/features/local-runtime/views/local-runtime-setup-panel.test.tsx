@@ -214,8 +214,6 @@ describe('LocalRuntimeSetupPanel', () => {
     ));
 
     await screen.findByRole('button', { name: t('localRuntime.scanAgain') });
-    expect(
-      screen.queryByLabelText(t('localRuntime.commandLabel'))
-    ).toBeNull();
+    expect(screen.queryByLabelText(t('localRuntime.commandLabel'))).toBeNull();
   });
 });
