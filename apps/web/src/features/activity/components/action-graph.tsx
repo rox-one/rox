@@ -152,7 +152,7 @@ export function ActionGraph(props: {
 
   const card = () => (
     <section
-      class="overflow-hidden rounded-lg border border-edge-muted bg-surface"
+      class="overflow-hidden rounded-lg border border-card-line bg-(--card-fill,var(--color-surface))"
       aria-labelledby="activity-actions-heading"
       data-activity-graph-skeleton={skeleton() || undefined}
     >

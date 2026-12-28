@@ -158,7 +158,7 @@ export function ConversationPicker(props: Props): JSX.Element {
         </InputGroup.Addon>
       </InputGroup>
 
-      <div class="overflow-hidden rounded-lg border border-edge-muted">
+      <div class="overflow-hidden rounded-lg border border-card-line bg-card-fill">
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-edge-divider bg-ink/3 px-4 py-2 text-sm">
           <label class="flex items-center gap-3 text-ink">
             <NativeCheckbox

@@ -76,7 +76,7 @@ export function AvailabilityHoursEditor(props: {
         >
           <ul
             aria-label={t('scheduling.hours')}
-            class="shrink-0 rounded-xl border border-edge-muted divide-y divide-edge-muted"
+            class="shrink-0 rounded-xl border border-card-line bg-card-fill divide-y divide-edge-muted"
           >
             <Index each={props.ranges ?? []}>
               {(range, index) => (

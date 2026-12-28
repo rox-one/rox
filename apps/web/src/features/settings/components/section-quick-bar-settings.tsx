@@ -42,7 +42,7 @@ export function SectionQuickBarSettings() {
         </button>
       </div>
 
-      <div class="flex flex-col divide-y divide-edge-muted overflow-hidden rounded-xl border border-edge-muted bg-panel">
+      <div class="flex flex-col divide-y divide-edge-muted overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-panel))">
         <For each={SECTION_QUICK_ORDER}>
           {(sectionId) => {
             const meta = () => SECTION_QUICK_META[sectionId];
@@ -130,7 +130,7 @@ export function SectionQuickBarSettings() {
                     <div class="flex flex-col gap-1.5">
                       <For each={orderedTiles().enabled}>
                         {(tile, index) => (
-                          <div class="flex items-center justify-between gap-2 rounded-lg border border-edge-muted bg-panel px-2.5 py-1.5">
+                          <div class="flex items-center justify-between gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-2.5 py-1.5">
                             <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                               <input
                                 type="checkbox"

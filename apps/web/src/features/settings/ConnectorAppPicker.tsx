@@ -142,7 +142,7 @@ export function ConnectorAppPicker(props: {
           </p>
         }
       >
-        <div class="divide-y divide-edge-muted rounded-lg border border-edge-muted">
+        <div class="divide-y divide-edge-muted rounded-lg border border-card-line bg-card-fill">
           <For each={props.selected}>
             {(server) => (
               <SelectedAppRow

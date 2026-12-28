@@ -119,3 +119,41 @@ fn resolve_linux_config_root_ignores_relative_xdg_config_home() {
         Some(PathBuf::from("/home/demo/.config"))
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn an_earlier_service_file_is_only_taken_when_it_starts_roxd() {
+    use roxd_core::service_unit::{earlier as names, render_systemd_unit};
+
+    use super::earlier::ServiceFile;
+
+    let root = tempfile::tempdir().unwrap();
+    let relative = names::systemd_unit_relative_path(None);
+    let path = root.path().join(&relative);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let find = || ServiceFile::find(root.path(), &relative, names::systemd_unit_starts_roxd);
+    let unit = |program: &str| {
+        render_systemd_unit(&ServiceUnitSpec {
+            macrod_bin: program.to_owned(),
+            profile: None,
+            log_path: None,
+            windows_user_id: None,
+        })
+        .unwrap()
+    };
+    assert!(find().is_none(), "no file");
+
+    std::fs::write(&path, unit("/home/demo/.local/bin/macrod")).unwrap();
+    assert!(find().is_none(), "the other program's");
+
+    let elsewhere = root.path().join("managed.service");
+    std::fs::write(&elsewhere, unit("/home/demo/.local/bin/roxd")).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, &path).unwrap();
+    assert!(find().is_none(), "managed by whoever linked it");
+
+    std::fs::remove_file(&path).unwrap();
+    std::fs::write(&path, unit("/home/demo/.local/bin/roxd")).unwrap();
+    find().expect("an earlier RoxD's").delete().unwrap();
+    assert!(!path.exists());
+}
