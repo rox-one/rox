@@ -1,5 +1,5 @@
 ---
-pr: 185
+pr: 191
 title: "fix(auth): keep the sign-in form while the account is asked for again"
 date: 2026-12-28
 area: "auth"
@@ -16,7 +16,7 @@ source: written
 
 # fix(auth): keep the sign-in form while the account is asked for again
 
-[#185](https://github.com/rox-one/rox/pull/185).
+[#191](https://github.com/rox-one/rox/pull/191).
 
 ## Symptom
 
