@@ -1,6 +1,6 @@
 use super::*;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
-use rox_kms::fake::FakeKms;
+use rox_kms::FakeKms;
 
 async fn create_owner(db: &PgPool, email: &str) -> (Uuid, String) {
     let id = Uuid::now_v7();
