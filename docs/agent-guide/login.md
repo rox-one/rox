@@ -237,7 +237,8 @@ are not on the hosted OAuth redirect allowlist.
 
 Signed out, the desktop app opens `/app/desktop-sign-in` in the system browser
 once per launch and shows **Open the browser again** while it waits (up to 10
-minutes). The page shows **Continue as** with the browser's account; one press
+minutes). The page shows **Continue as** with the browser account's username and
+picture (its address without a username, initials without a picture); one press
 signs the app in, brings its window forward and leaves the tab on `Return to the
 Rox app`. **Use another account** signs the browser out, opens `/app/login` and
 comes back to the same request. A signed-out browser goes there first as well.
