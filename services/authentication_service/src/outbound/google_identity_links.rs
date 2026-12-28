@@ -19,7 +19,8 @@ pub const GMAIL_IDP_NAME: &str = "google_gmail";
 /// Waits between attempts to revoke a grant at Google: three attempts in total.
 const REVOKE_RETRY_DELAYS: [Duration; 2] = [Duration::from_millis(200), Duration::from_millis(400)];
 
-/// How long all attempts to revoke one grant may take together.
+/// How long all attempts to revoke one grant may take together. A quick failure
+/// gets every attempt; a Google that doesn't answer gets one.
 const REVOKE_LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, thiserror::Error)]
