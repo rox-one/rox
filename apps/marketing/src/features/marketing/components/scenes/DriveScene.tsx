@@ -35,10 +35,10 @@ const FOLDERS: readonly {
   {
     title: 'Договоры',
     who: 'Марк',
-    day: 'вчера в 16:30',
+    day: 'сегодня в 9:50',
     tone: 'violet',
     files: [
-      { title: 'Версия 3.pdf', kind: 'pdf', size: '410 КБ' },
+      { title: 'Версия 2.pdf', kind: 'pdf', size: '84 КБ' },
       { title: 'Приложение.pdf', kind: 'pdf', size: '96 КБ' },
       { title: 'Подписи.pdf', kind: 'pdf', size: '71 КБ' },
     ],

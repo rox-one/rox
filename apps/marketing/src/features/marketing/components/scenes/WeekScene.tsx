@@ -17,7 +17,7 @@ const EVENTS: readonly {
   { title: 'Планёрка', day: 0, at: 10, long: 1, tone: 'blue' },
   { title: 'Показ', day: 1, at: 13, long: 2, tone: 'violet' },
   { title: 'Интервью', day: 2, at: 11, long: 1, tone: 'orange' },
-  { title: 'Планёрка', day: 3, at: 10, long: 1, tone: 'blue' },
+  { title: 'Планёрка', day: 3, at: 11, long: 1, tone: 'blue' },
   { title: 'Обзор', day: 4, at: 14, long: 1.5, tone: 'violet' },
 ];
 const VIEWS = [

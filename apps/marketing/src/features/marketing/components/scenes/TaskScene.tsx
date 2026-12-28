@@ -72,7 +72,7 @@ const TASKS: readonly Task[] = [
     title: 'Обновить цены в таблице',
     priority: 'low',
     who: 'oleg',
-    due: '16 янв.',
+    due: '15 янв.',
     note: 'Новые цены действуют с февраля.',
     parts: ['Сверить с договором'],
     tag: 'Финансы',
@@ -90,6 +90,9 @@ const TASKS: readonly Task[] = [
     link: 'Канал: запуск',
   },
 ];
+/** One task comes from a letter of this morning. */
+const made = (id: string) =>
+  id === 'T-41' ? 'сегодня в 10:02' : 'вчера в 16:10';
 const FIRST: Readonly<Record<string, Status>> = {
   'T-41': 'doing',
   'T-42': 'doing',
@@ -157,7 +160,7 @@ export function TaskScene() {
 
   return (
     <div class="rs-panel rs-tasks" ref={scene.ref}>
-      <div class="rs-tasks-side" aria-hidden="true">
+      <div class="rs-tasks-side">
         <span
           ref={hint({ title: 'Мои задачи', note: 'Одна задача на сегодня' })}
         >
@@ -166,7 +169,7 @@ export function TaskScene() {
         </span>
         <span
           data-on="true"
-          ref={hint({ title: 'Команда', note: 'Пять задач у трёх проектов' })}
+          ref={hint({ title: 'Команда', note: 'Пять задач в трёх проектах' })}
         >
           <SiteIcon name="team" size={13} />
           Команда
@@ -310,7 +313,7 @@ export function TaskScene() {
                 ref={hint({
                   icon: 'task',
                   title: current.id,
-                  note: 'Создана вчера в 16:10',
+                  note: `Создана ${made(current.id)}`,
                   rows: [
                     ['Создала', 'Анна'],
                     ['Изменена', 'сегодня в 10:15'],
@@ -324,7 +327,7 @@ export function TaskScene() {
               ref={hint({
                 who: 'anna',
                 title: 'Анна',
-                note: 'Написала описание вчера в 16:12',
+                note: `Написала описание ${made(current.id)}`,
               })}
             >
               {current.note}

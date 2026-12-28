@@ -23,6 +23,8 @@ const DELAY_MS = 260;
 const NEXT_MS = 400;
 const EDGE_PX = 10;
 const CONTROL = 'a, button, input';
+/** These keep what they mean to a screen reader, such as a removed text. */
+const OWN_ROLE = /^(LI|TR|TD|DEL|INS|MARK|TIME)$/;
 
 const sources = new WeakMap<Element, Source>();
 /** Panels take the focus once, for all of their hints. */
@@ -96,7 +98,7 @@ function HintCard(props: { hint: Hint }) {
   );
 }
 
-/** Above the element, or below it where there is no room. */
+/** Above the element, or below it where there is no room, always on screen. */
 function place(element: Element) {
   if (!card) return;
   const box = element.getBoundingClientRect();
@@ -107,7 +109,10 @@ function place(element: Element) {
     Math.min(document.documentElement.clientWidth - width - EDGE_PX, middle)
   );
   const above = box.top - height - 8;
-  const y = above < EDGE_PX ? box.bottom + 8 : above;
+  const y =
+    above < EDGE_PX
+      ? Math.min(window.innerHeight - height - EDGE_PX, box.bottom + 8)
+      : above;
   card.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
 }
 
@@ -215,9 +220,13 @@ function listen() {
     'pointerdown',
     (event) => {
       lastPointer = event.pointerType;
-      if (event.pointerType !== 'mouse') return;
       const element = nearest(event.target);
-      if (element?.closest(CONTROL)) pressed = element;
+      if (event.pointerType !== 'mouse') {
+        // Safari on a phone sends no click from plain text of the page.
+        if (!element) hide();
+        return;
+      }
+      pressed = element?.closest(CONTROL) ?? null;
       if (!element || pressed) hide();
     },
     true
@@ -260,7 +269,7 @@ function settle(element: HTMLElement, title: string | undefined) {
     return;
   }
   element.tabIndex = -1;
-  if (!/^(LI|TR|TD)$/.test(element.tagName)) {
+  if (!OWN_ROLE.test(element.tagName)) {
     element.setAttribute('role', 'group');
     if (title) element.setAttribute('aria-label', title);
   }

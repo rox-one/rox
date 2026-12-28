@@ -265,9 +265,11 @@
     left 720ms var(--rx-spring),
     top 720ms var(--rx-spring),
     opacity 320ms ease,
+    visibility 320ms,
     transform 560ms var(--rx-spring);
 }
 .rs-week-grid :is(.rs-week-task, .rs-week-free)[data-on="false"] {
+  visibility: hidden;
   opacity: 0;
   transform: scale(0.9);
 }

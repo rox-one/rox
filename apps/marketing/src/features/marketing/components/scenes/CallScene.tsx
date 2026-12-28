@@ -54,7 +54,7 @@ export function CallScene() {
             ref={hint({
               icon: 'call',
               title: 'Звонок «Запуск»',
-              note: 'Начат сегодня в 10:30',
+              note: 'Начат сегодня в 15:00',
               rows: [
                 ['Начала', 'Анна'],
                 ['Участники', 'Анна, Марк, Лена, Олег'],
@@ -100,7 +100,7 @@ export function CallScene() {
                       'Камера',
                       person !== 'anna' || cam() ? 'включена' : 'выключена',
                     ],
-                    ['В звонке', 'с 10:30'],
+                    ['В звонке', 'с 15:00'],
                   ],
                 }))}
               >
@@ -180,7 +180,7 @@ export function CallScene() {
                 ref={hint({
                   who: line.who,
                   title: PEOPLE[line.who].name,
-                  note: `Реплика в 10:3${index() + 1}, минута ${index() + 1}`,
+                  note: `Реплика в 15:0${index() + 1}, минута ${index() + 1}`,
                 })}
               >
                 <Avatar person={line.who} doing="в звонке" />
@@ -197,7 +197,7 @@ export function CallScene() {
             ref={hint({
               who: 'agent',
               title: 'Агент',
-              note: 'Записал в 10:35',
+              note: 'Записал в 15:05',
               rows: [['Задачи', 'сроки: Марк, цены: Олег']],
             })}
           >

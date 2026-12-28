@@ -49,7 +49,7 @@ const node = (id: string) => NODES.find((item) => item.id === id)!;
 const WRITTEN: Hint = {
   who: 'anna',
   title: 'Анна',
-  note: 'Записала вчера в 15:20',
+  note: 'Записала сегодня в 15:20',
 };
 
 function QuestionTable() {
@@ -69,7 +69,7 @@ function QuestionTable() {
               <td
                 ref={hint({
                   title: row.what,
-                  note: 'Создан на встрече 12 января',
+                  note: 'Создан сегодня на встрече',
                 })}
               >
                 {row.what}
@@ -115,7 +115,7 @@ function Node(props: {
             : 'Нажмите, чтобы раскрыть',
           rows: [
             ['Вложено', 'два пункта'],
-            ['Изменено', 'сегодня в 10:20'],
+            ['Изменено', 'сегодня в 15:20'],
           ],
         }))}
       >
@@ -214,7 +214,7 @@ export function NoteScene() {
                 ref={hint({
                   icon: 'doc',
                   title: 'Договор, версия 3',
-                  note: 'Документ, изменил Марк сегодня',
+                  note: 'Документ, изменил агент сегодня',
                 })}
               >
                 Договор, версия 3

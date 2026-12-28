@@ -29,35 +29,35 @@ const RECORDS: readonly {
     title: 'Страница',
     who: 'lena',
     span: [8, 42],
-    dates: '8 января – 14 февраля',
+    dates: '8 декабря – 14 января',
     tone: 'blue',
   },
   {
     title: 'Договор',
     who: 'mark',
-    span: [0, 34],
-    dates: '1–31 января',
+    span: [22, 32],
+    dates: '20 декабря – 17 января',
     tone: 'violet',
   },
   {
     title: 'Рассылка',
     who: 'anna',
-    span: [46, 34],
-    dates: '11 февраля – 13 марта',
+    span: [48, 32],
+    dates: '14 января – 10 февраля',
     tone: 'orange',
   },
   {
     title: 'Цены',
     who: 'oleg',
-    span: [22, 32],
-    dates: '20 января – 18 февраля',
+    span: [0, 34],
+    dates: '1–31 декабря',
     tone: 'green',
   },
   {
     title: 'Обзор',
     who: 'anna',
     span: [62, 38],
-    dates: '25 февраля – 31 марта',
+    dates: '25 января – 28 февраля',
     tone: 'yellow',
   },
 ];
@@ -117,7 +117,7 @@ export function DatabaseScene() {
               ? ['Запись', 'Этап', 'Кто']
               : view() === 'board'
                 ? STAGES
-                : ['Янв.', 'Фев.', 'Март']
+                : ['Дек.', 'Янв.', 'Фев.']
           }
         >
           {(title) => <span>{title}</span>}

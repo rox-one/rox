@@ -77,10 +77,10 @@ export function ConnectScene() {
               note: on(service.id, place()) ? 'Подключён' : 'Не подключён',
               rows: on(service.id, place())
                 ? [
-                    ['Что приходит', service.text.toLowerCase()],
+                    ['Что приходит', service.text],
                     ['Обновлено', 'минуту назад'],
                   ]
-                : [['Что приходит', service.text.toLowerCase()]],
+                : [['Что приходит', service.text]],
             }))}
           >
             <ServiceName service={service} />
@@ -112,7 +112,7 @@ export function ConnectScene() {
             ref={hint({
               title: service.title,
               note: 'Скоро, пока не подключается',
-              rows: [['Что будет', service.text.toLowerCase()]],
+              rows: [['Что будет', service.text]],
             })}
           >
             <ServiceName service={service} />

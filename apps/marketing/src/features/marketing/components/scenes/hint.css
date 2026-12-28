@@ -90,7 +90,8 @@
   border-radius: 6px;
   transition:
     background-color 160ms ease,
-    box-shadow 160ms ease;
+    box-shadow 160ms ease,
+    color 240ms ease;
 }
 .rs-text[data-hint]:is(:hover, [aria-describedby]) {
   background-color: var(--rx-card);

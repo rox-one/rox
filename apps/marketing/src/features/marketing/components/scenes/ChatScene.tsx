@@ -30,7 +30,7 @@ const TALK: readonly {
   },
 ];
 /** Who else has reacted to each message. */
-const LIKED = ['Анна и Марк', 'Лена и Олег', 'Лена и Марк'];
+const LIKED = ['Анна и Марк', 'Лена и Анна', 'Лена и Марк'];
 /** Each message is preceded by a step in which its author is typing. */
 const STEPS = TALK.length * 2 + 2;
 
@@ -62,7 +62,7 @@ export function ChatScene() {
           запуск
         </span>
         <span class="rs-stack">
-          <Avatar person="anna" away="Не в сети, заходила в 10:20" />
+          <Avatar person="anna" away="Не в сети, заходила в 10:44" />
           <Avatar person="mark" doing="читает канал" />
           <Avatar person="lena" doing="читает канал" />
           <AgentAvatar doing="Отвечает в канале" />

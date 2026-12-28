@@ -77,7 +77,8 @@ Every part of a scene tells about itself: put `ref={hint(...)}` from
 state (online, reading, editing), a message has its time, a task its assignee and
 due date, an icon button its name. Take the contents from the app when it has
 such a card. The same card opens on a pointer, on a tap and from the keyboard:
-a panel is one stop for Tab, and the left and right arrows walk through its parts.
+a panel is one stop for Tab, and the left and right arrows walk through its parts. A part inside a button
+is not a stop of its own: the hint of the button tells the same.
 Hints are not in the prerendered HTML. Do not use `title` in a scene.
 
 The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a

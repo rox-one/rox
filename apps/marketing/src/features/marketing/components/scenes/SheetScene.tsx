@@ -93,16 +93,14 @@ export function SheetScene() {
           </tr>
         </tbody>
       </table>
-      <label
-        class="rs-range"
-        ref={hint(() => ({
-          title: `Цена места: ${price()}`,
-          note: 'Двигайте, и таблица пересчитается',
-        }))}
-      >
+      <label class="rs-range">
         Цена места
         <input
           type="range"
+          ref={hint(() => ({
+            title: `Цена места: ${price()}`,
+            note: 'Двигайте, и таблица пересчитается',
+          }))}
           min="10"
           max="60"
           step="5"

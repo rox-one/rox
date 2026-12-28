@@ -70,7 +70,8 @@ export function createScene(options: {
     ticks = 0;
     const timer = window.setInterval(() => {
       if (pointed || document.hidden || performance.now() < holdUntil) return;
-      if (element.querySelector(':focus-visible') || isHinted(element)) return;
+      if (element.matches(':focus-visible, :has(:focus-visible)')) return;
+      if (isHinted(element)) return;
       if (ticks >= ROUNDS * options.steps && untrack(step) === options.rest)
         return;
       ticks += 1;

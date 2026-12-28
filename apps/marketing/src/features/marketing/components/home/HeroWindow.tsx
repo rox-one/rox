@@ -45,7 +45,7 @@ function Letter() {
       <div class="rx-window-from">
         <Avatar person="mark" doing="ждёт ответа" />
         Марк
-        <time ref={hint('Получено сегодня, 13 января, 9:58')}>сейчас</time>
+        <time ref={hint('Получено сегодня, 13 января, 9:58')}>9:58</time>
       </div>
       <p>Привет! Посмотрел вторую версию, есть два пункта.</p>
       <p>
@@ -288,6 +288,7 @@ export function HeroWindow() {
                 type="button"
                 aria-pressed={scene.step() === index()}
                 onClick={() => scene.go(index())}
+                ref={hint({ title: stage.title, note: `Агент: ${stage.done}` })}
               >
                 <SiteIcon name={stage.icon} />
                 {stage.title}
@@ -297,7 +298,7 @@ export function HeroWindow() {
         </For>
       </fieldset>
       <div class="rs-panel rx-window" data-moved={moved()}>
-        <div class="rx-window-side" aria-hidden="true">
+        <div class="rx-window-side">
           <b>
             <RoxAppIcon size={20} />
             <span>Команда</span>

@@ -23,7 +23,7 @@ const MAILS: readonly {
     from: 'Марк',
     title: 'Правки к договору',
     text: 'отметил два пункта, посмотрите',
-    time: 'сейчас',
+    time: '9:58',
     at: '13 января, 9:58',
     unread: true,
   },
