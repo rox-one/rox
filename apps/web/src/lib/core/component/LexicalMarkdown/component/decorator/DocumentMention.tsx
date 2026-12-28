@@ -192,7 +192,7 @@ function SkillSlashText(props: {
         data-block-name="skill"
         data-document-name={props.name}
       >
-        /
+        $
         <Show when={!props.collapsed}>
           {props.name.replaceAll('\n', ' ').trim()}
         </Show>

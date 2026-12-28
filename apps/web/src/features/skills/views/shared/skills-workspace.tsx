@@ -29,12 +29,14 @@ import { skillDisplayText } from '../../core/builtin-skills';
 import {
   buildEditRevisionDraft,
   buildForkDraft,
+  countSkillsByHarness,
   countSkillsByTab,
   createEmptySkillDraft,
   filterSkillsCatalog,
   openSkillVisibility,
   parseSkillTagsInput,
   type SkillDraftFormValues,
+  type SkillHarnessFilter,
   type SkillsFilterTab,
 } from '../../core/skills-catalog';
 import { useBindingTargets } from '../../queries/use-binding-targets';
@@ -83,6 +85,7 @@ export function SkillsWorkspace(props: {
     props.initial?.tab ?? 'all'
   );
   const [query, setQuery] = createSignal('');
+  const [harness, setHarness] = createSignal<SkillHarnessFilter>('all');
   const [selectedSkillId, setSelectedSkillId] = createSignal<
     string | undefined
   >(props.initial?.skillId);
@@ -123,9 +126,12 @@ export function SkillsWorkspace(props: {
   const detail = () =>
     queryReadyGate(detailQuery) ? detailQuery.data : undefined;
   const counts = createMemo(() => countSkillsByTab(allItems()));
+  const harnessCounts = createMemo(() => countSkillsByHarness(allItems()));
   const filteredItems = createMemo(() =>
-    filterSkillsCatalog(allItems(), { tab: tab(), query: query() }, (skill) =>
-      skillDisplayText(skill, interfaceLanguage())
+    filterSkillsCatalog(
+      allItems(),
+      { tab: tab(), query: query(), harness: harness() },
+      (skill) => skillDisplayText(skill, interfaceLanguage())
     )
   );
   const visibility = () =>
@@ -272,12 +278,15 @@ export function SkillsWorkspace(props: {
             counts={counts()}
             tab={tab()}
             query={query()}
+            harness={harness()}
+            harnessCounts={harnessCounts()}
             selectedSkillId={selectedSkillId()}
             loading={listQuery.isPending}
             error={listQuery.isLoadingError}
             togglingId={togglingId()}
             onTabChange={setTab}
             onQueryChange={setQuery}
+            onHarnessChange={setHarness}
             onSelectSkill={handleSelectSkill}
             onToggleSkill={(id, enabled) =>
               fireAndForget(handleToggleSkill(id, enabled), 'skills')
@@ -308,6 +317,7 @@ export function SkillsWorkspace(props: {
             onShowInList={() => {
               setTab('all');
               setQuery('');
+              setHarness('all');
             }}
             onRetry={() => fireAndForget(detailQuery.refetch(), 'skills')}
             toggling={toggleMutation.isPending}

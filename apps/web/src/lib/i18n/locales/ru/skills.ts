@@ -184,4 +184,11 @@ export default {
   editNote:
     'Сохранение публикует новую версию. Закреплённые агенты и автоматизации остаются на своей, пока вы не обновите привязку.',
   copyTitle: '{{title}} (копия)',
+  invokeCopyLabel: 'Скопировать ${{slug}}',
+  invokeHint: 'Введите ${{slug}} в чате, чтобы вызвать этот навык.',
+  harnessFilterLabel: 'Фильтр по источнику',
+  harnessAll: 'Все источники',
+  harnessOmp: 'OMP',
+  harnessAgy: 'AGY',
+  harnessCodex: 'Codex',
 };

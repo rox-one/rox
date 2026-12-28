@@ -54,9 +54,9 @@ describe('resolveSearchHighlightRanges', () => {
     expect(ranges[0]?.endOffset).toBe(5);
   });
 
-  it('shifts a skill slash that is not in searchable text', () => {
+  it('shifts a skill dollar prefix that is not in searchable text', () => {
     const chip = mentionChip('data-document-mention', 'draft-skill', {
-      prefix: '/',
+      prefix: '$',
     });
     const ranges = resolveSearchHighlightRanges(chip, {
       start: 0,
@@ -65,7 +65,7 @@ describe('resolveSearchHighlightRanges', () => {
     });
 
     expect(ranges).toHaveLength(1);
-    expect(ranges[0]?.startContainer.textContent).toBe('/draft-skill');
+    expect(ranges[0]?.startContainer.textContent).toBe('$draft-skill');
     expect(ranges[0]?.startOffset).toBe(1);
     expect(ranges[0]?.endOffset).toBe(6);
   });
