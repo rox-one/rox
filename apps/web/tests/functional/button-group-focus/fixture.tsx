@@ -1,5 +1,5 @@
 import '../../../src/index.css';
-import { DEFAULT_DARK_THEME } from '@app/features/theme/constants';
+import { NEUTRAL_DARK_THEME } from '@app/features/theme/constants';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { trackInputModality } from '@core/mobile/inputModality';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -178,7 +178,7 @@ if (root) {
   document.documentElement.dataset.touchDevice = String(isTouchDevice());
   trackInputModality();
   applyTheme(
-    new URLSearchParams(location.search).get('theme') ?? DEFAULT_DARK_THEME
+    new URLSearchParams(location.search).get('theme') ?? NEUTRAL_DARK_THEME
   );
   render(() => <Fixture />, root);
 }
