@@ -78,7 +78,6 @@ if (import.meta.main) {
   let failed = false;
   for (const filename of guideFiles()) {
     const slug = path.relative(docsRoot, filename).replace(/\.mdx$/, '');
-    if (slug.startsWith('changelog/')) continue;
     const translation = readTranslation(slug);
     const { title, body } = readDoc(filename);
     const problems = translation

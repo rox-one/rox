@@ -48,14 +48,18 @@ const SENSITIVE_BODY =
 const VISIBLE_TYPE = /^(feat|fix|perf|revert)(\([^)]*\))?!?:/;
 const KNOWN_TYPE = /^[a-z]+(\([^)]*\))?!?:/;
 
+/** Names from code hide the words: access_token, apiKey. */
+export const isSensitiveText = (text: string): boolean =>
+  SENSITIVE_TOPIC.test(
+    text.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ')
+  );
+
 function isSensitive(pull: MergedPull, notes: PullNotes | undefined): boolean {
   const texts = notes?.notes.flatMap((note) => [note.title, note.text]) ?? [];
-  // Names from code hide the words: access_token, apiKey.
-  const topic = [pull.title, ...pull.labels, ...texts]
-    .join('\n')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replaceAll('_', ' ');
-  return SENSITIVE_TOPIC.test(topic) || SENSITIVE_BODY.test(pull.body);
+  return (
+    isSensitiveText([pull.title, ...pull.labels, ...texts].join('\n')) ||
+    SENSITIVE_BODY.test(pull.body)
+  );
 }
 
 /**
