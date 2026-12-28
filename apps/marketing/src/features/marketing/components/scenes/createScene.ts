@@ -16,8 +16,9 @@ const ROUNDS = 3;
 /**
  * Plays a drawn piece of the product as numbered steps.
  *
- * The prerendered page, a page without scripts and a visitor who asked for
- * less motion all get `rest`, so that step has to show the finished picture.
+ * The prerendered page and a page without scripts show `rest`, so that step has
+ * to be the finished picture. The steps are small and stay in their panel, so
+ * they also play for a visitor who asked for less motion.
  * Steps advance only while the scene is on screen, and they wait while someone
  * points at it, has the focus inside it or reads a hint. After a few rounds a scene stops on
  * `rest` by itself; pages have no switch for movement.
@@ -43,8 +44,7 @@ export function createScene(options: {
   let ticks = 0;
 
   onMount(() => {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (calm.matches || typeof IntersectionObserver === 'undefined') return;
+    if (typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => setPlaying(Boolean(entry?.isIntersecting)),
       { threshold: 0.3 }

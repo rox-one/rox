@@ -41,10 +41,6 @@
   height: 28px;
   font-size: 13px;
 }
-.rs-hint .rs-avatar-agent svg {
-  width: 17px;
-  height: 17px;
-}
 .rs-hint .rs-avatar[data-online]::after {
   content: "";
   position: absolute;

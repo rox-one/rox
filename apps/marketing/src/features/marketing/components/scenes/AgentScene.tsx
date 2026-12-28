@@ -1,4 +1,10 @@
+import AmpLogo from '@assets/icons/agent-amp.svg';
+import ClaudeCodeLogo from '@assets/icons/agent-claudecode.svg';
+import CodexLogo from '@assets/icons/agent-codex.svg';
+import CursorLogo from '@assets/icons/agent-cursor.svg';
+import OpenCodeLogo from '@assets/icons/agent-opencode.svg';
 import { For, Show } from 'solid-js';
+import { OPEN } from '../../core/availability';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
@@ -54,6 +60,14 @@ const JOBS: readonly {
     result: { icon: 'crm', title: 'Север', note: '4 из 5 выполнено' },
   },
 ];
+/** Agents a person already has. They work through RoxD on a computer. */
+const OWN = [
+  { name: 'Claude Code', Logo: ClaudeCodeLogo },
+  { name: 'Codex', Logo: CodexLogo },
+  { name: 'Cursor', Logo: CursorLogo },
+  { name: 'Amp', Logo: AmpLogo },
+  { name: 'OpenCode', Logo: OpenCodeLogo },
+] as const;
 const SECONDS = [4, 7, 5];
 /** The question, three steps, the result, and a pause to read it. */
 const PHASES = 6;
@@ -69,6 +83,25 @@ export function AgentScene() {
   const phase = () => scene.step() % PHASES;
   return (
     <div class="rs-panel rs-agent" ref={scene.ref}>
+      <p class="rs-head rs-model">
+        <AgentAvatar
+          doing={phase() < 4 ? 'Выполняет поручение' : 'Закончил поручение'}
+        />
+        <span
+          class="rs-text"
+          ref={hint({
+            who: 'agent',
+            title: 'Rox R1 Max',
+            note: 'Модель Rox, с которой работают агенты',
+            rows: [
+              ['Видит', 'то, к чему у вас есть доступ'],
+              ['Отвечает', 'готовым документом, задачей или записью'],
+            ],
+          })}
+        >
+          <b>Rox R1 Max</b> <small>модель Rox для агентов</small>
+        </span>
+      </p>
       {/* Keyed, so every request plays its entrance again. */}
       <Show when={job()} keyed>
         {(current) => (
@@ -84,11 +117,6 @@ export function AgentScene() {
               {current.ask}
             </p>
             <div class="rs-agent-answer">
-              <AgentAvatar
-                doing={
-                  phase() < 4 ? 'Выполняет поручение' : 'Закончил поручение'
-                }
-              />
               <div>
                 <For each={current.steps}>
                   {(step, index) => (
@@ -140,6 +168,29 @@ export function AgentScene() {
           scene.go(JOBS.findIndex((item) => item.id === id) * PHASES + 4)
         }
       />
+      <div class="rs-note rs-own">
+        <span>Подключайте и своих агентов:</span>
+        <For each={OWN}>
+          {({ name, Logo }) => (
+            <span
+              class="rs-own-agent"
+              ref={hint({
+                title: name,
+                note: OPEN.roxd
+                  ? 'Работает в Rox через RoxD на вашем компьютере'
+                  : 'Подключение через RoxD на вашем компьютере, скоро',
+              })}
+            >
+              <Logo width="13" height="13" aria-hidden="true" />
+              {name}
+            </span>
+          )}
+        </For>
+        <span>и других</span>
+        <Show when={!OPEN.roxd}>
+          <span class="rx-soon">Скоро</span>
+        </Show>
+      </div>
     </div>
   );
 }

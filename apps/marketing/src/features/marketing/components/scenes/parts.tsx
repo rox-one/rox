@@ -2,7 +2,7 @@ import { For, type JSX, type ParentProps } from 'solid-js';
 import { hint } from './hint';
 import { AgentMark, PEOPLE, type Person } from './people';
 
-export { PEOPLE, type Person };
+export { AgentMark, PEOPLE, type Person };
 
 /** A person's face. The hint says whether they are here and what they do. */
 export function Avatar(props: {
