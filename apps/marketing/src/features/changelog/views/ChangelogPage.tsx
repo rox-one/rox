@@ -69,7 +69,9 @@ function createHistory() {
   };
   const loadNext = async (): Promise<void> => {
     const month = next();
-    if (month) await (pending ??= load(month));
+    if (!month) return;
+    pending ??= load(month);
+    await pending;
   };
   return { days, failed, loadNext, next };
 }
