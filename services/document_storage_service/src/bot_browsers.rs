@@ -12,6 +12,7 @@ use bots_outbound::{
     browser_access::PgBrowserAccess,
     browser_access_kms::{KmsLoginCipher, NoLoginKey},
     browser_sessions::PgBrowserSessions,
+    pg_bots_repo::PgBotsRepo,
 };
 use extension_packages::agent_browser::{BrowserRuntime, CloudflareBrowsers, CloudflareConfig};
 use integrations_core::{models::Status, service::ConnectionManagementService};
@@ -176,6 +177,7 @@ where
             browsers: store.clone(),
         }),
         store,
+        proposals: PgBotsRepo::new(db.clone()),
         services: Arc::new(OwnersConnections(connections)),
         sessions: PgBotSessions::new(db.clone()),
         limits: run_admission(db.clone()),

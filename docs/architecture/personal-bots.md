@@ -191,6 +191,12 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   the owner hides it or leaves the chat (`BrowserStatus` with `withRequests`). It
   doesn't count as watching (`glance`): a chat left open must not let a bot go
   on with a protected site. A native app shows no screen (`showsScreen`).
+- A site off the owner's list is asked for where the owner is: the step answers
+  `StepEnd::WaitsForSite` and `proposals::ask_for_site` puts one card per site in
+  the bot's chat, five at most. A conversation is told the answer once
+  (`agent_session_id`, `told_at`); a run is refused and goes on without the site.
+  Applying the card adds the site as the owner in person
+  (`BotSiteChanges::allow_site`), so it meets the same checks as in the profile.
 - Pausing or deleting a bot, removing a site and revoking a login close its
   browsers at once (`OpenBrowsers`). What fails then is caught by `look_after`
   for a pause, by the deletion's retries, and by the engine's own check before

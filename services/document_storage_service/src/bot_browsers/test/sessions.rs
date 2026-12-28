@@ -210,6 +210,7 @@ async fn rig(pool: PgPool) -> Rig {
         runtime: runtime.clone(),
         db: pool.clone(),
         store: PgBrowserSessions::new(pool.clone()),
+        proposals: PgBotsRepo::new(pool.clone()),
         access: rules.access,
         logins: rules.logins,
         notices: told.clone(),
@@ -394,15 +395,30 @@ async fn an_open_browser_is_charged_as_it_goes(pool: PgPool) {
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn a_page_off_the_list_or_of_a_connected_service_opens_no_browser(pool: PgPool) {
     let rig = rig(pool).await;
-    for (url, code) in [
-        ("https://example.org/", "host_not_allowed"),
-        ("https://linear.app/team", "service_connected"),
-    ] {
-        let end = rig
-            .step(talking(), "browser-open", json!({ "url": url }))
-            .await;
-        assert!(is_refused(&end, code), "{url}: {end:?}");
-    }
+    let off_the_list = json!({ "url": "https://example.org/" });
+    let end = rig
+        .step(talking(), "browser-open", off_the_list.clone())
+        .await;
+    assert!(
+        matches!(&end, StepEnd::WaitsForSite(site) if site.as_str() == "example.org"),
+        "{end:?}"
+    );
+    // A run doesn't wait for the owner.
+    let end = rig.step(running(), "browser-open", off_the_list).await;
+    assert!(is_refused(&end, "host_not_allowed"), "{end:?}");
+    let connected = json!({ "url": "https://linear.app/team" });
+    let end = rig.step(talking(), "browser-open", connected).await;
+    assert!(is_refused(&end, "service_connected"), "{end:?}");
+
+    // Both asked for the same site, so the owner has one card.
+    let cards = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "cards!" FROM bot_change_proposals WHERE bot_id = $1"#,
+        BOT.as_uuid()
+    )
+    .fetch_one(&rig.pool)
+    .await
+    .unwrap();
+    assert_eq!(cards, 1);
     assert!(rig.runtime.opened.lock().unwrap().is_empty());
     // Nothing stays set aside for what didn't open.
     let left = sqlx::query_scalar!(r#"SELECT count(*) AS "left!" FROM bot_browser_sessions"#)

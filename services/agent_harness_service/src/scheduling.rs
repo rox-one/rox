@@ -1831,7 +1831,7 @@ where
         settings: InitiativeSettings::new(initiative_store),
         authorization_state: authorization_state.clone(),
     };
-    // Skill changes are proposed by the skill routes, not by these.
+    // Skill changes are proposed by the skill routes, sites by document storage's.
     let routine_proposals: Arc<dyn bots_core::proposals::BotProposals> =
         Arc::new(bots_core::proposals::BotProposalService::new(
             bots_core::service::BotServiceImpl::new(
@@ -1845,6 +1845,7 @@ where
                 Arc::clone(&service),
                 access.as_ref().clone(),
             )),
+            Arc::new(bots_core::proposals::SiteChangesUnavailable),
         ));
     // What agents' tools ask of a personal bot's routine waits for its owner
     // here as it does on the HTTP routes.

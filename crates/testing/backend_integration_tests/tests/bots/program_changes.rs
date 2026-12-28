@@ -1,6 +1,7 @@
 //! What a program with the user's access may do to their personal bots.
 
 use bots_core::{
+    browser_access::{BrowserAccess, RoxHosts},
     lifecycle::{BotLifecycleService, BotRuns, NoBotRoutines, RunsToStop},
     proposals::{
         BotProposalService, BotRoutineChanges, BotSkillChanges, ProposalSubject,
@@ -8,6 +9,7 @@ use bots_core::{
     },
 };
 use bots_inbound::axum_router::{BotChangesRouterState, bot_changes_router};
+use bots_outbound::browser_access::PgBrowserAccess;
 use serde_json::{Value, json};
 
 use super::*;
@@ -75,6 +77,14 @@ fn app(pool: &PgPool) -> Router {
     app_changing_routines(pool, Arc::new(RoutineChangesUnavailable))
 }
 
+/// The sites bots may visit.
+fn bot_sites(pool: &PgPool) -> Arc<BrowserAccess<PgBrowserAccess>> {
+    Arc::new(BrowserAccess::new(
+        PgBrowserAccess::new(pool.clone()),
+        RoxHosts::new([]),
+    ))
+}
+
 fn app_changing_routines(pool: &PgPool, routines: Arc<dyn BotRoutineChanges>) -> Router {
     let bots = BotServiceImpl::new(
         PgBotsRepo::new(pool.clone()),
@@ -88,6 +98,7 @@ fn app_changing_routines(pool: &PgPool, routines: Arc<dyn BotRoutineChanges>) ->
             repo.clone(),
             Arc::new(Nothing),
             routines,
+            bot_sites(pool),
         )),
         Arc::new(BotLifecycleService::new(
             bots.clone(),

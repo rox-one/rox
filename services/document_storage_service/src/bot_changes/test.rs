@@ -176,7 +176,19 @@ fn bot_changes_closing(
         EventRoutinesOn,
         None::<Connectors>,
     );
-    compose(pool, bots, Arc::new(skills), routines, sessions, browsers)
+    let sites = Arc::new(BrowserAccess::new(
+        PgBrowserAccess::new(pool.clone()),
+        rox_hosts().unwrap(),
+    ));
+    compose(
+        pool,
+        bots,
+        Arc::new(skills),
+        routines,
+        sessions,
+        sites,
+        browsers,
+    )
 }
 
 /// Save a routine of `bot_id` that runs every morning, switched off.

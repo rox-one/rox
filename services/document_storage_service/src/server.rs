@@ -2334,6 +2334,7 @@ async fn run_server() -> anyhow::Result<()> {
             .coding_agent_tool_context
             .sessions
             .clone(),
+        bot_browsers.access.clone(),
         open_browsers.clone(),
     );
     consumer_tracker.spawn(crate::bot_changes::finish_deletions(
