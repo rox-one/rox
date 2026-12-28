@@ -160,6 +160,12 @@ function offers(
 export function NewChatPage(props: {
   /** The phone accessory: collapses on blur, settings drawer inside. */
   compact?: boolean;
+  /**
+   * The compact composer stands in the page's flow, not at the screen's
+   * bottom: a phone opens its settings under the field, so the field stays
+   * under the finger that opens it.
+   */
+  inFlow?: boolean;
   active?: boolean;
   workspaceId?: string;
   draft?: string;
@@ -1215,7 +1221,9 @@ export function NewChatPage(props: {
       sendLabel={props.sendLabel}
       collapseOnBlur={props.compact}
       phoneLayout={phoneComposer()}
-      settingsPlacement={homeLayout() ? 'below' : 'inside'}
+      settingsPlacement={
+        homeLayout() || (phoneComposer() && props.inFlow) ? 'below' : 'inside'
+      }
       controlsOpen={
         repositoryPickerActive() || modelSelectorActive() || usage.open()
       }

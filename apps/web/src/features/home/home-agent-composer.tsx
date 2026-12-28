@@ -59,6 +59,7 @@ export function HomeComposer(props: {
         attachmentsKey={HOME_CONVERSATION_ATTACHMENTS_KEY}
         onDraftChange={setDraft}
         compact={props.compact}
+        inFlow={props.compact}
         sendLabel={props.sendLabel}
         placeholder={props.placeholder}
         autoFocus={props.autoFocus}

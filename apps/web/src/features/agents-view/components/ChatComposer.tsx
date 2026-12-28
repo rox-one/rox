@@ -815,9 +815,11 @@ export function ChatComposer(props: {
             </>
           }
         >
-          <MobileComposerDrawer open={!!drawerOpen()}>
-            {props.drawer}
-          </MobileComposerDrawer>
+          <Show when={props.settingsPlacement !== 'below'}>
+            <MobileComposerDrawer open={!!drawerOpen()}>
+              {props.drawer}
+            </MobileComposerDrawer>
+          </Show>
           {sourceBanner()}
           {/* Also open while chips of active options show. */}
           <MobileComposerDrawer open={requestOptions.visible()}>
@@ -858,6 +860,11 @@ export function ChatComposer(props: {
             </MobileComposerControls>
           </MobileComposerRoot>
           <DictationPanel dictation={dictation} />
+          <Show when={props.settingsPlacement === 'below'}>
+            <MobileComposerDrawer open={!!drawerOpen()} below>
+              {props.drawer}
+            </MobileComposerDrawer>
+          </Show>
         </Show>
         <DictationFeedback dictation={dictation} />
       </div>
