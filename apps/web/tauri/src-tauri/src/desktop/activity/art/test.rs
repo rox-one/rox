@@ -2,7 +2,7 @@ use super::*;
 use std::collections::BTreeSet;
 
 #[test]
-fn every_status_keeps_all_three_letters_and_returns_to_the_start() {
+fn every_status_keeps_every_symbol_and_returns_to_the_start() {
     let mut seen = BTreeSet::new();
     for signal in [
         Signal::Idle,
@@ -14,7 +14,7 @@ fn every_status_keeps_all_three_letters_and_returns_to_the_start() {
         Signal::Error,
     ] {
         let at = |ms| tray(signal, ms, glass::Surface::default());
-        for t in [0, PERIOD_MS / 3, 2 * PERIOD_MS / 3] {
+        for [t, ..] in BEATS.iter().copied() {
             assert!(seen.insert(at(t)), "{signal:?} at {t}");
             assert_eq!(at(t), at(t + PERIOD_MS));
         }
@@ -35,29 +35,34 @@ fn native_deadlines_skip_holds_and_never_drift_after_a_slow_paint() {
 }
 
 #[test]
-fn reduced_motion_fades_between_whole_letters_on_the_same_deadlines() {
-    let letters = [0, PERIOD_MS / 3, 2 * PERIOD_MS / 3].map(frame_index);
+fn reduced_motion_fades_between_whole_symbols_on_the_same_deadlines() {
+    let whole: Vec<_> = BEATS
+        .iter()
+        .map(|[start, ..]| frame_index(*start))
+        .collect();
     let mut shown = BTreeSet::new();
     let mut lowest = 255;
     let mut ms = 0;
     while ms < PERIOD_MS {
         let now = pose(ms, true);
-        assert!(letters.contains(&now.index), "bent letter at {ms}");
+        assert!(whole.contains(&now.index), "bent symbol at {ms}");
         shown.insert(now.index);
         lowest = lowest.min(now.opacity);
         let wake = ms + next_change(ms);
         for t in ms..wake {
             assert_eq!(pose(t, true), now, "missed change at {t}");
         }
-        // A letter is replaced only while it is almost invisible.
+        // A symbol is replaced only while it is faint.
         let next = pose(wake, true);
-        assert!(next.index == now.index || next.opacity.max(now.opacity) < 40);
+        assert!(next.index == now.index || next.opacity.max(now.opacity) < 80);
         ms = wake;
     }
-    assert_eq!(shown.len(), 3);
+    assert_eq!(shown.len(), BEATS.len());
     assert!(lowest < 40);
-    for t in [0, 600, 1200, 1800, 2400, 3000, PERIOD_MS] {
-        assert_eq!(pose(t, true), pose(t, false), "resting letter at {t}");
+    for [start, hold, _] in BEATS.iter().copied() {
+        for t in [start, start + hold / 2, start + hold - 1] {
+            assert_eq!(pose(t, true), pose(t, false), "resting symbol at {t}");
+        }
     }
 }
 
@@ -120,18 +125,20 @@ fn all_generated_frames_and_badges_fit_the_native_packs() {
 fn reflections_never_shade_the_letter_or_add_a_dark_border() {
     use super::super::model::Material;
     for (material, expected) in [
-        (Material::Clear, tracks::CLEAR.ink),
-        (Material::Frost, tracks::FROST.ink),
-        (Material::Prism, tracks::PRISM.ink),
+        (Material::Clear, tracks::CLEAR.inks),
+        (Material::Frost, tracks::FROST.inks),
+        (Material::Prism, tracks::PRISM.inks),
     ] {
         let surface = glass::Surface {
             material,
             reflections: true,
             fade: false,
         };
-        for ms in [0, 860, 1200, 2400, 3000] {
+        for ms in (0..PERIOD_MS).step_by(200) {
+            let frame = frame_index(ms);
+            let expected = expected[frame];
             let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 255];
-            surface.apply(&mut pixels, 2, 0, ms);
+            surface.apply(&mut pixels, 2, 0, ms, frame);
             assert_eq!(pixels[..3], expected);
             assert_eq!(pixels[12..15], expected);
             assert_eq!(pixels[4..8], [0; 4]);

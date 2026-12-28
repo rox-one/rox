@@ -9,13 +9,10 @@ mod tracks;
 mod test;
 
 use super::model::Signal;
-use tracks::{PERIOD_MS, SAMPLES};
+use tracks::{BEATS, PERIOD_MS, SAMPLES};
 
 pub(super) const TRAY_SIZE: u32 = tracks::TRAY_SIZE;
 pub(super) const INTRO_MS: u64 = PERIOD_MS;
-const LETTERS: u64 = 3;
-// `letterHoldMs` of the web mark, which the packed frames are drawn from.
-const HOLD_MS: u64 = 620;
 
 #[cfg(any(target_os = "macos", test))]
 const DOCK: &[u8] = include_bytes!("art/dock.bin");
@@ -47,14 +44,14 @@ fn slot(ms: u64) -> usize {
     ((ms % PERIOD_MS) * SAMPLES.len() as u64 / PERIOD_MS) as usize
 }
 
-/// A drawn letter and how strongly it shows, from 0 to 255.
+/// A drawn symbol and how strongly it shows, from 0 to 255.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct Pose {
     index: usize,
     opacity: u8,
 }
 
-/// With `fade` nothing bends: each letter fades out in place and the next one
+/// With `fade` nothing bends: each symbol fades out in place and the next one
 /// fades in. Both ways change on the same slots, so `next_change` fits both.
 pub(super) fn pose(ms: u64, fade: bool) -> Pose {
     if !fade {
@@ -63,14 +60,14 @@ pub(super) fn pose(ms: u64, fade: bool) -> Pose {
             opacity: 255,
         };
     }
-    let beat = PERIOD_MS / LETTERS;
     let at = slot(ms) as u64 * PERIOD_MS / SAMPLES.len() as u64;
-    let letter = at / beat;
+    let beat = BEATS.partition_point(|[start, ..]| *start <= at) - 1;
+    let [start, hold, change] = BEATS[beat];
     // Twice the way through the change, in thousandths.
-    let phase = (at % beat).saturating_sub(HOLD_MS) * 2000 / (beat - HOLD_MS);
-    let next = u64::from(phase >= 1000);
+    let phase = (at - start).saturating_sub(hold) * 2000 / change;
+    let shown = (beat + usize::from(phase >= 1000)) % BEATS.len();
     Pose {
-        index: frame_index((letter + next) * beat),
+        index: frame_index(BEATS[shown][0]),
         opacity: (phase.abs_diff(1000) * 255 / 1000) as u8,
     }
 }
@@ -122,7 +119,7 @@ pub(super) fn tray(signal: Signal, ms: u64, surface: glass::Surface) -> Vec<u8> 
     let template = cfg!(target_os = "macos");
     fade(&mut pixels, pose.opacity, template);
     if !template {
-        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms);
+        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms, pose.index);
     }
     if let Some(index) = badge(signal) {
         composite(&mut pixels, tray_frame(index), template);
