@@ -27,7 +27,11 @@ import { ToastRegion } from '@core/component/Toast/ToastRegion';
 import { ChannelDirectoryProvider } from '@core/context/channels';
 import { EmailLinksContextProvider } from '@core/context/emailLinks';
 import { QuickAccessProvider } from '@core/context/quickAccess';
-import { UserContextProvider, useUserInfo } from '@core/context/user';
+import {
+  createSteadyIsAuthenticated,
+  UserContextProvider,
+  useUserInfo,
+} from '@core/context/user';
 import { useHotKeyRoot } from '@core/hotkey/hotkeys';
 import { IosPushNotificationModal } from '@core/mobile/IosPushNotificationModal';
 import { IpadUnsupportedDialog } from '@core/mobile/IpadUnsupportedDialog';
@@ -41,12 +45,14 @@ import { EntityProvider } from '@entity';
 import { MaybeTauriProvider } from '@macro/tauri';
 import { useNotificationCoverTimeout } from '@macro/tauri/notification-launch';
 import { TauriRouteListener } from '@macro/tauri/TauriProvider';
+import { queryAccountSessionPending } from '@queries/auth/account-scope';
 import {
   invalidateUserInfo,
   prefetchUserInfo,
   useUserInfoQuery,
 } from '@queries/auth/user-info';
 import { createAppChannelDirectory } from '@queries/channel/directory';
+import { queryReadyGate } from '@queries/gate';
 import { useSyncGlobalDefaults } from '@queries/global-defaults/sync';
 import { Telemetry } from '@rox-one/observability';
 import { MetaProvider, Title } from '@solidjs/meta';
@@ -59,7 +65,7 @@ import {
   type RouterProps,
   type RouteSectionProps,
 } from '@solidjs/router';
-import { DEFAULT_DARK_THEME, NEUTRAL_LIGHT_THEME } from '@theme/constants';
+import { NEUTRAL_DARK_THEME, NEUTRAL_LIGHT_THEME } from '@theme/constants';
 import {
   applyTheme,
   ensureMinimalThemeContrast,
@@ -139,7 +145,7 @@ const ROUTES: RouteDefinition[] = [
 function embeddedSiteTheme() {
   const scheme = document.documentElement.dataset.siteColorScheme;
   if (scheme === 'light') return NEUTRAL_LIGHT_THEME;
-  if (scheme === 'dark') return DEFAULT_DARK_THEME;
+  if (scheme === 'dark') return NEUTRAL_DARK_THEME;
 }
 
 /** Syncs the signed-in user to observability, analytics, and the login cookie. */
@@ -217,20 +223,27 @@ const BOOT_SHELL_MAX_WAIT_MS = 8000;
  */
 function RootSiteEntry() {
   const userInfoQuery = useUserInfoQuery();
+  const isAuthenticated = createSteadyIsAuthenticated(
+    userInfoQuery,
+    queryAccountSessionPending
+  );
+  const isLoading = () =>
+    userInfoQuery.isLoading && isAuthenticated() !== false;
+  // Reading the data of a request under way would suspend the whole page.
+  const hasAccount = () =>
+    queryReadyGate(userInfoQuery) && userInfoQuery.data.authenticated;
   createEffect(() => {
-    if (!userInfoQuery.isLoading && !userInfoQuery.data?.authenticated) {
+    if (!isLoading() && !hasAccount()) {
       dismissBootShell();
     }
   });
   return (
     <Switch>
-      <Match when={userInfoQuery.isLoading}>{null}</Match>
-      <Match when={userInfoQuery.data?.authenticated}>
+      <Match when={isLoading()}>{null}</Match>
+      <Match when={hasAccount()}>
         <Navigate href={`${DEFAULT_ROUTE}${window.location.search}`} />
       </Match>
-      <Match
-        when={!userInfoQuery.isLoading && !userInfoQuery.data?.authenticated}
-      >
+      <Match when={!isLoading() && !hasAccount()}>
         <PageContent>
           <ImperativeDialogHost />
           <WelcomePage />

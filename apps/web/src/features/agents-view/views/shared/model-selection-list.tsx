@@ -207,7 +207,7 @@ export function ModelSelectionList(props: {
             appearance="bare"
             onClick={props.onBack}
             class={cn(
-              'flex h-8 items-center gap-1.5 rounded-full pl-1.5 pr-2.5 not-touch:hover:bg-hover active:bg-active text-sm',
+              'flex h-8 items-center gap-1.5 rounded-control pl-1.5 pr-2.5 not-touch:hover:bg-hover active:bg-active text-sm',
               props.mobile && 'h-10 gap-2 pl-2 pr-3.5 text-base leading-[22px]'
             )}
           >
@@ -625,7 +625,7 @@ export function ModelSelectionList(props: {
               data-model-choice
               onClick={clearSearch}
               class={cn(
-                'h-6 min-h-6 rounded-full px-2.5 text-xs text-ink-muted',
+                'h-6 min-h-6 rounded-control px-2.5 text-xs text-ink-muted',
                 props.mobile && 'h-9 min-h-9 px-3.5 text-sm'
               )}
             >

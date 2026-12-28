@@ -200,6 +200,7 @@ import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
 import markdownImage from './en/markdown-image';
 import meetings from './en/meetings';
+import mercuryTheme from './en/mercury-theme';
 import messageActions from './en/message-actions';
 import messengerBots from './en/messenger-bots';
 import mobile from './en/mobile';
@@ -455,6 +456,7 @@ export default {
   settingsAccount,
   settingsApiKeys,
   settingsAppearance,
+  mercuryTheme,
   settingsMachines,
   settingsMail,
   settingsNavigation,

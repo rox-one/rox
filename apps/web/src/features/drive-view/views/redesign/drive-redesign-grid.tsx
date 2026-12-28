@@ -299,6 +299,7 @@ function FolderGridCard(props: {
   return (
     <ComposerSurface
       as="div"
+      resting
       ref={(el: HTMLDivElement) => {
         if (!isPendingFolder()) {
           dropTarget?.ref(el);
@@ -518,6 +519,7 @@ function FileGridCard(props: {
   return (
     <ComposerSurface
       as="div"
+      resting
       ref={(el: HTMLDivElement) => attachDrag(el)}
       id={props.cardId}
       role="gridcell"
@@ -703,6 +705,7 @@ function FileCardsSkeleton() {
           {() => (
             <ComposerSurface
               as="div"
+              resting
               class="flex flex-col overflow-hidden rounded-xl"
             >
               <Skeleton.Box radius="sm" class="h-22 w-full rounded-none" />
@@ -1231,6 +1234,7 @@ export function DriveRedesignGrid(props: { onStartInlineFolder: () => void }) {
                           <Show when={isCreatingInlineHere()}>
                             <ComposerSurface
                               as="div"
+                              resting
                               class="flex h-13 items-center gap-2.5 rounded-xl px-3 ring-2 ring-accent"
                             >
                               <FolderPlusIcon

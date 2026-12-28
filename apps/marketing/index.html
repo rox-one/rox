@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="cream" data-theme-light="true" style="overscroll-behavior: none; scrollbar-width: none; background-color: var(--b0, #fff);">
+<html lang="ru" data-palette="cream" data-theme-light="true" style="overscroll-behavior: none; scrollbar-width: none; background-color: var(--b0, #fff);">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,7 +16,7 @@
           }
         }
         // Pages designed for a light background only.
-        if (/^\/(?:changelog|directory|plugins(?:\/[^/]+)?)\/?$/.test(location.pathname)) theme = 'cream';
+        if (/^\/(?:directory|plugins(?:\/[^/]+)?)\/?$/.test(location.pathname)) theme = 'cream';
         var light = theme !== 'dark';
         var root = document.documentElement;
         root.dataset.themeLight = String(light);
@@ -30,22 +30,17 @@
          defines the palette arrives. <html> paints var(--b0). The light palette
          is the default, so it is also what a reader without scripts gets. -->
     <style>html[data-palette=cream]{--b0:#ffffff}</style>
-    <title>Rox — The Unified System for Work</title>
+    <title>Rox: одно рабочее место для людей и агентов</title>
     <!-- Default SEO tags. Tags marked data-seo are replaced per-route by the
          prerender step (scripts/prerender.ts) and updated at runtime by
          src/app/utils/utilSeo.ts. -->
-    <meta data-seo name="description" content="Email, messages, tasks, and agents in one inbox. CRDT documents with live agent edits, workspace search and memory, and a CRM built from your email." />
+    <meta data-seo name="description" content="Почта, чаты, задачи, документы, звонки и CRM связаны между собой. Агенты видят тот же контекст, что и команда. Исходный код открыт." />
     <meta data-seo property="og:site_name" content="Rox" />
-    <meta data-seo property="og:title" content="Rox — The Unified System for Work" />
-    <meta data-seo property="og:description" content="Email, messages, tasks, and agents in one inbox. CRDT documents with live agent edits, workspace search and memory, and a CRM built from your email." />
+    <meta data-seo property="og:title" content="Rox: одно рабочее место для людей и агентов" />
+    <meta data-seo property="og:description" content="Почта, чаты, задачи, документы, звонки и CRM связаны между собой. Агенты видят тот же контекст, что и команда. Исходный код открыт." />
     <meta data-seo property="og:type" content="website" />
-    <meta data-seo property="og:image" content="https://rox.one/og/home-unified-2026-10-27.png" />
-    <meta data-seo property="og:video" content="https://rox.one/og/home-unified-2026-10-27.mp4" />
-    <meta data-seo property="og:video:secure_url" content="https://rox.one/og/home-unified-2026-10-27.mp4" />
-    <meta data-seo property="og:video:type" content="video/mp4" />
-    <meta data-seo property="og:video:width" content="1200" />
-    <meta data-seo property="og:video:height" content="630" />
-    <meta data-seo name="twitter:image" content="https://rox.one/og/home-unified-2026-10-27.png" />
+    <meta data-seo property="og:image" content="https://rox.one/og/rox-2026-12-28.png" />
+    <meta data-seo name="twitter:image" content="https://rox.one/og/rox-2026-12-28.png" />
     <meta data-seo name="twitter:card" content="summary_large_image" />
     <meta data-seo name="twitter:site" content="@roxdotone" />
     <!-- First-paint fonts download in parallel with the JS bundle instead of

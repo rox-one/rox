@@ -87,7 +87,9 @@ function Callout(props: BlockProps & { kind: keyof typeof CALLOUT_TITLES }) {
  * with the switch in `seo/availability.json`.
  */
 function Soon(
-  props: ParentProps & { of: 'mcp' | 'roxd' | 'trustCenter' | 'legal' }
+  props: ParentProps & {
+    of: Exclude<keyof typeof OPEN, 'installers' | 'phoneApps'>;
+  }
 ) {
   return (
     <Show when={!OPEN[props.of]}>

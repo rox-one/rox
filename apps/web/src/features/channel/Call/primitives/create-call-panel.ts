@@ -1,11 +1,9 @@
 import { type Accessor, createMemo } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import type { CallPanelTab } from '../chat/components/CallChatPanel';
 
 type CallPanelState = {
   open: boolean;
   mounted: boolean;
-  tab: CallPanelTab;
   focusOnOpen: boolean;
   defaultRevision: number;
 };
@@ -26,7 +24,6 @@ export function createCallPanel(
   const [state, setState] = createStore<CallPanelState>({
     open: false,
     mounted: false,
-    tab: 'chat',
     focusOnOpen: true,
     defaultRevision: 0,
   });
@@ -36,15 +33,13 @@ export function createCallPanel(
     return {
       open: automatic || state.open,
       mounted: defaultRevision() > 0 || state.mounted,
-      tab: state.tab,
       focusOnOpen: automatic ? false : state.focusOnOpen,
     };
   });
-  const open = (focusOnOpen: boolean, tab = state.tab) =>
+  const open = (focusOnOpen: boolean) =>
     setState({
       open: true,
       mounted: true,
-      tab,
       focusOnOpen,
       defaultRevision: defaultRevision(),
     });
@@ -68,9 +63,5 @@ export function createCallPanel(
       else open(true);
     },
     claim,
-    selectTab: (tab: CallPanelTab) => {
-      claim();
-      setState({ tab, focusOnOpen: false });
-    },
   };
 }

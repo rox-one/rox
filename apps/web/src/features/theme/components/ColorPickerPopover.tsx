@@ -221,6 +221,7 @@ export function ColorPickerPopover(props: {
   l: () => number;
   c: () => number;
   h: () => number;
+  /** Leave out with `onAlpha` for a color that is always opaque. */
   alpha?: () => number;
   onL: (n: number) => void;
   onC: (n: number) => void;
@@ -430,36 +431,40 @@ export function ColorPickerPopover(props: {
                 <HueSlider h={hue} onH={props.onH} />
               </div>
 
-              <Slider
-                minValue={0}
-                maxValue={1}
-                step={0.01}
-                value={[alpha()]}
-                onChange={(value) => props.onAlpha?.(value[0] ?? 1)}
-                aria-label={t('settingsAppearance.alpha')}
-                class="flex items-center gap-3"
-              >
-                <span class="min-w-10 text-xs text-ink-muted">
-                  {t('settingsAppearance.alpha')}
-                </span>
-                <Slider.Track
-                  class="relative h-3 flex-1 rounded-full border border-edge-muted theme-alpha-track"
-                  style={{
-                    background: `linear-gradient(to right, transparent, ${formatOklch({ ...pickerColor(), alpha: 1 })}), repeating-conic-gradient(var(--color-surface-2) 0 25%, var(--color-surface-4) 0 50%) 0 / 8px 8px`,
-                  }}
-                >
-                  <Slider.Fill class="absolute h-full rounded-full bg-transparent" />
-                  <Slider.Thumb
-                    class="top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-[white] bg-[var(--picker-color)] shadow-[0_1px_3px_oklch(0_0_0/0.4)] outline-none"
-                    style={{ '--picker-color': oklch() }}
+              <Show when={props.onAlpha}>
+                {(onAlpha) => (
+                  <Slider
+                    minValue={0}
+                    maxValue={1}
+                    step={0.01}
+                    value={[alpha()]}
+                    onChange={(value) => onAlpha()(value[0] ?? 1)}
+                    aria-label={t('settingsAppearance.alpha')}
+                    class="flex items-center gap-3"
                   >
-                    <Slider.Input />
-                  </Slider.Thumb>
-                </Slider.Track>
-                <span class="w-10 text-right font-mono text-[11px] text-ink-muted">
-                  {Math.round(alpha() * 100)}%
-                </span>
-              </Slider>
+                    <span class="min-w-10 text-xs text-ink-muted">
+                      {t('settingsAppearance.alpha')}
+                    </span>
+                    <Slider.Track
+                      class="relative h-3 flex-1 rounded-full border border-edge-muted theme-alpha-track"
+                      style={{
+                        background: `linear-gradient(to right, transparent, ${formatOklch({ ...pickerColor(), alpha: 1 })}), repeating-conic-gradient(var(--color-surface-2) 0 25%, var(--color-surface-4) 0 50%) 0 / 8px 8px`,
+                      }}
+                    >
+                      <Slider.Fill class="absolute h-full rounded-full bg-transparent" />
+                      <Slider.Thumb
+                        class="top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-[white] bg-[var(--picker-color)] shadow-[0_1px_3px_oklch(0_0_0/0.4)] outline-none"
+                        style={{ '--picker-color': oklch() }}
+                      >
+                        <Slider.Input />
+                      </Slider.Thumb>
+                    </Slider.Track>
+                    <span class="w-10 text-right font-mono text-[11px] text-ink-muted">
+                      {Math.round(alpha() * 100)}%
+                    </span>
+                  </Slider>
+                )}
+              </Show>
 
               <Show when={format() === 'rgb'}>
                 <div class="flex flex-col gap-3 rounded-md bg-inset p-3">

@@ -73,20 +73,17 @@ describe('website palette policy', () => {
     expect(preferredPalette()).toBe('cream');
   });
 
-  it.each([
-    '/changelog',
-    '/directory',
-    '/directory/',
-    '/plugins',
-    '/plugins/acme-one',
-  ])('keeps %s light whatever the visitor chose', (path) => {
-    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'dark');
-    history.replaceState(null, '', `${path}?theme=dark`);
-    expect(preferredPalette()).toBe('cream');
-    // The router knows the next page before the address changes.
-    expect(preferredPalette('/pricing')).toBe('dark');
-    expect(preferredPalette(`${path}x/y/z`)).toBe('dark');
-  });
+  it.each(['/directory', '/directory/', '/plugins', '/plugins/acme-one'])(
+    'keeps %s light whatever the visitor chose',
+    (path) => {
+      localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'dark');
+      history.replaceState(null, '', `${path}?theme=dark`);
+      expect(preferredPalette()).toBe('cream');
+      // The router knows the next page before the address changes.
+      expect(preferredPalette('/pricing')).toBe('dark');
+      expect(preferredPalette(`${path}x/y/z`)).toBe('dark');
+    }
+  );
 
   it('ignores a stored value that is not a palette', () => {
     localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'sepia');

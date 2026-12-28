@@ -4,5 +4,9 @@
 	"mcp": false,
 	"roxd": false,
 	"trustCenter": false,
-	"legal": false
+	"legal": false,
+	"outlook": false,
+	"imports": false,
+	"github": false,
+	"billing": false
 }

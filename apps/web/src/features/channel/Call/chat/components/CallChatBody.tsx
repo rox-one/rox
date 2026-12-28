@@ -1,7 +1,7 @@
 import { isMobile } from '@core/mobile/isMobile';
 import { createEffect, type JSX, on, onCleanup, onMount } from 'solid-js';
 
-/** Keep the message history and composer mounted across tab and layout changes. */
+/** Keep the message history and composer mounted across layout changes. */
 export function CallChatBody(props: {
   open: boolean;
   children: JSX.Element;

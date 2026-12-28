@@ -12,6 +12,7 @@ import type {
   Bounds,
   Camera,
   GraphicsDocument,
+  Point,
   ShapeKind,
 } from '../core/model';
 import { drawableIds, placedShapes, type SceneOverrides } from '../core/scene';
@@ -30,8 +31,16 @@ const LARGE_SCENE = 300;
 const FRAME_BUDGET_MS = 8;
 /** The same while a board opens and there is nothing yet to keep moving. */
 const OPENING_BUDGET_MS = 24;
-/** Shapes handled between two looks at the clock. */
-const CHUNK = 16;
+/** How much is handled between two looks at the clock. Each look costs a walk
+ * over the list of drawn shapes, so what is cheap goes many at a time. */
+const CHUNK = 64;
+/** How many times a move across the view looks again at what came into reach.
+ * The window reaches half a view past it, so nothing is missing in between. */
+const MOVE_STEPS = 8;
+/** A zoom is over once the scale has stayed the same for this long. Until then
+ * nothing is removed: it often comes back with the next turn of the wheel, and
+ * to remove it costs as much as to draw. */
+const ZOOM_REST_MS = 150;
 /** Text appears and goes at steps of a quarter of a doubling of the scale. */
 const SCALE_STEPS = 4;
 
@@ -47,6 +56,12 @@ const NO_SHAPES: ReadonlySet<string> = new Set();
 
 type Change = Readonly<{ id: string; drawn: boolean; text: boolean }>;
 
+/** What a change takes, next to drawing a shape without its text. */
+function weight({ drawn, text }: Change) {
+  if (!drawn) return 0.5;
+  return text ? 4 : 1;
+}
+
 /**
  * Which shapes of a large scene are in the page. Those near the view are drawn,
  * the ones in the view first and a few per frame, so neither opening a board
@@ -56,6 +71,8 @@ export function createSceneMounts(options: {
   enabled: Accessor<boolean>;
   scene: Accessor<GraphicsDocument>;
   overrides: Accessor<SceneOverrides>;
+  /** How far the gesture in hand has moved the selection, if it only moves it. */
+  moved: Accessor<Point | undefined>;
   camera: Accessor<Camera>;
   size: Accessor<ViewSize | undefined>;
 }) {
@@ -76,6 +93,18 @@ export function createSceneMounts(options: {
     return ids.length ? transformedShapes(scene(), ids) : NO_SHAPES;
   });
 
+  const moveStep = createMemo(() => {
+    const moved = options.moved();
+    const size = options.size();
+    if (!moved || !size) return undefined;
+    const step =
+      Math.min(size.width, size.height) / MOVE_STEPS / camera().scale;
+    return `${Math.round(moved.x / step)} ${Math.round(moved.y / step)}`;
+  });
+  const placedOverrides = createMemo(() =>
+    moveStep() === undefined ? options.overrides() : untrack(options.overrides)
+  );
+
   const window = createMemo<Bounds | undefined>((previous) => {
     const size = options.size();
     if (!partial() || !size) return undefined;
@@ -89,7 +118,7 @@ export function createSceneMounts(options: {
     const bounds = window();
     if (!bounds) return undefined;
     return shapesToDraw(scene(), bounds, textScale(), {
-      overrides: transformed().size ? options.overrides() : {},
+      overrides: transformed().size ? placedOverrides() : {},
       transformed: transformed(),
     });
   });
@@ -101,6 +130,8 @@ export function createSceneMounts(options: {
   });
   const [pending, setPending] = createSignal(false);
   const rows = new Map<string, (text: boolean) => void>();
+
+  let zooming: ReturnType<typeof setTimeout> | undefined;
 
   /** What is left to do, the most visible first. */
   const changes = (): Change[] => {
@@ -115,9 +146,12 @@ export function createSceneMounts(options: {
       const text = target.get(id);
       if (text === undefined || drawn.get(id) === text) continue;
       const change = { id, drawn: true, text };
-      if (overlaps(bounds, view, padding)) inView.push(change);
-      else nearby.push(change);
+      const seen = overlaps(bounds, view, padding);
+      // Text waits for the end of a zoom, but for the one there is to read.
+      if (zooming !== undefined && drawn.has(id) && !(text && seen)) continue;
+      (seen ? inView : nearby).push(change);
     }
+    if (zooming !== undefined) return [...inView, ...nearby];
     for (const id of drawn.keys()) {
       if (target.has(id)) continue;
       const item = scene().items[id];
@@ -151,8 +185,10 @@ export function createSceneMounts(options: {
     const deadline = performance.now() + budget;
     let next = 0;
     while (next < left.length && performance.now() < deadline) {
-      apply(left.slice(next, next + CHUNK));
-      next += CHUNK;
+      const start = next;
+      for (let taken = 0; next < left.length && taken < CHUNK; next++)
+        taken += weight(left[next]!);
+      apply(left.slice(start, next));
     }
     left = left.slice(next);
     if (left.length && frame === undefined)
@@ -161,26 +197,41 @@ export function createSceneMounts(options: {
         drawSome();
       });
     if (drawn.size && !left.length) budget = FRAME_BUDGET_MS;
-    setPending(left.length > 0);
+    setPending(left.length > 0 || zooming !== undefined);
   };
   let planned = false;
+  const plan = () => {
+    if (planned) return;
+    planned = true;
+    setPending(true);
+    // After the change that asked for it and before the next paint: a shape
+    // drawn by hand must not blink, and the clock has to see the real cost.
+    queueMicrotask(() => {
+      planned = false;
+      if (disposed) return;
+      left = untrack(changes);
+      drawSome();
+    });
+  };
+  createRenderEffect(on(wanted, plan));
+  const scale = createMemo(() => camera().scale);
   createRenderEffect(
-    on(wanted, () => {
-      if (planned) return;
-      planned = true;
-      setPending(true);
-      // After the change that asked for it and before the next paint: a shape
-      // drawn by hand must not blink, and the clock has to see the real cost.
-      queueMicrotask(() => {
-        planned = false;
-        if (disposed) return;
-        left = untrack(changes);
-        drawSome();
-      });
-    })
+    on(
+      scale,
+      () => {
+        if (!drawn.size) return;
+        clearTimeout(zooming);
+        zooming = setTimeout(() => {
+          zooming = undefined;
+          plan();
+        }, ZOOM_REST_MS);
+      },
+      { defer: true }
+    )
   );
   onCleanup(() => {
     disposed = true;
+    clearTimeout(zooming);
     if (frame !== undefined) cancelAnimationFrame(frame);
   });
 

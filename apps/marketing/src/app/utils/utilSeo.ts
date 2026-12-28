@@ -29,21 +29,12 @@ export interface PageSeo {
    * signup steps — not as a landing page.
    */
   noindex?: boolean;
-  /** Language of the page, for `<html lang>`. Defaults to English. */
-  lang?: 'ru';
+  /** Language of the page, for `<html lang>`. Defaults to Russian. */
+  lang?: 'ru' | 'en';
 }
 
 export const SITE_NAME = 'Rox';
-export const DEFAULT_OG_IMAGE = `${APP_BASE_URL}/og/home-unified-2026-10-27.png`;
-
-// Homepage only: other product and article cards retain their own images.
-const HOMEPAGE_VIDEO_TAGS = [
-  ['og:video', `${APP_BASE_URL}/og/home-unified-2026-10-27.mp4`],
-  ['og:video:secure_url', `${APP_BASE_URL}/og/home-unified-2026-10-27.mp4`],
-  ['og:video:type', 'video/mp4'],
-  ['og:video:width', '1200'],
-  ['og:video:height', '630'],
-] as const;
+export const DEFAULT_OG_IMAGE = `${APP_BASE_URL}/og/rox-2026-12-28.png`;
 
 export function canonicalUrl(path: string): string {
   return path === '/' ? `${APP_BASE_URL}/` : `${APP_BASE_URL}${path}`;
@@ -89,12 +80,6 @@ export function buildSeoTagsHtml(seo: PageSeo): string[] {
     `<meta data-seo property="og:type" content="${type}">`,
     `<meta data-seo property="og:image" content="${escapeAttr(seo.image ?? DEFAULT_OG_IMAGE)}">`,
   ];
-  if (seo.path === '/') {
-    for (const [property, content] of HOMEPAGE_VIDEO_TAGS)
-      tags.push(
-        `<meta data-seo property="${property}" content="${escapeAttr(content)}">`
-      );
-  }
   if (type === 'article' && seo.publishedTime) {
     tags.push(
       `<meta data-seo property="article:published_time" content="${escapeAttr(seo.publishedTime)}">`
@@ -173,7 +158,7 @@ export function setPageSeo(page: PageSeo): void {
   const type = seo.type ?? 'website';
 
   document.title = seo.title;
-  document.documentElement.lang = seo.lang ?? 'en';
+  document.documentElement.lang = seo.lang ?? 'ru';
   upsertMeta('name', 'description', seo.description);
   upsertCanonical(url);
 
@@ -183,10 +168,6 @@ export function setPageSeo(page: PageSeo): void {
   upsertMeta('property', 'og:url', url);
   upsertMeta('property', 'og:type', type);
   upsertMeta('property', 'og:image', seo.image ?? DEFAULT_OG_IMAGE);
-  for (const [property, content] of HOMEPAGE_VIDEO_TAGS) {
-    if (seo.path === '/') upsertMeta('property', property, content);
-    else removeMeta('property', property);
-  }
 
   if (type === 'article' && seo.publishedTime) {
     upsertMeta('property', 'article:published_time', seo.publishedTime);

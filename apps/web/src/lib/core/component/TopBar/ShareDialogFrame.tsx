@@ -49,7 +49,7 @@ export function ShareCard(
       depth={2}
       hideBorder
       class={cn(
-        'rounded-[24px] bg-dialog',
+        'rounded-dialog bg-dialog',
         isMobile() ? 'rounded-none bg-transparent' : 'elevated-surface'
       )}
     >

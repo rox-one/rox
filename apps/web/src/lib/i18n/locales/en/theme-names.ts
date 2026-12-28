@@ -4,6 +4,7 @@ export default {
   roxDark: 'Rox Dark',
   roxLight: 'Rox Light',
   roxSky: 'Rox Sky',
+  mercury: 'Mercury',
   gruvbox: 'Gruvbox',
   void: 'Void',
   ember: 'Ember',

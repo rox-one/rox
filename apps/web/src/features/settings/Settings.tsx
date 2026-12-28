@@ -51,6 +51,7 @@ import ShieldIcon from '@icon/system/regular/shield-check.svg';
 import { useOutlookAvailable } from '@queries/auth/outlook-link';
 import { useRoxComputersRollout } from '@queries/computers/computers';
 import { useSearchParams } from '@solidjs/router';
+import { isMercuryInUse } from '@theme/signals/themeSignals';
 import {
   createEffect,
   createMemo,
@@ -193,6 +194,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
       calendarTeamSharing: calendarTeamSharing(),
       conversationDefaults: conversationDefaults().enabled,
       customTaskStatuses: customTaskStatuses().enabled,
+      mercury: isMercuryInUse(),
     })
   );
 

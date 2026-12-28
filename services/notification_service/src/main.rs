@@ -325,8 +325,10 @@ pub async fn main() -> anyhow::Result<()> {
             digest_window: std::time::Duration::from_secs(30 * 60),
         };
 
-    let egress_digest_batcher =
-        ::notification_outbound::digest_batcher::RedisDigestBatcher::new(redis_multiplexed_conn);
+    let egress_digest_batcher = ShownAddresses::new(
+        ::notification_outbound::digest_batcher::RedisDigestBatcher::new(redis_multiplexed_conn),
+        db.clone(),
+    );
 
     let egress_service = NotificationEgressService {
         queue: notification_queue,
