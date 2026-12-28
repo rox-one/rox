@@ -43,7 +43,7 @@ describe('website palette policy', () => {
       document
         .querySelector('meta[name="theme-color"]')
         ?.getAttribute('content')
-    ).toBe('#000000');
+    ).toBe('#0c0d0e');
   });
 
   it.each(ROUTES)('stays light on %s until the visitor chooses', (path) => {
@@ -60,7 +60,7 @@ describe('website palette policy', () => {
       document
         .querySelector('meta[name="theme-color"]')
         ?.getAttribute('content')
-    ).toBe('#ffffff');
+    ).toBe('#fafaf8');
     expect(sitePalette()).toBe('cream');
   });
 
@@ -167,7 +167,7 @@ describe('website palette policy', () => {
         document
           .querySelector('meta[name="theme-color"]')
           ?.getAttribute('content')
-      ).toBe(light ? '#ffffff' : '#000000');
+      ).toBe(light ? '#fafaf8' : '#0c0d0e');
     });
 
     it('reads the same storage key as the app', () => {

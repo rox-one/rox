@@ -207,3 +207,72 @@ it('shows the last read at once and starts a provider only after a fresh read st
   );
   expect(selected).not.toHaveBeenCalled();
 });
+
+
+it.each([{}, { yandex: false }, { yandex: 'true' }])(
+  'hides Yandex unless the server explicitly offers it: %j',
+  async (offer) => {
+    providers.mockResolvedValue({ gmail: true, outlook: false, imap: true, ...offer });
+    render(() => (
+      <EmailProviderSelectionDialog
+        open
+        mailOnly
+        onOpenChange={() => {}}
+        onSelect={() => {}}
+      />
+    ));
+    await screen.findByRole('button', { name: 'Gmail' });
+    expect(screen.queryByRole('button', { name: 'Yandex Mail' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Other/ }).textContent).toContain('Yandex Mail, Mail.ru');
+  }
+);
+
+it('offers Yandex as a dedicated mail-only selection', async () => {
+  providers.mockResolvedValue({ gmail: true, outlook: true, imap: true, yandex: true });
+  const selected = vi.fn();
+  const chooser = render(() => (
+    <EmailProviderSelectionDialog
+      open
+      mailOnly
+      onOpenChange={() => {}}
+      onSelect={selected}
+    />
+  ));
+  fireEvent.click(await screen.findByRole('button', { name: 'Yandex Mail' }));
+  expect(selected).toHaveBeenCalledExactlyOnceWith('YANDEX');
+  expect(screen.getByRole('button', { name: /^Other/ }).textContent).not.toContain('Yandex Mail');
+  chooser.unmount();
+  render(() => (
+    <EmailProviderSelectionDialog
+      open
+      mailOnly={false}
+      purpose="calendar"
+      onOpenChange={() => {}}
+      onSelect={selected}
+    />
+  ));
+  await screen.findByRole('button', { name: /Gmail/ });
+  expect(screen.queryByRole('button', { name: 'Yandex Mail' })).toBeNull();
+});
+
+it('does not start cached Yandex if a fresh read revokes the offer', async () => {
+  cached.mockReturnValue({ gmail: true, outlook: true, imap: true, yandex: true });
+  const pending = Promise.withResolvers<{ gmail: boolean; yandex: boolean }>();
+  providers.mockReturnValue(pending.promise);
+  const selected = vi.fn();
+  render(() => (
+    <EmailProviderSelectionDialog
+      open
+      mailOnly
+      onOpenChange={() => {}}
+      onSelect={selected}
+    />
+  ));
+  fireEvent.click(screen.getByRole('button', { name: 'Yandex Mail' }));
+  expect(selected).not.toHaveBeenCalled();
+  pending.resolve({ gmail: true, yandex: false });
+  await vi.waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Yandex Mail' })).toBeNull()
+  );
+  expect(selected).not.toHaveBeenCalled();
+});

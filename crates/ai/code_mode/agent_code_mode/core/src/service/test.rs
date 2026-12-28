@@ -313,6 +313,47 @@ async fn a_revision_fixes_an_earlier_program_with_only_its_edits() {
     );
 }
 
+/// A whole program sent beside a revision runs when the revision names no
+/// execution of the session, so it was only filler. Beside a real one,
+/// nothing says which was meant and nothing runs.
+#[tokio::test]
+async fn a_whole_program_runs_beside_a_revision_only_when_that_names_no_execution() {
+    let (service, _, store, _) = service();
+    let session = test_agent_session(AgentSessionId::new_from_uuid(rox_uuid::generate_uuid_v7()));
+    let earlier = ExecutionId::mint();
+    let source = "export async function main() { return {data: 42}; }";
+    let both = |named| ProgramRequest {
+        program: Program::SourceWithRevision {
+            source: source.into(),
+            revision: Revision {
+                execution_id: named,
+                edits: vec![SourceEdit {
+                    old_text: "42".into(),
+                    new_text: "43".into(),
+                }],
+            },
+        },
+        timeout_ms: 1000,
+    };
+    let run = |id, request| {
+        service.execute(
+            &session,
+            id,
+            ai_toolset::actor::ToolActor::Owner,
+            rox_uuid::Uuid::from_u128(1),
+            request,
+            CancellationToken::new(),
+        )
+    };
+
+    run(earlier, both(ExecutionId::mint())).await.unwrap();
+    assert_eq!(store.get(session.id, earlier).await.unwrap().source, source);
+
+    let refused = run(ExecutionId::mint(), both(earlier)).await;
+    assert!(matches!(refused, Err(CodeModeError::Invalid(_))));
+    assert_eq!(store.0.lock().unwrap().len(), 1);
+}
+
 #[tokio::test]
 async fn run_uses_session_owner_and_records_source_and_result_without_credential() {
     let (service, credentials, store, _) = service();
@@ -901,7 +942,7 @@ async fn a_delayed_call_cannot_adopt_a_new_turn_or_receive_credentials() {
             CancellationToken::new(),
         )
         .await;
-    assert!(matches!(result, Err(CodeModeError::Forbidden)));
+    assert!(matches!(result, Err(CodeModeError::StaleTurn)));
     assert!(credentials.0.lock().unwrap().is_empty());
     assert!(store.0.lock().unwrap().is_empty());
 }

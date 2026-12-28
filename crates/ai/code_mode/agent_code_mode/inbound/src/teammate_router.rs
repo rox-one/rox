@@ -40,7 +40,9 @@ impl IntoResponse for TeammateApiError {
             _ => None,
         };
         let (status, message) = match self.0 {
-            CodeModeError::Forbidden => (StatusCode::FORBIDDEN, "forbidden".to_owned()),
+            CodeModeError::Forbidden | CodeModeError::StaleTurn => {
+                (StatusCode::FORBIDDEN, "forbidden".to_owned())
+            }
             CodeModeError::NotFound => (StatusCode::NOT_FOUND, "not found".to_owned()),
             CodeModeError::Invalid(message) => (StatusCode::BAD_REQUEST, message),
             error @ CodeModeError::ConnectedAppUnreachable => {

@@ -1,4 +1,5 @@
-import { createSignal, For, Show } from 'solid-js';
+import Check from '@icon/system/regular/check.svg';
+import { createSignal, For, type JSX, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
@@ -15,12 +16,26 @@ export type Hint = {
   online?: boolean;
   icon?: SiteIconName;
   rows?: readonly (readonly [name: string, value: string])[];
+  /** The first lines of a letter. */
+  text?: string;
+  /** What a file holds, drawn small. */
+  picture?: () => JSX.Element;
+  /** Buttons of the card. Keep the list outside the hint, so it stays the same. */
+  actions?: readonly Action[];
+};
+export type Action = {
+  icon: SiteIconName;
+  title: string;
+  /** What the button says once it was pressed. */
+  done: string;
 };
 type Source = string | Hint | (() => string | Hint);
 
 /** The pointer rests this long before the first hint; the next come at once. */
 const DELAY_MS = 260;
 const NEXT_MS = 400;
+/** A card with buttons stays this long, so the pointer can get to them. */
+const REACH_MS = 260;
 const EDGE_PX = 10;
 const CONTROL = 'a, button, input, [role="slider"]';
 /** These keep what they mean to a screen reader, such as a removed text. */
@@ -56,9 +71,27 @@ export const isHinted = (scene: Element) => {
   return element !== undefined && scene.contains(element);
 };
 
+function ActionButton(props: { action: Action }) {
+  const [done, setDone] = createSignal(false);
+  return (
+    <button type="button" aria-pressed={done()} onClick={() => setDone(true)}>
+      <Show
+        when={done()}
+        fallback={<SiteIcon name={props.action.icon} size={13} />}
+      >
+        <Check width="13" height="13" aria-hidden="true" />
+      </Show>
+      {done() ? props.action.done : props.action.title}
+    </button>
+  );
+}
+
 function HintCard(props: { hint: Hint }) {
   return (
     <>
+      <Show when={props.hint.picture} keyed>
+        {(picture) => picture()}
+      </Show>
       <div class="rs-hint-head">
         <Show when={props.hint.who} keyed>
           {(who) => (
@@ -82,6 +115,9 @@ function HintCard(props: { hint: Hint }) {
           </Show>
         </div>
       </div>
+      <Show when={props.hint.text}>
+        <p>{props.hint.text}</p>
+      </Show>
       <Show when={props.hint.rows?.length}>
         <dl>
           <For each={props.hint.rows}>
@@ -93,6 +129,15 @@ function HintCard(props: { hint: Hint }) {
             )}
           </For>
         </dl>
+      </Show>
+      <Show when={props.hint.actions}>
+        {(actions) => (
+          <div class="rs-hint-actions">
+            <For each={actions()}>
+              {(action) => <ActionButton action={action} />}
+            </For>
+          </div>
+        )}
       </Show>
     </>
   );
@@ -116,10 +161,18 @@ function place(element: Element) {
   card.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
 }
 
+/** Buttons of the open card, if it has any. */
+const firstButton = () =>
+  anchor() ? card?.querySelector<HTMLElement>('button') : undefined;
+const inCard = (target: EventTarget | null) =>
+  Boolean(card?.contains(target as Node | null));
+
 function hide() {
   window.clearTimeout(timer);
   const element = anchor();
   if (!element) return;
+  if (card?.contains(document.activeElement))
+    (element as HTMLElement).focus({ preventScroll: true });
   element.removeAttribute('aria-describedby');
   setAnchor(undefined);
   card?.hidePopover?.();
@@ -134,7 +187,6 @@ function show(element: Element, by: typeof shownBy) {
     card = document.createElement('div');
     card.id = 'rs-hint';
     card.className = 'rs-hint';
-    card.setAttribute('role', 'tooltip');
     // The top layer: no panel can clip the card.
     card.setAttribute('popover', 'manual');
     render(
@@ -156,6 +208,7 @@ function show(element: Element, by: typeof shownBy) {
   if (card.parentElement !== parent) parent.append(card);
   setAnchor(element);
   element.setAttribute('aria-describedby', card.id);
+  card.setAttribute('role', firstButton() ? 'group' : 'tooltip');
   card.showPopover?.();
   place(element);
   // Scenes move their parts, so an open card keeps up with its element.
@@ -196,21 +249,24 @@ function listen() {
   listening = true;
   document.addEventListener('pointerover', (event) => {
     if (event.pointerType !== 'mouse' || event.buttons) return;
+    if (inCard(event.target)) return window.clearTimeout(timer);
     if (pressed?.contains(event.target as Node)) return;
     pressed = null;
     const element = nearest(event.target);
     if (element && element === anchor()) return window.clearTimeout(timer);
+    const isReachable = shownBy === 'mouse' && Boolean(firstButton());
     if (!element) {
       window.clearTimeout(timer);
-      if (shownBy === 'mouse') hide();
+      if (isReachable) timer = window.setTimeout(hide, REACH_MS);
+      else if (shownBy === 'mouse') hide();
       return;
     }
     const soon = anchor() || performance.now() - closedAt < NEXT_MS;
-    if (shownBy === 'mouse') hide();
+    if (shownBy === 'mouse' && !isReachable) hide();
     window.clearTimeout(timer);
     timer = window.setTimeout(
       () => show(element, 'mouse'),
-      soon ? 40 : DELAY_MS
+      soon && !isReachable ? 40 : DELAY_MS
     );
   });
   document.documentElement.addEventListener('pointerleave', () => {
@@ -220,6 +276,7 @@ function listen() {
     'pointerdown',
     (event) => {
       lastPointer = event.pointerType;
+      if (inCard(event.target)) return;
       const element = nearest(event.target);
       if (event.pointerType !== 'mouse') {
         // Safari on a phone sends no click from plain text of the page.
@@ -234,6 +291,7 @@ function listen() {
   document.addEventListener('click', (event) => {
     // A press of a key also arrives here, as a click without a pointer.
     if (lastPointer === 'mouse' || event.detail === 0) return;
+    if (inCard(event.target)) return;
     const element = nearest(event.target);
     const isLabel = element?.closest(CONTROL) && !read(element)?.note;
     if (!element || isLabel || element === anchor()) hide();
@@ -244,12 +302,17 @@ function listen() {
     if (sources.has(element) && element.matches(':focus-visible'))
       show(element, 'focus');
   });
-  document.addEventListener('focusout', () => {
+  document.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget;
+    if (inCard(next) || (inCard(event.target) && next === anchor())) return;
     if (shownBy === 'focus') hide();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') hide();
-    else walk(event);
+    if (event.key === 'Escape') return hide();
+    const part = anchor() === event.target && firstButton();
+    if (event.key !== 'Enter' || !part) return walk(event);
+    event.preventDefault();
+    part.focus();
   });
   document.addEventListener(
     'scroll',

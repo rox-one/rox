@@ -37,6 +37,7 @@ use {ai_usage_core::UsageContext, ai_usage_core::UsageRecorder};
 
 use super::anthropic::{AnthropicModel, LaidOutModel, SessionLayout};
 use super::anthropic_prompt_layout::AnthropicPromptLayout;
+use super::direct::{self, DIRECT_PROVIDER};
 use super::fixed_tools::FixedToolsModel;
 use super::gemini::{GeminiCompletionModel, GeminiModel, requires_gemini_4_client};
 use super::gemini_replay::GeminiReplaySession;
@@ -281,7 +282,10 @@ pub(crate) enum ProviderAgent<
         Agent<TracedModel<FixedToolsModel<openai::responses_api::ResponsesCompletionModel<H>>>>,
     ),
     /// No provisioned client serves the requested model.
-    Unavailable,
+    Unavailable {
+        /// Whether the call had to stay on the direct provider.
+        direct: bool,
+    },
     /// A test-only agent over an arbitrary completion model (e.g. a scripted
     /// fake), type-erased so arbitrary model types do not enter this enum.
     #[cfg(test)]
@@ -305,9 +309,14 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ProviderAge
         telemetry: GenAiContext,
     ) -> ChatCompletionStream<'static> {
         match self {
-            ProviderAgent::Unavailable => Box::pin(futures::stream::once(async move {
-                Err(AgentError::UnknownModel(model))
-            })),
+            ProviderAgent::Unavailable { direct } => {
+                let error = if *direct {
+                    AgentError::DirectOnly(model)
+                } else {
+                    AgentError::UnknownModel(model)
+                };
+                Box::pin(futures::stream::once(async move { Err(error) }))
+            }
             ProviderAgent::Anthropic(anthropic) => {
                 // After the agent's preamble, before the conversation: the
                 // second system block.
@@ -430,6 +439,9 @@ pub struct ModelRouter<H = ReqwestClient> {
     /// personal key can rebuild one provider's client without the
     /// deployment's shared key.
     compatible_bases: HashMap<String, String>,
+    /// The client of calls that must reach one provider and no other (see
+    /// [`direct`]).
+    direct: Option<Arc<openai::CompletionsClient<H>>>,
     /// Route Anthropic / fallback requests to `rox/rox-r1-max` when the
     /// deployment uses `ROX_API_KEY` without a live `ANTHROPIC_API_KEY`.
     prefer_rox_fallback: bool,
@@ -459,6 +471,7 @@ impl<H: HttpClientExt + Clone + 'static> ModelRouter<H> {
             gemini_replay: None,
             openai_compatible: HashMap::new(),
             compatible_bases: HashMap::new(),
+            direct: None,
             prefer_rox_fallback: false,
             rox_fallback_providers: HashSet::new(),
         }
@@ -606,6 +619,16 @@ fn has_live_provider_key(key: &str) -> bool {
         && !trimmed.starts_with("dummy")
 }
 
+/// The transport of a compatible provider's client: no retry or redirect may
+/// hide below the metering.
+fn compatible_http() -> Result<ReqwestClient, AgentError> {
+    Ok(ReqwestClient::builder()
+        .retry(reqwest::retry::never())
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|error| rig_core::http_client::Error::Instance(Box::new(error)))?)
+}
+
 /// Register Groq when its key is present. A missing key leaves other
 /// providers usable and logs that `groq/` ids will not route.
 fn register_groq(
@@ -619,7 +642,21 @@ fn register_groq(
         .map(|base| base.trim().to_string())
         .filter(|base| !base.is_empty())
         .unwrap_or_else(|| GROQ_DEFAULT_BASE_URL.to_string());
-    router.with_openai_provider(GROQ_PROVIDER, &base, key.as_ref())
+    let direct = openai::CompletionsClient::builder()
+        .api_key(key.as_ref())
+        .base_url(&base)
+        .http_client(
+            MeteredHttpClient::new(
+                compatible_http()?,
+                DIRECT_PROVIDER,
+                WireProtocol::ChatCompletions,
+            )
+            .with_direct_models(),
+        )
+        .build()?;
+    Ok(router
+        .with_openai_provider(GROQ_PROVIDER, &base, key.as_ref())?
+        .with_direct_client(direct))
 }
 
 /// Register Rox's own gateway when its key is present. A missing key leaves
@@ -685,6 +722,13 @@ impl<H: HttpClientExt + Clone + 'static> ModelRouter<H> {
     ) -> Self {
         self.openai_compatible
             .insert(provider.into(), Arc::new(client));
+        self
+    }
+
+    /// Bind the client of direct calls. Its transport must send every request to
+    /// [`DIRECT_PROVIDER`].
+    pub(crate) fn with_direct_client(mut self, client: openai::CompletionsClient<H>) -> Self {
+        self.direct = Some(Arc::new(client));
         self
     }
 
@@ -850,11 +894,7 @@ impl ModelRouter<MeteredHttpClient> {
         api_key: &str,
     ) -> Result<Self, AgentError> {
         let provider = provider.into();
-        let http = ReqwestClient::builder()
-            .retry(reqwest::retry::never())
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(|error| rig_core::http_client::Error::Instance(Box::new(error)))?;
+        let http = compatible_http()?;
         let client = openai::CompletionsClient::builder()
             .api_key(api_key)
             .base_url(base_url)
@@ -954,6 +994,26 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
             ));
         }
         Err(AgentError::UnknownModel(model.to_string()))
+    }
+
+    /// Route a call that must reach the direct provider: on `model` when that
+    /// provider serves it, on its default model otherwise. Fails without the
+    /// provider's key; nothing else may answer such a call.
+    pub(crate) fn route_direct(&self, model: &str) -> Result<RoutedModel<'static, H>, AgentError> {
+        let Some(client) = &self.direct else {
+            tracing::error!("no key for the direct provider; refusing the call");
+            return Err(AgentError::DirectOnly(model.to_owned()));
+        };
+        let name = direct::direct_model_id(model).unwrap_or(direct::DIRECT_DEFAULT_MODEL);
+        Ok(RoutedModel::OpenAiChatCompletions(
+            OpenAiChatCompletionsModel::new(
+                Model {
+                    provider: std::borrow::Cow::Borrowed(DIRECT_PROVIDER),
+                    name: std::borrow::Cow::Borrowed(name),
+                },
+                Arc::clone(client),
+            ),
+        ))
     }
 
     /// Route a model. Only the legacy catalog allows an unavailable model to

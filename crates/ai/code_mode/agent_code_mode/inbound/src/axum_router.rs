@@ -149,7 +149,9 @@ pub struct CodeExecutionApiError(pub(crate) CodeModeError);
 impl IntoResponse for CodeExecutionApiError {
     fn into_response(self) -> Response {
         match self.0 {
-            CodeModeError::Forbidden => (StatusCode::FORBIDDEN, "forbidden").into_response(),
+            CodeModeError::Forbidden | CodeModeError::StaleTurn => {
+                (StatusCode::FORBIDDEN, "forbidden").into_response()
+            }
             CodeModeError::NotFound => {
                 (StatusCode::NOT_FOUND, "code execution not found").into_response()
             }

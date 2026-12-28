@@ -182,10 +182,31 @@ export default {
   initiative: 'Предложения по своей инициативе',
   initiativeLabel: 'Искать, что предложить',
   initiativeDescription:
-    'По будням утром бот просматривает вашу почту, сообщения, календарь и задачи и пишет в свой чат, что он мог бы для вас сделать. Он только читает и ничего не делает, пока вы не попросите.',
+    'Бот сам просматривает вашу почту, сообщения, календарь и задачи и пишет в свой чат, что нашёл и что мог бы сделать. Он только читает и ничего не делает без вашего согласия. Напишите ему в чате, что было полезно, а что нет, и он это учтёт.',
   initiativeCost:
     'Каждый просмотр расходует дневной лимит ваших ботов. Когда лимит подходит к концу, просмотры прекращаются первыми.',
   initiativeLoading: 'Загрузка предложений',
+  initiativeOnSchedule: 'Каждое утро',
+  initiativeOnScheduleDescription: 'Раз в день, когда начинается ваш день.',
+  initiativeOnEvents: 'Когда что-то происходит',
+  initiativeOnEventsDescription:
+    'После нового письма, сообщения вам, комментария или задачи и перед встречей. Бот ждёт, пока всё уляжется, и смотрит события вместе.',
+  initiativeKinds: 'Что предлагать',
+  initiativeKindsDescription:
+    'Не больше трёх за раз и только то, что того стоит.',
+  initiativeKind_scenario: 'Сценарии',
+  initiativeKind_automation: 'Автоматизации',
+  initiativeKind_collection: 'Подборки',
+  initiativeKind_brief: 'Брифы',
+  initiativeKind_insight: 'Инсайты',
+  initiativeHours: 'Часы',
+  initiativeHoursDescription:
+    'Сам бот пишет только в эти часы, по часовому поясу вашего календаря.',
+  initiativeFrom: 'Пишет с',
+  initiativeUntil: 'Пишет до',
+  initiativeWeekends: 'И по выходным',
+  initiativeLooks: 'Просмотров по событиям в день',
+  initiativeLooksDescription: 'Не больше этого, с паузами между ними.',
   grants: 'Постоянные разрешения',
   grantsDescription: 'Что бот может делать, не спрашивая вас каждый раз.',
   grantsEmpty: 'Их нет.',

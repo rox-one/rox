@@ -51,7 +51,7 @@ function CardRoot(props: CardProps) {
           variant() === 'ghost' &&
             'border border-transparent bg-transparent text-ink',
           variant() === 'outlined' &&
-            'border border-edge-muted bg-transparent text-ink',
+            'border border-card-line bg-card-fill text-ink',
           variant() === 'filled' && 'border border-edge bg-surface text-ink',
           local.class
         )}

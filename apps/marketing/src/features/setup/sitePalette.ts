@@ -14,8 +14,8 @@ export type SitePalette = 'cream' | 'dark';
 export const SITE_PALETTE_STORAGE_KEY = 'macro-site-palette';
 
 const THEME_COLOR: Record<SitePalette, string> = {
-  cream: '#ffffff',
-  dark: '#000000',
+  cream: '#fafaf8',
+  dark: '#0c0d0e',
 };
 
 function isSitePalette(value: string | null): value is SitePalette {

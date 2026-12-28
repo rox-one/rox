@@ -9,6 +9,7 @@ use rox_user_id::{
     user_id::{RoxUserId, RoxUserIdStr},
 };
 use service_urls::AppServiceUrl;
+use tokio::sync::Notify;
 use tower::util::ServiceExt;
 use uuid::Uuid;
 use {
@@ -33,7 +34,10 @@ use github_core::{
     ports::GithubSyncService,
 };
 
-use super::{GithubSyncRouterState, github_sync_router};
+use super::{
+    GithubSyncRouterState, GithubWebhookEventExtractor, github_sync_router,
+    github_webhook_event_handler,
+};
 
 const USER_ID: &str = "macro|github-installer@example.com";
 
@@ -196,6 +200,9 @@ struct CompleteCall {
 struct MockGithubSyncService {
     begin_calls: Arc<Mutex<Vec<BeginCall>>>,
     complete_calls: Arc<Mutex<Vec<CompleteCall>>>,
+    webhook_started: Notify,
+    webhook_released: Notify,
+    webhook_finished: Notify,
 }
 
 impl MockGithubSyncService {
@@ -203,6 +210,9 @@ impl MockGithubSyncService {
         Self {
             begin_calls: Arc::new(Mutex::new(Vec::new())),
             complete_calls: Arc::new(Mutex::new(Vec::new())),
+            webhook_started: Notify::new(),
+            webhook_released: Notify::new(),
+            webhook_finished: Notify::new(),
         }
     }
 
@@ -229,7 +239,10 @@ impl GithubSyncService for MockGithubSyncService {
         &self,
         _webhook_event: &ValidatedGithubWebhookEvent,
     ) -> Result<(), GithubError> {
-        unimplemented!()
+        self.webhook_started.notify_one();
+        self.webhook_released.notified().await;
+        self.webhook_finished.notify_one();
+        Ok(())
     }
 
     async fn begin_installation_setup(
@@ -497,4 +510,33 @@ async fn wrong_path_returns_not_found() {
     let response = router.oneshot(request("/wrong-path")).await.unwrap();
 
     assert_eq!(response.status(), axum::http::StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn webhook_work_finishes_after_the_sender_hangs_up() {
+    let service = Arc::new(MockGithubSyncService::new());
+    let state = GithubSyncRouterState {
+        service: service.clone(),
+        entity_access_service: Arc::new(TestEntityAccessService { team_id: None }),
+        authorization_state: RoxAuthorizationState::new(Arc::new(TestAuthorizationService)),
+    };
+    let event = ValidatedGithubWebhookEvent::new("installation".to_string(), serde_json::json!({}));
+    let mut handler = Box::pin(github_webhook_event_handler(
+        axum::extract::State(state),
+        GithubWebhookEventExtractor(event),
+    ));
+
+    tokio::select! {
+        _ = &mut handler => panic!("the work was not released yet"),
+        () = service.webhook_started.notified() => {}
+    }
+    drop(handler);
+    service.webhook_released.notify_one();
+
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        service.webhook_finished.notified(),
+    )
+    .await
+    .expect("the work stopped with the request");
 }

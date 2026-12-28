@@ -39,3 +39,6 @@ Add or change models with the `upgrade-model` skill; pricing is in `ai_usage`.
 - Accepted rounds emit `StreamPart::ModelRound` with replayable reasoning
   (OpenAI encrypted, Anthropic signed); `to_rig_messages_replaying` replays only
   to the same model (`src/assistant_rounds.rs`); Gemini emits none.
+- With `GOOGLE_MAIL_DIRECT_AI` on, calls for people with Google mail run only on
+  the direct provider's own models (`src/direct_policy.rs`, `src/model/direct.rs`);
+  a process without an installed `DirectAiPolicy` treats everyone so.

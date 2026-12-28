@@ -5,6 +5,7 @@ export type ConnectionFactId =
   | 'owner'
   | 'access'
   | 'sync'
+  | 'tasks'
   | 'history'
   | 'limits'
   | 'disconnect';
@@ -38,6 +39,7 @@ export function connectionFactLabel(id: ConnectionFactId): string {
     .with('owner', () => t('settingsIntegrations.factOwner'))
     .with('access', () => t('settingsIntegrations.factAccess'))
     .with('sync', () => t('settingsIntegrations.factSync'))
+    .with('tasks', () => t('settingsIntegrations.factTasks'))
     .with('history', () => t('settingsIntegrations.factHistory'))
     .with('limits', () => t('settingsIntegrations.factLimits'))
     .with('disconnect', () => t('settingsIntegrations.factDisconnect'))
@@ -94,6 +96,7 @@ export function connectionFacts(subject: ConnectionSubject): ConnectionFact[] {
       },
       { id: 'access' as const, text: t('settingsIntegrations.githubAccess') },
       { id: 'sync' as const, text: t('settingsIntegrations.githubSync') },
+      { id: 'tasks' as const, text: t('settingsIntegrations.githubTasks') },
       {
         id: 'disconnect' as const,
         text: t('settingsIntegrations.githubDisconnect'),

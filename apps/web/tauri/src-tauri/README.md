@@ -294,11 +294,12 @@ at 1.25× and eight or more at 1.375×. Starting up and alerts retain their
 original pace. A count change keeps the current phase. The rate follows
 activity seen by this client.
 
-The Dock and tray repeat R → O → X → R from sign-in onwards. The independent
-status badge leaves that clock running during transfers, decisions and errors.
-Motion pauses on request and under Reduce Motion. The icon then retains the
-first R, badge and any progress until motion resumes. The pre-login preference
-event carries a boolean and cannot acknowledge a pending menu action.
+The Dock and tray repeat the shared mark sequence from sign-in onwards. The
+independent status badge leaves that clock running during transfers, decisions
+and errors. Motion pauses only on request; Reduce Motion stills just the light
+on the tile. A paused icon retains the first R, badge and any progress until
+motion resumes. The pre-login preference event carries a boolean and cannot
+acknowledge a pending menu action.
 
 On Linux, AppIndicator needs a temporary PNG for each update. The renderer
 skips repeated poses and samples transitions at 120 ms intervals to limit

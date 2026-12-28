@@ -37,6 +37,8 @@ password_events = { workspace = true }
 clap = { workspace = true }
 computer_id = { workspace = true }
 genai_telemetry = { workspace = true }
+email_links_core = { workspace = true }
+email_links_outbound = { workspace = true }
 email_reply_writer_core = { workspace = true }
 email_reply_writer_inbound = { workspace = true }
 email_reply_writer_outbound = { workspace = true }

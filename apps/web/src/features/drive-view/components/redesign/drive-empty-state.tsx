@@ -60,7 +60,7 @@ export function DriveContentSkeleton(props: {
         <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
           <For each={ROW_WIDTHS}>
             {() => (
-              <div class="flex flex-col overflow-hidden rounded-xl border border-edge-muted bg-panel">
+              <div class="flex flex-col overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-panel))">
                 <Skeleton.Box radius="sm" class="h-28 w-full rounded-none" />
                 <div class="flex flex-col p-3">
                   <Skeleton.Line width="3/4" />

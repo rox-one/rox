@@ -7315,6 +7315,11 @@
         "description": "Editable fields for ai inference, before submission and identity resolution.",
         "additionalProperties": false
       },
+      "AllowScope": {
+        "type": "string",
+        "description": "How far an approval reaches.",
+        "enum": ["once", "session"]
+      },
       "AnswerActionRequest": {
         "type": "object",
         "description": "Body answering a request.",
@@ -7730,6 +7735,25 @@
           }
         }
       },
+      "BuiltInApp": {
+        "type": "object",
+        "description": "An app Rox serves itself, and how to use it there.",
+        "required": ["app_slug", "name", "use_instead"],
+        "properties": {
+          "app_slug": {
+            "type": "string",
+            "description": "The app's slug."
+          },
+          "name": {
+            "type": "string",
+            "description": "The app's name."
+          },
+          "use_instead": {
+            "type": "string",
+            "description": "How to reach its data in Rox. Do this instead of connecting the app."
+          }
+        }
+      },
       "ByChannel": {
         "type": "object",
         "description": "How often the agent dealt with someone, by channel.",
@@ -7892,7 +7916,7 @@
       "CapabilityHarnessDto": {
         "type": "string",
         "description": "Harness names accepted by the capability-discovery endpoint.",
-        "enum": ["in-memory", "cursor", "roxd"]
+        "enum": ["in-memory", "cursor", "macrod"]
       },
       "CaptureAttemptDto": {
         "type": "object",
@@ -8749,6 +8773,11 @@
         "description": "Surface of a review decision.",
         "enum": ["card", "chat", "inbox"]
       },
+      "DeclineReason": {
+        "type": "string",
+        "description": "Why an asked program didn't run.",
+        "enum": ["denied", "cancelled", "expired"]
+      },
       "DiscoverAgentCapabilitiesRequest": {
         "type": "object",
         "description": "HTTP request selecting one provider to probe.",
@@ -8788,6 +8817,13 @@
         "description": "Discovery metadata and optional markup for a user-controlled auth flow.",
         "required": ["result"],
         "properties": {
+          "built_in": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuiltInApp"
+            },
+            "description": "Apps Rox serves itself. Use each as it says, never connect it, and do\nnot read a missing connection as missing access."
+          },
           "connect_markup": {
             "type": ["string", "null"],
             "description": "Include verbatim only if an advertised tool supports the requested task."
@@ -9482,6 +9518,77 @@
         "format": "uuid",
         "description": "Caller-selected UUID persisted in tool input before execution begins."
       },
+      "ExecutionPermission": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "It may call a method set to deny (or unknown); nothing ran.",
+            "required": ["methods", "status"],
+            "properties": {
+              "methods": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GatedMethod"
+                },
+                "description": "The denied methods."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["blocked"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "It needed the owner's approval and didn't get it; nothing ran.",
+            "required": ["reason", "methods", "status"],
+            "properties": {
+              "methods": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GatedMethod"
+                },
+                "description": "The methods asked about."
+              },
+              "reason": {
+                "$ref": "#/components/schemas/DeclineReason",
+                "description": "Why."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["declined"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The owner approved the asked methods and it ran.",
+            "required": ["asked", "scope", "status"],
+            "properties": {
+              "answeredBy": {
+                "type": ["string", "null"],
+                "description": "Who approved it."
+              },
+              "asked": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GatedMethod"
+                },
+                "description": "The methods asked about."
+              },
+              "scope": {
+                "$ref": "#/components/schemas/AllowScope",
+                "description": "Once or for the session."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["allowed"]
+              }
+            }
+          }
+        ],
+        "description": "What the gate decided about a [`CodeModeKind::Permissions`] execution,\non its record and receipt. Absent on TypeScript executions and on\npermission executions that asked nothing, so flag-off records and\nreceipts serialize exactly as on main."
+      },
       "ExecutionRecord": {
         "type": "object",
         "description": "Durable source and final outcome, with historical bridge calls when present.\nThe full journal is not included in the model's tool result.",
@@ -9789,6 +9896,41 @@
         "type": "string",
         "description": "What happened to a file, on the wire.",
         "enum": ["added", "modified", "deleted", "renamed"]
+      },
+      "GatedMethod": {
+        "type": "object",
+        "description": "One method a gate decision is about: the catalog's description, its\nresolved state and where that came from.",
+        "required": ["method", "state", "level"],
+        "properties": {
+          "entity": {
+            "type": ["string", "null"],
+            "description": "Its SDK entity; absent for a method the SDK doesn't know."
+          },
+          "entityLabel": {
+            "type": ["string", "null"],
+            "description": "The entity's display name; absent for an unknown method."
+          },
+          "kind": {
+            "type": ["string", "null"],
+            "description": "Its kind; absent for an unknown method."
+          },
+          "level": {
+            "type": "string",
+            "description": "Where the state came from."
+          },
+          "method": {
+            "type": "string",
+            "description": "The method key, e.g. `Task.rename`."
+          },
+          "state": {
+            "type": "string",
+            "description": "Its resolved state."
+          },
+          "summary": {
+            "type": ["string", "null"],
+            "description": "One line on what it does; absent for an unknown method."
+          }
+        }
       },
       "GitRefDto": {
         "type": "object",
@@ -10375,7 +10517,7 @@
       "ModelHarnessDto": {
         "type": "string",
         "description": "Harness names accepted by the model discovery endpoint.",
-        "enum": ["in-memory", "cursor", "roxd"]
+        "enum": ["in-memory", "cursor", "macrod"]
       },
       "MonthlyWeekday": {
         "type": "object",
@@ -10845,7 +10987,7 @@
       },
       "ProxyCountry": {
         "type": "string",
-        "description": "A country a residential exit can be in: one of the ISO 3166-1 countries\nMacro buys exits in, as its alpha-2 code.",
+        "description": "A country a residential exit can be in: one of the ISO 3166-1 countries\nRox buys exits in, as its alpha-2 code.",
         "enum": [
           "AU",
           "BR",
@@ -12588,122 +12730,6 @@
             "type": "string",
             "format": "uuid",
             "description": "The session id."
-          }
-        }
-      },
-      "AllowScope": {
-        "type": "string",
-        "description": "How far an approval reaches.",
-        "enum": ["once", "session"]
-      },
-      "DeclineReason": {
-        "type": "string",
-        "description": "Why an asked program didn't run.",
-        "enum": ["denied", "cancelled", "expired"]
-      },
-      "ExecutionPermission": {
-        "oneOf": [
-          {
-            "type": "object",
-            "description": "It may call a method set to deny (or unknown); nothing ran.",
-            "required": ["methods", "status"],
-            "properties": {
-              "methods": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/GatedMethod"
-                },
-                "description": "The denied methods."
-              },
-              "status": {
-                "type": "string",
-                "enum": ["blocked"]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "It needed the owner's approval and didn't get it; nothing ran.",
-            "required": ["reason", "methods", "status"],
-            "properties": {
-              "methods": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/GatedMethod"
-                },
-                "description": "The methods asked about."
-              },
-              "reason": {
-                "$ref": "#/components/schemas/DeclineReason",
-                "description": "Why."
-              },
-              "status": {
-                "type": "string",
-                "enum": ["declined"]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "The owner approved the asked methods and it ran.",
-            "required": ["asked", "scope", "status"],
-            "properties": {
-              "answeredBy": {
-                "type": ["string", "null"],
-                "description": "Who approved it."
-              },
-              "asked": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/GatedMethod"
-                },
-                "description": "The methods asked about."
-              },
-              "scope": {
-                "$ref": "#/components/schemas/AllowScope",
-                "description": "Once or for the session."
-              },
-              "status": {
-                "type": "string",
-                "enum": ["allowed"]
-              }
-            }
-          }
-        ],
-        "description": "What the gate decided about a [`CodeModeKind::Permissions`] execution,\non its record and receipt. Absent on TypeScript executions and on\npermission executions that asked nothing, so flag-off records and\nreceipts serialize exactly as on main."
-      },
-      "GatedMethod": {
-        "type": "object",
-        "description": "One method a gate decision is about: the catalog's description, its\nresolved state and where that came from.",
-        "required": ["method", "state", "level"],
-        "properties": {
-          "entity": {
-            "type": ["string", "null"],
-            "description": "Its SDK entity; absent for a method the SDK doesn't know."
-          },
-          "entityLabel": {
-            "type": ["string", "null"],
-            "description": "The entity's display name; absent for an unknown method."
-          },
-          "kind": {
-            "type": ["string", "null"],
-            "description": "Its kind; absent for an unknown method."
-          },
-          "level": {
-            "type": "string",
-            "description": "Where the state came from."
-          },
-          "method": {
-            "type": "string",
-            "description": "The method key, e.g. `Task.rename`."
-          },
-          "state": {
-            "type": "string",
-            "description": "Its resolved state."
-          },
-          "summary": {
-            "type": ["string", "null"],
-            "description": "One line on what it does; absent for an unknown method."
           }
         }
       }
