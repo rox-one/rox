@@ -142,7 +142,7 @@ RoxD starts your agent as a program on your machine and talks to it over the [Ag
 
 ### Agents RoxD finds
 
-RoxD offers these agents when their command is on your `PATH`: Claude Code, Codex, OpenCode, OpenClaw, Hermes, oh-my-pi, Cursor CLI, Gemini CLI, GitHub Copilot CLI, Qwen Code, Kimi Code, Cline, Kilo, Kiro CLI, Auggie, Factory Droid, Mistral Vibe, Amp, Devin, Junie, Grok Build, Qoder CLI, CodeBuddy Code, pi, DeepAgents, GLM Agent, DimCode, Dirac, Stakpak, VT Code, Crow CLI, and Goose. Run `roxd detect-agents` to see which ones it finds on your machine.
+RoxD offers these agents when their command is on your `PATH`: Claude Code, Codex, OpenCode, OpenClaw, Hermes, oh-my-pi, Cursor CLI, Gemini CLI, GitHub Copilot CLI, Qwen Code, Kimi Code, Cline, Kilo, Kiro CLI, Auggie, Factory Droid, Mistral Vibe, Amp, Devin, Junie, Grok Build, Qoder CLI, CodeBuddy Code, pi, DeepAgents, GLM Agent, DimCode, Dirac, Stakpak, VT Code, Crow CLI, Autohand Code, Corust Agent, Harn, Kimchi, siGit Code, and Goose. Run `roxd detect-agents` to see which ones it finds on your machine.
 
 ### Your own agent
 
@@ -154,7 +154,7 @@ For any other agent, enter the command that starts it in ACP mode:
 
 Give the program's full path or a name on your `PATH`. Put secrets in the agent's own configuration, not in the command. RoxD runs whatever you enter with your account's access to files, so use only programs you trust.
 
-If the agent asks for a login when a session opens, RoxD starts the login the agent offers, usually a page in the browser on that machine. An agent that can only sign in from its own terminal has to be signed in there first.
+If the agent asks for a login when a session opens, RoxD starts the login the agent offers, usually a page in the browser on that machine. If you finish later than about 45 seconds, send your message again. An agent that can only sign in from its own terminal has to be signed in there first, and so does any agent you set up in the desktop app, because setup reads its models.
 
 Each RoxD profile runs one agent. To run several on one machine, pair one profile per agent: `roxd --profile gemini`, `roxd --profile my-agent`. The desktop app runs one agent at a time.
 

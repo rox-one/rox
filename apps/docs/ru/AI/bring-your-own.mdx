@@ -1,5 +1,5 @@
 ---
-source: "bbf916423fab"
+source: "40abb7de6578"
 description: "Запускайте своего агента из Rox или дайте ему доступ к рабочему пространству."
 ---
 
@@ -143,7 +143,7 @@ RoxD запускает агента как программу на вашем �
 
 ### Каких агентов RoxD находит сам
 
-RoxD предлагает этих агентов, если их команда есть в `PATH`: Claude Code, Codex, OpenCode, OpenClaw, Hermes, oh-my-pi, Cursor CLI, Gemini CLI, GitHub Copilot CLI, Qwen Code, Kimi Code, Cline, Kilo, Kiro CLI, Auggie, Factory Droid, Mistral Vibe, Amp, Devin, Junie, Grok Build, Qoder CLI, CodeBuddy Code, pi, DeepAgents, GLM Agent, DimCode, Dirac, Stakpak, VT Code, Crow CLI и Goose. Команда `roxd detect-agents` покажет, кого он нашёл на вашем компьютере.
+RoxD предлагает этих агентов, если их команда есть в `PATH`: Claude Code, Codex, OpenCode, OpenClaw, Hermes, oh-my-pi, Cursor CLI, Gemini CLI, GitHub Copilot CLI, Qwen Code, Kimi Code, Cline, Kilo, Kiro CLI, Auggie, Factory Droid, Mistral Vibe, Amp, Devin, Junie, Grok Build, Qoder CLI, CodeBuddy Code, pi, DeepAgents, GLM Agent, DimCode, Dirac, Stakpak, VT Code, Crow CLI, Autohand Code, Corust Agent, Harn, Kimchi, siGit Code и Goose. Команда `roxd detect-agents` покажет, кого он нашёл на вашем компьютере.
 
 ### Свой агент
 
@@ -155,7 +155,7 @@ RoxD предлагает этих агентов, если их команда 
 
 Укажите полный путь к программе или имя, которое есть в `PATH`. Ключи и пароли храните в настройках самого агента, а не в команде. RoxD запустит то, что вы введёте, с доступом вашей учётной записи к файлам, поэтому указывайте только программы, которым доверяете.
 
-Если при открытии сессии агент просит войти, RoxD запускает вход, который предлагает сам агент: обычно это страница в браузере на том же компьютере. Если агент умеет входить только в своём терминале, сначала войдите там.
+Если при открытии сессии агент просит войти, RoxD запускает вход, который предлагает сам агент: обычно это страница в браузере на том же компьютере. Если вход занял больше 45 секунд, отправьте сообщение ещё раз. Если агент умеет входить только в своём терминале, сначала войдите там. То же нужно перед настройкой в приложении для компьютера: она читает список моделей агента.
 
 Один профиль RoxD запускает одного агента. Чтобы на одном компьютере работали несколько, подключите по профилю на каждого: `roxd --profile gemini`, `roxd --profile my-agent`. Приложение для компьютера запускает одного агента за раз.
 
