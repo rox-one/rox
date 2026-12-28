@@ -346,7 +346,7 @@ describe('onboarding flow', () => {
         .filter((e) => e.event === 'onboarding_v4_step')
         .map((e) => e.data)
     ).toContainEqual({ step: 'personal', index: 2, state: 'skipped' });
-    expect(screen.queryByText('Get more with Pro.')).toBeNull();
+    expect(screen.queryByText('Больше возможностей с Pro.')).toBeNull();
     expect(screen.queryByText('Claude и GPT бесплатно на 30 дней.')).toBeNull();
   });
 
@@ -592,7 +592,7 @@ describe('onboarding flow', () => {
     sessionStorage.clear();
     setup({ step: 'plan' });
     await heading('Создайте организацию.');
-    expect(screen.queryByText('Get more with Pro.')).toBeNull();
+    expect(screen.queryByText('Больше возможностей с Pro.')).toBeNull();
     expect(screen.queryByText('Claude и GPT бесплатно на 30 дней.')).toBeNull();
   });
 
@@ -632,8 +632,8 @@ describe('onboarding flow', () => {
       checkoutReturn: { t: 'success', tier: 'premium' },
     });
     await heading(/Подключите рабочую/);
-    expect(screen.queryByText('Get more with Pro.')).toBeNull();
-    expect(screen.queryByText('Your workspace is ready.')).toBeNull();
+    expect(screen.queryByText('Больше возможностей с Pro.')).toBeNull();
+    expect(screen.queryByText('Рабочее пространство готово.')).toBeNull();
     expect(screen.queryByText('Claude и GPT бесплатно на 30 дней.')).toBeNull();
   });
 
@@ -812,7 +812,7 @@ describe('onboarding flow', () => {
     expect(
       screen.queryByRole('button', { name: 'Продолжить с Free' })
     ).toBeNull();
-    expect(screen.queryByText('Get more with Pro.')).toBeNull();
+    expect(screen.queryByText('Больше возможностей с Pro.')).toBeNull();
     expect(redirect).not.toHaveBeenCalled();
   });
 
@@ -843,7 +843,7 @@ describe('onboarding flow', () => {
     expect(
       screen.getByRole('heading', { name: 'Создайте организацию.' })
     ).toBeTruthy();
-    expect(screen.queryByText('Your workspace is ready.')).toBeNull();
+    expect(screen.queryByText('Рабочее пространство готово.')).toBeNull();
     expect(readSavedStep(FAKE_VIEWER_ID)).toBe('team');
     expect(save).toHaveBeenCalledOnce();
     expect(navigate).not.toHaveBeenCalled();
