@@ -21,8 +21,12 @@
   --rx-float:
     0 0 0 1px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 30%),
     0 16px 40px -12px rgb(0 0 0 / 60%);
-  --rx-glass: rgb(0 0 0 / 62%);
-  --rx-shine: rgb(255 255 255 / 5%);
+  --rx-glass: rgb(22 28 34 / 58%);
+  --rx-pill: rgb(255 255 255 / 12%);
+  --rx-pill-shadow: none;
+  --rx-bar-shadow:
+    0 0 0 1px rgb(255 255 255 / 9%), 0 8px 28px -8px rgb(0 0 0 / 70%);
+  --rx-shine: rgb(255 255 255 / 4.6%);
   /* A dark panel keeps the same ink in both palettes. */
   --rx-mail: #7db4e6;
   --rx-task: #5bc596;
@@ -36,7 +40,12 @@
   --rx-width: 1280px;
   --rx-pad: clamp(20px, 2.8vw, 40px);
   --rx-gap: clamp(72px, 8.9vw, 128px);
-  --rx-header: 56px;
+  /* The menu floats: a gap, the bar and a gap. */
+  --rx-header-gap: 10px;
+  --rx-header-bar: 48px;
+  --rx-header: calc(2 * var(--rx-header-gap) + var(--rx-header-bar));
+  /* How much of a tone colors a card, see .rx-tile[data-tint]. */
+  --rx-tint: 16%;
   --rx-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* A spring with one soft overshoot (stiffness 180, damping 17), sampled. */
   --rx-spring: linear(
@@ -64,8 +73,15 @@ html[data-palette="cream"] {
   --rx-float:
     0 0 0 1px rgb(20 22 25 / 5%), 0 1px 2px rgb(0 0 0 / 3%),
     0 12px 32px -12px rgb(0 0 0 / 12%);
-  --rx-glass: rgb(255 255 255 / 68%);
-  --rx-shine: rgb(255 255 255 / 85%);
+  --rx-glass: rgb(255 255 255 / 52%);
+  --rx-pill: #fff;
+  --rx-pill-shadow:
+    0 1px 2px rgb(15 23 42 / 6%), 0 0 0 0.5px rgb(15 23 42 / 6%);
+  --rx-bar-shadow:
+    0 0 0 1px rgb(17 17 19 / 7%), 0 1px 2px rgb(15 23 42 / 4%),
+    0 8px 24px rgb(15 23 42 / 6%);
+  --rx-tint: 11%;
+  --rx-shine: rgb(255 255 255 / 78%);
   --rx-mail: #2c6aa8;
   --rx-task: #1b7a50;
   --rx-call: #a4521b;
@@ -155,14 +171,5 @@ html[data-palette="cream"] {
 @media (pointer: coarse) {
   .rx-button {
     min-height: 44px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rx-app-icon,
-  .rx-button {
-    transition: none;
-  }
-  .rx-button:is(:hover, :active) {
-    transform: none;
   }
 }
