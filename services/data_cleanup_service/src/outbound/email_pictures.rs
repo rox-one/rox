@@ -150,7 +150,7 @@ pub async fn due(pool: &PgPool, bounds: &Bounds) -> Result<Due, Report> {
 
 /// Erase the oldest unused files that no new email can be handed, and retire
 /// the mappings of the others.
-#[tracing::instrument(name = "data_cleanup.email_pictures", skip_all, err)]
+#[tracing::instrument(name = "data_cleanup.email_pictures", skip_all, fields(unused = tracing::field::Empty, erased = tracing::field::Empty, retired = tracing::field::Empty, failed = tracing::field::Empty), err)]
 pub async fn erase<F: StoredFiles>(
     pool: &PgPool,
     stored: &F,
@@ -168,13 +168,17 @@ pub async fn erase<F: StoredFiles>(
     })
     .await?;
 
+    let cutoff = bounds.now - UNUSED_PICTURE_GRACE;
     let mut run = Erased::default();
     for (_, file) in batch {
         if bounds.out_of_time() {
             break;
         }
-        // Rows written since the first look mean that the file is in use again.
+        // A row that went or was written since the first look: decide in a later run.
         let rows = rows.remove(&file).unwrap_or_default();
+        if rows.is_empty() || rows.iter().any(|row| row.created_at >= cutoff) {
+            continue;
+        }
         let shared = unused.files.get(&file).is_none_or(|picture| picture.shared);
         let outcome = if shared || rows.iter().any(|row| !row.is_copy()) {
             retire(&mappings, &rows).await.map(|()| run.queued += 1)
@@ -188,6 +192,11 @@ pub async fn erase<F: StoredFiles>(
             run.failed.push(file.to_string());
         }
     }
+    let span = tracing::Span::current();
+    span.record("unused", unused.files.len());
+    span.record("erased", run.erased);
+    span.record("retired", run.queued);
+    span.record("failed", run.failed.len());
     Ok(run)
 }
 

@@ -132,5 +132,8 @@ Persistent=true
 WantedBy=timers.target
 ```
 
+Add `email-pictures` as a second, later service of its own: it needs more time than the
+other jobs, and it takes effect only when it runs every day.
+
 Keep it clear of the backup's time, so a backup holds a day's data before its cleanup.
 Disabling the timer stops all erasing; queued documents and attachments are still erased.

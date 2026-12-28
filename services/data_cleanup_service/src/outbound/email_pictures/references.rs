@@ -175,6 +175,7 @@ async fn drop_used_in_small_tables(
         r#"SELECT avatar_public_url AS "text!" FROM public_profiles WHERE avatar_public_url IS NOT NULL"#,
         r#"SELECT profile_picture_id::text AS "text!" FROM comms_channels WHERE profile_picture_id IS NOT NULL"#,
         r#"SELECT custom_logo_file_id::text AS "text!" FROM crm_companies WHERE custom_logo_file_id IS NOT NULL"#,
+        r#"SELECT entity_id AS "text!" FROM comms_attachments WHERE entity_type IN ('static/image', 'static/video')"#,
         r#"SELECT concat_ws(' ', cover_file_id, logo_file_id) AS "text!" FROM forms"#,
     );
     Ok(())

@@ -111,7 +111,8 @@ async fn sources(pool: &PgPool) -> Vec<String> {
 async fn only_pictures_no_email_or_contact_uses_are_due(pool: PgPool) {
     mailbox(&pool).await;
     let file = |n: u128| Uuid::from_u128(0x100 + n);
-    // Used by an email in the second batch, a contact, a signature, and a chat message.
+    // Used by an email in the second batch, a contact, a signature, a chat message, and
+    // a picture attached to one.
     for id in 1..=100 {
         email(&pool, id, "<p>No picture</p>").await;
     }
@@ -140,7 +141,16 @@ async fn only_pictures_no_email_or_contact_uses_are_due(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
-    for n in 1..=4 {
+    sqlx::query(
+        "INSERT INTO comms_attachments (id, message_id, entity_type, entity_id)
+         VALUES ($1, $1, 'static/image', $2)",
+    )
+    .bind(Uuid::from_u128(0xd1))
+    .bind(file(5).to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+    for n in 1..=5 {
         shared(&pool, file(n), "2026-01-01").await;
     }
     shared(&pool, SECOND, "2026-01-02").await;
