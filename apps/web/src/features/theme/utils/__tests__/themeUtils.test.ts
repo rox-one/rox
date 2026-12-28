@@ -3,7 +3,9 @@ import { DEFAULT_MERCURY_SETTINGS } from '../../mercury/settings';
 import { mercurySettings } from '../../signals/mercurySignals';
 import {
   currentThemeId,
+  isThemeSaved,
   liveThemeFinish,
+  setIsThemeSaved,
   setUserThemes,
   themeColorTokens,
   userThemes,
@@ -11,6 +13,7 @@ import {
 import {
   applyTheme,
   clearThemePreview,
+  compareMercurySettings,
   exportTheme,
   previewTheme,
   saveTheme,
@@ -50,6 +53,7 @@ describe('the finish of a theme', () => {
     applyTheme(userThemes()[0].id);
     expect(liveThemeFinish()).toEqual({
       material: 'mercury',
+      character: 'polar',
       radius: 10,
       density: 'compact',
     });
@@ -77,6 +81,33 @@ describe('tuning Mercury', () => {
     vi.advanceTimersToNextFrame();
     expect(liveThemeFinish()?.radius).toBe(14);
   });
+
+  it('shows the original while comparing, and then the tuned one again', () => {
+    applyTheme(MERCURY);
+    updateMercurySettings({ radius: 18 });
+    vi.advanceTimersToNextFrame();
+    compareMercurySettings(DEFAULT_MERCURY_SETTINGS);
+    vi.advanceTimersToNextFrame();
+    expect(liveThemeFinish()?.radius).toBe(DEFAULT_MERCURY_SETTINGS.radius);
+    compareMercurySettings();
+    vi.advanceTimersToNextFrame();
+    expect(liveThemeFinish()?.radius).toBe(18);
+  });
+
+  it.each([{ comparing: false }, { comparing: true }])(
+    'keeps an open draft when the settings close (comparing: $comparing)',
+    ({ comparing }) => {
+      applyTheme(MERCURY);
+      updateMercurySettings({ radius: 18 });
+      vi.advanceTimersToNextFrame();
+      if (comparing) compareMercurySettings(DEFAULT_MERCURY_SETTINGS);
+      vi.advanceTimersToNextFrame();
+      setIsThemeSaved(false);
+      compareMercurySettings();
+      vi.advanceTimersToNextFrame();
+      expect(isThemeSaved()).toBe(false);
+    }
+  );
 
   it('does not switch a person who uses another theme', () => {
     applyTheme('Macro Light');

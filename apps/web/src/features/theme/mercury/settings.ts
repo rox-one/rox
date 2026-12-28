@@ -1,6 +1,11 @@
 import deepEqual from 'fast-deep-equal';
 import { z } from 'zod';
-import { type ThemeDensity, themeDensities } from '../types/themeTypes';
+import {
+  type ThemeCharacter,
+  type ThemeDensity,
+  themeCharacters,
+  themeDensities,
+} from '../types/themeTypes';
 
 /** The accent colors offered as swatches. Any other hex color works too. */
 export const MERCURY_COLORS = {
@@ -16,6 +21,8 @@ export const MERCURY_RADIUS_RANGE = { min: 4, max: 20 } as const;
 
 /** What a person can change about the Mercury theme. */
 export type MercurySettings = {
+  /** How the accent spreads over the metal around the panes. */
+  character: ThemeCharacter;
   /** The accent, `#rrggbb`. Every other tint in the theme comes from it. */
   color: string;
   /** How much of the accent the window background takes, in percent. */
@@ -28,6 +35,7 @@ export type MercurySettings = {
 };
 
 export const DEFAULT_MERCURY_SETTINGS: MercurySettings = {
+  character: 'polar',
   color: MERCURY_COLORS.blue,
   strength: 30,
   transparency: 35,
@@ -40,6 +48,7 @@ export const isDefaultMercury = (settings: MercurySettings): boolean =>
 
 /** Reads stored settings; a value it cannot use falls back on its own. */
 export const mercurySettingsSchema = z.object({
+  character: z.enum(themeCharacters).catch(DEFAULT_MERCURY_SETTINGS.character),
   color: z
     .string()
     .regex(/^#[0-9a-f]{6}$/i)

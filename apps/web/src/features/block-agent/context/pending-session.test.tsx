@@ -409,17 +409,21 @@ describe('pending navigation ownership', () => {
     );
     const onFailure = vi.fn();
     const onDelivered = vi.fn();
+    const onRetry = vi.fn();
     const id = startPendingSession({
       prompt: 'Hello',
       onFailure,
       onDelivered,
+      onRetry,
     });
     await settle();
     const destination = mount(id);
     expect(destination.getByText('Network error occurred')).toBeDefined();
     expect(onFailure).toHaveBeenCalledOnce();
+    expect(onRetry).not.toHaveBeenCalled();
 
     pendingSession(id)?.retry()?.();
+    expect(onRetry).toHaveBeenCalledOnce();
     await settle();
 
     expect(harness.create).toHaveBeenCalledTimes(2);

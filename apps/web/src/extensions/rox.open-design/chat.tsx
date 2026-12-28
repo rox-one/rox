@@ -77,44 +77,85 @@ type StoredDeck = Partial<Deck> & { claimedAt?: number };
 /** How long a card waits for the deck another card is creating. */
 const CLAIM_WAIT_MS = 30_000;
 const CLAIM_POLL_MS = 1000;
+/** Age at which a claim's card is taken for gone: its tab closed or lost the network. */
+const CLAIM_LEASE_MS = 5 * 60_000;
 
 /**
- * The deck of one `create-deck` call, stored under `key`. The first card to
- * claim the key (the claim's write is revision 1) creates the document; any
- * other showing, in this tab or another, waits for that deck instead of
- * making a second one.
+ * The deck of one `create-deck` call, stored under `key`. The card that claims
+ * the key creates the document; any other showing, in this tab or another,
+ * waits for that deck instead of making a second one. A card that fails gives
+ * its claim back, and an abandoned claim ends with its lease.
  */
 async function deckOf(
   host: Host,
   key: string,
   request: CreateResult
 ): Promise<Deck> {
-  const known = (await host.storage.get<StoredDeck>(key))?.value;
-  if (known?.ref)
-    return { ...known, ref: known.ref, opened: known.opened === true };
-  if (!known) {
-    const claim = await host.storage.set(key, { claimedAt: Date.now() });
-    if (claim.revision === 1) {
-      if (!host.documents) throw new Error('documentCreate is not available');
-      const html = await loadTemplateDeck(request.templateId);
-      if (html === undefined) throw new Error('unknown template');
-      const ref = await host.documents.create({
-        name: request.title,
-        fileType: DECK_FILE_TYPE,
-        bytes: new TextEncoder().encode(html),
-      });
-      // Unconditional: a later claim by another card (revision 2 and on) only waits.
-      await host.storage.set(key, { ref, opened: false });
-      return { ref, opened: false };
-    }
+  const known = await host.storage.get<StoredDeck>(key);
+  const made = storedDeck(known?.value);
+  if (made) return made;
+  if (!known || Date.now() - (known.value.claimedAt ?? 0) > CLAIM_LEASE_MS) {
+    const claim = await claimDeck(host, key, known?.revision ?? 0);
+    if (claim !== undefined) return createDeck(host, key, request, claim);
   }
   for (let waited = 0; waited < CLAIM_WAIT_MS; waited += CLAIM_POLL_MS) {
     await sleep(CLAIM_POLL_MS);
-    const stored = (await host.storage.get<StoredDeck>(key))?.value;
-    if (stored?.ref)
-      return { ...stored, ref: stored.ref, opened: stored.opened === true };
+    const deck = storedDeck((await host.storage.get<StoredDeck>(key))?.value);
+    if (deck) return deck;
   }
   throw new Error('the deck was not created');
+}
+
+function storedDeck(stored: StoredDeck | undefined): Deck | undefined {
+  return stored?.ref
+    ? { ...stored, ref: stored.ref, opened: stored.opened === true }
+    : undefined;
+}
+
+/** The claim's revision, or undefined when another card claimed the key first. */
+async function claimDeck(
+  host: Host,
+  key: string,
+  ifRevision: number
+): Promise<number | undefined> {
+  try {
+    const claim = { claimedAt: Date.now() };
+    return (await host.storage.set(key, claim, { ifRevision })).revision;
+  } catch (error) {
+    const now = await host.storage.get<StoredDeck>(key);
+    if ((now?.revision ?? 0) === ifRevision) throw error;
+    return undefined;
+  }
+}
+
+async function createDeck(
+  host: Host,
+  key: string,
+  request: CreateResult,
+  claim: number
+): Promise<Deck> {
+  let ref: ObjectRef<'document'>;
+  try {
+    if (!host.documents) throw new Error('documentCreate is not available');
+    const html = await loadTemplateDeck(request.templateId);
+    if (html === undefined) throw new Error('unknown template');
+    ref = await host.documents.create({
+      name: request.title,
+      fileType: DECK_FILE_TYPE,
+      bytes: new TextEncoder().encode(html),
+    });
+  } catch (error) {
+    // Expired at once, and only while the claim is still this card's.
+    await host.storage
+      .set(key, { claimedAt: 0 }, { ifRevision: claim })
+      .catch(() => undefined);
+    throw error;
+  }
+  // A lost write must not lose the deck: the card stores it again as opened.
+  await host.storage
+    .set(key, { ref, opened: false }, { ifRevision: claim })
+    .catch(() => undefined);
+  return { ref, opened: false };
 }
 
 const sleep = (ms: number) =>

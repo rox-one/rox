@@ -18,9 +18,16 @@ import VideoIcon from '@icon/system/regular/video-camera.svg';
 import type { Component, JSX } from 'solid-js';
 import type { HomeWidgetId, HomeWidgetSpan } from './types';
 
+/**
+ * How near the person a widget lies: the request is a plate in front, the day's
+ * work lies in wells, and reference material rests on the page itself.
+ */
+export type HomePlane = 'strip' | 'primary' | 'work' | 'quiet';
+
 export type HomeWidgetMeta = {
   id: HomeWidgetId;
   title: TranslationKey;
+  plane: HomePlane;
   /** What the widget shows, whose data it is and in what order. */
   hint: TranslationKey;
   icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
@@ -39,6 +46,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'mac-status',
     title: 'home.statusTitle',
+    plane: 'strip',
     hint: 'home.statusHint',
     icon: PulseIcon,
     defaultSpan: 'full',
@@ -47,6 +55,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'ask-rox',
     title: 'home.askTitle',
+    plane: 'primary',
     hint: 'home.askHint',
     icon: SparkleIcon,
     defaultSpan: '2/3',
@@ -55,6 +64,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'recent-sessions',
     title: 'home.sessionsTitle',
+    plane: 'work',
     hint: 'home.sessionsHint',
     icon: RobotIcon,
     defaultSpan: '1/3',
@@ -63,6 +73,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'my-tasks',
     title: 'home.tasksTitle',
+    plane: 'work',
     hint: 'home.tasksOpenHint',
     icon: CheckIcon,
     defaultSpan: '1/2',
@@ -71,6 +82,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'team-chats',
     title: 'home.chatsTitle',
+    plane: 'work',
     hint: 'home.chatsHint',
     icon: ChatsIcon,
     defaultSpan: '1/2',
@@ -79,6 +91,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'drive-pinned',
     title: 'home.pinsTitle',
+    plane: 'quiet',
     hint: 'home.pinsHint',
     icon: PushPinIcon,
     defaultSpan: '1/2',
@@ -87,6 +100,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'agents-mail',
     title: 'home.agentsMailTitle',
+    plane: 'work',
     hint: 'home.agentsMailHint',
     icon: EnvelopeIcon,
     defaultSpan: '1/2',
@@ -95,6 +109,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'shortcuts',
     title: 'home.shortcutsTitle',
+    plane: 'quiet',
     hint: 'home.shortcutsHint',
     icon: KeyboardIcon,
     defaultSpan: '1/3',
@@ -103,6 +118,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'video-lessons',
     title: 'home.videosTitle',
+    plane: 'quiet',
     hint: 'home.videosHint',
     icon: VideoIcon,
     defaultSpan: '2/3',
@@ -111,6 +127,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'drive-recent',
     title: 'home.recentFilesTitle',
+    plane: 'quiet',
     hint: 'home.recentFilesHint',
     icon: FileIcon,
     defaultSpan: '1/2',
@@ -119,6 +136,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'pinned-bases',
     title: 'home.basesTitle',
+    plane: 'quiet',
     hint: 'home.basesHint',
     icon: DatabaseIcon,
     defaultSpan: '1/3',
@@ -127,6 +145,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'crm-pipeline',
     title: 'home.crmTitle',
+    plane: 'work',
     hint: 'home.crmHint',
     icon: AddressBookIcon,
     defaultSpan: '1/3',
@@ -135,6 +154,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'today-calendar',
     title: 'home.meetingsTitle',
+    plane: 'work',
     hint: 'home.meetingsHint',
     icon: CalendarIcon,
     defaultSpan: '1/3',
@@ -143,6 +163,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'feed',
     title: 'home.feedTitle',
+    plane: 'quiet',
     hint: 'home.feedHint',
     icon: NewspaperIcon,
     defaultSpan: '1/2',
@@ -151,6 +172,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'mail-assistant',
     title: 'homeWidgets.mailTitle',
+    plane: 'work',
     hint: 'homeWidgets.mailHint',
     icon: EnvelopeIcon,
     defaultSpan: '1/2',
@@ -159,6 +181,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'session-review',
     title: 'homeWidgets.sessionsTitle',
+    plane: 'work',
     hint: 'homeWidgets.sessionsHint',
     icon: ChecksIcon,
     defaultSpan: '1/2',
@@ -167,6 +190,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
   {
     id: 'team-online',
     title: 'home.teamOnlineTitle',
+    plane: 'work',
     hint: 'home.teamOnlineHint',
     icon: UsersIcon,
     defaultSpan: '1/3',

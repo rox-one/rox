@@ -5,6 +5,7 @@
 //! recording leaves what a marked run spends out of the owner's allowance. So
 //! the allowance has no say in it here either, or a user who used it up in
 //! chat could not start the runs they still have.
+//! Past [`ai_usage_core::FREE_RUN_AI_USD`] a run is like any other work.
 
 use std::sync::Arc;
 
@@ -22,7 +23,7 @@ mod test;
 /// Tells the runs whose AI is free. Object-safe, so hosts share one erased.
 #[async_trait::async_trait]
 pub trait FreeRuns: Send + Sync + 'static {
-    /// Whether `run` is in progress and its AI is free.
+    /// Whether `run` is in progress and its next AI call is free.
     async fn is_free(&self, run: Uuid) -> Result<bool, rootcause::Report>;
 }
 

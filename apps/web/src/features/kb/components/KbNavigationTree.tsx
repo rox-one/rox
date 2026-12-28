@@ -110,7 +110,7 @@ export function KbNavigationTree(props: {
           class={cn(
             'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left outline-accent/70 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
             isInboxActive()
-              ? 'bg-active font-medium text-ink'
+              ? 'bg-active font-medium text-ink mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
               : 'text-ink-muted hover:bg-hover hover:text-ink'
           )}
         >
@@ -127,7 +127,7 @@ export function KbNavigationTree(props: {
       {/* Databases & Nested Groups */}
       <div class="flex flex-col gap-1">
         <div class="flex items-center justify-between px-2">
-          <span class="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+          <span class="text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-muted">
             {t('kb.navDatabases')}
           </span>
           <Button
@@ -189,7 +189,7 @@ export function KbNavigationTree(props: {
                         class={cn(
                           'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md pr-2 py-1 text-left outline-accent/70 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
                           isGroupActive(group.projectId)
-                            ? 'bg-active font-medium text-ink'
+                            ? 'bg-active font-medium text-ink mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
                             : 'text-ink-muted hover:bg-hover hover:text-ink'
                         )}
                       >
@@ -245,7 +245,7 @@ export function KbNavigationTree(props: {
                         class={cn(
                           'flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left outline-accent/70 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
                           isDatabaseActive(database.id)
-                            ? 'bg-active font-medium text-ink'
+                            ? 'bg-active font-medium text-ink mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
                             : 'text-ink-muted hover:bg-hover hover:text-ink'
                         )}
                       >
@@ -302,7 +302,7 @@ export function KbNavigationTree(props: {
       {/* Smart Groups with live match counts */}
       <div class="flex flex-col gap-1">
         <div class="flex items-center justify-between px-2">
-          <span class="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+          <span class="text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-muted">
             {t('kb.navSmartGroups')}
           </span>
           <Button
@@ -339,7 +339,7 @@ export function KbNavigationTree(props: {
                     class={cn(
                       'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-1 text-left outline-accent/70 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
                       isSmartGroupActive(smartGroup.id)
-                        ? 'bg-active font-medium text-ink'
+                        ? 'bg-active font-medium text-ink mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
                         : 'text-ink-muted hover:bg-hover hover:text-ink'
                     )}
                   >
@@ -418,7 +418,7 @@ export function KbNavigationTree(props: {
 
       {/* Database-wide Tags */}
       <div class="flex flex-col gap-1">
-        <span class="px-2 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+        <span class="px-2 text-[11px] font-medium uppercase tracking-wider mercury:text-xs mercury:normal-case mercury:tracking-normal text-ink-muted">
           {t('kb.navTags')}
         </span>
         <Show
@@ -442,7 +442,7 @@ export function KbNavigationTree(props: {
                   class={cn(
                     'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left outline-accent/70 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
                     isTagActive(tag.name)
-                      ? 'bg-active font-medium text-ink'
+                      ? 'bg-active font-medium text-ink mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
                       : 'text-ink-muted hover:bg-hover hover:text-ink'
                   )}
                 >

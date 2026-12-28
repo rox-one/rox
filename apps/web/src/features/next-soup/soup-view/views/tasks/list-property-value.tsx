@@ -99,7 +99,7 @@ function ListPropertyPill(props: { property: Accessor<PropertyT> }) {
                     propertyDefinitionId={props.property().propertyDefinitionId}
                     class="text-ink-extra-muted"
                   />
-                  <span class="truncate flex-1 opacity-50 @max-[840px]/u-list:hidden">
+                  <span class="truncate flex-1 opacity-50 mercury:opacity-100 @max-[840px]/u-list:hidden">
                     {props.property().displayName}
                   </span>
                 </>

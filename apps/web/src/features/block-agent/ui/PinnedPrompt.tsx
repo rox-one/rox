@@ -250,7 +250,7 @@ export function PinnedPrompt(props: {
           type="button"
           data-pinned-prompt
           aria-label={t('agentSession.scrollToPrompt', { text: props.text })}
-          class="absolute left-0 top-0 overflow-hidden bg-surface text-ink text-left will-change-transform [contain:layout_paint] transition-opacity duration-150 not-touch:hover:overlay-hover not-touch:active:overlay-active"
+          class="absolute left-0 top-0 overflow-hidden bg-surface mercury:bg-(--bubble-fill) text-ink text-left will-change-transform [contain:layout_paint] transition-opacity duration-150 not-touch:hover:overlay-hover not-touch:active:overlay-active"
           onClick={() => {
             props.onSelect();
             schedule();

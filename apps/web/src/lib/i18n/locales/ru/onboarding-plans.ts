@@ -21,7 +21,7 @@ export default {
   featureBranding: 'Пометка в письмах',
   featureModels: 'Модели ИИ',
   featureRoutines: 'Активные автоматизации',
-  featureRuns: 'Запуски автоматизаций в месяц, вместе с ИИ',
+  featureRuns: 'Запуски автоматизаций в месяц, в каждом до $1 на ИИ',
   runsFree: '{{total}} бесплатно',
   runsPaid: '{{total}} бесплатно, дальше ИИ из тарифа',
   featureStorage: 'Хранилище',

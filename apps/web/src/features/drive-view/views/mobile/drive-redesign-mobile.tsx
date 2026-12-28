@@ -1234,7 +1234,7 @@ export function DriveRedesignMobileWorkspace(props: { tour?: JSX.Element }) {
 
                           <Show when={splitBands().folders.length > 0}>
                             <section class="mb-5">
-                              <h2 class="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                              <h2 class="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase mercury:tracking-normal mercury:normal-case">
                                 {t('drive.folders')}
                               </h2>
                               <div class="grid grid-cols-2 gap-2.5">
@@ -1256,7 +1256,7 @@ export function DriveRedesignMobileWorkspace(props: { tour?: JSX.Element }) {
                           <Show when={splitBands().files.length > 0}>
                             <section>
                               <Show when={splitBands().folders.length > 0}>
-                                <h2 class="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                                <h2 class="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase mercury:tracking-normal mercury:normal-case">
                                   {t('drive.filesSection')}
                                 </h2>
                               </Show>

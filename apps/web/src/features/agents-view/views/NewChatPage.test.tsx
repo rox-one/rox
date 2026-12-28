@@ -961,6 +961,7 @@ describe('agent-led new conversation', () => {
     expect(mocks.chooseAgentMode).toHaveBeenCalledWith('Fix the login bug');
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Fix the login bug',
       botId: CURSOR_BOT_ID,
       repoUrl: undefined,
@@ -974,6 +975,7 @@ describe('agent-led new conversation', () => {
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       botId: undefined,
       repoUrl: undefined,
@@ -1026,6 +1028,7 @@ describe('agent-led new conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       botId: undefined,
       repoUrl: undefined,
@@ -1320,6 +1323,7 @@ describe('agent-led new conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       botId: undefined,
       repoUrl: undefined,
@@ -1361,6 +1365,7 @@ describe('agent-led new conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(send).toHaveBeenLastCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Shared draft',
       botId: undefined,
       repoUrl: undefined,
@@ -1372,6 +1377,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Shared draft',
       repoUrl: 'https://github.com/macro-inc/macro',
       repoBranch: 'feature/home',
@@ -1392,6 +1398,7 @@ describe('agent-led new conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       botId: undefined,
       repoUrl: undefined,
@@ -1844,6 +1851,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       repoUrl: undefined,
     });
@@ -1864,6 +1872,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       repoUrl: 'https://github.com/macro-inc/macro',
       repoBranch: 'develop',
@@ -1889,6 +1898,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       repoUrl: undefined,
     });
@@ -1916,6 +1926,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       repoUrl: undefined,
     });
@@ -1944,6 +1955,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       repoUrl: undefined,
     });
@@ -1990,6 +2002,7 @@ describe('agent-led new conversation', () => {
     expect(send).toHaveBeenLastCalledWith({
       botId: CURSOR_BOT_ID,
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       repoUrl: 'https://github.com/macro-inc/macro',
       repoBranch: 'feature/other',
@@ -2008,6 +2021,7 @@ describe('agent-led new conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       botId: 'saved-agent',
       repoUrl: undefined,
@@ -2049,6 +2063,7 @@ describe('agent-led new conversation', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
       expect(send).toHaveBeenCalledWith({
         onFailure: expect.any(Function),
+        onDelivered: expect.any(Function),
         prompt: 'Prompt',
         botId: 'saved-cloud-agent',
         repoUrl: undefined,
@@ -2088,6 +2103,7 @@ describe('agent-led new conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(send).toHaveBeenCalledWith({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: 'Prompt',
       botId: 'local-agent',
       repoUrl: 'https://github.com/macro-inc/macro',
@@ -3480,6 +3496,7 @@ it('starts a conversation with an uploaded image and no text', () => {
   expect(start).toHaveBeenCalledWith(
     expect.objectContaining({
       onFailure: expect.any(Function),
+      onDelivered: expect.any(Function),
       prompt: '',
       attachments: [
         {
@@ -3509,6 +3526,28 @@ it('restores a text-only draft when startup configuration fails', () => {
   ).toBe('Keep my unsent prompt');
 });
 
+it.each([
+  { typed: undefined, failures: 1, left: '' },
+  { typed: undefined, failures: 2, left: '' },
+  { typed: 'A new thought', failures: 1, left: 'A new thought' },
+])(
+  'leaves "$left" once a retry delivers the prompt after $failures failures',
+  ({ typed, failures, left }) => {
+    const start = page();
+    const field = screen.getByRole('textbox', {
+      name: 'Draft',
+    }) as HTMLInputElement;
+    fireEvent.input(field, { target: { value: 'Compare the estimates' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.input(field, { target: { value: '' } });
+    for (let i = 0; i < failures; i++) start.mock.calls[0][0].onFailure();
+    expect(field.value).toBe('Compare the estimates');
+    if (typed) fireEvent.input(field, { target: { value: typed } });
+    start.mock.calls[0][0].onDelivered();
+    expect(field.value).toBe(left);
+  }
+);
+
 it('retains uploaded attachments until first delivery is accepted', () => {
   mocks.attachments = [
     {
@@ -3530,13 +3569,27 @@ it('retains uploaded attachments until first delivery is accepted', () => {
       localStorage.getItem(`${NEW_CONVERSATION_ATTACHMENTS_KEY}:user`)!
     )
   ).toEqual(mocks.attachments);
+  // The files still in the field are on their way, not a second request.
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  // Nor are they one after the page was closed and opened again.
+  cleanup();
+  const reopened = page();
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(start).toHaveBeenCalledOnce();
+  expect(reopened).not.toHaveBeenCalled();
   start.mock.calls[0][0].onFailure();
   expect(
     JSON.parse(
       localStorage.getItem(`${NEW_CONVERSATION_ATTACHMENTS_KEY}:user`)!
     )
   ).toEqual(mocks.attachments);
+  // A retry from the session puts them on their way again.
+  start.mock.calls[0][0].onRetry();
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(reopened).not.toHaveBeenCalled();
   start.mock.calls[0][0].onDelivered();
+  // The page that is open now lets go of them, not only the one that sent them.
+  expect(screen.getByTestId('attachments').textContent).toBe('');
   expect(
     JSON.parse(
       localStorage.getItem(`${NEW_CONVERSATION_ATTACHMENTS_KEY}:user`)!
