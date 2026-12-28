@@ -1,0 +1,41 @@
+---
+title: "Rox API"
+sidebarTitle: "Rox API"
+keywords: ["api", "модели", "модель", "r1 max", "cyber", "ключ", "токен", "цена", "стоимость", "openai", "инференс"]
+icon: "terminal"
+description: "Call the Rox models from your own programs."
+---
+
+Rox API gives your programs the models of Rox. It speaks the same protocol as OpenAI, so an existing client needs only a new address and a key.
+
+To work with documents, tasks and messages, use the [Rox SDK](/developers/sdk) instead.
+
+## Make the first request
+
+1. In Rox, open **Settings → Integrations** and find the model keys.
+2. Create a key and save it right away: it is shown once.
+3. Send a request with the key in the `Authorization` header:
+
+```sh
+curl https://api.rox.one/v1/chat/completions \
+  -H "Authorization: Bearer $ROX_MODEL_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "rox/rox-r1-max", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+In a client for OpenAI, set the base address to `https://api.rox.one/v1` and use the same key.
+
+## Models and prices
+
+| Model | What it is for | Input, 1M tokens | Cached input, 1M tokens | Output, 1M tokens |
+| --- | --- | --- | --- | --- |
+| **Rox R1 Max**, `rox/rox-r1-max` | Chats, agents and long tasks with code | Free | Free | Free |
+| **Rox Cyber**, `rox/cyber-rox` | Security reviews, vulnerabilities, hardened code | $1.40 | $0.14 | $5.60 |
+
+Rox R1 Max is free for every registered user. Both models read up to 256 thousand tokens at once.
+
+## Keep the key safe
+
+- A model key and a Rox app key are different keys. A key that starts with `mak_` does not work here.
+- Keep the key in an environment variable, not in code or on a web page.
+- Revoke a key you no longer need in the same section of the settings.

@@ -7,7 +7,11 @@ import {
   within,
 } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRODUCT_PAGES } from '../../features/marketing/core/product-pages';
+import {
+  PART_GROUPS,
+  PRODUCT_PAGES,
+} from '../../features/marketing/core/product-pages';
+import { readFigures } from '../../features/marketing/components/home/StatsStrip';
 import { App } from './App';
 import { createRoot, createSignal } from 'solid-js';
 import {
@@ -65,6 +69,41 @@ it('replaces the text and the title when moving between product pages', async ()
   });
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   expect(document.title).toContain(PRODUCT_PAGES['/tasks'].seo.title);
+});
+
+it('offers every product page once among the parts of Rox', () => {
+  expect(PART_GROUPS.flatMap((group) => group.paths).sort()).toEqual(
+    Object.keys(PRODUCT_PAGES).sort()
+  );
+});
+
+describe('readFigures', () => {
+  const answer = {
+    dataSource: 'demo',
+    tokensTotal: 8_744_696_089,
+    live: { onlineUsers: 246, totalRegistrations: 418 },
+  };
+  it('takes the figures and says when they are modelled', () => {
+    expect(readFigures(answer)).toEqual({
+      online: 246,
+      registrations: 418,
+      tokens: 8_744_696_089,
+      isModelled: true,
+    });
+    expect(readFigures({ ...answer, dataSource: 'live' })?.isModelled).toBe(
+      false
+    );
+  });
+  it.each([
+    null,
+    'text',
+    {},
+    { ...answer, live: null },
+    { ...answer, tokensTotal: '8' },
+    { ...answer, live: { onlineUsers: -1, totalRegistrations: 418 } },
+  ])('takes an unexpected answer for no answer: %j', (unexpected) => {
+    expect(readFigures(unexpected)).toBeUndefined();
+  });
 });
 
 const LANES = [['a', 'b'], ['c'], []];

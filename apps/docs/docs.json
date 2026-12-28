@@ -110,6 +110,7 @@
         "group": "Подключения",
         "pages": [
           "developers/sdk",
+          "developers/api",
           "AI/mcp/overview",
           "integrations/github",
           "product/reviews",

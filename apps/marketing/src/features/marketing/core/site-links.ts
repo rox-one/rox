@@ -7,6 +7,8 @@ export const LOGIN_PATH = '/app/login';
 export const DOCS_PATH = '/docs';
 export const CHANGELOG_PATH = '/changelog';
 export const GITHUB_URL = 'https://github.com/rox-one/rox';
+export const STATS_URL = 'https://stats.rox.one';
+export const API_GUIDE_PATH = '/docs/developers/api';
 
 export type SiteIconName =
   | 'agent'
@@ -32,6 +34,7 @@ export type SiteIconName =
   | 'search'
   | 'skill'
   | 'start'
+  | 'stats'
   | 'table'
   | 'task'
   | 'team';
@@ -69,7 +72,9 @@ const WORKSPACE_GROUPS: readonly ProductGroup[] = [
       {
         icon: 'call',
         title: 'Звонки',
-        description: 'Видео с живой расшифровкой',
+        description: OPEN.callNotes
+          ? 'Видео с живой расшифровкой'
+          : 'Видеовстречи по ссылке',
         href: '/calls',
       },
       {
@@ -98,7 +103,7 @@ const WORKSPACE_GROUPS: readonly ProductGroup[] = [
       {
         icon: 'canvas',
         title: 'Доски',
-        description: 'Схемы и наброски',
+        description: 'Схемы, папки и канбан',
         href: '/canvas',
       },
       {
@@ -162,8 +167,14 @@ const AI_LINKS: readonly ProductLink[] = [
   {
     icon: 'connect',
     title: 'Свой ИИ',
-    description: 'Подключение по MCP',
-    href: OPEN.mcp ? '/docs/AI/mcp/overview' : undefined,
+    description: 'Свои агенты по ACP, клиенты по MCP',
+    href: OPEN.mcp || OPEN.roxd ? '/docs/AI/bring-your-own' : undefined,
+  },
+  {
+    icon: 'stats',
+    title: 'Статистика',
+    description: 'Кто в сети, модели и токены',
+    href: STATS_URL,
   },
 ];
 
@@ -217,13 +228,13 @@ export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
   { id: 'workspace', title: 'Единое приложение', groups: WORKSPACE_GROUPS },
   { id: 'ai', title: 'ИИ', groups: [{ title: 'ИИ', items: AI_LINKS }] },
   { title: 'Документация', href: DOCS_PATH },
+  { title: 'Тарифы', href: '/pricing' },
+  { title: 'Changelog', href: CHANGELOG_PATH, isNew: true },
   {
     id: 'extensions',
     title: 'Расширения',
     groups: [{ title: 'Расширения', items: EXTENSION_LINKS }],
   },
-  { title: 'Changelog', href: CHANGELOG_PATH, isNew: true },
-  { title: 'Тарифы', href: '/pricing' },
 ];
 
 export type SiteLink = {
@@ -247,6 +258,7 @@ export const FOOTER_LINKS: readonly SiteLink[] = [
     : []),
   { title: 'Безопасность', href: '/docs/security' },
   { title: 'Поддержка', href: '/docs/support' },
+  { title: 'Статистика', href: STATS_URL },
   { title: 'Исходный код', href: GITHUB_URL },
   ...(OPEN.legal
     ? [

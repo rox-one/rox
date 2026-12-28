@@ -27,7 +27,7 @@
 .rx-plan-price strong {
   display: block;
   font-size: 44px;
-  font-weight: 300;
+  font-weight: var(--rx-heading);
   line-height: 48px;
   letter-spacing: -0.04em;
 }
@@ -164,7 +164,7 @@
   width: 19%;
   padding: 12px 12px 12px 0;
   border-bottom: 1px solid var(--rx-line);
-  font-weight: 350;
+  font-weight: 450;
   text-align: left;
 }
 .rx-matrix th:first-child {

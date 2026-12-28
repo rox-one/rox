@@ -9,6 +9,8 @@ import {
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { animateHome } from '../components/home/animateHome';
 import { LinkedObjects } from '../components/home/LinkedObjects';
+import { ModelCards } from '../components/home/ModelCards';
+import { StatsStrip } from '../components/home/StatsStrip';
 import { ModuleTile } from '../components/ModuleTile';
 import { PageHeading, Words } from '../components/PageHeading';
 import { RoxAppIcon } from '../components/RoxAppIcon';
@@ -16,7 +18,11 @@ import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { OPEN } from '../core/availability';
 import { MODULES } from '../core/modules';
-import { GITHUB_URL, type SiteIconName } from '../core/site-links';
+import {
+  API_GUIDE_PATH,
+  GITHUB_URL,
+  type SiteIconName,
+} from '../core/site-links';
 import { followPointer } from '../primitives/followPointer';
 import './page.css';
 import './home-page.css';
@@ -43,75 +49,118 @@ const POINTS: readonly {
   },
 ];
 
-function CodePanel() {
-  const [tab, setTab] = createSignal<'sdk' | 'mcp'>('sdk');
-  const Key = (props: { children: JSX.Element }) => (
-    <span class="rx-code-key">{props.children}</span>
-  );
-  const Text = (props: { children: JSX.Element }) => (
-    <span class="rx-code-text">{props.children}</span>
-  );
-  const Note = (props: { children: JSX.Element }) => (
-    <span class="rx-code-note">{props.children}</span>
-  );
-  return (
-    <div class="rx-code">
-      <Show when={OPEN.mcp}>
-        <fieldset class="rx-code-tabs">
-          <legend class="rx-sr-only">Пример кода</legend>
-          <button
-            type="button"
-            aria-pressed={tab() === 'sdk'}
-            onClick={() => setTab('sdk')}
-          >
-            SDK
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab() === 'mcp'}
-            onClick={() => setTab('mcp')}
-          >
-            MCP
-          </button>
-        </fieldset>
-      </Show>
-      {/* Both samples take the same grid cell, so switching never moves the page. */}
-      <div class="rx-code-samples">
-        <pre data-shown={tab() === 'sdk'}>
-          <code>
-            <Key>import</Key>
-            {' { Rox } '}
-            <Key>from</Key> <Text>'@rox-one/sdk'</Text>
-            {';\n\n'}
-            <Note>// ключ берётся из ROX_API_KEY</Note>
-            {'\n'}
-            <Key>const</Key>
-            {' rox = '}
-            <Key>new</Key>
-            {' Rox({});\n\n'}
-            <Key>for await</Key>
-            {' ('}
-            <Key>const</Key>
-            {' hit '}
-            <Key>of</Key>
-            {'\n  rox.documents.search('}
-            <Text>'договор'</Text>
-            {')) {\n  console.log(hit);\n}'}
-          </code>
-        </pre>
-        <Show when={OPEN.mcp}>
-          <pre data-shown={tab() === 'mcp'}>
-            <code>
+const Key = (props: { children: JSX.Element }) => (
+  <span class="rx-code-key">{props.children}</span>
+);
+const Text = (props: { children: JSX.Element }) => (
+  <span class="rx-code-text">{props.children}</span>
+);
+const Note = (props: { children: JSX.Element }) => (
+  <span class="rx-code-note">{props.children}</span>
+);
+
+const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
+  {
+    title: 'SDK',
+    code: () => (
+      <>
+        <Key>import</Key>
+        {' { Rox } '}
+        <Key>from</Key> <Text>'@rox-one/sdk'</Text>
+        {';\n\n'}
+        <Note>// ключ берётся из ROX_API_KEY</Note>
+        {'\n'}
+        <Key>const</Key>
+        {' rox = '}
+        <Key>new</Key>
+        {' Rox({});\n\n'}
+        <Key>for await</Key>
+        {' ('}
+        <Key>const</Key>
+        {' hit '}
+        <Key>of</Key>
+        {'\n  rox.documents.search('}
+        <Text>'договор'</Text>
+        {')) {\n  console.log(hit);\n}'}
+      </>
+    ),
+  },
+  {
+    title: 'API',
+    code: () => (
+      <>
+        <Note># подходит любой клиент для OpenAI</Note>
+        {'\n'}
+        <Key>curl</Key> <Text>https://api.rox.one/v1/chat/completions</Text>
+        {' \\\n  -H '}
+        <Text>"Authorization: Bearer $ROX_MODEL_KEY"</Text>
+        {' \\\n  -H '}
+        <Text>"Content-Type: application/json"</Text>
+        {" \\\n  -d '{\n    "}
+        <Text>"model"</Text>
+        {': '}
+        <Text>"rox/rox-r1-max"</Text>
+        {',\n    '}
+        <Text>"messages"</Text>
+        {': [{ '}
+        <Text>"role"</Text>
+        {': '}
+        <Text>"user"</Text>
+        {',\n      '}
+        <Text>"content"</Text>
+        {': '}
+        <Text>"Привет!"</Text>
+        {" }]\n  }'"}
+      </>
+    ),
+  },
+  ...(OPEN.mcp
+    ? [
+        {
+          title: 'MCP',
+          code: () => (
+            <>
               <Note># Claude Code</Note>
               {'\nclaude mcp add \\\n  --transport http rox \\\n  '}
-              <Text>https://mcp-server.rox.one/mcp</Text>
+              <Text>https://app.rox.one/mcp</Text>
               {'\n\n'}
               <Note># Codex CLI</Note>
               {'\ncodex mcp add rox \\\n  --url '}
-              <Text>https://mcp-server.rox.one/mcp</Text>
-            </code>
-          </pre>
-        </Show>
+              <Text>https://app.rox.one/mcp</Text>
+            </>
+          ),
+        },
+      ]
+    : []),
+];
+
+function CodePanel() {
+  const [tab, setTab] = createSignal('SDK');
+  return (
+    <div class="rx-code">
+      <fieldset class="rx-code-tabs">
+        <legend class="rx-sr-only">Пример кода</legend>
+        <For each={SAMPLES}>
+          {({ title }) => (
+            <button
+              type="button"
+              aria-pressed={tab() === title}
+              onClick={() => setTab(title)}
+            >
+              {title}
+            </button>
+          )}
+        </For>
+      </fieldset>
+      {/* The samples take the same grid cell, so switching never moves the page. */}
+      <div class="rx-code-samples">
+        <For each={SAMPLES}>
+          {({ title, code }) => (
+            <pre data-shown={tab() === title}>
+              <code>{code()}</code>
+            </pre>
+          )}
+        </For>
       </div>
     </div>
   );
@@ -147,6 +196,10 @@ export function HomePage() {
         <SignupButton event="hero" big />
       </section>
 
+      <section class="rx-section" aria-label="Rox в цифрах">
+        <StatsStrip />
+      </section>
+
       <section class="rx-section" aria-labelledby="rx-inside">
         <h2 id="rx-inside" class="rx-inside">
           <Words text="Всё работает вместе" />
@@ -156,52 +209,69 @@ export function HomePage() {
         </div>
       </section>
 
-      <section
-        class="rx-section rx-graph rx-spaced"
-        aria-labelledby="rx-linked"
-      >
-        <div class="rx-graph-text">
-          <h2 id="rx-linked">
-            <Words text="Письмо, задача, звонок и документ знают друг о друге" />
-          </h2>
-          <For each={POINTS}>
-            {(point) => (
-              <div class="rx-point">
-                <SiteIcon name={point.icon} />
-                <div>
+      <section class="rx-section rx-chapter" aria-labelledby="rx-linked">
+        <h2 id="rx-linked">
+          <Words text="Письмо, задача, звонок и документ" />{' '}
+          <span class="rx-quiet">
+            <Words text="знают друг о друге" />
+          </span>
+        </h2>
+        <div class="rx-bento">
+          <LinkedObjects />
+          <div class="rx-points">
+            <For each={POINTS}>
+              {(point) => (
+                <div class="rx-point">
+                  <SiteIcon name={point.icon} size={18} />
                   <h3>{point.title}</h3>
                   <p>{point.text}</p>
                 </div>
-              </div>
-            )}
-          </For>
+              )}
+            </For>
+          </div>
         </div>
-        <LinkedObjects />
       </section>
 
-      <section class="rx-section" aria-labelledby="rx-open">
-        <div class="rx-dev">
-          <div class="rx-dev-text">
-            <h2 id="rx-open">
-              <Words text="Код открыт. Стройте на нём" />
-            </h2>
+      <section class="rx-section rx-chapter" aria-labelledby="rx-models">
+        <h2 id="rx-models">
+          <Words text="Свои модели" />{' '}
+          <span class="rx-quiet">
+            <Words text="в приложении и в Rox API" />
+          </span>
+        </h2>
+        <ModelCards />
+      </section>
+
+      <section class="rx-section rx-chapter" aria-labelledby="rx-open">
+        <h2 id="rx-open">
+          <Words text="Код открыт." />{' '}
+          <span class="rx-quiet">
+            <Words text="Стройте на нём" />
+          </span>
+        </h2>
+        <div class="rx-bento">
+          <div class="rx-dev">
             <p>
-              Rox распространяется по лицензии AGPL-3.0.{' '}
-              {OPEN.mcp
-                ? 'Подключите своего агента по MCP или пишите на TypeScript SDK.'
-                : 'Пишите свои сценарии и приложения на TypeScript SDK.'}
+              Rox распространяется по лицензии AGPL-3.0. Пишите свои приложения
+              на TypeScript SDK
+              {OPEN.mcp || OPEN.roxd
+                ? ', вызывайте модели через API и подключайте своих агентов.'
+                : ' и вызывайте модели через API.'}
             </p>
             <div class="rx-dev-actions">
+              <a class="rx-button" href="/sdk">
+                Rox SDK
+              </a>
+              <a class="rx-button" href={API_GUIDE_PATH}>
+                Rox API
+              </a>
               <a
                 class="rx-button rx-button-line"
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Открыть GitHub
-              </a>
-              <a class="rx-button rx-button-line" href="/sdk">
-                Подробнее об SDK
+                GitHub
               </a>
             </div>
           </div>
@@ -209,13 +279,17 @@ export function HomePage() {
         </div>
       </section>
 
-      <section class="rx-section rx-end" aria-labelledby="rx-begin">
-        <RoxAppIcon size={56} />
-        <h2 id="rx-begin">
-          <Words text="Соберите работу в одном приложении" />
-        </h2>
-        <p>Начните один или позовите команду.</p>
-        <SignupButton event="closing" big />
+      <section class="rx-section rx-closing" aria-labelledby="rx-begin">
+        <div class="rx-end">
+          <h2 id="rx-begin">
+            <Words text="Соберите работу" />{' '}
+            <span class="rx-quiet">
+              <Words text="в одном приложении" />
+            </span>
+          </h2>
+          <p>Начните один или позовите команду.</p>
+          <SignupButton event="closing" big />
+        </div>
       </section>
     </main>
   );
