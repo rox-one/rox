@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 229
 title: "fix(web): run the browser tests in English and fix the task tree, canvas and label focus they found"
 date: 2026-12-28
 area: web
@@ -14,7 +14,7 @@ severity: user-facing
 source: written
 ---
 
-# [#0](https://github.com/rox-one/rox/pull/0) fix(web): run the browser tests in English and fix the task tree, canvas and label focus they found
+# [#229](https://github.com/rox-one/rox/pull/229) fix(web): run the browser tests in English and fix the task tree, canvas and label focus they found
 
 **Symptom.** 165 functional browser tests failed on `main`. Under them were real
 defects: in the task tree the thread lines ended below the row they lead to;
