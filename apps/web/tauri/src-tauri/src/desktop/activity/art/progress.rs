@@ -62,7 +62,7 @@ pub(super) fn render(
     let pose = super::pose(ms, surface.fade);
     let mut pixels = decode(super::dock(pose.index))?;
     super::fade(&mut pixels, pose.opacity, false);
-    surface.apply(&mut pixels, SIZE as usize, 26, ms);
+    surface.apply(&mut pixels, SIZE as usize, 26, ms, pose.index);
     if let Some(index) = super::badge(signal) {
         super::composite(&mut pixels, &decode(super::dock(index))?, false);
     }
