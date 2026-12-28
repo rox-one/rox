@@ -16,6 +16,9 @@ test('uses production services when no environment is configured', () => {
 
   const macro = new Macro({ token: 'test-token' });
 
-  expect(macro._client.hosts.storage).toBe('https://gateway.rox.one/dss');
-  expect(macro.webAppUrl).toBe('https://rox.one');
+  for (const host of Object.values(macro._client.hosts)) {
+    expect(new URL(host).origin).toBe('https://app.rox.one');
+  }
+  expect(macro._client.hosts.storage).toBe('https://app.rox.one/dss');
+  expect(macro.webAppUrl).toBe('https://app.rox.one');
 });
