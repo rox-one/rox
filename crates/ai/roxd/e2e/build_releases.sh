@@ -38,7 +38,7 @@ fi
 cargo_build=(${CARGO_BUILD:-cargo build})
 
 for tag in "$@"; do
-  MACROD_RELEASE_TAG="$tag" "${cargo_build[@]}" -p macrod_cli --bin roxd "${target_args[@]}"
+  MACROD_RELEASE_TAG="$tag" "${cargo_build[@]}" -p roxd_cli --bin roxd "${target_args[@]}"
   stage=$(mktemp -d)
   install -m 755 "$binary_dir/$built" "$stage/$executable"
   "$stage/$executable" --version | grep -qF "$tag"

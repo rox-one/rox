@@ -1,14 +1,12 @@
 # ai_admission
 
 ## What it is
-
 AI billing: the admission port (`AiAdmissionService`) that gates user-owned AI
 work, its public errors (`AiAdmissionError`, `DenyReason`) and their HTTP
 contract. Split out of `ai_billing` so crates that only admit AI work, such
 as `jev_classifier`, need not compile billing, teams and Stripe.
 
 ## Scope
-
 - Owns: the port, `DisabledAiAdmissionService`, the error codes and messages,
   `RoutineConsentAdmission`, which asks `RoutineConsents` before billing when
   the request is a routine run's (its credential signs the run),
@@ -23,14 +21,12 @@ as `jev_classifier`, need not compile billing, teams and Stripe.
   the billing-backed `BillingAdmissionService` → `crates/billing/ai_billing`.
 
 ## Boundaries
-
 - Depends on: `agent_attribution`, `ai_usage_core`, `rox_user_id`, `rox_uuid`.
 - Used by: `ai_billing` (re-exports everything at its old paths), `jev_classifier`.
 - Pure cores use `default-features = false` and never enable or forward `http`;
   HTTP adapters enable it explicitly. Both implementations stay in this crate.
 
 ## Gotchas
-
 - The daily limit for bots holds whatever `ENABLE_AI_USAGE_ENFORCEMENT` and
   `ENABLE_AI_USAGE_BILLING` say, and refuses when it can't be read.
 - What team admins set only lowers what the platform or the owner console set
@@ -45,7 +41,6 @@ as `jev_classifier`, need not compile billing, teams and Stripe.
   `src/http/test.rs` pin them.
 
 ## Checks
-
 - `just rust-test -p ai_admission --no-default-features`: pure error and port contracts.
 - `just rust-test -p ai_admission`: legacy default HTTP status, body and trait contract.
 - `just rust-test -p ai_admission --features postgres`: the PostgreSQL adapters.

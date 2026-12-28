@@ -37,8 +37,8 @@ import type {
   EventName,
   EventPattern,
   EventTrace,
-  RoxEvent,
   MatchedEventName,
+  RoxEvent,
 } from './types';
 import { verifySignature } from './verify';
 
@@ -46,6 +46,13 @@ type AnyHandler = (event: unknown) => void | Promise<void>;
 
 /** Sent by Macro when validating a newly registered endpoint; acked, never dispatched. */
 const VALIDATION_EVENT = 'webhook.validation.test';
+
+/**
+ * One of the headers a delivery carries, under its current name (`x-rox-…`) or
+ * the older one (`x-macro-…`) that a server from before the rename sends.
+ */
+const deliveryHeader = (headers: Headers, name: string): string | undefined =>
+  headers.get(`x-rox-${name}`) ?? headers.get(`x-macro-${name}`) ?? undefined;
 
 /** Options for {@link RoxEvents.listen}. */
 export interface ListenOptions {
@@ -527,10 +534,10 @@ export class RoxEvents {
     }
     return async (req: Request) => {
       await this.handle(await req.text(), {
-        event: req.headers.get('x-macro-event') ?? undefined,
-        eventId: req.headers.get('x-macro-event-id') ?? undefined,
-        timestamp: req.headers.get('x-macro-timestamp') ?? undefined,
-        signature: req.headers.get('x-macro-signature') ?? undefined,
+        event: deliveryHeader(req.headers, 'event'),
+        eventId: deliveryHeader(req.headers, 'event-id'),
+        timestamp: deliveryHeader(req.headers, 'timestamp'),
+        signature: deliveryHeader(req.headers, 'signature'),
       });
       return new Response('ok');
     };

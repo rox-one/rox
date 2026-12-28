@@ -108,7 +108,7 @@ impl Terminal {
             status: self.status.map(|status| status.state).unwrap_or_default(),
             session_id: None,
             cwd: Some(PathBuf::from(self.cwd)),
-            state_change_seq: macrod_core::domain::StateChangeSeq::new(
+            state_change_seq: roxd_core::domain::StateChangeSeq::new(
                 self.status_ms.unwrap_or_default(),
             ),
         })

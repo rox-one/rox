@@ -351,7 +351,11 @@ export class RoxClient {
       const headers = await requestAuthHeaders(
         this.authConfig,
         this.requestedAs,
-        { hasBotScope: request.headers.has('x-macro-bot-scope') },
+        {
+          hasBotScope:
+            request.headers.has('x-macro-bot-scope') ||
+            request.headers.has('x-rox-bot-scope'),
+        },
       );
       for (const [name, value] of headers) {
         request.headers.set(name, value);

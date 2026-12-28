@@ -4,7 +4,6 @@ Postgres adapter for `AccessRepository` and `ExplainAccessRepository`.
 Family guide: [`entity_access`](../AGENTS.md).
 
 ## Start here
-
 - `src/pg_access_repo.rs`: `PgAccessRepository`. Form Edit/Owner grants Edit
   on the backing database; form View grants database View only when that form
   shares its responses. Artifact grants derive backing-database access while the
@@ -15,15 +14,11 @@ Family guide: [`entity_access`](../AGENTS.md).
   `explain_binary`, used by [`entity_access_cli`](../cli/AGENTS.md).
 
 ## Boundaries
-
-  SQLx `TeamRole` and `AccessLevel` representations and their exhaustive domain
-  conversions. Decode access levels to the public enum before ordering grants
-  or returning repository results; only storage representations use SQLx.
-  `agent_harness` (which query source ids directly), `properties_service`,
-  and many crates' tests as a dev-dependency.
+- Owns the SQLx `TeamRole` and `AccessLevel` representations and their exhaustive
+  domain conversions. Decode access levels to the public enum before ordering
+  grants or returning results; only storage representations use SQLx.
 
 ## Gotchas
-
 - `queries/crm_history` reads flattened merge aliases by their current-record
   indexes under a statement timeout; it grants no access by itself.
 - `get_documents_access` checks many documents in one statement
@@ -42,12 +37,10 @@ Family guide: [`entity_access`](../AGENTS.md).
   for one user share one query through `single_flight`. A failure then arrives
   as `Arc<sqlx::Error>`; `anyhow_access_error` classifies both forms, so route
   new callers' errors through it.
-
 - Every document or email thread read passes `queries/agent_object_floor.rs`
   (`docs/design/agent-object-access.md`); a failed check refuses.
 
 ## Checks
-
 - `just rust-test -p entity_access_outbound --all-features` (`SQLX_OFFLINE`
   unset; requires local RoxDB — `just setup_roxdb`). The fixtures live in
   `crates/entities/access/entity_access/fixtures`, which other crates' tests share.

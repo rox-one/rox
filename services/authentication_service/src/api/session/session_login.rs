@@ -36,6 +36,7 @@ pub struct Params {
             (status = 200, body=UserTokensResponse),
             (status = 400, body=ErrorResponse),
             (status = 401, body=ErrorResponse),
+            (status = 403, body=String),
             (status = 500, body=ErrorResponse),
         )
     )]

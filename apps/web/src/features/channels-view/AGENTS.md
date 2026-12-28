@@ -4,7 +4,6 @@ Chat's desktop sidebar, mobile conversation lists, section membership, unread
 projections, and routed conversation detail.
 
 ## Start here
-
 - `queries.ts` + `channels-view.tsx`: bounded list sources, the shared local
   channel pool, and view composition.
 - `components/rail/ChannelsRail.tsx` (legacy) and `components/rail/next/`
@@ -19,7 +18,6 @@ projections, and routed conversation detail.
   support channels in the list's place, chosen by `list` (state, search param).
 
 ## Gotchas
-
 - Never pass a whole membership to `queries/channel/by-ids` (ast-grep
   `ts-/tsx-channel-by-id-reads-windowed`): look up only rows on screen in open
   sections through one `useChannelWindow`. Collapsed or off-screen sections
@@ -37,18 +35,15 @@ projections, and routed conversation detail.
 - Keep `/channel-labels` and `/channel-sections` in separate account-scoped
   caches and refetch membership after writes. Team channel deletes pass
   `channel.teamId`; rail and title menus keep `CHANNEL_ACTION_VIEW_CONTEXT`.
-- Open Live rows via `openChannelCallTab` with the call ID for pre-join (omit it only when joined).
-- Window whole-directory lists (section channel picker) with `virtua`: accounts join 10,000s of channels.
+- Open Live rows via `openChannelCallTab` with the call ID for pre-join (omit only when joined).
+- Window whole-directory lists (section channel picker) with `virtua`: accounts join 10,000s.
 - Give `rail/next/` section rows a scroll root only once `section-rows-scroll.ts`
   reads their start (the virtualizer holds their height): a guessed start mounts rows it drops.
 - Cache writes re-emit equal copies: keep rail values stable with memo `equals`, `keepEqualItems` and
   `keepUnchangedRows`/`Sections`; rows read narrow memos, never maps that change with every message.
 
 ## Checks
-
-From `apps/web`:
-
-- `just test src/features/channels-view src/lib/queries/channel src/lib/queries/soup/graphql/items.test.ts`
+- In `apps/web`: `just test src/features/channels-view src/lib/queries/channel src/lib/queries/soup/graphql/items.test.ts`
 
 Docs: `docs/agent-guide/channels.md`,
 [channels e2e guide](../../../tests/channels-e2e/AGENTS.md).

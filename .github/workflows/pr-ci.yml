@@ -724,6 +724,7 @@ jobs:
               - '.github/workflows/test_macro_box_vm.yml'
             macrod_update:
               - 'crates/ai/roxd/**'
+              - 'crates/ai/roxd_executor/**'
               - '.github/workflows/test_macrod_update.yml'
   cloud-storage:
     needs:

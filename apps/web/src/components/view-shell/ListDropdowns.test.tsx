@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { Combobox } from '@kobalte/core/combobox';
 import {
   cleanup,

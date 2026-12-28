@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { type ParentProps, Show } from 'solid-js';

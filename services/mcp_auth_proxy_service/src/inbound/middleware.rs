@@ -224,10 +224,11 @@ pub async fn validate_bearer(
     }
     if !auth.require_mcp_scope
         && let Some(keys) = &auth.user_api_keys
-        && let Some(key) = request
-            .headers()
-            .get("x-macro-user-api-key")
-            .and_then(|value| value.to_str().ok())
+        && let Some(key) = rox_auth::credential::first_header(
+            request.headers(),
+            &rox_auth::credential::USER_API_KEY_HEADERS,
+        )
+        .and_then(|value| value.to_str().ok())
         && let Some(user_id) = keys.user(key).await
     {
         tracing::Span::current().record("caller", tracing::field::debug(&ToolCaller::ApiKey));

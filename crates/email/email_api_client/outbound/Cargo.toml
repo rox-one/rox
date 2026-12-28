@@ -13,6 +13,7 @@ outbound-gmail = [
   "dep:http",
   "dep:mailparse",
   "dep:serde_json",
+  "email_utils/off_async_workers",
 ]
 microsoft-gate = ["dep:redis"]
 outbound-outlook = ["dep:service_urls", "dep:scraper", "dep:html-escape", "dep:calendar_events_core", "dep:calendar_events_outbound", "dep:chrono-tz", "dep:sha2", "dep:base64", "dep:reqwest", "dep:serde_json", "dep:url", "dep:httpdate", "dep:mailparse", "dep:serde_path_to_error"]

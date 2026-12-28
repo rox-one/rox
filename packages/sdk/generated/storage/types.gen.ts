@@ -40378,13 +40378,13 @@ export type PostChannelBotWebhookData = {
         /**
          * Preferred bot authentication token
          */
-        'x-macro-bot-token'?: string | null;
+        'x-rox-bot-token'?: string | null;
         /**
          * Legacy channel-scoped bot authentication token
          *
          * @deprecated
          */
-        'x-macro-channel-bot-token'?: string | null;
+        'x-rox-channel-bot-token'?: string | null;
     };
     path: {
         /**

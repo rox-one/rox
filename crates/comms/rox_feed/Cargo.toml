@@ -11,4 +11,4 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 url = { workspace = true }
 uuid = { workspace = true }
-workspace-hack = { version = "0.1", path = "../workspace_hack" }
+workspace-hack = { version = "0.1", path = "../../workspace_hack" }

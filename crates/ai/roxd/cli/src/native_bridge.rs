@@ -1,4 +1,4 @@
-//! Thin cross-platform I/O adapters bridging `macrod_core`'s pure domain and
+//! Thin cross-platform I/O adapters bridging `roxd_core`'s pure domain and
 //! `HarnessAdapter` logic to the local filesystem and terminal multiplexers.
 
 pub(crate) mod steer;

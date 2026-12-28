@@ -2,7 +2,7 @@
 //!
 //! Routes frames between an optional primary ACP subprocess and in-process
 //! adopted sessions (`adopted:<uuid>`). All async task spawning, timeouts, and
-//! channel I/O stay in the thin `macrod_cli::acp_mux` shell.
+//! channel I/O stay in the thin `roxd_cli::acp_mux` shell.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

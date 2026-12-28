@@ -25,6 +25,10 @@ const SENSITIVE_HEADERS = [
   'x-macro-signature',
   'x-macro-user-api-key',
   'x-permissions-token',
+  'x-rox-bot-token',
+  'x-rox-channel-bot-token',
+  'x-rox-signature',
+  'x-rox-user-api-key',
 ] as const;
 
 const visibilityConfig = (metricName: string) => ({

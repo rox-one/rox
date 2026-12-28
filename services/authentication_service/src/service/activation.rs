@@ -53,6 +53,9 @@ pub struct CompleteRegistrationInput {
     pub reservation_id: Option<Uuid>,
     /// Optional legacy `rox_user.id`; resolved via `account_user_links` when omitted.
     pub rox_user_id: Option<Uuid>,
+    /// The address this sign-in proved, from the server's own session or user
+    /// row, never from the request: it opens the handle its invitation holds.
+    pub verified_email: String,
 }
 
 /// Strictly PII-free payload persisted in `domain_outbox` for `account.activated.v1`.
@@ -221,9 +224,14 @@ pub async fn complete_registration_in_tx(
     let activated_at: DateTime<Utc> = updated_account.try_get("activated_at")?;
 
     // 2. Claim reserved handle in unified `handles` table and mirror onto `rox_user`.
-    let claimed =
-        claim_handle_for_account_in_tx(&mut *conn, input.account_id, &handle, input.reservation_id)
-            .await?;
+    let claimed = claim_handle_for_account_in_tx(
+        &mut *conn,
+        input.account_id,
+        &handle,
+        input.reservation_id,
+        Some(&input.verified_email),
+    )
+    .await?;
 
     let rox_user_id = match input.rox_user_id {
         Some(id) => Some(id),
@@ -554,6 +562,7 @@ pub async fn activate_or_claim_handle_for_user(
             handle: handle.as_str().to_owned(),
             reservation_id,
             rox_user_id: Some(fusion_uuid),
+            verified_email: normalized_email.clone(),
         },
     )
     .await
@@ -692,6 +701,7 @@ pub async fn converge_pending_sso_account_if_handle_ready(
             handle: parsed_handle.into_string(),
             reservation_id: None,
             rox_user_id: Some(rox_user_id),
+            verified_email: normalized_email.clone(),
         },
     )
     .await?;
@@ -950,6 +960,7 @@ mod tests {
                 handle: handle.to_uppercase(),
                 reservation_id: Some(reservation_id),
                 rox_user_id: Some(rox_user_id),
+                verified_email: email.clone(),
             },
         )
         .await
@@ -1052,6 +1063,7 @@ mod tests {
                 handle: handle.clone(),
                 reservation_id: Some(reservation_id),
                 rox_user_id: Some(rox_user_id),
+                verified_email: email.clone(),
             },
         )
         .await
@@ -1129,6 +1141,7 @@ mod tests {
                 handle: handle.clone(),
                 reservation_id: Some(wrong_reservation_id),
                 rox_user_id: Some(rox_user_id),
+                verified_email: email.clone(),
             },
         )
         .await
@@ -1199,6 +1212,7 @@ mod tests {
                     handle: handle.clone(),
                     reservation_id: None,
                     rox_user_id: Some(rox_user_id),
+                    verified_email: email.clone(),
                 },
             )
             .await

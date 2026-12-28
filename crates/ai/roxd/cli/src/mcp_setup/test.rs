@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use macrod_core::setup_mcp::{
+use roxd_core::setup_mcp::{
     CommandFormat, MARKDOWN_MANAGED_MARKER, McpHarness, McpInstallManifest, TOML_MANAGED_MARKER,
 };
 use serde_json::Value;
@@ -82,7 +82,7 @@ fn only_detected_harnesses_are_configured_and_uninstalled_tools_are_never_create
         std::fs::read_to_string(ctx.home_dir.join(".claude/skills/macro-rc/SKILL.md")).unwrap();
     assert!(claude_skill.starts_with("---\n"));
     assert!(claude_skill.contains(MARKDOWN_MANAGED_MARKER));
-    assert!(macrod_core::setup_mcp::has_managed_marker(
+    assert!(roxd_core::setup_mcp::has_managed_marker(
         &claude_skill,
         CommandFormat::Markdown
     ));
@@ -195,7 +195,7 @@ fn all_seven_harnesses_round_trip_install_status_and_uninstall() {
     let gemini_cmd =
         std::fs::read_to_string(ctx.home_dir.join(".gemini/commands/macro-rc.toml")).unwrap();
     assert!(gemini_cmd.starts_with(TOML_MANAGED_MARKER));
-    assert!(macrod_core::setup_mcp::has_managed_marker(
+    assert!(roxd_core::setup_mcp::has_managed_marker(
         &gemini_cmd,
         CommandFormat::Toml
     ));
@@ -349,7 +349,7 @@ fn hand_edited_macro_rc_file_is_preserved_without_force_and_skipped_on_uninstall
     .unwrap();
     let overwritten = std::fs::read_to_string(&cmd_path).unwrap();
     assert!(overwritten.starts_with("---\n"));
-    assert!(macrod_core::setup_mcp::has_managed_marker(
+    assert!(roxd_core::setup_mcp::has_managed_marker(
         &overwritten,
         CommandFormat::Markdown
     ));
@@ -543,7 +543,7 @@ fn parent_directory_symlinks_under_home_are_rejected_on_detect_read_write_and_re
     assert!(!outside_skills.join("macro-rc").exists());
 
     // Uninstall also refuses to traverse symlinked ~/.cursor or ~/.claude/skills.
-    let managed = macrod_core::setup_mcp::render_macro_rc(CommandFormat::Markdown);
+    let managed = roxd_core::setup_mcp::render_macro_rc(CommandFormat::Markdown);
     std::fs::create_dir_all(outside_skills.join("macro-rc")).unwrap();
     std::fs::write(outside_skills.join("macro-rc/SKILL.md"), managed).unwrap();
     let _ = run_in_context(

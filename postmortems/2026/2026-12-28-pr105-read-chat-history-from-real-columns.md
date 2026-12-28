@@ -6,7 +6,7 @@ area: chat
 crates:
   - rox_db_client
 paths:
-  - crates/rox_db/rox_db_client/src/chat_history.rs
+  - "crates/rox_db/rox_db_client/src/chat_history.rs"
 severity: user-facing
 source: written
 ---

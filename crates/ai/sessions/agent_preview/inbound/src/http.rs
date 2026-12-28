@@ -348,7 +348,11 @@ fn clean_request(
     strip_hop_headers(headers);
     let remove: Vec<_> = headers
         .keys()
-        .filter(|k| k.as_str().starts_with("x-forwarded-") || k.as_str().starts_with("x-macro-"))
+        .filter(|k| {
+            k.as_str().starts_with("x-forwarded-")
+                || k.as_str().starts_with("x-macro-")
+                || k.as_str().starts_with("x-rox-")
+        })
         .cloned()
         .collect();
     for key in remove {

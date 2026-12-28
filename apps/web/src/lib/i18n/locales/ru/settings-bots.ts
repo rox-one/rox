@@ -62,7 +62,7 @@ export default {
   tokenNone: 'Токен не создан.',
   botToken: 'Токен бота',
   botTokenHelp:
-    'Для Rox SDK, а в вебхуках — в заголовке x-macro-channel-bot-token.',
+    'Для Rox SDK, а в вебхуках — в заголовке x-rox-channel-bot-token.',
   example: 'Пример запроса',
   exampleHelp: 'Скопируйте и запустите',
   inviteForUrl:

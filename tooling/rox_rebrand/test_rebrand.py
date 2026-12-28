@@ -571,6 +571,17 @@ checksum = "unchanged-third-party-checksum"
             visible_name.rename_program("docs/plans/old.md", "macrod.exe"), "macrod.exe"
         )
 
+    def test_the_computer_program_packages_match_their_directory(self):
+        for rel, before, after in (
+            ("crates/ai/roxd/cli/Cargo.toml", '[package]\nname = "macrod_cli"\n', '[package]\nname = "roxd_cli"\n'),
+            ("crates/ai/roxd/cli/src/main.rs", "use macrod_core::mux::MuxRouter;\n", "use roxd_core::mux::MuxRouter;\n"),
+            ("nix/tauri-desktop.nix", 'package = "macrod_cli";', 'package = "roxd_cli";'),
+            # Statuses and timers stored in the database keep their names.
+            ("crates/ai/roxd/cli/src/main.rs", '"macrod_missing"', '"macrod_missing"'),
+        ):
+            with self.subTest(before):
+                self.assertEqual(rewrite_text_content(rel, before), after)
+
     def test_the_harness_value_the_service_accepts_stays(self):
         text = '"enum": ["in-memory", "cursor", "macrod"]'
         for rel in (

@@ -34,7 +34,7 @@ email_backfill_core = { workspace = true }
 email_thread_id = { workspace = true }
 email_labels_core = { workspace = true }
 email_types = { workspace = true }
-email_utils = { workspace = true }
+email_utils = { workspace = true, features = ["off_async_workers"] }
 entity_access_core = { workspace = true, default-features = false }
 entity_access_management_core = { workspace = true, default-features = false  }
 entity_kind = { workspace = true }

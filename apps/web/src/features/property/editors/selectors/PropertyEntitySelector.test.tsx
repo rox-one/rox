@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { EntityType } from '@service-properties/generated/schemas/entityType';
 import {
   cleanup,
