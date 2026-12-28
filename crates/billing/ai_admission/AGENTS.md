@@ -17,6 +17,8 @@ as `jev_classifier`, need not compile billing, teams and Stripe.
   `bot_runs` (admission of an agent session's work by its run) and, with the
   `postgres` feature, `pg_bot_limits` and `pg_team_limits` (what a team's
   admins set for it and its members).
+- Owns `free_runs`: a run marked `free_ai` passes an exhausted allowance, in
+  its agent session and code; its child sessions, trials and conditions don't.
 - Not here: admitting a run under the limit → `scheduled_action_core::bot_limits`;
   the billing-backed `BillingAdmissionService` → `crates/billing/ai_billing`.
 

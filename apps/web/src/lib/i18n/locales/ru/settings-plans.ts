@@ -109,6 +109,7 @@ export default {
   allAgents: 'Все агенты',
   allModels: 'Все модели',
   noWatermark: 'Письма без пометки Rox',
+  freeRuns: '{{total}} бесплатных запусков автоматизаций в месяц, вместе с ИИ',
   routines: {
     one: '{{count}} активная автоматизация',
     few: '{{count}} активные автоматизации',

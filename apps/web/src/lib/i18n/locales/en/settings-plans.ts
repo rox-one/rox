@@ -96,6 +96,7 @@ export default {
   allAgents: 'All agents',
   allModels: 'All models',
   noWatermark: 'No email watermark',
+  freeRuns: '{{total}} free routine runs a month, AI included',
   routines: {
     one: '{{count}} active routine',
     other: '{{count}} active routines',

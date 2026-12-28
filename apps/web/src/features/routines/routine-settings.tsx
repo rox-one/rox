@@ -8,6 +8,7 @@ import { useUserId } from '@core/context/user';
 import { useRoutinesDiscover } from '../routine-suggestions/routine-suggestions';
 import { getErrorMessage } from './core/routine-draft';
 import { createRoutineListSource } from './queries/routine-sources';
+import { RoutineMonthlyRuns } from './routine-monthly-runs';
 import { useRoutineRowMenuActions } from './routine-row-menu-actions';
 import { MobileRoutinesListLayout } from './views/mobile/routines-list-header';
 import { RoutinesListView } from './views/routines-list';
@@ -43,6 +44,7 @@ export function RoutineSettings() {
         source={source}
         userId={userId}
         mobileLayout={MobileRoutinesListLayout}
+        monthlyRuns={<RoutineMonthlyRuns class="mb-5" />}
         discover={discover()}
         onCreate={create}
         onOpen={open}

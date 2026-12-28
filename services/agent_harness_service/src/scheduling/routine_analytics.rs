@@ -64,6 +64,7 @@ impl From<&FinishedRoutineRun> for RunProperties {
                 RunEnd::Failed => "failed",
                 RunEnd::Interrupted => "interrupted",
                 RunEnd::AiLimitReached => "ai_limit_reached",
+                RunEnd::MonthlyRunsUsedUp { .. } => "monthly_runs_used_up",
                 RunEnd::Stopped => "stopped",
             },
             duration_ms: run.duration.num_milliseconds(),

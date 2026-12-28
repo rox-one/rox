@@ -84,6 +84,10 @@ pub const OVERAGE_CHARGE_THRESHOLD_CENTS: i64 = 1_000;
 /// forgiven rather than retried forever.
 pub const MIN_STRIPE_CHARGE_CENTS: i64 = 50;
 
+/// Routine runs every user gets free in a UTC month, on every plan. Rox pays
+/// for the AI they use: it counts toward no allowance, credits or overage.
+pub const FREE_MONTHLY_ROUTINE_RUNS: u32 = 10_000;
+
 /// The plans a user can be on, cheapest first.
 #[derive(
     Debug,
@@ -156,6 +160,15 @@ impl PlanTier {
             PlanTier::Premium => 1_000,
             PlanTier::Business => 3_000,
             PlanTier::Max => 10_000,
+        }
+    }
+
+    /// How many routine runs a person on this tier may start in a UTC month.
+    /// `None` when nothing bounds them.
+    pub const fn max_monthly_routine_runs(self) -> Option<u32> {
+        match self {
+            PlanTier::Free => Some(FREE_MONTHLY_ROUTINE_RUNS),
+            PlanTier::Premium | PlanTier::Business | PlanTier::Max => None,
         }
     }
 

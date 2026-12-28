@@ -1897,6 +1897,17 @@ Free, Pro, and Business the **Upgrade your plan** paywall opens as well, with
 that advice. Saving a routine paused always works. An owner over the limit after
 a downgrade keeps their active routines but can't activate more until under it.
 
+Every plan includes 10,000 free routine runs a calendar month (UTC), and the AI
+of those runs doesn't use the plan's AI allowance. **Runs this month** above the
+list on **All** and **Runs**, on phones too, shows how many are used and when the
+count starts over; **Settings → Usage** shows the same meter. On Free, runs stop
+at the last one: a routine that comes up is skipped, its history says why, the
+owner is notified once that month, and **Run now** fails with **This month's free
+runs are used up**. Paid plans go on, with the AI of later runs from the plan. A
+run counts once when it starts, however it ends, and so does each sub-routine's;
+trials don't count. The AI that checks a trigger's condition, trials and
+drafting still use the allowance.
+
 An `m-document-mention` with `blockName: "routine"`, the returned routine ID,
 and the saved name renders as a clickable mention in an agent reply. Once the
 routine is deleted the mention reads `Deleted` and clicking it shows a card
