@@ -59,7 +59,7 @@ function Chip(props: {
   onRemove: () => void;
 }) {
   return (
-    <span class="flex h-6 max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-full bg-active pr-0.5 pl-1.5">
+    <span class="flex h-6 max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-segment bg-active pr-0.5 pl-1.5">
       <Show when={props.item.icon}>{(icon) => icon()()}</Show>
       <span class="min-w-0 truncate px-0.5 text-sm">
         {props.item.chipLabel ?? props.item.label}
@@ -67,7 +67,7 @@ function Chip(props: {
       <button
         type="button"
         aria-label={props.removeLabel}
-        class="rounded-full p-1 text-ink-muted not-touch:hover:bg-hover not-touch:hover:text-failure keyboard:focus-visible:bg-hover keyboard:focus-visible:text-failure keyboard:focus-visible:ring-2 keyboard:focus-visible:ring-edge-focus"
+        class="rounded-segment p-1 text-ink-muted not-touch:hover:bg-hover not-touch:hover:text-failure keyboard:focus-visible:bg-hover keyboard:focus-visible:text-failure keyboard:focus-visible:ring-2 keyboard:focus-visible:ring-edge-focus"
         // Keep focus in the field so the next entry can be typed straight away.
         onPointerDown={(event) => event.preventDefault()}
         onClick={props.onRemove}
@@ -229,7 +229,7 @@ export function ChipCombobox(props: ChipComboboxProps): JSX.Element {
       placeholder={props.values.length ? undefined : props.placeholder}
       // The outline Input's frame; it grows from a pill as chips wrap.
       class={cn(
-        'flex min-h-8 w-full items-center border border-edge-frame bg-control px-0.5 py-px text-base text-ink transition-[border-color,box-shadow] duration-120 focus-within:ring-2 focus-within:ring-edge-muted not-touch:elevated motion-reduce:transition-none',
+        'flex min-h-(--control-height-md) w-full items-center border border-edge-frame bg-control px-0.5 py-px text-base text-ink transition-[border-color,box-shadow] duration-120 focus-within:ring-2 focus-within:ring-edge-muted not-touch:elevated motion-reduce:transition-none',
         isTouchDevice() ? 'rounded-lg' : 'rounded-2xl',
         props.class
       )}

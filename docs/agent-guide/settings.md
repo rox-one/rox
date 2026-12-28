@@ -32,7 +32,8 @@ names.
 
 **Appearance → Themes and style** puts the built-in themes in a **Light** and a
 **Dark** collection with a search field. The applied theme is checked and says
-so; the theme saved for the other mode says which mode it is for.
+so; the theme saved for the other mode says which mode it is for. While either
+mode uses Mercury, its own settings come before them ([Mercury](#mercury-theme)).
 
 **Plan** shows prices, seats, the billing period and the full total from the
 server's plan catalog (`GET /ai-billing/plans`), falling back to the built-in
@@ -821,10 +822,13 @@ everyone, or the built-in one. A theme the owner removed is missing from the
 selectors, except for people already using it.
 
 A browser with no theme settings follows the device's light or dark mode and
-starts in Rox Light (saved id `Macro Light`) or Rox Dark (`Macro Dark`), unless
-the owner console sets another starting theme for that mode. Deleting a custom
-theme that is in use puts its mode back on that starting theme. The choice is
-stored per browser. To see the first visit again, clear the site's local storage.
+starts in **Mercury** (saved ids `rox-mercury-light` and `rox-mercury-dark`),
+unless the owner console sets another starting theme for that mode. A browser that
+already has theme settings keeps the look it had: Rox Light (saved id
+`Macro Light`) and Rox Dark (`Macro Dark`) where the person picked nothing.
+Deleting a custom theme that is in use puts its mode back on the starting theme.
+The choice is stored per browser. To see the first visit again, clear the site's
+local storage.
 
 The light-blue **Rox Sky** theme is one of the choices. It draws a gradient from
 `#89B9DF` to `#EAF5FE` behind the desktop frame and Home (on phones, behind Home
@@ -833,9 +837,9 @@ frame borders, white pills in the rail, and a blue primary button (`#2277BF`,
 white text). The accent for links and text is darker (`oklch(0.49 0.13
 245deg)`), so links and secondary text keep a 4.5:1 contrast on every panel,
 including selected rows. Text drawn on the gradient itself may use only the
-first three content colors. Other themes set no gradient.
+first three content colors. No other theme sets this gradient.
 
-The default Macro Dark theme uses a neutral `#0E0E0E` outer background and
+Macro Dark uses a neutral `#0E0E0E` outer background and
 `#121212` inset content panels. The app rail follows the outer background;
 text and accent colors retain their existing palette.
 
@@ -850,6 +854,35 @@ recolors urgent-priority badges without changing in-progress task status.
 The separate **Task statuses** section exposes a color for Not Started, In Progress,
 In Review, Completed, and Canceled. Each color controls its task icons and matching
 group-header tints without changing the global warning, success, or accent colors.
+
+### Mercury theme
+
+Mercury takes one accent color. It tints only the window background; the side
+column, the content, and the cards on it are neutral and differ by lightness.
+Menus, the message box, and a phone's floating controls are translucent and blur
+what is behind them, opaque when the device asks for reduced transparency.
+
+While the light or the dark mode uses Mercury, Appearance shows a **Mercury**
+section under the mode and theme choice. Its settings serve both modes at once,
+apply to the open app as they change, and are stored per browser
+(`rox-mercury-theme`):
+
+- **Color**: six swatches and a picker for any other color. Text, icons, and
+  button labels are fitted to stay readable on whatever is picked.
+- **Color strength** (0–100 %, 30 at first): how much of the accent the window
+  background takes.
+- **Transparency** (0–100 %, 35 at first): how much of the background the panes
+  and floating surfaces let through.
+- **Rounding** (4–20 px, 10 at first): a card's corner; controls, menus, and
+  dialogs follow it.
+- **Density**: **Compact** at first, or **Loose**. On touch only the spacing of
+  cards follows it; controls and rows keep their touch size.
+
+**Reset** appears once something differs and restores all of them. Editing or
+copying Mercury with the pencil makes a custom theme with the colors and corners
+it has at that moment, which these settings no longer change. For an agent: the
+swatches are radio buttons named by their color, the sliders carry their setting's
+name, and the density is a radio group named **Density**.
 
 ### Theme mentions
 

@@ -1,9 +1,12 @@
-/** Shared frame and content sizes let tab labels fill their clickable surface. */
+/**
+ * Shared frame and content sizes let tab labels fill their clickable surface.
+ * `sm` to `lg` are 28, 32, and 40px unless the theme sets its own heights.
+ */
 export const labeledControlFrames = {
   xs: 'min-h-6',
-  sm: 'min-h-7',
-  md: 'min-h-8',
-  lg: 'min-h-10',
+  sm: 'min-h-(--control-height-sm)',
+  md: 'min-h-(--control-height-md)',
+  lg: 'min-h-(--control-height-lg)',
   xl: 'min-h-12',
 } as const;
 
@@ -29,15 +32,15 @@ export const labeledControlSizes = {
 export const buttonControlFrames = {
   ...labeledControlFrames,
   'icon-xs': 'h-6',
-  'icon-sm': 'h-7',
-  'icon-md': 'h-8',
-  'icon-lg': 'h-10',
+  'icon-sm': 'h-(--control-height-sm)',
+  'icon-md': 'h-(--control-height-md)',
+  'icon-lg': 'h-(--control-height-lg)',
   'icon-xl': 'h-12',
 } as const;
 export const iconControlSizes = {
   xs: `${buttonControlFrames['icon-xs']} w-6 min-h-0 shrink-0 aspect-square p-0 text-xs`,
-  sm: `${buttonControlFrames['icon-sm']} w-7 min-h-0 shrink-0 aspect-square p-0 text-sm`,
-  md: `${buttonControlFrames['icon-md']} w-8 min-h-0 shrink-0 aspect-square p-0 text-sm`,
-  lg: `${buttonControlFrames['icon-lg']} w-10 min-h-0 shrink-0 aspect-square p-0 text-base`,
+  sm: `${buttonControlFrames['icon-sm']} w-(--control-height-sm) min-h-0 shrink-0 aspect-square p-0 text-sm`,
+  md: `${buttonControlFrames['icon-md']} w-(--control-height-md) min-h-0 shrink-0 aspect-square p-0 text-sm`,
+  lg: `${buttonControlFrames['icon-lg']} w-(--control-height-lg) min-h-0 shrink-0 aspect-square p-0 text-base`,
   xl: `${buttonControlFrames['icon-xl']} w-12 min-h-0 shrink-0 aspect-square p-0 text-xl`,
 } as const;

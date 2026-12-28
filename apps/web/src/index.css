@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./components/icon/system/icon-styles.css";
+@import "./features/theme/mercury/mercury.css";
 
 @font-face {
   font-family: 'Roboto Slab Variable';
@@ -85,6 +86,18 @@
   --sidebar-control-overhang: calc((var(--sidebar-icon-slot) - var(--sidebar-control-size)) / 2);
   --sidebar-action-inset: calc(var(--sidebar-item-inset) + var(--sidebar-control-overhang));
   --sidebar-header-action-inset: calc(var(--sidebar-gutter) + var(--sidebar-action-inset));
+
+  /* Heights of `sm`, `md`, and `lg` controls. */
+  --control-height-sm: 1.75rem;
+  --control-height-md: 2rem;
+  --control-height-lg: 2.5rem;
+
+  /* The soft shadow of a phone's floating controls in light themes. */
+  --island-shadow: 0 4px 20px 8px oklch(0.15 0 0 / 0.07);
+
+  /* Inner and outer spacing of the cards on Home. */
+  --card-padding: 1rem;
+  --card-gap: 0.75rem;
 
   /* Skeleton timing: hidden for the delay, then fades in; one sweep period. */
   --skeleton-duration: 1.4s;
@@ -759,6 +772,17 @@ body.tauri-ios {
   --shadow-menu: 0 8px 24px -16px rgb(0 0 0 / 0.24), 0 2px 8px -6px rgb(0 0 0 / 0.18);
   --shadow-control: 0 1px 2px rgb(0 0 0 / 0.12);
 
+  /* Corners and shadows a theme's finish may change (`mercury.css`). These are
+     the app's own: pill controls, and no shadow around the window or a card. */
+  --radius-control: calc(infinity * 1px);
+  --radius-segment: calc(infinity * 1px);
+  --radius-window: var(--radius-lg);
+  --radius-menu: var(--radius-xl);
+  --radius-composer: 28px;
+  --radius-dialog: 24px;
+  --shadow-window: var(--window-shadow, 0 0 #0000);
+  --shadow-card: var(--card-shadow, 0 0 #0000);
+
   /* Shared label column width for side-panel two-column grids so labels line
      up across sub-panels (Details, Properties, ...). Consumers should use
      `grid-cols-[var(--sidepanel-label-width,auto)_1fr]` so the column falls
@@ -1047,6 +1071,9 @@ html:not([data-touch-device="true"]) [data-invert] {
 @custom-variant light-mode (&:where([data-theme-light="true"] *));
 @custom-variant dark-mode (&:where([data-theme-light="false"] *));
 
+/* What only the Mercury theme's finish does (see `mercury.css`). */
+@custom-variant mercury (&:where(html[data-theme-finish="mercury"] *));
+
 /* Expanded content is not a pressed action; only popup triggers stay active. */
 @custom-variant popup-open (&:where([aria-haspopup]:not([aria-haspopup="false"]))[aria-expanded="true"]);
 
@@ -1068,10 +1095,13 @@ html:not([data-touch-device='true']) {
    themes that set no `backdrop-*` color. On desktop it is laid out against the
    window, so the rail, the frame, and Home show one continuous gradient. */
 @utility theme-backdrop {
-  background-image: linear-gradient(
-    to bottom,
-    var(--color-backdrop-top, transparent),
-    var(--color-backdrop-bottom, transparent)
+  background-image: var(
+    --theme-backdrop,
+    linear-gradient(
+      to bottom,
+      var(--color-backdrop-top, transparent),
+      var(--color-backdrop-bottom, transparent)
+    )
   );
   @variant not-touch {
     background-attachment: fixed;
@@ -1080,13 +1110,13 @@ html:not([data-touch-device='true']) {
 
 @utility island {
   /* Both themes share the flat glass edge; light mode keeps a soft cast shadow. */
-  @apply min-h-[40px] min-w-[40px] bg-chrome text-ink glass light-mode:shadow-[0_4px_20px_8px_oklch(0.15_0_0/0.07)];
+  @apply min-h-[40px] min-w-[40px] bg-chrome text-ink glass light-mode:shadow-(--island-shadow);
 
   --glass-blur: 18px;
   --glass-saturate: 1.5;
 
   @variant light-mode {
-    --glass-backdrop: none;
+    --glass-backdrop: var(--float-backdrop, none);
     --glass-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
       var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
@@ -1158,7 +1188,7 @@ html:not([data-touch-device='true']) {
     --elevation-ambient-shadow: var(--shadow-menu),
       0 var(--glass-shadow-y) var(--glass-shadow-blur) var(--glass-shadow-spread)
         oklch(0 0 0 / calc(var(--glass-desktop-cast-alpha) * var(--glass-shadow-scale, var(--glass-scale))));
-    --glass-backdrop: none;
+    --glass-backdrop: var(--float-backdrop, none);
     --glass-rim-background: none;
     --glass-shadow: var(--shadow-elevated);
   }
@@ -1282,7 +1312,7 @@ html:not([data-touch-device='true']) {
    outside one (including portals). Resolve glass and controls on this host so
    inherited aliases do not retain the page's surface. */
 @utility menu-surface {
-  @apply glass relative min-h-0 rounded-xl text-ink;
+  @apply glass relative min-h-0 rounded-menu text-ink;
   --color-surface: var(--color-menu);
 
   &:where([data-layer], [data-layer] *) {
@@ -1303,15 +1333,18 @@ html:not([data-touch-device='true']) {
 
 /* Shared light-surface edge and ambient shadow from the homepage composer. */
 @utility composer-shadow {
-  box-shadow: 0 0 0 1px var(--color-drop-shadow),
+  box-shadow: var(
+    --float-shadow,
+    0 0 0 1px var(--color-drop-shadow),
     0 2px 8px 0 var(--color-drop-shadow),
-    0 4px 80px 8px color-mix(in srgb, var(--color-drop-shadow) 60%, transparent);
+    0 4px 80px 8px color-mix(in srgb, var(--color-drop-shadow) 60%, transparent)
+  );
 }
 
 /* Shared dialog appearance; composers retain their original glass. */
 @utility elevated-surface {
   @apply glass-input;
-  border-radius: 24px;
+  border-radius: var(--radius-dialog);
   background-color: var(--color-dialog);
   color: var(--color-ink);
 }
@@ -1830,7 +1863,7 @@ a {
    Apply to an <input>; pair with a width utility (e.g. `w-full`) as needed. */
 @utility settings-input {
   /* Matches a md `Input` on desktop; touch keeps its taller field. */
-  @apply h-9 not-touch:h-8 px-3 rounded-full border border-edge-frame bg-control not-touch:elevated text-base text-ink outline-none transition-colors duration-120 motion-reduce:transition-none;
+  @apply h-9 not-touch:h-(--control-height-md) px-3 rounded-control border border-edge-frame bg-control not-touch:elevated text-base text-ink outline-none transition-colors duration-120 motion-reduce:transition-none;
   &:is(textarea) {
     @apply rounded-xl;
   }

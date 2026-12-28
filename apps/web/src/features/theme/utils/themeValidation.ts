@@ -1,9 +1,28 @@
+import { z } from 'zod';
 import {
   inputColorTokens,
+  type ThemeFinish,
   type ThemeV2,
   type ThemeV2Tokens,
   type ThemeV3,
+  themeDensities,
 } from '../types/themeTypes';
+import { convertThemev2v3 } from './themeMigrations';
+
+/** The roundest corner a stored or imported theme may ask for, in pixels. */
+const MAX_THEME_RADIUS = 28;
+
+const themeFinishSchema = z.object({
+  material: z.literal('mercury'),
+  radius: z.number().min(0).max(MAX_THEME_RADIUS),
+  density: z.enum(themeDensities),
+}) satisfies z.ZodType<ThemeFinish>;
+
+/** The finish of a stored or imported theme, or none when this version of the
+ *  app cannot show it: the theme's colors still work without it. */
+export function parseThemeFinish(value: unknown): ThemeFinish | undefined {
+  return themeFinishSchema.safeParse(value).data;
+}
 
 const THEME_V2_TOKEN_KEYS: ReadonlyArray<keyof ThemeV2Tokens> = [
   'a0',
@@ -93,6 +112,16 @@ export function isThemeV3(data: unknown): data is ThemeV3 {
   return inputColorTokens.every(
     (token) => typeof colorTokens[token] === 'string'
   );
+}
+
+/** Reads a theme that comes from someone else: pasted, or mentioned in a text.
+ *  Null when it is not a theme. */
+export function parseSharedTheme(data: unknown): ThemeV3 | null {
+  if (isThemeV3(data)) {
+    return { ...data, finish: parseThemeFinish(data.finish) };
+  }
+  if (isThemeV2(data)) return convertThemev2v3(data);
+  return null;
 }
 
 export function parseThemeV2Json(text: string): ThemeV2 | null {

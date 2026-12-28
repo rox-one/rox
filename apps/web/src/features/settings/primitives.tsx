@@ -240,6 +240,7 @@ export function SettingsSurface(props: {
     >
       <ComposerSurface
         as="div"
+        resting
         class={cn(
           'relative min-w-0 touch:rounded-3xl touch:border touch:border-edge-muted touch:bg-composer touch:text-composer-ink',
           props.class
@@ -506,7 +507,7 @@ export function SettingsButton(props: ButtonProps) {
     <Button
       variant="ghost"
       {...props}
-      class={cn('rounded-full font-normal gap-1.5', props.class)}
+      class={cn('font-normal gap-1.5', props.class)}
     />
   );
 }

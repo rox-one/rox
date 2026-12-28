@@ -221,7 +221,7 @@ export type OnboardingContext = {
   createRoutinesStep(): RoutinesStepSource;
   /** Finishes a tutorial flag left behind by a completed onboarding record. */
   repairTutorial(): Promise<void>;
-  applyAccent(color: string, viewerId: string): void;
+  applyAccent(color: string): void;
   createGithubStars(): Accessor<number | undefined>;
   track: TrackOnboarding;
   notifyFailure(message: string): void;

@@ -54,7 +54,7 @@ function Thumb(props: SliderThumbProps) {
     <KobalteSlider.Thumb
       {...rest}
       class={cn(
-        "absolute top-1/2 size-4 -translate-y-1/2 rounded-full border border-edge-muted bg-panel shadow-sm outline-none after:absolute after:-inset-3 after:content-[''] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-[disabled]:pointer-events-none data-[orientation=vertical]:left-1/2 data-[orientation=vertical]:top-auto data-[orientation=vertical]:-translate-x-1/2 data-[orientation=vertical]:translate-y-0",
+        "absolute top-1/2 size-4 -translate-y-1/2 rounded-full border border-edge-muted bg-(--slider-thumb-fill,var(--color-panel)) shadow-sm outline-none after:absolute after:-inset-3 after:content-[''] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-[disabled]:pointer-events-none data-[orientation=vertical]:left-1/2 data-[orientation=vertical]:top-auto data-[orientation=vertical]:-translate-x-1/2 data-[orientation=vertical]:translate-y-0",
         local.appearance === 'switch' &&
           'size-(--selection-thumb-size-sm) border-(--selection-thumb-edge) bg-(--selection-thumb-fill) shadow-(--selection-thumb-shadow)',
         local.class

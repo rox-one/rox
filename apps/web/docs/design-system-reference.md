@@ -133,8 +133,25 @@ mock; prefer not mocking `@ui`.
 - Use shared `createMenuStack`/`MenuStack` for portaled submenus: inherit the
   parent's portal host outside its painted content and stack above its effective
   z-index, independently of surface depth; never patch z-order per caller.
-- **FE-66** Filter chips use the input frame: pill, `edge-button` border, and
-  control fill, with `overlay-*` hovers.
+- **FE-66** Filter chips use the input frame: `rounded-control`, `edge-button`
+  border, and control fill, with `overlay-*` hovers.
+- A theme may have a finish: its own corners, heights, shadows, and window
+  background besides colors. Mercury is the only one
+  (`src/features/theme/mercury/mercury.css`). It resets variables that
+  `index.css` declares with the app's own values, so other themes keep theirs.
+  Take the shape of a shared control from them:
+
+  | What | Class or variable |
+  | --- | --- |
+  | Button, input, chip, tab track | `rounded-control`; `rounded-segment` for the selected tab inside its track |
+  | Heights of `sm`, `md`, `lg` controls | `h-(--control-height-sm)`, `-md`, `-lg` |
+  | Window frame, menu, composer, dialog | `rounded-window`, `rounded-menu`, `rounded-composer`, `rounded-dialog` |
+  | Card on a page | `rounded-xl` with `shadow-card`; on Home also `--card-padding` and `--card-gap` |
+
+  `rounded-full` is for what is round in every theme: avatars, status dots,
+  switches, call controls. A `ComposerSurface` that lies on the page and does
+  not float over content (settings and promo cards) sets `resting`. Use the
+  `mercury:` variant only where a variable cannot carry the difference.
 - **FE-68** Compose `Skeleton` atoms and presets to the loaded layout (see
   Loading states). A view's skeleton shows its title, view tabs, and header
   controls as placeholders.
@@ -322,6 +339,7 @@ mock; prefer not mocking `@ui`.
   one `[data-theme-light='true']` override; narrower root or device conditions
   stay inside that area. `@theme` registers Tailwind tokens; component
   utilities and layer or inversion rules keep their own responsibilities. Never
-  append separate border, Button, glass, or avatar theme blocks.
+  append separate border, Button, glass, or avatar theme blocks; a theme's
+  finish resets those variables in its own file (see Surfaces).
 - Keep independent checkbox settings on `Dropdown.CheckboxItem`;
   `Dropdown.MultiSelectItem` is for multiselect filter rows.

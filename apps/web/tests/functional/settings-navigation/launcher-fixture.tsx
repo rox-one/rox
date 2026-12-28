@@ -8,8 +8,8 @@ import {
 } from '@app/features/command/Launcher';
 import { MobileSettingsProvider } from '@app/features/settings/context/mobile-settings';
 import {
-  DEFAULT_DARK_THEME,
-  DEFAULT_LIGHT_THEME,
+  NEUTRAL_DARK_THEME,
+  NEUTRAL_LIGHT_THEME,
 } from '@app/features/theme/constants';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { AnalyticsContextProvider } from '@app/lib/analytics/analytics-context';
@@ -71,7 +71,7 @@ function LauncherFixture() {
 export function mountLauncherFixture(root: HTMLElement) {
   const theme = new URLSearchParams(location.search).get('theme');
   document.documentElement.dataset.touchDevice = 'false';
-  applyTheme(theme === 'dark' ? DEFAULT_DARK_THEME : DEFAULT_LIGHT_THEME);
+  applyTheme(theme === 'dark' ? NEUTRAL_DARK_THEME : NEUTRAL_LIGHT_THEME);
 
   render(
     () => (

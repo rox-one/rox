@@ -56,6 +56,8 @@ type MobileSettingsSheetProps = {
   conversationDefaults?: boolean;
   /** Whether search lists task statuses; see `searchSettings`. */
   customTaskStatuses?: boolean;
+  /** Whether search lists the Mercury theme's settings; see `searchSettings`. */
+  mercury?: boolean;
   name: string;
   email: string;
   avatar: JSX.Element;
@@ -84,6 +86,7 @@ export function MobileSettingsSheet(props: MobileSettingsSheetProps) {
       calendarTeamSharing: props.calendarTeamSharing,
       conversationDefaults: props.conversationDefaults,
       customTaskStatuses: props.customTaskStatuses,
+      mercury: props.mercury,
     })
   );
   let mainScrollTop = 0;
