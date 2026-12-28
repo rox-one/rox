@@ -199,7 +199,7 @@ const telemetryCode = (value: string, known: readonly string[]) =>
   known.includes(value) ? value : 'other';
 
 /** What the callback shows while it connects the account. */
-function FinishingConnection(props: { onBack: () => void }) {
+function FinishingConnection(props: { onBack: () => void; yandex?: boolean }) {
   return (
     <div class="flex size-full items-center justify-center p-6">
       <div
@@ -211,8 +211,9 @@ function FinishingConnection(props: { onBack: () => void }) {
           Finishing account connection…
         </h1>
         <p class="text-sm text-ink-muted">
-          We’re applying your Google permissions. Calendar events may take a few
-          minutes to sync after you return.
+          {props.yandex
+            ? t('emailConnect.yandexFinishing')
+            : 'We’re applying your Google permissions. Calendar events may take a few minutes to sync after you return.'}
         </p>
         <Button variant="secondary" size="sm" onClick={props.onBack}>
           Back to app
@@ -350,7 +351,7 @@ function EmailLinkCallback(
 function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { query, initEmailLink } = useEmailLinks();
+  const { query, initEmailLink, finishYandexLink } = useEmailLinks();
   const analytics = useAnalytics();
   const flow = useFlow();
   const trackOutcome = (
@@ -432,6 +433,36 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     const track = (
       outcome: AppEvents['email_link_callback_result']['outcome']
     ) => trackOutcome(outcome, span);
+    if (isYandex) {
+      // Never pass a Yandex attempt to Gmail/Microsoft init, even on failure.
+      if (!completionToken?.trim()) {
+        track('failed');
+        toast.failure(t('emailConnect.yandexNotCompleted'));
+        navigateAfterLink();
+        return;
+      }
+      await finishYandexLink(linkId, completionToken).match(
+        async (connectedLinkId) => {
+          if (disposed) return;
+          await query.refetch();
+          if (disposed) return;
+          track(announceLinkedInbox(connectedLinkId, stashed?.addition));
+          navigateAfterLink();
+        },
+        (error) => {
+          if (disposed) return;
+          track(error.tag === 'PaymentRequired' ? 'payment_required'
+            : error.tag === 'Changed' ? 'changed' : 'failed');
+          toast.failure(error.tag === 'PaymentRequired'
+            ? 'A professional subscription is required to add another inbox.'
+            : t(error.tag === 'Unavailable'
+              ? 'emailConnect.yandexUnavailable'
+              : 'emailConnect.yandexNotCompleted'));
+          navigateAfterLink();
+        }
+      );
+      return;
+    }
     const initResult = await initEmailLink({
       linkId,
       completionToken,
@@ -565,7 +596,11 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     }
     if (error === LINK_EXPIRED_ERROR) {
       trackOutcome('expired');
-      announceLinkExpired(stashed?.scopes);
+      if (isYandex) {
+        toast.failure(t('emailConnect.yandexNotCompleted'));
+      } else {
+        announceLinkExpired(stashed?.scopes);
+      }
       navigateAfterLink();
       return;
     }
@@ -650,7 +685,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
 
     // A positive Yandex OAuth return can still be awaiting mailbox activation.
     // Never call init or claim success until the server issues its completion
-    // token. The token must still be validated by init like other providers.
+    // token. The token is an owner completion proof for the dedicated endpoint.
     if (isYandex && notice === YANDEX_PENDING_NOTICE) {
       toast.alert(t('emailConnect.yandexPending'));
       navigateAfterLink();
@@ -666,7 +701,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
   });
 
   return (
-    <Switch fallback={<FinishingConnection onBack={navigateAfterLink} />}>
+    <Switch fallback={<FinishingConnection onBack={navigateAfterLink} yandex={isYandex} />}>
       <Match when={adminConsent()}>
         <AdminConsentRequiredDialog
           open

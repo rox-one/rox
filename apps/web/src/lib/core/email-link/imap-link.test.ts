@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   fetchProviders: vi.fn(),
   authenticate: vi.fn(),
   provision: vi.fn(),
+  finishYandex: vi.fn(),
   refetch: vi.fn(),
   success: vi.fn(),
   failure: vi.fn(),
@@ -76,7 +77,7 @@ vi.mock('@service-auth/client', () => ({
   authServiceClient: { initYandexLink: mocks.startYandex },
 }));
 vi.mock('@service-email/client', () => ({
-  emailClient: { init: mocks.provision },
+  emailClient: { init: mocks.provision, finishYandexLink: mocks.finishYandex },
   ALREADY_INITIALIZED_CODE: 'ALREADY_INITIALIZED',
   INBOX_BEING_REMOVED_CODE: 'INBOX_BEING_REMOVED',
   INBOX_CHANGED_CODE: 'INBOX_CHANGED',
@@ -122,6 +123,7 @@ beforeEach(() => {
   }));
   mocks.authenticate.mockResolvedValue({ success: true });
   mocks.provision.mockResolvedValue(ok({ link_id: 'new-inbox' }));
+  mocks.finishYandex.mockResolvedValue(ok({ linkId: 'activated-imap' }));
   mocks.refetch.mockImplementation(async () => ({
     data: { links: mocks.links },
   }));
@@ -244,16 +246,40 @@ describe('Yandex OAuth connection', () => {
     expect(mocks.success).not.toHaveBeenCalled();
   });
 
-  it('provisions through the normal server completion path with a token', async () => {
+  it('activates only through the dedicated Yandex completion path with a proof', async () => {
     mocks.authenticate.mockResolvedValue({ success: true, token: 'completion-token' });
     await useAddInboxFlow()({ provider: 'YANDEX' });
-    expect(mocks.provision).toHaveBeenCalledExactlyOnceWith({
-      linkId: 'yandex-link',
+    expect(mocks.finishYandex).toHaveBeenCalledExactlyOnceWith({
+      requestId: 'yandex-link',
       completionToken: 'completion-token',
-      forceShare: false,
     });
+    expect(mocks.provision).not.toHaveBeenCalled();
     expect(mocks.success).toHaveBeenCalledOnce();
   });
+
+  it('replays a transient Yandex finish failure once with the identical proof', async () => {
+    mocks.authenticate.mockResolvedValue({ success: true, token: 'completion-token' });
+    mocks.finishYandex.mockResolvedValueOnce(err([{ code: 'connection_unavailable' }]));
+    await useAddInboxFlow()({ provider: 'YANDEX' });
+    expect(mocks.finishYandex).toHaveBeenCalledTimes(2);
+    expect(mocks.finishYandex.mock.calls[0]).toEqual(mocks.finishYandex.mock.calls[1]);
+    expect(mocks.provision).not.toHaveBeenCalled();
+    expect(mocks.success).toHaveBeenCalledOnce();
+  });
+
+  it.each(['connection_changed', 'disabled', 'person_required', 'payment_required'] as const)(
+    'does not claim activation for a finish refusal %s',
+    async (code) => {
+      mocks.authenticate.mockResolvedValue({ success: true, token: 'completion-token' });
+      mocks.finishYandex.mockResolvedValue(err([{ code }]));
+      await useAddInboxFlow()({ provider: 'YANDEX' });
+      expect(mocks.finishYandex).toHaveBeenCalledOnce();
+      expect(mocks.provision).not.toHaveBeenCalled();
+      expect(mocks.success).not.toHaveBeenCalled();
+      if (code === 'payment_required') expect(mocks.paywall).toHaveBeenCalledOnce();
+      else expect(mocks.failure).toHaveBeenCalledOnce();
+    }
+  );
 
   it('refuses an unsafe provider authorization URL', async () => {
     mocks.startYandex.mockResolvedValue(ok({

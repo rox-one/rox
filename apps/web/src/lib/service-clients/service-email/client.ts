@@ -768,6 +768,19 @@ export const emailClient = {
     );
   },
 
+  /** Owner-bound activation proof, not an OAuth credential. */
+  finishYandexLink(request: { requestId: string; completionToken: string }) {
+    return fetchWithToken<{ linkId: string }, ImapConnectionErrorCode>(
+      `${emailHost}/email/links/imap/yandex/finish`,
+      {
+        method: 'POST',
+        personalSession: true,
+        body: JSON.stringify(request),
+        errorResponseHandler: imapConnectionError,
+      }
+    );
+  },
+
   async getLinks() {
     return (
       await emailFetch<ListLinksResponse>('/email/links', {
