@@ -2,6 +2,7 @@ import {
   enableRoxOverhaulNav,
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
+import { createMediaQuery } from '@solid-primitives/media';
 import { type Accessor, createContext, createMemo, useContext } from 'solid-js';
 import {
   type LeftNavSpec,
@@ -26,7 +27,12 @@ export type NavFrame = {
   sections: Accessor<LeftNavSpec>;
   /** Sizes on the bar at the top. */
   top: Accessor<TopNavSpec>;
+  /** Whether Create and Search on the bar say their name and key inside. */
+  namedActions: Accessor<boolean>;
 };
+
+/** Below this width the bar's room goes to the sections. */
+const NAMED_ACTIONS_MEDIA = '(min-width: 1024px)';
 
 export const NavFrameContext = createContext<NavFrame>();
 
@@ -43,6 +49,7 @@ export function createNavFrame(
     (): SidebarStyle =>
       isFeatureEnabled(enableRoxOverhaulNav) ? prefs() : DEFAULT_SIDEBAR_STYLE
   );
+  const wide = createMediaQuery(NAMED_ACTIONS_MEDIA);
   const left = createMemo(() => leftNavSpec(style()));
   return {
     position,
@@ -50,6 +57,8 @@ export function createNavFrame(
     left,
     sections: createMemo(() => fit(left())),
     top: createMemo(() => topNavSpec(style())),
+    namedActions: () =>
+      position === 'top' && style().labels !== 'none' && wide(),
   };
 }
 
