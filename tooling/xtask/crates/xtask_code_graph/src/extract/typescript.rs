@@ -417,6 +417,22 @@ impl Walk<'_> {
                 self.facts.exports.insert(DEFAULT_EXPORT.into(), name);
             } else {
                 let inner = self.add_symbol(DEFAULT_EXPORT.into(), SymbolKind::Value, node, scope);
+                // Locale modules export a literal object. Keep its direct string
+                // entries, without changing how the existing walk links handlers.
+                let object = unwrap_value(value);
+                if object.kind() == "object" {
+                    for member in children(object).filter(|m| m.kind() == "pair") {
+                        if let (Some(key), Some(text)) = (
+                            member.child_by_field_name("key"),
+                            member.child_by_field_name("value").map(unwrap_value),
+                        ) && text.kind() == "string"
+                        {
+                            let key = self.key(key);
+                            let text = self.source.string(text);
+                            self.symbol(inner).entries.insert(key, text);
+                        }
+                    }
+                }
                 self.node(value, inner);
                 self.facts
                     .exports

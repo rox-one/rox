@@ -101,7 +101,7 @@ export function routineSections(props: {
               when={draft().steps === undefined && draft().basePrompt?.trim()}
             >
               {(base) => (
-                <div class="mb-2 grid gap-1 rounded-xl border border-edge-muted px-4 py-3 text-sm">
+                <div class="mb-2 grid gap-1 rounded-xl border border-card-line bg-card-fill px-4 py-3 text-sm">
                   <span class="text-xs font-medium text-ink-muted">
                     {t('routinesUi.savedInstructionsThatRunFirst')}
                   </span>

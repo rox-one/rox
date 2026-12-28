@@ -17,7 +17,10 @@ use roxd_core::domain::{DomainError, SocketPath};
 
 use crate::profiles::ProfileName;
 
-/// Default profile identifier used for `~/.macrod/macrod.toml` (`default.sock`).
+/// File names of a default config: the one in `~/.roxd`, and the one services
+/// started with `--config` use.
+const DEFAULT_CONFIG_NAMES: [&str; 2] = ["roxd.toml", "macrod.toml"];
+/// Default profile identifier used for `~/.roxd/roxd.toml` (`default.sock`).
 pub(crate) const DEFAULT_PROFILE_NAME: &str = "default";
 
 /// Options passed to `roxd mcp`.
@@ -52,7 +55,7 @@ pub(crate) async fn run(options: McpOptions) -> rootcause::Result<()> {
 /// it is serving.
 ///
 /// Returns `None` for relative paths (e.g. legacy unit-test fixtures passing
-/// `Path::new("macrod.toml")`) so unrelated test invocations never collide on
+/// `Path::new("roxd.toml")`) so unrelated test invocations never collide on
 /// the same socket.
 pub(crate) fn ipc_endpoint_for_config(config_path: &Path) -> Option<(String, SocketPath)> {
     if !config_path.is_absolute() {
@@ -72,7 +75,7 @@ pub(crate) fn ipc_endpoint_for_config(config_path: &Path) -> Option<(String, Soc
                 stem.to_owned(),
                 socket_segment_for_named_profile(stem),
             )
-        } else if file_name == "macrod.toml" {
+        } else if DEFAULT_CONFIG_NAMES.contains(&file_name) {
             (
                 parent,
                 DEFAULT_PROFILE_NAME.to_owned(),
@@ -92,7 +95,7 @@ pub(crate) fn ipc_endpoint_for_config(config_path: &Path) -> Option<(String, Soc
 }
 
 /// Disambiguate a named profile literally called `"default"` (`profiles/default.toml`)
-/// from the root default config (`macrod.toml`) so their IPC sockets never collide.
+/// from the root default config (`roxd.toml`) so their IPC sockets never collide.
 pub(crate) fn socket_segment_for_named_profile(profile_name: &str) -> String {
     if profile_name == DEFAULT_PROFILE_NAME {
         "profile-default".to_owned()

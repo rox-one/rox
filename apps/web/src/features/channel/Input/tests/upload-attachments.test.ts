@@ -174,20 +174,37 @@ describe('uploadInputAttachments', () => {
     ]);
   });
 
-  it('removes pending attachment and shows toast on failed upload', async () => {
+  it('drops a failed upload and offers to send the file again', async () => {
     const tracker = createInputAttachmentTracker();
     const file = new File(['abc'], 'spec.md', { type: 'text/markdown' });
 
+    let isDown = true;
     await uploadInputAttachments({
       files: [file],
       tracker,
-      uploadFile: async () => ({
-        failed: true,
-      }),
+      uploadFile: async () =>
+        isDown
+          ? { failed: true }
+          : {
+              failed: false,
+              pending: false,
+              destination: 'static',
+              id: 'static-1',
+            },
     });
 
     expect(tracker.attachments()).toEqual([]);
-    expect(toastFailureMock).toHaveBeenCalledWith('Failed to upload spec.md');
+    const [message, options] = toastFailureMock.mock.calls[0];
+    expect(message).toContain('spec.md');
+
+    isDown = false;
+    options.actions[0].onClick();
+    await vi.waitFor(() =>
+      expect(tracker.attachments()).toEqual([
+        expect.objectContaining({ id: 'static-1', name: 'spec.md' }),
+      ])
+    );
+    expect(toastFailureMock).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a quiet upload failure to the caller, with no toast', async () => {

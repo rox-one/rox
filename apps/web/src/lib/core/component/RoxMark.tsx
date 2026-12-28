@@ -72,7 +72,8 @@ export function RoxMark(props: MarkProps) {
       const stop = animateMark(
         path,
         state(),
-        state() === 'loading' ? loadingFlow() : undefined
+        state() === 'loading' ? loadingFlow() : undefined,
+        props.monochrome ? undefined : markPaint.tones
       );
       if (stop) onCleanup(stop);
     });

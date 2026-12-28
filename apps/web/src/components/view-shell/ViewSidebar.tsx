@@ -6,7 +6,7 @@ import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import { callHandler } from '@kobalte/utils';
 import { mergeRefs } from '@solid-primitives/refs';
 import { useDragDropContext } from '@thisbeyond/solid-dnd';
-import { Button, type ButtonProps, cn } from '@ui';
+import { Button, type ButtonProps, cn, SelectionLens } from '@ui';
 import { CollapseTransition } from '@ui/components/CollapseTransition';
 import type { Component, JSX } from 'solid-js';
 import {
@@ -330,11 +330,13 @@ function Nav(props: JSX.HTMLAttributes<HTMLElement>) {
   return (
     <nav
       {...rest}
+      data-lens-group
       class={cn(
-        'flex min-w-0 shrink-0 flex-col gap-(--sidebar-row-gap)',
+        'flex min-w-0 shrink-0 flex-col gap-(--sidebar-row-gap) relative',
         local.class
       )}
     >
+      <SelectionLens />
       {local.children}
     </nav>
   );

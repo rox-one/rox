@@ -136,6 +136,7 @@ vi.mock('@ui', async () => ({
     )
   ).OptionSelect,
   cn: (...values: unknown[]) => values.filter(Boolean).join(' '),
+  SelectionLens: () => null,
   Layer: (props: ParentProps) => props.children,
   Surface: (props: ParentProps) => <div>{props.children}</div>,
   ComposerSurface: (props: ParentProps & { class?: string }) => (

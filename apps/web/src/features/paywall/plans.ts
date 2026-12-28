@@ -150,7 +150,7 @@ const ACTIVE_ROUTINES: Record<PlanTier, number> = {
   max: 10_000,
 };
 
-/** Routine runs a month that are free on any plan, their AI included; Free
+/** Routine runs a month that are free on any plan, with $1 of AI in each; Free
  * stops there. Mirrors `FREE_MONTHLY_ROUTINE_RUNS` in `ai_billing_core`. */
 const FREE_MONTHLY_RUNS = 10_000;
 

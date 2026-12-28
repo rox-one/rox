@@ -30,6 +30,7 @@ export const roxSkyTheme = {
     'backdrop-top': '#89b9df',
     'backdrop-bottom': '#eaf5fe',
     card: 'var(--color-surface-2)',
+    'card-edge': 'var(--color-edge-muted)',
     'button-primary': '#2277bf',
     red: 'oklch(55% 0.21 26)',
     orange: 'oklch(60% 0.17 47.604)',

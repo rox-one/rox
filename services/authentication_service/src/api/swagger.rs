@@ -210,6 +210,9 @@ impl Modify for StableTags {
                 crate::api::cursor_api_key::list_cursor_models::handler,
                 crate::api::cursor_api_key::put_cursor_default_model::handler,
 
+                /// /github_issues
+                crate::api::github_issues::search_handler,
+
                 /// /github_pull_requests
                 github_pull_requests::handler,
                 github_pull_requests::merge_handler,
@@ -545,6 +548,8 @@ impl Modify for StableTags {
                         GithubPullRequestMergeabilityEntry,
                         GithubPullRequestMergeabilityRequest,
                         GithubPullRequestMergeabilityResponse,
+                        github_core::models::SearchGithubIssuesRequest,
+                        github_core::models::SearchGithubIssuesResponse,
 
                         UserQuota,
                         UserOrganizationResponse,
@@ -760,6 +765,27 @@ mod tests {
         assert_eq!(
             openapi["components"]["schemas"]["GithubPullRequestMergeability"]["enum"],
             serde_json::json!(["mergeable", "conflicting", "unknown"])
+        );
+    }
+
+    #[test]
+    fn github_issues_openapi_includes_the_search_path() {
+        let openapi = serde_json::to_value(ApiDoc::openapi()).unwrap();
+        let search = &openapi["paths"]["/github_issues/search"]["post"];
+
+        assert_eq!(search["operationId"], "search_github_issues");
+        assert_eq!(
+            search["requestBody"]["content"]["application/json"]["schema"]["$ref"].as_str(),
+            Some("#/components/schemas/SearchGithubIssuesRequest")
+        );
+        assert_eq!(
+            openapi["components"]["schemas"]["GithubIssueStateFilter"]["enum"],
+            serde_json::json!(["open", "closed", "all"])
+        );
+        assert!(
+            openapi["components"]["schemas"]
+                .get("GithubIssue")
+                .is_some()
         );
     }
 

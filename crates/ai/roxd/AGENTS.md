@@ -1,14 +1,13 @@
 # macrod
 
-`macrod`, the harness daemon on an operator's machine or a Macro computer:
-serves a registered harness's agent sessions, bridges local ACP processes,
-drives native herdr sessions (`README.md` is their contract) and shows them in
-a terminal panel. See `docs/architecture/macro-computers.md`.
+The harness daemon on a person's machine or a Macro computer: serves agent
+sessions, bridges local ACP processes, drives herdr (`README.md`) and shows
+them in a terminal panel. See `docs/architecture/macro-computers.md`.
 
 ## Checks
 
 - `just rust-nextest -p roxd_core -p roxd_cli -p roxd_executor` (~20 s; kills tests past 2m).
-- `just run` here serves `<repo root>/macrod.toml`, not `~/.macrod/macrod.toml`.
+- `just run` here serves `<repo root>/macrod.toml`, not `~/.roxd/roxd.toml`.
 - Release: `just build-static` (Nix devshell); after panel, relay or allocator
   changes run `e2e/memory_soak.py --binary` on it.
 - `cargo tree -p roxd_cli -e normal -i rdkafka-sys --target
@@ -20,9 +19,10 @@ a terminal panel. See `docs/architecture/macro-computers.md`.
   `HarnessAdapter`, `MuxRouter`, and transcript framing; `cli/` (`roxd_cli`,
   bin `roxd`) hosts async I/O, TUI, and Herdr/FS adapters. Lease executor:
   `../roxd_executor`. Keep all harness-specific branching in `roxd_core::adapter`.
-- `macrod.toml` is machine-local only; name, ownership and permission bypass
+- `roxd.toml` is machine-local only; name, ownership and permission bypass
   live on the web harness row (never put a launch command here). `[harness]` is
   optional (omitting it runs remote-control-only mode for adopted sessions).
+- `~/.macrod` is another program's: only `carry_over` reads it, nothing writes.
 - Channel/document triggers carry source message id as
   `ControlRequest.action_id` through retries; external chat replies need it.
 - Paired credentials stay scope-free; resolve webhook scope from
@@ -39,7 +39,7 @@ a terminal panel. See `docs/architecture/macro-computers.md`.
 - `AcpMux` (`cli/src/acp_mux.rs` + `roxd_core::mux`) routes `adopted:<uuid>`
   sessions; `NativeSessionId`/`AdoptedSessionId` reject traversal by type.
 - `roxd mcp` (`cli/src/mcp_server/` + `roxd_core::mcp`) speaks MCP over
-  stdio to owner-only local IPC (`~/.macrod/run/<profile>.sock`, `0700`/`0600`
+  stdio to owner-only local IPC (`~/.roxd/run/<profile>.sock`, `0700`/`0600`
   + peer UID; owner-only Named Pipe on Windows); `[mcp] auto_start` defaults on.
 - Spawn bare commands through `launchable` for Windows `.cmd` shims; kill the
   ACP child with its process tree.

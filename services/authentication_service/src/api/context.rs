@@ -598,6 +598,8 @@ pub(crate) struct ApiContext {
     pub plan_terms: Arc<dyn ai_billing_core::PlanTermsSource>,
     /// User-specific availability for the IMAP provider in the inbox chooser.
     pub email_connection_flags: Option<feature_flags_outbound::FeatureFlagsClient>,
+    /// Optional pilot enrollment shared with the email service.
+    pub imap_enrollment_policy: email_core::mailbox::imap_connection::ImapEnrollmentPolicy,
     /// Whether Gmail link consent requests the Google Calendar scope.
     pub calendar_scope_enabled: bool,
     /// Google's OAuth authorization endpoint, where a Gmail link sends the browser.

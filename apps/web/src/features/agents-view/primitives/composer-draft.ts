@@ -2,7 +2,7 @@ import { createInputAttachmentTracker } from '@channel/Input/attachment-tracker'
 import { holdPersistedDraftText } from '@channel/Input/shared-draft';
 import type { InputAttachmentTracker } from '@channel/Input/types';
 import { createPersistenceKey } from '@queries/persistence';
-import { type Accessor, createMemo, createSignal } from 'solid-js';
+import { type Accessor, createMemo, createRoot, createSignal } from 'solid-js';
 
 /** Same localStorage projection channel composers use for unsent drafts. */
 export const NEW_CONVERSATION_DRAFT_KEY = createPersistenceKey(
@@ -56,5 +56,22 @@ export function createPersistedComposerAttachments(
 
   return createInputAttachmentTracker({
     persistenceKey: `${name}:${encodeURIComponent(identity)}`,
+  });
+}
+
+/**
+ * Takes delivered files out of a stored composer draft. The composer that sent
+ * them may be closed by now, and another one open on the same draft, so this
+ * joins whichever copy is live instead of keeping the sender's.
+ */
+export function removePersistedComposerAttachments(
+  name: string,
+  identity: string,
+  ids: readonly string[]
+): void {
+  createRoot((dispose) => {
+    const tracker = createPersistedComposerAttachments(name, identity);
+    for (const id of ids) tracker.removeAttachment(id);
+    dispose();
   });
 }

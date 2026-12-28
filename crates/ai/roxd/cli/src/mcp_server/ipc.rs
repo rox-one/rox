@@ -1,7 +1,7 @@
 //! Owner-only local IPC server (embedded in [`crate::daemon::Daemon`]) and
 //! client (used by `roxd mcp`).
 //!
-//! - **Unix:** `~/.macrod/run/<profile>.sock` inside a `0700` directory with
+//! - **Unix:** `~/.roxd/run/<profile>.sock` inside a `0700` directory with
 //!   `0600` socket permissions, owner-verified stale-socket cleanup
 //!   (`ECONNREFUSED` only; never clobbers a live daemon), and peer
 //!   `UID == geteuid()` verification via `UnixStream::peer_cred()`
@@ -167,7 +167,7 @@ impl DaemonIpcState {
 
         // Defense-in-depth: re-verify steering binary path on the daemon side
         // (canonicalized regular executable named strictly `hc` / `herdr`)
-        // before persisting into `~/.macrod/adopted/`.
+        // before persisting into `~/.roxd/adopted/`.
         let steering = match validate_daemon_steering_target(&req.steering) {
             Ok(validated) => validated,
             Err(error) => {
@@ -892,7 +892,7 @@ fn bind_unix(socket: SocketPath, state: Arc<DaemonIpcState>) -> std::io::Result<
 ///
 /// Strips Windows verbatim prefixes (`\\?\` and `\\?\UNC\`) and normalizes path
 /// separators before lowercasing so paths hash identically both before and after
-/// `~/.macrod` exists on disk (since `std::fs::canonicalize` adds `\\?\` on Windows).
+/// `~/.roxd` exists on disk (since `std::fs::canonicalize` adds `\\?\` on Windows).
 #[cfg(any(windows, test))]
 pub(crate) fn windows_pipe_name_for(
     sid: Option<&str>,

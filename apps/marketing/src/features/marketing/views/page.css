@@ -25,8 +25,8 @@
 }
 .rx-page h2:not(.rx-sr-only) {
   font-size: clamp(28px, 2.8vw, 40px);
-  font-weight: 300;
-  line-height: 1.15;
+  font-weight: var(--rx-heading);
+  line-height: 1.1;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -48,9 +48,9 @@
 .rx-hero h1 {
   max-width: 860px;
   font-size: clamp(38px, 4.9vw, 68px);
-  font-weight: 300;
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  font-weight: var(--rx-heading);
+  line-height: 1.04;
+  letter-spacing: -0.042em;
   text-wrap: balance;
 }
 .rx-hero > p {
@@ -66,7 +66,7 @@
   border-radius: 26%;
   box-shadow:
     0 0 0 1px rgb(20 22 25 / 4%),
-    0 28px 56px -22px rgb(79 145 188 / 60%);
+    0 28px 56px -22px color-mix(in srgb, var(--rx-vivid) 60%, transparent);
 }
 .rx-word,
 .rx-letter {
@@ -187,14 +187,17 @@
 }
 .rx-tile-head h3 {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 9px;
   font-size: 21px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 26px;
   letter-spacing: -0.02em;
 }
 .rx-tile-head h3 svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 5px;
   color: var(--rx-muted);
   transition:
     color 200ms ease,
@@ -220,6 +223,9 @@
 .rx-tile-head h3 span {
   color: var(--rx-muted);
   font-size: 0.86em;
+}
+.rx-tile-head h3 b {
+  font-weight: 650;
 }
 /* The whole card follows its one link; the scene lies above it. */
 .rx-tile-head a::after {
@@ -256,12 +262,23 @@
 }
 
 /* ---- End ---- */
+.rx-closing {
+  padding-block: clamp(56px, 6.6vw, 96px) clamp(40px, 4.4vw, 64px);
+}
 .rx-end {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  padding-block: var(--rx-gap);
+  padding: clamp(48px, 6.4vw, 92px) 20px;
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      60% 90% at 50% 110%,
+      color-mix(in srgb, var(--rx-vivid) 30%, transparent),
+      transparent
+    ),
+    var(--rx-card);
   text-align: center;
 }
 .rx-end p {
@@ -286,4 +303,16 @@
   .rx-tile-head {
     padding: 0 8px;
   }
+}
+
+/* What the offered file runs on, under its button. */
+.rx-needs {
+  flex-basis: 100%;
+  color: var(--rx-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.rx-needs:empty {
+  position: absolute;
 }

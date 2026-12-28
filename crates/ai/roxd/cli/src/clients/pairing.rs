@@ -43,7 +43,7 @@ impl PairingClient {
     }
 
     /// A client for a deployment described directly by [`crate::config::RoxApi`],
-    /// usable before a `macrod.toml` file exists on disk.
+    /// usable before a `roxd.toml` file exists on disk.
     pub fn for_macro_api(rox_api: &crate::config::RoxApi) -> Self {
         Self {
             http: reqwest::Client::new(),

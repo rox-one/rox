@@ -80,7 +80,10 @@ const rShape = [
     arc(-1 + shoulder, -1 + shoulder, shoulder, shoulder, -pi / 2, -pi),
     line([-1, -1 + shoulder], BL)
   ),
-  join(line([-1 + shoulder, -1], [0.445, -1]), arc(0.445, -0.445, 0.555, 0.555, -pi / 2, 0)),
+  join(
+    line([-1 + shoulder, -1], [0.445, -1]),
+    arc(0.445, -0.445, 0.555, 0.555, -pi / 2, 0)
+  ),
   join(
     arc(0.445, -0.445, 0.555, 0.555, 0, pi / 2),
     line([0.445, 0.11], [0.085, 0.11])
@@ -539,6 +542,13 @@ function shape(id1: number, id2: number, u: number, fx: number) {
   let t = ease(u),
     r = Math.sin(t * pi);
   const blend = morph(remap(id1), remap(id2), A, B, u);
+  if (fx < 0) {
+    if (id1 !== glyph.arrow || id2 !== glyph.square) return blend;
+    // The shaft splits lengthwise and its halves swing out from the far
+    // corner. Both arms already reach past the sliding ends, so no gap opens.
+    const shaft = bar(TL, BR);
+    return mix([A[0], A[1], shaft, shaft], B, ease(u));
+  }
   if (fx >= 56) return bendGlass(blend, fx - 56, t, r);
   // Staggered point interpolation can flatten opposing arrows. For these
   // effects, rotate on the same arc as the live compass instead.
@@ -828,7 +838,29 @@ export const glyph = {
 } as const;
 export type Glyph = keyof typeof glyph;
 
-/** Public effect numbers start at 1, as in the Flow atlas. */
-export function contour(from: Glyph, to: Glyph, phase: number, effect: number) {
-  return drawInk(ink(glyph[from], glyph[to], clamp(phase), effect - 1));
+/** Moves a whole drawn symbol about the middle of the tile. */
+export type Gesture = { turn?: number; x?: number; y?: number; lift?: number };
+
+function gesture(vec: number[], { turn = 0, x = 1, y = 1, lift = 0 }: Gesture) {
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const out: number[] = [];
+  for (let k = 0; k < vec.length; k += 2) {
+    const a = vec[k] - 50;
+    const b = vec[k + 1] - 50;
+    out.push(50 + (a * cos - b * sin) * x, 50 + (a * sin + b * cos) * y - lift);
+  }
+  return out;
+}
+
+/** Public effect numbers start at 1, as in the Flow atlas. 0 is the plain morph. */
+export function contour(
+  from: Glyph,
+  to: Glyph,
+  phase: number,
+  effect: number,
+  move?: Gesture
+) {
+  const vec = ink(glyph[from], glyph[to], clamp(phase), effect - 1);
+  return drawInk(move ? gesture(vec, move) : vec);
 }

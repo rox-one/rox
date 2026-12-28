@@ -134,7 +134,7 @@ export function DrivePinnedFoldersBar(props: DrivePinnedFoldersBarProps) {
         </Show>
 
         <Show when={pickerOpen()}>
-          <div class="flex flex-wrap gap-1.5 rounded-xl border border-edge-muted p-2">
+          <div class="flex flex-wrap gap-1.5 rounded-xl border border-card-line bg-card-fill p-2">
             <For each={props.folders}>
               {(folder) => {
                 const pinned = () => props.pinnedIds.includes(folder.id);

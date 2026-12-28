@@ -290,7 +290,7 @@ async fn computer_ready(
         Arc::clone(&ready),
     ));
 
-    let daemon = Daemon::start(config, credentials, Path::new("macrod.toml"), None)
+    let daemon = Daemon::start(config, credentials, Path::new("roxd.toml"), None)
         .await
         .unwrap();
 

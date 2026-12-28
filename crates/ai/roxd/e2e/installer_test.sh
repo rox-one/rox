@@ -102,12 +102,12 @@ done
 
 home=$(install_for bash --no-modify-path --no-service --no-setup-mcp)
 [ ! -e "$home/.bashrc" ] || fail "--no-modify-path wrote $home/.bashrc"
-[ ! -e "$home/.config/systemd/user/macrod.service" ] || fail "--no-service wrote systemd unit"
-[ ! -e "$home/Library/LaunchAgents/com.macro.macrod.plist" ] || fail "--no-service wrote launchd plist"
+[ ! -e "$home/.config/systemd/user/roxd.service" ] || fail "--no-service wrote systemd unit"
+[ ! -e "$home/Library/LaunchAgents/one.rox.roxd.plist" ] || fail "--no-service wrote launchd plist"
 home=$(MACROD_NO_MODIFY_PATH=1 MACROD_NO_SERVICE=1 MACROD_NO_SETUP_MCP=1 PRE_CREATE_CLAUDE_DIR=1 install_for zsh)
 [ ! -e "$home/.zshrc" ] || fail "MACROD_NO_MODIFY_PATH wrote $home/.zshrc"
-[ ! -e "$home/.config/systemd/user/macrod.service" ] || fail "MACROD_NO_SERVICE wrote systemd unit"
-[ ! -e "$home/Library/LaunchAgents/com.macro.macrod.plist" ] || fail "MACROD_NO_SERVICE wrote launchd plist"
+[ ! -e "$home/.config/systemd/user/roxd.service" ] || fail "MACROD_NO_SERVICE wrote systemd unit"
+[ ! -e "$home/Library/LaunchAgents/one.rox.roxd.plist" ] || fail "MACROD_NO_SERVICE wrote launchd plist"
 [ ! -e "$home/.claude.json" ] || fail "MACROD_NO_SETUP_MCP wrote $home/.claude.json"
 echo "ok --no-modify-path --no-service --no-setup-mcp"
 

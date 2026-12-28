@@ -294,11 +294,12 @@ at 1.25× and eight or more at 1.375×. Starting up and alerts retain their
 original pace. A count change keeps the current phase. The rate follows
 activity seen by this client.
 
-The Dock and tray repeat R → O → X → R from sign-in onwards. The independent
-status badge leaves that clock running during transfers, decisions and errors.
-Motion pauses on request and under Reduce Motion. The icon then retains the
-first R, badge and any progress until motion resumes. The pre-login preference
-event carries a boolean and cannot acknowledge a pending menu action.
+The Dock and tray repeat the shared mark sequence from sign-in onwards. The
+independent status badge leaves that clock running during transfers, decisions
+and errors. Motion pauses only on request; Reduce Motion stills just the light
+on the tile. A paused icon retains the first R, badge and any progress until
+motion resumes. The pre-login preference event carries a boolean and cannot
+acknowledge a pending menu action.
 
 On Linux, AppIndicator needs a temporary PNG for each update. The renderer
 skips repeated poses and samples transitions at 120 ms intervals to limit
@@ -1197,7 +1198,9 @@ dispatch, any ref) runs the same harness on an unsigned build; its `full` suite
 adds the src-tauri `cargo test`, linked with the DMG build's Apple linker
 (`.#tauri-desktop-apple-linker`) because Nix's cctools `ld` crashes on it.
 
-Public download links never name a version. While `desktop-stable` serves a
+Public download links never name a version; until the first signed release
+`/download/mac` and `/download/windows` lead to files of a `desktop-v*` pre-release
+(`apps/marketing/README.md`, Download page). While `desktop-stable` serves a
 release's `latest.json`, the next step of the same job copies that release's
 installers onto `desktop-stable` as `Rox-macos-arm64.dmg`,
 `Rox-macos-x86_64.dmg` and `Rox-linux-x86_64.AppImage`, so they always match what auto-update installs. Each
@@ -1207,7 +1210,7 @@ already there is skipped, and reruns of an older tag change nothing. Customers
 use `https://rox.one/download/mac`, `/download/mac-intel` and
 `/download/linux`, which the website's
 edge redirects to those assets (`apps/marketing/seo/download-redirects.json`), so
-the hosting can move without changing the links. A new platform (Windows) adds a
+the hosting can move without changing the links. A platform joins the automatic links by adding a
 fixed name in `publish_desktop_download_links.sh` and a redirect in that
 manifest. Each installer is replaced only by a release that lists its platform
 in the feed; one without it leaves the previous copy, which installs and then

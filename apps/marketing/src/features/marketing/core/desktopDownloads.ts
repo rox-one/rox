@@ -1,3 +1,4 @@
+import downloadRedirects from '../../../../seo/download-redirects.json';
 import { OPEN } from './availability';
 
 export const DESKTOP_RELEASE_URL = 'https://github.com/rox-one/rox/releases';
@@ -7,109 +8,77 @@ export const IOS_APP_STORE_URL =
 export const ANDROID_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.rox.one.mobile';
 
-/** Desktop systems with published installers, in default display order. */
-export const DESKTOP_PLATFORMS = ['macos', 'linux'] as const;
+/** Desktop systems Rox has or plans an installer for, in display order. */
+export const DESKTOP_PLATFORMS = ['macos', 'windows', 'linux'] as const;
 
 export type DesktopPlatform = (typeof DESKTOP_PLATFORMS)[number];
 
-/** A desktop installer: one per system, and one per Mac architecture. */
-export type DesktopInstaller = DesktopPlatform | 'macos-intel';
-
 /**
- * Each installer's link. The edge redirects these to the current installer
- * (`seo/download-redirects.json`), so the page never names a version.
+ * Each installer's link. The site redirects it to the file named in
+ * `seo/download-redirects.json`, the one place that knows the current release.
  */
-export const DESKTOP_DOWNLOAD_URLS: Record<DesktopInstaller, string> = {
+export const DESKTOP_DOWNLOAD_URLS = {
   macos: '/download/mac',
-  'macos-intel': '/download/mac-intel',
+  windows: '/download/windows',
   linux: '/download/linux',
-};
+} as const satisfies Record<DesktopPlatform, keyof typeof downloadRedirects>;
 
 export const DESKTOP_PLATFORM_DETAILS: Record<
-  DesktopInstaller,
-  { label: string; requirement: string }
+  DesktopPlatform,
+  {
+    label: string;
+    /** The visitor's computer, as a button names it. */
+    visitor: string;
+    requirement: string;
+    /** What to do on a computer of this system the file does not run on. */
+    otherwise?: string;
+  }
 > = {
   macos: {
-    label: 'macOS',
-    requirement: 'macOS 14 Sonoma или новее, Mac с Apple Silicon',
+    label: 'Mac',
+    visitor: 'Mac с Apple Silicon',
+    requirement: 'Mac с процессором Apple (M1 или новее), macOS 14 или новее',
+    otherwise: 'На Mac с Intel Rox работает в браузере.',
   },
-  'macos-intel': {
-    label: 'Intel',
-    requirement: 'macOS 14 Sonoma или новее, Mac с процессором Intel',
+  windows: {
+    label: 'Windows',
+    visitor: 'Windows',
+    requirement: 'Windows 10 или 11, 64-разрядная, процессор Intel или AMD',
   },
-  linux: { label: 'Linux', requirement: 'AppImage для x86_64' },
+  linux: {
+    label: 'Linux',
+    visitor: 'Linux',
+    requirement: 'AppImage для x86_64',
+  },
 };
 
-export const MAC_CHIP_HINT =
-  'Не знаете, какой у вас чип? Откройте меню Apple и пункт «Об этом Mac».';
+export type InstallerFile = {
+  /** What the file is, by the end of its name: `dmg`, `zip`, `exe`. */
+  kind: string;
+  /** The release in the name of the file, when it says one. */
+  version: string | undefined;
+};
 
-export type MacArchitecture = 'arm' | 'x86';
-
-/** `navigator.userAgentData`, which only Chromium browsers have. */
-export interface UserAgentData {
-  getHighEntropyValues(hints: string[]): Promise<{ architecture?: string }>;
+/** What the address of an installer says about the file behind it. */
+export function readInstallerFile(address: string): InstallerFile {
+  const name = address.slice(address.lastIndexOf('/') + 1);
+  return {
+    kind: name.slice(name.lastIndexOf('.') + 1),
+    version: /-(\d+\.\d+\.\d+)-/.exec(name)?.[1],
+  };
 }
 
-/**
- * The Mac's processor, when the browser says. Every Mac browser's user agent
- * names Intel, so only Chromium's architecture hint tells the two apart;
- * Safari and Firefox leave it unknown.
- */
-export async function readMacArchitecture(
-  data: UserAgentData | undefined
-): Promise<MacArchitecture | undefined> {
-  if (!data) return undefined;
-  try {
-    const { architecture } = await data.getHighEntropyValues(['architecture']);
-    return architecture === 'arm' || architecture === 'x86'
-      ? architecture
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
+export const installerFile = (platform: DesktopPlatform) =>
+  readInstallerFile(downloadRedirects[DESKTOP_DOWNLOAD_URLS[platform]]);
 
-const INSTALLERS: DesktopInstaller[] = ['macos', 'macos-intel', 'linux'];
-
-/** Every installer Rox has published, so a link never leads nowhere. */
+/** Every system with a published installer, so a link never leads nowhere. */
 export function publishedInstallers(
   open: readonly string[] = OPEN.installers
-): DesktopInstaller[] {
-  return INSTALLERS.filter((name) =>
+): DesktopPlatform[] {
+  return DESKTOP_PLATFORMS.filter((name) =>
     open.includes(DESKTOP_DOWNLOAD_URLS[name])
   );
 }
-
-/**
- * The installer for the visitor's own computer. A Mac gets the one for the
- * chip its browser reports, and Apple silicon when it reports none.
- */
-export function visitorInstaller(
-  platform: DesktopPlatform,
-  architecture: MacArchitecture | undefined,
-  intel: boolean
-): DesktopInstaller {
-  if (platform === 'macos' && intel && architecture === 'x86')
-    return 'macos-intel';
-  return platform;
-}
-
-/**
- * What a button or link calls an installer. Beside Intel the Mac installer
- * names its chip, and off a Mac both also say they are for a Mac.
- */
-export function installerLabel(
-  installer: DesktopInstaller,
-  intel: boolean,
-  onMac: boolean
-): string {
-  if (installer === 'linux' || !intel)
-    return DESKTOP_PLATFORM_DETAILS[installer].label;
-  const chip = installer === 'macos' ? 'Apple Silicon' : 'Intel';
-  return onMac ? chip : `Mac (${chip})`;
-}
-
-export type VisitorPlatform = DesktopPlatform | 'windows';
 
 /**
  * iPadOS Safari asks for desktop sites with a Mac user agent; only its touch
@@ -123,7 +92,7 @@ function isIpad(userAgent: string, maxTouchPoints: number): boolean {
 export function detectVisitorPlatform(
   userAgent: string,
   maxTouchPoints = 0
-): VisitorPlatform | undefined {
+): DesktopPlatform | undefined {
   if (/android|iphone|ipad|ipod|\bCrOS\b/i.test(userAgent)) return undefined;
   if (isIpad(userAgent, maxTouchPoints)) return undefined;
   if (/macintosh|mac os x/i.test(userAgent)) return 'macos';
@@ -132,57 +101,44 @@ export function detectVisitorPlatform(
   return undefined;
 }
 
-/** The visitor's platform when Rox publishes an installer for it. */
-export function installerPlatform(
-  visitor: VisitorPlatform | undefined,
-  published = publishedInstallers()
+/** The published installer for the computer in front of the visitor, if any. */
+export function visitorInstaller(
+  installers: readonly DesktopPlatform[] = publishedInstallers()
 ): DesktopPlatform | undefined {
-  return DESKTOP_PLATFORMS.find(
-    (platform) => platform === visitor && published.includes(platform)
+  // The styles hide the files from such a device (`.rx-computer-only`).
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches)
+    return undefined;
+  const visitor = detectVisitorPlatform(
+    navigator.userAgent,
+    navigator.maxTouchPoints
   );
+  return installers.find((name) => name === visitor);
 }
 
-/** Phone platforms with store apps, in default display order. */
-export const PHONE_PLATFORMS = ['ios', 'android'] as const;
+/** The page opens at once; a request older than this belongs to a visit that
+    never reached it. */
+const ASKED_FOR_MS = 15_000;
 
-export type PhonePlatform = (typeof PHONE_PLATFORMS)[number];
+let asked: { platform: DesktopPlatform; at: number } | undefined;
 
-export const PHONE_PLATFORM_DETAILS: Record<
-  PhonePlatform,
-  { device: string; store: string; url: string }
-> = {
-  ios: {
-    device: 'iPhone',
-    store: 'App Store',
-    url: IOS_APP_STORE_URL,
-  },
-  android: {
-    device: 'Android',
-    store: 'Google Play',
-    url: ANDROID_PLAY_STORE_URL,
-  },
-};
+/** Has the download page start this file when it opens. */
+export function askForInstaller(platform: DesktopPlatform | undefined) {
+  asked = platform && { platform, at: Date.now() };
+}
 
-/** The visitor's phone operating system, if the browser is on one. */
-export function detectPhonePlatform(
-  userAgent: string,
-  maxTouchPoints = 0
-): PhonePlatform | undefined {
-  if (/android/i.test(userAgent)) return 'android';
-  if (/iphone|ipad|ipod/i.test(userAgent)) return 'ios';
-  if (isIpad(userAgent, maxTouchPoints)) return 'ios';
+/** The file asked for on the way here. It is given once, so coming back to the
+    page does not start it again. */
+export function takeAskedInstaller(): DesktopPlatform | undefined {
+  const request = asked;
+  asked = undefined;
+  if (request && Date.now() - request.at < ASKED_FOR_MS)
+    return request.platform;
   return undefined;
 }
 
-/**
- * The published mobile apps with the visitor's own phone platform first, iOS by
- * default.
- */
-export function phonePlatformOrder(
-  phone: PhonePlatform | undefined,
-  open: readonly string[] = OPEN.phoneApps
-): PhonePlatform[] {
-  const order: PhonePlatform[] =
-    phone === 'android' ? ['android', 'ios'] : ['ios', 'android'];
-  return order.filter((platform) => open.includes(platform));
-}
+export type PhonePlatform = 'ios' | 'android';
+
+export const PHONE_STORE_URLS: Record<PhonePlatform, string> = {
+  ios: IOS_APP_STORE_URL,
+  android: ANDROID_PLAY_STORE_URL,
+};

@@ -73,7 +73,7 @@ fn malformed_bearer_token_is_not_valid() {
 /// Load `contents` from a real file, as macrod does.
 fn load(contents: &str) -> Result<Config, ConfigError> {
     let directory = tempfile::tempdir().expect("temp dir");
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
     std::fs::write(&path, contents).expect("write config");
     Config::load(&path)
 }
@@ -193,24 +193,24 @@ fn the_gateway_url_is_the_api_base_with_a_websocket_scheme() {
 #[test]
 fn macrods_directory_lives_in_home_or_the_windows_user_profile() {
     assert_eq!(
-        macrod_directory_in_home(Some("/home/eric"), Some("C:\\Users\\eric")),
-        Some(PathBuf::from("/home/eric").join(".macrod"))
+        choose_home(Some("/home/eric"), Some("C:\\Users\\eric")),
+        Some(PathBuf::from("/home/eric"))
     );
     assert_eq!(
-        macrod_directory_in_home(None, Some("C:\\Users\\eric")),
-        Some(PathBuf::from("C:\\Users\\eric").join(".macrod"))
+        choose_home(None, Some("C:\\Users\\eric")),
+        Some(PathBuf::from("C:\\Users\\eric"))
     );
     assert_eq!(
-        macrod_directory_in_home(Some(""), Some("C:\\Users\\eric")),
-        Some(PathBuf::from("C:\\Users\\eric").join(".macrod"))
+        choose_home(Some(""), Some("C:\\Users\\eric")),
+        Some(PathBuf::from("C:\\Users\\eric"))
     );
-    assert_eq!(macrod_directory_in_home(None, None), None);
+    assert_eq!(choose_home(None, None), None);
 }
 
 #[test]
 fn a_second_lock_on_one_config_is_refused_until_the_first_is_released() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
 
     let held = lock(&path).expect("first lock");
     let error = lock(&path).expect_err("second lock is refused");
@@ -228,13 +228,13 @@ fn a_second_lock_on_one_config_is_refused_until_the_first_is_released() {
 #[test]
 fn probing_a_config_reports_whether_it_is_served_without_taking_it() {
     let directory = tempfile::tempdir().expect("temp dir");
-    let path = directory.path().join("macrod.toml");
+    let path = directory.path().join("roxd.toml");
 
     assert!(!is_served(&path).expect("probe without a lock file"));
-    assert!(!directory.path().join("macrod.toml.lock").exists());
+    assert!(!directory.path().join("roxd.toml.lock").exists());
 
     // A lock file nobody holds, as a stopped macrod leaves it.
-    std::fs::write(directory.path().join("macrod.toml.lock"), "").expect("lock file");
+    std::fs::write(directory.path().join("roxd.toml.lock"), "").expect("lock file");
     assert!(!is_served(&path).expect("probe an unheld lock file"));
 
     let _held = lock(&path).expect("the probe left the lock free");

@@ -19,6 +19,7 @@ model_error_response = { workspace = true }
 reqwest = {workspace = true}
 serde = { workspace = true }
 serde_json = { workspace = true }
+tokio = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }
 utoipa = { workspace = true }
 uuid = { workspace = true }
@@ -33,5 +34,5 @@ axum = { workspace = true }
 rox_user_id = { workspace = true }
 model_user = { workspace = true }
 rootcause = { workspace = true }
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tower = { workspace = true }

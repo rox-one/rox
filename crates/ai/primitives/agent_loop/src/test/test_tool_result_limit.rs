@@ -245,3 +245,24 @@ async fn an_image_result_reaches_the_model_uncut() {
 
     assert!(matches!(action, ToolResultAction::Keep));
 }
+
+/// A model that names a wrong call is told which it can read on in, or that
+/// every result it has is already whole.
+#[tokio::test]
+async fn reading_an_unknown_result_names_the_ones_that_were_cut() {
+    let limit = ToolResultLimit::default();
+    assert!(limit.unknown("toolu_9").contains("already whole"));
+
+    let (bridge, _rx) = limited_bridge(&limit);
+    bridge
+        .handle_tool_result(
+            "SearchLogs",
+            Some("toolu_5"),
+            "internal-5",
+            "{}",
+            &ToolOutput::json(huge_result()),
+            true,
+        )
+        .await;
+    assert!(limit.unknown("toolu_9").contains("toolu_5"));
+}

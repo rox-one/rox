@@ -9,23 +9,27 @@ use channels_outbound::pg_channels_repo::PgChannelsRepo;
 use entity_access_core::service::EntityAccessServiceImpl;
 use entity_access_outbound::PgAccessRepository;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
+use scheduled_action_core::initiative::settings::{InitiativePlan, ProposalKind};
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::*;
+use crate::scheduling::readers::PgReaders;
 
 const OWNER: &str = "macro|ada@example.com";
 const BOT: Uuid = Uuid::from_u128(0xB07);
 
-fn bot() -> InitiativeBot {
+pub(super) fn bot() -> InitiativeBot {
     InitiativeBot {
         bot_id: BotId::new_from_uuid(BOT),
         owner: RoxUserIdStr::parse_from_str(OWNER).unwrap(),
         name: "Max".into(),
         instructions: "Keep my inbox short.".into(),
+        plan: InitiativePlan::default(),
         last_day: None,
-        last_proposal: None,
+        last_look_at: None,
+        recent_proposals: Vec::new(),
     }
 }
 
@@ -94,28 +98,6 @@ async fn a_write_finds_no_tool_whatever_the_bot_may_do() {
     }
     assert!(matches!(call("ReadContent").await, Ok(Ok(_))));
     assert_eq!(*called.lock().unwrap(), ["ReadContent"]);
-}
-
-#[test]
-fn only_what_the_tags_hold_is_for_the_owner() {
-    let output = "I read your mail.\n<proposals>\n1. Answer Bea.\n</proposals>\nDone.";
-    assert_eq!(
-        proposals(output).unwrap().as_deref(),
-        Some("1. Answer Bea.")
-    );
-    assert_eq!(proposals("<proposals> </proposals>").unwrap(), None);
-    assert!(proposals("I could not finish").is_err());
-    assert!(proposals("<proposals>1. Answer").is_err());
-}
-
-#[test]
-fn it_is_told_what_it_proposed_before() {
-    assert_eq!(request(&bot()), INSTRUCTIONS);
-    let again = InitiativeBot {
-        last_proposal: Some("1. Answer Bea.".into()),
-        ..bot()
-    };
-    assert!(request(&again).contains("<last>\n1. Answer Bea.\n</last>"));
 }
 
 #[derive(Default)]
@@ -189,9 +171,21 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
         access: Arc::new(EntityAccessServiceImpl::new(PgAccessRepository::new(
             pool.clone(),
         ))),
+        readers: Arc::new(PgReaders(pool.clone())),
     };
-    chats.post(&bot(), "1. Answer Bea.").await.unwrap();
-    chats.post(&bot(), "1. Move the call.").await.unwrap();
+    let found = |title: &str| Proposal {
+        kind: ProposalKind::Insight,
+        title: title.into(),
+        text: "She asked twice.".into(),
+        offer: None,
+    };
+    let posted = chats.post(&bot(), &[found("Bea waits")]).await.unwrap();
+    assert_eq!(posted, "**Insight: Bea waits**\n\nShe asked twice.");
+    sqlx::query!(r#"UPDATE "User" SET language = 'ru' WHERE id = $1"#, OWNER)
+        .execute(&pool)
+        .await
+        .unwrap();
+    chats.post(&bot(), &[found("Bea ждёт")]).await.unwrap();
     let run = rox_uuid::generate_uuid_v7();
     let result = "**Morning brief**\n\nAll quiet.".to_owned();
     chats
@@ -218,8 +212,8 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
     assert_eq!(
         contents,
         [
-            "1. Answer Bea.",
-            "1. Move the call.",
+            "**Insight: Bea waits**\n\nShe asked twice.",
+            "**Инсайт: Bea ждёт**\n\nShe asked twice.",
             "**Morning brief**\n\nAll quiet."
         ]
     );

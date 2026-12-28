@@ -1252,6 +1252,10 @@ async fn run_server() -> anyhow::Result<()> {
         rate_limit_service: rate_limit,
         event_broker: rox_event_broker.clone(),
         email_connection_flags: Some(feature_flags),
+        imap_enrollment_policy:
+            email_core::mailbox::imap_connection::ImapEnrollmentPolicy::from_config(
+                config.imap_enrollment_allowlist.as_deref(),
+            )?,
         calendar_scope_enabled: config.calendar_scope_enabled,
         google_authorization_url,
         account_link_state_key,

@@ -1,6 +1,6 @@
 /* Website chrome sets its own type, apart from the pages it surrounds. */
 .rx {
-  font: 300 16px/24px var(--rx-font);
+  font: 400 16px/24px var(--rx-font);
   letter-spacing: 0;
   color: var(--rx-ink);
 }
@@ -31,13 +31,13 @@
   inset: 0;
   border-radius: 999px;
   background: var(--rx-glass);
-  box-shadow: var(--rx-bar-shadow);
-  backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow: var(--rx-bar-shadow), var(--rx-glass-edge);
+  backdrop-filter: blur(20px) saturate(1.9);
   transition: background-color 240ms ease;
 }
 /* Text scrolls under the bar now, so the glass gets a little denser. */
 .rx-header[data-scrolled]::before {
-  background: color-mix(in srgb, var(--rx-bg) 22%, var(--rx-glass));
+  background: color-mix(in srgb, var(--rx-bg) 18%, var(--rx-glass));
 }
 /* How far the page is read, along the lower edge of the bar. */
 .rx-progress {
@@ -47,7 +47,7 @@
   left: 26px;
   height: 1.5px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #4f91bc 30%);
+  background: linear-gradient(90deg, transparent, var(--rx-vivid) 30%);
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
@@ -64,12 +64,12 @@
 .rx-logo {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
   min-height: 44px;
+  padding: 0 6px;
   color: var(--rx-ink);
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
   text-decoration: none;
 }
 .rx-header-actions {
@@ -109,7 +109,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--rx-ink);
-  font: 350 13.5px/20px var(--rx-font);
+  font: 450 13.5px/20px var(--rx-font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -151,7 +151,7 @@
   border-radius: 12px;
   color: var(--rx-ink);
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 20px;
   text-decoration: none;
   transition: background-color 160ms ease;
@@ -175,7 +175,7 @@ a.rx-menu-link:hover > svg {
   display: block;
   color: var(--rx-muted);
   font-size: 12.5px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 18px;
 }
 .rx-menu-title {
@@ -310,7 +310,7 @@ a.rx-menu-link:hover > svg {
     border-bottom: 1px solid var(--rx-line);
     border-radius: 0;
     font-size: 18px;
-    font-weight: 300;
+    font-weight: 450;
     line-height: 24px;
   }
   .rx-nav-item svg {

@@ -38,6 +38,7 @@ import type { PromptTurnOptions } from '@service-agent-harness/generated/schemas
 import { makeEventListener } from '@solid-primitives/event-listener';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Button, ComposerSurface, SendButton } from '@ui';
+import { popMark } from '@ui/motion/effects';
 import { $getRoot, $setSelection } from 'lexical';
 import {
   createEffect,
@@ -61,6 +62,9 @@ import { MobileComposerEditor } from './mobile-composer/editor';
 import { MobileComposerRoot } from './mobile-composer/root';
 import { MobileComposerSend } from './mobile-composer/send';
 
+/** A session that starts to run this soon after a press runs because of it. */
+const SEND_TO_STOP_MS = 10_000;
+
 /**
  * The one AI composer: Home, the Agents page, the phone accessory, every agent
  * session (in the Agents page or its own split) and any dialog that starts a
@@ -78,6 +82,8 @@ export function ChatComposer(props: {
   draft: string;
   onDraftChange: (draft: string) => void;
   blockedReason?: string;
+  /** The shown files belong to a request that is still being sent. */
+  deliveringFiles?: boolean;
   supportsImages?: boolean | null;
   modelName?: string;
   selector: JSX.Element;
@@ -98,6 +104,8 @@ export function ChatComposer(props: {
   settingsPlacement?: 'inside' | 'below';
   drawerOpen?: boolean;
   placeholder?: string;
+  /** Words on the send button where there is room for them. */
+  sendLabel?: string;
   /**
    * Where this chat keeps its Options panel choices beside its draft. Without
    * one they last only as long as the composer.
@@ -110,7 +118,7 @@ export function ChatComposer(props: {
   const attachments = () => props.attachments ?? [];
   const hasContent = () => !!props.draft.trim() || attachments().length > 0;
   const hasPendingAttachments = () =>
-    attachments().some((file) => file.pending);
+    !!props.deliveringFiles || attachments().some((file) => file.pending);
   const hasUnsupportedImages = () =>
     props.supportsImages === false &&
     attachments().some((file) => file.kind === 'image');
@@ -353,6 +361,7 @@ export function ChatComposer(props: {
     });
   });
 
+  let sentAt = Number.NEGATIVE_INFINITY;
   const send = (markdown = editor.controls.getMarkdown()) => {
     const prompt = markdown.trim();
     if (
@@ -366,6 +375,7 @@ export function ChatComposer(props: {
     const request = requestOptions.compile(prompt, attachments());
     // Capture the applied selection before the editor loses its draft.
     const delivery = requestOptions.sent();
+    sentAt = performance.now();
     sending = true;
     props.onDraftChange('');
     sending = false;
@@ -566,6 +576,11 @@ export function ChatComposer(props: {
       )}
     </Show>
   );
+  // The sign turns from send to stop under the finger; a session that was
+  // already running when it was opened just shows it.
+  const showStopSign = (sign: HTMLElement) => {
+    if (performance.now() - sentAt < SEND_TO_STOP_MS) popMark(sign);
+  };
   const sendControl = () => (
     <Show
       when={props.session?.busy && props.session.onStop && !hasContent()}
@@ -576,7 +591,9 @@ export function ChatComposer(props: {
             <SendButton
               appearance="composer"
               class="touch:bg-transparent touch:text-ink touch:data-disabled:bg-transparent"
-              aria-label={t('agentsView.send')}
+              aria-label={props.sendLabel ?? t('agentsView.send')}
+              tooltip={props.sendLabel ?? t('agentsView.send')}
+              actionLabel={props.sendLabel}
               title={props.blockedReason}
               disabled={
                 !hasContent() ||
@@ -609,7 +626,10 @@ export function ChatComposer(props: {
         disabled={disabled()}
         onClick={() => props.session?.onStop?.()}
       >
-        <div class="size-3.5 rounded-sm bg-current" />
+        <div
+          ref={(sign) => onMount(() => showStopSign(sign))}
+          class="size-3.5 rounded-sm bg-current"
+        />
       </Button>
     </Show>
   );
@@ -798,9 +818,11 @@ export function ChatComposer(props: {
             </>
           }
         >
-          <MobileComposerDrawer open={!!drawerOpen()}>
-            {props.drawer}
-          </MobileComposerDrawer>
+          <Show when={props.settingsPlacement !== 'below'}>
+            <MobileComposerDrawer open={!!drawerOpen()}>
+              {props.drawer}
+            </MobileComposerDrawer>
+          </Show>
           {sourceBanner()}
           {/* Also open while chips of active options show. */}
           <MobileComposerDrawer open={requestOptions.visible()}>
@@ -841,6 +863,11 @@ export function ChatComposer(props: {
             </MobileComposerControls>
           </MobileComposerRoot>
           <DictationPanel dictation={dictation} />
+          <Show when={props.settingsPlacement === 'below'}>
+            <MobileComposerDrawer open={!!drawerOpen()} below>
+              {props.drawer}
+            </MobileComposerDrawer>
+          </Show>
         </Show>
         <DictationFeedback dictation={dictation} />
       </div>

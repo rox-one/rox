@@ -6,8 +6,8 @@ mod test;
 
 use crate::usage_changes;
 use ai_usage_core::{
-    AiFeature, CompletionUsage, ModelPricing, Price, Result, Usage, UsageAmount, UsageApiParams,
-    UsageError, UsageLedgerEntry, UsageLedgerParams, UsageRepo, normalize_model_id,
+    AiFeature, CompletionUsage, FREE_RUN_AI_USD, ModelPricing, Price, Result, Usage, UsageAmount,
+    UsageApiParams, UsageError, UsageLedgerEntry, UsageLedgerParams, UsageRepo, normalize_model_id,
 };
 use chrono::{DateTime, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
@@ -98,7 +98,9 @@ impl PgUsageRepo {
     /// announces nothing, so it is for usage that counts toward no quota.
     ///
     /// Whether the row counts toward the quota: `count_usage`, unless a routine
-    /// run whose AI is free (`scheduled_action_run.free_ai`) made the call. A
+    /// run whose AI is free (`scheduled_action_run.free_ai`) made the call and
+    /// had not spent [`FREE_RUN_AI_USD`] yet. The run's row adds the call up in
+    /// the same statement, so its lock orders calls recorded at once. A
     /// call is a run's when it is stamped with it, or when the run's agent
     /// session, which has the run's id, made it before the run ended: later
     /// talk there is a conversation. Calls are recorded a little after they
@@ -191,6 +193,19 @@ impl PgUsageRepo {
 
         let counted = sqlx::query_scalar!(
             r#"
+            WITH free AS (
+                UPDATE scheduled_action_run AS run
+                SET free_ai_spent_usd = run.free_ai_spent_usd + COALESCE($18::real, 0)
+                WHERE $19::boolean
+                  AND run.run_id = COALESCE($25::uuid, $21::uuid) AND run.free_ai
+                  AND run.free_ai_spent_usd < $30
+                  AND (
+                      run.status = 'running'
+                      OR run.finished_at > now() - make_interval(secs => $29)
+                      OR (run.finished_at IS NULL AND $25::uuid IS NOT NULL)
+                  )
+                RETURNING run.run_id
+            )
             INSERT INTO ai_usage (
                 id, feature, user_id, entity, model,
                 input_tokens, output_tokens,
@@ -205,15 +220,7 @@ impl PgUsageRepo {
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-                $19 AND NOT EXISTS (
-                    SELECT 1 FROM scheduled_action_run AS run
-                    WHERE run.run_id = COALESCE($25::uuid, $21::uuid) AND run.free_ai
-                      AND (
-                          run.status = 'running'
-                          OR run.finished_at > now() - make_interval(secs => $29)
-                          OR (run.finished_at IS NULL AND $25::uuid IS NOT NULL)
-                      )
-                ),
+                $19 AND NOT EXISTS (SELECT 1 FROM free),
                 $20, $21, $22, $23, $24, $25, $26, $27, $28
             )
             RETURNING count_usage
@@ -252,6 +259,7 @@ impl PgUsageRepo {
             usage.sponsorship_hold_id,
             usage.bot_id,
             FREE_RUN_GRACE_SECS,
+            FREE_RUN_AI_USD,
         )
         .fetch_one(db)
         .await

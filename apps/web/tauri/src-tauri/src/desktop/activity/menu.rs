@@ -203,9 +203,6 @@ fn action(app: &AppHandle<AppRuntime>, id: &str) {
         PAUSE => {
             if let Some(controller) = app.try_state::<Controller>() {
                 controller.inputs.send_if_modified(|v| {
-                    if v.report.reduced_motion {
-                        return false;
-                    }
                     v.paused = !v.paused;
                     true
                 });
@@ -326,7 +323,6 @@ impl StatusMenu {
         self.failed
             .set_enabled(destination(FAILED, report).is_some())?;
         self.pause.set_text(labels.toggle)?;
-        self.pause.set_enabled(!report.reduced_motion)?;
         Ok(())
     }
 }
@@ -373,9 +369,7 @@ impl Labels {
             show_progress(section, r.progress_for(section), &mut agents, &mut files);
         }
 
-        let toggle = if r.reduced_motion {
-            text("Reduced motion", "Движение уменьшено")
-        } else if input.paused {
+        let toggle = if input.paused {
             text("Resume animations", "Включить анимацию")
         } else {
             text("Pause animations", "Приостановить анимацию")

@@ -112,7 +112,7 @@ export type CalendarEventRole = 'organizer' | 'guest';
  * refused on every calendar, so tell the user the meeting is already on their
  * calendar and never offer to add it to another one.
  *
- * @routing Use when working with calendar events, availability, scheduling a meeting with people, or booking links; not reminders or recurring automations, which are routines, nor time set aside to work on a task (`task.planTime`).
+ * @routing Use when working with calendar events (Google and Outlook calendars included), availability, scheduling a meeting with people, or booking links; not reminders or recurring automations, which are routines, nor time set aside to work on a task (`task.planTime`).
  *
  * @agent
  * ## Booking links

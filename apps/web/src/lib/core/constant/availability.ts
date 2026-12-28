@@ -6,7 +6,11 @@ import availability from '@availability';
  * an address that does not work yet: a closed item reads as coming soon.
  */
 export const OPEN: {
-  /** Installer paths of `download-redirects.json` whose file is published. */
+  /**
+   * Installer paths of `download-redirects.json` that the app links to itself.
+   * The website has its own list, because its page also carries the warnings
+   * and steps that unsigned installers need.
+   */
   installers: readonly string[];
   /** Store apps published as Rox: `ios`, `android`. */
   phoneApps: readonly string[];
@@ -14,4 +18,4 @@ export const OPEN: {
   mcp: boolean;
   /** roxd has a release to install. */
   roxd: boolean;
-} = availability;
+} = { ...availability, installers: availability.appInstallers };

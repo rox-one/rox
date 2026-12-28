@@ -75,6 +75,25 @@ Any auth-key rotation resets owner buckets once, while host buckets remain
 unchanged. Earlier rows are left to the
 existing bounded age-based cleanup.
 
+## Provider OAuth transport foundation
+
+The password credential schema and encrypted documents remain unchanged. The
+protocol adapter has distinct ephemeral password and XOAUTH2 modes. Its
+Yandex probe takes a server-held access token after identity verification,
+uses fixed verified TLS Yandex IMAP/SMTP endpoints, and verifies both transports
+without creating a link or persisting an access token. XOAUTH2 sends the token
+only once and never falls back to password authentication. Callers must keep
+async-imap raw protocol logging disabled as the email service does today.
+
+This is not yet a connectable OAuth provider. A later host-side flow must
+register its own OAuth application, verify the authenticated ROX owner and
+Yandex identity on callback, use signed single-use state/PKCE, store the
+refresh grant in KMS-encrypted owner-bound storage, refresh access before
+authentication, handle expiry/revocation/reconnect and preserve generation
+fencing. Only after these steps can the UI expose OAuth enrollment. Never
+accept access tokens from a public password request or send them to
+autodiscovered/custom hosts.
+
 ## Move identity
 
 Locations are typed rows in `imap_message_locations`, keyed by
@@ -254,8 +273,21 @@ out of these spans.
 
 ## Configuration and operation
 
-- `enable-imap-connections` is the single user-scoped rollout flag for the
-  public offer, discovery, verification, connect and reconnect.
+- `enable-imap-connections` remains the user-scoped rollout flag for the
+  public offer, discovery, verification, connect and reconnect. Prefer a
+  PostHog cohort in production; flagPig remains local-only and is not a
+  per-user flag provider.
+- An optional startup setting `IMAP_ENROLLMENT_ALLOWLIST` lets operators
+  explicitly pilot enrollment for exact authenticated Rox user IDs (both
+  authentication_service and email_service, including pubsub workers, must have
+  the same JSON array). Unset or `[]` adds no actors. Example:
+  `["macro|pilot@example.com"]`. Malformed or noncanonical entries reject
+  startup without showing their values. An admitted pilot can enroll even when
+  the remote flag is missing, false or unavailable; other actors still require
+  the existing flag. To stop the entire pilot, clear this setting on both
+  services in addition to switching off the remote flag. Enrollment still
+  enforces normal authorization, entitlement, ownership and credential checks.
+  The setting does not affect established sync, send or disconnect.
 - Established synchronization and authorized sends, moves and deletes run
   independently of PostHog. Ownership, active/reauth state, generations,
   leases and explicit pause/disconnect/delete controls remain authoritative.

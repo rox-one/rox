@@ -8,7 +8,7 @@ import { toast } from '@core/component/Toast/Toast';
  * snapshot tells that apart from a new connection.
  */
 export type InboxAddition = {
-  provider: 'GMAIL' | 'OUTLOOK';
+  provider: 'GMAIL' | 'OUTLOOK' | 'YANDEX';
   connectedInboxes: { id: string; emailAddress: string }[];
 };
 

@@ -139,7 +139,7 @@ export function SourceNotice(props: {
         <div
           role="note"
           class={cn(
-            'flex items-start gap-2.5 rounded-lg border border-edge-muted px-3 py-2.5',
+            'flex items-start gap-2.5 rounded-lg border border-card-line bg-card-fill px-3 py-2.5',
             props.class
           )}
         >

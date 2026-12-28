@@ -20,6 +20,9 @@
 //! Status checks that only read other jobs' results get 5. A called job that
 //! times out ends cancelled, which cancels its call and fails the gate.
 //!
+//! The code graph advisory runs separately from the gate on requested CI for
+//! repository branches. It does not select or skip any check.
+//!
 //! Every label fires `labeled`, so runs for any other label skip every job and
 //! take a concurrency group of their own: they can't cancel a requested run or
 //! post a result. Fork PRs get a read-only token, so `ci_gate_fork` removes
@@ -351,6 +354,7 @@ pub fn pr_ci() -> Workflow {
         .fold(workflow, |workflow, call| {
             workflow.add_job(call.id, call_job(call))
         })
+        .add_job("code-graph-advisory", code_graph_advisory())
         .add_job("gate", gate())
 }
 
@@ -452,6 +456,45 @@ fn call_job(call: &Call) -> CallJob {
         }
         None => job.cond(checks_run()),
     }
+}
+
+/// Optional graph evidence. It is not in CALLS or the gate's needs, has no
+/// write permissions or credentials, and can't replace normal checks.
+fn code_graph_advisory() -> Job {
+    Job::default()
+        .name("Code graph advisory")
+        .add_needs(START)
+        .cond(checks_run().and(steps::same_repository_context()))
+        .runs_on(runners::GITHUB_LINUX)
+        .timeout_minutes(15u32)
+        .continue_on_error(true)
+        .permissions(Permissions {
+            contents: Some(Level::Read),
+            ..Default::default()
+        })
+        .add_step(
+            steps::checkout_action(true, false)
+                .filter("blob:none")
+                .step(),
+        )
+        .add_step(steps::prepare_blobless_checkout())
+        .add_step(steps::setup_rust_light())
+        .add_step(
+            Step::new("Summarize graph impact and test recommendations")
+                .run(steps::node_script(include_str!(
+                    "scripts/code_graph_advisory.ts"
+                )))
+                .shell("bash")
+                .timeout_minutes(9u32)
+                .add_env((
+                    "GRAPH_BASE_SHA",
+                    github().event::<Str>("pull_request.base.sha"),
+                ))
+                .add_env((
+                    "GRAPH_HEAD_SHA",
+                    github().event::<Str>("pull_request.head.sha"),
+                )),
+        )
 }
 
 /// Runs unless the run was cancelled (a newer request superseded it), was

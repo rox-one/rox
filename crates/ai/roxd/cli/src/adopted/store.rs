@@ -1,7 +1,7 @@
 //! Filesystem implementation of [`roxd_core::ports::AdoptedStorePort`].
 //!
 //! Stores durable adopted-session records under
-//! `~/.macrod/adopted/<harness_id>/sessions/<uuid>.json` using private
+//! `~/.roxd/adopted/<harness_id>/sessions/<uuid>.json` using private
 //! `0700` directories and `0600` atomic file writes.
 
 use std::path::{Path, PathBuf};
@@ -16,7 +16,7 @@ use roxd_core::ports::AdoptedStorePort;
 pub(crate) struct FsAdoptedStore(pub PathBuf);
 
 impl FsAdoptedStore {
-    /// Default storage root for one paired harness: `~/.macrod/adopted/<harness_id>`.
+    /// Default storage root for one paired harness: `~/.roxd/adopted/<harness_id>`.
     pub(crate) fn default_for_harness(harness_id: HarnessId) -> Option<Self> {
         crate::config::macrod_directory()
             .map(|dir| Self(dir.join("adopted").join(harness_id.to_string())))
@@ -93,7 +93,7 @@ impl AdoptedStorePort for FsAdoptedStore {
     }
 }
 
-fn create_private_dir(path: &Path) -> std::io::Result<()> {
+pub(crate) fn create_private_dir(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};

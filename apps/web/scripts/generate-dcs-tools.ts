@@ -78,10 +78,31 @@ async function buildAndRunSchemaGenerator(): Promise<void> {
   console.log('Schema generation complete.');
 }
 
+// `ExecuteCode` tells the model that `source` is required, or some models send
+// no program at all. A call with `revise` still leaves it out or sends null,
+// and so did saved ones; read as required, their cards would be hidden.
+function allowCallsWithoutSource(schemas: FrontendSchemas): void {
+  const call = z
+    .object({
+      properties: z.object({ source: JsonObjectValidator }),
+      required: z.array(z.string()),
+    })
+    .parse(schemas.$defs.ExecuteCode);
+  schemas.$defs.ExecuteCode = {
+    ...schemas.$defs.ExecuteCode,
+    properties: {
+      ...(schemas.$defs.ExecuteCode.properties as JsonObject),
+      source: { ...call.properties.source, type: ['string', 'null'] },
+    },
+    required: call.required.filter((name) => name !== 'source'),
+  };
+}
+
 async function loadFrontendSchemas(): Promise<FrontendSchemas> {
   await buildAndRunSchemaGenerator();
   const data = await readFile(schemasJsonPath, 'utf-8');
   const parsed = FrontendSchemasValidator.parse(JSON.parse(data));
+  allowCallsWithoutSource(parsed);
   console.log(
     `Loaded ${parsed.tools.length} tools, ${Object.keys(parsed.$defs).length} definitions`
   );
