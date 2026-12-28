@@ -94,6 +94,30 @@ pub struct WriteReceipt {
     /// Current opaque ETag and raw iCalendar after successful readback.
     pub resource: Option<CalendarResource>,
 }
+fn write_member(collection: &ICloudEndpoint, resource: &ICloudEndpoint) -> bool {
+    collection.member(resource)
+        && resource
+            .0
+            .path()
+            .strip_prefix(collection.0.path())
+            .is_some_and(|suffix| {
+                suffix.ends_with(".ics")
+                    && suffix.len() > 4
+                    && suffix.bytes().all(|b| {
+                        b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'~')
+                    })
+            })
+}
+/// Advisory owner-visible write metadata. Mutation planning repeats every check.
+pub(crate) fn supports_simple_write(collection: &str, href: &str, etag: &str, raw: &str) -> bool {
+    let (Ok(collection), Ok(href)) = (
+        ICloudEndpoint::from_server_href(collection),
+        ICloudEndpoint::from_server_href(href),
+    ) else {
+        return false;
+    };
+    write_member(&collection, &href) && strong_etag(etag) && simple(raw).is_ok()
+}
 fn strong_etag(etag: &str) -> bool {
     etag.len() >= 2
         && etag.len() <= 1024
@@ -372,7 +396,7 @@ impl ConditionalWritePlan {
         let resource = collection
             .resolve(&format!("{}{}.ics", collection.0.path(), operation))
             .map_err(SimpleWriteError::from)?;
-        if !collection.member(&resource) {
+        if !write_member(&collection, &resource) {
             return Err(SimpleWriteError::Invalid);
         }
         Ok(Self {
@@ -389,7 +413,7 @@ impl ConditionalWritePlan {
         resource: &CalendarResource,
         patch: &SimpleICloudPatch,
     ) -> Result<Self, SimpleWriteError> {
-        if !collection.member(&resource.href) || !strong_etag(&resource.etag) {
+        if !write_member(&collection, &resource.href) || !strong_etag(&resource.etag) {
             return Err(SimpleWriteError::Invalid);
         }
         Ok(Self {
@@ -405,7 +429,7 @@ impl ConditionalWritePlan {
         collection: ICloudEndpoint,
         resource: &CalendarResource,
     ) -> Result<Self, SimpleWriteError> {
-        if !collection.member(&resource.href) || !strong_etag(&resource.etag) {
+        if !write_member(&collection, &resource.href) || !strong_etag(&resource.etag) {
             return Err(SimpleWriteError::Invalid);
         }
         simple(&resource.ical)?;
@@ -425,7 +449,7 @@ impl ConditionalWritePlan {
         etag: Option<String>,
         payload: Option<String>,
     ) -> Result<Self, SimpleWriteError> {
-        if !collection.member(&resource) {
+        if !write_member(&collection, &resource) {
             return Err(SimpleWriteError::Invalid);
         }
         match kind {
@@ -502,7 +526,7 @@ impl ICloudCalDav {
         auth: &ICloudCredentials,
     ) -> Result<Option<CalendarResource>, SimpleWriteError> {
         let url = ICloudEndpoint::validated(plan.resource.0.clone())?;
-        if !plan.collection.member(&url) {
+        if !write_member(&plan.collection, &url) {
             return Err(SimpleWriteError::Invalid);
         }
         let mut response = self
@@ -576,7 +600,7 @@ impl ICloudCalDav {
         auth: &ICloudCredentials,
     ) -> Result<reqwest::Request, SimpleWriteError> {
         let url = ICloudEndpoint::validated(plan.resource.0.clone())?;
-        if !plan.collection.member(&url) {
+        if !write_member(&plan.collection, &url) {
             return Err(SimpleWriteError::Invalid);
         }
         let method = match plan.kind {

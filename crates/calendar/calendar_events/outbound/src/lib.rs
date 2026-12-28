@@ -49,3 +49,7 @@ pub mod icloud_sync;
 /// Owner-only bounded recurrence projection of the private iCloud cache.
 #[cfg(feature = "icloud")]
 pub mod icloud_projection;
+
+/// Durable owner-fenced simple iCloud mutations, off in the read-only host.
+#[cfg(feature = "icloud-write")]
+pub mod icloud_writes;

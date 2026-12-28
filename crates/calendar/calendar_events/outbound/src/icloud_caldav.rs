@@ -178,6 +178,7 @@ impl ICloudCalDav {
             .https_only(true)
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(30))
             .build()

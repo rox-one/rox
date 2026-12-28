@@ -303,6 +303,12 @@ pub struct ICloudProjectedResource {
     pub collection_id: Uuid,
     /// Validated provider resource href; use only for owner-side source identity.
     pub resource_href: String,
+    /// Opaque local resource ID; never send provider href to edit API.
+    pub resource_id: Uuid,
+    /// Cached exact provider ETag; write endpoint requires this observed ETag.
+    pub etag: String,
+    /// Whether content is an eligible simple object (advisory; writes repeat checks).
+    pub writable_simple: bool,
     /// Occurrences for this resource and requested window.
     pub occurrences: Vec<ICloudOccurrence>,
 }
@@ -328,8 +334,8 @@ impl PgICloudProjection {
     ) -> Result<ICloudProjectionPage, Error> {
         scope.validate()?;
         range.validate().map_err(|_| Error::Invalid)?;
-        let mut rows=sqlx::query_as::<_,(Uuid,String,String)>(r#"
-       SELECT k.id,r.href,r.ical FROM calendar_independent_resources r
+        let mut rows=sqlx::query_as::<_,(Uuid,String,String,Uuid,String,String)>(r#"
+       SELECT k.id,r.href,r.ical,r.id,r.etag,k.href FROM calendar_independent_resources r
        JOIN calendar_independent_collections k ON k.id=r.collection_id
        JOIN calendar_independent_connections c ON c.id=k.connection_id AND r.connection_generation=c.generation
        JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
@@ -344,7 +350,7 @@ impl PgICloudProjection {
         let mut count = 0i64;
         let mut output = 0usize;
         let mut output_bytes = 0usize;
-        while let Some((collection_id, resource_href, raw)) =
+        while let Some((collection_id, resource_href, raw, resource_id, etag, _collection_href)) =
             rows.try_next().await.map_err(|_| Error::Unavailable)?
         {
             count += 1;
@@ -374,7 +380,18 @@ impl PgICloudProjection {
                     if !occurrences.is_empty() {
                         page.resources.push(ICloudProjectedResource {
                             collection_id,
+                            #[cfg(feature = "icloud-write")]
+                            writable_simple: super::icloud_caldav::writes::supports_simple_write(
+                                &_collection_href,
+                                &resource_href,
+                                &etag,
+                                &raw,
+                            ),
+                            #[cfg(not(feature = "icloud-write"))]
+                            writable_simple: false,
                             resource_href,
+                            resource_id,
+                            etag,
                             occurrences,
                         })
                     }
