@@ -15,4 +15,6 @@ pub(crate) mod kb_local_index;
 pub(crate) mod main_window;
 pub(crate) mod pasteboard;
 pub(crate) mod roxd;
+#[cfg(any(all(target_os = "macos", feature = "cef"), all(unix, test)))]
+pub(crate) mod second_launch;
 pub(crate) mod upload_files;

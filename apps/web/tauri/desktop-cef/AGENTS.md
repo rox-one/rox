@@ -21,6 +21,9 @@ from `../Cargo.toml` on wry.
   bundle an arm64 Nix dylib.
 - The `cef` feature of `../src-tauri` compiles only here, and callbacks such
   as `on_web_content_process_terminate` differ from wry: change both.
+- Chromium fails to start in a second process, before any plugin's setup:
+  `../src-tauri/src/desktop/second_launch.rs` passes the launch on, using the
+  single-instance plugin's socket. Check it when that plugin is bumped.
 - Alloy Chromium refuses `getDisplayMedia()`; screen sharing goes through
   `on_desktop_capture_request` and `../src-tauri/src/screen_capture.rs`.
 - Keep `crash_reporter.cfg` free of `ServerURL` (dumps stay local) and keep

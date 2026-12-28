@@ -283,6 +283,8 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
         }
         (context, windows)
     };
+    #[cfg(all(target_os = "macos", feature = "cef"))]
+    let identifier = context.config().identifier.clone();
     let navigation = navigation_plugin();
     let mut builder = builder;
 
@@ -669,8 +671,12 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
 
             Ok(())
         })
-        .build(context)
-        .expect("error while building tauri application");
+        .build(context);
+    #[cfg(all(target_os = "macos", feature = "cef"))]
+    if let Err(error) = &app {
+        desktop::second_launch::hand_over(error, &identifier);
+    }
+    let app = app.expect("error while building tauri application");
     // Install before the event loop finishes launching the app: macOS can
     // deliver the notification response that launched it before setup runs.
     #[cfg(target_os = "macos")]
