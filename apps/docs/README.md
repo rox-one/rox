@@ -49,7 +49,8 @@ product page, because that page already presents the current UI. Assets use
 `/docs-assets`; Markdown exports keep their source paths, and the LLM indexes link
 to canonical pages.
 
-`docs.json` is also the website's menu: nine sections, each with an icon. A guide's
+`docs.json` is also the website's menu. A guide's `icon` is a name in the site's
+`DocIcon.tsx`, which holds the drawings of the app; a new name goes there first. Its
 `sidebarTitle` is its Russian name in the menu and its page heading, `title` stays the
 English name, and `keywords` lists words people search for that the text does not use.
 The order there sets the previous and next links.

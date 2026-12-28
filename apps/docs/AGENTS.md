@@ -22,8 +22,8 @@ links, assets, pages); `bun run check:docs-redirects`; `bun run check:docs-trans
 
 - Every guide has one page, `/docs/<slug>`; the feature page links to it and never repeats
   it. A guide with a feature page leaves out its videos and drawn demos.
-- The menu is nine sections in `docs.json`, each with an `icon`. A page's `sidebarTitle` is
-  its Russian name in the menu and its heading; `keywords` adds the words people search for.
+- The menu is the sections of `docs.json`. A page's `sidebarTitle` is its Russian name in
+  the menu and its heading; `icon` is a name in the site's `DocIcon.tsx`; `keywords` adds the words people search for.
 - Keep the «Как всё связано» section in order: Company graph, AI tagging, Automatic
   permissions, Workspace events, Unified search. Keep guide URLs when renaming them.
 - Retired pages stay unpublished with redirects: the MCP tool reference → MCP setup, the

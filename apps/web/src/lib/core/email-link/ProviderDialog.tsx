@@ -183,7 +183,12 @@ export function EmailProviderDialog(
                     >
                       <EnvelopeIcon class="size-5" />
                     </span>
-                    {t('emailConnect.otherProvider')}
+                    <span class="flex min-w-0 flex-col items-start text-left leading-tight">
+                      <span>{t('emailConnect.otherProvider')}</span>
+                      <span class="text-xs text-ink-muted">
+                        {t('emailConnect.otherProviderExamples')}
+                      </span>
+                    </span>
                     <BetaBadge />
                     <CaretRightIcon
                       class="ml-auto size-4 shrink-0 text-ink-extra-muted"

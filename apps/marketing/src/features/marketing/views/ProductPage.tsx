@@ -1,5 +1,5 @@
 import { useLocation } from '@solidjs/router';
-import { For, onCleanup, onMount, Show } from 'solid-js';
+import { For, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { ModuleTile } from '../components/ModuleTile';
 import { Words } from '../components/PageHeading';
@@ -92,9 +92,15 @@ function AllParts(props: { path: string }) {
   );
 }
 
-/** The one layout of the product pages; their texts are in core/product-pages. */
-export default function ProductPage() {
-  const path = useLocation().pathname.replace(/\/$/, '');
+/** The one layout of the product pages; their texts are in core/product-pages.
+    A page may add buttons to the opening and a section after the features. */
+export function ProductLayout(props: {
+  path: string;
+  class?: string;
+  actions?: JSX.Element;
+  children?: JSX.Element;
+}) {
+  const path = props.path;
   const page = PRODUCT_PAGES[path];
   if (!page) throw new Error(`No product page for ${path}`);
   setPageSeo({ ...page.seo, path, lang: 'ru' });
@@ -105,7 +111,7 @@ export default function ProductPage() {
   };
   const related = MODULES.filter((module) => page.related.includes(module.id));
   return (
-    <Page class="rx-product" tone={toneOf(page.icon)}>
+    <Page class={`rx-product ${props.class ?? ''}`} tone={toneOf(page.icon)}>
       <PageHero
         icon={<SiteIcon name={page.icon} size={30} />}
         heading={page.heading}
@@ -115,6 +121,7 @@ export default function ProductPage() {
       >
         <SignupButton event="hero" big />
         <Link class="rx-button rx-button-big rx-button-line" {...action} />
+        {props.actions}
       </PageHero>
 
       <section class="rx-section" aria-label={`${page.name}: живой пример`}>
@@ -150,6 +157,8 @@ export default function ProductPage() {
         </ul>
       </section>
 
+      {props.children}
+
       <section class="rx-section" aria-labelledby="related">
         <h2 id="related">
           <Words text="Работает вместе" />
@@ -167,4 +176,8 @@ export default function ProductPage() {
       <PageEnd />
     </Page>
   );
+}
+
+export default function ProductPage() {
+  return <ProductLayout path={useLocation().pathname.replace(/\/$/, '')} />;
 }

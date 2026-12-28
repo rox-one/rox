@@ -12,6 +12,9 @@ struct Refused;
 struct FakeRuntime {
     running: Mutex<BTreeMap<String, Probe>>,
     refuse_start_of: Option<ServiceId>,
+    refuse_fill: bool,
+    refuse_preparing: Option<ServiceId>,
+    fills: Mutex<u32>,
 }
 
 impl FakeRuntime {
@@ -26,6 +29,18 @@ impl FakeRuntime {
     }
 }
 
+impl FakeRuntime {
+    fn failing(&self, services: &[ServiceId]) -> Vec<ServiceId> {
+        let running = self.running.lock().unwrap();
+        let fails = |service: &ServiceId| {
+            let probes = service.service().containers.iter();
+            let mut probes = probes.filter_map(|name| running.get(*name));
+            probes.any(|probe| matches!(probe, Probe::Restarting | Probe::Unhealthy))
+        };
+        services.iter().copied().filter(fails).collect()
+    }
+}
+
 impl ServiceRuntime for FakeRuntime {
     type Err = Refused;
 
@@ -34,13 +49,35 @@ impl ServiceRuntime for FakeRuntime {
     }
 
     async fn start(&self, _: &Bundle, services: &[ServiceId]) -> Result<(), Refused> {
-        let refused = |service: &ServiceId| self.refuse_start_of == Some(*service);
+        // Compose judges a container that is already up by its old answers.
+        let failing = self.failing(services);
+        let refused = |service: &ServiceId| {
+            self.refuse_start_of == Some(*service) || failing.contains(service)
+        };
         let started: Vec<ServiceId> = services.iter().copied().filter(|s| !refused(s)).collect();
         self.set(&started, Probe::Healthy);
         if services.iter().any(refused) {
             return Err(Refused);
         }
         Ok(())
+    }
+
+    async fn prepare(&self, _: &Bundle, service: ServiceId) -> Result<(), Refused> {
+        assert!(service.runs(&self.running.lock().unwrap()));
+        if self.refuse_preparing == Some(service) {
+            Err(Refused)
+        } else {
+            Ok(())
+        }
+    }
+
+    async fn fill_search(&self, _: &Bundle) -> Result<(), Refused> {
+        *self.fills.lock().unwrap() += 1;
+        if self.refuse_fill {
+            Err(Refused)
+        } else {
+            Ok(())
+        }
     }
 
     async fn stop(&self, _: &Bundle, services: &[ServiceId]) -> Result<(), Refused> {
@@ -89,7 +126,7 @@ impl Store for FakeStore {
 
 fn manifest(text_format: &str) -> String {
     format!(
-        r#"{{"schema":1,"version":"1","project":"p","composeFiles":[],
+        r#"{{"schema":1,"version":"1","project":"p","composeFiles":[],"resources":"r.json",
         "gateway":{{"image":"caddy","network":"n"}},"dataFormats":{{"live-text":"{text_format}"}}}}"#
     )
 }
@@ -127,6 +164,28 @@ async fn loading_starts_and_unloading_stops_only_that_module() {
 }
 
 #[tokio::test]
+async fn search_loaded_later_gets_what_was_written_before() {
+    let local = installed();
+    local.up().await.unwrap();
+    local.load(Module::Agent).await.unwrap();
+    assert_eq!(*local.runtime.fills.lock().unwrap(), 0);
+    local.load(Module::Search).await.unwrap();
+    assert_eq!(*local.runtime.fills.lock().unwrap(), 1);
+}
+
+#[tokio::test]
+async fn search_that_could_not_read_the_old_stays_loaded_and_says_so() {
+    let mut local = installed();
+    local.runtime.refuse_fill = true;
+    let error = local.load(Module::Search).await.unwrap_err();
+    assert!(matches!(error, LocalError::SearchFill(_)), "{error}");
+    assert_eq!(
+        state(&local, ServiceId::SearchIndexer).await,
+        State::Available
+    );
+}
+
+#[tokio::test]
 async fn a_service_stopped_by_hand_stays_stopped_until_started() {
     let local = installed();
     local.up().await.unwrap();
@@ -148,6 +207,25 @@ async fn everything_stopped_is_stopped_and_not_broken() {
     assert_eq!(state(&local, ServiceId::Documents).await, State::Stopped);
     local.up().await.unwrap();
     assert_eq!(state(&local, ServiceId::Documents).await, State::Available);
+}
+
+#[tokio::test]
+async fn one_start_brings_everything_back_after_the_computer_restarted() {
+    let local = installed();
+    local.up().await.unwrap();
+    // The databases stay off then; the servers start alone and give up.
+    local
+        .runtime
+        .set(&[ServiceId::Database], Probe::Exited(255));
+    local
+        .runtime
+        .set(&[ServiceId::LiveUpdates], Probe::Restarting);
+    local.runtime.set(&[ServiceId::Documents], Probe::Unhealthy);
+
+    local.up().await.unwrap();
+    for service in [ServiceId::LiveUpdates, ServiceId::Documents] {
+        assert_eq!(state(&local, service).await, State::Available, "{service}");
+    }
 }
 
 #[tokio::test]
@@ -264,8 +342,8 @@ async fn the_report_is_published_as_it_is_answered() {
     );
 }
 
-#[test]
-fn the_question_names_what_stops_working() {
+#[tokio::test]
+async fn the_question_names_what_stops_working() {
     let local = installed();
     let question = local.describe(Command::Stop(ServiceId::Database)).unwrap();
     assert!(question.contains("notes"), "{question}");
@@ -274,10 +352,43 @@ fn the_question_names_what_stops_working() {
         (ServiceId::Accounts, "signing in"),
         (ServiceId::Cache, "signing in"),
         (ServiceId::SignInMail, "sign-in code"),
+        (ServiceId::Queues, "background work"),
     ] {
         let question = local.describe(Command::Stop(service)).unwrap();
         assert!(question.contains(lost), "{question}");
     }
-    let harmless = local.describe(Command::Stop(ServiceId::Queues)).unwrap();
+    local.load(Module::Calendar).await.unwrap();
+    let harmless = local.describe(Command::Stop(ServiceId::Vault)).unwrap();
     assert!(harmless.contains("keeps working"), "{harmless}");
+}
+
+#[tokio::test]
+async fn a_service_that_was_not_prepared_keeps_only_those_that_wait_for_it_off() {
+    let mut local = installed();
+    local.runtime.refuse_preparing = Some(ServiceId::SearchIndex);
+    assert!(local.load(Module::Search).await.is_err());
+    assert_eq!(state(&local, ServiceId::Documents).await, State::Available);
+    assert_ne!(
+        state(&local, ServiceId::SearchIndexer).await,
+        State::Available
+    );
+
+    local.runtime.refuse_preparing = Some(ServiceId::Database);
+    local.down().await.unwrap();
+    assert!(local.up().await.is_err());
+    assert_ne!(state(&local, ServiceId::Documents).await, State::Available);
+}
+
+#[test]
+fn a_set_that_would_rewrite_data_is_not_admitted() {
+    let local = installed();
+    let same = Bundle::parse(&manifest("one")).unwrap();
+    let recorded = DataFormats::default().started(&same, &[ServiceId::LiveText]);
+    local.save_formats(&recorded).unwrap();
+    assert!(local.admits(&same).is_ok());
+    let newer = Bundle::parse(&manifest("two")).unwrap();
+    assert!(matches!(
+        local.admits(&newer),
+        Err(LocalError::FormatChange(_))
+    ));
 }

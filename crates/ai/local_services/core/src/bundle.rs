@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::ServiceId;
+use crate::{catalog::ServiceId, secrets::Secrets};
 
 #[cfg(test)]
 mod test;
@@ -32,8 +32,31 @@ pub struct Bundle {
     pub env_files: Vec<PathBuf>,
     /// The directory Compose resolves relative paths against.
     pub project_directory: Option<PathBuf>,
+    /// The queues, buckets and key names the services expect, as JSON. The
+    /// queues service forgets them on every start and gets them back from here.
+    pub resources: PathBuf,
+    /// The answer to the services' question which features are on, as JSON.
+    /// The gateway hands it out inside the installation.
+    pub flags: Option<PathBuf>,
     /// The gateway in front of the services.
     pub gateway: GatewaySettings,
+    /// The way to the person's own connections, closed until there are any.
+    pub connections: Option<Connections>,
+    /// Compose services that prepare a service each time it has started and
+    /// then end. Repeating one changes nothing.
+    #[serde(default)]
+    pub prepare: BTreeMap<ServiceId, Vec<String>>,
+    /// What is made on the computer and handed to the Compose files.
+    #[serde(default)]
+    pub secrets: Secrets,
+    /// The images the containers are made from, by their full names.
+    #[serde(default)]
+    pub images: Vec<String>,
+    /// The file those images are loaded from when the computer lacks them.
+    pub image_archive: Option<PathBuf>,
+    /// SHA-256 of every other file of the set, by its path with `/`.
+    #[serde(default)]
+    pub files: BTreeMap<String, String>,
     /// The data format of each service that keeps data.
     #[serde(default)]
     pub data_formats: BTreeMap<ServiceId, String>,
@@ -59,6 +82,17 @@ pub struct GatewaySettings {
     pub routes_directory: Option<PathBuf>,
 }
 
+/// The containers that call other companies' services for the person. A set
+/// keeps them away from the internet until the person adds a connection.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Connections {
+    /// The Compose network that leads outside.
+    pub network: String,
+    /// The containers that then join it.
+    pub containers: Vec<String>,
+}
+
 const fn https_port() -> u16 {
     443
 }
@@ -76,6 +110,9 @@ pub enum BundleError {
     /// Written for another version.
     #[error("{FILE_NAME} has layout {0}, this version reads layout {SCHEMA}: update RoxD")]
     OtherSchema(u32),
+    /// The version names a directory on the disk.
+    #[error("{FILE_NAME} has version {0:?}; only letters, digits, `.`, `_` and `-` are allowed")]
+    Version(String),
 }
 
 impl Bundle {
@@ -86,8 +123,16 @@ impl Bundle {
         if bundle.schema != SCHEMA {
             return Err(BundleError::OtherSchema(bundle.schema));
         }
+        if !is_directory_name(&bundle.version) {
+            return Err(BundleError::Version(bundle.version));
+        }
         Ok(bundle)
     }
+}
+
+fn is_directory_name(text: &str) -> bool {
+    let allowed = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+    text.starts_with(|c: char| c.is_ascii_alphanumeric()) && text.chars().all(allowed)
 }
 
 /// The data format each service last ran with on this computer.

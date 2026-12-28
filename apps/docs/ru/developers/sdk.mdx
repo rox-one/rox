@@ -1,0 +1,138 @@
+---
+source: "3daaffd2947d"
+description: "Пишите свои программы поверх Rox на TypeScript."
+---
+
+Rox SDK это пакет [@rox-one/sdk](https://www.npmjs.com/package/@rox-one/sdk) для TypeScript и JavaScript. С ним программа делает в Rox то же, что и вы: ищет, пишет документы, создаёт задачи, отправляет сообщения и отвечает на события. Работает в Node.js и Bun.
+
+## Настроить с агентом
+
+На [странице SDK](https://rox.one/sdk) нажмите **Настроить с помощью** и вставьте скопированный промпт своему агенту для программирования. Он установит пакет, подскажет, где взять ключ, и проверит подключение. Если хотите сделать всё сами, вот шаги.
+
+## Начало работы
+
+### 1. Установите пакет
+
+```sh
+npm init -y
+npm pkg set type=module
+npm install @rox-one/sdk
+```
+
+Пакет собран как модуль ES, поэтому проекту нужна настройка `"type": "module"`.
+
+### 2. Создайте ключ
+
+В Rox откройте **Настройки → Интеграции → Ключи API** и выберите **Создать ключ**. Ключ начинается с `mak_` и показывается один раз, поэтому сразу сохраните его.
+
+### 3. Сделайте первый запрос
+
+Сохраните это в файл `start.ts`:
+
+```ts
+import { Rox } from '@rox-one/sdk';
+
+const rox = new Rox({});
+const me = await rox.users.me();
+console.log(await me.email());
+```
+
+Запустите его, передав ключ в `ROX_API_KEY`:
+
+```sh
+export ROX_API_KEY="your key"
+npx tsx start.ts
+```
+
+Если в ответ пришёл ваш адрес почты, всё работает.
+
+## Документы, задачи и поиск
+
+```ts
+const doc = await rox.documents.create({
+  name: 'Weekly update',
+  markdown: '# Week 32\n\n- shipped the first version',
+});
+console.log(doc.webUrl());
+
+const task = await rox.tasks.create({
+  name: 'Check the weekly update',
+  assignees: [me],
+  shareWithTeam: false,
+});
+console.log(task.webUrl());
+
+for await (const hit of rox.documents.search('weekly update')) {
+  console.log(await hit.name(), hit.webUrl());
+}
+```
+
+Новый документ видите только вы, пока не поделитесь: `doc.setTeamShare(true)` открывает его команде. С задачей наоборот: новую задачу видит вся команда, если не передать `shareWithTeam: false`.
+
+## Сообщения
+
+`msg` превращает документ, задачу или человека в живое [упоминание](/concepts/mentions):
+
+```ts
+import { msg } from '@rox-one/sdk';
+
+await rox.channels.byId('CHANNEL_ID').send(msg`Ready: ${doc}`);
+```
+
+Идентификатор канала есть в его адресе.
+
+## События
+
+Программа может ждать события и отвечать на него. Соединение открывает она сама, поэтому публичный адрес ей не нужен:
+
+```ts
+rox.events.on('message.posted', async ({ metadata, target }) => {
+  if (metadata.sender === me.id) return;
+  if (target.type === 'channel') await target.message.reply('Got it');
+});
+
+const stop = await rox.events.listen();
+process.once('SIGINT', () => stop());
+```
+
+Пропускайте собственные сообщения, как в первой строке, иначе программа начнёт отвечать сама себе. Какие бывают события, рассказано в статье [«События»](/concepts/event-system).
+
+## Ключ или бот
+
+| | API-ключ | Бот |
+| --- | --- | --- |
+| От чьего имени | от вашего | от своего, под своим именем |
+| Где создать | **Настройки → Интеграции → Ключи API** | **Настройки → Интеграции → Боты и вебхуки** |
+| Начинается с | `mak_` | `mbot_` |
+| Переменная | `ROX_API_KEY` | `ROX_BOT_TOKEN` |
+
+```ts
+const bot = new Rox({
+  auth: { type: 'bot', token: process.env.ROX_BOT_TOKEN! },
+});
+```
+
+Для своих скриптов берите ключ. Если результат видят другие люди, берите бота.
+
+## Берегите ключ
+
+- Держите его в переменной окружения или хранилище секретов, а не в коде, репозитории или сообщении.
+- Не вставляйте его в веб-страницу: его прочитает любой, кто её откроет.
+- Программа с вашим ключом видит всё, что видите вы. Ненужный ключ удалите.
+
+## Если что-то не так
+
+| Ответ | Что делать |
+| --- | --- |
+| `401` | Ключ неверный или удалён. Проверьте `ROX_API_KEY` или создайте новый. |
+| `403` | У вас или у бота нет доступа. Попросите его в Rox. |
+| `404` | Идентификатор неверный, или функция не открыта для вашего аккаунта. |
+| `429` | Слишком много запросов. Подождите и повторите. |
+
+Методы с пометкой `@experimental` в типах могут отвечать `403` или `404` и ещё изменятся.
+
+## Подробнее
+
+- [Исходный код](https://github.com/rox-one/rox/tree/main/packages/sdk) и [примеры](https://github.com/rox-one/rox/tree/main/packages/sdk/examples)
+- [Полное описание пакета](https://github.com/rox-one/rox/tree/main/packages/sdk#readme)
+- [Сообщить о проблеме](https://github.com/rox-one/rox/issues)

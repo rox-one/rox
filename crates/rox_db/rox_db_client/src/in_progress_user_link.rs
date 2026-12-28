@@ -56,11 +56,11 @@ pub async fn create_in_progress_user_link(
     Ok(link_id)
 }
 
-/// Most Gmail and Outlook connect attempts a user may have pending within
+/// Most connect attempts a user may have pending within
 /// [`IN_PROGRESS_USER_LINK_MAX_AGE`], counting every provider's attempts.
 pub const PENDING_INBOX_LINK_CAP: i64 = 5;
 
-/// The consent an inbox connect attempt sends the user to.
+/// The consent an account connect attempt sends the user to.
 #[derive(Clone, Copy)]
 pub enum InboxLinkAttempt<'a> {
     /// Google's, asking for these scopes.
@@ -68,6 +68,9 @@ pub enum InboxLinkAttempt<'a> {
     /// Microsoft's; the caller records its `microsoft_link_attempts` row in
     /// the same transaction.
     Outlook,
+    /// GitHub's; shares the column's `GMAIL` default and leaves
+    /// `requested_google_scopes` empty.
+    Github,
 }
 
 /// Why an inbox connect attempt was not started.
@@ -148,6 +151,28 @@ pub async fn begin_inbox_link(
             .execute(&mut *tx)
             .await?
         }
+        // GitHub attempts share the column's GMAIL default and leave
+        // requested_google_scopes empty. Releasing unfinished GitHub attempts
+        // prevents abandoned consent pages or retries from accumulating against
+        // the 24-hour cap without touching Google or Outlook attempts.
+        InboxLinkAttempt::Github => {
+            sqlx::query(
+                r#"
+                    DELETE FROM in_progress_user_link WHERE id IN (
+                        SELECT id FROM in_progress_user_link
+                        WHERE rox_user_id = $1
+                            AND email_provider = 'GMAIL'
+                            AND cardinality(requested_google_scopes) = 0
+                            AND linked_email IS NULL
+                            AND NOT identity_link_created
+                        FOR UPDATE SKIP LOCKED
+                    )
+                "#,
+            )
+            .bind(owner)
+            .execute(&mut *tx)
+            .await?
+        }
     }
     .rows_affected();
     if released > 0 {
@@ -205,6 +230,18 @@ pub async fn begin_inbox_link(
             .execute(&mut *tx)
             .await?;
         }
+        InboxLinkAttempt::Github => {
+            sqlx::query(
+                r#"
+                    INSERT INTO in_progress_user_link (id, rox_user_id)
+                    VALUES ($1, $2)
+                "#,
+            )
+            .bind(link_id)
+            .bind(owner)
+            .execute(&mut *tx)
+            .await?;
+        }
     }
 
     Ok(())
@@ -230,6 +267,19 @@ pub async fn begin_google_link(
     .await?;
     tx.commit().await?;
     Ok(link_id)
+}
+
+/// Starts a GitHub connect attempt with a caller-generated `link_id`;
+/// see [`begin_inbox_link`].
+pub async fn begin_github_link(
+    db: &sqlx::PgPool,
+    owner: Uuid,
+    link_id: Uuid,
+) -> Result<(), BeginInboxLinkError> {
+    let mut tx = db.begin().await?;
+    begin_inbox_link(&mut tx, owner, link_id, InboxLinkAttempt::Github).await?;
+    tx.commit().await?;
+    Ok(())
 }
 
 pub async fn delete_in_progress_user_link<'e, E>(db: E, link_id: &uuid::Uuid) -> anyhow::Result<()>

@@ -85,6 +85,7 @@ export function readDoc(filename: string) {
       'description' in meta && typeof meta.description === 'string'
         ? meta.description
         : '',
+    icon: 'icon' in meta && typeof meta.icon === 'string' ? meta.icon : 'file',
     body,
   };
 }
@@ -353,7 +354,7 @@ export function documentation(): Plugin {
         const pages = guideFiles().map((filename) => {
           this.addWatchFile(filename);
           const slug = path.relative(docsRoot, filename).replace(/\.mdx$/, '');
-          const { title, navTitle, searchWords, description, body } =
+          const { title, navTitle, searchWords, description, icon, body } =
             readDoc(filename);
           const translation = usableTranslation(slug);
           // A translation that is not shown yet, too: fixing it has to show it.
@@ -364,6 +365,7 @@ export function documentation(): Plugin {
             href: docsHref(`/${slug}`),
             title,
             navTitle,
+            icon,
             description: translation?.description ?? description,
             lang: translation ? ('ru' as const) : ('en' as const),
             text: [

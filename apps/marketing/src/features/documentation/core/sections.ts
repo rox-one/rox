@@ -4,11 +4,9 @@ import {
   navigation,
   pages,
 } from 'virtual:macro-docs';
-import type { SiteIconName } from '../../marketing/core/site-links';
 
 export type DocSection = {
   title: string;
-  icon: SiteIconName;
   pages: DocPage[];
 };
 
@@ -26,7 +24,6 @@ export const sections: readonly DocSection[] = navigation.flatMap((entry) => {
   return [
     {
       title: entry.group,
-      icon: (entry.icon ?? 'doc') as SiteIconName,
       pages: slugs(entry.pages).flatMap((slug) => bySlug.get(slug) ?? []),
     },
   ];

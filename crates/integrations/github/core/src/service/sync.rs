@@ -827,10 +827,71 @@ impl<
         task_ids
     }
 
+    /// Keep the tasks the event's installation may touch. A failed read
+    /// keeps none.
+    async fn tasks_of_installation(
+        &self,
+        event: &ValidatedGithubWebhookEvent,
+        task_ids: &[RoxTaskId],
+    ) -> Vec<RoxTaskId> {
+        let Some(installation_id) = event.installation_id() else {
+            tracing::debug!("webhook payload has no installation id, linking no tasks");
+            return Vec::new();
+        };
+        self.repo
+            .filter_installation_tasks(&installation_id.to_string(), task_ids)
+            .await
+            .inspect_err(
+                |error| tracing::error!(error=?error, "failed to read the installation's tasks"),
+            )
+            .unwrap_or_default()
+    }
+
+    /// Refuse a GitHub user who does not administer every repository the
+    /// installation covers.
+    #[tracing::instrument(skip(self, user_access_token), err)]
+    async fn ensure_administers_installation(
+        &self,
+        user_access_token: &str,
+        installation_id: u64,
+    ) -> Result<(), GithubError> {
+        let repositories = self
+            .client
+            .list_user_installation_repositories(user_access_token, installation_id)
+            .await?;
+        if repositories.is_empty()
+            || !repositories
+                .iter()
+                .all(|repository| repository.permissions.admin)
+        {
+            return Err(GithubError::InstallationNotOwned);
+        }
+
+        // The user's listing leaves out repositories they cannot see, so it
+        // has to be as long as the installation's own.
+        let token = self
+            .generate_installation_access_token(installation_id)
+            .await?;
+        let covered = self
+            .client
+            .count_installation_repositories(&token.token)
+            .await?;
+        if repositories.len() as u64 != covered {
+            return Err(GithubError::InstallationNotOwned);
+        }
+
+        Ok(())
+    }
+
     /// Resolve task IDs to documents, returning doc IDs and markdown links
     /// for all tasks that are actually task-type documents.
-    #[tracing::instrument(skip(self, task_ids))]
-    async fn resolve_tasks(&self, task_ids: &[RoxTaskId]) -> ResolvedTasks {
+    #[tracing::instrument(skip(self, event, task_ids))]
+    async fn resolve_tasks(
+        &self,
+        event: &ValidatedGithubWebhookEvent,
+        task_ids: &[RoxTaskId],
+    ) -> ResolvedTasks {
+        let task_ids = self.tasks_of_installation(event, task_ids).await;
         tracing::trace!(
             task_id_count = task_ids.len(),
             "resolving task IDs to documents"
@@ -840,7 +901,7 @@ impl<
         let mut task_links = Vec::new();
         let mut validated_task_ids = Vec::new();
 
-        for task_id in task_ids {
+        for task_id in &task_ids {
             let uuid = match task_id.to_uuid() {
                 Ok(uuid) => uuid,
                 Err(e) => {
@@ -1263,6 +1324,11 @@ impl<
         {
             return Err(GithubError::InstallationNotOwned);
         }
+
+        // The association covers every repository of the installation, so
+        // whoever makes it must administer all of them.
+        self.ensure_administers_installation(access_token.as_str(), installation_id)
+            .await?;
 
         self.associate_installation_with_sources(installation_id, &[source])
             .await

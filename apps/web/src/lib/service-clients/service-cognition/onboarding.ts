@@ -13,7 +13,8 @@ import {
 } from '@core/util/fetchWithToken';
 import type { ObjectLike, ResultError } from '@core/util/result';
 import type { SafeFetchInit } from '@core/util/safeFetch';
-import type { Result } from 'neverthrow';
+import { SERVICE_OFF, serviceOffErrorResponse } from '@core/util/service-off';
+import { err, ok, type Result } from 'neverthrow';
 
 const dcsHost: string = SERVER_HOSTS['cognition-service'];
 
@@ -72,12 +73,22 @@ export const onboardingClient = {
 
   /**
    * Finish (or skip) onboarding. Leftover onboarding-staged import
-   * candidates are discarded server-side.
+   * candidates are discarded server-side. A local installation can run without
+   * this service; it then holds no flow to finish, and there is no row.
    */
   async complete(args: { skipped: boolean }) {
-    return await onboardingFetch<OnboardingRow>('/onboarding/complete', {
-      method: 'POST',
-      body: JSON.stringify(args),
-    });
+    const result = await fetchWithToken<OnboardingRow, typeof SERVICE_OFF>(
+      `${dcsHost}/onboarding/complete`,
+      {
+        method: 'POST',
+        body: JSON.stringify(args),
+        errorResponseHandler: serviceOffErrorResponse,
+      }
+    );
+    return result.orElse((errors) =>
+      errors.some((error) => error.code === SERVICE_OFF)
+        ? ok(undefined)
+        : err(errors)
+    );
   },
 };

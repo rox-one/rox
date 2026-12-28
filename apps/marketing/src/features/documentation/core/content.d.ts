@@ -7,12 +7,14 @@ declare module 'virtual:macro-docs' {
     /** The name in the menu and in the search. */
     navTitle: string;
     description: string;
+    /** A name of `components/DocIcon.tsx`. */
+    icon: string;
     /** The language of the text; a guide without a translation is in English. */
     lang: 'ru' | 'en';
   }
   export type DocNavigation =
     | string
-    | { group: string; icon?: string; pages: DocNavigation[] };
+    | { group: string; pages: DocNavigation[] };
   export const pages: DocPage[];
   export const navigation: DocNavigation[];
   type GuideLoaders = Record<

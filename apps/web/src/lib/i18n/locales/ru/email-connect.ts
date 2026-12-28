@@ -12,6 +12,7 @@ export default {
   gmail: 'Gmail',
   outlook: 'Outlook / Microsoft 365',
   otherProvider: 'Другой',
+  otherProviderExamples: 'Яндекс Почта, Почта Mail.ru',
   connectSuggestedAddress: 'Подключить {{email}}',
   connectYourEmail: 'Подключите почту',
   suggestedInboxDescription:

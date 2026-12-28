@@ -24,12 +24,15 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::process::Command;
 
-use crate::files::{FileError, Files, Readers, create_directory, write};
+use crate::{
+    files::{FileError, Files, Readers, create_directory, read, write},
+    install::assigned,
+};
 
 #[cfg(test)]
 mod test;
 
-const DOCKER: &str = "docker";
+pub(crate) const DOCKER: &str = "docker";
 /// How long the program may take to describe its containers.
 const PROBE_LIMIT: Duration = Duration::from_secs(10);
 /// How long services started together may take to answer, in seconds.
@@ -42,6 +45,31 @@ const GATEWAY_FILE: &str = "compose.json";
 const CADDYFILE: &str = "Caddyfile";
 /// Where the container finds it.
 const CADDYFILE_MOUNT: &str = "/etc/rox";
+/// Gives the queues service back what it forgets, on each of its starts.
+const QUEUES_SCRIPT: &str = include_str!("queues.py");
+/// The script's name beside the gateway's configuration.
+const QUEUES_FILE: &str = "queues.py";
+/// Asks the search indexer to read what already exists.
+const SEARCH_FILL_SCRIPT: &str = include_str!("search_fill.sh");
+/// What it reads. Chat messages have no such request.
+const SEARCH_FILL_KINDS: [&str; 7] = [
+    "projects",
+    "documents",
+    "chats",
+    "agent-sessions",
+    "emails",
+    "calendar-events",
+    "calls",
+];
+/// Healthy only once the script is through: a service that starts earlier finds
+/// no queues and asks for them without a pause.
+const QUEUES_CHECK: &str =
+    "curl -fsS http://localhost:4566/_localstack/init/ready | grep -q SUCCESSFUL";
+/// The gateway's own network: the ones of a set may lead nowhere, and a port
+/// is not published from such a network alone.
+const GATEWAY_NETWORK: &str = "rox-gateway";
+/// How the name of a value begins that the person added.
+const OWN_VALUE: &str = "ROXD_OWN_";
 /// Where the gateway keeps its certificate authority.
 const GATEWAY_VOLUME: &str = "rox-gateway-data";
 
@@ -116,7 +144,7 @@ fn containers(answer: &str) -> Result<BTreeMap<String, Probe>, ComposeError> {
 }
 
 /// The end of what the command said, where the cause is.
-fn message(output: &Output) -> String {
+pub(crate) fn message(output: &Output) -> String {
     let text = String::from_utf8_lossy(&output.stderr);
     let lines: Vec<&str> = text
         .lines()
@@ -126,7 +154,7 @@ fn message(output: &Output) -> String {
     lines.get(start..).unwrap_or_default().join("\n")
 }
 
-async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Error> {
+pub(crate) async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Error> {
     Command::new(DOCKER)
         .args(arguments)
         .stdin(Stdio::null())
@@ -136,8 +164,9 @@ async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Error> {
 }
 
 /// The gateway, and what the services get only here, as a Compose file. JSON is
-/// valid YAML.
-fn gateway_file(settings: &GatewaySettings, files: &Files, caddyfile: &str) -> Value {
+/// valid YAML. `connected` opens the way to the person's own connections.
+fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str, connected: bool) -> Value {
+    let settings: &GatewaySettings = &bundle.gateway;
     // Compose replaces a container when its description changes, and does not
     // see a change inside a mounted file.
     let mut hasher = DefaultHasher::new();
@@ -158,16 +187,22 @@ fn gateway_file(settings: &GatewaySettings, files: &Files, caddyfile: &str) -> V
             volumes.push(mount(&files.bundle_directory().join(directory), target));
         }
     }
+    if let Some(flags) = &bundle.flags {
+        let flags = files.bundle_directory().join(flags);
+        volumes.push(mount(&flags, gateway::FLAGS_MOUNT));
+    }
     let mut services = json!({
         gateway::CONTAINER: {
             "image": settings.image,
+            // Never fetched under this name from a public registry.
+            "pull_policy": if bundle.images.is_empty() { "missing" } else { "never" },
             "restart": "unless-stopped",
             // This computer only: nothing is published to the network.
             "ports": [
                 format!("127.0.0.1:{}:443", settings.https_port),
                 format!("127.0.0.1:{}:80", settings.http_port),
             ],
-            "networks": [settings.network],
+            "networks": [settings.network, GATEWAY_NETWORK],
             "command": ["caddy", "run", "--config", format!("{CADDYFILE_MOUNT}/{CADDYFILE}")],
             "labels": { "one.rox.gateway.configuration": configuration },
             "volumes": volumes,
@@ -192,7 +227,25 @@ fn gateway_file(settings: &GatewaySettings, files: &Files, caddyfile: &str) -> V
             services[*name] = json!({ "environment": values });
         }
     }
-    json!({ "services": services, "volumes": { GATEWAY_VOLUME: {} } })
+    for name in ServiceId::Queues.service().containers {
+        let script = files.gateway_directory().join(QUEUES_FILE);
+        let resources = files.bundle_directory().join(&bundle.resources);
+        services[*name]["volumes"] = json!([
+            mount(&script, "/etc/localstack/init/ready.d/rox.py"),
+            mount(&resources, "/etc/rox/resources.json"),
+        ]);
+        services[*name]["healthcheck"] = json!({ "test": ["CMD-SHELL", QUEUES_CHECK] });
+    }
+    for connections in bundle.connections.iter().filter(|_| connected) {
+        for name in &connections.containers {
+            services[name]["networks"] = json!([connections.network]);
+        }
+    }
+    json!({
+        "services": services,
+        "volumes": { GATEWAY_VOLUME: {} },
+        "networks": { GATEWAY_NETWORK: {} },
+    })
 }
 
 impl Compose {
@@ -202,17 +255,54 @@ impl Compose {
         Self { files }
     }
 
+    /// Remove the installation's containers, networks and images. The data
+    /// stays.
+    #[tracing::instrument(name = "local_services.remove", skip_all, err)]
+    pub async fn remove(&self, bundle: &Bundle) -> Result<(), ComposeError> {
+        self.clear(bundle).await?;
+        self.remove_images(&bundle.images).await
+    }
+
+    /// Remove the installation's containers and networks, also those of a set
+    /// that `bundle` replaces: Compose would go on using an earlier network as
+    /// it is, open ones included. The data stays.
+    #[tracing::instrument(name = "local_services.clear", skip_all, err)]
+    pub async fn clear(&self, bundle: &Bundle) -> Result<(), ComposeError> {
+        self.write_gateway(bundle)?;
+        self.command(bundle, "down", &["down", "--remove-orphans"])
+            .await
+    }
+
+    /// Free the space of `images`. One that something else uses stays.
+    pub async fn remove_images(&self, images: &[String]) -> Result<(), ComposeError> {
+        for image in images {
+            let output = run(["image", "rm", image].map(OsString::from).to_vec())
+                .await
+                .map_err(ComposeError::Command)?;
+            if !output.status.success() {
+                tracing::warn!(image, "the image stays: {}", message(&output));
+            }
+        }
+        Ok(())
+    }
+
     fn gateway_path(&self) -> PathBuf {
         self.files.gateway_directory().join(GATEWAY_FILE)
     }
 
     fn write_gateway(&self, bundle: &Bundle) -> Result<(), ComposeError> {
         let caddyfile = gateway::caddyfile();
-        let compose = gateway_file(&bundle.gateway, &self.files, &caddyfile).to_string();
+        let own = read(self.files.secrets_file()).map_err(ComposeError::Gateway)?;
+        let connected = assigned(&own.unwrap_or_default())
+            .iter()
+            .any(|name| name.starts_with(OWN_VALUE));
+        let compose = gateway_file(bundle, &self.files, &caddyfile, connected).to_string();
         let path = self.files.gateway_directory().join(CADDYFILE);
+        let script = self.files.gateway_directory().join(QUEUES_FILE);
         // The gateway mounts it. Created here, or Docker makes it as root.
         create_directory(self.files.status_directory())
             .and_then(|()| write(path, &caddyfile, Readers::Everyone))
+            .and_then(|()| write(script, QUEUES_SCRIPT, Readers::Everyone))
             .and_then(|()| write(self.gateway_path(), &compose, Readers::Owner))
             .map_err(ComposeError::Gateway)
     }
@@ -231,6 +321,10 @@ impl Compose {
         arguments.extend(["-f".into(), self.gateway_path().into_os_string()]);
         for file in &bundle.env_files {
             arguments.extend(["--env-file".into(), inside(file)]);
+        }
+        if !bundle.secrets.is_empty() {
+            let secrets = self.files.secrets_file();
+            arguments.extend(["--env-file".into(), secrets.into_os_string()]);
         }
         arguments.extend(action.iter().map(OsString::from));
         arguments
@@ -254,7 +348,17 @@ impl Compose {
                 .iter()
                 .flat_map(|service| service.service().containers),
         );
-        let output = run(self.arguments(bundle, &words))
+        self.command(bundle, action, &words).await
+    }
+
+    /// Run one `docker compose` command to its end.
+    async fn command(
+        &self,
+        bundle: &Bundle,
+        action: &'static str,
+        words: &[&str],
+    ) -> Result<(), ComposeError> {
+        let output = run(self.arguments(bundle, words))
             .await
             .map_err(ComposeError::Command)?;
         if output.status.success() {
@@ -309,6 +413,24 @@ impl ServiceRuntime for Compose {
         // the person did not choose.
         let options = ["-d", "--no-deps", "--wait", "--wait-timeout", START_LIMIT];
         self.compose(bundle, "up", &options, services).await
+    }
+
+    #[tracing::instrument(name = "local_services.prepare", skip_all, fields(service = %service), err)]
+    async fn prepare(&self, bundle: &Bundle, service: ServiceId) -> Result<(), ComposeError> {
+        for job in bundle.prepare.get(&service).into_iter().flatten() {
+            let words = ["run", "--rm", "--no-deps", "-T", job];
+            self.command(bundle, "run", &words).await?;
+        }
+        Ok(())
+    }
+
+    #[tracing::instrument(name = "local_services.fill_search", skip_all, err)]
+    async fn fill_search(&self, bundle: &Bundle) -> Result<(), ComposeError> {
+        let mut words = vec!["exec", "-T"];
+        words.extend(ServiceId::SearchIndexer.service().containers);
+        words.extend(["sh", "-c", SEARCH_FILL_SCRIPT, "search_fill.sh"]);
+        words.extend(SEARCH_FILL_KINDS);
+        self.command(bundle, "exec", &words).await
     }
 
     #[tracing::instrument(name = "local_services.stop", skip_all, fields(services = ?services), err)]

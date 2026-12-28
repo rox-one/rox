@@ -5,10 +5,16 @@ import { globalSplitManager } from '@app/signal/splitLayout';
 import { navigateToSidebarView } from '@components/app/app-sidebar/sidebar';
 import { TOKENS } from '@core/hotkey/tokens';
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
-import { Button } from '@ui';
+import { Button, cn } from '@ui';
+import { Show } from 'solid-js';
 import { useSplitLayout } from '../split-layout/layout';
 import { ACTION_GLYPH_SIZE } from './density-config';
-import { NavButtonContent, navButton, navTooltipPlacement } from './nav-button';
+import {
+  NAV_ACTION_SURFACE,
+  NavButtonContent,
+  navButton,
+  navTooltipPlacement,
+} from './nav-button';
 import { useNavFrame } from './nav-frame';
 import { NavGlyph } from './nav-glyph';
 
@@ -47,18 +53,29 @@ export const SearchRailButton = () => {
   return (
     <Button
       aria-label={t('nav.search')}
-      {...navButton(frame, { action: true })}
+      {...navButton(frame, { action: true, named: frame.namedActions() })}
       tooltip={{
         content: t('nav.search'),
         placement: navTooltipPlacement(frame),
         hotkey: TOKENS.sidebar.goTo.search,
+        disabled: !frame.actionTooltips(),
       }}
       data-sidebar-next-search=""
       onClick={(event: MouseEvent) => openSearch(event.shiftKey)}
     >
+      <Show when={frame.namedActions()}>
+        <span
+          aria-hidden="true"
+          class={cn(
+            'pointer-events-none absolute inset-0 rounded-[inherit]',
+            NAV_ACTION_SURFACE
+          )}
+        />
+      </Show>
       <NavButtonContent
         frame={frame}
         action
+        named={frame.namedActions()}
         caption={t('nav.search')}
         shortcut={[TOKENS.sidebar.goTo.search]}
         glyph={

@@ -365,7 +365,16 @@ and native previews.
 `/changelog` is a Russian page with an English name and the only page of changes: one
 list of all dates, newest first. A date is grouped by area of the app
 (`CHANGE_AREAS` sets the order) and inside an area by kind: Новое, Улучшено,
-Исправлено. An entry with several areas is listed once, under the first one.
+Исправлено. An entry with several areas is listed once, under the first one;
+`views/AreaIcon.tsx` holds the icons of the areas, the same as in the app.
+
+Every entry ends with one link to `rox-one/rox`: the issue it grew out of, named at
+the end of its note as `(#18)`, or else its pull request. Older entries link to their
+commit, because their pull requests are in another repository; the commits are listed
+in `changelog/history-commits.json`. Before adding a note, check that the linked page
+describes no weakness that the live app still has and quotes no private
+conversation. If the issue does, leave its number out: the entry then links to the
+pull request.
 
 The list has two sources:
 
@@ -1231,9 +1240,10 @@ unsupported features. Preserve the typography and live demos when editing copy.
 The documentation has its own start page (`/docs`, `components/DocsHome.tsx`) and
 one page per guide (`views/DocumentationPage.tsx`): the section menu on the
 left, the article in the middle, its outline on the right. The menu is the
-navigation of `apps/docs/docs.json`, nine sections with an icon each, read
-through `core/sections.ts`. The section of the open page is unfolded; the others
-stay one click away. Below 900px the same list opens from a button above the
+navigation of `apps/docs/docs.json`, read through `core/sections.ts`. Every
+section is unfolded until the reader folds it. Each guide carries the icon the app
+gives the same section: `components/DocIcon.tsx` maps its frontmatter `icon` to the
+drawing. Below 900px the same list opens from a button above the
 article. Add a guide by adding its page to `docs.json` with a `sidebarTitle`;
 the menu, the order of the previous and next links, and search follow.
 

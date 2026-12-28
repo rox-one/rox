@@ -12,6 +12,7 @@ import { tourTarget } from '@ui/components/Tour';
 import { ACTION_GLYPH_SIZE, scaled } from './density-config';
 import {
   isNavRow,
+  NAV_ACTION_SURFACE,
   NavButtonContent,
   navButton,
   navTooltipPlacement,
@@ -28,19 +29,20 @@ export const SidebarRailCreateButton = () => {
   const frame = useNavFrame();
   const analytics = useAnalytics();
   const createMenuTarget = tourTarget(APP_TOUR.createMenu);
-  const row = () => isNavRow(frame);
+  const row = () => isNavRow(frame) || frame.namedActions();
+  const box = () => (frame.namedActions() ? ACTION_GLYPH_SIZE : CREATE_BOX);
   const outline = (on: boolean) =>
-    on &&
-    'bg-[var(--color-rail-create-bg)] text-[var(--color-rail-create-ink)] ring-1 ring-inset ring-[var(--color-rail-edge)]';
+    on && cn(NAV_ACTION_SURFACE, 'text-[var(--color-rail-create-ink)]');
 
   return (
     <Button
       aria-label={t('nav.create')}
-      {...navButton(frame, { action: true })}
+      {...navButton(frame, { action: true, named: frame.namedActions() })}
       tooltip={{
         content: t('nav.create'),
         placement: navTooltipPlacement(frame),
         hotkey: TOKENS.global.createCommand,
+        disabled: !frame.actionTooltips(),
       }}
       ref={createMenuTarget}
       aria-haspopup="dialog"
@@ -63,6 +65,7 @@ export const SidebarRailCreateButton = () => {
       <NavButtonContent
         frame={frame}
         action
+        named={frame.namedActions()}
         caption={t('nav.create')}
         shortcut={[TOKENS.global.createCommand]}
         glyph={
@@ -71,7 +74,7 @@ export const SidebarRailCreateButton = () => {
               'relative flex shrink-0 items-center justify-center rounded-lg',
               outline(!row())
             )}
-            style={{ width: scaled(CREATE_BOX), height: scaled(CREATE_BOX) }}
+            style={{ width: scaled(box()), height: scaled(box()) }}
           >
             <NavGlyph
               icon={PlusIcon}

@@ -1,0 +1,141 @@
+---
+title: "Rox SDK"
+sidebarTitle: "Rox SDK"
+keywords: ["sdk", "api", "typescript", "npm", "ключ", "разработчик", "программа", "бот", "токен", "вебхук"]
+icon: "code"
+description: "Write your own programs on top of Rox in TypeScript."
+---
+
+Rox SDK is the [@rox-one/sdk](https://www.npmjs.com/package/@rox-one/sdk) package for TypeScript and JavaScript. With it a program can do what you do in Rox: search, write documents, create tasks, send messages and react to events. It runs in Node.js and Bun.
+
+## Set it up with an agent
+
+On [the SDK page](https://rox.one/sdk), choose **Настроить с помощью** (Set up with) and paste the copied prompt into your coding agent. It installs the package, tells you where to get a key and checks the connection. To do it yourself, follow the steps below.
+
+## Get started
+
+### 1. Install the package
+
+```sh
+npm init -y
+npm pkg set type=module
+npm install @rox-one/sdk
+```
+
+The package is an ES module, so the project needs `"type": "module"`.
+
+### 2. Create a key
+
+In Rox, open **Settings → Integrations → API keys** and choose **Create key**. The key starts with `mak_` and is shown once, so save it right away.
+
+### 3. Make the first request
+
+Save this as `start.ts`:
+
+```ts
+import { Rox } from '@rox-one/sdk';
+
+const rox = new Rox({});
+const me = await rox.users.me();
+console.log(await me.email());
+```
+
+Run it with your key in `ROX_API_KEY`:
+
+```sh
+export ROX_API_KEY="your key"
+npx tsx start.ts
+```
+
+Your email address in the answer means that everything works.
+
+## Documents, tasks and search
+
+```ts
+const doc = await rox.documents.create({
+  name: 'Weekly update',
+  markdown: '# Week 32\n\n- shipped the first version',
+});
+console.log(doc.webUrl());
+
+const task = await rox.tasks.create({
+  name: 'Check the weekly update',
+  assignees: [me],
+  shareWithTeam: false,
+});
+console.log(task.webUrl());
+
+for await (const hit of rox.documents.search('weekly update')) {
+  console.log(await hit.name(), hit.webUrl());
+}
+```
+
+A new document is private until you share it: `doc.setTeamShare(true)` opens it to your team. A new task is the other way round. Your whole team sees it unless you pass `shareWithTeam: false`.
+
+## Messages
+
+`msg` turns a document, a task or a person into a live [mention](/concepts/mentions):
+
+```ts
+import { msg } from '@rox-one/sdk';
+
+await rox.channels.byId('CHANNEL_ID').send(msg`Ready: ${doc}`);
+```
+
+The channel ID is in the address of the channel.
+
+## Events
+
+A program can wait for something to happen and answer it. The connection is opened by the program, so it needs no public address:
+
+```ts
+rox.events.on('message.posted', async ({ metadata, target }) => {
+  if (metadata.sender === me.id) return;
+  if (target.type === 'channel') await target.message.reply('Got it');
+});
+
+const stop = await rox.events.listen();
+process.once('SIGINT', () => stop());
+```
+
+Skip your own messages, as in the first line, or the program will answer itself. The list of events is in [Workspace events](/concepts/event-system).
+
+## Key or bot
+
+| | API key | Bot |
+| --- | --- | --- |
+| Acts as | you | itself, under its own name |
+| Where to create | **Settings → Integrations → API keys** | **Settings → Integrations → Webhook bots** |
+| Starts with | `mak_` | `mbot_` |
+| Variable | `ROX_API_KEY` | `ROX_BOT_TOKEN` |
+
+```ts
+const bot = new Rox({
+  auth: { type: 'bot', token: process.env.ROX_BOT_TOKEN! },
+});
+```
+
+Use a key for your own scripts. Use a bot when other people see the result.
+
+## Keep the key safe
+
+- Keep it in an environment variable or a secret store, never in code, a repository or a message.
+- Don't use it in a web page: anyone who opens the page can read it.
+- A program with your key sees everything you see. Delete a key you no longer need.
+
+## If something goes wrong
+
+| Answer | What to do |
+| --- | --- |
+| `401` | The key is wrong or was deleted. Check `ROX_API_KEY` or create a new key. |
+| `403` | You, or the bot, have no access to this. Ask for access in Rox. |
+| `404` | The ID is wrong, or the feature isn't open for your account. |
+| `429` | Too many requests. Wait and try again. |
+
+Methods marked `@experimental` in the types may answer `403` or `404` and can change.
+
+## Learn more
+
+- [Source code](https://github.com/rox-one/rox/tree/main/packages/sdk) and [examples](https://github.com/rox-one/rox/tree/main/packages/sdk/examples)
+- [Full description of the package](https://github.com/rox-one/rox/tree/main/packages/sdk#readme)
+- [Report a problem](https://github.com/rox-one/rox/issues)
