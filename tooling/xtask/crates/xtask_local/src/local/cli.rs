@@ -32,6 +32,9 @@ enum Cmd {
     GenCompose(ComposeArgs),
     /// Print the inventoried backend path prefixes for an external Vite launcher.
     FrontendProxyRoutes,
+    /// Print the queues, buckets and keys a local RoxD installation restores on
+    /// each start, as JSON.
+    LocalResources,
     /// Render merged compose and assert the no-build / runtime-image invariants.
     ValidateLocalCompose(ComposeArgs),
     /// Resolve env layers and assert mode-appropriate invariants.
@@ -298,6 +301,10 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::GenCompose(a) => super::gen_compose_only(&a),
         Cmd::FrontendProxyRoutes => {
             println!("{}", super::proxy::frontend_path_prefixes().join(","));
+            Ok(())
+        }
+        Cmd::LocalResources => {
+            println!("{:#}", super::resources::manifest());
             Ok(())
         }
         Cmd::ValidateLocalCompose(a) => {
