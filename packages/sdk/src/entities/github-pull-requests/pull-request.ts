@@ -7,7 +7,7 @@ import { RoxError, unwrap } from '../../utils';
 import type { RoxClient } from '../../utils/client';
 import { RoxEntity } from '../entity';
 
-/** A stored GitHub pull request addressed by its Macro foreign entity. */
+/** A stored GitHub pull request addressed by its Rox foreign entity. */
 export class GithubPullRequest extends RoxEntity<StoredGithubPullRequest> {
   /** Construct a lazy pull request handle. */
   static byId(client: RoxClient, id: string): GithubPullRequest {
@@ -109,7 +109,7 @@ export class GithubPullRequest extends RoxEntity<StoredGithubPullRequest> {
 
   /**
    * An inline chip for this pull request, showing its number, title and live
-   * status. It carries no mention: a pull request is not a Macro item a
+   * status. It carries no mention: a pull request is not a Rox item a
    * message shares.
    *
    * @readonly

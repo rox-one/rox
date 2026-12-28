@@ -8,7 +8,7 @@ import { Agent } from './agent';
 
 /** Where new conversations in one composer mode start. */
 export type ConversationDefault = {
-  /** The agent, which fixes where it runs; `undefined` is Macro's own agent. */
+  /** The agent, which fixes where it runs; `undefined` is Rox's own agent. */
   agent: Agent | undefined;
   /**
    * A model id from the agent's catalog, or a release channel
@@ -26,7 +26,7 @@ export type ConversationDefaults = {
   code: ConversationDefault | undefined;
 };
 
-/** Macro's own agent, which has no bot of its own, on the wire. */
+/** Rox's own agent, which has no bot of its own, on the wire. */
 const ROX_AGENT_ID = 'macro';
 
 function conversationDefaultFrom(
