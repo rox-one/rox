@@ -108,8 +108,9 @@ gcloud builds submit . --config cloudbuild.yaml --substitutions=_COMMIT=<full co
 
 The build fetches the commit from GitHub, so push it first. The installer and
 `windows-SHA256SUMS` land in `gs://<project>_cloudbuild/windows-desktop/<build id>/`.
-The build's service account needs to write logs and to read and write that bucket.
-It uses a 32-core machine for up to two hours, which costs money.
+The build's service account needs to write logs and, in that bucket, only to read
+and write `windows-desktop/`; pass `--gcs-source-staging-dir` with a folder under
+it then. A build takes about 35 minutes on a 32-core machine, which costs money.
 
 The app opens `https://app.rox.one`. The installer is unsigned, so Windows may
 warn about it, and app updates are off. The build never starts the app: try the

@@ -6,10 +6,10 @@ steps:
     name: ubuntu:24.04
     entrypoint: bash
     args: [build.sh, '${_COMMIT}', out]
-artifacts:
-  objects:
-    location: gs://${PROJECT_ID}_cloudbuild/windows-desktop/${BUILD_ID}
-    paths: [out/*]
+  - id: upload
+    name: ubuntu:24.04
+    entrypoint: bash
+    args: [upload.sh, out, '${PROJECT_ID}_cloudbuild', 'windows-desktop/${BUILD_ID}']
 timeout: 7200s
 options:
   machineType: E2_HIGHCPU_32
