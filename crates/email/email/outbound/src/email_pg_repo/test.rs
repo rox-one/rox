@@ -36,6 +36,7 @@ mod thread;
 mod thread_archive;
 mod thread_labels;
 mod thread_lookup;
+mod thread_parsing;
 mod thread_redirect;
 mod thread_unread;
 

@@ -258,7 +258,7 @@ pub async fn handler(
                 let handle = rox_user_id::handle::MailboxHandle::parse(handle).map_err(|_| {
                     (StatusCode::BAD_REQUEST, "invalid or reserved handle").into_response()
                 })?;
-                if rox_db_client::rox_user::check_username_exists(&ctx.db, handle.as_str())
+                if handle_is_taken(&ctx.db, &handle, &lowercase_email)
                     .await
                     .map_err(|error| {
                         tracing::error!(?error, "unable to check mailbox handle availability");
@@ -351,6 +351,19 @@ pub async fn handler(
     };
 
     Ok((StatusCode::OK, Json(body)).into_response())
+}
+
+/// Whether a sign-up as `email` may not ask for `handle`: someone has claimed
+/// it, or its address belongs to or is held for another person.
+async fn handle_is_taken(
+    db: &sqlx::PgPool,
+    handle: &rox_user_id::handle::MailboxHandle,
+    email: &str,
+) -> anyhow::Result<bool> {
+    Ok(
+        rox_db_client::rox_user::check_username_exists(db, handle.as_str()).await?
+            || rox_db_client::user::handles::signup_handle_is_held(db, handle, email).await?,
+    )
 }
 
 /// What a new address is told while the email-code signup ceiling is

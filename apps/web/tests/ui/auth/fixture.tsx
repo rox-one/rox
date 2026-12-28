@@ -200,7 +200,13 @@ function Fixture() {
             ssoFallbackNotice={ssoFallbackNotice(params.sso_error)}
             onSignIn={() => location.assign(`${location.pathname}?page=login`)}
             pending={
-              page === 'signup' ? () => <OnboardingPendingView /> : undefined
+              page === 'signup'
+                ? () => (
+                    <OnboardingPendingView
+                      onStartAgain={() => location.reload()}
+                    />
+                  )
+                : undefined
             }
             signedIn={(user) => <SignedIn user={user()} />}
           />

@@ -50,3 +50,28 @@ async fn batches_past_the_parser_count_wait_for_a_place() {
     assert!(done.iter().all(Result::is_ok));
     assert!(most.load(Ordering::SeqCst) <= parser_count());
 }
+
+/// The places are all taken by work that waits for the empty batch.
+#[tokio::test]
+async fn an_empty_batch_does_not_wait_for_a_place() {
+    let (done, waiting) = mpsc::channel::<()>();
+    let waiting = Arc::new(std::sync::Mutex::new(waiting));
+    let busy = (0..parser_count()).map(|_| {
+        let waiting = Arc::clone(&waiting);
+        off_async_workers(1, move || {
+            let _ = waiting
+                .lock()
+                .expect("no holder panics")
+                .recv_timeout(Duration::from_secs(10));
+        })
+    });
+
+    let (_, empty) = tokio::join!(futures::future::join_all(busy), async move {
+        tokio::task::yield_now().await;
+        let empty = tokio::time::timeout(Duration::from_secs(5), off_async_workers(0, || 7)).await;
+        drop(done);
+        empty
+    });
+
+    assert_eq!(empty.expect("it did not wait").expect("it ran"), 7);
+}

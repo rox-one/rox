@@ -253,3 +253,33 @@ fn a_foreign_return_page_is_refused_or_dropped() {
         assert_eq!(sign_in_only.unwrap(), default_redirect_url(), "{foreign}");
     }
 }
+
+#[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+async fn an_invited_rox_address_keeps_its_handle_from_other_signups(db: sqlx::PgPool) {
+    sqlx::query(
+        "INSERT INTO owner_invitations(invitation_id,command_id,created_by,email,display_name,
+                plan_tier,ends_at,delivery_id)
+         VALUES (gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'newcomer@rox.one','Lin',
+                 'premium',now()+interval '1 month',gen_random_uuid())",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let handle = rox_user_id::handle::MailboxHandle::parse("newcomer").unwrap();
+    let free = rox_user_id::handle::MailboxHandle::parse("someone").unwrap();
+    assert!(
+        handle_is_taken(&db, &handle, "stranger@example.org")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !handle_is_taken(&db, &handle, "newcomer@rox.one")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !handle_is_taken(&db, &free, "stranger@example.org")
+            .await
+            .unwrap()
+    );
+}
