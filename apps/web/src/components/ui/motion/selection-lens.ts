@@ -140,13 +140,15 @@ export function attachSelectionLens(
   };
 
   const sizes = new ResizeObserver(settle);
-  const follow = () => {
+  const follow = (changes: readonly MutationRecord[]) => {
     const chosen = chosenIn(group);
-    if (chosen === option) return;
+    const isSame = chosen === option;
+    if (isSame && !changes.some(({ type }) => type === 'childList')) return;
     if (option) sizes.unobserve(option);
     option = chosen;
-    isChosenAnew = true;
-    // Its first report comes with the next layout.
+    if (!isSame) isChosenAnew = true;
+    // Its first report comes with the next layout. An option that only moved
+    // among the others keeps its size, so it is asked for that report again.
     if (option) sizes.observe(option);
     else settle();
   };
@@ -160,7 +162,7 @@ export function attachSelectionLens(
   });
   sizes.observe(group);
   sizes.observe(lens);
-  follow();
+  follow([]);
   onCleanup(() => {
     choices.disconnect();
     sizes.disconnect();

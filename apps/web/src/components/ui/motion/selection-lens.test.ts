@@ -78,7 +78,8 @@ describe('a trip of the lens', () => {
     const lens = elementAt(0, 0, 200);
     Object.defineProperty(lens, 'offsetParent', { value: group });
     const cancel = vi.fn();
-    lens.animate = vi.fn(() => ({ cancel }) as unknown as Animation);
+    const animate = vi.fn(() => ({ cancel }));
+    Object.defineProperty(lens, 'animate', { value: animate });
     const first = elementAt(0, 0, 200);
     const second = elementAt(0, 40, 200);
     first.setAttribute('data-active', '');
@@ -96,7 +97,7 @@ describe('a trip of the lens', () => {
     second.setAttribute('data-active', '');
     await Promise.resolve();
     report();
-    expect(lens.animate).toHaveBeenCalledOnce();
+    expect(animate).toHaveBeenCalledOnce();
     // The goal is the resting style, whatever becomes of the animation.
     expect(lens.style.transform).toBe('translate(0px, 40px)');
 
