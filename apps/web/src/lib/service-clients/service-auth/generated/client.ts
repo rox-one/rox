@@ -47,6 +47,9 @@ import type {
   CurrentSystemStatus,
   CursorApiKeyStatus,
   CursorModelsResponse,
+  DesktopSignInCode,
+  DesktopSignInRequest,
+  DesktopSignInTokenRequest,
   DisableMemberReport,
   EmailConnectionProviders,
   EmailConnectionProvidersParams,
@@ -89,6 +92,8 @@ import type {
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
   OwnerTimeZone,
+  PasskeySignInChallenge,
+  PasskeySignInRequest,
   PasswordlessCallbackParams,
   PasswordlessRequest,
   PasswordlessStartedResponse,
@@ -3734,6 +3739,141 @@ export const appleLogin = async (
   } as appleLoginResponse;
 };
 
+export type passkeySignInResponse200 = {
+  data: EmptyResponse;
+  status: 200;
+};
+
+export type passkeySignInResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type passkeySignInResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type passkeySignInResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type passkeySignInResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type passkeySignInResponse502 = {
+  data: string;
+  status: 502;
+};
+
+export type passkeySignInResponseSuccess = passkeySignInResponse200 & {
+  headers: Headers;
+};
+export type passkeySignInResponseError = (
+  | passkeySignInResponse400
+  | passkeySignInResponse403
+  | passkeySignInResponse404
+  | passkeySignInResponse500
+  | passkeySignInResponse502
+) & {
+  headers: Headers;
+};
+
+export type passkeySignInResponse =
+  | passkeySignInResponseSuccess
+  | passkeySignInResponseError;
+
+export const getPasskeySignInUrl = () => {
+  return `/login/passkey`;
+};
+
+/**
+ * @summary Verifies the passkey's answer and signs its owner in.
+ */
+export const passkeySignIn = async (
+  passkeySignInRequest: PasskeySignInRequest,
+  options?: RequestInit
+): Promise<passkeySignInResponse> => {
+  const res = await fetch(getPasskeySignInUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', passkeySignInRequest, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: passkeySignInResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as passkeySignInResponse;
+};
+
+export type passkeySignInChallengeResponse200 = {
+  data: PasskeySignInChallenge;
+  status: 200;
+};
+
+export type passkeySignInChallengeResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type passkeySignInChallengeResponseSuccess =
+  passkeySignInChallengeResponse200 & {
+    headers: Headers;
+  };
+export type passkeySignInChallengeResponseError =
+  passkeySignInChallengeResponse500 & {
+    headers: Headers;
+  };
+
+export type passkeySignInChallengeResponse =
+  | passkeySignInChallengeResponseSuccess
+  | passkeySignInChallengeResponseError;
+
+export const getPasskeySignInChallengeUrl = () => {
+  return `/login/passkey/challenge`;
+};
+
+/**
+ * @summary Issues the challenge for a passkey sign-in.
+ */
+export const passkeySignInChallenge = async (
+  options?: RequestInit
+): Promise<passkeySignInChallengeResponse> => {
+  const res = await fetch(getPasskeySignInChallengeUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: passkeySignInChallengeResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as passkeySignInChallengeResponse;
+};
+
 export type passwordLoginResponse200 = {
   data: UserTokensResponse;
   status: 200;
@@ -5140,6 +5280,148 @@ export const sessionCreation = async (
     status: res.status,
     headers: res.headers,
   } as sessionCreationResponse;
+};
+
+export type desktopSignInAuthorizeResponse200 = {
+  data: DesktopSignInCode;
+  status: 200;
+};
+
+export type desktopSignInAuthorizeResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type desktopSignInAuthorizeResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type desktopSignInAuthorizeResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type desktopSignInAuthorizeResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type desktopSignInAuthorizeResponseSuccess =
+  desktopSignInAuthorizeResponse200 & {
+    headers: Headers;
+  };
+export type desktopSignInAuthorizeResponseError = (
+  | desktopSignInAuthorizeResponse400
+  | desktopSignInAuthorizeResponse401
+  | desktopSignInAuthorizeResponse403
+  | desktopSignInAuthorizeResponse500
+) & {
+  headers: Headers;
+};
+
+export type desktopSignInAuthorizeResponse =
+  | desktopSignInAuthorizeResponseSuccess
+  | desktopSignInAuthorizeResponseError;
+
+export const getDesktopSignInAuthorizeUrl = () => {
+  return `/session/desktop/authorize`;
+};
+
+/**
+ * Only the person's own session may ask: an agent, a routine, an artifact's
+ * page or an API token would otherwise turn its limited access into a full
+ * session.
+ * @summary Issues a one-time code that signs the desktop app in as the caller.
+ */
+export const desktopSignInAuthorize = async (
+  desktopSignInRequest: DesktopSignInRequest,
+  options?: RequestInit
+): Promise<desktopSignInAuthorizeResponse> => {
+  const res = await fetch(getDesktopSignInAuthorizeUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', desktopSignInRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: desktopSignInAuthorizeResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as desktopSignInAuthorizeResponse;
+};
+
+export type desktopSignInTokenResponse200 = {
+  data: UserTokensResponse;
+  status: 200;
+};
+
+export type desktopSignInTokenResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type desktopSignInTokenResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type desktopSignInTokenResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type desktopSignInTokenResponse502 = {
+  data: ErrorResponse;
+  status: 502;
+};
+
+export type desktopSignInTokenResponseSuccess =
+  desktopSignInTokenResponse200 & {
+    headers: Headers;
+  };
+export type desktopSignInTokenResponseError = (
+  | desktopSignInTokenResponse400
+  | desktopSignInTokenResponse403
+  | desktopSignInTokenResponse500
+  | desktopSignInTokenResponse502
+) & {
+  headers: Headers;
+};
+
+export type desktopSignInTokenResponse =
+  | desktopSignInTokenResponseSuccess
+  | desktopSignInTokenResponseError;
+
+export const getDesktopSignInTokenUrl = () => {
+  return `/session/desktop/token`;
+};
+
+/**
+ * @summary Trades a one-time code and the secret behind its challenge for a session of
+the desktop app's own.
+ */
+export const desktopSignInToken = async (
+  desktopSignInTokenRequest: DesktopSignInTokenRequest,
+  options?: RequestInit
+): Promise<desktopSignInTokenResponse> => {
+  const res = await fetch(getDesktopSignInTokenUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', desktopSignInTokenRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: desktopSignInTokenResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as desktopSignInTokenResponse;
 };
 
 export type sessionLoginResponse200 = {

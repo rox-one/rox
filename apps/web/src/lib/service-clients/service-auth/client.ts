@@ -27,6 +27,9 @@ import type {
   CheckoutSessionV2Response,
   CursorApiKeyStatus,
   CursorModelsResponse,
+  DesktopSignInCode,
+  DesktopSignInRequest,
+  DesktopSignInTokenRequest,
   EmailConnectionProviders,
   EnrichGithubPullRequestsProxyRequest,
   EnrichGithubPullRequestsResponse,
@@ -406,6 +409,36 @@ export const authServiceClient = {
     const result = await authApiFetch<UserTokensResponse>(
       `/session/login/${args.session_code}`,
       { retry: { maxTries: 3, delay: 'exponential' } }
+    );
+    if (result.isOk()) {
+      setAccessTokenData({
+        accessToken: result.value.access_token,
+        refreshToken: result.value.refresh_token,
+        expiresAt: getExpiresAt(result.value.access_token),
+      });
+    }
+    return result;
+  },
+  /** Issues the one-time code that signs the desktop app in as this person. */
+  async desktopSignInAuthorize(args: DesktopSignInRequest) {
+    return fetchWithAuth<DesktopSignInCode>(
+      `${authHost}/session/desktop/authorize`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      }
+    );
+  },
+  /** Trades that code for the desktop app's own session. Never retried: the code works once. */
+  async desktopSignInToken(args: DesktopSignInTokenRequest) {
+    const result = await authApiFetch<UserTokensResponse>(
+      '/session/desktop/token',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      }
     );
     if (result.isOk()) {
       setAccessTokenData({

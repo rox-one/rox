@@ -3160,6 +3160,114 @@
         }
       }
     },
+    "/login/passkey": {
+      "post": {
+        "tags": ["login::passkey_sign_in"],
+        "summary": "Verifies the passkey's answer and signs its owner in.",
+        "operationId": "passkey_sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeySignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/login/passkey/challenge": {
+      "post": {
+        "tags": ["login::passkey_sign_in"],
+        "summary": "Issues the challenge for a passkey sign-in.",
+        "operationId": "passkey_sign_in_challenge",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeySignInChallenge"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/login/password": {
       "post": {
         "tags": ["login::password"],
@@ -4385,6 +4493,145 @@
             }
           },
           "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/desktop/authorize": {
+      "post": {
+        "tags": ["session::desktop_sign_in"],
+        "summary": "Issues a one-time code that signs the desktop app in as the caller.",
+        "description": "Only the person's own session may ask: an agent, a routine, an artifact's\npage or an API token would otherwise turn its limited access into a full\nsession.",
+        "operationId": "desktop_sign_in_authorize",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesktopSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopSignInCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/desktop/token": {
+      "post": {
+        "tags": ["session::desktop_sign_in"],
+        "summary": "Trades a one-time code and the secret behind its challenge for a session of\nthe desktop app's own.",
+        "operationId": "desktop_sign_in_token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesktopSignInTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
             "description": "",
             "content": {
               "application/json": {
@@ -11389,6 +11636,40 @@
           "overage_payment_failed"
         ]
       },
+      "DesktopSignInCode": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "One-time code for the desktop app that owns the secret."
+          }
+        }
+      },
+      "DesktopSignInRequest": {
+        "type": "object",
+        "required": ["code_challenge"],
+        "properties": {
+          "code_challenge": {
+            "type": "string",
+            "description": "Base64url SHA-256 of the secret the desktop app keeps (PKCE `S256`)."
+          }
+        }
+      },
+      "DesktopSignInTokenRequest": {
+        "type": "object",
+        "required": ["code", "code_verifier"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The one-time code the website handed over."
+          },
+          "code_verifier": {
+            "type": "string",
+            "description": "The secret whose hash started this sign-in."
+          }
+        }
+      },
       "DisableMemberReport": {
         "type": "object",
         "description": "Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.",
@@ -12841,6 +13122,53 @@
                 "description": "Their zone and where it came from; absent while neither their\nsetting nor a primary calendar names one."
               }
             ]
+          }
+        }
+      },
+      "PasskeySignInChallenge": {
+        "type": "object",
+        "required": ["attempt_id", "challenge", "rp_id"],
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Names this attempt; send it back with the passkey's answer."
+          },
+          "challenge": {
+            "type": "string",
+            "description": "Base64url challenge for `navigator.credentials.get`."
+          },
+          "rp_id": {
+            "type": "string",
+            "description": "The site the passkeys belong to."
+          }
+        }
+      },
+      "PasskeySignInRequest": {
+        "type": "object",
+        "required": [
+          "attempt_id",
+          "credential_id",
+          "client_data_json",
+          "authenticator_data",
+          "signature"
+        ],
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authenticator_data": {
+            "type": "string"
+          },
+          "client_data_json": {
+            "type": "string"
+          },
+          "credential_id": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
           }
         }
       },
