@@ -23,6 +23,8 @@ pub const MAX_TARGETS: usize = 50;
 pub const MAX_REASON_CHARS: usize = 500;
 /// Every kind, in the order rows show them.
 const KINDS: [Kind; 4] = [Kind::Read, Kind::Write, Kind::Send, Kind::Delete];
+/// Most catalog names to suggest for a misspelled permission target.
+const MAX_TARGET_SUGGESTIONS: usize = 5;
 /// What every reply ends with: how changes are made, and not to work around
 /// a refusal.
 const CHANGE_HOW: &str = "Tightening with ChangePermissions applies at once; anything looser is only a proposal until the person applies it in the chat card. Never try blocked or declined work another way.";
@@ -367,13 +369,36 @@ impl PermissionSettings {
             Target::Kind { .. } => Ok(()),
             Target::EntityKind { entity, kind } => {
                 if self.catalog.entity_label(entity).is_none() {
+                    let names = self.catalog_methods().map(|info| info.entity);
+                    let hint = target_candidate_hint(entity, names);
                     return Err(PermissionSettingsError::Invalid(format!(
-                        "The SDK has no entity `{entity}`. Use an SDK entity name as DescribeCodeTools lists it (e.g. `tasks`, `email`); nothing was changed."
+                        "The SDK has no entity `{entity}`. Use an SDK entity name as DescribeCodeTools lists it (e.g. `tasks`, `email`); nothing was changed.{hint}"
                     )));
                 }
                 if self.catalog.methods(target).is_empty() {
+                    let kinds: Vec<&str> = KINDS
+                        .into_iter()
+                        .filter(|kind| {
+                            !self
+                                .catalog
+                                .methods(&Target::EntityKind {
+                                    entity: entity.clone(),
+                                    kind: *kind,
+                                })
+                                .is_empty()
+                        })
+                        .map(Kind::as_str)
+                        .collect();
+                    let hint = if kinds.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            " SDK catalog kinds for this entity (not grants): {}.",
+                            kinds.join(", ")
+                        )
+                    };
                     return Err(PermissionSettingsError::Invalid(format!(
-                        "`{entity}` has no {} methods; target a kind it has, a whole kind, or one method. Nothing was changed.",
+                        "`{entity}` has no {} methods; target a kind it has, a whole kind, or one method. Nothing was changed.{hint}",
                         kind.as_str()
                     )));
                 }
@@ -381,13 +406,68 @@ impl PermissionSettings {
             }
             Target::Method { method } => {
                 if self.catalog.describe(method).is_none() {
+                    let names = self.catalog_methods().map(|info| info.method.0);
+                    let hint = target_candidate_hint(method.as_str(), names);
                     return Err(PermissionSettingsError::Invalid(format!(
-                        "The SDK has no method `{method}`. Use a method key as it is called, e.g. `tasks.create` or `Task.rename`; nothing was changed."
+                        "The SDK has no method `{method}`. Use a method key as it is called, e.g. `tasks.create` or `Task.rename`; nothing was changed.{hint}"
                     )));
                 }
                 Ok(())
             }
         }
+    }
+
+    /// The public SDK catalog, not the policy store or session grants.
+    fn catalog_methods(&self) -> impl Iterator<Item = MethodInfo> + '_ {
+        KINDS
+            .into_iter()
+            .flat_map(move |kind| self.catalog.methods(&Target::Kind { kind }))
+    }
+}
+
+/// A bounded hint drawn only from static SDK catalog keys, never policy entries.
+/// The hint does not indicate that any candidate is permitted.
+fn target_candidate_hint(query: &str, names: impl IntoIterator<Item = String>) -> String {
+    let query = query.to_lowercase();
+    let query_chars: Vec<char> = query.chars().collect();
+    if query_chars.len() < 3 || !query_chars.iter().any(|c| c.is_alphanumeric()) {
+        return String::new();
+    }
+    let max_dist = (query_chars.len() / 3).max(2);
+    let qualified_suffix = format!(".{query}");
+    let unique: BTreeSet<String> = names.into_iter().collect();
+    let mut ranked: Vec<_> = unique
+        .into_iter()
+        .filter_map(|name| {
+            let lower = name.to_lowercase();
+            let floor = query_chars.len().min(lower.chars().count());
+            let score = if lower == query {
+                Some((0, 0))
+            } else if lower.starts_with(&query) || lower.ends_with(qualified_suffix.as_str()) {
+                Some((1, 0))
+            } else if lower.contains(&query) {
+                Some((2, 0))
+            } else {
+                code_execution_core::bounded_levenshtein(&query_chars, &lower, max_dist)
+                    .filter(|&distance| distance < floor)
+                    .map(|distance| (3, distance))
+            }?;
+            Some((score, name))
+        })
+        .collect();
+    ranked.sort_unstable();
+    let suggestions: Vec<_> = ranked
+        .into_iter()
+        .take(MAX_TARGET_SUGGESTIONS)
+        .map(|(_, name)| name)
+        .collect();
+    if suggestions.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " Closest SDK catalog names (not grants): {}.",
+            suggestions.join(", ")
+        )
     }
 }
 

@@ -338,7 +338,7 @@ impl ToolDispatcher {
     }
 
     /// Check `input` against the declared schema of `registration`. A failure names the JSON pointer of the
-    /// first failing field and describes schema constraints without echoing caller values.
+    /// first failing field (redacting dynamic keys) and describes schema constraints without echoing caller values.
     ///
     /// # Errors
     /// `invalid_input` when the input does not match; `handler_missing` when the tool is not live or its
@@ -373,7 +373,7 @@ impl ToolDispatcher {
                 ErrorCode::InvalidInput,
                 format!("Invalid input: {joined}. Fix the arguments and call again."),
             );
-            refusal.pointer = Some(first.instance_path().as_str().to_owned());
+            refusal.pointer = Some(safe_instance_path(first));
             return Err(refusal);
         }
 
@@ -429,17 +429,105 @@ impl ToolDispatcher {
     }
 }
 
-/// Describe one validation error strictly from schema metadata and its instance pointer,
-/// never calling `error.to_string()` or inspecting caller-supplied values.
+/// Describe one validation error without echoing values or dynamic property names.
 fn format_validation_error(error: &ValidationError<'_>) -> String {
     let reason = describe_error_kind(error.kind());
-    let path = error.instance_path().as_str();
+    let path = safe_instance_path(error);
 
     if path.is_empty() {
         reason
     } else {
         format!("at {path}: {reason}")
     }
+}
+
+/// Project an instance pointer onto the schema's evaluation path. Literal property
+/// names are shown only when explicitly declared at that position; dynamic keys
+/// (including numeric keys) are replaced with `<redacted>`. Array indices remain
+/// useful. If the schema traversal cannot be aligned, redact the remaining path.
+/// Use the same projection in the structured pointer and the human-readable refusal.
+fn safe_instance_path(error: &ValidationError<'_>) -> String {
+    redact_instance_path(
+        error.instance_path().as_str(),
+        error.evaluation_path().as_str(),
+    )
+}
+
+fn redact_instance_path(instance_path: &str, evaluation_path: &str) -> String {
+    // Split already escaped JSON pointers, preserving empty property names and
+    // avoiding interpreting a numeric object key as an array index.
+    let mut schema = evaluation_path
+        .strip_prefix('/')
+        .into_iter()
+        .flat_map(|path| path.split('/'))
+        .peekable();
+    let mut aligned = true;
+    let mut result = String::new();
+    for segment in instance_path
+        .strip_prefix('/')
+        .into_iter()
+        .flat_map(|path| path.split('/'))
+    {
+        let visible = if aligned {
+            loop {
+                match schema.next() {
+                    Some("properties") => {
+                        let name = schema.next().filter(|name| *name == segment);
+                        aligned = name.is_some();
+                        break name;
+                    }
+                    Some("patternProperties") => {
+                        // The next schema segment is a regex, not a property name.
+                        schema.next();
+                        break None;
+                    }
+                    Some("additionalProperties" | "unevaluatedProperties") => break None,
+                    Some("items") => {
+                        // An older draft may use a tuple (items/<index>).
+                        if schema.peek().is_some_and(|part| is_array_index(part)) {
+                            aligned = schema.next() == Some(segment);
+                        }
+                        aligned &= is_array_index(segment);
+                        break aligned.then_some(segment);
+                    }
+                    Some("prefixItems") => {
+                        aligned = schema.next() == Some(segment) && is_array_index(segment);
+                        break aligned.then_some(segment);
+                    }
+                    Some("additionalItems" | "unevaluatedItems" | "contains") => {
+                        aligned = is_array_index(segment);
+                        break aligned.then_some(segment);
+                    }
+                    Some("allOf" | "anyOf" | "oneOf" | "dependentSchemas" | "dependencies") => {
+                        // These select a subschema of the same instance.
+                        if schema.next().is_none() {
+                            aligned = false;
+                            break None;
+                        }
+                    }
+                    Some(
+                        "if" | "then" | "else" | "not" | "$ref" | "$dynamicRef" | "$recursiveRef",
+                    ) => {}
+                    _ => {
+                        // Unknown or terminal keyword encountered too early.
+                        aligned = false;
+                        break None;
+                    }
+                }
+            }
+        } else {
+            None
+        };
+        result.push('/');
+        result.push_str(visible.unwrap_or("<redacted>"));
+    }
+    result
+}
+
+fn is_array_index(segment: &str) -> bool {
+    !segment.is_empty()
+        && (segment == "0" || !segment.starts_with('0'))
+        && segment.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 fn describe_error_kind(kind: &ValidationErrorKind) -> String {

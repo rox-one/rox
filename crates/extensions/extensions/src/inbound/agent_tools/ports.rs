@@ -100,10 +100,10 @@ pub mod codes {
 pub struct ManagementError {
     /// The closed code.
     pub code: ErrorCode,
-    /// JSON pointer of the failing field for `invalid_input`. Never the value.
+    /// JSON pointer of the failing field for `invalid_input`; dynamic keys are redacted. Never the value.
     pub pointer: Option<String>,
-    /// What the model does next or tells the user. English, no identifiers
-    /// beyond package ids, no paths, no secrets.
+    /// What the model does next or tells the user. English, no secrets.
+    /// Input validation may include declared constraints and redacted field paths.
     pub next_step: String,
 }
 
@@ -903,7 +903,7 @@ pub trait ExtensionManagement: Send + Sync + 'static {
     ) -> Result<Vec<PackageToolRegistration>, ManagementError>;
 
     /// Validate `input` against the registration's input schema (section 9.2,
-    /// step 4). A failure is `invalid_input` with the pointer and without the value.
+    /// step 4). A failure is `invalid_input` with a redacted pointer and without the value.
     async fn validate_tool_input(
         &self,
         registration: &PackageToolRegistration,

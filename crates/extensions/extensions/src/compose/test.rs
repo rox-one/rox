@@ -1730,6 +1730,102 @@ mod dispatch_and_narrowing {
     }
 
     #[test]
+    fn validation_redacts_dynamic_keys_in_every_error_and_pointer() {
+        let mut tool_entry = entry("progress-query", None);
+        tool_entry.input_schema = json!({
+            "type": "object",
+            "$defs": {
+                "record": {
+                    "type": "object",
+                    "properties": {"count": {"type": "integer"}}
+                }
+            },
+            "properties": {
+                "metadata": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "properties": {"count": {"type": "integer"}}
+                    }
+                },
+                "labels": {
+                    "type": "object",
+                    "patternProperties": {"^key-": {"type": "integer"}}
+                },
+                "items": {"type": "array", "items": {"type": "integer"}},
+                "reference": {
+                    "allOf": [{"type": "object", "additionalProperties": {"$ref": "#/$defs/record"}}]
+                }
+            }
+        });
+        let mut tools = ToolDispatcher::new([tool_entry], [format!("{PACKAGE}/progress-query")]);
+        assert!(tools.attach(
+            PACKAGE,
+            "progress-query",
+            Arc::new(Echo(AtomicUsize::new(0)))
+        ));
+        let registration = tools.registrations(&user(), &install(true)).remove(0);
+
+        for (input, pointer) in [
+            (
+                json!({"metadata": {"secret/~key": {"count": "private-value"}}}),
+                "/metadata/<redacted>/count",
+            ),
+            (
+                json!({"metadata": {"123456789": {"count": "private-value"}}}),
+                "/metadata/<redacted>/count",
+            ),
+            (
+                json!({"labels": {"key-secret": "private-value"}}),
+                "/labels/<redacted>",
+            ),
+            (json!({"items": ["private-value"]}), "/items/0"),
+            (
+                json!({"reference": {"secret-ref": {"count": "private-value"}}}),
+                "/reference/<redacted>/count",
+            ),
+        ] {
+            let error = tools.validate(&registration, &input).unwrap_err();
+            assert_eq!(error.code, ErrorCode::InvalidInput);
+            assert_eq!(error.pointer.as_deref(), Some(pointer));
+            assert!(
+                error
+                    .next_step
+                    .contains(&format!("at {pointer}: expected integer"))
+            );
+            for secret in ["secret", "private-value", "123456789"] {
+                assert!(!error.next_step.contains(secret));
+                assert!(!error.pointer.as_deref().unwrap().contains(secret));
+            }
+        }
+
+        let error = tools
+            .validate(
+                &registration,
+                &json!({
+                    "metadata": {"secret/~key": {"count": "private-value"}},
+                    "labels": {"key-secret": "private-value"},
+                    "items": ["private-value"]
+                }),
+            )
+            .unwrap_err();
+        for pointer in [
+            "/metadata/<redacted>/count",
+            "/labels/<redacted>",
+            "/items/0",
+        ] {
+            assert!(
+                error
+                    .next_step
+                    .contains(&format!("at {pointer}: expected integer"))
+            );
+        }
+        assert!(!error.next_step.contains("secret"));
+        assert!(!error.next_step.contains("private-value"));
+        assert!(!error.pointer.as_deref().unwrap().contains("secret"));
+    }
+
+    #[test]
     fn unusable_input_schema_is_refused_as_handler_missing() {
         let mut tool_entry = entry("broken-schema", None);
         tool_entry.input_schema = json!({ "type": 123 });
