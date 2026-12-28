@@ -15,7 +15,7 @@ fn releases_from_main_when_the_manifest_version_rises() {
     assert!(yaml.contains("runs-on: ubuntu-latest"));
     assert!(yaml.contains("id-token: write"));
     assert!(yaml.contains("contents: write"));
-    assert!(yaml.contains("npm publish --access public"));
+    assert!(yaml.contains("npm publish ./release --access public"));
     assert_eq!(
         std::fs::read_to_string(xtask_paths::repo_root().join(".github/workflows/release-sdk.yml"))
             .expect("committed release-sdk.yml"),
@@ -51,7 +51,7 @@ fn tags_only_after_a_successful_publish() {
     let yaml = rendered_yaml();
 
     let publish = yaml
-        .find("npm publish --access public")
+        .find("npm publish ./release --access public")
         .expect("publish step");
     let tag = yaml.find("git push origin").expect("tag step");
     assert!(

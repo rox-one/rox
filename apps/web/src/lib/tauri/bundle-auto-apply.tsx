@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import RoxGlyph from '@core/component/RoxGlyph';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -6,7 +7,6 @@ import {
   isEditingText,
   onAutomaticReloadHoldsReleased,
 } from '@core/util/reloadForNewerBuild';
-import RoxLogo from '@icon/rox-logo.svg';
 import { Telemetry } from '@rox-one/observability';
 import { onCleanup } from 'solid-js';
 import { performBundleUpdate } from './perform-bundle-update';
@@ -207,7 +207,7 @@ export function consumeBundleAutoApplied(landed: boolean): boolean {
 export function showBundleAppliedToast() {
   toast.custom({
     title: t('nav.updateApplied'),
-    icon: RoxLogo,
+    icon: RoxGlyph,
     color: 'var(--color-accent)',
   });
 }

@@ -60,8 +60,8 @@ import {
   ChannelThreadsSkeleton,
   ChannelThreadsView,
 } from './components/ChannelThreadsView';
-import { ChatListSwitch } from './components/ChatContacts';
 import { ChatEmptyDetail } from './components/ChatEmptyDetail';
+import { ChatListTop } from './components/ChatListSwitch';
 import { ChatListPane, SupportOr } from './components/ChatSupport';
 import { ChannelsMacroMatesSection } from './components/macro-mates-section';
 import { PendingDirectMessageDetail } from './components/PendingDirectMessageDetail';
@@ -223,7 +223,7 @@ function MobileChannelsList(props: {
 function TouchListTop(props: { pinned: ReadonlySet<string> }) {
   return (
     <>
-      <ChatListSwitch />
+      <ChatListTop withSwitch />
       <TouchBotStrip pinned={props.pinned} />
     </>
   );
@@ -269,7 +269,7 @@ function DesktopChannelsRail(props: {
       onSearchOpenChange={props.onSearchOpenChange}
       top={
         <>
-          <ChatListSwitch />
+          <ChatListTop />
           <RailBotStrip />
         </>
       }

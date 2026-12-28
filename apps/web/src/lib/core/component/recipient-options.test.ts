@@ -2,7 +2,10 @@ import { withShownAddresses } from '@app/features/email-compose/components/shown
 import type { CombinedRecipientItem } from '@core/user/combinedRecipient';
 import { expect, it, vi } from 'vitest';
 import {
+  getRecipientOptionFields,
   getShownRecipientEmail,
+  recipientAddresses,
+  recipientMatchTier,
   uniqueRecipientMatches,
 } from './recipient-options';
 
@@ -61,4 +64,19 @@ it('shows and writes to a directory person by the address they chose, not their 
     'PERSON@example.com',
   ]);
   expect(written[0].id).toBe(USER.id);
+});
+
+it('matches a person by the Rox address they were found by as by their own', () => {
+  const found: CombinedRecipientItem<'user'> = {
+    ...USER,
+    data: { ...USER.data, shownEmail: 'lin@rox.one' },
+  };
+  const fields = getRecipientOptionFields(found);
+  expect(recipientAddresses(fields)).toEqual([
+    'person@example.com',
+    'lin@rox.one',
+  ]);
+  expect(recipientMatchTier('Lin@rox.one')(found)).toBe(3);
+  expect(recipientMatchTier('person@example.com')(found)).toBe(3);
+  expect(recipientMatchTier('Lin@rox.one')(USER)).toBe(0);
 });

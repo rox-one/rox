@@ -149,7 +149,8 @@ function orderServerPage(
     // strong matches (0) > name-contains (1) > address-only (2).
     const isIdentity =
       fullAddressIdentity !== undefined &&
-      user.email.toLowerCase() === fullAddressIdentity;
+      (user.email.toLowerCase() === fullAddressIdentity ||
+        user.shownEmail === fullAddressIdentity);
     let stageGroup = 2;
     if (isIdentity) stageGroup = -1;
     else if (rawMatch <= 2) stageGroup = 0;

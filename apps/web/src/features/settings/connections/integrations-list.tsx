@@ -1,5 +1,5 @@
 import { t } from '@app/lib/i18n';
-import RoxLogo from '@icon/rox-logo.svg';
+import RoxGlyph from '@core/component/RoxGlyph';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import type { ConnectorSource } from '@queries/connectors';
 import { Badge, cn } from '@ui';
@@ -266,7 +266,7 @@ function KindIcon(props: { kind: IntegrationKind }) {
       when={props.kind === 'native'}
       fallback={<PlugIcon class="size-3.5 shrink-0" aria-hidden="true" />}
     >
-      <RoxLogo class="size-3.5 shrink-0" aria-hidden="true" />
+      <RoxGlyph class="size-3.5 shrink-0" />
     </Show>
   );
 }

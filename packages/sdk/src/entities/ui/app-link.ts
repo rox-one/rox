@@ -2,7 +2,7 @@ import { RoxError } from '../../utils';
 import type { RoxClient } from '../../utils/client';
 
 /** Hosts a Macro app link may name, besides the client's own web app. */
-const ROX_HOSTS = ['rox.one', 'dev.rox.one', 'staging.rox.one'];
+const ROX_HOSTS = ['app.rox.one', 'rox.one', 'dev.rox.one', 'staging.rox.one'];
 
 /**
  * A Macro app link, reduced to the app path it opens: a list view such as

@@ -134,6 +134,7 @@ updates:
       - "/infra"
       - "/services/analytics_proxy_service"
       - "/services/cla_service"
+      - "/services/mail_edge_service"
       - "/services/websocket_service"
       - "/apps/docs"
       - "/packages/captcha-vision-lab"

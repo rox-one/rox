@@ -5,7 +5,7 @@ import {
   ChannelTabRefusedError,
   type ChannelTabsApiAdapter,
   type CreateChannelTabPayload,
-} from '../components/ChannelTabsBar';
+} from '../core/channel-tabs';
 
 type GraphqlClientLike = {
   mutation: (
@@ -86,8 +86,8 @@ function mapRemoteTab(raw: Record<string, unknown>): ChannelTabItem {
 }
 
 /**
- * GraphQL-backed adapter for `ChannelTabsBar`.
- * When `client` is unavailable or returns an error, `ChannelTabsBar` keeps its
+ * GraphQL-backed adapter for `createChannelTabs`.
+ * When `client` is unavailable or returns an error, it keeps its
  * local `usePreference` cache so offline/local workflows remain uninterrupted.
  */
 export function createChannelTabsApiAdapter(

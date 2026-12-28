@@ -40,6 +40,7 @@ import {
 } from './CallControls/CallSharingMenu';
 import { CallParticipantsList } from './CallParticipantsList';
 import { CallChatPanel } from './chat/components/CallChatPanel';
+import { CallCaptions } from './components/CallCaptions';
 import { CallMoreMenu } from './components/CallMoreMenu';
 import { CallReactionLayer } from './components/CallReactionLayer';
 import { CallReactionMenu } from './components/CallReactionMenu';
@@ -330,6 +331,16 @@ export function CallOverlay(props: {
       ? t('calls.you')
       : participant?.name ||
           (participant ? getDisplayName(tryRoxId(participant.identity)) : '');
+  };
+  const speakerName = (identity: string) => {
+    if (identity === callCtx.room()?.localParticipant.identity)
+      return t('calls.you');
+    const participant = callCtx.remoteParticipants().get(identity);
+    return (
+      participant?.name ||
+      getDisplayName(tryRoxId(identity)) ||
+      t('calls.guest')
+    );
   };
   const stageClass = () => {
     if (staged()) return 'grid justify-center gap-2';
@@ -754,6 +765,12 @@ export function CallOverlay(props: {
                       </div>
                     </Show>
                   </div>
+                  <Show when={callCtx.captions.enabled()}>
+                    <CallCaptions
+                      captions={callCtx.captions.captions()}
+                      speakerName={speakerName}
+                    />
+                  </Show>
                   <CallReactionLayer
                     root={reactionRoot}
                     reactions={reactions.entries()}
@@ -867,6 +884,10 @@ export function CallOverlay(props: {
                                 onHideParticipantsChange={
                                   changeParticipantVisibility
                                 }
+                              />
+                              <CallMoreMenu.Captions
+                                enabled={callCtx.captions.enabled()}
+                                onEnabledChange={callCtx.captions.setEnabled}
                               />
                               <CallMoreMenu.Fullscreen
                                 fullscreen={fullscreen.active()}

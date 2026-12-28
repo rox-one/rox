@@ -1,7 +1,7 @@
 import { CombinedError } from '@urql/core';
 import { GraphQLError } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { ChannelTabRefusedError } from '../components/ChannelTabsBar';
+import { ChannelTabRefusedError } from '../core/channel-tabs';
 import { createChannelTabsApiAdapter } from './channel-tabs-api';
 
 function adapterFailingWith(error: CombinedError) {

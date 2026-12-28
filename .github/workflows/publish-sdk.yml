@@ -62,7 +62,7 @@ jobs:
       - id: publish
         name: Publish package
         if: steps.resolve.outputs.release == 'true'
-        run: npm publish --access public --tag "$DIST_TAG"
+        run: npm publish ./release --access public --tag "$DIST_TAG"
         env:
           DIST_TAG: ${{ steps.resolve.outputs.dist_tag }}
         working-directory: packages/sdk

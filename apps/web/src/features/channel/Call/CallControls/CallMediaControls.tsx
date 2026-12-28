@@ -190,6 +190,20 @@ function MicrophoneControl() {
               onChange={() => fire(call.toggleNoiseSuppression)}
             />
           </MobileDrawer.Section>
+          <Show when={call.captions}>
+            {(captions) => (
+              <MobileDrawer.Section>
+                <ToggleSwitch
+                  size="md"
+                  label={t('calls.captions')}
+                  labelClass="order-first flex-1"
+                  class="min-h-11 w-full px-3 py-2.5 text-sm"
+                  checked={captions().enabled()}
+                  onChange={captions().setEnabled}
+                />
+              </MobileDrawer.Section>
+            )}
+          </Show>
         </div>
       }
     >

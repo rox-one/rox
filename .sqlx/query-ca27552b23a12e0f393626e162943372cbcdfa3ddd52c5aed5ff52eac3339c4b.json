@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT cr.id, cr.channel_id\n            FROM call_records cr\n            WHERE cr.id = COALESCE(\n                    (SELECT s.call_record_id FROM call_record_sessions s WHERE s.room_name = $1),\n                    $2\n                  )\n              AND (cr.room_name = $1 OR EXISTS (\n                    SELECT 1 FROM call_record_sessions s\n                    WHERE s.room_name = $1 AND s.call_record_id = cr.id\n                  ))\n              AND cr.recording_enabled\n              AND cr.ended_at > now() - $3::interval\n            FOR UPDATE\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "channel_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Interval"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "ca27552b23a12e0f393626e162943372cbcdfa3ddd52c5aed5ff52eac3339c4b"
+}

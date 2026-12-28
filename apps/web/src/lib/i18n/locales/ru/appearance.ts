@@ -35,9 +35,6 @@ export default {
   roxInvalid: 'Выберите файл JSON формата Rox One v4 с 1–40 шагами.',
   roxImport: 'Импорт JSON',
   roxReset: 'Сбросить анимацию',
-  roxLight: 'Блики',
-  roxLightHint:
-    'Проведите пальцем или курсором по стеклянному знаку. При ограничении движения блик останется неподвижным.',
   roxTheme: 'По теме',
   roxMaterial: 'В тон материала',
   roxExport: 'Знак продукта',

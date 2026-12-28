@@ -660,7 +660,8 @@ describe('canonical sign-in screen contract (R-00..R-11)', () => {
     );
     // The build base is `/app`: `%BASE_URL%x` would become `/appx`.
     expect(html).not.toContain('%BASE_URL%');
-    expect(html).toContain('href="/rox-mark.svg?v=a82a6ec3a64f"');
+    // The site publisher refuses links with a query.
+    expect(html).toContain('<link rel="icon" href="/rox-mark.svg"');
     expect(html).toContain('href="/apple-touch-icon.png"');
     expect(html).toContain('href="/manifest.json"');
   });
