@@ -13,8 +13,6 @@ import {
 } from '../core/site-links';
 import { SiteHeader } from './SiteHeader';
 
-vi.mock('./DemoBookingDialog', () => ({ DemoBookingDialog: () => null }));
-
 beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal('matchMedia', () =>

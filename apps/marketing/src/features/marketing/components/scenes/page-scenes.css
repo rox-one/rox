@@ -1,0 +1,407 @@
+/* Scenes of the product pages only; the shared parts are in scenes.css. */
+
+/* ---- Form ---- */
+.rs-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  min-height: 236px;
+}
+.rs-form h4 {
+  padding: 10px 0 7px;
+  font-size: 13px;
+}
+.rs-field {
+  padding: 7px 11px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--rx-line-strong);
+}
+.rs-panel .rs-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  padding: 7px 14px 7px 9px;
+  border-radius: 999px;
+  background: var(--rx-button);
+  color: var(--rx-button-ink);
+  transition:
+    background-color 300ms ease,
+    transform 480ms var(--rx-spring);
+}
+.rs-panel .rs-send:hover {
+  transform: scale(1.04);
+}
+.rs-panel .rs-send[data-done="true"] {
+  background: var(--rx-soft);
+  color: var(--rx-soft-ink);
+}
+.rs-form-base {
+  padding-left: 24px;
+  border-left: 1px solid var(--rx-line);
+}
+.rs-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-top: 1px solid var(--rx-line);
+}
+.rs-row-head {
+  min-height: 28px;
+  border: 0;
+  color: var(--rx-muted);
+  font-size: 11.5px;
+}
+.rs-row-new {
+  margin: 1px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--rx-soft);
+}
+
+/* ---- Review ---- */
+.rs-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 4px 20px;
+  min-height: 236px;
+  align-content: start;
+}
+.rs-review .rs-head {
+  grid-column: 1 / -1;
+}
+.rs-diff {
+  align-self: start;
+  margin: 0;
+  padding: 10px 0;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--rx-card);
+  font: 12px/22px var(--rx-mono);
+}
+.rs-diff code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 14px 0 26px;
+  position: relative;
+  font: inherit;
+  white-space: pre;
+}
+.rs-diff [data-kind="add"] {
+  background: color-mix(in srgb, #2f8a60 13%, transparent);
+}
+.rs-diff [data-kind="del"] {
+  background: color-mix(in srgb, #c2524f 11%, transparent);
+}
+.rs-diff [data-kind="add"]::before,
+.rs-diff [data-kind="del"]::before {
+  content: "+";
+  position: absolute;
+  left: 11px;
+  color: var(--rx-muted);
+}
+.rs-diff [data-kind="del"]::before {
+  content: "−";
+}
+.rs-review-task {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 13px;
+  box-shadow: var(--rx-float);
+}
+.rs-review-task > :is(small, p) {
+  grid-column: 1 / -1;
+}
+.rs-review-task p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rs-review-task .rs-tag {
+  justify-self: start;
+  transition: background-color 420ms ease;
+}
+.rs-review ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 12px 0 6px;
+}
+.rs-review li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--rx-muted);
+  font-size: 12px;
+  transition: color 240ms ease;
+}
+.rs-review li[data-on="true"] {
+  color: var(--rx-ink);
+}
+.rs-review li .rs-tick {
+  color: #2f8a60;
+}
+.rs-review-talk {
+  display: flex;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* ---- Snippet ---- */
+.rs-snippet {
+  min-height: 300px;
+}
+.rs-snippet .rs-message {
+  min-height: 78px;
+}
+.rs-snippet-text[data-on="true"] {
+  animation: rs-in 620ms var(--rx-spring);
+}
+.rs-snippet ul {
+  margin-top: 8px;
+  padding: 6px;
+  border-radius: 13px;
+  box-shadow: var(--rx-float);
+}
+.rs-panel.rs-snippet li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 9px;
+  transition: background-color 200ms ease;
+}
+.rs-panel.rs-snippet li button:hover,
+.rs-panel.rs-snippet li button[aria-pressed="true"] {
+  background: var(--rx-card);
+}
+.rs-snippet li svg {
+  color: var(--rx-muted);
+}
+.rs-snippet li small {
+  display: block;
+  padding: 6px 10px 10px 31px;
+}
+
+/* ---- Skill ---- */
+.rs-skill {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 24px;
+  min-height: 210px;
+}
+.rs-skill ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 16px;
+  border-right: 1px solid var(--rx-line);
+}
+.rs-panel.rs-skill li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  transition: background-color 200ms ease;
+}
+.rs-panel.rs-skill li button:hover,
+.rs-panel.rs-skill li button[aria-pressed="true"] {
+  background: var(--rx-card);
+}
+.rs-skill li svg {
+  color: var(--rx-muted);
+}
+
+/* ---- Week ---- */
+.rs-week {
+  --rs-hour: 36px;
+}
+.rs-week-days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0 0 6px 42px;
+  color: var(--rx-muted);
+  font-size: 11.5px;
+}
+.rs-week-grid {
+  position: relative;
+}
+.rs-week-grid > span {
+  display: block;
+  box-sizing: border-box;
+  height: var(--rs-hour);
+  border-top: 1px solid var(--rx-line);
+  color: var(--rx-muted);
+  font-size: 10.5px;
+  line-height: 18px;
+}
+.rs-week-grid > div {
+  position: absolute;
+  inset: 2px 0 0 42px;
+}
+.rs-week-grid p {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(20% - 4px);
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 13%, var(--rx-raised));
+  color: var(--tone-ink);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  transition:
+    left 720ms var(--rx-spring),
+    top 720ms var(--rx-spring),
+    opacity 320ms ease,
+    transform 560ms var(--rx-spring);
+}
+.rs-week-grid :is(.rs-week-task, .rs-week-free)[data-on="false"] {
+  opacity: 0;
+  transform: scale(0.9);
+}
+.rs-week-grid .rs-week-free {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+}
+.rs-week-answer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 12px;
+}
+
+/* ---- Code ---- */
+.rs-code .rs-head .rs-pills {
+  margin: 0 auto 0 -4px;
+}
+.rs-panel .rs-copy {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--rx-muted);
+  transition: background-color 200ms ease;
+}
+.rs-panel .rs-copy:hover {
+  background: var(--rx-card);
+  color: var(--rx-ink);
+}
+.rs-code pre {
+  margin: 0 0 10px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--rx-card);
+  font: 12.5px/21px var(--rx-mono);
+}
+.rs-code code {
+  font: inherit;
+}
+.rs-code [data-kind="key"] {
+  color: var(--rx-accent);
+}
+.rs-code [data-kind="text"] {
+  color: var(--rx-call);
+}
+.rs-code [data-kind="note"] {
+  color: var(--rx-muted);
+}
+
+/* ---- Connected services ---- */
+.rs-connect {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+}
+.rs-connect > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: 12px;
+  transition: background-color 200ms ease;
+}
+.rs-connect > div:hover {
+  background: var(--rx-card);
+}
+.rs-connect > div > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float);
+  opacity: 0.55;
+  transition:
+    opacity 300ms ease,
+    transform 560ms var(--rx-spring);
+}
+.rs-connect > div[data-on="true"] > span {
+  opacity: 1;
+}
+.rs-connect > div:hover > span {
+  transform: scale(1.08) rotate(-4deg);
+}
+.rs-connect p {
+  flex: 1;
+  min-width: 0;
+}
+.rs-connect small {
+  display: block;
+}
+
+@container (max-width: 600px) {
+  .rs-form,
+  .rs-review,
+  .rs-skill,
+  .rs-connect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs-form {
+    gap: 14px;
+  }
+  .rs-form-base {
+    padding: 12px 0 0;
+    border-top: 1px solid var(--rx-line);
+    border-left: 0;
+  }
+  .rs-review {
+    row-gap: 12px;
+  }
+  .rs-skill {
+    gap: 8px;
+  }
+  .rs-skill ul {
+    padding: 0 0 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rx-line);
+  }
+  .rs-week-days,
+  .rs-week-grid > div {
+    margin-left: -6px;
+  }
+  .rs-week-grid p {
+    padding: 4px 5px;
+    font-size: 10.5px;
+    hyphens: auto;
+  }
+  .rs-code pre {
+    padding: 12px;
+    font-size: 12px;
+  }
+}

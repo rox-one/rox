@@ -1,0 +1,312 @@
+/* What the home page and the product pages share: sections, the opening,
+   cards with live scenes and the closing call. Colors, type and spacing come
+   from styles/site-tokens.css. */
+.rx-page {
+  padding-top: var(--rx-header);
+  background: var(--rx-bg);
+}
+.rx-section {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--rx-width);
+  margin: 0 auto;
+  padding: 0 var(--rx-pad);
+}
+.rx-spaced {
+  padding-block: var(--rx-gap);
+}
+:where(.rx-page) :is(h1, h2, h3, p, ul) {
+  margin: 0;
+}
+:where(.rx-page) ul {
+  padding: 0;
+  list-style: none;
+}
+.rx-page h2:not(.rx-sr-only) {
+  font-size: clamp(28px, 2.8vw, 40px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.rx-page small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rx-muted);
+}
+
+/* ---- Hero ---- */
+.rx-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding-block: clamp(44px, 5.8vw, 84px) clamp(40px, 4.4vw, 64px);
+  text-align: center;
+}
+.rx-hero h1 {
+  max-width: 860px;
+  font-size: clamp(38px, 4.9vw, 68px);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.rx-hero > p {
+  max-width: 560px;
+  color: var(--rx-muted);
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.rx-hero-icon {
+  position: relative;
+  z-index: 1;
+  border-radius: 26%;
+  box-shadow:
+    0 0 0 1px rgb(20 22 25 / 4%),
+    0 28px 56px -22px rgb(79 145 188 / 60%);
+}
+.rx-word {
+  display: inline-block;
+}
+.rx-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 0),
+    var(--rx-shine),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.rx-tile:hover::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The heading is painted at once and only settles into place: hiding it
+     first would delay the moment the page counts as shown. */
+  .rx-word {
+    animation: rx-word 900ms var(--rx-spring) backwards;
+    animation-delay: calc(var(--i) * 45ms);
+  }
+  .rx-hero > :is(p, .rx-button, small) {
+    animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
+  }
+  .rx-hero-icon {
+    animation: rx-pop 900ms var(--rx-spring) backwards;
+  }
+  /* The end state stays in place where scroll timelines are missing. */
+  @supports (animation-timeline: view()) {
+    .rx-tile {
+      animation: rx-tile linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    .rx-end {
+      animation: rx-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+@keyframes rx-word {
+  from {
+    opacity: 0.12;
+    filter: blur(6px);
+    transform: translateY(0.4em) rotate(2deg);
+  }
+}
+@keyframes rx-settle {
+  from {
+    transform: translateY(28px);
+  }
+}
+@keyframes rx-pop {
+  from {
+    transform: scale(0.5) rotate(-16deg);
+  }
+}
+@keyframes rx-tile {
+  from {
+    opacity: 0.2;
+    transform: translateY(44px) scale(0.965);
+  }
+}
+@keyframes rx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* ---- Modules ---- */
+.rx-inside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-bottom: 24px;
+}
+.rx-pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rx-muted);
+  font: 350 13px/20px var(--rx-font);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+@media (max-width: 767px) {
+  .rx-pause {
+    margin-left: -12px;
+  }
+}
+.rx-pause:hover {
+  background: var(--rx-card);
+  color: var(--rx-ink);
+}
+.rx-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+.rx-tile {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  grid-column: span 6;
+  min-width: 0;
+  padding: 26px;
+  border-radius: 28px;
+  background: var(--rx-card);
+  transition: background-color 240ms ease;
+  /* Cards out of view cost no layout, which matters most on a phone. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+.rx-tile:hover {
+  background: var(--rx-card-hover);
+}
+.rx-tile-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+}
+.rx-tile-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 21px;
+  font-weight: 350;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+}
+.rx-tile-head h3 svg {
+  color: var(--rx-muted);
+  transition:
+    color 200ms ease,
+    transform 640ms var(--rx-spring);
+}
+.rx-tile:hover h3 svg {
+  color: var(--rx-ink);
+  transform: scale(1.12);
+}
+.rx-tile-head p {
+  grid-column: 1 / -1;
+  max-width: 520px;
+  color: var(--rx-muted);
+  font-size: 15px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.rx-tile-head a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole card follows its one link; the scene lies above it. */
+.rx-tile-head a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+}
+.rx-tile-head a:focus-visible {
+  outline: none;
+}
+.rx-tile-head a:focus-visible::after {
+  outline: 2px solid var(--rx-accent);
+  outline-offset: -4px;
+}
+.rx-tile-arrow {
+  margin-top: 5px;
+  color: var(--rx-muted);
+  transition:
+    color 200ms ease,
+    transform 640ms var(--rx-spring);
+}
+.rx-tile:hover .rx-tile-arrow {
+  color: var(--rx-ink);
+  transform: translate(3px, -3px);
+}
+.rx-tile .rs-host {
+  display: grid;
+  flex: 1;
+}
+/* Opened from another page there is no prerendered scene yet. */
+.rx-tile .rs-host:empty {
+  min-height: 270px;
+}
+
+/* ---- End ---- */
+.rx-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-block: var(--rx-gap);
+  text-align: center;
+}
+.rx-end p {
+  color: var(--rx-muted);
+}
+.rx-end p a {
+  color: var(--rx-ink);
+}
+.rx-end .rx-button {
+  margin-top: 8px;
+}
+
+@media (max-width: 1023px) {
+  .rx-tile[data-kind] {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 767px) {
+  .rx-tile[data-kind] {
+    grid-column: 1 / -1;
+    gap: 18px;
+    padding: 20px 12px 12px;
+    border-radius: 24px;
+  }
+  .rx-tile-head {
+    padding: 0 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rx-page * {
+    transition: none !important;
+  }
+}

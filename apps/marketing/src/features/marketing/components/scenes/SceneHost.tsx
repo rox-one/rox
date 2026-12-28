@@ -1,12 +1,21 @@
 import { type Component, createSignal, onCleanup, onMount } from 'solid-js';
 import { NoHydration, render } from 'solid-js/web';
-import type { ModuleId } from '../../core/modules';
+import { isPageScene, type SceneId } from './scene-ids';
 import './scenes.css';
+
+async function loadScene(id: SceneId): Promise<Component> {
+  return isPageScene(id)
+    ? (await import('./page-scenes')).PAGE_SCENES[id]
+    : (await import('./index')).SCENES[id];
+}
 
 /** The scenes are in the prerendered page only; the browser build drops this
     import, so their code is no part of the first load. */
-const prerendered: Record<ModuleId, Component> | undefined = import.meta.env.SSR
-  ? (await import('./index')).SCENES
+const prerendered: Record<SceneId, Component> | undefined = import.meta.env.SSR
+  ? {
+      ...(await import('./index')).SCENES,
+      ...(await import('./page-scenes')).PAGE_SCENES,
+    }
   : undefined;
 
 /** Starts a scene's code a little before the visitor reaches it. */
@@ -17,23 +26,22 @@ const AHEAD = '300px';
  * working one shortly before it scrolls into view. Both draw the same resting
  * step, so the swap cannot be seen.
  */
-export function SceneHost(props: { id: ModuleId }) {
+export function SceneHost(props: { id: SceneId }) {
   let host!: HTMLDivElement;
   const [live, setLive] = createSignal(false);
   onMount(() => {
     let dispose: (() => void) | undefined;
     let gone = false;
     const start = async () => {
-      let SCENES: Record<ModuleId, Component>;
+      let Scene: Component;
       try {
-        ({ SCENES } = await import('./index'));
+        Scene = await loadScene(props.id);
       } catch {
         // The still picture stays; the next time it comes near, try again.
         if (!gone) near.observe(host);
         return;
       }
       if (gone) return;
-      const Scene = SCENES[props.id];
       host.replaceChildren();
       dispose = render(() => <Scene />, host);
       setLive(true);

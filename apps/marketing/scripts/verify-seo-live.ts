@@ -111,10 +111,6 @@ for (const route of baseline.retiredPaths) {
     );
   });
 }
-await check('/start', (response, body) => {
-  assert.equal(response.status, 200);
-  assert(body.includes('noindex, follow'), 'Signup flow must stay noindex');
-});
 await check('/__seo_missing_page__', (response) => {
   assert(
     [404, 410].includes(response.status),
@@ -123,5 +119,5 @@ await check('/__seo_missing_page__', (response) => {
 });
 assert.equal(failures.length, 0, failures.join('\n'));
 console.log(
-  `[seo-live] ${indexedRoutes.length} pages, crawler files, signup and HTTP error handling passed at ${origin}`
+  `[seo-live] ${indexedRoutes.length} pages, crawler files and HTTP error handling passed at ${origin}`
 );

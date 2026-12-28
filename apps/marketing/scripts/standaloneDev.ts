@@ -105,17 +105,10 @@ export function standaloneDev(): Plugin {
           pathname.startsWith('/node_modules/')
         )
           return next();
-        const journey = [
-          '/',
-          '/start',
-          '/start/',
-          '/onboarding-preview.html',
-        ].includes(pathname);
-        if (request.method !== 'GET' || (!journey && path.extname(pathname)))
-          return next();
+        if (request.method !== 'GET' || path.extname(pathname)) return next();
         if (pathname.startsWith('/app')) return next();
         try {
-          const entry = journey ? '/start.html' : '/index.html';
+          const entry = '/index.html';
           const html = readFileSync(
             path.resolve(import.meta.dirname, '..', `.${entry}`),
             'utf8'

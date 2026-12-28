@@ -175,6 +175,12 @@ const EXTENSION_LINKS: readonly ProductLink[] = [
     href: '/plugins',
   },
   {
+    icon: 'connect',
+    title: 'Интеграции',
+    description: 'Почта, календари, код и перенос',
+    href: '/integrations',
+  },
+  {
     icon: 'review',
     title: 'GitHub',
     description: 'Проверка кода внутри Rox',

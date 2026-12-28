@@ -33,7 +33,7 @@ export type CatalogPlan<Id extends string = string> = {
   price: PlanPrice;
   availability: 'available' | 'unavailable';
   note: string;
-  service: 'Self-serve' | 'White-glove' | null;
+  service: 'Своими силами' | 'С помощью специалиста' | null;
   cta: string;
   event: string;
   features: readonly string[];
@@ -54,8 +54,8 @@ export type PlanCatalog<Id extends string = string> = {
   groups: readonly { name: string; rows: readonly CatalogRow<Id>[] }[];
 };
 
-export const PRICE_UNCONFIRMED = 'Price not confirmed';
-export const PLAN_UNAVAILABLE = 'Not available';
+export const PRICE_UNCONFIRMED = 'Цена уточняется';
+export const PLAN_UNAVAILABLE = 'Недоступен';
 
 /** The amount and terms every view shows for a plan. */
 export function planPriceLabel(plan: CatalogPlan): {
@@ -65,18 +65,18 @@ export function planPriceLabel(plan: CatalogPlan): {
   const { price } = plan;
   switch (price.status) {
     case 'free':
-      return { amount: formatUsd(0), terms: 'per seat / month' };
+      return { amount: formatUsd(0), terms: 'за человека в месяц' };
     case 'unconfirmed':
       return { amount: PRICE_UNCONFIRMED, terms: '' };
     case 'confirmed':
       return price.annualMonthlyCents === undefined
         ? {
             amount: formatUsd(price.monthlyCents),
-            terms: 'per seat / month, billed monthly',
+            terms: 'за человека в месяц',
           }
         : {
             amount: formatUsd(price.annualMonthlyCents),
-            terms: `per seat / month, billed annually · ${formatUsd(price.monthlyCents)} monthly`,
+            terms: `за человека в месяц при оплате за год, ${formatUsd(price.monthlyCents)} помесячно`,
           };
   }
 }
@@ -89,9 +89,9 @@ export function canPurchase(plan: CatalogPlan): boolean {
 }
 
 export function planValueLabel(value: PlanValue | undefined): string {
-  if (value === undefined) return 'Not confirmed';
+  if (value === undefined) return 'Уточняется';
   if (typeof value === 'string') return value;
-  return value ? 'Included' : 'Not included';
+  return value ? 'Входит' : 'Не входит';
 }
 
 export function catalogPlan<Id extends string>(
@@ -114,38 +114,41 @@ export function catalogRow<Id extends string>(
   return row;
 }
 
+/** Planned, so it is named without a promise that it works. */
+const SOON = 'Скоро';
+
 /** Every account gets the same quota: `PERSONAL_QUOTA_BYTES` on the server. */
-const PERSONAL_STORAGE = '1 TB';
+const PERSONAL_STORAGE = '1 ТБ';
 
 /** Limits used by both a plan's card and its matrix column. */
 const LIMITS = {
   free: {
     models: 'Rox R1 Max',
-    usage: 'Limited',
-    emailAccounts: 'Up to 2',
+    usage: 'Ограниченный',
+    emailAccounts: 'До 2',
     storage: PERSONAL_STORAGE,
     routines: '10',
   },
   pro: {
-    models: 'All',
-    usage: 'Standard',
-    emailAccounts: 'Unlimited',
+    models: 'Все',
+    usage: 'Стандартный',
+    emailAccounts: 'Без ограничений',
     storage: PERSONAL_STORAGE,
-    routines: '1,000',
+    routines: '1 000',
   },
   business: {
-    models: 'All',
-    usage: '3× Pro',
-    emailAccounts: 'Unlimited',
+    models: 'Все',
+    usage: 'В 3 раза больше Pro',
+    emailAccounts: 'Без ограничений',
     storage: PERSONAL_STORAGE,
-    routines: '3,000',
+    routines: '3 000',
   },
   max: {
-    models: 'All',
-    usage: '10× Pro',
-    emailAccounts: 'Unlimited',
+    models: 'Все',
+    usage: 'В 10 раз больше Pro',
+    emailAccounts: 'Без ограничений',
     storage: PERSONAL_STORAGE,
-    routines: '10,000',
+    routines: '10 000',
   },
 } as const;
 
@@ -184,13 +187,15 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       name: 'Free',
       price: { status: 'free' },
       availability: 'available',
-      note: 'Start here.',
+      note: 'Чтобы начать',
       service: null,
-      cta: 'Start for free',
+      cta: 'Начать бесплатно',
       event: 'pricing_free_connect_google',
       features: [
-        `${LIMITS.free.models} · ${LIMITS.free.usage} AI usage`,
-        `${LIMITS.free.emailAccounts} email accounts · ${LIMITS.free.storage} storage`,
+        `${LIMITS.free.usage} объём ИИ, модель ${LIMITS.free.models}`,
+        'До 2 почтовых ящиков',
+        `${LIMITS.free.storage} на Диске`,
+        `${LIMITS.free.routines} сценариев`,
       ],
     },
     {
@@ -198,14 +203,15 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       name: 'Pro',
       price: { status: 'confirmed', monthlyCents: 4000 },
       availability: 'available',
-      note: `${PRO_TRIAL_DAYS} days free`,
-      service: 'Self-serve',
-      cta: 'Try Pro',
+      note: `${PRO_TRIAL_DAYS} дней бесплатно`,
+      service: 'Своими силами',
+      cta: 'Попробовать Pro',
       event: 'pricing_paid_connect_google',
       features: [
-        `${LIMITS.pro.models} AI models · ${LIMITS.pro.usage} usage`,
-        `${LIMITS.pro.emailAccounts} email accounts · ${LIMITS.pro.storage} storage`,
-        'Calls, recording, and transcription',
+        `${LIMITS.pro.usage} объём ИИ, все модели`,
+        'Почтовые ящики без ограничений',
+        'Звонки, запись и расшифровка',
+        `${LIMITS.pro.routines} сценариев`,
       ],
     },
     {
@@ -217,14 +223,15 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
         annualMonthlyCents: 8000,
       },
       availability: 'available',
-      note: `${LIMITS.business.usage} usage`,
-      service: 'White-glove',
-      cta: 'Get Business',
+      note: 'Для команды',
+      service: 'С помощью специалиста',
+      cta: 'Выбрать Business',
       event: 'pricing_business_connect_google',
       features: [
-        `${LIMITS.business.models} AI models · ${LIMITS.business.usage} usage · ${LIMITS.business.routines} active routines`,
-        'SSO/SAML, signed DPA, security and IT reviews',
-        'Annual contracts, invoicing, and priority support',
+        'Всё, что есть в Pro',
+        'В 3 раза больше ИИ, чем в Pro',
+        'Приоритетная поддержка',
+        `${LIMITS.business.routines} сценариев`,
       ],
     },
     {
@@ -236,94 +243,71 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
         annualMonthlyCents: 20000,
       },
       availability: 'available',
-      note: `${LIMITS.max.usage} usage`,
-      service: 'White-glove',
-      cta: 'Get Max',
+      note: 'Для большой работы с агентами',
+      service: 'С помощью специалиста',
+      cta: 'Выбрать Max',
       event: 'pricing_max_connect_google',
       features: [
-        `${LIMITS.max.models} AI models · ${LIMITS.max.usage} usage`,
-        `${LIMITS.max.emailAccounts} email accounts · ${LIMITS.max.storage} storage`,
-        'Everything in Business',
+        'Всё, что есть в Business',
+        'В 10 раз больше ИИ, чем в Pro',
+        'Приоритетная поддержка',
+        `${LIMITS.max.routines} сценариев`,
       ],
     },
   ],
   groups: [
     {
-      name: 'AI and agents',
+      name: 'ИИ и агенты',
       rows: [
-        limitRow('usage', 'AI usage'),
-        limitRow('models', 'AI models'),
-        row('agents', 'Agents with workspace context', true, true, true, true),
-        limitRow('routines', 'Active routines'),
-      ],
-    },
-    {
-      name: 'Workspace',
-      rows: [
-        limitRow('emailAccounts', 'Connected email accounts'),
-        limitRow('storage', 'Storage'),
+        limitRow('usage', 'Объём ИИ'),
+        limitRow('models', 'Модели ИИ'),
         row(
-          'calls',
-          'Calls, recording, and transcription',
-          false,
-          true,
-          true,
-          true
-        ),
-      ],
-    },
-    {
-      name: 'Teams',
-      rows: [
-        row(
-          'teamMemory',
-          'Team-level memory for your agents',
+          'agents',
+          'Агенты, которые видят вашу работу',
           true,
           true,
           true,
           true
         ),
-        row('subteams', 'Subteams', false, false, 'Coming soon', 'Coming soon'),
+        limitRow('routines', 'Включённые сценарии'),
       ],
     },
     {
-      name: 'Security and billing',
+      name: 'Рабочее пространство',
       rows: [
-        row('sso', 'SSO/SAML', false, false, true, true),
-        row('dpa', 'Signed DPA', false, false, true, true),
-        row(
-          'securityReviews',
-          'Security and IT reviews',
-          false,
-          false,
-          true,
-          true
-        ),
+        limitRow('emailAccounts', 'Почтовые ящики'),
+        limitRow('storage', 'Место на Диске'),
+        row('calls', 'Звонки, запись и расшифровка', false, true, true, true),
+      ],
+    },
+    {
+      name: 'Команда',
+      rows: [
+        row('teamMemory', 'Общая память агентов', true, true, true, true),
+        row('subteams', 'Подкоманды', false, false, SOON, SOON),
+      ],
+    },
+    {
+      name: 'Безопасность и оплата',
+      rows: [
+        row('sso', 'Вход через SSO/SAML', false, false, SOON, SOON),
         row(
           'billing',
-          'Billing',
-          '—',
-          'Monthly',
-          'Annual or monthly',
-          'Annual or monthly'
-        ),
-        row(
-          'contract',
-          'Annual contract, invoice, PO, net-30',
-          false,
-          false,
-          true,
-          true
+          'Оплата',
+          'Бесплатно',
+          'За месяц',
+          'За месяц или за год',
+          'За месяц или за год'
         ),
         row(
           'onboarding',
-          'Onboarding',
-          'Self-serve',
-          'Self-serve',
-          'White-glove',
-          'White-glove'
+          'Подключение',
+          'Своими силами',
+          'Своими силами',
+          'С помощью специалиста',
+          'С помощью специалиста'
         ),
-        row('support', 'Priority support', false, false, true, true),
+        row('support', 'Приоритетная поддержка', false, false, true, true),
       ],
     },
   ],

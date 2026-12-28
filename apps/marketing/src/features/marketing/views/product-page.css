@@ -1,0 +1,201 @@
+/* The pages behind the home page: products, pricing, downloads. What they share
+   with the home page is in page.css. */
+.rx-hero-chip {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float);
+}
+.rx-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.rx-page:not(.rx-home) .rx-hero {
+  gap: 20px;
+  padding-block: clamp(36px, 4.6vw, 64px) clamp(36px, 3.6vw, 52px);
+}
+.rx-page:not(.rx-home) .rx-hero h1 {
+  max-width: 820px;
+  font-size: clamp(34px, 4.2vw, 58px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rx-hero-chip {
+    animation: rx-pop 900ms var(--rx-spring) backwards;
+  }
+  .rx-hero-actions {
+    animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
+  }
+  @supports (animation-timeline: view()) {
+    .rx-feature {
+      animation: rx-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    /* The first example is in view from the start: it must not wait to show. */
+    .rx-tile.rx-stage {
+      animation: rx-settle 900ms var(--rx-spring) backwards 160ms;
+      animation-timeline: auto;
+    }
+  }
+}
+
+/* ---- The living example ---- */
+.rx-stage {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(12px, 4vw, 56px);
+  content-visibility: visible;
+}
+.rx-stage-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 10px 12px 0;
+}
+
+/* ---- What it does ---- */
+.rx-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px 40px;
+}
+.rx-feature svg {
+  display: block;
+  margin-bottom: 14px;
+  color: var(--rx-accent);
+  transition: transform 640ms var(--rx-spring);
+}
+.rx-feature:hover svg {
+  transform: translateY(-2px) scale(1.14);
+}
+.rx-page .rx-feature h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+.rx-feature p {
+  margin-top: 6px;
+  color: var(--rx-muted);
+  font-size: 15px;
+  line-height: 23px;
+  text-wrap: pretty;
+}
+.rx-feature > a {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--rx-accent);
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+.rx-related {
+  margin-top: 24px;
+}
+.rx-page .rx-related .rx-tile[data-kind] {
+  grid-column: span 4;
+}
+
+/* Next to shorter cards the list of tasks and the agent's note are enough. */
+.rx-related .rs-tasks .rs-card,
+.rx-related .rs-call-text > :not(:first-child, :last-child) {
+  display: none;
+}
+
+.rx-related .rs-call .rs-call-text {
+  min-height: 0;
+}
+
+/* ---- Questions ---- */
+.rx-questions {
+  padding-bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px 40px;
+}
+.rx-faq__item {
+  border-top: 1px solid var(--rx-line);
+}
+.rx-faq__item:last-child {
+  border-bottom: 1px solid var(--rx-line);
+}
+.rx-faq__item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 0;
+  font-size: 17px;
+  font-weight: 350;
+  line-height: 24px;
+  list-style: none;
+  cursor: pointer;
+}
+.rx-faq__item summary::-webkit-details-marker {
+  display: none;
+}
+.rx-faq__item summary svg {
+  flex: none;
+  color: var(--rx-muted);
+  transition: transform 560ms var(--rx-spring);
+}
+.rx-faq__item summary:hover svg {
+  color: var(--rx-ink);
+}
+.rx-faq__item[open] summary svg {
+  transform: rotate(135deg);
+}
+.rx-faq__answer {
+  max-width: 640px;
+  padding: 0 32px 20px 0;
+  color: var(--rx-muted);
+  font-size: 16px;
+  line-height: 25px;
+}
+.rx-faq__answer p + p {
+  margin-top: 12px;
+}
+.rx-faq__answer a {
+  color: var(--rx-accent);
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rx-faq__item[open] .rx-faq__answer {
+    animation: rx-rise 480ms var(--rx-ease);
+  }
+}
+
+@media (max-width: 1023px) {
+  .rx-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rx-page .rx-related .rx-tile[data-kind] {
+    grid-column: 1 / -1;
+  }
+  .rx-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .rx-features {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .rx-stage {
+    border-radius: 24px;
+  }
+  .rx-stage-note .rx-pause {
+    margin-left: -12px;
+  }
+}
