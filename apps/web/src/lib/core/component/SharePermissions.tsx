@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { AccessLevel as UserAccessLevel } from '@service-storage/generated/schemas/accessLevel';
 
 export enum Permissions {
@@ -7,6 +8,22 @@ export enum Permissions {
   CAN_COMMENT = 'Can Comment',
   NO_ACCESS = 'No Access',
 }
+
+export const getPermissionLabel = (permission: Permissions): string => {
+  switch (permission) {
+    case Permissions.OWNER:
+      return t('roxAccount.shareLevelOwner');
+    case Permissions.CAN_EDIT:
+      return t('roxAccount.shareCanEdit');
+    case Permissions.CAN_COMMENT:
+      return t('roxAccount.shareCanComment');
+    case Permissions.CAN_VIEW:
+      return t('roxAccount.shareCanView');
+    default:
+      return t('roxAccount.shareNoAccess');
+  }
+};
+
 export const getPermissions = (accessLevel?: UserAccessLevel) => {
   if (!accessLevel) return Permissions.NO_ACCESS;
   switch (accessLevel) {

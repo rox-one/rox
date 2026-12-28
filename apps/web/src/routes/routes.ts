@@ -131,6 +131,23 @@ export const publicCalendarRoute = defineRoute({
   externalSearch: '*',
 });
 
+export const publicProfileRoute = defineRoute({
+  id: 'public-profile',
+  path: 'p/:handle',
+  params: z.object({ handle: z.string().min(1) }),
+  externalSearch: '*',
+});
+
+export const publicPageRoute = defineRoute({
+  id: 'public-page',
+  path: 'p/:handle/:slug',
+  params: z.object({
+    handle: z.string().min(1),
+    slug: z.string().min(1),
+  }),
+  externalSearch: '*',
+});
+
 /** A form's respond page, outside the split layout so public forms skip login. */
 export const formRespondRoute = defineRoute({
   id: 'form-respond',
