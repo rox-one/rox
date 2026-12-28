@@ -9,11 +9,12 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_PAGES } from '../../features/marketing/core/product-pages';
 import { App } from './App';
-import { createRoot } from 'solid-js';
+import { createRoot, createSignal } from 'solid-js';
 import {
   createKanban,
   moveCard,
 } from '../../features/marketing/components/scenes/createKanban';
+import { hint } from '../../features/marketing/components/scenes/hint';
 
 vi.mock('../../lib/theme/utils/themeUtils', () => ({
   applyTheme: () => {},
@@ -26,11 +27,20 @@ beforeEach(() => {
     addEventListener() {},
     removeEventListener() {},
   }));
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('scrollTo', () => {});
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -146,5 +156,84 @@ describe('createKanban', () => {
     expect(kanban.lane('a')).toBe(2);
     key('ArrowLeft');
     expect(kanban.lane('a')).toBe(1);
+  });
+});
+
+describe('hint', () => {
+  const setup = async () => {
+    vi.useFakeTimers();
+    const [note, setNote] = createSignal('В сети');
+    const { container: host } = render(() => (
+      <div class="rs-panel">
+        <span ref={hint(() => ({ title: 'Лена', note: note() }))}>Л</span>
+        <p ref={hint({ title: 'Марк', note: 'Отправлено в 10:42' })}>Привет</p>
+        <button type="button">
+          <i ref={hint('Ответить')} />
+        </button>
+      </div>
+    ));
+    await Promise.resolve();
+    return {
+      setNote,
+      panel: host.querySelector<HTMLElement>('.rs-panel')!,
+      person: host.querySelector('span')!,
+      message: host.querySelector('p')!,
+      icon: host.querySelector('i')!,
+    };
+  };
+  const shown = (element: Element) =>
+    element.getAttribute('aria-describedby') === 'rs-hint'
+      ? document.querySelector('#rs-hint')?.textContent
+      : undefined;
+  // jsdom has no PointerEvent.
+  const send = (element: Element, type: string, pointerType: string) =>
+    element.dispatchEvent(
+      Object.assign(new MouseEvent(type, { bubbles: true, detail: 1 }), {
+        pointerType,
+      })
+    );
+  const over = (element: Element) => send(element, 'pointerover', 'mouse');
+
+  it('opens after a short rest of the pointer and follows what it tells', async () => {
+    const { person, setNote } = await setup();
+    over(person);
+    expect(shown(person)).toBeUndefined();
+    vi.advanceTimersByTime(300);
+    expect(shown(person)).toContain('В сети');
+    setNote('Отошла');
+    expect(shown(person)).toContain('Отошла');
+    over(document.body);
+    expect(shown(person)).toBeUndefined();
+  });
+
+  it('is one stop for Tab, walks with the arrows and closes with Escape', async () => {
+    const { panel, person, message, icon } = await setup();
+    expect(panel.tabIndex).toBe(0);
+    expect([person.tabIndex, message.tabIndex]).toEqual([-1, -1]);
+    expect(icon.dataset.hint).toBe('inside');
+    const key = (name: string) =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true })
+      );
+    panel.focus();
+    key('ArrowRight');
+    expect(document.activeElement).toBe(person);
+    key('ArrowRight');
+    key('ArrowRight');
+    expect(document.activeElement).toBe(message);
+    key('Escape');
+    expect(shown(message)).toBeUndefined();
+  });
+
+  it('opens and closes with a tap', async () => {
+    const { message } = await setup();
+    const tap = () => {
+      send(message, 'pointerdown', 'touch');
+      send(message, 'click', 'touch');
+    };
+    tap();
+    expect(shown(message)).toContain('Отправлено в 10:42');
+    tap();
+    expect(shown(message)).toBeUndefined();
   });
 });

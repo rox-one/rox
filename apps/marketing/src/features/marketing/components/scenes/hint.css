@@ -1,0 +1,125 @@
+/* The card that explains the element under the pointer, see hint.tsx. */
+.rs-hint {
+  position: fixed;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 20px));
+  margin: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float), var(--rx-shadow);
+  color: var(--rx-ink);
+  font: 350 12.5px/17px var(--rx-font);
+  text-align: left;
+  pointer-events: none;
+}
+.rs-hint-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rs-hint-head > svg {
+  flex: none;
+  color: #4f91bc;
+}
+.rs-hint b {
+  display: block;
+  font-weight: 450;
+}
+.rs-hint small {
+  display: block;
+  color: var(--rx-muted);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.rs-hint .rs-avatar {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+.rs-hint .rs-avatar[data-online]::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--rx-raised);
+  border-radius: 999px;
+  background: #2f8a60;
+}
+/* Away is a ring, so the color is not the only sign. */
+.rs-hint .rs-avatar[data-online="false"]::after {
+  border: 2px solid #a9adb2;
+  background: var(--rx-raised);
+}
+.rs-hint dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 14px;
+  margin: 7px 0 1px;
+  padding-top: 7px;
+  border-top: 1px solid var(--rx-line);
+  font-size: 12px;
+}
+.rs-hint dt {
+  color: var(--rx-muted);
+}
+.rs-hint dd {
+  margin: 0;
+}
+
+/* The element a hint belongs to answers the pointer itself, too. */
+.rs-panel .rs-avatar[data-hint] {
+  transition: transform 420ms var(--rx-spring);
+}
+.rs-panel .rs-avatar[data-hint]:is(:hover, [aria-describedby]) {
+  z-index: 1;
+  transform: scale(1.16);
+}
+.rs-text[data-hint] {
+  border-radius: 6px;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    color 240ms ease;
+}
+.rs-text[data-hint]:is(:hover, [aria-describedby]) {
+  background-color: var(--rx-card);
+  box-shadow: 0 0 0 4px var(--rx-card);
+}
+/* A folding part clips what is outside it, so its rows carry the room inside. */
+.rs-fold > div {
+  margin-inline: -7px;
+  padding-inline: 7px;
+}
+.rs-fold .rs-text[data-hint] {
+  margin-inline: -7px;
+  padding-inline: 7px;
+  border-radius: 9px;
+}
+.rs-fold .rs-text[data-hint]:is(:hover, [aria-describedby]) {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rs-hint:popover-open {
+    animation: rs-hint 200ms var(--rx-ease);
+  }
+}
+@keyframes rs-hint {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@media (pointer: coarse) {
+  /* Without a pointer cursor Safari on a phone sends no click from plain text. */
+  .rs-panel [data-hint] {
+    cursor: pointer;
+  }
+}

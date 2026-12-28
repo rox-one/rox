@@ -4,7 +4,6 @@ import type { ModuleId } from '../../core/modules';
 const PAGE_SCENE_IDS = [
   'code',
   'connect',
-  'form',
   'review',
   'skill',
   'snippet',

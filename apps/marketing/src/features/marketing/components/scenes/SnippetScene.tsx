@@ -1,6 +1,7 @@
 import { For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { Avatar, Fold } from './parts';
 
 const SNIPPETS = [
@@ -33,11 +34,33 @@ export function SnippetScene() {
   return (
     <div class="rs-panel rs-snippet" ref={scene.ref}>
       <p class="rs-head">
-        <SiteIcon name="chat" size={14} />
-        Канал «Заявки»
+        <span
+          class="rs-title rs-text"
+          ref={hint({
+            icon: 'chat',
+            title: 'Канал «Заявки»',
+            note: 'Анна и Павел, последнее сегодня в 10:42',
+          })}
+        >
+          <SiteIcon name="chat" size={14} />
+          Канал «Заявки»
+        </span>
       </p>
-      <div class="rs-message">
-        <Avatar person="anna" />
+      <div
+        class="rs-message rs-text"
+        ref={hint(() => ({
+          who: 'anna',
+          title: 'Анна',
+          online: true,
+          note: 'Черновик, ещё не отправлен',
+          rows: [
+            inserted()
+              ? ['Вставлено', 'из сниппета']
+              : ['Список', 'открыт знаком «;»'],
+          ],
+        }))}
+      >
+        <Avatar person="anna" doing="пишет сообщение" />
         <div>
           <p>Павел, добрый день!</p>
           <p class="rs-snippet-text" data-on={inserted()}>
@@ -53,6 +76,15 @@ export function SnippetScene() {
                 type="button"
                 aria-pressed={index() === place()}
                 onClick={() => scene.go(place() * PHASES + 1)}
+                ref={hint({
+                  icon: 'note',
+                  title: snippet.title,
+                  note: 'Нажмите, чтобы вставить',
+                  rows: [
+                    ['Автор', 'Анна'],
+                    ['Доступ', 'вся команда'],
+                  ],
+                })}
               >
                 <SiteIcon name="note" size={14} />
                 <b>{snippet.title}</b>

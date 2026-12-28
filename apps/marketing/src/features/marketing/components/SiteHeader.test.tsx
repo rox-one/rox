@@ -81,6 +81,7 @@ it('keeps the order of the sections and marks the changelog as new', () => {
     'Документация',
     'Расширения',
     'Changelog',
+    'Тарифы',
   ]);
   expect(
     screen.getByRole('link', { name: 'Changelog New' }).getAttribute('href')

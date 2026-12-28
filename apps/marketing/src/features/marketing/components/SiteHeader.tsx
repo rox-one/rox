@@ -20,6 +20,7 @@ import {
   LOGIN_PATH,
   type ProductLink,
 } from '../core/site-links';
+import { showProgress } from '../primitives/motion';
 import { SignupButton } from './SignupButton';
 import { SiteIcon } from './SiteIcon';
 import { SiteLogo } from './SiteLogo';
@@ -37,6 +38,7 @@ export function SiteHeader(props: {
 }) {
   let header!: HTMLElement;
   let burger!: HTMLButtonElement;
+  let progress!: HTMLElement;
   const navigationId = createUniqueId();
   const [menu, setMenu] = createSignal<string>();
   const [phoneOpen, setPhoneOpen] = createSignal(false);
@@ -71,7 +73,9 @@ export function SiteHeader(props: {
     wide.addEventListener('change', closeAll);
     window.addEventListener('keydown', shortcut);
     document.addEventListener('pointerdown', outside);
+    const stopProgress = showProgress(progress);
     onCleanup(() => {
+      stopProgress();
       wide.removeEventListener('change', closeAll);
       window.removeEventListener('keydown', shortcut);
       document.removeEventListener('pointerdown', outside);
@@ -103,7 +107,7 @@ export function SiteHeader(props: {
     (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
   };
 
-  function MenuLink(link: { item: ProductLink }) {
+  function MenuLink(link: { item: ProductLink; place: number }) {
     const text = () => (
       <>
         <SiteIcon name={link.item.icon} />
@@ -121,11 +125,16 @@ export function SiteHeader(props: {
     return (
       <Show
         when={link.item.href}
-        fallback={<div class="rx-menu-link">{text()}</div>}
+        fallback={
+          <div class="rx-menu-link" style={{ '--i': link.place }}>
+            {text()}
+          </div>
+        }
       >
         {(href) => (
           <a
             class="rx-menu-link"
+            style={{ '--i': link.place }}
             href={href()}
             aria-current={isCurrent(href())}
           >
@@ -166,7 +175,7 @@ export function SiteHeader(props: {
                   <p class="rx-menu-heading">{group.title}</p>
                 </Show>
                 <For each={group.items}>
-                  {(item) => <MenuLink item={item} />}
+                  {(item, place) => <MenuLink item={item} place={place()} />}
                 </For>
               </div>
             )}
@@ -189,6 +198,7 @@ export function SiteHeader(props: {
         if (next instanceof Node && !header.contains(next)) closeAll();
       }}
     >
+      <i ref={progress} class="rx-progress" />
       <div class="rx-header-bar">
         <SiteLogo />
         <nav

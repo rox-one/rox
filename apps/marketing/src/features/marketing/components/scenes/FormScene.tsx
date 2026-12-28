@@ -1,12 +1,13 @@
 import { For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
+import { hint } from './hint';
 import { Fold, Pills, Tick } from './parts';
 
 const SIZES = [
-  { id: '2', title: '1–4' },
-  { id: '7', title: '5–10' },
-  { id: '14', title: 'Больше 10' },
+  { id: '2', title: '1–4', about: 'Выбрать: от 1 до 4 человек' },
+  { id: '7', title: '5–10', about: 'Выбрать: от 5 до 10 человек' },
+  { id: '14', title: 'Больше 10', about: 'Выбрать: больше 10 человек' },
 ] as const;
 
 const ANSWERS = [
@@ -32,11 +33,29 @@ export function FormScene() {
     <div class="rs-panel rs-form" ref={scene.ref}>
       <div>
         <p class="rs-head">
-          <SiteIcon name="form" size={14} />
-          Заявка на показ
+          <span
+            class="rs-title rs-text"
+            ref={hint({
+              icon: 'form',
+              title: 'Заявка на показ',
+              note: 'Форма открыта по ссылке',
+              rows: [
+                ['Вопросов', '2'],
+                ['Ответы', 'в базе «Ответы»'],
+              ],
+            })}
+          >
+            <SiteIcon name="form" size={14} />
+            Заявка на показ
+          </span>
         </p>
         <h4>Как вас зовут?</h4>
-        <p class="rs-field">Павел</p>
+        <p
+          class="rs-field"
+          ref={hint({ title: 'Короткий ответ', note: 'Обязательный вопрос' })}
+        >
+          Павел
+        </p>
         <h4>Сколько человек в команде?</h4>
         <Pills
           label="Сколько человек в команде"
@@ -49,6 +68,9 @@ export function FormScene() {
           class="rs-send"
           onClick={() => pick(size().id, 2)}
           data-done={phase() > 0}
+          ref={hint(() =>
+            phase() > 0 ? 'Ответ уже в базе' : 'Отправить ответ в базу'
+          )}
         >
           <Tick on={phase() > 0} />
           {phase() > 0 ? 'Отправлено' : 'Отправить'}
@@ -56,8 +78,17 @@ export function FormScene() {
       </div>
       <div class="rs-form-base">
         <p class="rs-head">
-          <SiteIcon name="database" size={14} />
-          Ответы
+          <span
+            class="rs-title rs-text"
+            ref={hint({
+              icon: 'database',
+              title: 'База «Ответы»',
+              note: 'Каждый ответ формы становится записью',
+            })}
+          >
+            <SiteIcon name="database" size={14} />
+            Ответы
+          </span>
         </p>
         <p class="rs-row rs-row-head">
           <span>Имя</span>
@@ -66,7 +97,18 @@ export function FormScene() {
         </p>
         <For each={ANSWERS}>
           {(row) => (
-            <p class="rs-row">
+            <p
+              class="rs-row"
+              ref={hint({
+                icon: 'form',
+                title: row.name,
+                note: `Ответ получен ${row.day}`,
+                rows: [
+                  ['Команда', row.size],
+                  ['Источник', 'форма «Заявка на показ»'],
+                ],
+              })}
+            >
               <b>{row.name}</b>
               <span>{row.size}</span>
               <small>{row.day}</small>
@@ -74,7 +116,18 @@ export function FormScene() {
           )}
         </For>
         <Fold open={phase() === 2}>
-          <p class="rs-row rs-row-new">
+          <p
+            class="rs-row rs-row-new"
+            ref={hint(() => ({
+              icon: 'form',
+              title: 'Павел',
+              note: 'Ответ получен только что',
+              rows: [
+                ['Команда', size().title],
+                ['Источник', 'форма «Заявка на показ»'],
+              ],
+            }))}
+          >
             <b>Павел</b>
             <span>{size().title}</span>
             <small>сейчас</small>

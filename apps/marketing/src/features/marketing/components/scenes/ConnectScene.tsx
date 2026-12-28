@@ -8,6 +8,7 @@ import Mail from '@icon/system/regular/envelope.svg';
 import Cursor from '@icon/wide-cursor-ide.svg';
 import { type Component, createSignal, For, type JSX } from 'solid-js';
 import { createScene } from './createScene';
+import { hint } from './hint';
 
 type Service = {
   id: string;
@@ -69,7 +70,19 @@ export function ConnectScene() {
     <div class="rs-panel rs-connect" ref={scene.ref}>
       <For each={SERVICES}>
         {(service, place) => (
-          <div data-on={on(service.id, place())}>
+          <div
+            data-on={on(service.id, place())}
+            ref={hint(() => ({
+              title: service.title,
+              note: on(service.id, place()) ? 'Подключён' : 'Не подключён',
+              rows: on(service.id, place())
+                ? [
+                    ['Что приходит', service.text],
+                    ['Обновлено', 'минуту назад'],
+                  ]
+                : [['Что приходит', service.text]],
+            }))}
+          >
             <ServiceName service={service} />
             <button
               type="button"
@@ -82,6 +95,11 @@ export function ConnectScene() {
                 scene.take();
                 setChosen((all) => ({ ...all, [service.id]: next }));
               }}
+              ref={hint(() =>
+                on(service.id, place())
+                  ? `Отключить ${service.title}`
+                  : `Подключить ${service.title}`
+              )}
             >
               <i />
             </button>
@@ -90,7 +108,13 @@ export function ConnectScene() {
       </For>
       <For each={SOON}>
         {(service) => (
-          <div>
+          <div
+            ref={hint({
+              title: service.title,
+              note: 'Скоро, пока не подключается',
+              rows: [['Что будет', service.text]],
+            })}
+          >
             <ServiceName service={service} />
             <span class="rx-soon">Скоро</span>
           </div>

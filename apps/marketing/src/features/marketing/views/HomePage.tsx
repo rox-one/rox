@@ -1,9 +1,16 @@
-import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import {
+  createSignal,
+  For,
+  type JSX,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
-import { HeroWindow } from '../components/home/HeroWindow';
+import { animateHome } from '../components/home/animateHome';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModuleTile } from '../components/ModuleTile';
-import { PageHeading } from '../components/PageHeading';
+import { PageHeading, Words } from '../components/PageHeading';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
@@ -110,19 +117,22 @@ function CodePanel() {
   );
 }
 
-const HEADING = 'Одно рабочее место для людей и агентов';
+const HEADING = 'Универсальное пространство для тебя, агентов и твоей команды';
 
 /** The home page of the website. It is static, so it paints from the HTML. */
 export function HomePage() {
   setPageSeo({
-    title: 'Rox: одно рабочее место для людей и агентов',
+    title: 'Rox: пространство для тебя, агентов и твоей команды',
     description:
       'Почта, чаты, задачи, документы, звонки и CRM связаны между собой. Агенты видят тот же контекст, что и команда. Исходный код открыт.',
     path: '/',
     lang: 'ru',
   });
   let page!: HTMLElement;
-  onMount(() => followPointer(page));
+  onMount(() => {
+    followPointer(page);
+    onCleanup(animateHome(page));
+  });
   return (
     <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
@@ -135,17 +145,11 @@ export function HomePage() {
           работают в том же приложении, что и команда.
         </p>
         <SignupButton event="hero" big />
-        <small>
-          Есть бесплатный тариф. Работает в браузере
-          <Show when={!OPEN.installers.length}>, приложение для Mac скоро</Show>
-        </small>
       </section>
-
-      <HeroWindow />
 
       <section class="rx-section" aria-labelledby="rx-inside">
         <h2 id="rx-inside" class="rx-inside">
-          Всё работает вместе
+          <Words text="Всё работает вместе" />
         </h2>
         <div class="rx-bento">
           <For each={MODULES}>{(module) => <ModuleTile module={module} />}</For>
@@ -158,7 +162,7 @@ export function HomePage() {
       >
         <div class="rx-graph-text">
           <h2 id="rx-linked">
-            Письмо, задача, звонок и документ знают друг о друге
+            <Words text="Письмо, задача, звонок и документ знают друг о друге" />
           </h2>
           <For each={POINTS}>
             {(point) => (
@@ -178,7 +182,9 @@ export function HomePage() {
       <section class="rx-section" aria-labelledby="rx-open">
         <div class="rx-dev">
           <div class="rx-dev-text">
-            <h2 id="rx-open">Код открыт. Стройте на нём</h2>
+            <h2 id="rx-open">
+              <Words text="Код открыт. Стройте на нём" />
+            </h2>
             <p>
               Rox распространяется по лицензии AGPL-3.0.{' '}
               {OPEN.mcp
@@ -205,10 +211,10 @@ export function HomePage() {
 
       <section class="rx-section rx-end" aria-labelledby="rx-begin">
         <RoxAppIcon size={56} />
-        <h2 id="rx-begin">Соберите работу в одном приложении</h2>
-        <p>
-          Начните один или позовите команду. <a href="/pricing">Тарифы</a>
-        </p>
+        <h2 id="rx-begin">
+          <Words text="Соберите работу в одном приложении" />
+        </h2>
+        <p>Начните один или позовите команду.</p>
         <SignupButton event="closing" big />
       </section>
     </main>
