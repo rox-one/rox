@@ -26,6 +26,7 @@ pub(super) struct Extensions {
     pub(super) size: Option<u64>,
     plain: bool,
     login: bool,
+    xoauth2: bool,
 }
 
 impl Extensions {
@@ -58,6 +59,7 @@ impl Extensions {
                     for method in words {
                         parsed.plain |= method.eq_ignore_ascii_case(b"PLAIN");
                         parsed.login |= method.eq_ignore_ascii_case(b"LOGIN");
+                        parsed.xoauth2 |= method.eq_ignore_ascii_case(b"XOAUTH2");
                     }
                 }
             }
@@ -220,25 +222,35 @@ impl ProtocolTransport {
         &self,
         login: &Login,
     ) -> Result<(Stream, Extensions), Error> {
-        Connector::validate(&login.endpoint, false)?;
-        let socket = self.connector.tcp(&login.endpoint).await?;
-        let mut stream = if login.endpoint.tls == TlsMode::StartTls {
+        self.smtp_with_auth(&login.endpoint, Auth::Password(&login.password))
+            .await
+    }
+
+    pub(super) async fn smtp_with_auth(
+        &self,
+        endpoint: &Endpoint,
+        auth: Auth<'_>,
+    ) -> Result<(Stream, Extensions), Error> {
+        auth.validate_endpoint(endpoint, false)?;
+        Connector::validate(endpoint, false)?;
+        let socket = self.connector.tcp(endpoint).await?;
+        let mut stream = if endpoint.tls == TlsMode::StartTls {
             socket
         } else {
-            self.connector.tls(&login.endpoint, socket).await?
+            self.connector.tls(endpoint, socket).await?
         };
         if response(&mut stream).await?.0 != 220 {
             return Err(Error::ConnectionUnavailable);
         }
         let mut advertised = ehlo(&mut stream).await?;
-        if login.endpoint.tls == TlsMode::StartTls {
+        if endpoint.tls == TlsMode::StartTls {
             // STARTTLS refusal is fatal; credentials have not been transmitted.
             command(&mut stream, b"STARTTLS\r\n", 220).await?;
-            stream = self.connector.tls(&login.endpoint, stream).await?;
+            stream = self.connector.tls(endpoint, stream).await?;
             advertised = ehlo(&mut stream).await?;
         }
         let extensions = Extensions::parse(&advertised);
-        authenticate(&mut stream, &extensions, login).await?;
+        authenticate_with_auth(&mut stream, &extensions, endpoint, auth).await?;
         Ok((stream, extensions))
     }
     #[tracing::instrument(
@@ -588,17 +600,38 @@ mod timeout_test;
 mod transcript_test;
 
 // Authentication replies have different semantics from message-submission replies.
-#[tracing::instrument(name = "smtp.authenticate", skip_all, fields(mail.stage = "smtp-auth"), err)]
+#[cfg(test)]
 async fn authenticate<S: ResponseReader + tokio::io::AsyncWrite>(
     stream: &mut S,
     extensions: &Extensions,
     login: &Login,
 ) -> Result<(), Error> {
+    authenticate_with_auth(
+        stream,
+        extensions,
+        &login.endpoint,
+        Auth::Password(&login.password),
+    )
+    .await
+}
+
+#[tracing::instrument(name = "smtp.authenticate", skip_all, fields(mail.stage = "smtp-auth"), err)]
+async fn authenticate_with_auth<S: ResponseReader + tokio::io::AsyncWrite>(
+    stream: &mut S,
+    extensions: &Extensions,
+    endpoint: &Endpoint,
+    auth: Auth<'_>,
+) -> Result<(), Error> {
+    let password = match auth {
+        Auth::Password(password) => password,
+        Auth::Xoauth2(token) => {
+            return authenticate_xoauth2(stream, extensions, endpoint, token).await;
+        }
+    };
     let code = if extensions.plain {
-        let token = zeroize::Zeroizing::new(STANDARD.encode(format!(
-            "\0{}\0{}",
-            login.endpoint.username, login.password.0
-        )));
+        let token = zeroize::Zeroizing::new(
+            STANDARD.encode(format!("\0{}\0{}", endpoint.username, password.0)),
+        );
         let auth = zeroize::Zeroizing::new(format!("AUTH PLAIN {}\r\n", token.as_str()));
         stream
             .write_all(auth.as_bytes())
@@ -608,10 +641,9 @@ async fn authenticate<S: ResponseReader + tokio::io::AsyncWrite>(
     } else if extensions.login {
         auth_command(stream, b"AUTH LOGIN\r\n", 334).await?;
         let username =
-            zeroize::Zeroizing::new(format!("{}\r\n", STANDARD.encode(&login.endpoint.username)));
+            zeroize::Zeroizing::new(format!("{}\r\n", STANDARD.encode(&endpoint.username)));
         auth_command(stream, username.as_bytes(), 334).await?;
-        let password =
-            zeroize::Zeroizing::new(format!("{}\r\n", STANDARD.encode(&login.password.0)));
+        let password = zeroize::Zeroizing::new(format!("{}\r\n", STANDARD.encode(&password.0)));
         stream
             .write_all(password.as_bytes())
             .await
@@ -630,6 +662,47 @@ async fn authenticate<S: ResponseReader + tokio::io::AsyncWrite>(
         return Err(Error::ConnectionUnavailable);
     }
     Ok(())
+}
+
+/// The OAuth token is never passed to PLAIN or LOGIN or sent a second time.
+async fn authenticate_xoauth2<S: ResponseReader + tokio::io::AsyncWrite>(
+    stream: &mut S,
+    extensions: &Extensions,
+    endpoint: &Endpoint,
+    token: &Secret,
+) -> Result<(), Error> {
+    if !extensions.xoauth2 {
+        return Err(Error::Forbidden);
+    }
+    let payload = oauth::payload(&endpoint.username, token)?;
+    let encoded = zeroize::Zeroizing::new(STANDARD.encode(payload.as_slice()));
+    let wire = zeroize::Zeroizing::new(format!("AUTH XOAUTH2 {}\r\n", encoded.as_str()));
+    stream
+        .write_all(wire.as_bytes())
+        .await
+        .map_err(|_| Error::ConnectionUnavailable)?;
+    let code = response(stream).await?.0;
+    let code = if code == 334 {
+        // OAuth SASL servers may send an error challenge. Complete the failed
+        // exchange with an empty response; never parse or log its body.
+        stream
+            .write_all(b"\r\n")
+            .await
+            .map_err(|_| Error::ConnectionUnavailable)?;
+        let final_code = response(stream).await?.0;
+        if final_code == 235 {
+            return Err(Error::ConnectionUnavailable);
+        }
+        final_code
+    } else {
+        code
+    };
+    match code {
+        235 => Ok(()),
+        535 => Err(Error::CredentialsRejected),
+        530 | 534 | 538 => Err(Error::Forbidden),
+        _ => Err(Error::ConnectionUnavailable),
+    }
 }
 
 async fn auth_command<S: ResponseReader + tokio::io::AsyncWrite>(

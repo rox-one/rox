@@ -75,6 +75,25 @@ Any auth-key rotation resets owner buckets once, while host buckets remain
 unchanged. Earlier rows are left to the
 existing bounded age-based cleanup.
 
+## Provider OAuth transport foundation
+
+The password credential schema and encrypted documents remain unchanged. The
+protocol adapter has distinct ephemeral password and XOAUTH2 modes. Its
+Yandex probe takes a server-held access token after identity verification,
+uses fixed verified TLS Yandex IMAP/SMTP endpoints, and verifies both transports
+without creating a link or persisting an access token. XOAUTH2 sends the token
+only once and never falls back to password authentication. Callers must keep
+async-imap raw protocol logging disabled as the email service does today.
+
+This is not yet a connectable OAuth provider. A later host-side flow must
+register its own OAuth application, verify the authenticated ROX owner and
+Yandex identity on callback, use signed single-use state/PKCE, store the
+refresh grant in KMS-encrypted owner-bound storage, refresh access before
+authentication, handle expiry/revocation/reconnect and preserve generation
+fencing. Only after these steps can the UI expose OAuth enrollment. Never
+accept access tokens from a public password request or send them to
+autodiscovered/custom hosts.
+
 ## Move identity
 
 Locations are typed rows in `imap_message_locations`, keyed by
