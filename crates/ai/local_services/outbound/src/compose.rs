@@ -24,7 +24,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::process::Command;
 
-use crate::files::{FileError, Files, Readers, create_directory, write};
+use crate::{
+    files::{FileError, Files, Readers, create_directory, read, write},
+    install::assigned,
+};
 
 #[cfg(test)]
 mod test;
@@ -62,6 +65,11 @@ const SEARCH_FILL_KINDS: [&str; 7] = [
 /// no queues and asks for them without a pause.
 const QUEUES_CHECK: &str =
     "curl -fsS http://localhost:4566/_localstack/init/ready | grep -q SUCCESSFUL";
+/// The gateway's own network: the ones of a set may lead nowhere, and a port
+/// is not published from such a network alone.
+const GATEWAY_NETWORK: &str = "rox-gateway";
+/// How the name of a value begins that the person added.
+const OWN_VALUE: &str = "ROXD_OWN_";
 /// Where the gateway keeps its certificate authority.
 const GATEWAY_VOLUME: &str = "rox-gateway-data";
 
@@ -156,8 +164,8 @@ pub(crate) async fn run(arguments: Vec<OsString>) -> Result<Output, std::io::Err
 }
 
 /// The gateway, and what the services get only here, as a Compose file. JSON is
-/// valid YAML.
-fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str) -> Value {
+/// valid YAML. `connected` opens the way to the person's own connections.
+fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str, connected: bool) -> Value {
     let settings: &GatewaySettings = &bundle.gateway;
     // Compose replaces a container when its description changes, and does not
     // see a change inside a mounted file.
@@ -194,7 +202,7 @@ fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str) -> Value {
                 format!("127.0.0.1:{}:443", settings.https_port),
                 format!("127.0.0.1:{}:80", settings.http_port),
             ],
-            "networks": [settings.network],
+            "networks": [settings.network, GATEWAY_NETWORK],
             "command": ["caddy", "run", "--config", format!("{CADDYFILE_MOUNT}/{CADDYFILE}")],
             "labels": { "one.rox.gateway.configuration": configuration },
             "volumes": volumes,
@@ -228,7 +236,16 @@ fn gateway_file(bundle: &Bundle, files: &Files, caddyfile: &str) -> Value {
         ]);
         services[*name]["healthcheck"] = json!({ "test": ["CMD-SHELL", QUEUES_CHECK] });
     }
-    json!({ "services": services, "volumes": { GATEWAY_VOLUME: {} } })
+    for connections in bundle.connections.iter().filter(|_| connected) {
+        for name in &connections.containers {
+            services[name]["networks"] = json!([connections.network]);
+        }
+    }
+    json!({
+        "services": services,
+        "volumes": { GATEWAY_VOLUME: {} },
+        "networks": { GATEWAY_NETWORK: {} },
+    })
 }
 
 impl Compose {
@@ -242,9 +259,23 @@ impl Compose {
     /// stays.
     #[tracing::instrument(name = "local_services.remove", skip_all, err)]
     pub async fn remove(&self, bundle: &Bundle) -> Result<(), ComposeError> {
+        self.clear(bundle).await?;
+        self.remove_images(&bundle.images).await
+    }
+
+    /// Remove the installation's containers and networks, also those of a set
+    /// that `bundle` replaces: Compose would go on using an earlier network as
+    /// it is, open ones included. The data stays.
+    #[tracing::instrument(name = "local_services.clear", skip_all, err)]
+    pub async fn clear(&self, bundle: &Bundle) -> Result<(), ComposeError> {
         self.write_gateway(bundle)?;
-        self.command(bundle, "down", &["down"]).await?;
-        for image in &bundle.images {
+        self.command(bundle, "down", &["down", "--remove-orphans"])
+            .await
+    }
+
+    /// Free the space of `images`. One that something else uses stays.
+    pub async fn remove_images(&self, images: &[String]) -> Result<(), ComposeError> {
+        for image in images {
             let output = run(["image", "rm", image].map(OsString::from).to_vec())
                 .await
                 .map_err(ComposeError::Command)?;
@@ -261,7 +292,11 @@ impl Compose {
 
     fn write_gateway(&self, bundle: &Bundle) -> Result<(), ComposeError> {
         let caddyfile = gateway::caddyfile();
-        let compose = gateway_file(bundle, &self.files, &caddyfile).to_string();
+        let own = read(self.files.secrets_file()).map_err(ComposeError::Gateway)?;
+        let connected = assigned(&own.unwrap_or_default())
+            .iter()
+            .any(|name| name.starts_with(OWN_VALUE));
+        let compose = gateway_file(bundle, &self.files, &caddyfile, connected).to_string();
         let path = self.files.gateway_directory().join(CADDYFILE);
         let script = self.files.gateway_directory().join(QUEUES_FILE);
         // The gateway mounts it. Created here, or Docker makes it as root.

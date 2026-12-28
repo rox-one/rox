@@ -209,6 +209,7 @@ impl<R: ServiceRuntime, S: Store> LocalServices<R, S> {
         let formats = self.formats()?;
         formats.check(bundle, services)?;
         self.save_formats(&formats.started(bundle, services))?;
+        self.stop_failing(bundle, services).await?;
         // One service that does not come up must not keep the others off: only
         // those that wait for it are left out, and the first failure is told.
         let mut failed = BTreeSet::new();
@@ -237,6 +238,24 @@ impl<R: ServiceRuntime, S: Store> LocalServices<R, S> {
             }
         }
         outcome
+    }
+
+    /// Stop those of `services` that run and fail, so that they start in their
+    /// turn. After a restart of the computer the servers come up before the
+    /// databases, and a start would judge them by what they answered then.
+    async fn stop_failing(
+        &self,
+        bundle: &Bundle,
+        services: &[ServiceId],
+    ) -> Result<(), LocalError> {
+        let probes = self.runtime.probe(bundle).await.map_err(runtime)?;
+        let probes = probes.ok_or(LocalError::RuntimeSilent)?;
+        let services = services.iter().copied();
+        let failing: Vec<ServiceId> = services.filter(|service| service.fails(&probes)).collect();
+        if failing.is_empty() {
+            return Ok(());
+        }
+        self.runtime.stop(bundle, &failing).await.map_err(runtime)
     }
 
     /// Stop everything. The choice and the data stay.

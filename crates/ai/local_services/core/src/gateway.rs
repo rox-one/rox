@@ -82,6 +82,29 @@ const SHARED: &str = "\
 }
 ";
 
+/// The built app, which knows itself under `/app/`. A page of it that is no
+/// file is `index.html`; a missing part of the program is missing, or a tab
+/// that was open during an update would read the page as a script.
+const APP: &str = "\
+	redir / \"/app/?{query}\" 302
+	redir /app /app/ 308
+	handle_path /app/* {
+		root * /srv/app
+		header Cache-Control no-cache
+		@part path *.js *.css *.wasm *.woff2 *.json
+		handle @part {
+			file_server
+		}
+		handle {
+			try_files {path} /index.html
+			file_server
+		}
+	}
+	handle {
+		respond 404
+	}
+";
+
 /// The name of `service`'s own address, for one that answers requests.
 #[must_use]
 pub fn host(service: ServiceId) -> Option<String> {
@@ -176,8 +199,7 @@ pub fn caddyfile() -> String {
     }
     let _ = write!(
         app,
-        "\tredir /{STATUS_HOST} /{STATUS_HOST}/\n\thandle_path /{STATUS_HOST}/* {{\n\t\timport status_page\n\t}}\n\
-         \thandle {{\n\t\troot * /srv/app\n\t\ttry_files {{path}} /index.html\n\t\tfile_server\n\t}}\n"
+        "\tredir /{STATUS_HOST} /{STATUS_HOST}/\n\thandle_path /{STATUS_HOST}/* {{\n\t\timport status_page\n\t}}\n{APP}"
     );
     site(&mut text, None, &app);
     site(&mut text, Some(STATUS_HOST), "\timport status_page\n");

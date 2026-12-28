@@ -222,7 +222,11 @@ async fn install(
     installer.check_computer(&set, needs).await?;
     installer.load_images(&set).await?;
     installer.make_secrets(&set)?;
+    // One that this version cannot read leaves its images behind, no more.
+    let earlier = local.installed().ok().flatten();
     installer.place(&set)?;
+    let compose = Compose::new(files.clone());
+    compose.clear(&set.bundle).await?;
     let installed = format!(
         "Installed version {}. Copy {} together with the data: without it the data cannot be opened.",
         set.bundle.version,
@@ -235,11 +239,24 @@ async fn install(
     for module in modules {
         change = local.load(*module).await?;
     }
+    // Only now: until the new set runs, the earlier one can be put back.
+    let mut unused = earlier.map(|earlier| earlier.images).unwrap_or_default();
+    unused.retain(|image| !set.bundle.images.contains(image));
+    compose.remove_images(&unused).await?;
+    installer.remove_sets_except(Some(&set.bundle.version))?;
     let address = match set.bundle.gateway.http_port {
         80 => format!("http://{}", gateway::PLAIN_DOMAIN),
         port => format!("http://{}:{port}", gateway::PLAIN_DOMAIN),
     };
-    Ok(format!("{installed}\n{}\nOpen {address}", changed(&change)))
+    // A set may leave the app to the one on the computer.
+    let page = match &set.bundle.gateway.app_directory {
+        Some(_) => String::new(),
+        None => format!("/{}/", gateway::STATUS_HOST),
+    };
+    Ok(format!(
+        "{installed}\n{}\nOpen {address}{page}",
+        changed(&change)
+    ))
 }
 
 async fn uninstall(local: &Local, files: Files) -> Result<String, LocalCommandError> {

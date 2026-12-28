@@ -40,6 +40,8 @@ pub struct Bundle {
     pub flags: Option<PathBuf>,
     /// The gateway in front of the services.
     pub gateway: GatewaySettings,
+    /// The way to the person's own connections, closed until there are any.
+    pub connections: Option<Connections>,
     /// Compose services that prepare a service each time it has started and
     /// then end. Repeating one changes nothing.
     #[serde(default)]
@@ -78,6 +80,17 @@ pub struct GatewaySettings {
     pub app_directory: Option<PathBuf>,
     /// Extra Caddy routes of the app's address, `*.caddy`.
     pub routes_directory: Option<PathBuf>,
+}
+
+/// The containers that call other companies' services for the person. A set
+/// keeps them away from the internet until the person adds a connection.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Connections {
+    /// The Compose network that leads outside.
+    pub network: String,
+    /// The containers that then join it.
+    pub containers: Vec<String>,
 }
 
 const fn https_port() -> u16 {

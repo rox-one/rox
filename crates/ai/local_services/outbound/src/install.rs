@@ -33,8 +33,11 @@ const COMPOSE_AT_LEAST: (u32, u32) = (2, 24);
 const SECRETS_NOTE: &str = "\
 # Made on this computer by `roxd local install`. The data of the local services
 # cannot be opened without these values: copy this file together with the data,
-# and do not change what is here. Your own keys for models may be added as
-# ROXD_OWN_<NAME>=value.
+# and do not change what is here.
+#
+# Your own keys, for example for models, may be added as ROXD_OWN_<NAME>=value.
+# Until there is one, only link previews reach the internet from here.
+# ROXD_OWN_CONNECTIONS=on opens the way without a key, for example for webhooks.
 ";
 
 /// Why a set was not installed.
@@ -245,7 +248,7 @@ fn assignment(name: &str, value: &str) -> String {
 }
 
 /// The names a file of assignments gives a value to.
-fn assigned(text: &str) -> BTreeSet<String> {
+pub(crate) fn assigned(text: &str) -> BTreeSet<String> {
     text.lines()
         .filter(|line| !line.starts_with('#'))
         .filter_map(|line| line.split_once('='))
@@ -411,10 +414,29 @@ impl Installer {
         let link = self.files.bundle_link();
         match std::fs::remove_file(&link) {
             Err(error) if error.kind() != ErrorKind::NotFound => {
-                Err(FileError::from_io(&link, error).into())
+                return Err(FileError::from_io(&link, error).into());
             }
-            _ => Ok(()),
+            _ => {}
         }
+        self.remove_sets_except(None)
+    }
+
+    /// Remove the copies of sets that `version` replaced: each holds the whole
+    /// app. The directory a set was installed from is the person's and stays.
+    pub fn remove_sets_except(&self, version: Option<&str>) -> Result<(), InstallError> {
+        let sets = self.files.versions_directory();
+        let entries = match std::fs::read_dir(&sets) {
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+            entries => entries.map_err(file_error(&sets))?,
+        };
+        for entry in entries {
+            let entry = entry.map_err(file_error(&sets))?;
+            if version.is_none_or(|version| entry.file_name() != version) {
+                let path = entry.path();
+                std::fs::remove_dir_all(&path).map_err(file_error(&path))?;
+            }
+        }
+        Ok(())
     }
 }
 

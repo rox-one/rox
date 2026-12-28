@@ -94,6 +94,11 @@ impl Files {
         self.home.join(DIRECTORY).join(BUNDLE_DIRECTORY)
     }
 
+    /// The directory with the copies of sets, one per version.
+    pub(crate) fn versions_directory(&self) -> PathBuf {
+        self.home.join(DIRECTORY).join(VERSIONS_DIRECTORY)
+    }
+
     /// The directory of the set `version`, relative to the link and in full.
     pub(crate) fn version_directory(&self, version: &str) -> (PathBuf, PathBuf) {
         let relative = Path::new(VERSIONS_DIRECTORY).join(version);

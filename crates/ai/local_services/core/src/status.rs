@@ -201,6 +201,17 @@ impl ServiceId {
             |name: &&str| matches!(probes.get(*name), Some(Probe::Healthy | Probe::Running));
         self.service().containers.iter().all(answers)
     }
+
+    /// Whether a container of it is up and does not work.
+    pub(crate) fn fails(self, probes: &BTreeMap<String, Probe>) -> bool {
+        let fails = |name: &&str| {
+            matches!(
+                probes.get(*name),
+                Some(Probe::Restarting | Probe::Unhealthy)
+            )
+        };
+        self.service().containers.iter().any(fails)
+    }
 }
 
 const fn works(state: State) -> bool {

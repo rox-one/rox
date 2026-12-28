@@ -98,8 +98,19 @@ fn a_newer_set_takes_the_place_and_the_older_one_can_come_back() {
     let refused = computer.installer.place(&changed);
     assert!(matches!(refused, Err(InstallError::OtherContents(version)) if version == "1.0"));
 
+    computer.installer.place(&two).unwrap();
+    computer.installer.remove_sets_except(Some("2.0")).unwrap();
+    let kept = |version| computer.files.version_directory(version).1.exists();
+    assert_eq!([kept("1.0"), kept("2.0")], [false, true]);
+    assert!(
+        read(computer.files.bundle_link().join(bundle::FILE_NAME))
+            .unwrap()
+            .is_some()
+    );
+
     computer.installer.forget().unwrap();
     computer.installer.forget().unwrap();
+    assert!(!kept("2.0"));
     assert!(
         read(computer.files.bundle_link().join(bundle::FILE_NAME))
             .unwrap()

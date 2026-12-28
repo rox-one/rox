@@ -29,6 +29,18 @@ impl FakeRuntime {
     }
 }
 
+impl FakeRuntime {
+    fn failing(&self, services: &[ServiceId]) -> Vec<ServiceId> {
+        let running = self.running.lock().unwrap();
+        let fails = |service: &ServiceId| {
+            let probes = service.service().containers.iter();
+            let mut probes = probes.filter_map(|name| running.get(*name));
+            probes.any(|probe| matches!(probe, Probe::Restarting | Probe::Unhealthy))
+        };
+        services.iter().copied().filter(fails).collect()
+    }
+}
+
 impl ServiceRuntime for FakeRuntime {
     type Err = Refused;
 
@@ -37,7 +49,11 @@ impl ServiceRuntime for FakeRuntime {
     }
 
     async fn start(&self, _: &Bundle, services: &[ServiceId]) -> Result<(), Refused> {
-        let refused = |service: &ServiceId| self.refuse_start_of == Some(*service);
+        // Compose judges a container that is already up by its old answers.
+        let failing = self.failing(services);
+        let refused = |service: &ServiceId| {
+            self.refuse_start_of == Some(*service) || failing.contains(service)
+        };
         let started: Vec<ServiceId> = services.iter().copied().filter(|s| !refused(s)).collect();
         self.set(&started, Probe::Healthy);
         if services.iter().any(refused) {
@@ -191,6 +207,25 @@ async fn everything_stopped_is_stopped_and_not_broken() {
     assert_eq!(state(&local, ServiceId::Documents).await, State::Stopped);
     local.up().await.unwrap();
     assert_eq!(state(&local, ServiceId::Documents).await, State::Available);
+}
+
+#[tokio::test]
+async fn one_start_brings_everything_back_after_the_computer_restarted() {
+    let local = installed();
+    local.up().await.unwrap();
+    // The databases stay off then; the servers start alone and give up.
+    local
+        .runtime
+        .set(&[ServiceId::Database], Probe::Exited(255));
+    local
+        .runtime
+        .set(&[ServiceId::LiveUpdates], Probe::Restarting);
+    local.runtime.set(&[ServiceId::Documents], Probe::Unhealthy);
+
+    local.up().await.unwrap();
+    for service in [ServiceId::LiveUpdates, ServiceId::Documents] {
+        assert_eq!(state(&local, service).await, State::Available, "{service}");
+    }
 }
 
 #[tokio::test]
