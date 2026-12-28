@@ -19,5 +19,5 @@ pub mod service_unit;
 pub mod setup_mcp;
 pub mod transcript;
 
-/// Alias for [`model`] so callers can reference domain types via `macrod_core::domain`.
+/// Alias for [`model`] so callers can reference domain types via `roxd_core::domain`.
 pub use model as domain;

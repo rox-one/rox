@@ -21,7 +21,7 @@ pub const MAX_SNAPSHOT_LONGEST_SIDE_PX: u32 = 1_568;
 /// Maximum raw snapshot payload bytes aligned with `roxd` (256 KiB).
 pub const MAX_SNAPSHOT_BYTES: usize = 262_144;
 
-/// Live window metadata aligned with `roxd::executor::desktop_cua::DesktopWindowInfo`.
+/// Live window metadata aligned with `roxd_executor::desktop_cua::DesktopWindowInfo`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopWindowInfo {
@@ -33,7 +33,7 @@ pub struct DesktopWindowInfo {
     pub height: u32,
 }
 
-/// Platform OS permission state aligned with `roxd::executor::desktop_cua::DesktopPermissionStatus`.
+/// Platform OS permission state aligned with `roxd_executor::desktop_cua::DesktopPermissionStatus`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopPermissionStatus {

@@ -354,7 +354,9 @@ export function SplitPanel(props: SplitPanelProps) {
               <Panel
                 class={cn(
                   'touch:rounded-none touch:after:hidden touch:border-0! bg-panel transition-none',
-                  props.handle.isSpotLight() ? 'rounded-xl' : 'rounded-lg',
+                  props.handle.isSpotLight()
+                    ? 'rounded-xl'
+                    : 'rounded-window mercury:not-touch:shadow-window',
                   splitUnfocusedStyling() && 'split-panel-inactive',
                   {
                     'shadow-sm shadow-drop-shadow/50': splitUnfocusedStyling(),
@@ -363,6 +365,7 @@ export function SplitPanel(props: SplitPanelProps) {
                 )}
                 depth={isTouchDevice() ? 0 : 1}
                 hideBorder={isTouchDevice()}
+                edgeColor="var(--window-edge, var(--color-edge))"
               >
                 <Show when={hasSplitHeader()}>
                   <Panel.Header

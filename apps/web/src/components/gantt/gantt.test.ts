@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,

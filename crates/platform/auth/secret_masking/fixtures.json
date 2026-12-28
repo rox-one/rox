@@ -368,6 +368,18 @@
     "count": 1
   },
   {
+    "name": "Rox app key header under both names",
+    "text": [
+      "x-rox-user-api-key: abc123def456ghi789\n",
+      "x-macro-user-api-key: abc123def456ghi789"
+    ],
+    "expected": [
+      "x-rox-user-api-key: …[redacted 18 chars]\n",
+      "x-macro-user-api-key: …[redacted 18 chars]"
+    ],
+    "count": 2
+  },
+  {
     "name": "slack webhook",
     "text": [
       "https://hooks.slack.com/",

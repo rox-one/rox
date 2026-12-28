@@ -39,7 +39,7 @@ export type SelectTriggerProps<T extends ValidComponent = 'button'> =
 /** Shared appearance for select and searchable-combobox triggers. */
 export function selectTriggerClasses(className?: string): string {
   return cn(
-    'flex h-8 w-full items-center justify-between gap-2 rounded-full border border-edge-frame bg-control not-touch:elevated px-2 text-left text-ink-muted outline-none data-expanded:overlay-active data-expanded:text-ink focus-visible:ring-2 focus-visible:ring-edge-muted aria-invalid:border-failure data-invalid:border-failure',
+    'flex h-(--control-height-md) w-full items-center justify-between gap-2 rounded-control border border-edge-frame bg-control not-touch:elevated px-2 text-left text-ink-muted outline-none data-expanded:overlay-active data-expanded:text-ink focus-visible:ring-2 focus-visible:ring-edge-muted aria-invalid:border-failure data-invalid:border-failure',
     className
   );
 }

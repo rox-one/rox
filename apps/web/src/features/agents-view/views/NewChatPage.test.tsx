@@ -1,9 +1,5 @@
-import {
-  DEFAULT_LANGUAGE,
-  Language,
-  setInterfaceLanguage,
-  t,
-} from '@app/lib/i18n';
+import '@app/lib/i18n/vitest.setup';
+import { t } from '@app/lib/i18n';
 import type { InputAttachmentData } from '@channel/Input/types';
 import { CURSOR_MODELS } from '@core/component/AI/constant/cursor-models.fixture';
 import { Model } from '@core/component/AI/constant/model';
@@ -655,7 +651,7 @@ describe('agent-led new conversation', () => {
     ).toBeNull();
     const card = screen.getByRole('dialog');
     expect(card.classList.contains('p-0')).toBe(true);
-    expect(card.classList.contains('rounded-[28px]')).toBe(true);
+    expect(card.classList.contains('rounded-composer')).toBe(true);
     expect(card.classList.contains('w-[358px]')).toBe(true);
     expect(card.style.boxShadow).toBe('');
     expect(card.style.getPropertyValue('--glass-shadow')).toBe(
@@ -667,7 +663,7 @@ describe('agent-led new conversation', () => {
     expect(content?.className).not.toMatch(/m-2|bg-ink\/8|rounded-/);
     expect(content?.classList.contains('p-3')).toBe(true);
     expect(content?.classList.contains('gap-2')).toBe(true);
-    expect(name.classList.contains('rounded-full')).toBe(true);
+    expect(name.classList.contains('rounded-control')).toBe(true);
     fireEvent.click(name);
     expect(
       await screen.findByRole('textbox', { name: 'Search agents and models' })
@@ -2565,11 +2561,11 @@ describe('agent-led new conversation', () => {
             'min-h-11',
             'pl-2.5',
             'pr-3',
-            'rounded-full',
+            'rounded-control',
             'text-base',
             'leading-[22px]',
           ]
-        : ['h-7', 'min-h-7', 'pl-1.5', 'pr-2.5', 'rounded-full', 'text-sm'];
+        : ['h-7', 'min-h-7', 'pl-1.5', 'pr-2.5', 'rounded-control', 'text-sm'];
       for (const trigger of [...names, speed]) {
         for (const token of geometry)
           expect(trigger.classList.contains(token)).toBe(true);

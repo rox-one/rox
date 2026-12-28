@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import '@app/lib/i18n/vitest.setup';
 import { storageServiceClient } from '@service-storage/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';

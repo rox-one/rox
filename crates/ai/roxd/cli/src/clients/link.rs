@@ -13,7 +13,7 @@ use agent_runtime_protocol_core::connection::RuntimeChannel;
 use agent_runtime_protocol_core::schema::executor::ExecutorCapabilities;
 use agent_runtime_protocol_core::schema::v0::{ACCEPTS_AGENTS_CHANGED, RUNTIME_ACCEPTS_HEADER};
 use agent_runtime_protocol_outbound::websocket::connect_runtime;
-use macrod_core::ports::DialError;
+use roxd_core::ports::DialError;
 use tokio_tungstenite::tungstenite;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest as _;
 

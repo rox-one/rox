@@ -4,8 +4,8 @@
 //! Zero harness-specific branches: model caches, footer parsing, picker
 //! transitions, and confirmation checks delegate to [`HarnessAdapter`].
 
-use macrod_core::adapter::PickerStage;
-use macrod_core::domain::{DEFAULT_MODEL_SLUG, ModelSlug, ReasoningEffort, ScreenSnapshot};
+use roxd_core::adapter::PickerStage;
+use roxd_core::domain::{DEFAULT_MODEL_SLUG, ModelSlug, ReasoningEffort, ScreenSnapshot};
 
 use super::*;
 

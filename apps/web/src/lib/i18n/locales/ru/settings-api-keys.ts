@@ -1,10 +1,10 @@
 export default {
-  title: 'API-ключи',
-  createKey: 'Создать ключ',
+  title: 'API-ключи приложения',
+  createKey: 'Создать ключ приложения',
   yourKeys: 'Ваши ключи',
   loading: 'Загружаем ключи',
   loadFailed: 'Не удалось загрузить ключи.',
-  createFirst: 'Создайте первый API-ключ',
+  createFirst: 'Создайте первый ключ приложения',
   createFirstText:
     'С ключом программа обращается к Rox от вашего имени. Полностью он виден только при создании.',
   createFailed: 'Не удалось создать ключ',
@@ -13,7 +13,7 @@ export default {
   deleted: 'Ключ удалён',
   deleteFailed: 'Не удалось удалить ключ',
   created: 'Ключ создан',
-  newKey: 'Новый API-ключ',
+  newKey: 'Новый ключ приложения',
   close: 'Закрыть',
   name: 'Название',
   namePlaceholder: 'Например, CI или свои скрипты',
@@ -42,5 +42,8 @@ export default {
   expired: 'Истёк',
   expiredAt: 'Истёк {{date}}',
   expiresAt: 'Действует до {{date}}',
+  neverExpiresHint: 'Ключ будет действовать, пока вы его не удалите.',
+  chooseDate: 'Выберите будущую дату.',
+  customDate: 'Дата окончания',
   expiresOn: 'Ключ будет действовать до {{date}}.',
 };

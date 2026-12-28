@@ -19,10 +19,17 @@ import { DropdownMenu as KobalteDropdownMenu } from '@kobalte/core/dropdown-menu
 import { ThemeChipPill } from '@theme/components/ThemeChipPill';
 import { ThemeChips } from '@theme/components/ThemeChips';
 import { ThemeEditor } from '@theme/components/ThemeEditor';
-import { DEFAULT_THEMES, ROX_EXTENDED_THEMES } from '@theme/constants';
 import {
+  NEUTRAL_DARK_THEME,
+  NEUTRAL_LIGHT_THEME,
+  ROX_EXTENDED_THEMES,
+} from '@theme/constants';
+import {
+  builtInThemes,
   currentThemeId,
   darkModeTheme,
+  isMercuryInUse,
+  isThemeSaved,
   lightModeTheme,
   setDarkModeTheme,
   setIsThemeSaved,
@@ -57,6 +64,7 @@ import {
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AppearanceModePicker } from './components/appearance-mode-picker';
+import { MercuryThemeSettings } from './components/mercury-theme-settings';
 import { NavigationAppearanceSection } from './components/navigation-appearance-section';
 import { RoxMarkSettings } from './components/rox-mark-settings';
 import { SectionQuickBarSettings } from './components/section-quick-bar-settings';
@@ -357,8 +365,8 @@ function InterfaceThemeSelect(props: {
       .includes(filter().trim().toLowerCase());
   const builtIn = () =>
     isFeatureEnabled(enableRoxOverhaulThemes)
-      ? [...DEFAULT_THEMES, ...ROX_EXTENDED_THEMES]
-      : DEFAULT_THEMES;
+      ? [...builtInThemes(), ...ROX_EXTENDED_THEMES]
+      : builtInThemes();
   const defaults = () => builtIn().filter(matches);
   const customs = () => userThemes().filter(matches);
 
@@ -582,11 +590,11 @@ export function Appearance(props: { section?: 'all' | 'themes' } = {}) {
   const soupFilterPersistenceFlag = useFeatureFlag(enableSoupFilterPersistence);
   const [shouldPersistSoupFilters, setShouldPersistSoupFilters] =
     useSoupFilterPersistence();
-  const modeTheme = (mode: 'light' | 'dark') =>
-    themes().find(
-      (theme) =>
-        theme.id === (mode === 'light' ? lightModeTheme() : darkModeTheme())
-    ) ?? DEFAULT_THEMES.find((theme) => theme.mode === mode)!;
+  const themeWithId = (id: string) => themes().find((theme) => theme.id === id);
+  const lightTheme = () =>
+    themeWithId(lightModeTheme()) ?? themeWithId(NEUTRAL_LIGHT_THEME)!;
+  const darkTheme = () =>
+    themeWithId(darkModeTheme()) ?? themeWithId(NEUTRAL_DARK_THEME)!;
   // Following the device keeps both themes: only the matching one shows now.
   // With a fixed mode, picking a theme of the other mode switches to it, so a
   // click always changes the screen and survives a reload.
@@ -615,8 +623,8 @@ export function Appearance(props: { section?: 'all' | 'themes' } = {}) {
           >
             <AppearanceModePicker
               value={themeMode()}
-              lightTheme={modeTheme('light')}
-              darkTheme={modeTheme('dark')}
+              lightTheme={lightTheme()}
+              darkTheme={darkTheme()}
               onChange={(mode) => {
                 setThemeMode(mode);
                 applyTheme(resolveActiveThemeId());
@@ -661,6 +669,12 @@ export function Appearance(props: { section?: 'all' | 'themes' } = {}) {
             </Show>
           </SettingsCard>
         </SettingsSection>
+
+        {/* Not beside an open theme editor: a change here would restyle the page
+            and drop the draft. */}
+        <Show when={isMercuryInUse() && isThemeSaved()}>
+          <MercuryThemeSettings />
+        </Show>
 
         <RoxMarkSettings />
 

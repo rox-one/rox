@@ -266,7 +266,7 @@ async fn a_blocked_agent_on_an_unrecognized_screen_gets_one_needs_input_note() {
 
 #[test]
 fn claude_code_dialogs_remember_by_the_tool_its_transcript_names() {
-    use macrod_core::permission::Always;
+    use roxd_core::permission::Always;
     let bash = OpenTool {
         id: "toolu_1".to_owned(),
         title: "ls -la".to_owned(),

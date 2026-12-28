@@ -40,12 +40,12 @@ export function HomeWidgetFrame(props: {
     <section
       data-testid={`${props.id}-widget`}
       aria-label={title()}
-      class="flex h-full min-w-0 flex-col rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-4"
+      class="flex h-full min-w-0 flex-col rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-(--card-padding) shadow-card"
     >
       <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Dynamic
           component={catalog().icon}
-          class="size-4 shrink-0 text-ink-muted"
+          class="size-4 shrink-0 text-ink-muted mercury:text-accent"
           aria-hidden="true"
         />
         <h2 class="min-w-0 text-sm font-medium text-ink wrap-break-word">

@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toGanttDay } from './gantt-date';
 import {

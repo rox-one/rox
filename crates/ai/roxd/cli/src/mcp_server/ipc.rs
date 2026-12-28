@@ -20,9 +20,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_session_inbound::axum_router::CreateAgentSessionRequest;
-use macrod_core::adopted::AdoptRegistration;
-use macrod_core::domain::{AdoptedSessionId, SocketPath, SteeringMode, SteeringTarget};
-use macrod_core::mcp::{
+use roxd_core::adopted::AdoptRegistration;
+use roxd_core::domain::{AdoptedSessionId, SocketPath, SteeringMode, SteeringTarget};
+use roxd_core::mcp::{
     ConnectStatus, ConnectToolOutput, DaemonStatus, DisconnectToolOutput, IpcConnectRequest,
     IpcErrorCode, IpcRequest, IpcResponse, IpcSessionLookup, MAX_IPC_FRAME_BYTES, McpError,
     McpTransport, StatusToolOutput, decode_ipc_request, decode_ipc_response,
@@ -372,10 +372,7 @@ impl DaemonIpcState {
         }
     }
 
-    fn find_record(
-        &self,
-        lookup: &IpcSessionLookup,
-    ) -> Option<macrod_core::adopted::AdoptedRecord> {
+    fn find_record(&self, lookup: &IpcSessionLookup) -> Option<roxd_core::adopted::AdoptedRecord> {
         lookup
             .native_session_id
             .as_ref()
@@ -556,7 +553,7 @@ pub(crate) enum IpcClientError {
     Io(#[from] std::io::Error),
     /// Protocol encoding/decoding error.
     #[error("local IPC protocol error: {0}")]
-    Protocol(#[from] macrod_core::mcp::McpError),
+    Protocol(#[from] roxd_core::mcp::McpError),
 }
 
 /// Client for sending one bounded request to the local `macrod` daemon.
@@ -901,7 +898,7 @@ pub(crate) fn windows_pipe_name_for(
     sid: Option<&str>,
     macrod_dir: &Path,
     socket_segment: &str,
-) -> Result<SocketPath, macrod_core::domain::DomainError> {
+) -> Result<SocketPath, roxd_core::domain::DomainError> {
     use sha2::{Digest as _, Sha256};
 
     let canonical = std::fs::canonicalize(macrod_dir).unwrap_or_else(|_| macrod_dir.to_path_buf());
@@ -934,7 +931,7 @@ pub(crate) fn windows_pipe_name_for(
 pub(crate) fn windows_pipe_endpoint(
     macrod_dir: &Path,
     socket_segment: &str,
-) -> Result<SocketPath, macrod_core::domain::DomainError> {
+) -> Result<SocketPath, roxd_core::domain::DomainError> {
     let sid = windows_current_user_sid_string().ok();
     windows_pipe_name_for(sid.as_deref(), macrod_dir, socket_segment)
 }

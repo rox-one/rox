@@ -33,7 +33,8 @@ use rox_authorization_core::{
     ports::RoxAuthorizationService,
 };
 use rox_authorization_inbound::{
-    RoxAuthorizationExtractor, RoxAuthorizationState, USER_API_KEY_HEADER, UserOnly, is_program_run,
+    RoxAuthorizationExtractor, RoxAuthorizationState, USER_API_KEY_HEADERS, UserOnly,
+    is_program_run,
 };
 use rox_db_client::user::handles::{HandleError, claim_handle_for_team_in_tx};
 use rox_user_id::handle::MailboxHandle;
@@ -328,11 +329,11 @@ fn json_no_store<T: Serialize>(status: StatusCode, body: T) -> Response {
 }
 
 async fn reject_inference_key_in_app_api_key_header(request: Request, next: Next) -> Response {
-    if let Some(presented) = request
-        .headers()
-        .get(USER_API_KEY_HEADER)
-        .and_then(|v| v.to_str().ok())
-        && validate_app_header_not_inference_key(presented).is_err()
+    if USER_API_KEY_HEADERS
+        .iter()
+        .flat_map(|name| request.headers().get_all(*name))
+        .filter_map(|value| value.to_str().ok())
+        .any(|presented| validate_app_header_not_inference_key(presented).is_err())
     {
         return CabinetError::forbidden(
             "cross_domain_key_rejected",

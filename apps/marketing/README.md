@@ -9,13 +9,12 @@ The website has two palettes: light, the default (stored under its first name,
 `cream`: white page, ink `#16181b`), and dark. The theme toggle in the footer
 (`ThemeToggle`) switches between them and keeps
 the choice in `localStorage` under `macro-site-palette`. `?theme=cream` or
-`?theme=dark` pins a palette for one URL. `/changelog`, `/directory` and
+`?theme=dark` pins a palette for one URL. `/directory` and
 `/plugins` ignore both and are always light. The site does not follow the
 operating system's color scheme; `preferredPalette` in
 `src/features/setup/sitePalette.ts` says where to add that fallback. The
-inline first-paint scripts in `index.html` and `start.html` apply the same
-policy before any stylesheet loads, so keep the three in sync; `/start`, the
-homepage and embedded previews all follow it. The authenticated app is
+inline first-paint script in `index.html` applies the same policy before any
+stylesheet loads, so keep the two in sync. The authenticated app is
 unaffected.
 
 `src/styles/site-tokens.css` holds the shared look: the `--rx-*` colors for both
@@ -82,26 +81,41 @@ above Changelog is always shown. The one action is `SignupButton`; there
 is no public installer yet, so nothing offers a download. Page actions use
 `.rx-button`.
 
-Use `HomepageClosing` for the Sign Up button at the end of product and pricing pages. On a product page it also links to the product's guide in the documentation, and forwards the retired `#guide` anchors there. Do not add bottom signup sections to security, legal, reference docs, account deletion, partners, or download pages. Keep signup and interactive demo flows separate. Keep billing guidance in Pricing, redirect the retired Billing & Plans page there, and leave the keyboard shortcut reference in the app rather than the website.
+### Product pages
+
+Every product page (`PRODUCT_PAGES` in `core/product-pages.ts`) is one component,
+`views/ProductPage.tsx`, and one record of Russian text: a title, a lead, the scene to
+show, six facts, related modules and questions. To change or add a page, edit the
+record; the routes, the prerender list, the titles, the search data and the checks
+read the same file. Its icon and module name come from `core/modules.ts`, so the page,
+the menu and the homepage card always agree. Scenes that only a page uses are in
+`components/scenes/page-scenes.ts`.
+
+`/pricing`, `/replace-apps` and `/download` have their own views and the same parts:
+`Page`, `PageHero`, `PageQuestions` and `PageEnd` from `components/PageParts.tsx`, with
+the shared rules in `views/page.css`. The header and the closing section carry the same
+signup action on every page, and so does the hero of a product page. Keep billing
+guidance on `/pricing`.
+
+State only what the hosted app does today, not what the code can do; name what is
+planned with «Скоро». The guides, the plans and `/github` follow `seo/availability.json`
+by themselves. When GitHub, Cursor, Outlook, IMAP, MCP or the imports open in the app, also update the texts in
+`core/product-pages.ts` and `core/modules.ts`, the lists in `ConnectScene.tsx` and the
+mailboxes in `MailScene.tsx`, and the list of agent tools in `apps/docs/ru/product/agents.mdx`.
+
+The retired `/demo`, `/start` and `/tour` redirect to `/`
+(`seo/page-redirects.json`). Their code, the old product views and the components
+described under [Retired pages](#retired-pages) are still in `src/`, unreachable from
+the router, so that merges from upstream stay small. Do not link to them or mount them
+again; build new pages from the parts above.
+
+The social card is `public/og/rox-2026-12-28.png` (`DEFAULT_OG_IMAGE` in
+`src/app/utils/utilSeo.ts`). Give a new card a new file name, because networks cache
+the old address.
 
 Keep legal pages (`/terms`, `/privacy`, `/dpa`, `/partners/terms`, and `/delete-account`) on the shared `RouteLegal.css` layout: centered slab titles and dates, a 640px reading column, Inter body copy, and spaced section rules. Preserve legal wording, clause numbering, and DPA table navigation when changing presentation.
 
 Model-picker search fields use a borderless input with a subtle rounded focus ring around the complete search row, including the icon. Keep this styling local to the frozen marketing picker.
-
-Use Inter Variable at no more than 500 weight in website graphics and interactive demos: 500 for titles, tabs, and emphasis; 400 for table rows and body text. Preserve lighter existing text weights. Keep these graphic styles scoped away from page headings and the authenticated app.
-
-Use `demo-glass.css` for live graphic panels over gradients: 64% charcoal, a 16px backdrop blur, and a faint edge highlight. Let nested workspace canvases stay transparent and sidebars use a faint tint so they cannot cover the glass. Keep text fully opaque, nested popovers and overlaid mobile navigation solid, and the treatment quieter than Wall of Love cards. Reduced-transparency preferences use a solid panel. Apply this to feature-page and homepage graphics, not the authenticated app or video pixels.
-
-Marketing demos use `DemoInteractionBoundary`: wheel and touch gestures scroll
-the surrounding page until the visitor clicks or enters with the keyboard. The
-preview contents stay mounted but inert, preventing internal scroll capture and
-automatic focus jumps. The first click activates the demo without triggering an
-underlying action. Keep this gate invisible, with an accessible keyboard entry
-but no activation badge or extra visible button. Escape (after closing any native menu), clicking outside, or
-moving keyboard focus outside returns to preview mode and preserves demo state.
-Nested previews share one boundary; the standalone `/demo` route uses
-`DemoInteractionScope` and remains immediately interactive. Apply this shared
-boundary to new marketing demos rather than adding custom wheel handlers.
 
 ## Ownership and dependency boundary
 
@@ -147,111 +161,6 @@ before the explicit line break. Keep hero descriptions slightly narrower than
 the H1 across 2–3 balanced lines with no 1–3 word hanging last line; tune copy
 rather than changing font size. Phone copy remains free to wrap.
 
-The Email hero uses side-by-side Google and Microsoft signup links, matching the onboarding provider buttons and retaining the shared signup journey and CTA tracking. On phones, shorten the visible labels to provider names while keeping full accessible labels. Omit the separate provider compatibility caption and duplicated provider illustration section.
-
-`/sdk` introduces the TypeScript SDK (`@rox-one/sdk` on npm): what it is, what people build with it, and three setup steps, linking to npm for the rest. It is not an API reference. It is listed in the header and the footer. Its code windows stay dark on both palettes through the `--sdk-code-*` tokens in `sdk-page.css`.
-
-Email is the visual reference for product pages. Tasks, Channels, Documents,
-Agents, Calls, and Reviews use `ProductPage` on top of `FeaturePage`: centered
-Slab heroes, a 920px outer feature measure with 24px inset, left-aligned
-feature copy, practical FAQs, and the shared
-shared product closing CTA. The Email and CRM compositions remain independent.
-Focused `ProductDemo` subgraphics also share Email's cool glow, fine dotted
-texture, and bottom fade. The fade sits below the content so editors and
-reply controls remain readable.
-
-Product copy should name a real mechanism and explain what it enables: CRDT
-sync, direct agent edits, indexed email search, bidirectional references, or
-channel-based sharing. Verify claims against the implementation. Avoid vague
-“context,” “move work forward,” and “all in one place” headlines, demo narration
-as feature prose, and unqualified superiority claims. Explain technical terms
-once in plain language; keep demo disclosures in relevant FAQs. Omit small explanatory captions below
-product demos, including changing walkthrough narration inside their footer
-controls; retain useful keyboard shortcuts and controls.
-Write it the way the founder talks to another founder: plain words, “we,” the
-competitor by name when the comparison is specific, and why we built it.
-Keep punctuation light (commas only when truly needed for clarity) and write with natural, conversational flow rather than staccato parallelisms, em-dash punchlines, or formulaic openers.
-Feature and benefit introductions use two paragraphs (one for Calls) from `product-introductions.ts` immediately
-below the hero tutorial and above the feature sections. On phones, align product introductions and hero tutorials to the same 20px viewport inset: 12px from the page shell plus 8px from the product page, with no extra width inset on either element. Use the H2 section body
-typography: explain what we wanted from existing tools, then
-the one or two concrete benefits of Macro. Keep comparisons specific, distinguish
-product goals from shipped integrations, and preserve the founder's emphasis on
-agents in Chat, prioritization in Mail, writing and collaboration in Docs, and the
-unified event system in Routines.
-On `/replace-apps`, place the note below the hero, before the calculator, since that page has no video.
-Use a subtle increase in text brightness for emphasis in these introductions;
-keep the surrounding 370 font weight rather than rendering bold text.
-Use 33px type and -0.5px letter spacing for body slab headings on every non-homepage
-route, including features, benefits, documentation, and articles. Keep hero H1s,
-sans-serif headings, embedded app graphics, and `/` unchanged. Allow long body
-headings to wrap at that size instead of shrinking them. The shared rule lives in
-`src/styles/body-headings.css`.
-
-Demos are faithful to the signed-in app: its labels, layout, icons, and
-hover-only controls (the message toolbar appears on hover, as in the app).
-Interface icons are explicitly frozen from app revision
-`9aa2c2a8740a330289373121b93c786640b0d97e` in
-`src/assets/app-icons/system` (plus `share.svg`). Use that original Macro family
-for navigation, feature diagrams, demo controls, entity links, task status and
-priority glyphs; retain third-party brand logos and authored animated illustrations.
-Import only individual used assets through `@icon/system`, keeping the website
-independent of app runtime code. `src/styles/site-icons.css` mirrors the app's
-regular/bold weights in light and dark themes; preserve `data-macro-icon` and
-`currentColor`, and never apply the old 256-unit stroke overrides. Composer send
-actions use the app's bold arrow. See the icon snapshot README when refreshing.
-
-Don't invent chrome such as step chips or explanatory labels inside a mock, and
-don't show features the app doesn't have. Operating pointers use `DemoCursor`
-and `primitives/createDemoPointer`: a standard 20px dark mouse arrow with a stable hotspot,
-restrained click feedback, and element-relative positioning. Keep its last
-position when a target disappears; changing content or opening a menu must not
-remount the pointer. Use actor labels only when they explain who is editing,
-and use the caret variant for collaborator text insertion. Background agent
-updates do not need a simulated mouse. Size
-each `ProductDemo` to its scene with `height`/`mobileHeight` so a window is
-never mostly empty, and seed enough content that the first frame already
-reads as a real workspace.
-
-Product stories live in their feature's `components/*/*Stories.tsx` files.
-They reuse frozen product presentation and local workspace data. Call records
-and GitHub review details port the smallest presentation needed from the app;
-they do not initialize calls, run checks, post GitHub comments, or merge code.
-`createProductWalkthrough` and `createEmailWalkthrough` share the same clock:
-start when the configured portion is visible, preserve the remaining step delay
-while offscreen or hidden, and show a useful static result for reduced motion.
-`observeDemoTakeover` pauses the current scene when the visitor enters or edits it.
-Preserve edits while the demo is visible or a control inside it has focus.
-`DemoInteractionBoundary` may recreate an interacted demo after 30 seconds fully
-offscreen and unfocused; returning sooner cancels the reset. Hidden tabs do not
-run that timer. Use its `render` factory so scene state, timers, and cursors are
-recreated together. Standalone `/demo` visits keep manual control. Page scrolling
-alone does not enter a demo. The default start threshold is half the frame;
-scenes targeting a composer can require that input area to be fully visible.
-Repeatable feature stories use `loop` with a 6–10 second result hold (the short
-keyboard and folder tours use 5.5 seconds). Reset content, menus, selections,
-outputs, and scroll positions together before the next sequence. Never animate
-completed work backward. Hide the operating pointer during the result hold;
-retain it between actions within a sequence. Live-call previews and static
-workspace heroes remain available for exploration without automatic resets.
-Use `demoTypingActions` for new human-authored input: reveal one character at a
-time with short word and punctuation pauses, then hold briefly before sending.
-Schedule typing on the scene's shared clock so offscreen pauses, takeover, and
-resets apply to every character. Preserve existing conversation history and
-loaded records; incoming messages and values copied by a control are not human
-typing. Keep agent-generated content distinct from human input.
-Express scene steps as ordered actions with reading time before each action.
-Every automated mouse action must show the shared pointer before changing the
-UI, including account connection, inbox selection, Share, and Send. On phones,
-open the actual inbox menu before selecting its controls. Keep the pointer above
-local menu surfaces; keyboard shortcuts and background agent updates do not
-simulate mouse input.
-Approach a real control, click, show its menu, approach an option, select it, and
-hold the result. Share the local controls and save handlers with manual input;
-prevent menu autofocus during playback only. The task-creation scene is the
-reference for this sequence. Interaction tests cover
-that handoff, source links, thread replies, access selection, Sent drafts,
-transcript selection, and review filters. All changes stay local.
-
 Use website-owned files or third-party packages declared in this directory's
 `package.json`. Do not import `apps/web/src`, repository `packages`, app aliases
 such as `@core` or `@queries`, or `@rox-one/*` workspace packages. Copy the
@@ -289,8 +198,7 @@ bun run build
 
 Install workspace dependencies from the repository root first. The public dev
 server runs independently of the authenticated app. It serves the homepage,
-public feature and blog routes, `/download`, and `/start`;
-`/onboarding-preview.html` remains a development review entry. It does not host
+public feature and blog routes and `/download`. It does not host
 the authenticated `/app/*` routes. In standalone dev and preview servers,
 GET/HEAD navigation to `/app` or `/app/*` redirects to the same path and query
 on `VITE_APP_BASE_URL` (default `https://rox.one`), where signup and the real
@@ -306,8 +214,10 @@ is unchanged; run `apps/web` separately when testing local signup changes.
 as Rox), `mcp` (the public MCP server answers), `roxd` (RoxD has a release),
 `trustCenter` (security.rox.one is up) and `legal` (the company approved the terms, the
 privacy policy, the data processing agreement, the partner program and the account
-deletion page, `LEGAL_PAGES`). While `legal` is closed, these pages are not built and nothing
-links to them, and `/start` leaves out its questions about data. Read the file
+deletion page, `LEGAL_PAGES`), and what the hosted app connects: `outlook`, `imports`
+(Notion, Linear and Slack), `github` (also Cursor, whose sessions need a repository) and
+`billing` (paid plans can be chosen). While `legal` is closed, these pages are not built and nothing
+links to them. Read the file
 through `core/availability.ts`. A closed
 item is marked «Скоро» or left out, and its buttons open the web app: `/download`
 becomes “Rox в браузере” with the planned apps, unpublished `/download/…` paths
@@ -320,32 +230,22 @@ Store address in the app's `native-update-link.ts` and in `core/desktopDownloads
 
 ### Download page
 
-Once apps are published, `/download` is headed “Download Macro Alpha” and says “Available for macOS and
-Linux”. A Mac or Linux visitor gets one primary button for their own installer
-(the DMG for its Mac's chip, or the x86_64 AppImage) with its requirement caption, and the
-other platforms as quiet “Also available for …” links. Windows, ChromeOS,
-tablets (an iPad's Mac user agent is told apart by its touch screen) and
-undetected computers (and the prerendered HTML) get every installer as equal
-secondary buttons and a note pointing to the web app; Windows's note says a
-native Windows app is on the way. Platforms come from `DESKTOP_PLATFORMS` in
-`desktopDownloads.ts`, and only published ones are offered. A Mac's button is for the chip Chromium's
-architecture hint (`navigator.userAgentData`) reports, Apple silicon when the
-browser can't say, the other chip is the first “Also available for” link, and a
-browser that can't say adds "Not sure? Apple menu → About This Mac shows your
-chip." Off a Mac both read “Mac (Apple silicon)” and “Mac (Intel)”. Intel clicks
-send `platform: 'macos-intel'`.
+Until an app is published the page says that Rox runs in the browser and lists the
+planned apps as «Скоро». Once apps are published, a Mac or Linux visitor gets one
+primary button for their own installer (the DMG for its Mac's chip, or the x86_64
+AppImage) and the other systems as quiet links. Windows, ChromeOS, tablets (an iPad's
+Mac user agent is told apart by its touch screen), undetected computers and the
+prerendered HTML get every installer as equal secondary buttons and a link to the web
+app. Platforms come from `DESKTOP_PLATFORMS` in `desktopDownloads.ts`, and only
+published ones are offered. The chip comes from Chromium's architecture hint
+(`navigator.userAgentData`); a browser that can't say gets Apple Silicon and a line on
+how to check. Intel clicks send `platform: 'macos-intel'`.
 The buttons and links send `desktop_download_clicked` and link to
-`/download/mac`, `/download/mac-intel` and `/download/linux`, which redirect to the current release's
-installers (`seo/download-redirects.json`), so the page never names a version
-or calls GitHub. The separate “All releases” link opens GitHub. Below the
-installers, a Mobile app section shows the phone apps' QR codes behind an
-iPhone / Android toggle that starts on Android for Android visitors and on
-iPhone otherwise; the artwork is in `src/assets/mobile-qr/`. The
-app's Settings → Downloads page draws its codes from the store addresses instead.
-A phone that opens `/download` (below 768px)
-sees “Download Macro” with App Store and Google Play buttons, its own platform
-first, and no desktop installers, release link, or QR codes.
-Check the installer link, keyboard navigation, and desktop/mobile layouts.
+`/download/mac`, `/download/mac-intel` and `/download/linux`, which redirect to the
+current release's installers (`seo/download-redirects.json`), so the page never names a
+version. Phone apps show QR codes on a computer and store buttons on a phone, which
+never sees desktop installers. Check the installer link, keyboard navigation, and
+desktop and mobile layouts.
 
 Before the first prerender build, install Chromium with
 `bunx playwright install chromium --only-shell` (add `--with-deps` on Linux CI).
@@ -354,7 +254,7 @@ writes the public artifact to `apps/marketing/dist/`, verifies the standalone
 boundary, prerenders public pages, and finishes with the SEO migration gate.
 Describe task automation through agent assignments and linked pull-request status updates, without claiming that users never create tasks manually.
 
-The homepage uses Solid SSR and hydration through the same App router as feature pages. Prerender it with the website entry template so its styles load before hydration; reserve the signup template for `/start`. Keep SiteHeader mounted in RootLayout when navigating to or from `/`. `/start` retains its separate signup entry. Both Vite builds compile Tailwind so
+The homepage uses Solid SSR and hydration through the same App router as feature pages. Prerender it with the website entry template so its styles load before hydration. Keep SiteHeader mounted in RootLayout when navigating to or from `/`. Both Vite builds compile Tailwind so
 prerendered demos include their UI utilities before the client bundle loads.
 Build verification checks sample workspace controls, icons, avatars, and layout
 with the client bundle blocked on desktop and mobile, in both palettes.
@@ -364,8 +264,8 @@ HTML. It keeps the rules' text and order, so nothing changes when the files
 arrive; rules for hover and focus come with the files.
 It also checks that the homepage's first-painted heading retains its DOM node and
 geometry, then exercises the menus, search, the documentation, a stored dark palette, and phone
-signup routing. The standalone sample workspace and product demos are checked
-separately.
+signup routing. `scripts/verifyProductPages.ts` opens every product page, `/pricing`,
+`/replace-apps` and `/download` on a computer and a phone.
 
 Architecture regression tests create real temporary source graphs, CSS files,
 assets, and package symlinks. They verify that valid website references pass
@@ -402,16 +302,16 @@ changes to application routes, components, or providers.
 `vite preview` uses the same directory-index mapping for extensionless public
 URLs as the production CDN. `/crm` must serve `dist/crm/index.html`, never the
 homepage hydration entry. Unknown preview routes return 404. The build smoke
-check verifies that every product page's app screens render without horizontal
-overflow on a phone, in addition to homepage hydration, first-paint colors, and live theme changes in its shell
+check verifies that every product page renders its scene without horizontal
+overflow on a phone and a computer, in addition to homepage hydration, first-paint colors, and live theme changes in its shell
 and native previews.
 
 ## Changelog
 
 `/changelog` is a Russian page with an English name, built from merged pull requests of
 `rox-one/rox`. It lists only what already runs in the app, so it is empty until
-the first release that qualifies. The page is always light (`LIGHT_PATHS` in
-`sitePalette.ts`) and stays out of search results while it is empty.
+the first release that qualifies. The page follows the light and dark
+theme of the site and stays out of search results while it is empty.
 
 An entry is published when all of this holds:
 
@@ -449,17 +349,14 @@ note while a change still waits for one of them.
 
 ## Directory
 
-`/directory` is the Russian home page of rox.directory: how to choose AI by
-data. Its products are in `src/features/directory/core/products.ts`, with the
-meaning they have in the product line. None of them has launched, so each has a
-state and a planned address without a link, and the page has `noindex`. When one
-launches, change its `state` and link its address.
+Rox Directory is a site of its own, https://rox.directory, in `apps/directory`.
+`/directory` only sends visitors there.
 
 ## Plugins
 
 `/plugins` is a Russian page with the extensions and bots of Rox, and
-`/plugins/<package>` is the page of one package. These pages, `/directory` and
-the changelog are always light (`LIGHT_PATHS`) and share `light-page.css`.
+`/plugins/<package>` is the page of one package. These pages and `/directory` are
+always light (`LIGHT_PATHS`) and share `light-page.css`.
 
 The data comes from the signed list of packages in `extensions/index`, the
 Russian texts in `extensions/locales/ru` and the bot templates in
@@ -477,9 +374,23 @@ the package, when it finds a permission without a text (`PERMISSIONS` in
 (`GROUP_CATEGORIES` and `PLACED` in `scripts/plugins/build.ts`), or no Russian
 card, description, icon or bot template.
 
-The pages have `noindex`, and only `/directory` links to them: a package in the
+The pages have `noindex`, the site menu and rox.directory link to them: a package in the
 list may not work in the released app yet. Remove `noindex` in `PluginsPage.tsx`
 once the list holds only packages that are known to work there.
+
+## Plans and prices
+
+Rox's own plans, prices, limits and availability live only in `src/features/marketing/core/plan-catalog.ts`. The pricing cards, comparison matrix, signup comparison, calculators and quoted prices read it; do not type a current Rox price in a page. Dated blog posts keep the price of their day. A plan whose price is `unconfirmed` says so, and an unavailable or unconfirmed plan has no signup action. Sentences and calculators need an amount, so the build stops when a plan they quote is `unconfirmed`: remove the quotes first. Test new states with synthetic catalogs, not unpublished offers.
+
+`/replace-apps` lists the tools of `core/pricing-comparison.ts` as checkboxes and compares their yearly cost with one Rox plan. Prices of other companies carry the month they were checked (`PRICES_CHECKED` in `core/savings-calculator.ts`); check them again before changing that month.
+
+## Retired pages
+
+The sections from here to the end, except
+[Integrated documentation](#integrated-documentation) and
+[Product comparisons](#product-comparisons), describe components that no route mounts
+any more. They explain the code while it stays in the repository and set no rules for
+current pages.
 
 ## Feature-page pattern
 
@@ -1400,12 +1311,6 @@ Feature hero videos render with `TutorialVideoEmbed`, using the shared player di
 `/replace-apps` shares feature hero typography, combines app selection with the existing pricing `SavingsCalculator`. Keep its route registered for preload, prerender, and site search.
 
 Use `ProductCopy` in feature section headings and descriptions to render explicit product names as linked icon-and-name mentions. Every mention's `href` must be a prerendered route : the build's link check in `scripts/verify-seo.ts` fails the deploy on a broken internal link, and pull request CI does not run it, so run `bun run build` after adding one. Display only the icon and short product name (Mail, Tasks, etc.), omitting the Macro prefix. Keep them contextual: only the products a section links to, with no pills in hero copy or decorative examples. Agents appears on nearly every page, so mention it in one section per page, the one about agents. Keep each section heading to one line on desktop; a pill's icon adds about a character's width. A product must be listed in `ProductMention.tsx` to render as a mention. Link to the product page, preserve readable mobile wrapping, and use the actual product icon. Render mentions as underlined inline links with a 1px underline at 40% of the text color and no border, padding, or resting background; show a subtly rounded background only on hover, fading over 160ms and respecting reduced motion.
-
-Rox's own plans, prices, limits and availability live only in `src/features/marketing/core/plan-catalog.ts`. The pricing cards, comparison matrix, signup comparison, calculators and quoted prices read it; do not type a current Rox price in a page. Dated blog posts keep the price of their day. A plan whose price is `unconfirmed` shows “Price not confirmed”, and an unavailable or unconfirmed plan has no signup action. Sentences and calculators need an amount, so the build stops when a plan they quote is `unconfirmed`: remove the quotes first. Test new states with synthetic catalogs, not unpublished offers.
-
-Pricing uses `ProductPage` and `ProductHero`, an annual/monthly billing toggle (annual first) over open Free/Pro/Business/Max plan rows (Pro is self-serve and monthly; Business and Max are white-glove, with a Talk to sales link), an expandable semantic comparison table, the shared savings calculator, and `FeaturePageFaq`. Keep pricing FAQ typography identical to feature FAQs; do not reintroduce slab FAQ headings or separate pricing disclosure styles. Use `HomepageClosing` inside the feature-page wrapper.
-
-On `/replace-apps`, combine the replacement logos and savings calculator into one selectable app grid, separated from the hero by a thin rule. Use an 80px rounded icon surface, a plus badge, a 1px green selected border, a 22px selected check badge, and 11px app labels at weight 350. Use the higher listed comparison plan without a dropdown, and group Google apps into one Google Workspace entry. Show only the app name under each icon; keep plan prices and inputs out of the grid. Keep the apps in one horizontally scrolling row with a styled range control and arrow buttons; retain touch and keyboard scrolling. Calculate estimated annual savings automatically in a right-aligned ledger below, with per-seat cost, seats and annual total, Macro cost, and a double-underlined savings total. Keep all four ledger rows equal in height and the seat picker borderless. Count bundled Microsoft apps as one subscription; automatic supplementary rates live in `replacement-app-costs.ts`. Keep the standard calculator on `/pricing`.
 
 ### Forms feature page
 

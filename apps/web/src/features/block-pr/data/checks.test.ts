@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { ChangesProvider, useChanges } from '@app/features/changes/changes';
 import { t } from '@app/lib/i18n';
 import { checkDurationText } from '@entity/composed/list-entity/foreign';

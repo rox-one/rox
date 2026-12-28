@@ -301,7 +301,7 @@ export function MessageList(props: MessageListProps) {
                       <div class="macro-message-width macro-message-padding w-full">
                         <div
                           class={cn(
-                            'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-[28px]',
+                            'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-composer',
                             props.hiddenChipFocused &&
                               'overlay-[color-mix(in_oklab,var(--color-ink)_2%,transparent)]'
                           )}

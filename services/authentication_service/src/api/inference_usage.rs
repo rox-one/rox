@@ -26,7 +26,8 @@ use rox_authorization_core::{
     ports::RoxAuthorizationService,
 };
 use rox_authorization_inbound::{
-    RoxAuthorizationExtractor, RoxAuthorizationState, USER_API_KEY_HEADER, UserOnly, is_program_run,
+    RoxAuthorizationExtractor, RoxAuthorizationState, USER_API_KEY_HEADERS, UserOnly,
+    is_program_run,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -262,13 +263,13 @@ pub struct InferenceAdmissionErrorResponse {
     pub remaining_micro_usd: Option<u64>,
 }
 
-/// Reject OmniRoute inference keys presented in `x-macro-user-api-key` before any auth lookup.
+/// Reject OmniRoute inference keys presented in `x-rox-user-api-key` before any auth lookup.
 async fn reject_inference_key_in_app_api_key_header(request: Request, next: Next) -> Response {
-    if let Some(presented) = request
-        .headers()
-        .get(USER_API_KEY_HEADER)
-        .and_then(|value| value.to_str().ok())
-        && let Err(err) = validate_app_header_not_inference_key(presented)
+    if let Some(err) = USER_API_KEY_HEADERS
+        .iter()
+        .flat_map(|name| request.headers().get_all(*name))
+        .filter_map(|value| value.to_str().ok())
+        .find_map(|presented| validate_app_header_not_inference_key(presented).err())
     {
         return usage_error_response(InferenceUsageError::from(err));
     }
@@ -672,6 +673,7 @@ mod tests {
         AuthorizedUserApiKey, InternalIdentityClaims, RoxAuthorizationError, ValidatedCredential,
         ValidatedIdentity,
     };
+    use rox_authorization_inbound::USER_API_KEY_HEADER;
     use serde_json::json;
     use shared_types::user::UserContext;
     use tower::ServiceExt;

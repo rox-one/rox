@@ -42,6 +42,7 @@ export function MessageCard(props: MessageCardProps) {
         <ComposerSurface
           ref={motion.setCard}
           as="div"
+          resting
           class={cn(
             'relative p-4 outline-none',
             props.isTouch && 'rounded-lg bg-surface-1 border border-edge-muted',

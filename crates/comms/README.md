@@ -52,6 +52,7 @@ lists what this group may depend on. `just hakari` reports edges that break it.
 | [`messenger_bot/core`](messenger_bot/core/AGENTS.md) (package `messenger_bot_core`) | Part of `messenger_bot`: the domain: models, ports and services. No I/O. |
 | [`messenger_bot/inbound`](messenger_bot/inbound/AGENTS.md) (package `messenger_bot_inbound`) | Part of `messenger_bot`: the `/messenger-bots` routes. |
 | [`messenger_bot/outbound`](messenger_bot/outbound/AGENTS.md) (package `messenger_bot_outbound`) | Part of `messenger_bot`: storage, token sealing and the messengers' HTTP adapters. |
+| [`rox_feed`](rox_feed/) | Part of the news feed: post, comment and reaction types and the rules for their text, links and visibility. |
 | [`slack_integration`](slack_integration/AGENTS.md) | Part of the channels/chat (messaging) feature — lets a team bring its Slack history into Macro. |
 | [`slack_integration/core`](slack_integration/core/AGENTS.md) (package `slack_integration_core`) | Part of `slack_integration`: the domain: models, ports and services. No I/O. |
 | [`slack_integration/inbound`](slack_integration/inbound/AGENTS.md) (package `slack_integration_inbound`) | Part of `slack_integration`: the inbound adapters: HTTP routes, AI tools, workers and listeners that drive the core. |

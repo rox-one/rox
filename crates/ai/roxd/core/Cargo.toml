@@ -1,6 +1,6 @@
 [package]
 edition = "2024"
-name = "macrod_core"
+name = "roxd_core"
 publish = false
 version = "0.1.0"
 

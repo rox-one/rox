@@ -1,7 +1,7 @@
 //! Pure adopted-session domain records, registration types, and idempotent
 //! matching/merging rules.
 //!
-//! Persistence and async tailing/steering live in `macrod_cli::adopted`.
+//! Persistence and async tailing/steering live in `roxd_cli::adopted`.
 
 use std::path::PathBuf;
 

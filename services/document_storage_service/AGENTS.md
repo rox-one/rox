@@ -30,18 +30,17 @@ Soup: `crates/graphql/graphql_soup`. Content: `crates/documents/collab_surface`,
   [Local upgrade](../../infra/local/openbao/README.md#retained-volume-rsa-to-es256-upgrade)
 - Bots' browsers are optional: [settings](../../docs/runbooks/bot-browsers.md).
 - `/agent-approvals/agent` takes only an agent's API key; card routes a session.
-- CORS keeps `x-macro-crm-access-signal` for older bundles only.
-- Debug worker stacks are 8 MiB (`src/main.rs`); increase stack size rather
-  than boxing futures for room.
+- CORS keeps `x-macro-crm-access-signal` for old bundles.
+- Debug worker stacks are 8 MiB (`src/main.rs`); raise that, don't box futures.
 - `connection_gateway`, `delete_document_worker` and `location_check` are
   default features; keep them enabled locally.
-- Keep dev primary pool limits in `src/db_pools.rs` (8 GiB shared).
-- Folder duplicate/trash/restore/delete run on their own task so a dropped
-  request can't stop them partway; realtime nudges follow commits on
+- Keep dev primary pool limits in `src/db_pools.rs` (8 GiB).
+- Folder duplicate/trash/restore/delete run on their own task, safe from a dropped
+  request; realtime nudges follow commits on
   `event_broker_tracker` so shutdown drains them.
 - DOCX exports key on part hashes; live exports key on room version and
   `DOCX_EXPORT_REVISION` (bump for new save output). Never reuse id-only
-  archives. `/search` & gRPC (`rpc.rs`, :8447) share `search_lanes`.
+  archives. `/search`, gRPC (`rpc.rs`, :8447) share `search_lanes`.
 - A new REST route registers in `src/api/swagger.rs` (query-only schemas
   too), then `bun run gen-api cloud-storage` in `apps/web`.
 

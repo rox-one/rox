@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { QuickAccessList } from '@core/context/quickAccess/types';
 import type { EntityData, TaskEntity, TaskEntityWithProperties } from '@entity';
 import { dependencyExcludedIds } from '@property/core/task-dependencies';

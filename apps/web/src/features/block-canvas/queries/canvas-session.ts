@@ -35,6 +35,7 @@ import {
 import { createCanvasSeed, readSharedCanvas } from '../core/collaboration';
 import type { CanvasFile } from '../core/document-format';
 import { decodeCanvasPresence } from '../core/presence';
+import { createPageInUse } from '../primitives/page-in-use';
 
 type CanvasConnection = {
   source: LiveSyncSource;
@@ -312,6 +313,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
     bindings: { onRemoteState: () => {} },
     readonly: () => !options.canEdit(),
     snapshotStore: snapshots,
+    busy: createPageInUse(),
     makeChatter: copy.makeChatter,
   });
   const unsubscribeManager = manager.onStateChange(() => {

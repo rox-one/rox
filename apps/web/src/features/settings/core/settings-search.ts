@@ -32,6 +32,8 @@ type Setting = {
   conversationDefaults?: true;
   /** Listed only with `enable-custom-task-statuses` on. */
   customTaskStatuses?: true;
+  /** Listed only while light or dark mode uses the Mercury theme. */
+  mercury?: true;
 };
 export type SettingsSearchResult = Setting & {
   id: string;
@@ -263,6 +265,56 @@ const SETTINGS: Setting[] = [
     label: () => t('settingsSearch.colorTheme'),
     target: 'Color Theme',
     keywords: 'dark light system mode custom colour',
+  },
+  {
+    tab: 'Appearance',
+    title: 'Mercury',
+    label: () => t('mercuryTheme.title'),
+    target: 'Mercury',
+    keywords: 'theme glass look reset тема стекло вид сбросить',
+    mercury: true,
+  },
+  {
+    tab: 'Appearance',
+    title: 'Color · Mercury',
+    label: () => `${t('mercuryTheme.color')} · ${t('mercuryTheme.title')}`,
+    target: 'Mercury color',
+    keywords: 'accent colour tint buttons links theme акцент оттенок тема',
+    mercury: true,
+  },
+  {
+    tab: 'Appearance',
+    title: 'Color strength · Mercury',
+    label: () => `${t('mercuryTheme.strength')} · ${t('mercuryTheme.title')}`,
+    target: 'Mercury color strength',
+    keywords: 'saturation tint background colour theme насыщенность фон тема',
+    mercury: true,
+  },
+  {
+    tab: 'Appearance',
+    title: 'Transparency · Mercury',
+    label: () =>
+      `${t('mercuryTheme.transparency')} · ${t('mercuryTheme.title')}`,
+    target: 'Mercury transparency',
+    keywords: 'opacity translucent glass blur theme стекло размытие тема',
+    mercury: true,
+  },
+  {
+    tab: 'Appearance',
+    title: 'Rounding · Mercury',
+    label: () => `${t('mercuryTheme.radius')} · ${t('mercuryTheme.title')}`,
+    target: 'Mercury rounding',
+    keywords: 'corner corners radius rounded theme углы радиус тема',
+    mercury: true,
+  },
+  {
+    tab: 'Appearance',
+    title: 'Density · Mercury',
+    label: () => `${t('mercuryTheme.density')} · ${t('mercuryTheme.title')}`,
+    target: 'Mercury density',
+    keywords:
+      'compact loose spacing size theme компактно свободно отступы тема',
+    mercury: true,
   },
   {
     tab: 'Appearance',
@@ -558,7 +610,7 @@ const SETTINGS: Setting[] = [
     title: 'Create and revoke API keys',
     label: () => t('settingsSearch.createAndRevokeApiKeys'),
     keywords:
-      'token secret developer authentication x-macro-user-api-key доступ к приложению',
+      'token secret developer authentication x-rox-user-api-key x-macro-user-api-key доступ к приложению',
   },
   {
     tab: 'Account',
@@ -711,6 +763,7 @@ const GATED_SETTINGS = [
   'calendarTeamSharing',
   'conversationDefaults',
   'customTaskStatuses',
+  'mercury',
 ] as const;
 
 export function searchSettings(
@@ -735,6 +788,8 @@ export function searchSettings(
     conversationDefaults?: boolean;
     /** Whether Settings › Tasks shows task statuses. */
     customTaskStatuses?: boolean;
+    /** Whether Settings › Appearance shows the Mercury theme's settings. */
+    mercury?: boolean;
   } = {}
 ): SettingsSearchResult[] {
   const tokens = words(query);

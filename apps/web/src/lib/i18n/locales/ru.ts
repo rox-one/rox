@@ -99,6 +99,7 @@ import mailView from './ru/mail-view';
 import markdownEditor from './ru/markdown-editor';
 import markdownImage from './ru/markdown-image';
 import meetings from './ru/meetings';
+import mercuryTheme from './ru/mercury-theme';
 import messageActions from './ru/message-actions';
 import messengerBots from './ru/messenger-bots';
 import mobile from './ru/mobile';
@@ -295,6 +296,7 @@ export default {
   settingsAccount,
   settingsApiKeys,
   settingsAppearance,
+  mercuryTheme,
   settingsMachines,
   settingsMail,
   settingsNavigation,

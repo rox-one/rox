@@ -191,7 +191,7 @@ it.each(['user-id', 'another-user'])(
   }
 );
 
-it('only autofocuses when the panel opens, not when a tab becomes visible', () => {
+it('only autofocuses when the panel opens with focus requested', () => {
   mocks.source = {
     thread: () => undefined,
     parent: () => ({ type: 'call', id: 'call-id' }),

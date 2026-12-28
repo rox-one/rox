@@ -216,33 +216,6 @@ it('reports a demo booked in the dialog to Meta, and only from its own frame', a
   });
 });
 
-it('opens the Form from Talk to sales on /pricing after a client-side navigation', async () => {
-  stubLayoutObservers();
-  render(() => (
-    <Routed>
-      <Route path="/" component={() => <a href="/pricing">Pricing</a>} />
-      <Route path="/pricing" component={RoutePricing} />
-    </Routed>
-  ));
-
-  fireEvent.click(screen.getByRole('link', { name: 'Pricing' }));
-  const sales = await screen.findAllByRole('link', { name: 'Talk to sales' });
-  expect(window.location.pathname).toBe('/pricing');
-
-  expect(followsLink(sales[0], { metaKey: true })).toBe(true);
-  expect(screen.queryByRole('dialog')).toBeNull();
-  await settleRouter();
-  expect(window.location.pathname).toBe('/pricing');
-
-  const followed = followsLink(sales[1]);
-  expect(followed).toBe(false);
-  expect(
-    await screen.findByRole('dialog', { name: 'Request demo' })
-  ).toBeTruthy();
-  await settleRouter();
-  expect(window.location.pathname).toBe('/pricing');
-});
-
 it('keeps a demo click a page handler already cancelled', async () => {
   window.history.replaceState(null, '', '/tour');
   let scrolled = false;

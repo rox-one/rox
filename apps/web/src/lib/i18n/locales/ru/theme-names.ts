@@ -4,6 +4,7 @@ export default {
   roxDark: 'Rox тёмная',
   roxLight: 'Rox светлая',
   roxSky: 'Rox голубая',
+  mercury: 'Ртуть',
   gruvbox: 'Осенний мох',
   void: 'Пустота',
   ember: 'Угли',

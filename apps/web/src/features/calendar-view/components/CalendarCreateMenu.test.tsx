@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import '@app/lib/i18n/vitest.setup';
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { Dropdown } from '@ui';

@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { createSoupEntityRow } from '@app/features/soup/collection/rows';
 import { PROPERTY_OPTION_IDS } from '@property/constants';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';

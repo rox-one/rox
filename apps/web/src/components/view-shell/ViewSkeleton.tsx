@@ -118,7 +118,7 @@ function ControlPill(props: { control: string | number; class?: string }) {
     <span
       aria-hidden="true"
       class={cn(
-        'skeleton inline-flex h-8 shrink-0 items-center rounded-full text-sm text-transparent select-none',
+        'skeleton inline-flex h-(--control-height-md) shrink-0 items-center rounded-control text-sm text-transparent select-none',
         typeof props.control === 'number'
           ? (ISLAND_WIDTH[props.control] ?? 'w-8')
           : 'px-3',
@@ -172,7 +172,7 @@ function Main(props: {
       <Show when={isTouchDevice() && props.searchPlaceholder}>
         {(placeholder) => (
           <ViewShell.Header>
-            <div class="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-full border border-edge-button bg-control not-touch:elevated px-3 text-ink-placeholder text-sm">
+            <div class="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-control border border-edge-button bg-control not-touch:elevated px-3 text-ink-placeholder text-sm">
               <MagnifyingGlassIcon class="size-4 shrink-0 text-ink-extra-muted" />
               <span class="truncate">{placeholder()}</span>
             </div>

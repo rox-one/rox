@@ -6,17 +6,14 @@ credentials → `crates/ai/sessions/agent_egress`; ACP wire protocol →
 `crates/ai/sessions/agent_runtime_protocol`. Layers: [`core`](core/AGENTS.md), [`inbound`](inbound/AGENTS.md), [`outbound`](outbound/AGENTS.md).
 
 ## Recipes
-
 - Changed `container/` or the sidecar: `just rebuild-daytona` or
   `just build-local --force`; other recipes silently reuse a stale image.
 
 ## Checks
-
 - `just rust-nextest -p agent_harness_core -p agent_harness_inbound -p agent_harness_outbound --lib --test-threads=2` (`SQLX_OFFLINE`
   unset); run the database-backed suite with process isolation, as CI does.
 
 ## Gotchas
-
 - A session's commands run one at a time on its worker
   (`core/src/service/queue.rs`): keep deduplication and state changes there.
 - `admit_open` (open, with the kind it spawns) and `hold_coder_to_staff`
@@ -47,6 +44,5 @@ credentials → `crates/ai/sessions/agent_egress`; ACP wire protocol →
   sender's zone; models have no other source, so no composition path drops them.
 
 ## Related
-
 - [Runtimes runbook](../../../../docs/runbooks/agent-harness-runtimes.md) (presence,
   reattach, fan-out), [sessions runbook](../../../../docs/runbooks/agent-sessions.md)

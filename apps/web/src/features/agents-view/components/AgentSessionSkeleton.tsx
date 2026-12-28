@@ -26,7 +26,7 @@ export function AgentSessionSkeleton() {
             <div class="composer-anchor mx-auto flex w-full max-w-[896px] flex-col gap-2">
               <Skeleton.Box
                 radius="xl"
-                class="h-23 w-full rounded-[28px] touch:h-12.5 touch:rounded-[32px]"
+                class="h-23 w-full rounded-composer touch:h-12.5 touch:rounded-[32px]"
               />
             </div>
           </div>

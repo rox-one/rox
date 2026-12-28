@@ -2,6 +2,7 @@ use std::sync::Mutex;
 
 use notification_core::models::mobile::PushType;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
+use serde_json::json;
 
 use super::*;
 
@@ -187,4 +188,94 @@ async fn nothing_is_sent_while_the_choices_cannot_be_read(db: PgPool) {
 
     assert!(result.is_err());
     assert!(sent.letters.lock().unwrap().is_empty());
+}
+
+/// Hands out one digest: Lin mentioned Grace.
+struct OneDigest(&'static str);
+
+impl DigestBatcher for OneDigest {
+    async fn add_to_digest(
+        &self,
+        _notification: &UserNotificationRow<serde_json::Value>,
+        _send_after: Duration,
+    ) -> Result<(), Report> {
+        Ok(())
+    }
+
+    async fn claim_ready_digest(&self) -> Result<ClaimResult<DigestBatch>, Report> {
+        let row: UserNotificationRow<serde_json::Value> = serde_json::from_value(json!({
+            "owner_id": format!("macro|{}", self.0),
+            "id": uuid::Uuid::nil(),
+            "notification_event_type": "channel_message_reply",
+            "entity_id": "a",
+            "entity_type": "channel",
+            "sent": true,
+            "state": "unseen",
+            "created_at": "2026-12-28T00:00:00Z",
+            "updated_at": "2026-12-28T00:00:00Z",
+            "viewed_at": null,
+            "deleted_at": null,
+            "notification_metadata": {
+                "userId": format!("macro|{LIN}"),
+                "text": "lin.private wrote to macro|nobody",
+                "people": [{ "id": format!("macro|{GRACE}") }, { "id": format!("macro|{LIN}") }],
+            },
+            "sender_id": format!("macro|{LIN}"),
+        }))?;
+        Ok(ClaimResult::Ready(DigestBatch {
+            user_id: user(self.0),
+            notifications: vec![row.into_tagged()],
+        }))
+    }
+}
+
+async fn claimed(db: PgPool, reader: &'static str) -> Result<(String, serde_json::Value), Report> {
+    let digests = ShownAddresses::new(OneDigest(reader), db);
+    let ClaimResult::Ready(batch) = digests.claim_ready_digest().await? else {
+        panic!("a digest");
+    };
+    assert_eq!(batch.user_id, user(reader));
+    let [row] = batch.notifications.try_into().expect("one notification");
+    assert_eq!(
+        row.notification_metadata.tag().as_ref(),
+        "channel_message_reply"
+    );
+    Ok((
+        row.sender_id.expect("a sender").to_string(),
+        row.notification_metadata.into_content(),
+    ))
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_digest_is_written_from_the_ids_people_show(db: PgPool) {
+    people(&db).await;
+
+    let (sender, metadata) = claimed(db, GRACE).await.unwrap();
+
+    assert_eq!(sender, "macro|lin@rox.one");
+    assert_eq!(
+        metadata,
+        json!({
+            "userId": "macro|lin@rox.one",
+            "text": "lin.private wrote to macro|nobody",
+            "people": [{ "id": format!("macro|{GRACE}") }, { "id": "macro|lin@rox.one" }],
+        }),
+        "the words of a message stay as they are"
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_digest_keeps_its_readers_own_id(db: PgPool) {
+    people(&db).await;
+
+    let (sender, _) = claimed(db, LIN).await.unwrap();
+
+    assert_eq!(sender, format!("macro|{LIN}"));
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn no_digest_is_written_while_the_choices_cannot_be_read(db: PgPool) {
+    db.close().await;
+
+    assert!(claimed(db, GRACE).await.is_err());
 }

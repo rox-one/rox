@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     name: 'graphics',
     environment: 'jsdom',
+    setupFiles: ['tests/helpers/pointer-capture.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
   },
 });

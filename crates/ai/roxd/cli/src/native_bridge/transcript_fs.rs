@@ -1,16 +1,16 @@
 //! Thin filesystem walker that executes a pure [`TranscriptSearchPlan`] from
-//! [`macrod_core::adapter::HarnessAdapter`].
+//! [`roxd_core::adapter::HarnessAdapter`].
 //!
 //! Contains zero harness-specific branching: every path pattern and first-line
-//! `cwd` parser lives inside the adapter in `macrod_core`.
+//! `cwd` parser lives inside the adapter in `roxd_core`.
 
 use std::collections::HashSet;
 use std::io::BufRead as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use macrod_core::adapter::{HarnessAdapter, TranscriptSearchPlan, adapter_for};
-use macrod_core::domain::{HarnessKind, NativeSessionId};
+use roxd_core::adapter::{HarnessAdapter, TranscriptSearchPlan, adapter_for};
+use roxd_core::domain::{HarnessKind, NativeSessionId};
 
 /// Discover a native transcript path for `kind` under `home` when one was not
 /// provided explicitly.

@@ -1,12 +1,12 @@
 //! Thin async JSON-RPC 2.0 MCP stdio loop for `roxd mcp`.
 //!
 //! Reads newline-delimited frames bounded at [`MAX_IPC_FRAME_BYTES`] (256 KiB),
-//! dispatches protocol methods purely via [`macrod_core::mcp::dispatch_jsonrpc_line`],
+//! dispatches protocol methods purely via [`roxd_core::mcp::dispatch_jsonrpc_line`],
 //! and hands validated tool calls to the injected async executor.
 
 use std::future::Future;
 
-use macrod_core::mcp::{MAX_IPC_FRAME_BYTES, McpDispatch, McpToolCall, dispatch_jsonrpc_line};
+use roxd_core::mcp::{MAX_IPC_FRAME_BYTES, McpDispatch, McpToolCall, dispatch_jsonrpc_line};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufRead, AsyncWrite, AsyncWriteExt as _};
 

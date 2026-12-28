@@ -1,6 +1,7 @@
 use super::*;
 use event_stream_core::models::ControlEvent;
 use event_stream_core::models::NormalizedEvent;
+use rox_authorization_inbound::USER_API_KEY_HEADER;
 
 #[test]
 fn stream_errors_map_to_their_statuses() {

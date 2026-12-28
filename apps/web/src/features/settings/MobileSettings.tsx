@@ -24,6 +24,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { useOutlookAvailable } from '@queries/auth/outlook-link';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
 import { useRoxComputersRollout } from '@queries/computers/computers';
+import { isMercuryInUse } from '@theme/signals/themeSignals';
 import { Show, Suspense } from 'solid-js';
 import { useMobileSettings } from './context/mobile-settings';
 import { MobileSettingsSheet } from './MobileSettingsSheet';
@@ -130,6 +131,7 @@ export function MobileSettings() {
         calendarTeamSharing={calendarTeamSharing()}
         conversationDefaults={conversationDefaults().enabled}
         customTaskStatuses={customTaskStatuses().enabled}
+        mercury={isMercuryInUse()}
         name={displayName()}
         email={email() ?? ''}
         headerAccessory={

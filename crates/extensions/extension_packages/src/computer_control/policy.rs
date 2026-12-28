@@ -55,7 +55,7 @@ const PASSWORD_MANAGERS_MACOS: &[&str] = &[
     "com.nordpass.macos.beta",
 ];
 
-/// Hard-denied bundle substrings aligned with `roxd::executor::desktop_cua`.
+/// Hard-denied bundle substrings aligned with `roxd_executor::desktop_cua`.
 const DENIED_BUNDLE_SUBSTRINGS: &[&str] = &[
     "com.macro.passwords",
     "com.rox.passwords",
@@ -81,7 +81,7 @@ const DENIED_BUNDLE_SUBSTRINGS: &[&str] = &[
     "com.macro.consent",
 ];
 
-/// Hard-denied window title substrings aligned with `roxd::executor::desktop_cua`.
+/// Hard-denied window title substrings aligned with `roxd_executor::desktop_cua`.
 const DENIED_TITLE_PATTERNS: &[&str] = &[
     "passwords",
     "keychain",
@@ -228,7 +228,7 @@ pub fn protected_owner_rule(owner: &str, extra_protected_apps: &[String]) -> Opt
     None
 }
 
-/// Evaluate the immutable hard deny-list aligned with `roxd::executor::desktop_cua`.
+/// Evaluate the immutable hard deny-list aligned with `roxd_executor::desktop_cua`.
 ///
 /// Returns `Some(rule_id)` when either `app_bundle_id` or `window_title` is forbidden.
 pub fn check_hard_deny_list(app_bundle_id: &str, window_title: &str) -> Option<&'static str> {

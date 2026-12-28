@@ -154,7 +154,7 @@ fn explicit_effort_selects_its_row_instead_of_the_highlighted_default() {
     assert_eq!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &sol,
                 Some(ReasoningEffort::High),
                 &picker
@@ -167,7 +167,7 @@ fn explicit_effort_selects_its_row_instead_of_the_highlighted_default() {
     assert_eq!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &sol,
                 Some(ReasoningEffort::XHigh),
                 &picker
@@ -180,7 +180,7 @@ fn explicit_effort_selects_its_row_instead_of_the_highlighted_default() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &astra,
                 Some(ReasoningEffort::High),
                 &picker
@@ -190,7 +190,7 @@ fn explicit_effort_selects_its_row_instead_of_the_highlighted_default() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &sol,
                 Some(ReasoningEffort::None),
                 &picker
@@ -200,7 +200,7 @@ fn explicit_effort_selects_its_row_instead_of_the_highlighted_default() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Confirmation,
+                roxd_core::adapter::PickerStage::Confirmation,
                 &sol,
                 Some(ReasoningEffort::High),
                 &picker
@@ -210,7 +210,7 @@ fn explicit_effort_selects_its_row_instead_of_the_highlighted_default() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &sol,
                 Some(ReasoningEffort::High),
                 &ScreenSnapshot::new(format!("{PICKER}\nConfirm access to this directory?"))
@@ -227,7 +227,7 @@ fn advanced_effort_requires_the_explicit_requested_level() {
     assert_eq!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &sol,
                 Some(ReasoningEffort::Ultra),
                 &picker
@@ -243,7 +243,7 @@ fn advanced_effort_requires_the_explicit_requested_level() {
     assert_eq!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::AdvancedEffort,
+                roxd_core::adapter::PickerStage::AdvancedEffort,
                 &sol,
                 Some(ReasoningEffort::Max),
                 &advanced
@@ -256,7 +256,7 @@ fn advanced_effort_requires_the_explicit_requested_level() {
     assert_eq!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::AdvancedEffort,
+                roxd_core::adapter::PickerStage::AdvancedEffort,
                 &sol,
                 Some(ReasoningEffort::Ultra),
                 &advanced
@@ -269,7 +269,7 @@ fn advanced_effort_requires_the_explicit_requested_level() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::Effort,
+                roxd_core::adapter::PickerStage::Effort,
                 &sol,
                 Some(ReasoningEffort::Ultra),
                 &advanced
@@ -279,7 +279,7 @@ fn advanced_effort_requires_the_explicit_requested_level() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::AdvancedEffort,
+                roxd_core::adapter::PickerStage::AdvancedEffort,
                 &sol,
                 Some(ReasoningEffort::High),
                 &advanced
@@ -289,7 +289,7 @@ fn advanced_effort_requires_the_explicit_requested_level() {
     assert!(
         codex
             .next_picker_step(
-                macrod_core::adapter::PickerStage::AdvancedEffort,
+                roxd_core::adapter::PickerStage::AdvancedEffort,
                 &sol,
                 Some(ReasoningEffort::Ultra),
                 &ScreenSnapshot::new("Allow multiple agents?\n› 1. Yes")

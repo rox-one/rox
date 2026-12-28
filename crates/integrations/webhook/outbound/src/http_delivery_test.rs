@@ -97,12 +97,15 @@ fn builds_signed_request_with_exact_broker_envelope() {
         Some(raw_body.as_slice())
     );
     assert_eq!(request.headers()[CONTENT_TYPE], "application/json");
-    assert_eq!(request.headers()[EVENT_HEADER], event.event_name);
-    assert_eq!(request.headers()[EVENT_ID_HEADER], event.event_id);
-    assert_eq!(request.headers()[TIMESTAMP_HEADER], timestamp);
-    assert_eq!(request.headers()[SIGNATURE_HEADER], signature);
+    for prefix in ["x-rox", "x-macro"] {
+        let header = |name: &str| &request.headers()[format!("{prefix}-{name}").as_str()];
+        assert_eq!(header("event"), event.event_name.as_str());
+        assert_eq!(header("event-id"), event.event_id.as_str());
+        assert_eq!(header("timestamp"), timestamp);
+        assert_eq!(header("signature"), signature.as_str());
+        assert!(header("signature").is_sensitive());
+    }
     assert_eq!(request.headers()["authorization"], "Bearer secret");
-    assert!(request.headers()[SIGNATURE_HEADER].is_sensitive());
     assert!(request.headers()["authorization"].is_sensitive());
 }
 
@@ -113,6 +116,8 @@ fn rejects_reserved_headers_case_insensitively() {
         "x-macro-event-id",
         "X-MACRO-TIMESTAMP",
         "x-Macro-Signature",
+        "X-Rox-Event",
+        "x-rox-signature",
     ] {
         let webhook = webhook(
             "https://example.com/webhook",

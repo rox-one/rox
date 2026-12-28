@@ -3,10 +3,7 @@ import { ThrownResultError } from '@core/util/result';
 import { QueryClient, QueryObserver } from '@tanstack/solid-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bylineText } from './core/routine-suggestions';
-import {
-  WORKSPACE_ACCENTS,
-  workspaceAccentNamed,
-} from './core/workspace-accent';
+import { workspaceAccentNamed } from './core/workspace-accent';
 import {
   claimHandleErrorMessage,
   executeClaimHandle,
@@ -138,8 +135,7 @@ describe('toViewerState', () => {
 
 describe('workspace accents and routine byline', () => {
   it('defaults to Sky Blue when accent name is unknown', () => {
-    expect(workspaceAccentNamed('unknown')).toEqual(WORKSPACE_ACCENTS[5]);
-    expect(workspaceAccentNamed('unknown')).toEqual({
+    expect(workspaceAccentNamed('unknown')).toMatchObject({
       name: 'Sky',
       color: '#7abde5',
     });

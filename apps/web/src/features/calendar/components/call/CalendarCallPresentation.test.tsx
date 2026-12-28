@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { cleanup, render, screen } from '@solidjs/testing-library';
 import { tabbable } from 'tabbable';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

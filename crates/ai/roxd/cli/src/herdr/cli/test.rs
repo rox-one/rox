@@ -20,7 +20,7 @@ fn a_reporting_agent_shows_its_own_status() {
             status: AgentStatus::Blocked,
             session_id: None,
             cwd: Some("/work".into()),
-            state_change_seq: macrod_core::domain::StateChangeSeq::new(42),
+            state_change_seq: roxd_core::domain::StateChangeSeq::new(42),
         }
     );
 }

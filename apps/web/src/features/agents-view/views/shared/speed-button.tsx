@@ -54,7 +54,7 @@ export function SpeedButton(props: { mobile?: boolean }) {
           disabled={state.disabled}
           aria-label={t('agentControls.speed')}
           class={cn(
-            'h-7 min-h-7 gap-1 rounded-full pl-1.5 pr-2.5 text-sm text-ink-muted',
+            'h-7 min-h-7 gap-1 rounded-control pl-1.5 pr-2.5 text-sm text-ink-muted',
             props.mobile &&
               'h-11 min-h-11 touch:min-h-11 pl-2.5 pr-3 text-base leading-[22px]'
           )}

@@ -31,7 +31,7 @@ export const COMPARISON_GROUPS: readonly {
   tools: readonly ComparisonTool[];
 }[] = [
   {
-    name: 'Email & team chat',
+    name: 'Почта и чат',
     tools: [
       comparisonTool(
         'superhuman',
@@ -42,7 +42,7 @@ export const COMPARISON_GROUPS: readonly {
     ],
   },
   {
-    name: 'Docs, sheets & projects',
+    name: 'Документы, таблицы и проекты',
     tools: [
       comparisonTool('notion', 'business', 'https://www.notion.com/pricing'),
       {
@@ -83,7 +83,7 @@ export const COMPARISON_GROUPS: readonly {
     ],
   },
   {
-    name: 'Calls, notes & scheduling',
+    name: 'Звонки, записи и встречи',
     tools: [
       {
         id: 'granola',
@@ -118,7 +118,7 @@ export const COMPARISON_GROUPS: readonly {
     ],
   },
   {
-    name: 'Files & PDFs',
+    name: 'Файлы и PDF',
     tools: [
       {
         id: 'dropbox',

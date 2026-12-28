@@ -12,6 +12,7 @@
 mod access_inheritance;
 /// Cross-domain fields composed onto Soup entities.
 mod channel_tabs;
+/// Keyed entity edges composed across the domain adapters.
 mod edges;
 /// Property mutations whose normalized reply spans the Soup and properties adapters.
 mod entity_property_effects;

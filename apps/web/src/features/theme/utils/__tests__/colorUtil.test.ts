@@ -31,6 +31,13 @@ describe('OKLCH runtime safety', () => {
     expect(value).not.toMatch(/undefined|NaN/);
   });
 
+  it('writes white, whose chroma is a rounding error, so that it reads back', () => {
+    const white = getOklch(formatOklch(getOklch('#ffffff')));
+
+    expect(white.l).toBeCloseTo(1);
+    expect(white.c).toBe(0);
+  });
+
   it('defends Color.js conversion against invalid runtime arguments', () => {
     const value = convertOklchTo(
       undefined as unknown as number,
