@@ -1,8 +1,16 @@
 @font-face {
   font-family: "Inter Variable";
   src: url("/inter.woff2") format("woff2");
-  font-weight: 100 900;
+  font-weight: 300 700;
   font-display: swap;
+}
+/* The first file has no Russian letters. */
+@font-face {
+  font-family: "Inter Variable";
+  src: url("/inter-cyrillic.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 :root {
   --page: #f3f6f9;
@@ -184,6 +192,8 @@ a {
   top: 52px;
   right: 0;
   width: min(280px, calc(100vw - 32px));
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
   padding: 8px;
   border-radius: 16px;
   background: #fff;
@@ -527,18 +537,8 @@ td i {
   content: "";
 }
 
-.notes {
+.example pre {
   margin: 20px 0;
-  padding: 18px 20px 18px 48px;
-  border-radius: 10px;
-  background: var(--page);
-  list-style: decimal;
-}
-.notes li {
-  padding: 4px 0 4px 6px;
-}
-.notes li::marker {
-  color: var(--muted);
 }
 .example details {
   margin-top: 28px;
@@ -627,6 +627,10 @@ label :is(b, small),
 label small {
   color: var(--muted);
   font-size: 14px;
+}
+.count {
+  margin-top: 4px;
+  color: var(--muted);
 }
 .given {
   margin-top: 16px;
@@ -821,5 +825,36 @@ footer a:hover {
   }
   .next a {
     padding: 20px;
+  }
+}
+@media (max-width: 389px) {
+  .group a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .group .state {
+    grid-row: 3;
+    justify-self: start;
+  }
+  .group .question {
+    grid-row: auto;
+  }
+  :is(th, td) {
+    padding-right: 6px;
+  }
+  thead th {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+  tbody th {
+    width: 30%;
+    font-size: 13px;
+  }
+}
+
+/* What needs the script is not promised without it. */
+@media (scripting: none) {
+  [data-copy],
+  .needs-script {
+    display: none;
   }
 }

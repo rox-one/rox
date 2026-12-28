@@ -7,32 +7,61 @@ import { ORIGIN } from '../src/pages';
 import worker from '../src/worker';
 
 const origin = process.argv[2] ?? ORIGIN;
-const sitemap = await (
-  await worker.fetch(new Request(`${ORIGIN}/sitemap.xml`))
-).text();
+const { host } = new URL(ORIGIN);
+const text = async (path: string) =>
+  (await worker.fetch(new Request(`${ORIGIN}${path}`))).text();
+const found = (source: string, pattern: RegExp) =>
+  [...source.matchAll(pattern)].map(([, match]) => match);
+
 const paths = [
-  ...[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-    ([, url]) => new URL(url).pathname
+  ...found(await text('/sitemap.xml'), /<loc>([^<]+)<\/loc>/g).map(
+    (url) => new URL(url).pathname
   ),
-  '/site.css',
-  '/site.js',
+  ...found(await text('/'), /"(\/site\.(?:css|js)\?v=\w+)"/g),
   '/icon.svg',
   '/robots.txt',
   '/sitemap.xml',
   '/labs/',
   '/no-such-page',
 ];
+const addresses = paths.map((path) => [`${ORIGIN}${path}`, `${origin}${path}`]);
+// The other two ways in exist only on the real domain.
+if (origin === ORIGIN)
+  for (const url of [`http://${host}/labs`, `https://www.${host}/labs`])
+    addresses.push([url, url]);
+
+const HEADERS = [
+  'cache-control',
+  'content-security-policy',
+  'content-type',
+  'location',
+];
+/** Added pages and scripts may be shown to browsers only. */
+const BROWSER = {
+  accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+  'user-agent':
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+};
 
 let failed = 0;
-for (const path of paths) {
-  const ours = await worker.fetch(new Request(`${ORIGIN}${path}`));
-  const live = await fetch(`${origin}${path}`, { redirect: 'manual' });
-  const same =
-    ours.status === live.status && (await ours.text()) === (await live.text());
-  if (!same) failed++;
-  console.log(same ? 'ok  ' : 'FAIL', live.status, path);
+const report = (url: string, differences: string[]) => {
+  if (differences.length) failed++;
+  console.log(differences.length ? 'FAIL' : 'ok  ', url, ...differences);
+};
+
+for (const [own, published] of addresses) {
+  const ours = await worker.fetch(new Request(own));
+  const live = await fetch(published, { redirect: 'manual', headers: BROWSER });
+  const differences = HEADERS.filter(
+    (name) => ours.headers.get(name) !== live.headers.get(name)
+  );
+  if (ours.status !== live.status) differences.push(`status ${live.status}`);
+  if ((await ours.text()) !== (await live.text())) differences.push('body');
+  report(published, differences);
 }
-const font = await fetch(`${origin}/inter.woff2`);
-if (!font.ok) failed++;
-console.log(font.ok ? 'ok  ' : 'FAIL', font.status, '/inter.woff2');
+for (const path of ['/inter.woff2', '/inter-cyrillic.woff2']) {
+  const live = await fetch(`${origin}${path}`, { headers: BROWSER });
+  const type = live.headers.get('content-type');
+  report(`${origin}${path}`, type === 'font/woff2' ? [] : [`type ${type}`]);
+}
 process.exit(failed ? 1 : 0);

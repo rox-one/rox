@@ -31,12 +31,12 @@ export interface Product {
 export const GROUPS: { title: string; text: string; ids: ProductId[] }[] = [
   {
     title: 'Открытые материалы',
-    text: 'Сравнения, сводки, опыты и практика для всех.',
+    text: 'Здесь появятся сравнения, сводки, опыты и практика для всех.',
     ids: ['benchmarking', 'statistics', 'labs', 'academy'],
   },
   {
     title: 'Ваши данные',
-    text: 'Личный кабинет. Отделён от открытых материалов.',
+    text: 'Личный кабинет будет отделён от открытых материалов.',
     ids: ['observability', 'profile'],
   },
 ];

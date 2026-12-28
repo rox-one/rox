@@ -31,7 +31,7 @@ describe('pages', () => {
     for (const path of paths) {
       const html = await (await get(path)).text();
       for (const [, href] of html.matchAll(/href="(\/[^"]*)"/g)) {
-        if (href.startsWith('/inter.woff2')) continue;
+        if (href.endsWith('.woff2')) continue;
         expect((await get(href)).status, `${path} -> ${href}`).toBe(200);
       }
     }
@@ -56,6 +56,12 @@ describe('pages', () => {
 });
 
 describe('addresses', () => {
+  test('http leads to https', async () => {
+    const response = await get('/labs', {}, 'http://rox.directory');
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe(`${ORIGIN}/labs`);
+  });
+
   test('www and other spellings lead to the page', async () => {
     const www = await get('/labs?a=1', {}, 'https://www.rox.directory');
     expect(www.status).toBe(301);
@@ -86,10 +92,46 @@ describe('addresses', () => {
   });
 });
 
+describe('headers', () => {
+  test('only the address a page names is kept for a year', async () => {
+    const html = await (await get('/')).text();
+    for (const [, path] of html.matchAll(/"(\/site\.(?:css|js)\?v=\w+)"/g)) {
+      const cache = async (address: string) =>
+        (await get(address)).headers.get('cache-control');
+      expect(await cache(path)).toContain('immutable');
+      expect(await cache(`${path}0`)).toBe('no-store');
+      expect(await cache(path.split('?')[0])).toBe('no-store');
+    }
+    expect((await get('/')).headers.get('cache-control')).toBe(
+      'public, max-age=300, no-transform'
+    );
+  });
+
+  test('every answer carries the content policy', async () => {
+    for (const path of ['/', '/labs/', '/site.js', '/no-such-page']) {
+      const { headers } = await get(path);
+      expect(headers.get('content-security-policy')).toContain(
+        "default-src 'none'"
+      );
+      expect(headers.get('x-content-type-options')).toBe('nosniff');
+    }
+  });
+});
+
 describe('font', () => {
   const answer = (response: () => Response | Promise<Response>) => {
     globalThis.fetch = (async () => response()) as unknown as typeof fetch;
   };
+
+  test('covers Russian letters', async () => {
+    const css = await (await get('/site.css')).text();
+    expect(css).toContain('/inter-cyrillic.woff2');
+    expect(css).toContain('U+0400-045F');
+    answer(
+      () => new Response('font', { headers: { 'content-type': 'font/woff2' } })
+    );
+    expect((await get('/inter-cyrillic.woff2')).status).toBe(200);
+  });
 
   test('is passed on from rox.one', async () => {
     answer(

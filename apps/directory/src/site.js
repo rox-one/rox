@@ -4,15 +4,8 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   button.setAttribute('aria-live', 'polite');
   button.addEventListener('click', async () => {
     const source = document.getElementById(button.dataset.copy);
-    // A list is copied with its numbers: the exercise refers to them.
-    const text =
-      source.tagName === 'OL'
-        ? [...source.children]
-            .map((line, index) => `${index + 1}. ${line.textContent}`)
-            .join('\n')
-        : source.textContent;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(source.textContent);
       button.textContent = 'Скопировано';
     } catch {
       getSelection().selectAllChildren(source);
@@ -29,9 +22,10 @@ const showGiven = () => {
   for (const field of fields)
     document.querySelector(`[data-given="${field.dataset.field}"]`).hidden =
       !field.checked;
-  document.querySelector('[data-none]').hidden = fields.some(
-    (field) => field.checked
-  );
+  const given = fields.filter((field) => field.checked).length;
+  document.querySelector('[data-none]').hidden = given > 0;
+  document.querySelector('.count').textContent =
+    `Записей: ${given} из ${fields.length}`;
 };
 for (const field of fields) field.addEventListener('change', showGiven);
 // Browsers restore the ticks after a reload, the list has to follow them.

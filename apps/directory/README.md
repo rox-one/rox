@@ -37,9 +37,9 @@ Publishing is done by hand and needs approval.
 
 1. `bun run test`, then `bun run build` on the merged commit.
 2. In Cloudflare, put `dist/worker.js` into the Worker `rox-directory` and deploy.
-   On the first publish, add the custom domains `rox.directory` and
-   `www.rox.directory` in its settings. The mail records of the domain stay as
-   they are.
+   On the first publish, look at the DNS records of the domain, then add the
+   custom domains `rox.directory` and `www.rox.directory` in the settings of the
+   Worker. The mail records stay as they are.
 3. `bun run check:live`. A difference means that the publish is not complete or
    that something else on the domain changes the answers.
 

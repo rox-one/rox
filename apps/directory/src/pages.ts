@@ -71,6 +71,7 @@ ${
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f3f6f9">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css?v=${version}">
 <script defer src="/site.js?v=${version}"></script>
@@ -179,13 +180,13 @@ ${
     : ''
 }
 <section class="facts">
-  <div><h2>Что получите</h2><p>${product.outcome}.</p><p>Продукт планируем сделать бесплатным. Внешние модели и вычисления оплачиваются по своим условиям.</p></div>
+  <div><h2>Что получите</h2><p>${product.outcome}.</p><p>Продукт планируем сделать бесплатным. Внешние модели и вычисления оплачиваются отдельно, по условиям поставщика.</p></div>
   <div><h2>Что важно знать</h2><ul>${product.limits.map((limit) => `<li>${limit}</li>`).join('')}</ul></div>
 </section>
 <section class="more">
   <div>
     <h2>Расскажите о своей задаче</h2>
-    <p>Напишите, для чего вам нужен ${product.name}. Это поможет решить, с чего начать.</p>
+    <p>Напишите, для чего вам пригодится ${product.name}. Это поможет решить, с чего начать.</p>
   </div>
   <a class="button dark" href="mailto:${MAIL}?subject=${subject}">Написать на ${MAIL}</a>
 </section>

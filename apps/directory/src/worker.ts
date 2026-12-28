@@ -15,7 +15,8 @@ function hash(text: string): string {
   return value.toString(36);
 }
 
-const { pages, missing } = render(hash(css + js));
+const version = hash(css + js);
+const { pages, missing } = render(version);
 
 const SECURITY = {
   'content-security-policy':
@@ -26,6 +27,8 @@ const SECURITY = {
 };
 
 const SHORT = 'public, max-age=300';
+/** Cloudflare must not rewrite the pages, its mail protection breaks mailto. */
+const PAGE = `${SHORT}, no-transform`;
 const LONG = 'public, max-age=31536000, immutable';
 
 const FILES: Record<string, [type: string, body: string, cache: string]> = {
@@ -60,12 +63,18 @@ const reply = (
   });
 
 /**
- * The font of rox.one, passed on from this address: rox.one does not allow
- * other sites to load it. Without it the page falls back to system fonts.
+ * The fonts of rox.one, passed on from this address: rox.one does not allow
+ * other sites to load them. Without them the page falls back to system fonts.
  */
-async function font(): Promise<Response> {
+const FONTS: Record<string, string> = {
+  '/inter.woff2': 'https://rox.one/fonts/inter-variable.woff2',
+  '/inter-cyrillic.woff2':
+    'https://rox.one/fonts/inter-cyrillic-variable.woff2',
+};
+
+async function font(address: string): Promise<Response> {
   try {
-    const source = await fetch('https://rox.one/fonts/inter-variable.woff2');
+    const source = await fetch(address);
     if (source.ok && source.headers.get('content-type') === 'font/woff2')
       return reply(200, 'font/woff2', source.body, 'public, max-age=604800');
   } catch (error) {
@@ -93,17 +102,24 @@ export default {
         status: 405,
         headers: { allow: 'GET, HEAD', ...SECURITY },
       });
-    if (url.hostname === `www.${new URL(ORIGIN).hostname}`)
+    const { hostname } = new URL(ORIGIN);
+    if (
+      url.hostname === `www.${hostname}` ||
+      (url.hostname === hostname && url.protocol === 'http:')
+    )
       return redirect(`${ORIGIN}${url.pathname}${url.search}`);
 
-    if (url.pathname === '/inter.woff2') return font();
+    if (Object.hasOwn(FONTS, url.pathname)) return font(FONTS[url.pathname]);
     if (Object.hasOwn(FILES, url.pathname)) {
       const [type, body, cache] = FILES[url.pathname];
-      return reply(200, type, body, cache);
+      // During a publish a new page can meet the old styles. Nobody may keep
+      // them for a year under the new address.
+      const stale = cache === LONG && url.searchParams.get('v') !== version;
+      return reply(200, type, body, stale ? 'no-store' : cache);
     }
 
     const page = pages.get(url.pathname);
-    if (page) return reply(200, 'text/html; charset=utf-8', page, SHORT);
+    if (page) return reply(200, 'text/html; charset=utf-8', page, PAGE);
     // /labs/ and /Labs lead to /labs. Only known pages, never a foreign address.
     const known = url.pathname.replace(/\/+$/, '').toLowerCase();
     if (pages.has(known)) return redirect(`${known}${url.search}`);
