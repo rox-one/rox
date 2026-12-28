@@ -73,6 +73,10 @@ fn a_call_written_for_the_other_kind_is_told_how_to_fix_it() {
         Ok(TypeScript)
     );
     assert_eq!(
+        execute_code_kind(TypeScript, &arguments(&["code"])),
+        Ok(TypeScript)
+    );
+    assert_eq!(
         execute_code_kind(TypeScript, &arguments(&["revise"])),
         Ok(TypeScript)
     );
@@ -89,6 +93,7 @@ fn a_call_written_for_the_other_kind_is_told_how_to_fix_it() {
         &["source", "module"],
         &["sdk", "source"],
         &["sdk", "revise"],
+        &["sdk", "code"],
     ] {
         assert_eq!(
             execute_code_kind(TypeScript, &arguments(refused)),
@@ -101,7 +106,13 @@ fn a_call_written_for_the_other_kind_is_told_how_to_fix_it() {
         execute_code_kind(Permissions, &arguments(&["sdk", "module"])),
         Ok(Permissions)
     );
-    for refused in [&["source"][..], &["revise"], &["sdk", "source"]] {
+    for refused in [
+        &["source"][..],
+        &["code"],
+        &["revise"],
+        &["sdk", "source"],
+        &["sdk", "code"],
+    ] {
         assert_eq!(
             execute_code_kind(Permissions, &arguments(refused)),
             Err(PERMISSIONS_ONLY_PROGRAM),

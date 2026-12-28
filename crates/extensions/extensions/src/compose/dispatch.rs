@@ -10,6 +10,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use extension_manifest::ExtensionManifest;
+use jsonschema::error::{TypeKind, ValidationErrorKind};
+use jsonschema::{JsonType, ValidationError, Validator};
 use rox_user_id::user_id::RoxUserIdStr;
 use uuid::Uuid;
 
@@ -24,6 +26,15 @@ pub const DEFAULT_MAX_RESULT_BYTES: usize = 16 * 1024;
 
 /// Longest a handler may run before the call fails with `host_unavailable`.
 pub const HANDLER_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Maximum number of schema validation errors reported in a single refusal.
+const MAX_VALIDATION_ERRORS: usize = 3;
+
+/// Maximum number of primitive enum options listed inline in a refusal.
+const MAX_INLINE_ENUM_OPTIONS: usize = 8;
+
+/// Maximum byte length of a schema string literal echoed in a refusal.
+const MAX_INLINE_SCHEMA_STRING_LEN: usize = 64;
 
 /// One handler call. Identity comes from the host, never from `input`.
 #[derive(Clone, Copy, Debug)]
@@ -185,11 +196,23 @@ pub struct ToolCounts {
 }
 
 /// Declared tools, their handlers and the allow list.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct ToolDispatcher {
     entries: BTreeMap<(String, String), ToolEntry>,
+    validators: BTreeMap<(String, String), Validator>,
     allowed: BTreeSet<String>,
     timeout: Option<Duration>,
+}
+
+impl std::fmt::Debug for ToolDispatcher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ToolDispatcher")
+            .field("entries", &self.entries)
+            .field("validators", &self.validators.len())
+            .field("allowed", &self.allowed)
+            .field("timeout", &self.timeout)
+            .finish()
+    }
 }
 
 impl ToolDispatcher {
@@ -200,16 +223,28 @@ impl ToolDispatcher {
         entries: impl IntoIterator<Item = ToolEntry>,
         allowed: impl IntoIterator<Item = String>,
     ) -> Self {
+        let entries: BTreeMap<(String, String), ToolEntry> = entries
+            .into_iter()
+            .map(|entry| {
+                (
+                    (entry.package_id.clone(), entry.contribution_id.clone()),
+                    entry,
+                )
+            })
+            .collect();
+
+        let validators = entries
+            .iter()
+            .filter_map(|(key, entry)| {
+                jsonschema::validator_for(&entry.input_schema)
+                    .ok()
+                    .map(|validator| (key.clone(), validator))
+            })
+            .collect();
+
         Self {
-            entries: entries
-                .into_iter()
-                .map(|entry| {
-                    (
-                        (entry.package_id.clone(), entry.contribution_id.clone()),
-                        entry,
-                    )
-                })
-                .collect(),
+            entries,
+            validators,
             allowed: allowed.into_iter().collect(),
             timeout: None,
         }
@@ -303,39 +338,59 @@ impl ToolDispatcher {
     }
 
     /// Check `input` against the declared schema of `registration`. A failure names the JSON pointer of the
-    /// first failing field and never the value.
+    /// first failing field and describes schema constraints without echoing caller values.
     ///
     /// # Errors
-    /// `invalid_input` when the input does not match; `handler_missing` when the tool is not live.
+    /// `invalid_input` when the input does not match; `handler_missing` when the tool is not live or its
+    /// schema cannot be compiled.
     pub fn validate(
         &self,
         registration: &PackageToolRegistration,
         input: &serde_json::Value,
     ) -> Result<(), ManagementError> {
-        let entry = self.entry(registration)?;
-        let validator = jsonschema::validator_for(&entry.input_schema).map_err(|_| {
+        let key = (
+            registration.package_id.clone(),
+            registration.contribution_id.clone(),
+        );
+        self.entry_by_key(&key)?;
+
+        let validator = self.validators.get(&key).ok_or_else(|| {
             ManagementError::new(
                 ErrorCode::HandlerMissing,
                 "This extension tool declares an unusable input schema.",
             )
         })?;
-        if let Some(error) = validator.iter_errors(input).next() {
+
+        let errors: Vec<_> = validator
+            .iter_errors(input)
+            .take(MAX_VALIDATION_ERRORS)
+            .collect();
+
+        if let Some(first) = errors.first() {
+            let details: Vec<String> = errors.iter().map(format_validation_error).collect();
+            let joined = details.join("; ");
             let mut refusal = ManagementError::new(
                 ErrorCode::InvalidInput,
-                "Fix the arguments to match the tool's input schema and call again.",
+                format!("Invalid input: {joined}. Fix the arguments and call again."),
             );
-            refusal.pointer = Some(error.instance_path().as_str().to_owned());
+            refusal.pointer = Some(first.instance_path().as_str().to_owned());
             return Err(refusal);
         }
+
         Ok(())
     }
 
     fn entry(&self, registration: &PackageToolRegistration) -> Result<&ToolEntry, ManagementError> {
+        let key = (
+            registration.package_id.clone(),
+            registration.contribution_id.clone(),
+        );
+        self.entry_by_key(&key)
+    }
+
+    fn entry_by_key(&self, key: &(String, String)) -> Result<&ToolEntry, ManagementError> {
         self.entries
-            .get(&(
-                registration.package_id.clone(),
-                registration.contribution_id.clone(),
-            ))
+            .get(key)
             .filter(|entry| self.live(entry))
             .ok_or_else(|| {
                 ManagementError::new(
@@ -371,5 +426,112 @@ impl ToolDispatcher {
                 "The extension tool took too long and was stopped. Try again later.",
             )),
         }
+    }
+}
+
+/// Describe one validation error strictly from schema metadata and its instance pointer,
+/// never calling `error.to_string()` or inspecting caller-supplied values.
+fn format_validation_error(error: &ValidationError<'_>) -> String {
+    let reason = describe_error_kind(error.kind());
+    let path = error.instance_path().as_str();
+
+    if path.is_empty() {
+        reason
+    } else {
+        format!("at {path}: {reason}")
+    }
+}
+
+fn describe_error_kind(kind: &ValidationErrorKind) -> String {
+    match kind {
+        ValidationErrorKind::Required { property } => match property.as_str() {
+            Some(name) => format!("missing required property '{name}'"),
+            None => "missing a required property".to_owned(),
+        },
+        ValidationErrorKind::Type { kind: type_kind } => match type_kind {
+            TypeKind::Single(expected) => format!("expected {expected}"),
+            TypeKind::Multiple(expected) => {
+                let names: Vec<&str> = expected.iter().map(JsonType::as_str).collect();
+                if names.is_empty() {
+                    "unexpected type".to_owned()
+                } else {
+                    let joined = names.join(", ");
+                    format!("expected one of {joined}")
+                }
+            }
+        },
+        ValidationErrorKind::AdditionalProperties { .. }
+        | ValidationErrorKind::UnevaluatedProperties { .. } => {
+            "unexpected property (remove fields not in the input schema)".to_owned()
+        }
+        ValidationErrorKind::Enum { options } => format_enum_options(options),
+        ValidationErrorKind::Constant { expected_value } => {
+            match format_schema_primitive(expected_value) {
+                Some(literal) => format!("must equal {literal}"),
+                None => "must match the expected constant".to_owned(),
+            }
+        }
+        ValidationErrorKind::Minimum { limit } => format!("must be >= {limit}"),
+        ValidationErrorKind::Maximum { limit } => format!("must be <= {limit}"),
+        ValidationErrorKind::ExclusiveMinimum { limit } => format!("must be > {limit}"),
+        ValidationErrorKind::ExclusiveMaximum { limit } => format!("must be < {limit}"),
+        ValidationErrorKind::MinLength { limit } => format!("length must be at least {limit}"),
+        ValidationErrorKind::MaxLength { limit } => format!("length must be at most {limit}"),
+        ValidationErrorKind::MinItems { limit } => format!("must contain at least {limit} items"),
+        ValidationErrorKind::MaxItems { limit } => format!("must contain at most {limit} items"),
+        ValidationErrorKind::AdditionalItems { limit } => {
+            format!("must contain at most {limit} items")
+        }
+        ValidationErrorKind::MinProperties { limit } => {
+            format!("must contain at least {limit} properties")
+        }
+        ValidationErrorKind::MaxProperties { limit } => {
+            format!("must contain at most {limit} properties")
+        }
+        ValidationErrorKind::MultipleOf { multiple_of } => {
+            format!("must be a multiple of {multiple_of}")
+        }
+        ValidationErrorKind::UniqueItems => "items must be unique".to_owned(),
+        ValidationErrorKind::Format { format } => format!("must match format '{format}'"),
+        ValidationErrorKind::Pattern { pattern } => format!("must match pattern '{pattern}'"),
+        ValidationErrorKind::AnyOf { .. }
+        | ValidationErrorKind::OneOfMultipleValid { .. }
+        | ValidationErrorKind::OneOfNotValid { .. } => {
+            "must match an allowed schema variant".to_owned()
+        }
+        _ => "does not match the input schema".to_owned(),
+    }
+}
+
+fn format_enum_options(options: &serde_json::Value) -> String {
+    let Some(items) = options.as_array() else {
+        return "must be one of the allowed values".to_owned();
+    };
+
+    if items.is_empty() || items.len() > MAX_INLINE_ENUM_OPTIONS {
+        return "must be one of the allowed values".to_owned();
+    }
+
+    let Some(formatted) = items
+        .iter()
+        .map(format_schema_primitive)
+        .collect::<Option<Vec<_>>>()
+    else {
+        return "must be one of the allowed values".to_owned();
+    };
+
+    let joined = formatted.join(", ");
+    format!("must be one of {joined}")
+}
+
+fn format_schema_primitive(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::Null => Some("null".to_owned()),
+        serde_json::Value::Bool(flag) => Some(flag.to_string()),
+        serde_json::Value::Number(number) => Some(number.to_string()),
+        serde_json::Value::String(text) if text.len() <= MAX_INLINE_SCHEMA_STRING_LEN => {
+            serde_json::to_string(text).ok()
+        }
+        _ => None,
     }
 }

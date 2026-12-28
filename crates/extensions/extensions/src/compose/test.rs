@@ -1636,14 +1636,118 @@ mod dispatch_and_narrowing {
                 .validate(&registration, &json!({ "sessionId": "s-1" }))
                 .is_ok()
         );
+
         let error = tools
             .validate(&registration, &json!({ "sessionId": 4242 }))
             .unwrap_err();
         assert_eq!(error.code, ErrorCode::InvalidInput);
         assert_eq!(error.pointer.as_deref(), Some("/sessionId"));
+        assert!(error.next_step.contains("expected string"));
         assert!(!error.next_step.contains("4242"));
+
         let error = tools.validate(&registration, &json!({})).unwrap_err();
         assert_eq!(error.code, ErrorCode::InvalidInput);
+        assert!(error.next_step.contains("sessionId"));
+        assert!(error.next_step.contains("missing required property"));
+
+        let error = tools
+            .validate(
+                &registration,
+                &json!({ "sessionId": "s-1", "secretKey": "secretValue" }),
+            )
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidInput);
+        assert!(error.next_step.contains("unexpected property"));
+        assert!(!error.next_step.contains("secretKey"));
+        assert!(!error.next_step.contains("secretValue"));
+    }
+
+    #[test]
+    fn validation_reports_schema_constraints_and_bounds_without_leaking_caller_values() {
+        let mut tool_entry = entry("progress-query", None);
+        tool_entry.input_schema = json!({
+            "type": "object",
+            "properties": {
+                "status": { "type": "string", "enum": ["open", "closed"] },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "a": { "type": "string" },
+                "b": { "type": "string" },
+                "c": { "type": "string" },
+                "d": { "type": "string" }
+            },
+            "additionalProperties": false
+        });
+
+        let mut tools = ToolDispatcher::new([tool_entry], [format!("{PACKAGE}/progress-query")]);
+        assert!(tools.attach(
+            PACKAGE,
+            "progress-query",
+            Arc::new(Echo(AtomicUsize::new(0)))
+        ));
+        let registration = tools.registrations(&user(), &install(true)).remove(0);
+
+        // Sensitive string passed where an integer is required must never appear in next_step.
+        let error = tools
+            .validate(&registration, &json!({ "limit": "secret-api-token-xyz" }))
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidInput);
+        assert_eq!(error.pointer.as_deref(), Some("/limit"));
+        assert!(error.next_step.contains("expected integer"));
+        assert!(!error.next_step.contains("secret-api-token-xyz"));
+
+        // Enum violation lists schema options without echoing the invalid caller value.
+        let error = tools
+            .validate(&registration, &json!({ "status": "secret-status-val" }))
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidInput);
+        assert_eq!(error.pointer.as_deref(), Some("/status"));
+        assert!(error.next_step.contains("\"open\""));
+        assert!(error.next_step.contains("\"closed\""));
+        assert!(!error.next_step.contains("secret-status-val"));
+
+        // Numeric bound violation reports the schema limit without echoing the invalid number.
+        let error = tools
+            .validate(&registration, &json!({ "limit": 99999 }))
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidInput);
+        assert_eq!(error.pointer.as_deref(), Some("/limit"));
+        assert!(error.next_step.contains("<= 100"));
+        assert!(!error.next_step.contains("99999"));
+
+        // Multiple simultaneous errors are bounded to at most three diagnostics.
+        let error = tools
+            .validate(
+                &registration,
+                &json!({ "a": 11111, "b": 22222, "c": 33333, "d": 44444 }),
+            )
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidInput);
+        assert_eq!(error.next_step.matches("at /").count(), 3);
+        assert_eq!(error.next_step.matches("; ").count(), 2);
+        for leaked in ["11111", "22222", "33333", "44444"] {
+            assert!(!error.next_step.contains(leaked));
+        }
+    }
+
+    #[test]
+    fn unusable_input_schema_is_refused_as_handler_missing() {
+        let mut tool_entry = entry("broken-schema", None);
+        tool_entry.input_schema = json!({ "type": 123 });
+
+        let mut tools = ToolDispatcher::new([tool_entry], [format!("{PACKAGE}/broken-schema")]);
+        assert!(tools.attach(
+            PACKAGE,
+            "broken-schema",
+            Arc::new(Echo(AtomicUsize::new(0)))
+        ));
+        let registration = tools.registrations(&user(), &install(true)).remove(0);
+
+        let error = tools.validate(&registration, &json!({})).unwrap_err();
+        assert_eq!(error.code, ErrorCode::HandlerMissing);
+        assert_eq!(
+            error.next_step,
+            "This extension tool declares an unusable input schema."
+        );
     }
 
     #[tokio::test]

@@ -303,3 +303,32 @@ fn discovery_lists_the_language_topics() {
     assert!(!schema.contains("\"templates\""));
     assert!(describe.description.contains("Rox's SDK language"));
 }
+
+#[test]
+fn language_describe_code_tools_accepts_common_spellings_of_names_and_topics() {
+    for arguments in [
+        serde_json::json!({"names": ["tasks", "email"]}),
+        serde_json::json!({"entities": ["tasks", "email"]}),
+        serde_json::json!({"names": "tasks, email"}),
+        serde_json::json!({"entities": "tasks,email"}),
+    ] {
+        let call: LanguageDescribeCodeTools = serde_json::from_value(arguments).unwrap();
+        assert_eq!(call.names, ["tasks", "email"]);
+    }
+
+    for arguments in [
+        serde_json::json!({"topics": ["language"]}),
+        serde_json::json!({"topics": "language"}),
+        serde_json::json!({"topic": "language"}),
+        serde_json::json!({"topic": ["language"]}),
+    ] {
+        let call: LanguageDescribeCodeTools = serde_json::from_value(arguments).unwrap();
+        assert_eq!(call.topics, [LanguageTopic::Language]);
+    }
+
+    let schema = serde_json::to_value(schemars::schema_for!(LanguageDescribeCodeTools)).unwrap();
+    assert_eq!(schema["properties"]["names"]["type"], "array");
+    assert_eq!(schema["properties"]["topics"]["type"], "array");
+    assert!(schema["properties"].get("entities").is_none());
+    assert!(schema["properties"].get("topic").is_none());
+}

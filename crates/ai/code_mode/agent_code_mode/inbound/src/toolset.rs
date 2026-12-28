@@ -1,8 +1,8 @@
 //! SDK discovery and one awaited code execution exposed as ordinary tools.
 use agent_code_mode_core::{
-    CodeFor, CodeModeError, CodeModeKind, ExecutionId, ExecutionReceipt, Program, ProgramRequest, Revision,
-    SessionCodeMode, SymbolReferences, TaskDocumentation, UserCodeMode, UserExecutionReceipt,
-    documentation_for_task, read_symbols, with_attached_skill,
+    CodeFor, CodeModeError, CodeModeKind, ExecutionId, ExecutionReceipt, Program, ProgramRequest,
+    Revision, SessionCodeMode, SymbolReferences, TaskDocumentation, UserCodeMode,
+    UserExecutionReceipt, documentation_for_task, read_symbols, with_attached_skill,
 };
 use agent_session_core::model::AgentSession;
 use ai_toolset::{
@@ -447,9 +447,11 @@ impl DescribeCodeTools {
             ));
         }
         let (task_documentation, tools) = entities(
-            self.task.as_deref(),
-            &self.names,
-            !self.topics.is_empty(),
+            EntityRequest {
+                task: self.task.as_deref(),
+                names: &self.names,
+                topics_requested: !self.topics.is_empty(),
+            },
             with_attached_skill,
             user,
             cognition,
@@ -490,21 +492,25 @@ impl DescribeCodeTools {
     }
 }
 
+struct EntityRequest<'a> {
+    task: Option<&'a str>,
+    names: &'a [String],
+    topics_requested: bool,
+}
+
 /// The entity documentation a discovery call returns: the indexes selected
 /// for `task`, and the named entities' indexes (each with its guide as
 /// `guide` hands it out), or the compact catalog when nothing else was asked
 /// for (`topics_requested` counts as asking).
 async fn entities(
-    task: Option<&str>,
-    names: &[String],
-    topics_requested: bool,
+    request: EntityRequest<'_>,
     guide: fn(&CodeToolDescription) -> CodeToolDescription,
     user: &RoxUserIdStr<'static>,
     cognition: Option<&Arc<dyn Cognition>>,
     cancel: &CancellationToken,
     code_for: CodeFor,
 ) -> Result<(Option<TaskDocumentation>, Vec<CodeToolDescription>), CodeModeError> {
-    let task_documentation = match task.map(str::trim) {
+    let task_documentation = match request.task.map(str::trim) {
         Some(task) if !task.is_empty() => {
             Some(documentation_for_task(user, task, cognition, cancel, code_for).await)
         }
@@ -514,8 +520,9 @@ async fn entities(
         .as_ref()
         .is_some_and(|task| !task.entities.is_empty());
     let catalog = code_for.entities();
-    let tools = if !names.is_empty() {
-        names
+    let tools = if !request.names.is_empty() {
+        request
+            .names
             .iter()
             .map(|name| {
                 catalog
@@ -523,13 +530,16 @@ async fn entities(
                     .find(|doc| &doc.name == name)
                     .map(|doc| guide(doc))
                     .ok_or_else(|| {
+                        let valid: Vec<&str> =
+                            catalog.iter().map(|doc| doc.name.as_str()).collect();
                         CodeModeError::Invalid(format!(
-                            "Unknown SDK entity {name}; request the catalog first."
+                            "Unknown SDK entity {name}; valid entities: {}. Request the catalog first.",
+                            valid.join(", ")
                         ))
                     })
             })
             .collect::<Result<Vec<_>, _>>()?
-    } else if !topics_requested && !selected {
+    } else if !request.topics_requested && !selected {
         catalog
             .iter()
             .map(|doc| CodeToolDescription {
