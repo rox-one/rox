@@ -18,6 +18,17 @@ async function startWebsite() {
   // Do not await this at module scope: a lazy route may import shared code
   // the bundler placed in this entry, so the entry must finish evaluating first.
   await preloadProductRoute(window.location.pathname);
+  // The prerendered page carries the styles of what it shows; what the scripts
+  // add needs the full files, see scripts/pageCss.ts.
+  await Promise.all(
+    [...document.querySelectorAll<HTMLLinkElement>('link[data-later=""]')].map(
+      (link) =>
+        new Promise<void>((resolve) => {
+          link.addEventListener('load', () => resolve(), { once: true });
+          link.addEventListener('error', () => resolve(), { once: true });
+        })
+    )
+  );
 
   // Solid render appends rather than hydrates product pages.
   if (root!.hasAttribute('data-hydrate-homepage')) {
