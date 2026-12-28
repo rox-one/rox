@@ -56,7 +56,8 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, a card for every module, how the records
+in order: one headline with one action, the app window that takes one letter to a
+task, a contract and a reply (`components/home/HeroWindow.tsx`), a card for every module, how the records
 link to each other, the code sample, and the closing action. The modules, their
 order, names and texts are in `core/modules.ts`. Each card shows a small working
 scene from `components/scenes/`, drawn in HTML with invented data; do not replace

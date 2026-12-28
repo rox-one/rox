@@ -1,5 +1,5 @@
 /* The app window under the opening of the home page. */
-.rx-stage {
+.rx-section.rx-stage {
   padding-bottom: clamp(64px, 7vw, 104px);
 }
 .rx-stage::before {
@@ -171,8 +171,8 @@
   border-top: 1px solid var(--rx-line);
 }
 .rx-window-view [data-done="true"] .rs-round {
-  border-color: #4f91bc;
   background: #4f91bc;
+  box-shadow: none;
   color: #fff;
 }
 .rx-window-view :is(mark, ins, del) {
@@ -187,7 +187,7 @@
 }
 .rx-window-view ins {
   background: linear-gradient(
-      color-mix(in srgb, #2f8a60 18%, var(--rx-raised)) 0 0
+      color-mix(in srgb, #2f8a60 12%, var(--rx-raised)) 0 0
     )
     no-repeat 0 / 100% 100%;
   color: var(--rx-task);

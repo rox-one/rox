@@ -98,7 +98,7 @@ function Contract() {
   );
 }
 
-function Reply() {
+function Reply(props: { onSend: () => void }) {
   const [sent, setSent] = createSignal(false);
   return (
     <>
@@ -116,7 +116,10 @@ function Reply() {
       <button
         type="button"
         class="rx-window-send"
-        onClick={() => setSent((value) => !value)}
+        onClick={() => {
+          setSent((value) => !value);
+          props.onSend();
+        }}
       >
         {sent() ? 'Отправлено' : 'Отправить'}
       </button>
@@ -131,7 +134,7 @@ const STAGES: readonly {
   title: string;
   section: number;
   done: string;
-  view: () => JSX.Element;
+  view: (props: { onSend: () => void }) => JSX.Element;
 }[] = [
   {
     icon: 'mail',
@@ -229,7 +232,7 @@ export function HeroWindow() {
           <For each={STAGES}>
             {(stage, index) => (
               <div class="rx-window-view" data-on={scene.step() === index()}>
-                <stage.view />
+                <stage.view onSend={() => scene.go(index())} />
               </div>
             )}
           </For>
