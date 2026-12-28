@@ -1644,7 +1644,7 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   }
 }
 /* The visitor's own switch, see createScene. */
-[data-still="true"] :is(.rs-panel *, .rx-orbit > *, .rx-linked-lines path) {
+[data-still="true"] :is(.rs-panel, .rs-panel *, .rx-linked-lines path) {
   animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
