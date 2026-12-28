@@ -28,6 +28,9 @@ live config); every verified delivery is published to `macro.github_webhooks`. L
   OAuth attempt can recreate a lost grant. Missing identities or grants need
   reauthentication; infrastructure errors stay errors.
 - Accepted link tokens are reused for 60 s per process; rejected ones never.
+- An installation is associated only by someone who administers all of its
+  repositories, and its events link only its sources' tasks
+  (`filter_installation_tasks`). Both fail closed.
 - A personal installation counts only while its installer is the linked
   account.
 - A coding session's PR link stores records a minute later so the webhook's
