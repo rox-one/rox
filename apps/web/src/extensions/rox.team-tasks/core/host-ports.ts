@@ -8,7 +8,12 @@ import type { CallErrorCode, Host, ObjectRef } from '@rox-one/extension-sdk';
 export class ExtensionHostError extends Error {
   override readonly name = 'ExtensionError';
   constructor(
-    readonly code: CallErrorCode | 'preset_not_found' | 'session_not_attached'
+    readonly code:
+      | CallErrorCode
+      | 'preset_not_found'
+      | 'session_not_attached'
+      | 'agent_not_ready'
+      | 'start_pending'
   ) {
     super(code);
   }

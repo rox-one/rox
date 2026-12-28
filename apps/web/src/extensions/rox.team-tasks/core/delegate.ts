@@ -112,6 +112,63 @@ export function buildSeedPrompt(
   return sections.join('\n\n');
 }
 
+/** The start whose answer is not known, kept over a reload of the page. */
+type OpenStart = { preset: string; agentId: string; key: string };
+
+const openStartKey = (taskId: string) => `open-starts/${taskId}`;
+
+/**
+ * The key to start with. A repeat after a start without a known answer sends
+ * its key again: the first prompt may still be on its way, and a new key would
+ * do the work twice.
+ */
+async function claimKey(
+  host: Host,
+  taskId: string,
+  preset: DelegationPreset,
+  key: string
+): Promise<string> {
+  const open = await host.storage.get<OpenStart>(openStartKey(taskId));
+  const same =
+    open?.value.preset === preset.name && open.value.agentId === preset.agentId;
+  if (same) return open.value.key;
+  await host.storage.set(openStartKey(taskId), {
+    preset: preset.name,
+    agentId: preset.agentId,
+    key,
+  } satisfies OpenStart);
+  return key;
+}
+
+/** A record left behind only makes the next start answer with this run. */
+async function closeStart(host: Host, taskId: string): Promise<void> {
+  try {
+    await host.storage.delete(openStartKey(taskId));
+  } catch (error) {
+    host.log.warn('open start was not removed', { error: String(error) });
+  }
+}
+
+async function startSession(
+  host: Host,
+  taskId: string,
+  request: Parameters<Host['data']['sessions']['start']>[0]
+): Promise<SessionSnapshot> {
+  try {
+    return await host.data.sessions.start(request);
+  } catch (error) {
+    const code =
+      error instanceof Error && 'code' in error ? error.code : undefined;
+    if (code === 'host_unavailable') {
+      throw new ExtensionHostError('agent_not_ready');
+    }
+    if (typeof code === 'string' && code !== 'deactivated') {
+      await closeStart(host, taskId);
+    }
+    throw error;
+  }
+}
+
 /**
  * Starts at most one run for (task, preset, key). The idempotency key makes a
  * repeated click, command or event delivery return the same session.
@@ -126,11 +183,12 @@ export async function delegate(
   const preset = presets.find((p) => p.name === presetName);
   if (!preset) throw new ExtensionHostError('preset_not_found');
   const current = await host.data.tasks.get(task.id);
-  const session = await host.data.sessions.start({
+  const runKey = await claimKey(host, task.id, preset, key);
+  const session = await startSession(host, task.id, {
     agentId: preset.agentId,
     taskId: task.id,
     instructions: buildSeedPrompt(task, preset),
-    idempotencyKey: `rox.team-tasks:delegate:${task.id}:${preset.name}:${key}`,
+    idempotencyKey: `rox.team-tasks:delegate:${task.id}:${preset.name}:${runKey}`,
   });
   // `sessions.start` with `taskId` must write agent_session.task_id; the
   // explicit link below repeats it so an older host still links the run.
@@ -146,6 +204,7 @@ export async function delegate(
   ) {
     await host.data.tasks.update(task.id, { status: IN_PROGRESS });
   }
+  await closeStart(host, task.id);
   return session;
 }
 

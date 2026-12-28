@@ -19,10 +19,17 @@ import {
   useHostTranslate,
   useTargetObject,
 } from '@rox-one/extension-sdk/ui';
-import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  Show,
+} from 'solid-js';
 import {
   type DelegationPreset,
-  delegate,
   normalizePresets,
   PRESETS_STORAGE_KEY,
   presetsOf,
@@ -30,6 +37,7 @@ import {
 import { teamTasksHost } from '../core/host-ports';
 import { runStatusOf } from '../core/lifecycle';
 import { runStore } from '../core/run-store';
+import { isStarting, startFailure, startRun } from '../core/starts';
 
 function statusBadgeVariant(
   status: string
@@ -60,7 +68,6 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
   });
 
   const [selectedPresetName, setSelectedPresetName] = createSignal<string>('');
-  const [starting, setStarting] = createSignal(false);
   const [actionError, setActionError] = createSignal<string | null>(null);
   const [pendingDetachId, setPendingDetachId] = createSignal<string | null>(
     null
@@ -87,6 +94,16 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
 
   const runs = () => runsState.data() ?? [];
 
+  // A start from the menu or the card can end while this panel is open.
+  createEffect(
+    on(
+      () => isStarting(taskId()),
+      (now, before) => {
+        if (before && !now) void runsState.refetch();
+      }
+    )
+  );
+
   const statusOf = (run: SessionSnapshot) =>
     runStore.get()?.status[run.ref.id] ?? runStatusOf(run.status);
 
@@ -101,24 +118,20 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
       toast.alert(t('error_preset_not_found'));
       return;
     }
-    setStarting(true);
     setActionError(null);
     try {
-      await delegate(
+      await startRun(
         props.host,
         ref,
         preset.name,
         `panel:${ref.id}:${Date.now()}`
       );
       toast.success(t('toast_delegated', { preset: preset.name }));
-      await runsState.refetch();
     } catch (err) {
-      const reason =
-        err instanceof Error && err.message ? err.message : 'unknown';
-      setActionError(t('error_host_action_failed', { reason }));
-      toast.failure(t('error_host_action_failed', { reason }));
-    } finally {
-      setStarting(false);
+      if (props.host.context.signal.aborted) return;
+      const text = t(...startFailure(err));
+      setActionError(text);
+      toast.failure(text);
     }
   };
 
@@ -208,7 +221,7 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
           <Button
             size="xs"
             variant="primary"
-            loading={starting()}
+            loading={isStarting(taskId())}
             onClick={() => {
               void startLinkedSession();
             }}
@@ -219,6 +232,15 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
       </Show>
 
       <Panel.Body scroll class="flex flex-col gap-2 p-3">
+        <Show when={isStarting(taskId())}>
+          <Card
+            variant="outlined"
+            class="border-edge-muted px-3 py-2 text-xs text-ink-muted"
+            role="status"
+          >
+            {t('start_waiting')}
+          </Card>
+        </Show>
         <Show when={actionError()}>
           {(msg) => (
             <Card
