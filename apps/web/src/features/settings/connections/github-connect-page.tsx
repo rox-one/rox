@@ -1,5 +1,8 @@
 import { t } from '@app/lib/i18n';
-import { linkGithubAccount } from '@core/auth/authorize-github';
+import {
+  describeGithubConnectError,
+  linkGithubAccount,
+} from '@core/auth/authorize-github';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isDesktopPlatform } from '@core/util/platform';
@@ -54,6 +57,9 @@ function wasStarted(): boolean {
 export function GithubConnectPage() {
   const navigate = useNavigate();
   const [phase, setPhase] = createSignal<Phase>('starting');
+  const [failureMessage, setFailureMessage] = createSignal<string | undefined>(
+    undefined
+  );
   const link = useGithubLinkStatusQuery({
     enabled: () => phase() !== 'starting',
   });
@@ -72,10 +78,11 @@ export function GithubConnectPage() {
 
   async function start() {
     setPhase('starting');
+    setFailureMessage(undefined);
     markStarted(true);
     const linked = await ResultAsync.fromPromise(
       linkGithubAccount(t('githubConnect.failed')),
-      () => ({ kind: 'link-start-failed' as const })
+      (error) => error
     );
     if (linked.isOk() && linked.value) {
       markStarted(false);
@@ -89,6 +96,11 @@ export function GithubConnectPage() {
     // The web page is on its way to GitHub; anything else did not link.
     if (linked.isOk() && !isNativeMobilePlatform()) return;
     markStarted(false);
+    setFailureMessage(
+      linked.isErr()
+        ? describeGithubConnectError(linked.error, t('githubConnect.failed'))
+        : undefined
+    );
     setPhase('failed');
   }
 
@@ -133,7 +145,7 @@ export function GithubConnectPage() {
         </Match>
         <Match when={phase() === 'failed'}>
           <p class="text-sm text-ink" role="alert">
-            {t('githubConnect.failed')}
+            {failureMessage() ?? t('githubConnect.failed')}
           </p>
           <div class="flex gap-2">
             <Button

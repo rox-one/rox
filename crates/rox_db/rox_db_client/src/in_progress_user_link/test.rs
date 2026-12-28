@@ -294,3 +294,39 @@ async fn a_new_google_attempt_releases_only_the_unfinished_google_ones(
 
     Ok(())
 }
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_new_github_attempt_releases_only_the_unfinished_github_ones(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    let owner = rox_uuid::generate_uuid_v7();
+    insert_rox_user(&pool, owner).await?;
+    let other = rox_uuid::generate_uuid_v7();
+    sqlx::query!(
+        "INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, 'other', 'other@example.com', 'cus_other')",
+        other
+    )
+    .execute(&pool)
+    .await?;
+    let scopes = vec!["openid".to_string(), "email".to_string()];
+
+    let abandoned_github = rox_uuid::generate_uuid_v7();
+    begin_github_link(&pool, owner, abandoned_github).await?;
+    let google = begin_google_link(&pool, owner, &scopes).await?;
+    let someone_elses_github = rox_uuid::generate_uuid_v7();
+    begin_github_link(&pool, other, someone_elses_github).await?;
+
+    let latest = rox_uuid::generate_uuid_v7();
+    begin_github_link(&pool, owner, latest).await?;
+
+    assert!(
+        get_in_progress_user_link(&pool, &abandoned_github)
+            .await
+            .is_err()
+    );
+    for kept in [google, someone_elses_github, latest] {
+        assert!(get_in_progress_user_link(&pool, &kept).await.is_ok());
+    }
+
+    Ok(())
+}

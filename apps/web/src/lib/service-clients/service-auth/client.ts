@@ -1426,8 +1426,38 @@ export const authServiceClient = {
       ? `${authHost}/link/github?original_url=${encodeURIComponent(originalUrl)}`
       : `${authHost}/link/github`;
     return (
-      await fetchWithAuth<InitGithubLinkResponse>(url, {
+      await fetchWithAuth<
+        InitGithubLinkResponse,
+        | 'TOO_MANY_PENDING_LINKS'
+        | 'GITHUB_NOT_CONFIGURED'
+        | 'GITHUB_UNAVAILABLE'
+      >(url, {
         method: 'POST',
+        errorResponseHandler: async (response) => {
+          if (response.status === 429) {
+            return readTooManyPendingLinks(response);
+          }
+          const message = await readErrorMessage(response);
+          if (
+            response.status === 500 &&
+            message === 'identity provider not found'
+          ) {
+            return {
+              code: 'GITHUB_NOT_CONFIGURED',
+              message,
+            };
+          }
+          if (response.status === 502 || response.status === 503) {
+            return {
+              code: 'GITHUB_UNAVAILABLE',
+              message: message ?? `HTTP error! status: ${response.status}`,
+            };
+          }
+          return {
+            code: 'HTTP_ERROR',
+            message: message ?? `HTTP error! status: ${response.status}`,
+          };
+        },
       })
     ).map((result) => result.authorization_url);
   },
