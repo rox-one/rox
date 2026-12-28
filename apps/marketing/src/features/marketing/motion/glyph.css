@@ -1,0 +1,77 @@
+/* The small drawings on the cards. `--tone` comes from the page. */
+.rx-glyph {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  --glyph-pale: color-mix(
+    in oklab,
+    var(--tone, var(--rx-accent)) 20%,
+    var(--rx-raised)
+  );
+  --glyph-muted: color-mix(in oklab, var(--rx-ink) 13%, var(--rx-raised));
+  --glyph-line: color-mix(in oklab, var(--rx-ink) 20%, var(--rx-raised));
+}
+.rx-glyph :is(rect, circle, path, g) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Bars grow the way text is written. */
+.rx-glyph rect:is(.m, .t-fill, .typed, .row, .match, .mark, .sumbar) {
+  transform-origin: left center;
+}
+.rx-glyph path {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rx-glyph .n {
+  fill: none;
+  stroke: var(--glyph-line);
+  stroke-width: 1.6;
+}
+.rx-glyph .t {
+  fill: none;
+  stroke: var(--tone, var(--rx-accent));
+  stroke-width: 2;
+}
+.rx-glyph .p {
+  fill: var(--rx-raised);
+  stroke: var(--glyph-line);
+  stroke-width: 1.2;
+}
+.rx-glyph .w {
+  fill: var(--glyph-pale);
+  stroke: none;
+}
+.rx-glyph .m {
+  fill: var(--glyph-muted);
+  stroke: none;
+}
+.rx-glyph :is(.s, .t-fill) {
+  fill: var(--tone, var(--rx-accent));
+  stroke: none;
+}
+.rx-glyph .t-fill {
+  fill: color-mix(
+    in oklab,
+    var(--tone, var(--rx-accent)) 62%,
+    var(--rx-raised)
+  );
+}
+.rx-glyph .on-tone {
+  fill: none;
+  stroke: var(--rx-raised);
+  stroke-width: 2.2;
+}
+.rx-glyph .dot:not(.s, .p, .w) {
+  fill: var(--rx-raised);
+}
+.rx-glyph .face {
+  stroke: var(--rx-muted);
+  stroke-width: 1.5;
+}
+.rx-glyph .cloth {
+  transform-origin: right center;
+}

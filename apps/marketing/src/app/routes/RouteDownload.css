@@ -10,12 +10,13 @@
   justify-items: start;
   gap: 2px;
   padding: 22px;
-  border-radius: 24px;
-  background: var(--rx-card);
-  transition: background-color 240ms ease;
 }
-.rx-apps li:hover {
-  background: var(--rx-card-hover);
+.rx-planned {
+  padding-top: 12px;
+}
+.rx-tile.rx-stage--wide {
+  max-width: none;
+  padding-inline: clamp(12px, 12vw, 190px);
 }
 .rx-apps strong {
   font-size: 19px;

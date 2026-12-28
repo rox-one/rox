@@ -15,77 +15,101 @@
   justify-content: center;
   gap: 10px;
 }
-.rx-page:not(.rx-home) .rx-hero {
-  gap: 20px;
-  padding-block: clamp(36px, 4.6vw, 64px) clamp(36px, 3.6vw, 52px);
+.rx-inner .rx-hero {
+  --rx-hero-top: clamp(40px, 4.8vw, 68px);
+  padding-block: var(--rx-hero-top) clamp(36px, 3.6vw, 52px);
 }
-.rx-page:not(.rx-home) .rx-hero h1 {
-  max-width: 820px;
-  font-size: clamp(34px, 4.2vw, 58px);
+.rx-hero-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.rx-hero-text > p {
+  max-width: 580px;
+  color: var(--rx-muted);
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.rx-inner .rx-hero h1 {
+  max-width: 860px;
+  font-size: clamp(36px, 4.6vw, 64px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .rx-hero-chip {
     animation: rx-pop 900ms var(--rx-spring) backwards;
   }
-  .rx-hero-actions {
+  .rx-hero-text > :is(p, .rx-hero-actions) {
     animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
   }
-  @supports (animation-timeline: view()) {
-    .rx-feature {
-      animation: rx-rise linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-    /* The first example is in view from the start: it must not wait to show. */
-    .rx-tile.rx-stage {
-      animation: rx-settle 900ms var(--rx-spring) backwards 160ms;
-      animation-timeline: auto;
-    }
+  /* The first example is in view from the start: it must not wait to show. */
+  .rx-tile.rx-stage {
+    animation: rx-settle 900ms var(--rx-spring) backwards 160ms;
+    animation-timeline: auto;
   }
 }
 
 /* ---- The living example ---- */
 .rx-stage {
-  max-width: 1040px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: clamp(12px, 4vw, 56px);
+  padding: clamp(12px, 4.4vw, 64px);
   content-visibility: visible;
 }
 /* ---- What it does ---- */
 .rx-features {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 44px 40px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
 }
-.rx-feature svg {
-  display: block;
-  margin-bottom: 14px;
-  color: var(--rx-accent);
-  transition: transform 640ms var(--rx-spring);
+.rx-feature {
+  display: grid;
+  grid-column: span 3;
+  grid-template-rows: auto 1fr;
+  gap: 22px;
+  padding: 22px;
 }
-.rx-feature:hover svg {
-  transform: translateY(-2px) scale(1.14);
+/* The first two are what the page is about: larger, picture beside text. */
+.rx-feature:nth-child(-n + 2) {
+  grid-column: span 6;
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 28px;
+  padding: 32px;
+}
+.rx-feature:nth-child(-n + 2) .rx-glyph {
+  order: 1;
 }
 .rx-page .rx-feature h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 17px;
+  gap: 4px 8px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 24px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
+}
+.rx-page .rx-feature:nth-child(-n + 2) h2 {
+  font-size: 23px;
+  font-weight: 350;
+  line-height: 29px;
+  letter-spacing: -0.022em;
 }
 .rx-feature p {
-  margin-top: 6px;
+  margin-top: 7px;
   color: var(--rx-muted);
   font-size: 15px;
-  line-height: 23px;
+  line-height: 22px;
   text-wrap: pretty;
 }
-.rx-feature > a {
+.rx-feature a {
   display: inline-block;
-  margin-top: 8px;
-  color: var(--rx-accent);
+  margin-top: 9px;
+  color: var(--tone, var(--rx-accent));
   font-size: 15px;
   text-underline-offset: 3px;
 }
@@ -142,7 +166,7 @@
 .rx-faq__item summary:hover svg {
   color: var(--rx-ink);
 }
-.rx-faq__item[open] summary svg {
+.rx-faq__item[open]:not([data-closing]) summary svg {
   transform: rotate(135deg);
 }
 .rx-faq__answer {
@@ -166,8 +190,11 @@
 }
 
 @media (max-width: 1023px) {
-  .rx-features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .rx-feature {
+    grid-column: span 6;
+  }
+  .rx-feature:nth-child(-n + 2) {
+    grid-column: 1 / -1;
   }
   .rx-page .rx-related .rx-tile[data-kind] {
     grid-column: 1 / -1;
@@ -177,9 +204,16 @@
   }
 }
 @media (max-width: 767px) {
-  .rx-features {
+  .rx-feature:nth-child(n) {
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 18px;
+    padding: 22px;
+  }
+  .rx-feature:nth-child(n) .rx-glyph {
+    order: 0;
+    max-width: 300px;
+    margin: 0 auto;
   }
   .rx-stage {
     border-radius: 24px;

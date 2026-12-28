@@ -6,7 +6,7 @@ export function followPointer(page: HTMLElement) {
     'pointermove',
     (event) => {
       if (!(event.target instanceof Element)) return;
-      const card = event.target.closest<HTMLElement>('.rx-tile');
+      const card = event.target.closest<HTMLElement>('.rx-tile, .rx-card');
       if (!card) return;
       const box = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${event.clientX - box.left}px`);

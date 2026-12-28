@@ -6,11 +6,13 @@ import {
   PageQuestions,
   type Question,
 } from '../components/PageParts';
+import { CostsCall } from '../components/pricing/CostsCall';
 import { PlanCards, PlanMatrix } from '../components/pricing/PlanCatalogViews';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { OPEN } from '../core/availability';
 import { PLAN_CATALOG, PLAN_PRICES } from '../core/plan-catalog';
 import { GITHUB_URL } from '../core/site-links';
+import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 
 const QUESTIONS: readonly Question[] = [
   {
@@ -104,20 +106,19 @@ export default function PricingPage() {
             ? 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Платные добавляют все модели и больше ИИ.'
             : 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Сейчас открыт бесплатный, оплата остальных появится скоро.'
         }
+        behind={
+          <HeroThreads
+            ends={(['mail', 'doc', 'task', 'call'] as const).map(iconEnd)}
+          />
+        }
       />
       <section class="rx-section" aria-label="Тарифы">
         <PlanCards catalog={PLAN_CATALOG} />
         <PlanMatrix catalog={PLAN_CATALOG} />
       </section>
-      <section class="rx-section rx-end rx-plans-costs" aria-labelledby="costs">
-        <h2 id="costs">Сколько вы платите сейчас?</h2>
-        <p>Отметьте программы команды и сравните с Rox</p>
-        <a class="rx-button rx-button-big rx-button-line" href="/replace-apps">
-          Посчитать
-        </a>
-      </section>
+      <CostsCall />
       <PageQuestions items={QUESTIONS} />
-      <PageEnd hidePricing />
+      <PageEnd />
     </Page>
   );
 }

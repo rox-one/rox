@@ -12,8 +12,13 @@ import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { SceneHost } from '../components/scenes/SceneHost';
 import { MODULES } from '../core/modules';
-import { PRODUCT_PAGES } from '../core/product-pages';
-import { DOCS_PATH, isExternal } from '../core/site-links';
+import { PRODUCT_PAGES, type ProductPageText } from '../core/product-pages';
+import { DOCS_PATH, isExternal, type SiteIconName } from '../core/site-links';
+import { toneOf } from '../core/tones';
+import { slideMark } from '../motion/behaviours';
+import { loadSpring, onEngine } from '../motion/engines';
+import { Glyph } from '../motion/Glyph';
+import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 import { forwardGuideHash } from '../primitives/forwardGuideHash';
 
 function Link(props: { title: string; href: string; class?: string }) {
@@ -30,6 +35,42 @@ function Link(props: { title: string; href: string; class?: string }) {
   );
 }
 
+/** The parts tied to the icon in the opening: the related ones and one more,
+    so that both sides carry two. */
+function neighbours(page: ProductPageText): SiteIconName[] {
+  const near = MODULES.filter((module) => page.related.includes(module.id));
+  const more = MODULES.find(
+    (module) => module.icon !== page.icon && !near.includes(module)
+  );
+  return [...near, ...(more ? [more] : [])].map((module) => module.icon);
+}
+
+/** Every other part one press away, in the order of the menu. */
+function AllParts(props: { path: string }) {
+  let row!: HTMLDivElement;
+  onEngine(loadSpring, (engine) => slideMark(row, engine));
+  return (
+    <nav class="rx-section rx-parts" aria-labelledby="parts">
+      <h2 id="parts">Все части Rox</h2>
+      <div ref={row}>
+        <span class="rx-slide" aria-hidden="true" />
+        <For each={Object.entries(PRODUCT_PAGES)}>
+          {([href, part]) => (
+            <a
+              href={href}
+              data-tone={toneOf(part.icon)}
+              aria-current={href === props.path ? 'page' : undefined}
+            >
+              <SiteIcon name={part.icon} />
+              {part.name}
+            </a>
+          )}
+        </For>
+      </div>
+    </nav>
+  );
+}
+
 /** The one layout of the product pages; their texts are in core/product-pages. */
 export default function ProductPage() {
   const path = useLocation().pathname.replace(/\/$/, '');
@@ -43,12 +84,13 @@ export default function ProductPage() {
   };
   const related = MODULES.filter((module) => page.related.includes(module.id));
   return (
-    <Page class="rx-product">
+    <Page class="rx-product" tone={toneOf(page.icon)}>
       <PageHero
-        icon={<SiteIcon name={page.icon} size={28} />}
+        icon={<SiteIcon name={page.icon} size={30} />}
         heading={page.heading}
         lead={page.lead}
         soon={page.soon}
+        behind={<HeroThreads ends={neighbours(page).map(iconEnd)} />}
       >
         <SignupButton event="hero" big />
         <Link class="rx-button rx-button-big rx-button-line" {...action} />
@@ -67,18 +109,20 @@ export default function ProductPage() {
         <ul class="rx-features">
           <For each={page.features}>
             {(feature) => (
-              <li class="rx-feature">
-                <SiteIcon name={feature.icon} />
-                <h2>
-                  {feature.title}
-                  <Show when={feature.soon}>
-                    <span class="rx-soon">Скоро</span>
+              <li class="rx-feature rx-card" data-glyph-card data-rise>
+                <Glyph name={feature.icon} />
+                <div>
+                  <h2>
+                    {feature.title}
+                    <Show when={feature.soon}>
+                      <span class="rx-soon">Скоро</span>
+                    </Show>
+                  </h2>
+                  <p>{feature.text}</p>
+                  <Show when={feature.link}>
+                    {(link) => <Link {...link()} />}
                   </Show>
-                </h2>
-                <p>{feature.text}</p>
-                <Show when={feature.link}>
-                  {(link) => <Link {...link()} />}
-                </Show>
+                </div>
               </li>
             )}
           </For>
@@ -91,6 +135,8 @@ export default function ProductPage() {
           <For each={related}>{(module) => <ModuleTile module={module} />}</For>
         </div>
       </section>
+
+      <AllParts path={path} />
 
       <PageQuestions
         items={page.questions.map(({ q, a }) => ({ q, a: <p>{a}</p> }))}
