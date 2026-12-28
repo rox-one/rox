@@ -117,7 +117,7 @@ export default function PricingPage() {
         </a>
       </section>
       <PageQuestions items={QUESTIONS} />
-      <PageEnd hidePricing />
+      <PageEnd />
     </Page>
   );
 }
