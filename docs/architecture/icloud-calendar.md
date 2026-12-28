@@ -125,3 +125,5 @@ migrations and prepared the 19 distinct dynamic SQL statements (20 including
 a duplicate scheduling statement); rate cap/reset, due selection, coverage
 and owner/lease lifecycle passed. The isolated Rust module suite remains
 15/15 after these changes. Full calendar-service check pending.
+
+Real workspace runtime verification: Rust 1.94 `cargo check --offline -p calendar_service --lib --bins` succeeded in isolated cloud tracked-source checkout with the exact iCloud stack over the cached repository baseline. Actual calendar_events_core and calendar_events_outbound compiled. `--all-targets` was blocked by four unchanged legacy calendar_outbox test SQLx queries missing offline metadata; host test binary/full database fixtures not run. No production or real Apple account used.
