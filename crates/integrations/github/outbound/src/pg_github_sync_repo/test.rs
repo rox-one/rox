@@ -753,6 +753,99 @@ async fn test_get_team_member_ids(pool: Pool<Postgres>) {
 }
 
 // ---------------------------------------------------------------------------
+// filter_installation_tasks
+// ---------------------------------------------------------------------------
+
+/// The fixture's task of team ENG, owned by `macro|user@user.com`.
+const ENG_TASK: &str = "0d0dc589-f301-43f1-8b11-4ab448ca4bb4";
+/// The fixture's task of team PLATFORM_API, owned by the same user.
+const PLATFORM_TASK: &str = "11111111-1111-1111-1111-111111111111";
+const ENG_TEAM: &str = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+
+async fn install(pool: &Pool<Postgres>, installation: &str, source: &str, source_type: &str) {
+    sqlx::query(
+        "INSERT INTO github_app_installation (id, source_id, source_type)
+         VALUES ($1, $2, $3::github_app_installation_source_type)",
+    )
+    .bind(installation)
+    .bind(source)
+    .bind(source_type)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn share(pool: &Pool<Postgres>, task: &str, source: &str, source_type: &str, level: &str) {
+    sqlx::query(
+        r#"INSERT INTO entity_access
+               (entity_id, entity_type, source_id, source_type, access_level)
+           VALUES ($1::uuid, 'document', $2, $3::entity_access_source_type, $4::"AccessLevel")
+           ON CONFLICT (entity_id, entity_type, source_id, source_type)
+               WHERE granted_from_project_id IS NULL
+               DO UPDATE SET access_level = EXCLUDED.access_level"#,
+    )
+    .bind(task)
+    .bind(source)
+    .bind(source_type)
+    .bind(level)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn covered_tasks(pool: &Pool<Postgres>, installation: &str) -> Vec<String> {
+    let tasks: Vec<_> = [ENG_TASK, PLATFORM_TASK]
+        .iter()
+        .map(|id| RoxTaskId::from_uuid(&id.parse().unwrap()))
+        .collect();
+    PgGithubSyncRepo::new(pool.clone())
+        .filter_installation_tasks(installation, &tasks)
+        .await
+        .unwrap()
+        .iter()
+        .map(|task| task.to_uuid().unwrap().to_string())
+        .collect()
+}
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("github_team_task_test_data"))
+)]
+async fn installation_tasks_follow_the_installations_sources(pool: Pool<Postgres>) {
+    install(&pool, "1", ENG_TEAM, "team").await;
+    install(&pool, "2", "macro|user@user.com", "user").await;
+    install(&pool, "3", "macro|owner2@user.com", "user").await;
+
+    // A team's installation covers the team's task, not its members' others.
+    assert_eq!(covered_tasks(&pool, "1").await, [ENG_TASK]);
+    // A user's covers what they own.
+    assert_eq!(covered_tasks(&pool, "2").await, [ENG_TASK, PLATFORM_TASK]);
+    // And the tasks of the teams they are on.
+    assert_eq!(covered_tasks(&pool, "3").await, [PLATFORM_TASK]);
+    // An installation nobody claimed covers nothing.
+    assert!(covered_tasks(&pool, "4").await.is_empty());
+}
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("github_team_task_test_data"))
+)]
+async fn installation_tasks_include_tasks_shared_for_editing(pool: Pool<Postgres>) {
+    install(&pool, "1", ENG_TEAM, "team").await;
+    install(&pool, "3", "macro|owner2@user.com", "user").await;
+
+    share(&pool, PLATFORM_TASK, ENG_TEAM, "team", "view").await;
+    share(&pool, ENG_TASK, "macro|owner2@user.com", "user", "comment").await;
+    assert_eq!(covered_tasks(&pool, "1").await, [ENG_TASK]);
+    assert_eq!(covered_tasks(&pool, "3").await, [PLATFORM_TASK]);
+
+    share(&pool, PLATFORM_TASK, ENG_TEAM, "team", "edit").await;
+    share(&pool, ENG_TASK, "macro|owner2@user.com", "user", "edit").await;
+    assert_eq!(covered_tasks(&pool, "1").await, [ENG_TASK, PLATFORM_TASK]);
+    assert_eq!(covered_tasks(&pool, "3").await, [ENG_TASK, PLATFORM_TASK]);
+}
+
+// ---------------------------------------------------------------------------
 // upsert_installation_sources
 // ---------------------------------------------------------------------------
 
