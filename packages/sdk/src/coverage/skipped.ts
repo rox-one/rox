@@ -164,6 +164,15 @@ export const authExcluded = [
   'completeRegistration',
   'desktopSignInAuthorize',
   'desktopSignInToken',
+  // A person answers for their own new device; no program may.
+  'approveDeviceSignIn',
+  'askDeviceSignIn',
+  'claimDeviceLink',
+  'completeDeviceSignIn',
+  'createDeviceLink',
+  'declineDeviceSignIn',
+  'listDeviceSignIns',
+  'readDeviceLink',
   // Rox's other sites use these through tooling/site_sign_in/rox-sso.js.
   'siteSignInAuthorize',
   'siteSignInReady',
