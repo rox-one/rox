@@ -359,7 +359,6 @@ describe('CallOverlay muted microphone badges', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Open chat and participants' })
     );
-    fireEvent.click(screen.getByRole('radio', { name: /Participants/ }));
     expect(
       screen.getByRole('list', { name: 'In-call participants' })
     ).toBeTruthy();
@@ -371,7 +370,6 @@ describe('CallOverlay muted microphone badges', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Open chat and participants' })
     );
-    fireEvent.click(screen.getByRole('radio', { name: /Participants/ }));
     expect(screen.getAllByTestId('user-avatar').length).toBeGreaterThan(0);
   });
 
@@ -392,9 +390,10 @@ describe('CallOverlay muted microphone badges', () => {
       });
       fireEvent.click(trigger);
       await vi.advanceTimersByTimeAsync(500);
-      fireEvent.keyDown(screen.getByRole('radio', { name: 'Chat' }), {
-        key: 'Escape',
-      });
+      fireEvent.keyDown(
+        screen.getByRole('list', { name: 'In-call participants' }),
+        { key: 'Escape' }
+      );
       await vi.advanceTimersByTimeAsync(500);
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
       expect(document.activeElement).toBe(trigger);
@@ -445,9 +444,7 @@ describe('CallOverlay muted microphone badges', () => {
     expect(
       screen.getByRole('list', { name: 'In-call participants' })
     ).toBeTruthy();
-    expect(
-      screen.getByRole('radio', { name: 'Chat' }).hasAttribute('disabled')
-    ).toBe(true);
+    expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText('call-id')).toBeNull();
   });
@@ -468,14 +465,11 @@ describe('CallOverlay muted microphone badges', () => {
     });
     fireEvent.input(composer, { target: { value: 'Draft' } });
     expect(screen.getByText('call-id')).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: /Participants/ }));
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(composer.isConnected).toBe(true);
-    fireEvent.click(screen.getByRole('radio', { name: 'Chat' }));
-    expect(screen.getByRole('textbox', { name: 'Message this call' })).toBe(
-      composer
-    );
-    expect((composer as HTMLInputElement).value).toBe('Draft');
+    // The roster stays in view next to the chat, with nothing to switch.
+    expect(
+      screen.getByRole('list', { name: 'In-call participants' })
+    ).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getByTestId('track-local-camera')).toBe(video);
     fireEvent.click(screen.getByRole('button', { name: 'Close sidebar' }));
     expect(document.activeElement).toBe(toggle);
