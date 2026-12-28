@@ -40,6 +40,17 @@ few small package tests beside their type checks (such as the SDK docs and
 the Lexical Service endpoints) and the CAPTCHA vision lab's `check:gate`.
 Run the tests your change affects before you ask for CI.
 
+A requested `run-ci` on a branch of this repository also starts **Code graph
+advisory** alongside the usual checks. It analyzes the PR's committed base and
+head and publishes only aggregate impact, test-candidate and unknown-coverage
+counts in the job summary. The graph's recommendations are advisory: the
+required gate has no dependency on this job, it does not execute selected test
+commands, and an unavailable or empty report does not mean the change is safe.
+Raw graph evidence is not logged, uploaded or posted on the PR. To inspect the
+recommended commands and dependency chains privately, run
+`just x code-graph impact --base <base-commit> --head <head-commit>` or
+`just x code-graph tests --base <base-commit> --head <head-commit>` locally.
+
 `PR CI` builds no desktop installer either. Desktop tags build and launch
 the macOS, Linux and Windows apps; to try a branch's Windows installer first,
 run `gh workflow run desktop_windows.yml --ref <branch>` (unsigned, never
