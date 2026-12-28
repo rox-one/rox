@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import availability from '../seo/availability.json';
 import {
   curateSearchPages,
   publicSearchPages,
@@ -22,6 +23,14 @@ it('drops release notes, tool references and legal pages', () => {
     { ...page, href: '/privacy', context: 'Legal' },
   ]);
   expect(pages).toEqual([page, guide]);
+});
+
+it('leaves out pages that bind the company until it approves them', () => {
+  const found = curateSearchPages(publicSearchPages(() => {})).map(
+    (page) => page.href
+  );
+  expect(found).toContain('/pricing');
+  expect(found.includes('/legal')).toBe(availability.legal);
 });
 
 it('extracts body copy without importing the component', () => {

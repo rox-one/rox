@@ -1,9 +1,16 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import {
+  claimAutomaticBrowserSignIn,
+  forgetSignOutByChoice,
+} from '@core/auth/automatic-browser-sign-in';
 import { GOOGLE_GMAIL_IDP, MICROSOFT_IDP } from '@core/auth/email';
 import { toast } from '@core/component/Toast/Toast';
 import { deriveIsAuthenticated } from '@core/context/user';
 import { useEmailLinks } from '@core/email-link';
+import { syncLoginStorage } from '@core/util/cookies';
 import { unsetTokenPromise } from '@core/util/fetchWithToken';
+import { fireAndForget } from '@core/util/fireAndForget';
+import { isDesktopPlatform, isTauri } from '@core/util/platform';
 import {
   invalidateAllAfterLogin,
   useUserInfoQuery,
@@ -18,8 +25,15 @@ import {
   passkeyMode,
   registerPasskey,
   sendEmailCode,
+  signInWithPasskey,
+  supportsPasskeys,
   verifyEmailCode,
 } from './queries/auth-requests';
+import {
+  authorizeDesktopSignIn,
+  cancelBrowserSignIn,
+  signInWithBrowser,
+} from './queries/browser-sign-in';
 import { useSsoLogin } from './useSsoLogin';
 
 /** Real auth service, analytics, and session refresh behind the auth contract. */
@@ -54,6 +68,7 @@ export function createAppAuthContext(): AuthContext {
   };
 
   const completeLogin = async () => {
+    forgetSignOutByChoice();
     // Reset token state only after the session cookies have changed; resetting
     // earlier lets a visibility-triggered refresh re-latch the old generation.
     unsetTokenPromise();
@@ -87,6 +102,27 @@ export function createAppAuthContext(): AuthContext {
     passkeyMode,
     registerPasskey,
     assertPasskey,
+    // The native apps' pages are not on the site's own address, so the system
+    // offers them none of its passkeys.
+    ...(!isTauri() && supportsPasskeys() && { signInWithPasskey }),
+    ...(isDesktopPlatform() && {
+      browserSignIn: {
+        // An app started in the background must not open a browser window.
+        claimAutomatic: () =>
+          document.visibilityState === 'visible' &&
+          claimAutomaticBrowserSignIn(),
+        start: async () => {
+          const result = await signInWithBrowser();
+          if (result.t !== 'signed-in') return result;
+          // The new cookies are HttpOnly: a reload checks them only with this.
+          syncLoginStorage(true);
+          await completeLogin();
+          return result;
+        },
+        cancel: () => fireAndForget(cancelBrowserSignIn(), 'browser-sign-in'),
+      },
+    }),
+    authorizeDesktopSignIn,
     redeemSessionToken: async (token) => {
       if (!(await exchangeSessionCode(token))) return false;
       await completeLogin();

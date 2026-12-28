@@ -13,16 +13,18 @@ use rox_env::Environment;
 use shared_types::response::{ErrorResponse, UserTokensResponse};
 use std::collections::HashMap;
 use tower_cookies::Cookies;
+use url::Url;
 use uuid::Uuid;
 
 use crate::{
     api::{
         context::ApiContext,
+        login::passwordless::allowed_return_page,
         login_code_email::LoginCodeEmail,
         utils::{
             append_signed_up_param_if_new_user, clear_legacy_domain_session_cookies_for,
             create_access_token_cookie, create_refresh_token_cookie,
-            create_registration_session_cookie_for,
+            create_registration_session_cookie_for, default_redirect_url,
         },
     },
     outbound::email_code_signup::EmailCodeSignupEffects,
@@ -416,14 +418,11 @@ pub async fn handler(
                 return Ok((StatusCode::OK, Json(body)).into_response());
             }
 
-            let mut redirect_uri = passwordless_response.state.redirect_uri.clone();
-            if let Ok(mut url) = url::Url::parse(&redirect_uri) {
-                url.query_pairs_mut()
-                    .append_pair("pending_passkey", "true")
-                    .append_pair("passkey_mode", &body.passkey_mode);
-                redirect_uri = url.to_string();
-            }
-            return Ok(Redirect::to(&redirect_uri).into_response());
+            let mut url = return_page(&passwordless_response.state.redirect_uri);
+            url.query_pairs_mut()
+                .append_pair("pending_passkey", "true")
+                .append_pair("passkey_mode", &body.passkey_mode);
+            return Ok(Redirect::to(url.as_str()).into_response());
         }
         PostOtpSessionAction::IssueWorkingSession => {
             owner_reporting::capture_funnel_stage(&ctx.db, stage_event(STAGE_EMAIL_CONFIRMED));
@@ -515,19 +514,16 @@ pub async fn handler(
             .into_response());
     }
 
-    let mut redirect_uri = passwordless_response.state.redirect_uri.clone();
-    match url::Url::parse(&redirect_uri) {
-        Ok(mut url) => {
-            append_signed_up_param_if_new_user(&ctx.rox_cache_client, &normalized_email, &mut url)
-                .await;
-            redirect_uri = url.to_string();
-        }
-        Err(e) => {
-            tracing::error!(error=?e, "unable to parse redirect uri for signup attribution");
-        }
-    }
+    let mut url = return_page(&passwordless_response.state.redirect_uri);
+    append_signed_up_param_if_new_user(&ctx.rox_cache_client, &normalized_email, &mut url).await;
 
-    Ok(Redirect::to(&redirect_uri).into_response())
+    Ok(Redirect::to(url.as_str()).into_response())
+}
+
+/// Where the signed-in browser goes. The address was checked when the code was
+/// asked for; checking it again covers codes started any other way.
+fn return_page(redirect_uri: &str) -> Url {
+    allowed_return_page(redirect_uri).unwrap_or_else(default_redirect_url)
 }
 
 #[cfg(test)]

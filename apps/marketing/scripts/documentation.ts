@@ -267,7 +267,7 @@ export function documentation(): Plugin {
               title,
               navTitle,
               description,
-              text: `${title} ${searchWords} ${description} ${body}`
+              text: `${title} ${searchWords} ${description} ${resolveAvailability(body)}`
                 .replace(/<[^>]*>/g, ' ')
                 .replace(/\s+/g, ' '),
             };

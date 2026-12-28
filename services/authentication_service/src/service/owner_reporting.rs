@@ -86,6 +86,7 @@ pub const ALLOWED_SOURCES: &[&str] = &[
     "passwordless_callback",
     "passkey_register",
     "passkey_assert",
+    "passkey_sign_in",
     "presence_beacon",
     "inference_gateway",
     "owner_backfill",
@@ -106,6 +107,8 @@ pub const ALLOWED_REFUSAL_REASONS: &[&str] = &[
     "verification_failed",
     "subject_changed",
     "account_not_found",
+    "email_blocked",
+    "sso_required",
     "upstream_unavailable",
 ];
 

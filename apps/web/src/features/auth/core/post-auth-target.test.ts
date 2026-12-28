@@ -27,6 +27,12 @@ describe('postAuthTarget', () => {
     ).toEqual({ t: 'navigate', to: '/channel-invite?id=abc' });
   });
 
+  it('answers the desktop app before onboarding', () => {
+    expect(
+      postAuthTarget({ ...newUser, redirect: '/desktop-sign-in?port=49152' })
+    ).toEqual({ t: 'navigate', to: '/desktop-sign-in?port=49152' });
+  });
+
   it('carries any other deep link through onboarding as next', () => {
     expect(postAuthTarget({ ...newUser, redirect: '/meet/new' })).toEqual({
       t: 'onboarding',

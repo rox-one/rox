@@ -86,7 +86,9 @@ function Callout(props: BlockProps & { kind: keyof typeof CALLOUT_TITLES }) {
  * A notice on something the guide describes that is not open yet. It goes away
  * with the switch in `seo/availability.json`.
  */
-function Soon(props: ParentProps & { of: 'mcp' | 'roxd' | 'trustCenter' }) {
+function Soon(
+  props: ParentProps & { of: 'mcp' | 'roxd' | 'trustCenter' | 'legal' }
+) {
   return (
     <Show when={!OPEN[props.of]}>
       <Callout kind="soon">{props.children}</Callout>
