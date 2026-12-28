@@ -187,7 +187,7 @@ pub(crate) struct YandexConsentRpc {
     pub(crate) imap: Arc<crate::api::context::ImapConnectionSvc>,
     pub(crate) enabled: bool,
 }
-impl email_service_rpc::service::YandexMailConsent for YandexConsentRpc {
+impl email_service_rpc::YandexMailConsent for YandexConsentRpc {
     type Error = ErrorResponse;
     #[tracing::instrument(skip_all)]
     async fn verify_yandex_consent(

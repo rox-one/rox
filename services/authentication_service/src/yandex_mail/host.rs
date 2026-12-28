@@ -71,7 +71,7 @@ impl YandexMailboxService {
         state: &str,
         code: &str,
     ) -> Result<LinkCompletionToken, YandexMailError> {
-        use email_service_rpc::service::YandexMailConsent;
+        use email_service_rpc::YandexMailConsent;
         if !self.activation_ready() {
             return Err(YandexMailError::ActivationNotReady);
         }
