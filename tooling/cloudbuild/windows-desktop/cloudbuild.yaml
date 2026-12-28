@@ -1,0 +1,17 @@
+# The unsigned Windows installer on Google Cloud Build; see docs/development/ci.md.
+substitutions:
+  _COMMIT: ''
+steps:
+  - id: installer
+    name: ubuntu:24.04
+    entrypoint: bash
+    args: [build.sh, '${_COMMIT}', out]
+artifacts:
+  objects:
+    location: gs://${PROJECT_ID}_cloudbuild/windows-desktop/${BUILD_ID}
+    paths: [out/*]
+timeout: 7200s
+options:
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: 200
+  logging: CLOUD_LOGGING_ONLY
