@@ -262,3 +262,55 @@ without a measured need.
 This checkpoint is a read-only review of source, merge metadata and existing
 workflow results. No paid runner, workflow dispatch, deployment, benchmark,
 full test suite, or production mutation was performed for this checkpoint.
+
+### Upstream concepts and the ROX boundary (2026-12-29)
+
+The target is not “more tests” or another language. It is to make definitions,
+operations, dependencies and authorization requirements explicit enough that
+an agent can inspect a change, select evidence, discover current actions and
+remain within the same policy boundaries. Existing RV tests are useful
+verification of this architecture, not the architecture itself.
+
+Primary references: [Anomaly Blood](https://github.com/anomalyco/blood),
+[Blood language guide](https://github.com/anomalyco/blood/blob/dev/docs/guide/language.md),
+[Unison's content-addressed code model](https://www.unison-lang.org/docs/the-big-idea/),
+and [Koka's effect types and handlers](https://koka-lang.github.io/koka/doc/manual.html).
+Blood's public README describes definition-incremental checking and affected
+checks, explicit service dependencies resolved at compile time, generated
+wire/API code, bounded structured concurrency and model/property tests. It
+also labels Blood pre-alpha and warns about ownership/cryptography/TLS
+limitations. These are upstream feature descriptions, not evidence that a
+particular speed or memory claim transfers to ROX. Haskell-style typed
+composition, Zig-style comptime generation, Scala-style composability,
+Lean-style explicit invariants and Unison/Koka-style identity/effects are
+inspirations, not a requirement to use their compilers or emulate all their
+semantics (in particular, implicit laziness or a wholesale SQLite code store).
+
+Acceptance is product/developer behavior, not an isolated microbenchmark:
+
+- **Iteration:** a pinned change has reproducible preview preflight, seeded
+  synthetic sign-in, a useful browser workflow, health checks and cleanup;
+  graph-guided checks remain advisory until measured safe against broad CI.
+- **Identity/effects:** immutable versioned definition digests and explicit
+  effect metadata refer to the current authorized implementation. A digest
+  is neither execution authority nor a reason to migrate the Git source of
+  truth into an application database. Start with one owner-only pure recipe
+  lifecycle; direct arbitrary extension code, network, secrets, and model
+  effects are not part of this first acceptance.
+- **Metaprogramming:** a descriptor version drives schema, documentation and
+  validation. A deterministic repair path must prove the correction is a
+  representation-only change, revalidate it, and fail closed for ambiguity
+  or any change to permissions, costs, recipient, effects or intent. A
+  revoked or stale personal recipe is never discoverable/executable.
+- **Graph and profiling:** an agent obtains current, private impact/overlap and
+  evidence-based test candidates before and after a change. Static declared
+  or inferred edges must not masquerade as runtime observations; unknowns
+  stay visible. Rank functions/operations by separately measured resource
+  dimensions only; use a pinned, repeatable isolated workload and no user
+  data. Formal reasoning about finite state invariants complements empirical
+  tests but does not prove the entire deployed service.
+
+These are the overnight implementation boundaries. Each PR must record what
+was actually tested, what is synthetic, and what remains an integration or
+rollout gate. No production modification, external data, or paid build is
+required for the source changes.
