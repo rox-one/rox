@@ -9652,10 +9652,13 @@ dependencies = [
  "crm_outbound",
  "databases_outbound",
  "documents_core",
+ "email_sfs_mappings_core",
+ "email_sfs_mappings_outbound",
  "entity_access_core",
  "entity_access_outbound",
  "folder_core",
  "futures",
+ "lazy-regex",
  "model_owner",
  "notification_core",
  "notification_outbound",
@@ -9671,12 +9674,15 @@ dependencies = [
  "rox_uuid",
  "serde",
  "serde_json",
+ "service_urls",
  "sqlx",
  "sqs_client",
+ "static_file_service_client",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "wiremock",
  "workspace-hack",
 ]
 
@@ -12304,6 +12310,7 @@ dependencies = [
  "imap_engine_core",
  "item_filters",
  "lexical_client",
+ "notification_outbound",
  "opentelemetry",
  "opentelemetry_sdk",
  "outlook_emulator",
@@ -12662,6 +12669,7 @@ dependencies = [
 name = "email_sfs_mappings_core"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "workspace-hack",
 ]
 
@@ -12669,8 +12677,10 @@ dependencies = [
 name = "email_sfs_mappings_outbound"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "email_sfs_mappings_core",
  "rootcause",
+ "rox_db_migrator",
  "sqlx",
  "thiserror 2.0.18",
  "tracing",

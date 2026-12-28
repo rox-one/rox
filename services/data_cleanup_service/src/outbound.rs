@@ -4,6 +4,7 @@ pub mod chats;
 pub mod crm_trash;
 pub mod documents;
 pub mod email_attachments;
+pub mod email_pictures;
 pub mod link_attempts;
 pub mod notifications;
 pub mod projects;

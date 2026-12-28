@@ -7,6 +7,10 @@ The command runs in **dry-run mode by default**: without `--execute`, it
 streams and strictly validates every UUID in the input file and prints the
 planned target and count without opening any SFS or database connections.
 
+> **Warning:** the workflow counts only pictures in email bodies as used. Contact photos
+> and signature pictures look unused to it, so erasing its result breaks them. Use
+> [`data_cleanup email-pictures`](../../../../../docs/runbooks/data-cleanup.md) instead.
+
 ## Purpose
 
 Part of the three-step orphan cleanup workflow:
