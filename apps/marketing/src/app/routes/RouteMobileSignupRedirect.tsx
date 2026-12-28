@@ -33,10 +33,11 @@ function rememberForward(now: number) {
  */
 export const RouteMobileSignupRedirect: Component = () => {
   setPageSeo({
-    title: 'Start for free — Rox',
-    description: 'Create your Rox workspace.',
+    title: 'Регистрация в Rox',
+    description: 'Создайте рабочее пространство в Rox.',
     path: '/mobile-signup',
     noindex: true,
+    lang: 'ru',
   });
   const [bounced, setBounced] = createSignal(false);
   const signupHref = () =>
@@ -65,13 +66,13 @@ export const RouteMobileSignupRedirect: Component = () => {
           'text-align': 'center',
         }}
       >
-        <p style={{ margin: 0 }}>Rox is updating. Try again in a minute.</p>
+        <p style={{ margin: 0 }}>Rox обновляется. Попробуйте через минуту.</p>
         <a
           href={signupHref()}
           target="_self"
           style={{ color: 'var(--c1)', 'text-decoration': 'underline' }}
         >
-          Continue to sign up
+          Перейти к регистрации
         </a>
       </section>
     </Show>

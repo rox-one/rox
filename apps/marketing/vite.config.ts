@@ -28,10 +28,7 @@ export default defineConfig({
     manifest: true,
     modulePreload: { polyfill: false },
     rolldownOptions: {
-      input: {
-        site: path.resolve(import.meta.dirname, 'index.html'),
-        start: path.resolve(import.meta.dirname, 'start.html'),
-      },
+      input: path.resolve(import.meta.dirname, 'index.html'),
     },
   },
 });
