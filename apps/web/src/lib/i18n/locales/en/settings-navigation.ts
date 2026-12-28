@@ -14,6 +14,12 @@ export default {
   iconsLabel: 'Icon set',
   iconsRox: 'Rox',
   iconsRune: 'Rune',
+  iconsIsometric: 'Isometric 3D',
+  isometricLook: '3D style',
+  isometricLookLabel: 'Isometric icon style',
+  isometricAccent: 'Accent',
+  isometricGlass: 'Glass',
+  isometricMono: 'Mono',
   order: 'Order and visibility',
   orderHint:
     'Drag a section or use the arrows. A section turned off stays in the More menu.',

@@ -122,7 +122,15 @@ export function MoreMenu(props: MoreMenuProps) {
             action
             caption={t('nav.more')}
             shortcut={shortcut}
-            glyph={<NavGlyph icon={DotsThreeIcon} size={iconSize()} />}
+            glyph={
+              <NavGlyph
+                icon={DotsThreeIcon}
+                itemId="more"
+                iconSet={frame.style().iconSet}
+                isometricLook={frame.style().isometricLook}
+                size={iconSize()}
+              />
+            }
           />
         </Dropdown.Trigger>
         <Dropdown.Content class="min-w-[14rem]">
@@ -149,6 +157,7 @@ export function MoreMenu(props: MoreMenuProps) {
                       icon={item.icon}
                       itemId={item.id}
                       iconSet={frame.style().iconSet}
+                      isometricLook={frame.style().isometricLook}
                       class="size-4 text-ink-muted"
                     />
                     <span class="flex-1 truncate text-ink">{item.label}</span>
