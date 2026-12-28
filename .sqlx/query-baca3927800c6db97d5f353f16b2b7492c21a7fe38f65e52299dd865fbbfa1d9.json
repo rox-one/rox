@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT concat_ws(' ', request, prepared_content, restore_body_html, restore_body_rox) AS \"text!\" FROM email_send_attempts",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "baca3927800c6db97d5f353f16b2b7492c21a7fe38f65e52299dd865fbbfa1d9"
+}

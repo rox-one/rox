@@ -12,10 +12,13 @@ clap = { workspace = true }
 crm_outbound = { workspace = true, default-features = false, features = ["trash_purge"] }
 databases_outbound = { workspace = true, default-features = false, features = ["postgres", "gateway"] }
 documents_core = { workspace = true, default-features = false }
+email_sfs_mappings_core = { workspace = true }
+email_sfs_mappings_outbound = { workspace = true }
 entity_access_core = { workspace = true, default-features = false }
 entity_access_outbound = { workspace = true }
 folder_core = { workspace = true, default-features = false }
 futures = { workspace = true }
+lazy-regex = { workspace = true }
 model_owner = { workspace = true }
 notification_core = { workspace = true, default-features = false }
 notification_outbound = { workspace = true, default-features = false }
@@ -30,8 +33,10 @@ rox_queues = { workspace = true }
 rox_uuid = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+service_urls = { workspace = true }
 sqlx = { workspace = true }
 sqs_client = { workspace = true, features = ["document", "email", "sfs_delete"] }
+static_file_service_client = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
@@ -40,3 +45,4 @@ workspace-hack = { version = "0.1", path = "../../crates/workspace_hack" }
 
 [dev-dependencies]
 rox_db_migrator = { workspace = true }
+wiremock = { workspace = true }

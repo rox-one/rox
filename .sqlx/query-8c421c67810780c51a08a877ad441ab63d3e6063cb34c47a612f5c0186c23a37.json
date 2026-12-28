@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT profile_picture_id::text AS \"text!\" FROM comms_channels WHERE profile_picture_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8c421c67810780c51a08a877ad441ab63d3e6063cb34c47a612f5c0186c23a37"
+}
