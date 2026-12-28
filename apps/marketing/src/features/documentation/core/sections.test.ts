@@ -23,10 +23,12 @@ it('finds a page, its section and its neighbors across section borders', () => {
   expect(neighbors(first.pages[0].slug).previous).toBeUndefined();
 });
 
-it('leaves a page outside the menu without neighbors', () => {
+it('leaves no published guide outside the menu', () => {
   const listed = new Set(sections.flatMap((section) => section.pages));
-  const outside = pages.find((page) => !listed.has(page));
-  expect(outside).toBeDefined();
-  expect(sectionOf(outside!.slug)).toBeUndefined();
-  expect(neighbors(outside!.slug)).toEqual({});
+  expect(pages.filter((page) => !listed.has(page))).toEqual([]);
+});
+
+it('knows no section and no neighbors of an unknown page', () => {
+  expect(sectionOf('changelog/introduction')).toBeUndefined();
+  expect(neighbors('changelog/introduction')).toEqual({});
 });
