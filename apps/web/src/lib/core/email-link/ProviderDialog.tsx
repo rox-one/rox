@@ -186,7 +186,7 @@ export function EmailProviderDialog(
                     <span class="flex min-w-0 flex-col items-start text-left leading-tight">
                       <span>{t('emailConnect.otherProvider')}</span>
                       <span class="text-xs text-ink-muted">
-                        Yandex Mail, Mail.ru
+                        {t('emailConnect.otherProviderExamples')}
                       </span>
                     </span>
                     <BetaBadge />
