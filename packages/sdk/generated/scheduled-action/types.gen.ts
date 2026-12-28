@@ -1345,15 +1345,15 @@ export type InProgressExecution = {
 };
 
 /**
- * Whether a bot brings proposals, and what it did.
+ * Whether a bot brings proposals, when and which, and what it did.
  */
-export type Initiative = {
+export type Initiative = InitiativePlan & {
     /**
      * Its owner has it on.
      */
     enabled: boolean;
     /**
-     * The owner's day it last looked on.
+     * The owner's day it last looked on by its schedule.
      */
     lastDay?: string | null;
     /**
@@ -1361,6 +1361,84 @@ export type Initiative = {
      */
     lastProposedAt?: string | null;
 };
+
+/**
+ * A change to a bot's initiative. What is left out stays as it is.
+ */
+export type InitiativeChange = {
+    /**
+     * Whether the bot looks for things to propose.
+     */
+    enabled: boolean;
+    /**
+     * The most looks after events in a day, 1 to 10.
+     */
+    eventLooksADay?: number | null;
+    /**
+     * The hour the owner's day starts, 0 to 23 in their time zone.
+     */
+    fromHour?: number | null;
+    /**
+     * What it may bring, at least one.
+     */
+    kinds?: Array<ProposalKind> | null;
+    /**
+     * Whether it looks after something reached the owner.
+     */
+    onEvents?: boolean | null;
+    /**
+     * Whether it looks once a day, when the owner's day starts.
+     */
+    onSchedule?: boolean | null;
+    /**
+     * The hour from which it writes nothing more that day, up to 24.
+     */
+    untilHour?: number | null;
+    /**
+     * Whether it also writes on Saturdays and Sundays.
+     */
+    weekends?: boolean | null;
+};
+
+/**
+ * When a bot looks and what it may bring.
+ */
+export type InitiativePlan = {
+    /**
+     * The most looks after events in a day, 1 to 10.
+     */
+    eventLooksADay: number;
+    /**
+     * The hour the owner's day starts, 0 to 23 in their time zone. The daily
+     * look starts then, and nothing is written before.
+     */
+    fromHour: number;
+    /**
+     * What it may bring, at least one.
+     */
+    kinds: Array<ProposalKind>;
+    /**
+     * It looks after something reached the owner.
+     */
+    onEvents: boolean;
+    /**
+     * It looks once a day, when the owner's day starts.
+     */
+    onSchedule: boolean;
+    /**
+     * The hour from which it writes nothing more that day, up to 24.
+     */
+    untilHour: number;
+    /**
+     * Whether it also writes on Saturdays and Sundays.
+     */
+    weekends: boolean;
+};
+
+/**
+ * What a bot can bring its owner.
+ */
+export type ProposalKind = 'scenario' | 'automation' | 'collection' | 'brief' | 'insight';
 
 /**
  * A kind of item a request can name.
@@ -2765,16 +2843,6 @@ export type ScheduledActionUpdate = {
  */
 export type SdkFingerprint = string;
 
-/**
- * Turns a bot's initiative on or off.
- */
-export type SetInitiative = {
-    /**
-     * Whether the bot looks for things to propose.
-     */
-    enabled: boolean;
-};
-
 export type SetScheduledActionEnabled = {
     enabled: boolean;
 };
@@ -3917,7 +3985,7 @@ export type GetBotInitiativeResponses = {
 export type GetBotInitiativeResponse = GetBotInitiativeResponses[keyof GetBotInitiativeResponses];
 
 export type SetBotInitiativeData = {
-    body: SetInitiative;
+    body: InitiativeChange;
     path: {
         /**
          * ID of one of the user's personal bots
@@ -3929,10 +3997,13 @@ export type SetBotInitiativeData = {
 };
 
 export type SetBotInitiativeErrors = {
+    /**
+     * The settings don't fit together
+     */
     400: string;
     401: string;
     /**
-     * A program asked to turn it on; only the owner may
+     * A program asked to turn it on or change its plan; only the owner may
      */
     403: string;
     /**

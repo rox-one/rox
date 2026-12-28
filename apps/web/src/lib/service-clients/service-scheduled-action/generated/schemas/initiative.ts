@@ -5,15 +5,16 @@
  * API for managing scheduled actions
  * OpenAPI spec version: 0.1.0
  */
+import type { InitiativePlan } from './initiativePlan.ts';
 
 /**
- * Whether a bot brings proposals, and what it did.
+ * Whether a bot brings proposals, when and which, and what it did.
  */
-export interface Initiative {
+export type Initiative = InitiativePlan & {
   /** Its owner has it on. */
   enabled: boolean;
   /**
-   * The owner's day it last looked on.
+   * The owner's day it last looked on by its schedule.
    * @nullable
    */
   lastDay?: string | null;
@@ -22,4 +23,4 @@ export interface Initiative {
    * @nullable
    */
   lastProposedAt?: string | null;
-}
+};

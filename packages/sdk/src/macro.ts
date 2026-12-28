@@ -700,6 +700,7 @@ export {
   type BotDailyLimit,
   type BotExternalAction,
   type BotInitiative,
+  type BotInitiativeChange,
   type BotPause,
   BotProposal,
   BotSkill,
