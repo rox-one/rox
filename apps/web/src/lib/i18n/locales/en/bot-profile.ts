@@ -184,10 +184,31 @@ export default {
   initiative: 'Suggestions on its own',
   initiativeLabel: 'Look for things to suggest',
   initiativeDescription:
-    'On weekday mornings the bot looks through your mail, messages, calendar and tasks and writes in its chat what it could do for you. It only reads: it does nothing until you ask.',
+    'The bot looks through your mail, messages, calendar and tasks by itself and writes in its chat what it found and what it could do. It only reads: it does nothing until you agree. Tell it in the chat what was useful and what was not, and it takes that into account.',
   initiativeCost:
     'Each look spends from the daily limit of your bots, and stops first when the limit runs low.',
   initiativeLoading: 'Loading suggestions',
+  initiativeOnSchedule: 'Each morning',
+  initiativeOnScheduleDescription: 'Once a day, when your day starts.',
+  initiativeOnEvents: 'When something happens',
+  initiativeOnEventsDescription:
+    'After new mail, a message to you, a comment or a task, and before a meeting. It waits until things settle and looks at them together.',
+  initiativeKinds: 'What to bring',
+  initiativeKindsDescription:
+    'Up to three at a time, and only what is worth it.',
+  initiativeKind_scenario: 'Scenarios',
+  initiativeKind_automation: 'Automations',
+  initiativeKind_collection: 'Collections',
+  initiativeKind_brief: 'Briefs',
+  initiativeKind_insight: 'Insights',
+  initiativeHours: 'Hours',
+  initiativeHoursDescription:
+    'The bot writes on its own only in these hours, in the time zone of your calendar.',
+  initiativeFrom: 'Writes from',
+  initiativeUntil: 'Writes until',
+  initiativeWeekends: 'On weekends too',
+  initiativeLooks: 'Looks after events a day',
+  initiativeLooksDescription: 'At most, with a pause between them.',
 
   grants: 'Standing permissions',
   grantsDescription: 'What the bot may do without asking you each time.',

@@ -324,11 +324,41 @@ describe('settings', () => {
     expect(suggesting().checked).toBe(false);
 
     fireEvent.click(suggesting());
-    await waitFor(() => expect(service.stored().initiative).toBe(true));
+    await waitFor(() => expect(service.stored().initiative.enabled).toBe(true));
 
     first.unmount();
     renderProfile(service, 'settings');
     expect(suggesting().checked).toBe(true);
+  });
+
+  it('lets the owner choose when the bot looks and what it may bring', async () => {
+    const service = createFakeService();
+    renderProfile(service, 'settings');
+    const control = (role: 'switch' | 'button', name: string) =>
+      screen.getByRole<HTMLInputElement | HTMLButtonElement>(role, { name });
+    expect(screen.queryByRole('switch', { name: 'Each morning' })).toBeNull();
+    fireEvent.click(control('switch', 'Look for things to suggest'));
+    await screen.findByRole('switch', { name: 'Each morning' });
+
+    await waitFor(() =>
+      expect(control('switch', 'Each morning').disabled).toBe(false)
+    );
+    fireEvent.click(control('switch', 'Each morning'));
+    await waitFor(() =>
+      expect(service.stored().initiative.onSchedule).toBe(false)
+    );
+    // Without any reason to look it would be on and never do anything.
+    expect(control('switch', 'When something happens').disabled).toBe(true);
+
+    for (const kind of ['Scenarios', 'Automations', 'Collections', 'Briefs']) {
+      await waitFor(() => expect(control('button', kind).disabled).toBe(false));
+      fireEvent.click(control('button', kind));
+    }
+    await waitFor(() =>
+      expect(service.stored().initiative.kinds).toEqual(['insight'])
+    );
+    expect(control('button', 'Insights').disabled).toBe(true);
+    expect(service.stored().initiative.enabled).toBe(true);
   });
 
   it('offers no choice of model', () => {
