@@ -1,6 +1,7 @@
 use super::*;
 
 const PAIRED_CONFIG: &str = r#"
+# https://app.rox.one
 [credentials]
 harness_id = "00000000-0000-0000-0000-0000004a125a"
 token = "mhns_secret"
@@ -13,6 +14,7 @@ path = "/work/project"
 "#;
 
 const UNPAIRED_CONFIG: &str = r#"
+# https://app.rox.one
 [harness]
 command = "opencode"
 args = ["acp"]
@@ -351,4 +353,55 @@ fn profiles_renders_an_aligned_table() {
          (default)  stopped  no config                             /home/someone/.macrod/macrod.toml\n\
          work       running  00000000-0000-0000-0000-0000004a125a  /home/someone/.macrod/profiles/work.toml\n"
     );
+}
+
+/// What another program left in a folder: nothing in it points to Rox.
+const OTHER_CONFIG: &str = r#"
+[credentials]
+harness_id = "00000000-0000-0000-0000-0000004a125a"
+token = "mhns_other"
+
+[workspace]
+path = "/work/project"
+"#;
+
+#[test]
+fn a_folder_config_that_is_not_shown_to_be_rox_stays_where_it_is() {
+    let home = tempfile::tempdir().expect("home");
+    let folder = tempfile::tempdir().expect("folder");
+    let path = folder.path().join("macrod.toml");
+    std::fs::write(&path, OTHER_CONFIG).expect("folder config");
+
+    let adopted = adopt_folder_config(folder.path(), &MacrodHome::at(home.path())).expect("adopt");
+
+    assert_eq!(adopted, None);
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("folder config"),
+        OTHER_CONFIG
+    );
+    assert!(!folder.path().join("macrod.toml.lock").exists());
+    assert!(!home.path().join("macrod.toml").exists());
+}
+
+#[test]
+fn profiles_lists_another_programs_config_as_not_rox_and_not_running() {
+    let user = tempfile::tempdir().expect("user");
+    let home = user.path().join(".macrod");
+    std::fs::create_dir(&home).expect("home");
+    let path = home.join("macrod.toml");
+    std::fs::write(&path, OTHER_CONFIG).expect("other config");
+    let _other_running = config::lock(&path).expect("lock");
+
+    let listed = list(&MacrodHome::at(&home)).expect("list");
+
+    assert_eq!(
+        listed,
+        [ListedConfig {
+            profile: None,
+            path,
+            pairing: Pairing::Foreign,
+            serving: Serving::Stopped,
+        }]
+    );
+    assert!(render(&listed).contains("not a Rox config"));
 }
