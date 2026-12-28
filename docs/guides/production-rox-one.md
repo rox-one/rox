@@ -188,8 +188,16 @@ defaults:
   `infra/self-hosted/storage_gate.py` with the same keys.
 - Add the routes in `infra/self-hosted/storage-routes.caddy` to the proxy by
   hand; no generated Caddyfile has them. For `/local-storage/*`, a link with
-  `X-Amz-Signature` goes to the storage with its inner `Host` and no `X-Forwarded-Host`, a link with
+  `X-Amz-Credential` goes to the storage with its inner `Host` and no `X-Forwarded-Host`, a link with
   `Key-Pair-Id` goes to the gate, and anything else gets 403.
+- Chat images, profile pictures, voice memos and GIFs are read from
+  `/static-file/file/<id>` with no signature: anyone who has the link can open
+  the file, as on the CDN, and mail recipients rely on it. Apply
+  `infra/self-hosted/static-files-policy.json` to the `static-file-storage` bucket
+  once (`aws s3api put-bucket-policy`, with the storage's key pair) and use the
+  `/static-file/*` route from `storage-routes.caddy`. Without the policy every such
+  file is a 403 and a chat image stays a grey box. No restart is needed: the
+  policy applies at once and is kept in the storage's volume.
 - Call recordings are written by the external call provider. Give it a separate
   key limited to the recording bucket (`CALL_RECORDING_S3_ACCESS_KEY`,
   `CALL_RECORDING_S3_SECRET`), and set `CALL_RECORDING_S3_ENDPOINT` to the public
@@ -219,7 +227,9 @@ defaults:
   uploads stay in "processing". It also reports each finished upload to document
   storage for search, so it needs `DOCUMENT_STORAGE_SERVICE_AUTH_KEY` (it does
   not start without it) and `OVERRIDE_DOCUMENT_STORAGE_SERVICE_URL`.
-- After a change, upload and open a file in Drive, then record a call with two
+- After a change, upload and open a file in Drive, send an image in a chat and see
+  it as the other member, check that `/static-file/` and an unsigned
+  `/local-storage/doc-storage/` do not answer 200, then record a call with two
   participants and play it back. A call where nobody publishes sound or picture
   leaves no recording.
 

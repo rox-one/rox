@@ -1,6 +1,7 @@
 # Routes a self-hosted proxy needs in the site block that serves the web app.
 # The generated local Caddyfile does not contain them: add them by hand, in
-# place of its /local-storage/* block. RECORDING_KEY_ID is the recorder's key.
+# place of its /local-storage/* and /static-file/* blocks. RECORDING_KEY_ID is
+# the recorder's key.
 
 # The call recorder signs the whole path, so it writes here, not below a prefix.
 @call_recorder {
@@ -15,7 +16,9 @@ handle @call_recorder {
 }
 
 handle_path /local-storage/* {
-	@s3_link query X-Amz-Signature=*
+	# The storage checks a signature only when this parameter is present. Matching
+	# another one lets a made-up link read static files without the headers below.
+	@s3_link query X-Amz-Credential=*
 	@cdn_link query Key-Pair-Id=*
 	route {
 		# Signed by the services for the storage's inner name.
@@ -28,5 +31,33 @@ handle_path /local-storage/* {
 			header_up X-Original-Uri {http.request.orig_uri}
 		}
 		respond 403
+	}
+}
+
+# Chat images, pictures, voice memos and GIFs. The browser and mail recipients
+# read them by an unguessable id with no signature, as from the CDN, so the
+# bucket also needs static-files-policy.json; without it every read is a 403.
+handle_path /static-file/* {
+	route {
+		reverse_proxy /api/* static-file-service:8080
+		@static_object {
+			path_regexp ^/file/[A-Za-z0-9_-]+$
+			method GET HEAD
+		}
+		handle @static_object {
+			# The uploader chose the bytes and the type: never run them as a page.
+			header {
+				Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+				X-Content-Type-Options nosniff
+				defer
+			}
+			# The storage does not resize, so `size` is dropped.
+			rewrite * /static-file-storage{path}?
+			reverse_proxy minio:8333 {
+				header_up -Authorization
+				header_up -Cookie
+			}
+		}
+		respond 404
 	}
 }
