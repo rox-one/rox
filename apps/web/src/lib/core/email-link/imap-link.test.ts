@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   failure: vi.fn(),
   alert: vi.fn(),
-  links: [] as { id: string; email_address: string; provider: string }[],
+  links: [] as { id: string; email_address: string; provider: string; rox_id?: string; imap_auth_mode?: unknown; removing?: boolean }[],
   linksLoaded: true,
   desktop: false,
   mobile: true,
@@ -126,6 +126,7 @@ beforeEach(() => {
   mocks.finishYandex.mockResolvedValue(ok({ linkId: 'activated-imap' }));
   mocks.refetch.mockImplementation(async () => ({
     data: { links: mocks.links },
+    isSuccess: true,
   }));
   mocks.links = [];
   mocks.linksLoaded = true;
@@ -206,6 +207,82 @@ describe('IMAP setup that suggests OAuth', () => {
   });
 });
 
+
+describe('authoritative IMAP reconnect mode', () => {
+  const link = (mode?: unknown, roxId = 'test-user') => ({
+    id: 'existing-imap',
+    email_address: 'person@yandex.ru',
+    provider: 'IMAP',
+    rox_id: roxId,
+    ...(mode !== undefined ? { imap_auth_mode: mode } : {}),
+  });
+
+  it('reconnects an existing owner OAuth inbox via Yandex, not the password form', async () => {
+    mocks.links = [link('YANDEX_OAUTH')];
+    mocks.mobile = false;
+    mocks.desktop = true;
+    await useAddInboxFlow()({ provider: 'IMAP', reconnectLinkId: 'existing-imap' });
+    expect(mocks.refetch).toHaveBeenCalledOnce();
+    expect(mocks.startYandex).toHaveBeenCalledExactlyOnceWith(
+      'https://dev.rox.one/app/inbox-link-return.html',
+      { reconnectLinkId: 'existing-imap' }
+    );
+    expect(mocks.openImap).not.toHaveBeenCalled();
+    expect(consumeInboxLinkReturn('yandex-link')?.provider).toBe('YANDEX');
+  });
+
+  it.each([undefined, 'PASSWORD'])(
+    'preserves password reconnect for %s even with a Yandex address',
+    async (mode) => {
+      mocks.links = [link(mode)];
+      mocks.openImap.mockResolvedValueOnce(undefined);
+      await useAddInboxFlow()({ provider: 'IMAP', reconnectLinkId: 'existing-imap' });
+      expect(mocks.openImap).toHaveBeenCalledExactlyOnceWith(
+        null, 'person@yandex.ru', 'existing-imap', 'Test Person', undefined
+      );
+      expect(mocks.startYandex).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses disabled OAuth reconnect without offering a password downgrade', async () => {
+    mocks.links = [link('YANDEX_OAUTH')];
+    mocks.fetchProviders.mockResolvedValue({ yandex: false });
+    await useAddInboxFlow()({ provider: 'IMAP', reconnectLinkId: 'existing-imap' });
+    expect(mocks.startYandex).not.toHaveBeenCalled();
+    expect(mocks.openImap).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { links: [link('FUTURE_MODE')] },
+    { links: [link('YANDEX_OAUTH', 'different-user')] },
+    { links: [{ ...link('YANDEX_OAUTH'), removing: true }] },
+    { links: [] },
+  ])('refuses unconfirmed, removing, non-owned or unknown-mode reconnects', async ({ links }) => {
+    mocks.links = links;
+    await useAddInboxFlow()({ provider: 'IMAP', reconnectLinkId: 'existing-imap' });
+    expect(mocks.startYandex).not.toHaveBeenCalled();
+    expect(mocks.openImap).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to reconnect from a failed catalog refresh even with stale mode data', async () => {
+    mocks.links = [link('YANDEX_OAUTH')];
+    mocks.refetch.mockResolvedValueOnce({ data: { links: mocks.links }, isSuccess: false });
+    await useAddInboxFlow()({ provider: 'IMAP', reconnectLinkId: 'existing-imap' });
+    expect(mocks.startYandex).not.toHaveBeenCalled();
+    expect(mocks.openImap).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it('does not convert a password inbox via a caller-supplied Yandex mode', async () => {
+    mocks.links = [link('PASSWORD')];
+    await useAddInboxFlow()({ provider: 'YANDEX', reconnectLinkId: 'existing-imap' });
+    expect(mocks.startYandex).not.toHaveBeenCalled();
+    expect(mocks.openImap).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+});
 
 describe('Yandex OAuth connection', () => {
   it('opens the Yandex authorize URL without passing a Google login hint', async () => {
