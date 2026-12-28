@@ -134,7 +134,10 @@ function LastMessage(props: { channel: ChannelEntity }) {
 const startOfToday = () => new Date().setHours(0, 0, 0, 0);
 
 /** The columns of one entity's row in a Home list. */
-export function homeLedgerParts(entity: EntityData): HomeLedgerParts {
+export function homeLedgerParts(
+  entity: EntityData,
+  justFinished = false
+): HomeLedgerParts {
   const lead = () => <EntityMark entity={entity} />;
   if (isTaskEntity(entity)) {
     const task = entity as TaskEntityWithProperties;
@@ -171,7 +174,13 @@ export function homeLedgerParts(entity: EntityData): HomeLedgerParts {
     .with({ type: 'agent_session' }, (session) => {
       const standing = sessionStanding(session) ?? 'finished';
       return {
-        lead: () => <HomeSessionMark session={session} standing={standing} />,
+        lead: () => (
+          <HomeSessionMark
+            session={session}
+            standing={standing}
+            justFinished={justFinished}
+          />
+        ),
         state:
           standing === 'waiting' || standing === 'failed'
             ? () => <SessionState standing={standing} />

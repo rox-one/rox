@@ -198,6 +198,11 @@ export function HomeWidgetList(props: {
             {t('home.refreshFailed')}
           </p>
         </Show>
+        <Show when={isMercuryLive()}>
+          <p role="status" class="sr-only">
+            {props.state.announcement}
+          </p>
+        </Show>
         <ul class="flex flex-col">
           <For each={props.state.items}>
             {(item) => (

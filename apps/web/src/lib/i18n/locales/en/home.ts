@@ -51,6 +51,7 @@ export default {
   allFeed: 'Whole feed',
   sessionsOrder:
     'Sessions that wait for you or stopped with an error come first, then the ones at work.',
+  sessionsFinished: 'Finished: {{names}}',
   sessionFailed: 'Failed',
   chatFiles: 'Attachment',
   priorityUrgent: 'Urgent',

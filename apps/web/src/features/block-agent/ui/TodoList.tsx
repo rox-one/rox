@@ -9,28 +9,10 @@
  * replaced with an inline visual, and their motion-based `TextStrikethrough`
  * with a `text-decoration-color` transition.
  */
-import { For } from 'solid-js';
+import { DrawnCheck } from '@ui';
+import { Index, onMount } from 'solid-js';
 import { match } from 'ts-pattern';
 import type { TodoItem } from './types';
-
-function CheckMark() {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      width="10"
-      height="10"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      class="block"
-      aria-hidden="true"
-    >
-      <path d="M2.5 6.5 5 9l4.5-5.5" />
-    </svg>
-  );
-}
 
 function PulsingDot() {
   return (
@@ -46,7 +28,7 @@ function PulsingDot() {
         cx="6"
         cy="6"
         r="3"
-        class="animate-todo-pulse origin-center [transform-box:fill-box] motion-reduce:animate-none"
+        class="animate-todo-pulse mercury:animate-none origin-center [transform-box:fill-box] motion-reduce:animate-none"
       />
     </svg>
   );
@@ -54,13 +36,25 @@ function PulsingDot() {
 
 /** The read-only checkbox stand-in: checked, pulsing, or empty. */
 function TodoBox(props: { status: TodoItem['status'] }) {
+  // Only a step that is finished on screen has its mark drawn.
+  let isShown = false;
+  onMount(() => {
+    isShown = true;
+  });
   return (
     <span
-      class="mt-[3px] flex size-3.5 shrink-0 items-center justify-center rounded border border-edge-muted transition-colors duration-200"
-      classList={{ 'text-ink-muted': props.status === 'completed' }}
+      class="mt-[3px] flex size-3.5 shrink-0 items-center justify-center rounded border border-edge-muted transition-colors duration-200 mercury:rounded-full mercury:border-ink-extra-muted"
+      classList={{
+        'text-ink-muted mercury:border-transparent mercury:text-success':
+          props.status === 'completed',
+        'mercury:border-accent mercury:text-accent':
+          props.status === 'in_progress',
+      }}
     >
       {match(props.status)
-        .with('completed', () => <CheckMark />)
+        .with('completed', () => (
+          <DrawnCheck class="size-3" justDone={isShown} />
+        ))
         .with('in_progress', () => <PulsingDot />)
         .otherwise(() => undefined)}
     </span>
@@ -71,26 +65,29 @@ function TodoBox(props: { status: TodoItem['status'] }) {
 export function TodoList(props: { todos: TodoItem[] }) {
   return (
     <div class="flex flex-col gap-1.5">
-      <For each={props.todos}>
+      <Index each={props.todos}>
         {(todo) => {
           const struck = () =>
-            todo.status === 'completed' || todo.status === 'cancelled';
+            todo().status === 'completed' || todo().status === 'cancelled';
           return (
-            <div class="flex items-start gap-2 text-xs leading-5">
-              <TodoBox status={todo.status} />
+            <div class="flex items-start gap-2 text-xs leading-5 mercury:text-sm mercury:leading-5">
+              <TodoBox status={todo().status} />
               <span
                 class="min-w-0 wrap-break-word line-through transition-[color,text-decoration-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                 classList={{
                   'text-ink decoration-transparent': !struck(),
-                  'text-ink-extra-muted decoration-ink-extra-muted': struck(),
+                  'text-ink-extra-muted decoration-ink-extra-muted mercury:text-ink-muted':
+                    struck(),
+                  'mercury:decoration-transparent':
+                    todo().status === 'completed',
                 }}
               >
-                {todo.content}
+                {todo().content}
               </span>
             </div>
           );
         }}
-      </For>
+      </Index>
     </div>
   );
 }

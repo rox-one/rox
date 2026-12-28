@@ -59,6 +59,8 @@ export type HomeLedgerParts = {
   kind?: string;
   /** The row's date has passed. */
   late?: boolean;
+  /** The row was added while the list was on screen. */
+  arrived?: boolean;
 };
 
 /** A row of a list widget. */
@@ -85,4 +87,6 @@ export type HomeListState = {
   /** When the server last answered, once it has since Home opened. */
   checkedAt?: Date;
   retry?: () => void;
+  /** What has just happened in the list, for a screen reader. */
+  announcement?: string;
 };

@@ -77,6 +77,7 @@ import { useHomeChat, useHomeNavigation } from './home-navigation';
 import { type HomePageId, homePageSearch } from './home-page-search';
 import { useHomeSurfaceTracker } from './home-surface';
 import { ConnectedMailAssistantWidget } from './mail-assistant';
+import { createListNews } from './primitives/list-news';
 import { HOME_BENTO_INPUT } from './queries/home-bento-query';
 import {
   HOME_AGENTS_MAIL_INPUT,
@@ -154,6 +155,8 @@ type RowText = {
   detail?: (entity: EntityData) => string | undefined;
   /** The order Mercury lists them in. */
   ledgerOrder?: (entities: readonly EntityData[]) => readonly EntityData[];
+  /** Tells a screen reader what finished; one list of a kind does. */
+  announces?: boolean;
 };
 
 /** A list's first rows, each opening its entity. */
@@ -167,6 +170,7 @@ function createRows(
     isMercuryLive() && text.ledgerOrder
       ? text.ledgerOrder(list.entities())
       : list.entities();
+  const news = createListNews(list.entities);
   const items = createMemo<HomeListItem[]>(() =>
     ordered()
       .slice(0, limit)
@@ -177,8 +181,9 @@ function createRows(
         badge: text.badge?.(entity),
         onClick: () => open(entity),
         ledger: {
-          ...homeLedgerParts(entity),
+          ...homeLedgerParts(entity, news().finished.has(entity.id)),
           kind: kindBadge(entity),
+          arrived: news().arrived.has(entity.id),
         },
       }))
   );
@@ -196,6 +201,17 @@ function createRows(
       return list.checkedAt();
     },
     retry: list.retry,
+    get announcement() {
+      if (!text.announces || !isMercuryLive()) return undefined;
+      const names = list
+        .entities()
+        .filter(({ id }) => news().finished.has(id))
+        .map(({ name }) => name || t('home.untitled'));
+      if (names.length === 0) return undefined;
+      return t('home.sessionsFinished', {
+        names: new Intl.ListFormat(formatLocale()).format(names),
+      });
+    },
   };
 }
 
@@ -603,7 +619,11 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         id={id}
         input={HOME_SESSIONS_INPUT}
         belongs={isSession}
-        text={{ badge: sessionBadge, ledgerOrder: byUrgency }}
+        text={{
+          badge: sessionBadge,
+          ledgerOrder: byUrgency,
+          announces: true,
+        }}
         note={isMercuryLive() ? t('home.sessionsOrder') : undefined}
         empty={t('home.sessionsEmpty')}
         emptyAction={section('agents', t('home.sessionsAction'))}

@@ -38,6 +38,7 @@ import type { PromptTurnOptions } from '@service-agent-harness/generated/schemas
 import { makeEventListener } from '@solid-primitives/event-listener';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Button, ComposerSurface, SendButton } from '@ui';
+import { popMark } from '@ui/motion/effects';
 import { $getRoot, $setSelection } from 'lexical';
 import {
   createEffect,
@@ -60,6 +61,9 @@ import { MobileComposerDrawer } from './mobile-composer/drawer';
 import { MobileComposerEditor } from './mobile-composer/editor';
 import { MobileComposerRoot } from './mobile-composer/root';
 import { MobileComposerSend } from './mobile-composer/send';
+
+/** A session that starts to run this soon after a press runs because of it. */
+const SEND_TO_STOP_MS = 10_000;
 
 /**
  * The one AI composer: Home, the Agents page, the phone accessory, every agent
@@ -355,6 +359,7 @@ export function ChatComposer(props: {
     });
   });
 
+  let sentAt = Number.NEGATIVE_INFINITY;
   const send = (markdown = editor.controls.getMarkdown()) => {
     const prompt = markdown.trim();
     if (
@@ -368,6 +373,7 @@ export function ChatComposer(props: {
     const request = requestOptions.compile(prompt, attachments());
     // Capture the applied selection before the editor loses its draft.
     const delivery = requestOptions.sent();
+    sentAt = performance.now();
     sending = true;
     props.onDraftChange('');
     sending = false;
@@ -568,6 +574,11 @@ export function ChatComposer(props: {
       )}
     </Show>
   );
+  // The sign turns from send to stop under the finger; a session that was
+  // already running when it was opened just shows it.
+  const showStopSign = (sign: HTMLElement) => {
+    if (performance.now() - sentAt < SEND_TO_STOP_MS) popMark(sign);
+  };
   const sendControl = () => (
     <Show
       when={props.session?.busy && props.session.onStop && !hasContent()}
@@ -612,7 +623,10 @@ export function ChatComposer(props: {
         disabled={disabled()}
         onClick={() => props.session?.onStop?.()}
       >
-        <div class="size-3.5 rounded-sm bg-current" />
+        <div
+          ref={(sign) => onMount(() => showStopSign(sign))}
+          class="size-3.5 rounded-sm bg-current"
+        />
       </Button>
     </Show>
   );

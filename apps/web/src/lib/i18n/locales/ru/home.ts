@@ -51,6 +51,7 @@ export default {
   allFeed: 'Вся лента',
   sessionsOrder:
     'Сверху сессии, которые ждут вас или остановились с ошибкой, затем работающие.',
+  sessionsFinished: 'Готово: {{names}}',
   sessionFailed: 'Ошибка',
   chatFiles: 'Вложение',
   priorityUrgent: 'Срочно',

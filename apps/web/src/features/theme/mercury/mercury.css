@@ -76,9 +76,13 @@ html[data-theme-finish='mercury'][data-theme-light] {
 }
 
 html[data-theme-finish='mercury'][data-theme-light='true'] {
+  --bubble-fill: color-mix(in oklab, var(--color-accent) 13%, white);
+  --bubble-edge: inset 0 0 0 0.5px rgb(20 28 40 / 0.07);
   --segment-track: rgb(20 28 40 / 0.055);
   --segment-thumb: white;
   --segment-thumb-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.04), 0 0.5px 2px rgb(20 28 40 / 0.18);
+  --lens-shine: white;
+  --lens-lip: 26%;
 
   --window-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.13), 0 1px 2px rgb(20 28 40 / 0.05), 0 10px 30px -12px rgb(20 28 40 / 0.2);
   --row-line: rgb(20 28 40 / 0.1);
@@ -100,9 +104,13 @@ html[data-theme-finish='mercury'][data-theme-light='true'] {
 }
 
 html[data-theme-finish='mercury'][data-theme-light='false'] {
+  --bubble-fill: color-mix(in oklab, var(--color-accent) 26%, var(--color-surface));
+  --bubble-edge: inset 0 0.5px 0 rgb(255 255 255 / 0.14);
   --segment-track: rgb(255 255 255 / 0.07);
   --segment-thumb: rgb(255 255 255 / 0.17);
   --segment-thumb-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.12), 0 0.5px 2px rgb(0 0 0 / 0.3);
+  --lens-shine: rgb(255 255 255 / 0.34);
+  --lens-lip: 46%;
 
   --window-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 12px 34px -12px rgb(0 0 0 / 0.6);
   --row-line: rgb(255 255 255 / 0.08);
@@ -154,8 +162,13 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --color-panel: var(--color-view-sidebar);
   }
 
+  /* A pane that waits steps back a little; it does not turn gray. */
+  .split-panel-inactive {
+    --color-panel: oklab(from var(--theme-panel) calc(l - 0.012) a b);
+  }
+
   &:not([data-touch-device='true']) .split-panel-inactive [data-view-shell-aside] {
-    --color-panel: oklab(from var(--color-view-sidebar) calc(l - 0.025) a b);
+    --color-panel: oklab(from var(--color-view-sidebar) calc(l - 0.012) a b);
   }
 }
 
@@ -178,6 +191,91 @@ html[data-theme-finish='mercury'][data-theme-light][data-touch-device='true'] {
     --float-backdrop: none;
     /* The theme writes its colors inline on <html>. */
     --color-float: var(--color-surface-2) !important;
+  }
+}
+
+/* What opens grows out of the control that opened it; a dialog, which no
+   control owns, rises a little. Neither moves its text once it is there. */
+html[data-theme-finish='mercury'] {
+  --animate-menu-open: mercury-menu-open 170ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-dialog-overlay-open: dialog-overlay-open 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-dialog-content-open: mercury-dialog-open 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-agent-step-in: agent-step-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* The surface inside moves; the frame only makes room for it. */
+  .macro-toast[data-opened]:not([data-replaced]) {
+    animation-name: mercury-toast-in;
+  }
+}
+
+@keyframes mercury-menu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes mercury-dialog-open {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes mercury-toast-in {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: var(--toast-height, 200px);
+    opacity: 1;
+  }
+}
+
+/* The lens: a short bead of the pane's own material behind the chosen option.
+   Light enters at its top edge and leaves, tinted, at the lower one. The option
+   over it drops the backing it has elsewhere. */
+html[data-theme-finish='mercury'][data-theme-light] {
+  [data-lens-group] [data-checked],
+  [data-lens-group] [data-active] {
+    background: none;
+  }
+
+  [data-selection-lens] {
+    background: var(--lens-fill, var(--segment-thumb));
+    box-shadow: var(--segment-thumb-shadow);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      padding: 1px;
+      border-radius: inherit;
+      background: linear-gradient(
+        to bottom,
+        var(--lens-shine),
+        transparent 42% 58%,
+        color-mix(in oklab, var(--color-refraction, transparent) var(--lens-lip), transparent)
+      );
+      mask:
+        linear-gradient(black, black) content-box exclude,
+        linear-gradient(black, black);
+    }
+  }
+
+  [data-lens-glint='bright'] {
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  }
+
+  [data-lens-glint=''] {
+    background: linear-gradient(100deg, transparent, var(--color-reflection, var(--lens-shine)), transparent);
+    filter: opacity(0.4);
+  }
+
+  [data-ui='sidebar-rail'],
+  [data-ui='top-nav-bar'] {
+    --lens-fill: var(--color-rail-active);
   }
 }
 

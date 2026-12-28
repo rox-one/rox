@@ -9,7 +9,7 @@ type Session = Extract<EntityData, { type: 'agent_session' }>;
 
 const session = (
   id: string,
-  state: Partial<Session>,
+  state: Pick<Session, 'status' | 'turnState'>,
   hoursAgo = 1
 ): EntityData => ({
   type: 'agent_session',

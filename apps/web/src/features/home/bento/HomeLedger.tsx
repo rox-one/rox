@@ -1,7 +1,8 @@
 import { t } from '@app/lib/i18n';
 import { UnreadIndicator } from '@entity/components/UnreadIndicator';
 import { cn, Skeleton } from '@ui';
-import { For, Show } from 'solid-js';
+import { unfoldRow } from '@ui/motion/effects';
+import { For, onMount, Show } from 'solid-js';
 import type { HomeListItem } from './types';
 
 /**
@@ -10,9 +11,13 @@ import type { HomeListItem } from './types';
  * own, such as a task's status, is never a button inside a button.
  */
 export function HomeLedgerRow(props: { item: HomeListItem }) {
+  let row!: HTMLLIElement;
   const parts = () => props.item.ledger;
+  onMount(() => {
+    if (parts()?.arrived) unfoldRow(row);
+  });
   return (
-    <li data-ledger-row class="relative">
+    <li ref={row} data-ledger-row class="relative">
       <Show when={parts()?.lead}>
         {(lead) => (
           <span

@@ -1,9 +1,9 @@
 import { formatLocale, t } from '@app/lib/i18n';
 import { useSessionActivity } from '@core/agent-session/session-activity';
 import type { AgentSessionEntity } from '@entity/types/entity';
-import CheckIcon from '@icon/system/bold/check-bold.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
 import { queryReadyGate } from '@queries/gate';
+import { cn, DrawnCheck } from '@ui';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { SessionStanding } from '../core/session-standing';
 import { useSessionStepsQuery } from '../queries/session-steps';
@@ -67,11 +67,13 @@ function RunningMark(props: { session: AgentSessionEntity }) {
 export function HomeSessionMark(props: {
   session: AgentSessionEntity;
   standing: SessionStanding;
+  /** It finished while the list was on screen. */
+  justFinished?: boolean;
 }) {
   return (
     <Switch>
       <Match when={props.standing === 'finished'}>
-        <CheckIcon class="size-3.5 text-success" aria-hidden="true" />
+        <DrawnCheck justDone={props.justFinished} class="text-success" />
       </Match>
       <Match when={props.standing === 'failed'}>
         <WarningIcon class="size-4 text-failure" aria-hidden="true" />
@@ -96,6 +98,13 @@ export function HomeSessionStep(props: { session: AgentSessionEntity }) {
   const steps = useSteps(() => props.session);
   const activity = useSessionActivity(() => props.session.id);
   const text = () => activity() ?? steps()?.current ?? t('home.sessionWorking');
+  // The step that is on screen first stands still.
+  let isShown = false;
+  const isNextStep = () => {
+    const before = isShown;
+    isShown = true;
+    return before;
+  };
   const amount = () => {
     const known = steps();
     if (!known) return undefined;
@@ -107,7 +116,18 @@ export function HomeSessionStep(props: { session: AgentSessionEntity }) {
   };
   return (
     <span class="flex items-baseline gap-2 text-xs text-ink-muted">
-      <span class="ph-no-capture min-w-0 truncate">{text()}</span>
+      <Show when={text()} keyed>
+        {(shown) => (
+          <span
+            class={cn(
+              'ph-no-capture min-w-0 truncate',
+              isNextStep() && 'motion-safe:animate-agent-step-in'
+            )}
+          >
+            {shown}
+          </span>
+        )}
+      </Show>
       <Show when={amount()}>
         {(known) => <span class="shrink-0 tabular-nums">{known()}</span>}
       </Show>
