@@ -1,5 +1,5 @@
 ---
-pr: 182
+pr: 184
 title: "fix(auth): redeem sign-in codes only for our own page, apps and programs"
 date: 2026-12-28
 area: "auth"
@@ -22,7 +22,7 @@ source: written
 
 # fix(auth): redeem sign-in codes only for our own page, apps and programs
 
-[#182](https://github.com/rox-one/rox/pull/182).
+[#184](https://github.com/rox-one/rox/pull/184).
 
 ## Symptom
 
