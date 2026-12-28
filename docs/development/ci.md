@@ -412,6 +412,24 @@ Run the fix on its branch by hand, as above, before merging it. The next push
 or sweep that passes records the workflow passing; nothing is posted to Macro
 Alerts (the connectors channel still gets a recovery post).
 
+## CodeQL
+
+[`codeql.yml`](../../.github/workflows/codeql.yml) runs GitHub's security
+analysis on `main` once a day, at 01:17 UTC, for JavaScript and TypeScript,
+Python, Rust and the workflows themselves. It reads the sources without a full
+build (for Rust it still runs build scripts and expands macros), on GitHub's own
+machines, and uses no secret. Findings appear under Security, Code scanning. A
+failed run posts no alert. A flaw that a pull request brings in is therefore
+reported up to a day after it lands, not on the pull request. To look sooner,
+run the workflow by hand.
+
+GitHub's own setup of the same analysis (Settings, Advanced Security, CodeQL
+analysis, "Default") has to stay off. It always runs on pull requests and pushes
+too, and while it is on GitHub refuses the results that this workflow uploads. "Code quality" in the same
+settings is a separate feature. It runs CodeQL for every pull request and push,
+looks for maintainability problems rather than security ones, and is not
+affected by this workflow.
+
 ## RustSec advisories
 
 `cargo deny` reads the live RustSec advisory database. On a PR it fails only

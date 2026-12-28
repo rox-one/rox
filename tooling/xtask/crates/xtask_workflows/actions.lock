@@ -19,6 +19,8 @@ denoland/setup-deno                               22d081ff2d3a40755e97629de92e3b
 dependabot/fetch-metadata                         21025c705c08248db411dc16f3619e6b5f9ea21a  v2.5.0
 docker/setup-buildx-action                        8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  v3.12.0
 dorny/paths-filter                                d1c1ffe0248fe513906c8e24db8ea791d46f8590  v3.0.3
+github/codeql-action/analyze                    536ab0cf61cdc964bbc218ac93b5274e7c297b2c  v4.39.7
+github/codeql-action/init                       536ab0cf61cdc964bbc218ac93b5274e7c297b2c  v4.39.7
 google-github-actions/auth                        7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  v3.0.0
 grafana/grafana-github-actions/gha-otel-export    b1c422726cc4ff4adb0838ebca67586f24babb42  main
 namespacelabs/nscloud-cache-action                15799a6b54e5765f85b2aac25b3f0df43ed571c0  v1.4.3
