@@ -27,7 +27,10 @@ const SECURITY = {
 };
 
 const SHORT = 'public, max-age=300';
-/** Cloudflare must not rewrite the pages, its mail protection breaks mailto. */
+/**
+ * Cloudflare must not rewrite the pages: its mail protection breaks mailto, and
+ * its visitor counter is a script that the content policy blocks.
+ */
 const PAGE = `${SHORT}, no-transform`;
 const LONG = 'public, max-age=31536000, immutable';
 
@@ -123,6 +126,11 @@ export default {
     // /labs/ and /Labs lead to /labs. Only known pages, never a foreign address.
     const known = url.pathname.replace(/\/+$/, '').toLowerCase();
     if (pages.has(known)) return redirect(`${known}${url.search}`);
-    return reply(404, 'text/html; charset=utf-8', missing, 'no-store');
+    return reply(
+      404,
+      'text/html; charset=utf-8',
+      missing,
+      'no-store, no-transform'
+    );
   },
 };

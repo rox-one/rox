@@ -550,7 +550,7 @@ export default function PluginsPage() {
       </Show>
       <footer>
         <p>Каталог собирается из подписанного списка пакетов Rox.</p>
-        <A href="/directory">Rox Directory</A>
+        <a href="https://rox.directory">Rox Directory</a>
         <A href="/sdk">SDK и API для разработчиков</A>
         <a href="https://github.com/rox-one/rox">GitHub</a>
       </footer>
