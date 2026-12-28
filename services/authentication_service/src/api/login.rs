@@ -55,7 +55,7 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             "/apple",
             post(apple::handler).layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
         )
-        .route("/sso", get(sso::handler))
+        .route("/sso", get(sso::handler).layer(CookieManagerLayer::new()))
 }
 
 /// Sign-in by a passkey alone. Programs are refused, like in the email

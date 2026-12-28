@@ -3,7 +3,7 @@ use crate::api::webhooks::user::create_user_webhook::{
 };
 use crate::api::{
     context::ApiContext,
-    login::sso::{SsoState, is_allowed_original_url, redact_original_url_for_logging},
+    login::sso::{SsoState, browser, is_allowed_original_url, redact_original_url_for_logging},
     oauth2::ConsentFailure,
     utils::{
         append_signed_up_param_if_new_user, create_access_token_cookie,
@@ -92,6 +92,38 @@ pub async fn handler(
         }
     };
 
+    let state: Option<SsoState> = if let Some(state) = params.state {
+        Some(
+            state
+                .decode()
+                .inspect_err(|e| {
+                    tracing::error!(
+                        auth_handoff_failure = "state_decode_failed",
+                        error=?e,
+                        "unable to decode oauth state"
+                    );
+                })
+                .map_err(|e| InnerErr::Serde(e).into_response())?,
+        )
+    } else {
+        None
+    };
+
+    let sign_in = ReturnedSignIn::of(
+        browser::started_here(&cookies, state.as_ref()),
+        state.as_ref(),
+    );
+    if sign_in == ReturnedSignIn::Refused {
+        tracing::warn!(
+            auth_handoff_failure = "browser_not_recognized",
+            has_state = state.is_some(),
+            "oauth redirect reached a browser that did not start the sign-in"
+        );
+        let url = sign_in_failure_url(state.as_ref(), ConsentFailure::Failed)
+            .unwrap_or_else(default_redirect_url);
+        return Ok(html_redirect(&url).into_response());
+    }
+
     // Perform the oauth code grant
     // NOTE: rust is so blazingly fast (super crazy, I know) that we actually need to sleep here temporarily
     // to ensure we give time for the oauth authorization code to be setup in the backend.
@@ -130,23 +162,6 @@ pub async fn handler(
                 );
             })
             .map_err(InnerErr::RoxCacheErr)
-    };
-
-    let state: Option<SsoState> = if let Some(state) = params.state {
-        Some(
-            state
-                .decode()
-                .inspect_err(|e| {
-                    tracing::error!(
-                        auth_handoff_failure = "state_decode_failed",
-                        error=?e,
-                        "unable to decode oauth state"
-                    );
-                })
-                .map_err(|e| InnerErr::Serde(e).into_response())?,
-        )
-    } else {
-        None
     };
 
     let mut redirect_url = get_redirect_url(&state, write_db)
@@ -216,13 +231,39 @@ pub async fn handler(
             .inspect_err(|e| tracing::error!(error=?e, "unable to track referral for new user"));
     }
 
-    // Set cookies
-    cookies.add(create_access_token_cookie(&access_token));
-    cookies.add(create_refresh_token_cookie(&refresh_token));
+    if sign_in == ReturnedSignIn::Here {
+        cookies.add(create_access_token_cookie(&access_token));
+        cookies.add(create_refresh_token_cookie(&refresh_token));
+    }
 
     spawn_first_inbox_provision(&ctx, &access_token);
 
     Ok(html_redirect(&redirect_url).into_response())
+}
+
+/// What a finished provider sign-in may do in the browser it returned to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReturnedSignIn {
+    /// This browser started it, so it is signed in.
+    Here,
+    /// It hands a session code to the page or app that started it, which knows
+    /// its own sign-in. The start and the return of a local stack can be on
+    /// different hosts, so the browser may be unknown; then it stays signed out.
+    HandOff,
+    /// Another browser started it.
+    Refused,
+}
+
+impl ReturnedSignIn {
+    fn of(started_here: bool, state: Option<&SsoState>) -> Self {
+        if started_here {
+            Self::Here
+        } else if state.is_some_and(|state| state.is_mobile) {
+            Self::HandOff
+        } else {
+            Self::Refused
+        }
+    }
 }
 
 #[derive(Debug, Error)]
