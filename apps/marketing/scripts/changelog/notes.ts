@@ -37,8 +37,8 @@ const isArea = (name: string): name is ChangeArea =>
 
 /**
  * One line of a note: `- Новое · Чат, Агенты: Заголовок. Пояснение.`
- * The text goes to a public page as plain text, so addresses and markup are
- * refused instead of being cleaned up.
+ * The text goes to a public page as plain text, so addresses, markup and issue
+ * numbers are refused instead of being cleaned up.
  */
 function parseText(line: string): NoteText | undefined {
   const match = line.match(/^[-*] (\S+) · ([^:]+): (.+)$/);
@@ -48,7 +48,7 @@ function parseText(line: string): NoteText | undefined {
   const areas = match[2].split(',').map((name) => name.trim());
   const body = match[3].trim();
   if (!kind || !areas.every(isArea)) return undefined;
-  if (/https?:|\S@\S|[`<>[\]]|\*\*/.test(body)) return undefined;
+  if (/https?:|\S@\S|[`<>[\]]|\*\*|#\d/.test(body)) return undefined;
 
   // The title is the first sentence. A dot inside «3.5» does not end it.
   const end = body.search(/\.(?:\s|$)/);
@@ -89,7 +89,10 @@ export function parseHistoryFile(
         throw new Error(`No commit for the history file: ${line}`);
       return {
         ...note,
-        link: { number: Number(number), path: `commit/${commits[number]}` },
+        link: {
+          label: commits[number].slice(0, 7),
+          path: `commit/${commits[number]}`,
+        },
       };
     });
     return { id: date, date, entries };

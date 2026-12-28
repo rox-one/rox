@@ -36,7 +36,8 @@
 
 <!--
 Text for the public changelog, in Russian. Write "нет" when users will not
-notice the change. Kinds: Новое, Улучшено, Исправлено. Example:
+notice the change. Kinds: Новое, Улучшено, Исправлено. End a line with the issue
+that asked for the change, if there is one. Example:
 
-- Новое · Чат: Поиск по переписке. Находит сообщения и вложения.
+- Новое · Чат: Поиск по переписке. Находит сообщения и вложения. (#18)
 -->

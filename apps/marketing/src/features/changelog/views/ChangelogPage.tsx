@@ -158,9 +158,9 @@ function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
                                   href={`${REPOSITORY}/${entry.link.path}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  aria-label={`#${entry.link.number}, изменение на GitHub в новой вкладке`}
+                                  aria-label={`${entry.link.label}, изменение на GitHub в новой вкладке`}
                                 >
-                                  #{entry.link.number}
+                                  {entry.link.label}
                                 </a>
                               </li>
                             )}

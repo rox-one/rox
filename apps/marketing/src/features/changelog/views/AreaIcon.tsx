@@ -19,7 +19,7 @@ import type { Component, JSX } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import type { ChangeArea } from '../core/changelog';
 
-/** The icons the app's own menu shows for these areas. */
+/** The icons the app itself uses for these areas. */
 const ICONS: Record<
   ChangeArea,
   Component<JSX.SvgSVGAttributes<SVGSVGElement>>

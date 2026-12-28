@@ -99,15 +99,22 @@ it('gives every change one link to its source on GitHub', async () => {
   show();
   await waitFor(() => expect(dates().at(-1)).toBe('2025-12-02'));
   const rows = [...document.querySelectorAll('.changelog li')];
-  const links = rows.map((row) =>
-    [...row.querySelectorAll('a')].map((link) => link.getAttribute('href'))
-  );
-  for (const link of links)
-    expect(link).toEqual([
-      expect.stringMatching(
-        /^https:\/\/github\.com\/rox-one\/rox\/(issues\/\d+|pull\/\d+|commit\/[0-9a-f]{12})$/
-      ),
-    ]);
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const [link, ...others] = row.querySelectorAll('a');
+    expect(others).toEqual([]);
+    const [, kind, id] =
+      link.href.match(
+        /^https:\/\/github\.com\/rox-one\/rox\/(issues|pull|commit)\/(\w+)$/
+      ) ?? [];
+    seen.add(kind);
+    // Numbers of older entries belong to another repository, so they show the
+    // commit instead of a number that means something else in this one.
+    const label = kind === 'commit' ? id.slice(0, 7) : `#${id}`;
+    expect(link.textContent).toBe(label);
+    expect(link.getAttribute('aria-label')).toContain(label);
+  }
+  expect([...seen].sort()).toEqual(['commit', 'issues', 'pull']);
 });
 
 it('lists a date by area first and by kind inside it', () => {

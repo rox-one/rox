@@ -11,7 +11,7 @@
         "title": "Важное и неважное во входящих",
         "text": "",
         "link": {
-          "number": 465,
+          "label": "e345e17",
           "path": "commit/e345e173afee"
         }
       },
@@ -23,7 +23,7 @@
         "title": "Новое окно письма",
         "text": "",
         "link": {
-          "number": 469,
+          "label": "53f2b9d",
           "path": "commit/53f2b9dd6d0e"
         }
       },
@@ -35,7 +35,7 @@
         "title": "Свойства у писем",
         "text": "",
         "link": {
-          "number": 612,
+          "label": "78c7e01",
           "path": "commit/78c7e0120e09"
         }
       },
@@ -47,7 +47,7 @@
         "title": "Загрузка папок перетаскиванием",
         "text": "",
         "link": {
-          "number": 34,
+          "label": "9be2344",
           "path": "commit/9be2344e4249"
         }
       },
@@ -59,7 +59,7 @@
         "title": "Свойства у проектов",
         "text": "",
         "link": {
-          "number": 613,
+          "label": "55b81a0",
           "path": "commit/55b81a07e199"
         }
       },
@@ -71,7 +71,7 @@
         "title": "Письма в меню упоминаний",
         "text": "",
         "link": {
-          "number": 507,
+          "label": "7044ff8",
           "path": "commit/7044ff8891d9"
         }
       },
@@ -83,7 +83,7 @@
         "title": "Разговор о содержимом папки",
         "text": "",
         "link": {
-          "number": 586,
+          "label": "60249d6",
           "path": "commit/60249d68b789"
         }
       },
@@ -95,7 +95,7 @@
         "title": "Поиск по участникам и владельцам",
         "text": "",
         "link": {
-          "number": 531,
+          "label": "c8dd2d5",
           "path": "commit/c8dd2d5c9a96"
         }
       },
@@ -107,7 +107,7 @@
         "title": "Форматирование при правке сообщения",
         "text": "",
         "link": {
-          "number": 548,
+          "label": "b5903ce",
           "path": "commit/b5903cec97f8"
         }
       },
@@ -119,7 +119,7 @@
         "title": "Прокрутка писем",
         "text": "",
         "link": {
-          "number": 544,
+          "label": "ea4ed47",
           "path": "commit/ea4ed476893f"
         }
       },
@@ -131,7 +131,7 @@
         "title": "Настройки открываются отдельным окном",
         "text": "",
         "link": {
-          "number": 476,
+          "label": "56ec36d",
           "path": "commit/56ec36d20ad9"
         }
       },
@@ -143,7 +143,7 @@
         "title": "Видно, что в сообщении только вложения",
         "text": "",
         "link": {
-          "number": 539,
+          "label": "1a80bc3",
           "path": "commit/1a80bc36d8ac"
         }
       },
@@ -155,7 +155,7 @@
         "title": "Канал прокручивается к новому сообщению",
         "text": "",
         "link": {
-          "number": 547,
+          "label": "b86303e",
           "path": "commit/b86303ebb6a8"
         }
       },
@@ -167,7 +167,7 @@
         "title": "Новые письма появляются сами",
         "text": "",
         "link": {
-          "number": 522,
+          "label": "c43bcd0",
           "path": "commit/c43bcd0a3335"
         }
       },
@@ -179,7 +179,7 @@
         "title": "Черновики",
         "text": "",
         "link": {
-          "number": 566,
+          "label": "b637df0",
           "path": "commit/b637df075593"
         }
       },
@@ -191,7 +191,7 @@
         "title": "Переход из списка к сообщению канала",
         "text": "",
         "link": {
-          "number": 527,
+          "label": "4f29f22",
           "path": "commit/4f29f226b7f6"
         }
       },
@@ -203,7 +203,7 @@
         "title": "Стрелки в меню упоминаний",
         "text": "",
         "link": {
-          "number": 516,
+          "label": "3c0176c",
           "path": "commit/3c0176c44852"
         }
       }
@@ -221,7 +221,7 @@
         "title": "Фильтры писем",
         "text": "",
         "link": {
-          "number": 354,
+          "label": "922e6a1",
           "path": "commit/922e6a1ee5ad"
         }
       },
@@ -233,7 +233,7 @@
         "title": "Любой файл можно перетащить в документ",
         "text": "",
         "link": {
-          "number": 426,
+          "label": "e67c33f",
           "path": "commit/e67c33fc66f8"
         }
       },
@@ -245,7 +245,7 @@
         "title": "Письмо отмечается готовым после отправки",
         "text": "",
         "link": {
-          "number": 339,
+          "label": "95dcdf4",
           "path": "commit/95dcdf4fe2a9"
         }
       },
@@ -257,7 +257,7 @@
         "title": "Прочитанное письмо сразу отмечено в списке",
         "text": "",
         "link": {
-          "number": 418,
+          "label": "6b4ff52",
           "path": "commit/6b4ff52023ab"
         }
       },
@@ -269,7 +269,7 @@
         "title": "Уведомление браузера открывает нужное место",
         "text": "",
         "link": {
-          "number": 357,
+          "label": "44ae250",
           "path": "commit/44ae250e024b"
         }
       },
@@ -281,7 +281,7 @@
         "title": "Отправитель в уведомлении о письме",
         "text": "",
         "link": {
-          "number": 378,
+          "label": "bc59909",
           "path": "commit/bc59909d67ea"
         }
       },
@@ -293,7 +293,7 @@
         "title": "Вкладки меню команд больше не вызывают сбой",
         "text": "",
         "link": {
-          "number": 407,
+          "label": "f9bc729",
           "path": "commit/f9bc72959b9d"
         }
       },
@@ -305,7 +305,7 @@
         "title": "Канал не пропадает с экрана при открытых настройках",
         "text": "",
         "link": {
-          "number": 423,
+          "label": "e78d55d",
           "path": "commit/e78d55da3224"
         }
       },
@@ -317,7 +317,7 @@
         "title": "Обсуждение можно начать, если ответ удалён",
         "text": "",
         "link": {
-          "number": 401,
+          "label": "5cff246",
           "path": "commit/5cff246ac359"
         }
       },
@@ -329,7 +329,7 @@
         "title": "Отметка пунктов в списках",
         "text": "",
         "link": {
-          "number": 403,
+          "label": "f56d172",
           "path": "commit/f56d172bbe72"
         }
       }

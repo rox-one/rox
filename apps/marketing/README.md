@@ -364,7 +364,7 @@ and native previews.
 list of all dates, newest first. A date is grouped by area of the app
 (`CHANGE_AREAS` sets the order) and inside an area by kind: Новое, Улучшено,
 Исправлено. An entry with several areas is listed once, under the first one;
-`views/AreaIcon.tsx` holds the icons of the areas, the same as in the app's menu.
+`views/AreaIcon.tsx` holds the icons of the areas, the same as in the app.
 
 Every entry ends with one link to `rox-one/rox`: the issue it grew out of, named at
 the end of its note as `(#18)`, or else its pull request. Older entries link to their

@@ -11,7 +11,7 @@
         "title": "Чаты снова находятся среди упоминаний",
         "text": "",
         "link": {
-          "number": 1690,
+          "label": "6d2ab4a",
           "path": "commit/6d2ab4a0a02f"
         }
       },
@@ -23,7 +23,7 @@
         "title": "Сбой при создании задачи",
         "text": "Приложение сообщает о нём понятнее.",
         "link": {
-          "number": 1697,
+          "label": "7452580",
           "path": "commit/745258057410"
         }
       }
@@ -41,7 +41,7 @@
         "title": "Письма находятся по меткам",
         "text": "",
         "link": {
-          "number": 1659,
+          "label": "7cb45ce",
           "path": "commit/7cb45ce7ab2d"
         }
       },
@@ -53,7 +53,7 @@
         "title": "Фильтр по важности",
         "text": "Агент ищет только среди важного.",
         "link": {
-          "number": 1680,
+          "label": "ffb8649",
           "path": "commit/ffb8649de8e0"
         }
       },
@@ -65,7 +65,7 @@
         "title": "Уведомления об ответах агента",
         "text": "",
         "link": {
-          "number": 1670,
+          "label": "fcb8878",
           "path": "commit/fcb8878461d2"
         }
       },
@@ -77,7 +77,7 @@
         "title": "В списке исполнителей ваше имя стоит первым",
         "text": "",
         "link": {
-          "number": 1665,
+          "label": "32d5cad",
           "path": "commit/32d5cadd7273"
         }
       },
@@ -89,7 +89,7 @@
         "title": "При выборе человека видны имя и почта",
         "text": "",
         "link": {
-          "number": 1667,
+          "label": "7e82662",
           "path": "commit/7e8266221a21"
         }
       },
@@ -101,7 +101,7 @@
         "title": "Ответ внутри переписки",
         "text": "",
         "link": {
-          "number": 1682,
+          "label": "df9e8cc",
           "path": "commit/df9e8cc78d85"
         }
       },
@@ -113,7 +113,7 @@
         "title": "Смена фильтра не загружает весь список заново",
         "text": "",
         "link": {
-          "number": 1669,
+          "label": "62e7505",
           "path": "commit/62e7505e053c"
         }
       }
@@ -131,7 +131,7 @@
         "title": "Агент создаёт документы",
         "text": "",
         "link": {
-          "number": 1649,
+          "label": "1ec2887",
           "path": "commit/1ec28873ffb2"
         }
       },
@@ -143,7 +143,7 @@
         "title": "Видно, что агент ещё отвечает",
         "text": "",
         "link": {
-          "number": 1640,
+          "label": "8733fce",
           "path": "commit/8733fce8a517"
         }
       },
@@ -155,7 +155,7 @@
         "title": "Письма в результатах выглядят лучше",
         "text": "",
         "link": {
-          "number": 1647,
+          "label": "3f0b5ce",
           "path": "commit/3f0b5ce3ce3b"
         }
       },
@@ -167,7 +167,7 @@
         "title": "Спам не попадает в результаты",
         "text": "",
         "link": {
-          "number": 1653,
+          "label": "280c96a",
           "path": "commit/280c96acd289"
         }
       }
@@ -185,7 +185,7 @@
         "title": "Письмо можно удалить в корзину",
         "text": "",
         "link": {
-          "number": 1616,
+          "label": "cd930f9",
           "path": "commit/cd930f9d1b3e"
         }
       },
@@ -197,7 +197,7 @@
         "title": "Агент работает с уведомлениями",
         "text": "",
         "link": {
-          "number": 1521,
+          "label": "68e4c74",
           "path": "commit/68e4c74dd705"
         }
       },
@@ -209,7 +209,7 @@
         "title": "Поделиться или скопировать ссылку из списка",
         "text": "",
         "link": {
-          "number": 1633,
+          "label": "93ac09f",
           "path": "commit/93ac09ff9897"
         }
       },
@@ -221,7 +221,7 @@
         "title": "Отметка у писем с приглашением",
         "text": "",
         "link": {
-          "number": 1636,
+          "label": "cb3064b",
           "path": "commit/cb3064b4fc72"
         }
       },
@@ -233,7 +233,7 @@
         "title": "Просмотр картинок",
         "text": "",
         "link": {
-          "number": 1638,
+          "label": "3836897",
           "path": "commit/3836897cef84"
         }
       },
@@ -245,7 +245,7 @@
         "title": "Вложения открываются в соседнем окне",
         "text": "",
         "link": {
-          "number": 1630,
+          "label": "d414798",
           "path": "commit/d4147981bf4e"
         }
       },
@@ -257,7 +257,7 @@
         "title": "Меню упоминаний на телефоне",
         "text": "",
         "link": {
-          "number": 1625,
+          "label": "398aa23",
           "path": "commit/398aa23ee5ce"
         }
       }
@@ -275,7 +275,7 @@
         "title": "Отправку письма можно отменить",
         "text": "",
         "link": {
-          "number": 1580,
+          "label": "02f1475",
           "path": "commit/02f1475d5ef5"
         }
       },
@@ -287,7 +287,7 @@
         "title": "Видно, что поиск ещё идёт",
         "text": "",
         "link": {
-          "number": 1587,
+          "label": "c591c3e",
           "path": "commit/c591c3e0a353"
         }
       },
@@ -299,7 +299,7 @@
         "title": "Новые каналы сразу находятся",
         "text": "",
         "link": {
-          "number": 1582,
+          "label": "b8199d6",
           "path": "commit/b8199d652787"
         }
       },
@@ -311,7 +311,7 @@
         "title": "Строка поиска на телефоне",
         "text": "",
         "link": {
-          "number": 1570,
+          "label": "b6775aa",
           "path": "commit/b6775aacfc52"
         }
       },
@@ -323,7 +323,7 @@
         "title": "Черновик задачи сохраняется при ошибке",
         "text": "",
         "link": {
-          "number": 1594,
+          "label": "7f90fa5",
           "path": "commit/7f90fa5d366d"
         }
       }
@@ -341,7 +341,7 @@
         "title": "Пересылка писем с вложениями",
         "text": "",
         "link": {
-          "number": 1505,
+          "label": "0dea2c0",
           "path": "commit/0dea2c0f97c3"
         }
       },
@@ -353,7 +353,7 @@
         "title": "Новое письмо с телефона",
         "text": "",
         "link": {
-          "number": 1524,
+          "label": "19b8bd6",
           "path": "commit/19b8bd6d5995"
         }
       },
@@ -365,7 +365,7 @@
         "title": "Агент работает с документами",
         "text": "",
         "link": {
-          "number": 1527,
+          "label": "9d9a5b1",
           "path": "commit/9d9a5b139740"
         }
       },
@@ -377,7 +377,7 @@
         "title": "Фильтры по исполнителю и статусу над списком",
         "text": "",
         "link": {
-          "number": 1522,
+          "label": "6b8f425",
           "path": "commit/6b8f425b6fd4"
         }
       },
@@ -389,7 +389,7 @@
         "title": "Лучшие результаты показаны первыми",
         "text": "",
         "link": {
-          "number": 1543,
+          "label": "4ad01ec",
           "path": "commit/4ad01ec69f83"
         }
       },
@@ -401,7 +401,7 @@
         "title": "Строка поиска",
         "text": "Её можно очистить одной кнопкой, а запрос сохраняется.",
         "link": {
-          "number": 1497,
+          "label": "62b06ec",
           "path": "commit/62b06ecad93b"
         }
       },
@@ -413,7 +413,7 @@
         "title": "После отметки «готово» открывается следующий объект",
         "text": "",
         "link": {
-          "number": 1557,
+          "label": "0a2a62d",
           "path": "commit/0a2a62d249c5"
         }
       },
@@ -425,7 +425,7 @@
         "title": "Долгая загрузка списков при запуске",
         "text": "",
         "link": {
-          "number": 1559,
+          "label": "93cee9b",
           "path": "commit/93cee9ba728b"
         }
       },
@@ -437,7 +437,7 @@
         "title": "Порядок сообщений",
         "text": "",
         "link": {
-          "number": 1565,
+          "label": "a316f5c",
           "path": "commit/a316f5ca51c5"
         }
       }
@@ -455,7 +455,7 @@
         "title": "Отправка вложений",
         "text": "",
         "link": {
-          "number": 1489,
+          "label": "57f5451",
           "path": "commit/57f5451a5622"
         }
       },
@@ -467,7 +467,7 @@
         "title": "Фильтры списка сохраняются",
         "text": "",
         "link": {
-          "number": 1494,
+          "label": "c11125e",
           "path": "commit/c11125e89320"
         }
       }
@@ -485,7 +485,7 @@
         "title": "Согласие на использование ИИ",
         "text": "",
         "link": {
-          "number": 1459,
+          "label": "8c68d4f",
           "path": "commit/8c68d4f33757"
         }
       },
@@ -497,7 +497,7 @@
         "title": "Канал прокручивается к нужному сообщению",
         "text": "",
         "link": {
-          "number": 1472,
+          "label": "d7aa5a8",
           "path": "commit/d7aa5a856fb9"
         }
       },
@@ -509,7 +509,7 @@
         "title": "Вложенные картинки снова видны",
         "text": "",
         "link": {
-          "number": 1461,
+          "label": "b2902a7",
           "path": "commit/b2902a71987d"
         }
       }
@@ -527,7 +527,7 @@
         "title": "Картинка или видео через меню вставки",
         "text": "",
         "link": {
-          "number": 1438,
+          "label": "af76447",
           "path": "commit/af76447c45f1"
         }
       },
@@ -539,7 +539,7 @@
         "title": "Анимированные значки",
         "text": "",
         "link": {
-          "number": 1229,
+          "label": "7c8b385",
           "path": "commit/7c8b3852bdc4"
         }
       },
@@ -551,7 +551,7 @@
         "title": "Поиск по названиям стал быстрее",
         "text": "",
         "link": {
-          "number": 1412,
+          "label": "22a8caa",
           "path": "commit/22a8caa9fd09"
         }
       },
@@ -563,7 +563,7 @@
         "title": "Получателей можно выделить",
         "text": "",
         "link": {
-          "number": 1431,
+          "label": "cfae0af",
           "path": "commit/cfae0afbb451"
         }
       },
@@ -575,7 +575,7 @@
         "title": "Escape закрывает письмо",
         "text": "",
         "link": {
-          "number": 1398,
+          "label": "9b8ade7",
           "path": "commit/9b8ade75088b"
         }
       },
@@ -587,7 +587,7 @@
         "title": "Кнопка перехода к последним сообщениям",
         "text": "",
         "link": {
-          "number": 1414,
+          "label": "a34d955",
           "path": "commit/a34d955e2d14"
         }
       },
@@ -599,7 +599,7 @@
         "title": "Прокрутка и состояние списка восстанавливаются",
         "text": "",
         "link": {
-          "number": 1415,
+          "label": "695aa7b",
           "path": "commit/695aa7bd9e8d"
         }
       },
@@ -611,7 +611,7 @@
         "title": "Копирование картинок",
         "text": "",
         "link": {
-          "number": 1446,
+          "label": "60b8d20",
           "path": "commit/60b8d206d5da"
         }
       }
@@ -629,7 +629,7 @@
         "title": "Списки загружаются быстрее",
         "text": "",
         "link": {
-          "number": 1362,
+          "label": "b31480b",
           "path": "commit/b31480bd0d59"
         }
       },
@@ -641,7 +641,7 @@
         "title": "Даты в письмах",
         "text": "",
         "link": {
-          "number": 1380,
+          "label": "adb327a",
           "path": "commit/adb327a767e2"
         }
       },
@@ -653,7 +653,7 @@
         "title": "Прокрутка черновика",
         "text": "",
         "link": {
-          "number": 1378,
+          "label": "224f8ef",
           "path": "commit/224f8ef2ac46"
         }
       },
@@ -665,7 +665,7 @@
         "title": "Канал не прокручивается вниз после перехода к сообщению",
         "text": "",
         "link": {
-          "number": 1367,
+          "label": "34fb0f0",
           "path": "commit/34fb0f0e532c"
         }
       },
@@ -677,7 +677,7 @@
         "title": "Набор текста на телефоне",
         "text": "",
         "link": {
-          "number": 1370,
+          "label": "b342f9e",
           "path": "commit/b342f9e31070"
         }
       }
@@ -695,7 +695,7 @@
         "title": "Фильтр по важности",
         "text": "",
         "link": {
-          "number": 1316,
+          "label": "cde8120",
           "path": "commit/cde8120cfa77"
         }
       },
@@ -707,7 +707,7 @@
         "title": "Удаление аккаунта",
         "text": "",
         "link": {
-          "number": 1330,
+          "label": "8a8ba93",
           "path": "commit/8a8ba937c982"
         }
       },
@@ -719,7 +719,7 @@
         "title": "Работа с текстом на телефоне",
         "text": "",
         "link": {
-          "number": 1342,
+          "label": "0f3cd6a",
           "path": "commit/0f3cd6a703ef"
         }
       },
@@ -731,7 +731,7 @@
         "title": "Вложения видны, пока отправку можно отменить",
         "text": "",
         "link": {
-          "number": 1328,
+          "label": "f025d33",
           "path": "commit/f025d33184db"
         }
       }
@@ -749,7 +749,7 @@
         "title": "Просмотр упомянутого сообщения",
         "text": "",
         "link": {
-          "number": 1156,
+          "label": "e2f5147",
           "path": "commit/e2f5147ba89e"
         }
       },
@@ -761,7 +761,7 @@
         "title": "Темы можно упоминать",
         "text": "",
         "link": {
-          "number": 1303,
+          "label": "d45e88f",
           "path": "commit/d45e88f2579c"
         }
       },
@@ -773,7 +773,7 @@
         "title": "Кнопка «Поделиться» в чате с агентом",
         "text": "",
         "link": {
-          "number": 1275,
+          "label": "a119956",
           "path": "commit/a119956a9dba"
         }
       },
@@ -785,7 +785,7 @@
         "title": "Сообщения появляются сразу после отправки",
         "text": "",
         "link": {
-          "number": 1243,
+          "label": "55703ed",
           "path": "commit/55703ed41db6"
         }
       },
@@ -797,7 +797,7 @@
         "title": "Cmd+Escape возвращает на главную",
         "text": "",
         "link": {
-          "number": 1261,
+          "label": "f2f001b",
           "path": "commit/f2f001b7e211"
         }
       },
@@ -809,7 +809,7 @@
         "title": "Прокрутка писем",
         "text": "",
         "link": {
-          "number": 1280,
+          "label": "00546da",
           "path": "commit/00546da27d19"
         }
       },
@@ -821,7 +821,7 @@
         "title": "Спам и корзина не попадают в результаты",
         "text": "",
         "link": {
-          "number": 1285,
+          "label": "96e7b58",
           "path": "commit/96e7b58f9bbe"
         }
       },
@@ -833,7 +833,7 @@
         "title": "Общий документ попадает в историю после открытия",
         "text": "",
         "link": {
-          "number": 1306,
+          "label": "ec72097",
           "path": "commit/ec720975a4bd"
         }
       }

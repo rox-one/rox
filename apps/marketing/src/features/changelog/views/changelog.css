@@ -227,7 +227,7 @@
 	padding: 1px 0;
 	color: var(--rx-muted);
 }
-/* The numbers form a column of their own at the right edge. */
+/* The links form a column of their own at the right edge. */
 #app-scroll-root .changelog li a {
 	flex: none;
 	align-self: start;
@@ -315,8 +315,9 @@
 		gap: 8px;
 	}
 	#app-scroll-root .changelog li a {
-		min-width: 34px;
-		padding-bottom: 2px;
+		/* As tall as its row and wide enough for a finger. */
+		align-self: stretch;
+		min-width: 44px;
 		text-align: right;
 	}
 	.changelog-end button {

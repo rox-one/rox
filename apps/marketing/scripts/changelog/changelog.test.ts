@@ -228,8 +228,8 @@ describe('what readers see', () => {
     const body = note('- Новое · Чат: А. (#7)\n- Новое · Чат: Б. Текст.');
     const [release] = publish({ body }).changelog.releases;
     expect(releaseDay(release).entries).toMatchObject([
-      { title: 'А', text: '', link: { number: 7, path: 'issues/7' } },
-      { title: 'Б', text: 'Текст.', link: { number: 1, path: 'pull/1' } },
+      { title: 'А', text: '', link: { label: '#7', path: 'issues/7' } },
+      { title: 'Б', text: 'Текст.', link: { label: '#1', path: 'pull/1' } },
     ]);
   });
 
@@ -343,6 +343,8 @@ describe('note format', () => {
     ['web address', '- Новое · Чат: Смотрите https://example.com.'],
     ['mail address', '- Новое · Чат: Пишите на user@example.com.'],
     ['markup', '- Новое · Чат: <b>Текст</b>.'],
+    ['misplaced issue number', '- Новое · Чат: Текст (#18).'],
+    ['second issue number', '- Новое · Чат: Текст. (#18) (#22)'],
     ['plain text', 'Просто текст'],
   ])('reports a line with an %s instead of publishing it', (_, line) => {
     const parsed = parsePullBody(note(line));
@@ -428,7 +430,7 @@ describe('groups of a day', () => {
     title: string,
     kind: 'new' | 'improved' | 'fixed',
     ...areas: DayEntry['areas']
-  ) => ({ kind, areas, title, text: '', link: { number: 1, path: '' } });
+  ) => ({ kind, areas, title, text: '', link: { label: '', path: '' } });
   const entries = [
     entry('А', 'fixed', 'Агенты'),
     entry('Б', 'new', 'Чат', 'Агенты'),

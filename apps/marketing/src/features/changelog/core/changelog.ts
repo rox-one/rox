@@ -46,8 +46,8 @@ export interface ChangeEntry {
 
 export interface DayEntry
   extends Pick<ChangeEntry, 'kind' | 'areas' | 'title' | 'text'> {
-  /** Where to read more: a number and a path inside the repository. */
-  link: { number: number; path: string };
+  /** Where to read more: what the link shows, and a path inside the repository. */
+  link: { label: string; path: string };
 }
 
 /** One date on the page, whatever its entries were collected from. */
@@ -148,7 +148,7 @@ export const releaseDay = (release: ChangelogRelease): ChangelogDay => ({
   entries: release.entries.map(({ issue, pull, ...entry }) => ({
     ...entry,
     link: issue
-      ? { number: issue, path: `issues/${issue}` }
-      : { number: pull, path: `pull/${pull}` },
+      ? { label: `#${issue}`, path: `issues/${issue}` }
+      : { label: `#${pull}`, path: `pull/${pull}` },
   })),
 });
