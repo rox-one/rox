@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 268
 title: "fix(extensions): keep the sidebar on the page while its groups reload"
 date: 2026-12-28
 area: extensions
@@ -13,7 +13,7 @@ source: written
 
 # fix(extensions): keep the sidebar on the page while its groups reload
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#268](https://github.com/rox-one/rox/pull/268)
 
 ## Symptom
 
