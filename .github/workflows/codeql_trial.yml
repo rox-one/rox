@@ -1,0 +1,52 @@
+name: CodeQL trial
+on:
+  push:
+    branches: [cc/project-thread-zpn0vh]
+permissions:
+  contents: read
+jobs:
+  plain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: 'false'
+      - run: |
+          (while sleep 20; do echo "[watch] $(date +%T) $(free -m | awk '/Mem/{print "used " $3 " avail " $7} /Swap/{print "swap " $3}' | tr '\n' ' ') disk $(df -m / | awk 'NR==2{print $4}')"; done) > /tmp/watch.log 2>&1 &
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: rust
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          upload: never
+      - if: always()
+        run: awk 'NR%3==1' /tmp/watch.log; df -h /
+  swap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: 'false'
+      - run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo swapoff -a
+          sudo fallocate -l 16G /swap-codeql && sudo chmod 600 /swap-codeql && sudo mkswap /swap-codeql && sudo swapon /swap-codeql
+          free -m; df -h /
+      - run: |
+          (while sleep 20; do echo "[watch] $(date +%T) $(free -m | awk '/Mem/{print "used " $3 " avail " $7} /Swap/{print "swap " $3}' | tr '\n' ' ') disk $(df -m / | awk 'NR==2{print $4}')"; done) > /tmp/watch.log 2>&1 &
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: rust
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          upload: never
+          threads: 2
+          ram: 10000
+      - if: always()
+        run: awk 'NR%3==1' /tmp/watch.log; df -h /
