@@ -254,7 +254,7 @@ html:has(.plugins) {
 	color: var(--light-ink);
 	transition: background-color 0.24s;
 }
-#app-scroll-root .plugins-cards a:hover {
+#app-scroll-root .light-page .plugins-cards a:hover {
 	background: color-mix(in oklab, var(--tone) 12%, #fff);
 	text-decoration: none;
 }
