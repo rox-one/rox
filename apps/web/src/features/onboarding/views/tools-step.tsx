@@ -50,17 +50,23 @@ export function ToolsStep(props: { onContinue: () => void }) {
 
   return (
     <div class="flex flex-col gap-7">
-      <label class="flex items-center gap-3 rounded-full border border-edge bg-input px-5 py-4 shadow-sm focus-within:ring-1 focus-within:ring-ink/30">
-        <SearchIcon aria-hidden="true" class="size-5 shrink-0 text-ink/35" />
-        <input
-          type="search"
-          aria-label="Поиск интеграций и MCP"
-          placeholder="Поиск интеграций и MCP"
-          value={catalog.search()}
-          onInput={(event) => catalog.setSearch(event.currentTarget.value)}
-          class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-placeholder"
-        />
-      </label>
+      <search>
+        <label class="flex items-center gap-3 rounded-full border border-edge bg-surface-2 px-5 py-3.5 shadow-[0_1px_2px_rgba(35,43,53,0.04)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink/25 focus-within:border-ink/45 focus-within:ring-2 focus-within:ring-ink/10 motion-reduce:transition-none">
+          <SearchIcon aria-hidden="true" class="size-5 shrink-0 text-ink/40" />
+          <input
+            type="search"
+            aria-label="Поиск интеграций и MCP"
+            placeholder="Поиск интеграций и MCP"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck={false}
+            enterkeyhint="search"
+            value={catalog.search()}
+            onInput={(event) => catalog.setSearch(event.currentTarget.value)}
+            class="obf-input min-w-0 flex-1 bg-transparent font-[Inter_Variable] text-base font-normal text-ink outline-none placeholder:text-ink-placeholder"
+          />
+        </label>
+      </search>
       <div role="region" aria-label="Доступные интеграции" class="px-1 py-1">
         <div class="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4">
           <For each={entries()}>
@@ -83,9 +89,16 @@ export function ToolsStep(props: { onContinue: () => void }) {
             (tool) => connected.state(tool.slug) === 'error'
           )}
         >
-          <p role="alert" class="py-4 text-center text-sm text-ink-muted">
+          <p
+            role="alert"
+            class="mt-4 rounded-2xl border border-failure/25 bg-failure-bg/25 px-5 py-4 text-center text-sm text-ink-muted"
+          >
             Не удалось проверить некоторые подключения.{' '}
-            <button type="button" class="underline" onClick={connected.retry}>
+            <button
+              type="button"
+              class="rounded-sm font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              onClick={connected.retry}
+            >
               Повторить проверку подключений
             </button>
           </p>
@@ -96,11 +109,11 @@ export function ToolsStep(props: { onContinue: () => void }) {
             connected.state('github') === 'connected'
           }
         >
-          <p class="py-4 text-center text-sm text-ink-muted">
+          <p class="mt-4 rounded-2xl border border-edge bg-surface-1/80 px-5 py-4 text-center text-sm text-ink-muted">
             GitHub подключён. Выберите репозитории для синхронизации с Rox.{' '}
             <button
               type="button"
-              class="underline"
+              class="rounded-sm font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               onClick={context.configureGithubRepositories}
             >
               Настроить репозитории GitHub
@@ -108,9 +121,16 @@ export function ToolsStep(props: { onContinue: () => void }) {
           </p>
         </Show>
         <Show when={catalog.failed()}>
-          <p role="alert" class="py-6 text-center text-sm text-ink-muted">
+          <p
+            role="alert"
+            class="mt-4 rounded-2xl border border-failure/25 bg-failure-bg/25 px-5 py-6 text-center text-sm text-ink-muted"
+          >
             Не удалось загрузить интеграции.{' '}
-            <button type="button" class="underline" onClick={catalog.retry}>
+            <button
+              type="button"
+              class="rounded-sm font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              onClick={catalog.retry}
+            >
               Попробовать снова
             </button>
           </p>
@@ -138,7 +158,7 @@ export function ToolsStep(props: { onContinue: () => void }) {
             !catalog.hasMore()
           }
         >
-          <p class="py-6 text-center text-sm text-ink-muted">
+          <p class="mt-4 rounded-2xl border border-edge-muted bg-surface-1/80 px-5 py-8 text-center text-sm text-ink-muted">
             По запросу «{catalog.search()}» интеграций не найдено. Попробуйте
             другое название.
           </p>
@@ -148,13 +168,13 @@ export function ToolsStep(props: { onContinue: () => void }) {
             type="button"
             disabled={catalog.fetching()}
             onClick={catalog.loadMore}
-            class="mx-auto block rounded-full border border-edge px-4 py-2 text-sm text-ink-muted disabled:opacity-40"
+            class="mx-auto mt-5 block rounded-full border border-edge bg-surface px-5 py-2.5 text-sm font-normal text-ink-muted transition-colors duration-150 hover:border-ink/25 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-40 motion-reduce:transition-none"
           >
             Показать ещё
           </button>
         </Show>
       </div>
-      <div class="sticky bottom-0 z-10 bg-surface pb-[var(--safe-bottom,0px)]">
+      <div class="sticky bottom-0 z-10 -mx-2 bg-linear-to-t from-surface from-75% to-transparent px-2 pt-3 pb-[var(--safe-bottom,0px)]">
         <ContinueButton
           disabled={busy() !== undefined}
           onClick={props.onContinue}

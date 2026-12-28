@@ -1,3 +1,4 @@
+import { clearOnboardingToasts } from '@app/features/auth/motion/onboarding-toast-stack';
 import type {
   RoutineSuggestion,
   Surface,
@@ -1570,5 +1571,74 @@ describe('after an email-code sign-up', () => {
     expect(
       screen.getByRole('button', { name: 'Пропустить пока' })
     ).toBeTruthy();
+  });
+});
+
+describe('skills shortcut callout and step progress', () => {
+  afterEach(() => {
+    clearOnboardingToasts();
+  });
+
+  it('renders the $ skills, @ mention, and R shortcut guide on the routines step', async () => {
+    setup({
+      resume: 'routines',
+      world: { routineSuggestionsEnabled: true },
+    });
+    await heading('Поставьте рутину на автопилот.');
+    const callout = screen.getByRole('complementary', {
+      name: 'Быстрые команды клавиатуры',
+    });
+    expect(callout.textContent).toContain('$');
+    expect(callout.textContent).toContain('$research-and-synthesis');
+    expect(callout.textContent).toContain('$catch-me-up');
+    expect(callout.textContent).toContain('$systematic-debugging');
+    expect(callout.textContent).toContain('@');
+    expect(callout.textContent).toContain('R');
+    expect(callout.textContent).toContain('/');
+  });
+
+  it('pushes a $ skills onboarding toast when finishing without the routines step', async () => {
+    const { navigate } = setup({
+      resume: 'tools',
+      world: { teams: [ACME], routineSuggestionsEnabled: false },
+    });
+    await heading('Подключите инструменты.');
+    click('Продолжить');
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/home'));
+    expect(await screen.findByText('Вызывайте навыки через $')).toBeTruthy();
+    expect(screen.getByText(/\$catch-me-up/)).toBeTruthy();
+  });
+
+  it('hides skipped team and routines steps in the accessible step progress tracker', async () => {
+    setup({
+      resume: 'tools',
+      world: { teams: [ACME], routineSuggestionsEnabled: false },
+    });
+    await heading('Подключите инструменты.');
+    const invitedNav = screen.getByRole('navigation', {
+      name: 'Прогресс настройки',
+    });
+    const invitedItems = invitedNav.querySelectorAll('li');
+    expect(invitedItems).toHaveLength(3);
+    expect(invitedItems[2].getAttribute('aria-current')).toBe('step');
+    expect(invitedNav.textContent).not.toContain('Команда');
+    expect(invitedNav.textContent).not.toContain('Рутины');
+    cleanup();
+    localStorage.clear();
+    sessionStorage.clear();
+
+    setup({
+      resume: 'welcome',
+      world: { teams: [], routineSuggestionsEnabled: true },
+    });
+    await heading('Создайте рабочее пространство');
+    const soloNav = screen.getByRole('navigation', {
+      name: 'Прогресс настройки',
+    });
+    const soloItems = soloNav.querySelectorAll('li');
+    expect(soloItems).toHaveLength(6);
+    expect(soloItems[0].getAttribute('aria-current')).toBe('step');
+    expect(soloNav.textContent).toContain('Команда');
+    expect(soloNav.textContent).toContain('Рутины');
   });
 });

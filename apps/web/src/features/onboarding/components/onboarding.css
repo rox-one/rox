@@ -127,3 +127,33 @@ html[data-theme-light='false'] .onboarding-flow.onboarding-lapis-light {
     opacity: 0;
   }
 }
+
+.onboarding-flow {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Keep form text at least 16px on small viewports to avoid iOS input auto-zoom. */
+@media (max-width: 639px) {
+  .onboarding-flow .obf-input {
+    font-size: max(1rem, 1em);
+  }
+}
+
+/* Highlight invalid controls only after user interaction or submit attempt. */
+.onboarding-flow .obf-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: color-mix(in srgb, var(--color-failure, #c53030) 65%, transparent);
+}
+
+.onboarding-flow .ob-progress-segment {
+  transition:
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-flow .ob-progress-segment {
+    transition: none;
+  }
+}
+

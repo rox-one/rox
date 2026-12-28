@@ -20,7 +20,7 @@ function SecondaryProviderButton(props: {
       type="button"
       disabled={props.disabled}
       onClick={() => props.onClick()}
-      class="flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-edge bg-surface px-6 py-4 text-base font-medium text-ink transition-colors not-touch:hover:bg-hover dark-mode:border-transparent dark-mode:bg-composer dark-mode:glass-input focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40"
+      class="flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-edge bg-surface px-6 py-4 text-base font-medium text-ink transition-[background-color,border-color,transform] duration-150 not-touch:hover:border-ink/25 not-touch:hover:bg-hover active:scale-[0.98] dark-mode:border-transparent dark-mode:bg-composer dark-mode:glass-input focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none"
     >
       {props.children}
     </button>
@@ -94,7 +94,7 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
       <header class="flex w-full flex-col items-center">
         <h1
           tabindex="-1"
-          class="font-[Roboto_Slab_Variable] text-[clamp(22px,6.6vw,30px)] font-[315] leading-[1.2] tracking-[-.025em] [text-wrap:balance] sm:text-[36px]"
+          class="font-[Roboto_Slab_Variable] text-[clamp(22px,6.6vw,30px)] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance] sm:text-[36px]"
         >
           {withImap() ? (
             'Подключите рабочую почту.'
@@ -110,7 +110,7 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
             </>
           )}
         </h1>
-        <p class="mt-7 max-w-[440px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted max-[359px]:text-[13px] sm:text-[15px] [text-wrap:balance]">
+        <p class="mt-6 max-w-[440px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted max-[359px]:text-[13px] sm:mt-7 sm:text-[15px] [text-wrap:balance]">
           <Switch
             fallback={
               props.importMode
@@ -146,13 +146,16 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
       </header>
 
       <Show when={props.error}>
-        <p role="alert" class="mt-5 max-w-md text-sm leading-6 text-ink-muted">
+        <p
+          role="alert"
+          class="mt-5 max-w-md rounded-xl border border-failure/25 bg-failure-bg/25 px-4 py-3 text-sm leading-6 text-ink-muted"
+        >
           {props.error}{' '}
           <Show when={props.onRetry}>
             <button
               type="button"
               onClick={props.onRetry}
-              class="rounded-sm text-ink underline underline-offset-4"
+              class="rounded-sm font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               Попробовать снова
             </button>
@@ -175,7 +178,7 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
                       ? props.onConnectPersonal()
                       : props.onConnectWork()
                   }
-                  class="ph-no-capture flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-transparent bg-ink px-6 py-4 text-base font-medium text-surface transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40"
+                  class="ph-no-capture flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-transparent bg-ink px-6 py-4 text-base font-medium text-surface transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none"
                 >
                   <Show
                     when={googleConnecting() || props.loading}
@@ -199,7 +202,7 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
                 type="button"
                 disabled={blocked()}
                 onClick={() => props.onConnectImap?.()}
-                class="ph-no-capture flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-transparent bg-ink px-6 py-4 text-base font-medium text-surface transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40"
+                class="ph-no-capture flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-transparent bg-ink px-6 py-4 text-base font-medium text-surface transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none"
               >
                 <Show
                   when={props.imapConnecting || props.loading}
@@ -238,9 +241,9 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
         >
           <p
             role="status"
-            class="flex max-w-full items-center gap-2 text-sm leading-6 text-ink-muted [overflow-wrap:anywhere]"
+            class="flex max-w-full items-center gap-2 rounded-full border border-success/25 bg-success-bg/60 px-4 py-1.5 text-sm leading-6 text-ink [overflow-wrap:anywhere]"
           >
-            <CheckIcon class="size-4 shrink-0 text-ink" />
+            <CheckIcon class="size-4 shrink-0 text-success" />
             {personal() ? props.personalEmail : 'Рабочая почта подключена'}
           </p>
           <Show when={props.onContinue}>
@@ -287,7 +290,7 @@ export function GoogleAccountsStep(props: GoogleAccountsStepProps) {
             type="button"
             disabled={!!props.connecting}
             onClick={props.onSkip}
-            class="rounded-lg px-4 py-2 text-sm text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40"
+            class="rounded-full px-4 py-2 text-sm text-ink-muted transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-40 motion-reduce:transition-none"
           >
             Пропустить пока
           </button>
