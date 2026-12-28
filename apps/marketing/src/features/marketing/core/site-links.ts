@@ -238,7 +238,6 @@ export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
   },
   { title: 'Changelog', href: CHANGELOG_PATH, isNew: true },
   { title: 'Тарифы', href: '/pricing' },
-  ...(HAS_APPS ? [DOWNLOAD_LINK] : []),
 ];
 
 export const FOOTER_LINKS: readonly SiteLink[] = [

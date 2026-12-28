@@ -7,7 +7,10 @@ import {
   within,
 } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ANDROID_PLAY_STORE_URL } from '../../features/marketing/core/desktopDownloads';
+import {
+  ANDROID_PLAY_STORE_URL,
+  askForInstaller,
+} from '../../features/marketing/core/desktopDownloads';
 import { analytics } from '../utils/utilAnalytic';
 import { RouteDownload } from './RouteDownload';
 
@@ -76,7 +79,7 @@ describe('RouteDownload', () => {
   });
 
   it.each([
-    [MAC, 'Скачать для Mac', '/download/mac'],
+    [MAC, 'Скачать для Mac с Apple Silicon', '/download/mac'],
     [WINDOWS, 'Скачать для Windows', '/download/windows'],
   ])('leads with the file for the visitor: %s', (userAgent, text, href) => {
     visitWith(userAgent);
@@ -141,8 +144,24 @@ describe('RouteDownload', () => {
     visitWith(MAC);
     // The router cancels the clicks it handles; the site serves these paths.
     expect(
-      fireEvent.click(screen.getByRole('link', { name: 'Скачать для Mac' }))
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Скачать для Mac с Apple Silicon' })
+      )
     ).toBe(true);
+  });
+
+  it('starts the file asked for on the homepage, once', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    askForInstaller('macos');
+    visitWith(MAC);
+    expect(assign).toHaveBeenCalledExactlyOnceWith('/download/mac');
+    expect(screen.getByRole('status').textContent).toMatch(/Загрузка началась/);
+    expect(analytics.trackPosthog).toHaveBeenCalledOnce();
+    cleanup();
+    visitWith(MAC);
+    expect(assign).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('records which installer was clicked', () => {

@@ -116,9 +116,9 @@ icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
 every menu link in the prerendered HTML, hidden until opened. The «New» badge
 above Changelog is always shown. The one action of the header is `SignupButton`,
-and the footer has none. «Скачать» is a plain link to `/download` in the header and
-the footer and a second button on the homepage; the header and the homepage show it
-only while something can be installed. Page actions use `.rx-button`.
+and the footer has none. «Скачать» is a plain link to `/download` in the footer
+and a second button on the homepage (`DownloadButton`), shown only while something can
+be installed; the header has none. Page actions use `.rx-button`.
 
 The header is a bar of glass that floats over the page (`site-header.css`). One pill
 slides to the item under the pointer, else to the open menu or the current page. The
@@ -293,8 +293,11 @@ rebuild the site. The page reads the version and the kind of file from the name
 (`readInstallerFile`): a `.dmg` and a `.zip` get their own first step. The releases are
 pre-releases, so `releases/latest` does not find them.
 
-The first screen offers a Mac or Windows visitor the file for that system and the
-browser as the second button; every other device gets the browser. The prerendered
+The homepage button names the visitor's computer («Скачать для Mac с Apple Silicon»)
+and opens this page, which starts the file: only here are the warning and the steps.
+Browsers do not reliably say which processor a Mac has, so a line under the button
+sends Intel Macs to the browser. The first screen offers a Mac or Windows visitor the
+file for that system and the browser as the second button; every other device gets the browser. The prerendered
 HTML offers every file. Below, each published system has a card with its requirements,
 the file and how to open it, since neither app is signed; the rest are «Скоро». The
 warning about computers with Macro repeats the release page: drop or change it here
