@@ -84,6 +84,7 @@ async fn kms_decrypt_distinguishes_unreadable_ciphertext_from_service_outages() 
             password: Secret("synthetic-password".into()),
         };
         let credentials = Credentials {
+            oauth_grant: None,
             features: None,
             binding: None,
             user_id: "owner".into(),
@@ -157,6 +158,7 @@ fn synthetic_credentials(owner: &str) -> Credentials {
         password: Secret("synthetic-password".into()),
     };
     Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: owner.into(),
@@ -229,4 +231,57 @@ async fn documents_written_by_the_old_cipher_and_this_one_read_both_ways() {
     let document: Credentials = serde_json::from_slice(old_opened.expose()).unwrap();
     assert_eq!(document.user_id, owner);
     assert_eq!(document.smtp.endpoint.username, "user@example.com");
+}
+
+#[tokio::test]
+async fn oauth_reference_ciphertext_has_no_password_and_is_context_bound() {
+    use imap_engine_core::oauth_credentials::{OAuthGrantReference, OAuthProvider};
+    use std::sync::Arc;
+    let kms = Arc::new(rox_kms::FakeKms::new());
+    let key: KmsKeyId = "alias/imap-credentials".parse().unwrap();
+    let cipher = KmsCipher::new(kms.clone(), key.clone()).unwrap();
+    let id = Uuid::from_u128(8);
+    let owner = "macro|owner@example.com";
+    let binding = Binding {
+        link_id: id,
+        sync_generation: SyncGeneration::new(4),
+        grant_generation: GrantGeneration::new(2),
+    };
+    let grant = OAuthGrantReference {
+        owner_user_id: owner.into(),
+        binding,
+        provider: OAuthProvider::Yandex,
+        provider_subject: "verified-subject".into(),
+        provider_email: "mailbox@custom.example".into(),
+    };
+    let runtime = Credentials::from_oauth_grant(grant.clone(), None).unwrap();
+    let sealed = cipher.encrypt(id, owner, &runtime).await.unwrap();
+    let plaintext = kms
+        .decrypt(
+            &key,
+            &KmsCiphertext::from_stored(sealed.clone()),
+            &old_cipher_context(id, owner),
+        )
+        .await
+        .unwrap();
+    let document = std::str::from_utf8(plaintext.expose()).unwrap();
+    assert!(document.contains("credentialMode"));
+    assert!(!document.contains("password"));
+    assert!(!document.contains("accessToken"));
+    let recovered = cipher.decrypt(id, owner, &sealed).await.unwrap();
+    assert_eq!(recovered.oauth_grant.as_ref(), Some(&grant));
+    assert!(recovered.imap.password.0.is_empty());
+    assert!(recovered.smtp.password.0.is_empty());
+    assert!(recovered.authorize_oauth(owner, binding).is_ok());
+    assert_eq!(
+        recovered.authorize_oauth(
+            owner,
+            Binding {
+                grant_generation: GrantGeneration::new(3),
+                ..binding
+            }
+        ),
+        Err(Error::Forbidden)
+    );
+    assert!(cipher.decrypt(id, "other-owner", &sealed).await.is_err());
 }

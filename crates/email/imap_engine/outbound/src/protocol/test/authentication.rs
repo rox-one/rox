@@ -110,6 +110,7 @@ async fn mail_servers_can_close_without_answering_logout_and_quit() {
 
     let features = transport
         .verify_features(&Credentials {
+            oauth_grant: None,
             features: None,
             binding: None,
             user_id: "synthetic-owner".into(),
@@ -158,6 +159,7 @@ async fn real_tls_authentication_refusals_allow_a_successful_retry() {
         password: Secret("pass".into()),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "synthetic-owner".into(),

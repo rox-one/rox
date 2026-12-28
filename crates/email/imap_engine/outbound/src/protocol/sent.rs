@@ -15,7 +15,7 @@ impl ProtocolTransport {
         }
         // Sent reconciliation runs under the command lease. Keep its socket
         // independent from user body reads, including the sync recovery path.
-        let mut session = self.imap(&c.imap).await?;
+        let mut session = self.imap_credentials(c).await?;
         let mut catalog = self.folders(&mut session).await?;
         let mut preferences = match (&self.settings, c.binding) {
             (Some(settings), Some(binding)) => settings.preferences(binding).await?,
