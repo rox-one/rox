@@ -916,6 +916,11 @@ impl BootStubEnv {
         if !owner.contains_key("POSTHOG_API_KEY") {
             env.insert("POSTHOG_API_KEY".into(), "local-posthog-project-key".into());
         }
+        // DSS refuses to start without a key for dictation; with this one each
+        // dictation fails instead. The owner file supplies the real key.
+        if !owner.contains_key("GROQ_API_KEY") {
+            env.insert("GROQ_API_KEY".into(), "local-groq-key".into());
+        }
         // The email focus worker polls its flag with this; a placeholder fails
         // each poll, so a local worker classifies nothing without Doppler.
         env.insert(

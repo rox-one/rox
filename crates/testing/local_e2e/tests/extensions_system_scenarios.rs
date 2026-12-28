@@ -26,7 +26,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
-use chrono::{TimeZone, Utc};
+use chrono::{DateTime, Utc};
+use extension_catalog::{CatalogError, TrustFailure};
 use extensions::compose::{
     BuiltinCatalog, BundledRelease, CatalogLoadError, CatalogLoadOptions, Platform,
     http::HttpLifecycle,
@@ -1319,6 +1320,18 @@ async fn scenario_08_privilege_escalation_a_calls_privileged_b() -> Result<()> {
 // ============================================================================
 // SCENARIO 09: Broken SDK bounds, dependency cycle, bad signature rejected pre-mutation
 // ============================================================================
+/// When the committed catalog index was signed: a moment at which its key and the index are
+/// both valid, whichever key signs it and whenever the tests run.
+fn catalog_signed_at(extensions_dir: &Path) -> Result<DateTime<Utc>> {
+    let index: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(extensions_dir.join("index/index.json"))?)?;
+    index["generatedAt"]
+        .as_str()
+        .context("extensions/index/index.json has generatedAt")?
+        .parse()
+        .context("generatedAt is an RFC 3339 time")
+}
+
 #[tokio::test]
 #[ignore = "requires local E2E RoxDB with extensions migrations applied"]
 #[allow(clippy::disallowed_methods)]
@@ -1329,6 +1342,7 @@ async fn scenario_09_manifest_bounds_cycle_and_bad_signature_rejection() -> Resu
         // 1. Real Ed25519 signature verification failure via `BuiltinCatalog::from_repo_extensions_dir_at`
         //    (`extension_catalog::verify::verify_signed_index`).
         let repo_ext_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../extensions");
+        let signed_at = catalog_signed_at(&repo_ext_dir)?;
         let tmp_dir = std::env::temp_dir().join(format!("rox-s09-tamper-{}", Uuid::now_v7()));
         std::fs::create_dir_all(tmp_dir.join("index"))?;
         std::fs::create_dir_all(tmp_dir.join("trust"))?;
@@ -1359,12 +1373,18 @@ async fn scenario_09_manifest_bounds_cycle_and_bad_signature_rejection() -> Resu
                 include_control: false,
                 trust_roots_file: None,
             },
-            Utc.with_ymd_and_hms(2026, 12, 17, 0, 0, 0).unwrap(),
+            signed_at,
         );
         let _ = std::fs::remove_dir_all(&tmp_dir);
+        // An expired key or index is a `TrustFailed` too, so name the check that must refuse it.
         ensure!(
-            matches!(tamper_res, Err(CatalogLoadError::Catalog(_))),
-            "tampered index.json must fail Ed25519 verification"
+            matches!(
+                tamper_res,
+                Err(CatalogLoadError::Catalog(CatalogError::TrustFailed(
+                    TrustFailure::BodyMismatch
+                )))
+            ),
+            "tampered index.json must fail on its changed bytes"
         );
 
         // 2. Real Postgres + `Platform::lifecycle()` refusal for `sdk_too_old`, `sdk_too_new`,
@@ -1425,7 +1445,7 @@ async fn scenario_09_manifest_bounds_cycle_and_bad_signature_rejection() -> Resu
                 include_control: true,
                 trust_roots_file: None,
             },
-            Utc.with_ymd_and_hms(2026, 12, 17, 0, 0, 0).unwrap(),
+            signed_at,
         );
         let _ = std::fs::remove_dir_all(&local_dir);
         let loaded = loaded.context("signed catalog with a local control package loads")?;

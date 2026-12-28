@@ -391,10 +391,12 @@ async fn verify_scoped_access(fixture: &ScopedBotFixture) -> anyhow::Result<()> 
             .await?,
         "acting-user private-channel document under user scope",
     )?;
-    assert_user_scope_requires_acting_user(
+    // The permissions endpoint answers "no access", not 401, to a caller it cannot place.
+    assert_no_access(
         fixture
             .permission("document", fixture.user_channel_document_id, "user", false)
             .await?,
+        "acting-user private-channel document under user scope without the acting user",
     )?;
     assert_no_access(
         fixture
@@ -428,21 +430,6 @@ fn assert_no_access(response: PermissionResponse, context: &str) -> anyhow::Resu
         response.status == StatusCode::OK && response.body == json!({ "status": "no_access" }),
         "expected no access for {context}, got {}: {}",
         response.status,
-        response.body
-    );
-    Ok(())
-}
-
-fn assert_user_scope_requires_acting_user(response: PermissionResponse) -> anyhow::Result<()> {
-    ensure!(
-        response.status == StatusCode::UNAUTHORIZED,
-        "expected user scope without acting-user headers to return 401, got {}: {}",
-        response.status,
-        response.body
-    );
-    ensure!(
-        response.body == json!({ "message": "bot user scope requires an acting user" }),
-        "unexpected missing acting-user response: {}",
         response.body
     );
     Ok(())

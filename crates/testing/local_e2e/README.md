@@ -10,7 +10,8 @@ The tests are `#[ignore]` so normal workspace test runs do not require Docker
 services. The command starts an isolated named stack through the xtask local
 orchestrator, seeds it, and supplies its generated env and proxy URLs to
 `local_e2e_test_support`. The fixtures are the same files used by `seed_cli`
-and Playwright.
+and Playwright. In CI, [Stand check](../../../docs/development/ci.md#stand-check)
+runs the same command.
 
 ## Scoped bot entity access
 
@@ -37,13 +38,15 @@ and DSS addresses.
 
 ## Email-code signup
 
-`email_code_signup` signs up a referrer through the email code, seeds a team
-whose auto-join domain is a fresh domain, then requests a code for a new address
-at that domain with the referrer's code. Requesting the code must neither join
-the team nor track the referral; using the code must do both. It needs the
+`email_code_signup` signs up a referrer through the email code and a passkey made
+in software (`tests/support/passkey.rs`), seeds a team whose auto-join domain is
+a fresh domain, then requests a code for a new address at that domain with the
+referrer's code. Neither requesting nor using the code may join the team or
+track the referral; registering the passkey must do both. It needs the
 authentication service built with `return_passwordless_code` (the local stack's
 default), reads `LOCAL_E2E_AUTHENTICATION_URL` (the proxy's `/auth`, falling
-back to the service's local port) and `LOCAL_E2E_DATABASE_URL`, and removes
+back to the service's local port), `FRONTEND_ORIGIN` (the site passkeys are bound
+to) and `LOCAL_E2E_DATABASE_URL`, and removes
 the team it seeded; the accounts it creates use unique addresses and stay.
 
 ## Code execution sandbox

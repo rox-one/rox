@@ -21,7 +21,7 @@ pub enum LocalE2eSuite {
     /// Run the Playwright suite.
     #[default]
     Web,
-    /// Run the ignored Rust integration tests.
+    /// Run the Rust integration tests, the ones marked ignored included.
     Rust,
     /// Run Rust first, then Playwright.
     All,
@@ -232,7 +232,9 @@ fn run_rust(env: &BTreeMap<String, String>, test_args: &[String]) -> Result<()> 
         .current_dir(repo_root())
         .args(["test", "--manifest-path"])
         .arg(repo_root().join("Cargo.toml"))
-        .args(["-p", "local_e2e", "--", "--ignored", "--nocapture"])
+        // One failing file must not hide the results of the others.
+        .args(["-p", "local_e2e", "--no-fail-fast"])
+        .args(["--", "--include-ignored", "--nocapture"])
         .args(test_args)
         .envs(env)
         .env_remove("SQLX_OFFLINE");
