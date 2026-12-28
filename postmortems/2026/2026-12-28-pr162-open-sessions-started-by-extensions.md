@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 162
 title: "fix(extensions): let people open the sessions their extensions start"
 date: 2026-12-28
 area: extensions
@@ -16,7 +16,7 @@ source: written
 
 # Let people open the sessions their extensions start
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#162](https://github.com/rox-one/rox/pull/162)
 
 ## Symptom
 
