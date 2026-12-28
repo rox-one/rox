@@ -12,12 +12,22 @@ import {
   sidebarContent,
 } from '@components/app/app-sidebar/sidebar';
 import { useSplitLayout } from '@components/app/split-layout/layout';
+import { TOKENS } from '@core/hotkey/tokens';
 import { fireAndForget } from '@core/util/fireAndForget';
 import DotsThreeIcon from '@icon/system/regular/dots-three.svg';
 import { Dropdown } from '@ui';
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 import { CustomizeSidebarModal } from './customize-sidebar-modal';
+import { useGoToKey } from './go-to-key';
+import { isNavItemActive } from './nav-active';
+import {
+  NavButtonContent,
+  navButton,
+  navMenuPlacement,
+  navTooltipPlacement,
+} from './nav-button';
+import { useNavFrame } from './nav-frame';
+import { NavGlyph } from './nav-glyph';
 import {
   moreMenuItems,
   type NavItemGates,
@@ -26,7 +36,7 @@ import {
 
 export type MoreMenuProps = {
   gates: NavItemGates;
-  /** Rail items that don't fit the window's height, listed before hidden ones. */
+  /** Items that don't fit the navigation, listed before hidden ones. */
   overflowItems: SidebarNextMenuItem[];
 };
 
@@ -49,8 +59,8 @@ function navigateToItem(
 }
 
 /**
- * The "More" menu button in the sidebar rail, shown below the main nav.
- * Lists rail items that don't fit, hidden items and Scheduling, and opens the
+ * The "More" menu button after the main nav's sections.
+ * Lists items that don't fit, hidden items and Scheduling, and opens the
  * workspace layouts and Customize sidebar dialogs.
  */
 export function MoreMenu(props: MoreMenuProps) {
@@ -60,14 +70,27 @@ export function MoreMenu(props: MoreMenuProps) {
   createEffect(
     on(createMenuOpen, (open) => open && setMenuOpen(false), { defer: true })
   );
+  const frame = useNavFrame();
+  const shortcut = useGoToKey({
+    hotkey: '.',
+    hotkeyToken: TOKENS.sidebar.goTo.more,
+    description: () => t('nav.goTo', { label: t('nav.more') }),
+    icon: DotsThreeIcon,
+    run: () => setMenuOpen(true),
+  });
   const analytics = useAnalytics();
   const layout = useSplitLayout();
   const preloadItem = (item: SidebarNextMenuItem) =>
     layout.preloadContent(sidebarContent(item.id, item.params));
+  const iconSize = () =>
+    frame.position === 'top' ? frame.top().icon : frame.left().icon;
   const menuItems = () => [
     ...props.overflowItems,
     ...moreMenuItems(props.gates),
   ];
+
+  // A section moved in here still has to show where the person is.
+  const holdsActive = () => menuItems().some(isNavItemActive);
 
   // Capture shift key before onSelect fires (which omits the event)
   let shiftHeld = false;
@@ -78,21 +101,28 @@ export function MoreMenu(props: MoreMenuProps) {
   return (
     <>
       <Dropdown
-        placement="right-start"
+        placement={navMenuPlacement(frame, 'start')}
         gutter={6}
         open={menuOpen()}
         onOpenChange={setMenuOpen}
       >
         <Dropdown.Trigger
           aria-label={t('nav.more')}
-          variant="ghost"
-          size="icon-md"
-          class="size-10 shrink-0 cursor-default rounded-xl"
-          tooltip={{ content: t('nav.moreOptions'), placement: 'right' }}
-          draggable={false}
+          {...navButton(frame, { action: true, active: holdsActive() })}
+          tooltip={{
+            content: t('nav.moreOptions'),
+            placement: navTooltipPlacement(frame),
+            hotkey: shortcut,
+          }}
           data-sidebar-next-item="more"
         >
-          <DotsThreeIcon class="size-5" />
+          <NavButtonContent
+            frame={frame}
+            action
+            caption={t('nav.more')}
+            shortcut={shortcut}
+            glyph={<NavGlyph icon={DotsThreeIcon} size={iconSize()} />}
+          />
         </Dropdown.Trigger>
         <Dropdown.Content class="min-w-[14rem]">
           <Show when={menuItems().length > 0}>
@@ -114,9 +144,11 @@ export function MoreMenu(props: MoreMenuProps) {
                       )
                     }
                   >
-                    <Dynamic
-                      component={item.icon}
-                      class="size-4 shrink-0 text-ink-muted"
+                    <NavGlyph
+                      icon={item.icon}
+                      itemId={item.id}
+                      iconSet={frame.style().iconSet}
+                      class="size-4 text-ink-muted"
                     />
                     <span class="flex-1 truncate text-ink">{item.label}</span>
                   </Dropdown.Item>

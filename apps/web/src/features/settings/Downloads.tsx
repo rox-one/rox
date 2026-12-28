@@ -1,17 +1,13 @@
-import { ConnectionCode } from '@app/features/whatsapp-linked/components/connection-code';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
-import {
-  type StorePlatform,
-  storeListingUrl,
-} from '@core/mobile/native-update-link';
+import { storeListingUrl } from '@core/mobile/native-update-link';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
-import { useCopyLink } from '@core/util/useCopyLink';
-import LinkIcon from '@icon/system/regular/link.svg';
-import { Badge, buttonClasses, CopyButton, Tabs } from '@ui';
+import { openExternalUrl } from '@core/util/url';
+import { Badge, Button, buttonClasses } from '@ui';
 import { createSignal, For, onMount, Show } from 'solid-js';
 import { match } from 'ts-pattern';
+import { PhoneModel } from './components/phone-model';
 import {
   DESKTOP_DOWNLOAD_URLS,
   type DesktopPlatform,
@@ -29,31 +25,12 @@ import {
   SettingsRow,
   SettingsSection,
 } from './primitives';
+import { createEntrance } from './primitives/entrance';
 
-const STORES = {
-  ios: {
-    device: 'iPhone',
-    name: 'App Store',
-    get prompt() {
-      return t('settingsDownloads.appStorePrompt');
-    },
-  },
-  android: {
-    device: 'Android',
-    name: 'Google Play',
-    get prompt() {
-      return t('settingsDownloads.googlePlayPrompt');
-    },
-  },
-};
-
-/** The stores that list Rox, with their links. */
-function openStores(): { platform: StorePlatform; url: string }[] {
-  return (['ios', 'android'] as const).flatMap((platform) => {
-    const url = storeListingUrl(platform);
-    return url ? [{ platform, url }] : [];
-  });
-}
+const PHONES = [
+  { platform: 'ios', device: 'iPhone', store: 'App Store' },
+  { platform: 'android', device: 'Android', store: 'Google Play' },
+] as const;
 
 /** An app nobody can install yet: a label in place of its links. */
 function ComingSoonRow(props: { label: string; description: string }) {
@@ -91,17 +68,54 @@ function downloadLabel(
     .exhaustive();
 }
 
+/** Both phones, each with its store, which opens once the store lists Rox. */
+function PhoneApps() {
+  let root!: HTMLUListElement;
+  createEntrance(() => root);
+  return (
+    <ul
+      ref={root}
+      class="flex flex-wrap justify-center gap-x-16 gap-y-10 px-6 py-10"
+    >
+      <For each={PHONES}>
+        {(phone) => {
+          const url = storeListingUrl(phone.platform);
+          return (
+            <li data-enter class="flex flex-col items-center gap-4">
+              <PhoneModel platform={phone.platform} />
+              <span class="text-base font-medium text-ink">{phone.device}</span>
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={!url}
+                onClick={() => url && openExternalUrl(url)}
+              >
+                {phone.store}
+                <Show when={!url}>
+                  <Badge variant="secondary" size="sm">
+                    {t('common.comingSoon')}
+                  </Badge>
+                </Show>
+              </Button>
+            </li>
+          );
+        }}
+      </For>
+    </ul>
+  );
+}
+
 /**
- * The desktop installer for this computer and the phone app's QR codes. The
- * desktop app itself gets only the QR codes; phones and the mobile apps have
- * no Downloads page.
+ * The desktop installer for this computer and the phone apps. The desktop app
+ * itself gets only the phones; phones and the mobile apps have no Downloads
+ * page.
  */
 export function Downloads() {
   const inDesktopApp = isPlatform('desktop');
   const installers = publishedInstallers();
-  const stores = openStores();
+  const hasPhoneApp = PHONES.some((phone) => storeListingUrl(phone.platform));
   const description = () => {
-    if (!stores.length && (inDesktopApp || !installers.length))
+    if (!hasPhoneApp && (inDesktopApp || !installers.length))
       return t('settingsDownloads.descriptionSoon');
     return inDesktopApp
       ? t('settingsDownloads.descriptionInDesktopApp')
@@ -120,21 +134,11 @@ export function Downloads() {
         title={t('settingsDownloads.mobileTitle')}
         target="Mobile app"
         description={
-          stores.length ? t('settingsDownloads.scanDescription') : undefined
+          hasPhoneApp ? undefined : t('settingsDownloads.mobileSoon')
         }
       >
         <SettingsCard>
-          <Show
-            when={stores.length}
-            fallback={
-              <ComingSoonRow
-                label={t('settingsDownloads.mobileApp')}
-                description={t('settingsDownloads.mobileSoon')}
-              />
-            }
-          >
-            <StoreQrCode stores={stores} />
-          </Show>
+          <PhoneApps />
         </SettingsCard>
       </SettingsSection>
     </SettingsPage>
@@ -270,49 +274,5 @@ function DesktopDownload(props: { published: DesktopPlatform[] }) {
         </Show>
       </SettingsCard>
     </SettingsSection>
-  );
-}
-
-function StoreQrCode(props: {
-  stores: { platform: StorePlatform; url: string }[];
-}) {
-  const copy = useCopyLink();
-  const [platform, setPlatform] = createSignal(props.stores[0].platform);
-  const current = () => STORES[platform()];
-  const url = () =>
-    props.stores.find((store) => store.platform === platform())?.url ?? '';
-
-  return (
-    <div class="flex flex-col items-center gap-6 px-6 pt-10 pb-12">
-      <Show when={props.stores.length > 1}>
-        <Tabs
-          aria-label={t('settingsDownloads.phone')}
-          options={props.stores.map((store) => ({
-            value: store.platform,
-            label: STORES[store.platform].device,
-          }))}
-          value={platform()}
-          onChange={setPlatform}
-        />
-      </Show>
-      <ConnectionCode value={url()} label={current().prompt} />
-      <p class="min-h-10 max-w-44 text-sm text-ink text-center">
-        {current().prompt}
-      </p>
-      <CopyButton
-        aria-label={t('settingsDownloads.copyStoreLink', {
-          store: current().name,
-        })}
-        variant="ghost"
-        size="sm"
-        tooltip={t('settingsDownloads.copyStoreLink', {
-          store: current().name,
-        })}
-        onClick={() => copy(url())}
-        icon={<LinkIcon class="size-3.5" />}
-      >
-        {t('settingsDownloads.copyLink')}
-      </CopyButton>
-    </div>
   );
 }

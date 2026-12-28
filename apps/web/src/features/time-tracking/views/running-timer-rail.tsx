@@ -1,4 +1,9 @@
 import { t } from '@app/lib/i18n';
+import {
+  navMenuPlacement,
+  navTooltipPlacement,
+} from '@components/app/sidebar-next/nav-button';
+import { useNavFrame } from '@components/app/sidebar-next/nav-frame';
 import StopIcon from '@icon/system/fill/stop-fill.svg';
 import { Popover } from '@kobalte/core/popover';
 import { Button } from '@ui/components/Button';
@@ -15,6 +20,7 @@ import { createTimerActions } from './shared/timer-actions';
 export function RunningTimerRail(props: {
   onOpenTask: (taskId: string, newSplit: boolean) => void;
 }): JSX.Element {
+  const frame = useNavFrame();
   const capabilities = useTimeTracking();
   const timer = capabilities.runningTimer;
   const actions = createTimerActions(capabilities);
@@ -32,18 +38,18 @@ export function RunningTimerRail(props: {
         <Popover
           open={open()}
           onOpenChange={setOpen}
-          placement="right-end"
+          placement={navMenuPlacement(frame, 'end')}
           gutter={8}
         >
           <Popover.Trigger
             as={Button}
             variant="danger"
             size="icon-md"
-            class="size-10 cursor-default flex-col gap-0.5 rounded-xl"
+            class="h-9 w-8 cursor-default flex-col gap-0.5 rounded-xl"
             aria-label={t('timeTracking.timerOn', { task: taskName() })}
             tooltip={{
               content: t('timeTracking.timerOn', { task: taskName() }),
-              placement: 'right',
+              placement: navTooltipPlacement(frame),
             }}
             draggable={false}
             data-sidebar-next-item="running-timer"

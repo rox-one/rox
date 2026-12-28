@@ -67,13 +67,17 @@ export function OnboardingShell(props: {
         aria-hidden="true"
         class={cn(
           'pointer-events-none absolute inset-x-0 top-0 z-40 h-22 bg-linear-to-b from-surface from-60% to-transparent',
-          underTitleBar ? 'sm:h-14' : 'sm:hidden'
+          underTitleBar
+            ? 'sm:h-[calc(var(--title-bar-height)+1rem)]'
+            : 'sm:hidden'
         )}
       />
       <header
         class={cn(
           'absolute left-6 z-50 sm:left-10',
-          underTitleBar ? 'top-11' : 'top-5'
+          underTitleBar
+            ? 'top-[calc(var(--title-bar-height)+0.25rem)]'
+            : 'top-5'
         )}
       >
         <Show when={props.onBack}>
@@ -103,7 +107,9 @@ export function OnboardingShell(props: {
           class={cn(
             'relative z-[3] flex min-h-full items-center justify-center px-6',
             // Clear of the back button, which the title bar pushes down.
-            underTitleBar ? 'pt-28' : 'pt-24',
+            underTitleBar
+              ? 'pt-[calc(var(--title-bar-height)+4.5rem)]'
+              : 'pt-24',
             explainer() ? 'pb-32' : heroFooter() ? 'pb-24' : 'pb-10'
           )}
         >

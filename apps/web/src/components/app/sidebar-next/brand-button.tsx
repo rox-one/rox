@@ -7,14 +7,26 @@ import { RoxLiveMark } from '@core/component/RoxLiveMark';
 import { roxOverview } from '@core/rox-activity';
 import { roxStageLabel } from '@core/rox-activity/label';
 import { Button } from '@ui';
+import { scaled } from './density-config';
+import {
+  isNavRow,
+  NavButtonContent,
+  navButton,
+  navTooltipPlacement,
+} from './nav-button';
+import { useNavFrame } from './nav-frame';
 
 /**
  * The Rox mark at the head of the navigation. It shows what Rox is doing
  * across all sessions and opens Home, like a product's logo does on the web.
  */
-export const BrandButton = (props: { placement: 'left' | 'top' }) => {
+export const BrandButton = () => {
+  const frame = useNavFrame();
   const analytics = useAnalytics();
   const layout = useSplitLayout();
+
+  /** Larger than the glyphs around it, within the narrowest button. */
+  const markSize = () => (isNavRow(frame) ? 22 : 26);
 
   const status = () => {
     const view = roxOverview();
@@ -45,18 +57,27 @@ export const BrandButton = (props: { placement: 'left' | 'top' }) => {
     <Button
       aria-label={t('nav.roxHome')}
       aria-description={status()}
-      variant="ghost"
-      size="icon-md"
-      class="size-10 shrink-0 cursor-default rounded-xl"
+      {...navButton(frame, { action: true })}
       tooltip={{
         content: t('nav.roxNav', { action: t('nav.roxHome'), stage: status() }),
-        placement: props.placement === 'top' ? 'bottom' : 'right',
+        placement: navTooltipPlacement(frame),
       }}
-      draggable={false}
       data-sidebar-next-item="brand"
       onClick={openHome}
     >
-      <RoxLiveMark size={28} />
+      <NavButtonContent
+        frame={frame}
+        action
+        caption="Rox"
+        glyph={
+          <span
+            class="flex shrink-0 [&>svg]:size-full"
+            style={{ width: scaled(markSize()), height: scaled(markSize()) }}
+          >
+            <RoxLiveMark />
+          </span>
+        }
+      />
     </Button>
   );
 };
