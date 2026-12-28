@@ -19,7 +19,6 @@ import { loadSpring, onEngine } from '../motion/engines';
 import { followPointer } from '../primitives/followPointer';
 import { revealWords, stopAll } from '../primitives/motion';
 import { PageHeading, Words } from './PageHeading';
-import { RoxAppIcon } from './RoxAppIcon';
 import { SignupButton } from './SignupButton';
 import '../views/page.css';
 import '../views/product-page.css';
@@ -103,8 +102,16 @@ export function PageQuestions(props: { items: readonly Question[] }) {
       class="rx-section rx-questions rx-spaced"
       aria-labelledby="questions"
     >
-      <h2 id="questions">Вопросы</h2>
-      <div>
+      <div class="rx-ask rx-card" data-rise>
+        <h2 id="questions">Вопросы</h2>
+        <div>
+          <p>Не нашли ответ? Напишите нам, и мы поможем.</p>
+          <a class="rx-button rx-button-line" href="/docs/support">
+            Поддержка
+          </a>
+        </div>
+      </div>
+      <div class="rx-answers">
         <For each={props.items}>
           {(item) => (
             <details class="rx-faq__item">
@@ -124,13 +131,14 @@ export function PageQuestions(props: { items: readonly Question[] }) {
 /** Every page closes with the same call. */
 export function PageEnd(props: { heading?: string }) {
   return (
-    <section class="rx-section rx-end" aria-labelledby="rx-begin">
-      <RoxAppIcon size={56} />
-      <h2 id="rx-begin">
-        <Words text={props.heading ?? 'Соберите работу в одном приложении'} />
-      </h2>
-      <p>Начните один или позовите команду.</p>
-      <SignupButton event="closing" big />
+    <section class="rx-section rx-closing" aria-labelledby="rx-begin">
+      <div class="rx-end">
+        <h2 id="rx-begin">
+          <Words text={props.heading ?? 'Соберите работу в одном приложении'} />
+        </h2>
+        <p>Начните один или позовите команду.</p>
+        <SignupButton event="closing" big />
+      </div>
     </section>
   );
 }

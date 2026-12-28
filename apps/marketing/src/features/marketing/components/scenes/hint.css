@@ -12,7 +12,7 @@
   background: var(--rx-raised);
   box-shadow: var(--rx-float), var(--rx-shadow);
   color: var(--rx-ink);
-  font: 350 12.5px/17px var(--rx-font);
+  font: 400 12.5px/17px var(--rx-font);
   text-align: left;
   pointer-events: none;
 }
@@ -23,11 +23,11 @@
 }
 .rs-hint-head > svg {
   flex: none;
-  color: #4f91bc;
+  color: var(--rx-vivid);
 }
 .rs-hint b {
   display: block;
-  font-weight: 450;
+  font-weight: 550;
 }
 .rs-hint small {
   display: block;
@@ -51,7 +51,7 @@
   height: 10px;
   border: 2px solid var(--rx-raised);
   border-radius: 999px;
-  background: #2f8a60;
+  background: var(--rx-good);
 }
 /* Away is a ring, so the color is not the only sign. */
 .rs-hint .rs-avatar[data-online="false"]::after {
@@ -72,6 +72,121 @@
 }
 .rs-hint dd {
   margin: 0;
+}
+
+.rs-hint p {
+  margin: 7px 0 1px;
+  color: var(--rx-ink);
+}
+/* Only a card with buttons takes the pointer. */
+.rs-hint:has(button) {
+  pointer-events: auto;
+}
+.rs-hint-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 9px;
+}
+.rs-hint-actions button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rx-card);
+  color: var(--rx-ink);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 320ms var(--rx-spring);
+}
+.rs-hint-actions button:hover {
+  background: var(--rx-card-hover);
+}
+.rs-hint-actions button:active {
+  transform: scale(0.96);
+}
+.rs-hint-actions button[aria-pressed="true"] {
+  color: var(--rx-good);
+}
+.rs-file-picture {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 190px;
+  height: 96px;
+  margin: 1px 0 8px;
+  padding: 11px 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(20 22 25 / 0.08);
+}
+.rs-file-picture i {
+  height: 4px;
+  border-radius: 4px;
+  background: #dfe3e7;
+}
+.rs-file-picture:is([data-kind="text"], [data-kind="pdf"]) i:first-child {
+  width: 52%;
+  height: 7px;
+  margin-bottom: 3px;
+  background: #aab4be;
+}
+.rs-file-picture i:nth-child(4) {
+  width: 78%;
+}
+.rs-file-picture[data-kind="pdf"] i:last-child {
+  justify-self: end;
+  width: 34%;
+  height: 12px;
+  border-radius: 4px;
+  background: #cfe3f1;
+}
+.rs-file-picture[data-kind="sheet"] {
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 8px 6px;
+}
+.rs-file-picture[data-kind="sheet"] i {
+  width: auto;
+  height: 10px;
+  border-radius: 3px;
+}
+.rs-file-picture[data-kind="sheet"] i:nth-child(-n + 4) {
+  background: #c5e3d3;
+}
+.rs-file-picture[data-kind="image"] {
+  position: relative;
+  background: linear-gradient(#cfe3f1, #eef4f8 70%);
+}
+.rs-file-picture[data-kind="image"] i {
+  position: absolute;
+  right: 26px;
+  top: 16px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #f3d9a4;
+}
+.rs-file-picture[data-kind="image"] i:nth-child(n + 2) {
+  inset: 52px auto auto -20px;
+  width: 150px;
+  height: 90px;
+  border-radius: 50%;
+  background: #9fc3ae;
+}
+.rs-file-picture[data-kind="image"] i:nth-child(3) {
+  inset: 62px -20px auto auto;
+  background: #7faf95;
 }
 
 /* The element a hint belongs to answers the pointer itself, too. */
