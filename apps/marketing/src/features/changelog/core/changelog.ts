@@ -38,8 +38,16 @@ export interface ChangeEntry {
   areas: ChangeArea[];
   title: string;
   text: string;
+  /** The issue that asked for the change, when there is one. */
+  issue?: number;
   /** The merged pull request the entry comes from. */
   pull: number;
+}
+
+export interface DayEntry
+  extends Pick<ChangeEntry, 'kind' | 'areas' | 'title' | 'text'> {
+  /** Where to read more: what the link shows, and a path inside the repository. */
+  link: { label: string; path: string };
 }
 
 /** One date on the page, whatever its entries were collected from. */
@@ -48,7 +56,7 @@ export interface ChangelogDay {
   id: string;
   /** YYYY-MM-DD */
   date: string;
-  entries: Omit<ChangeEntry, 'pull'>[];
+  entries: DayEntry[];
 }
 
 export interface ChangelogRelease {
@@ -74,16 +82,13 @@ export interface ChangeFilter {
   area?: ChangeArea;
 }
 
-export const matches = (
-  entry: ChangelogDay['entries'][number],
-  filter: ChangeFilter
-): boolean =>
+export const matches = (entry: DayEntry, filter: ChangeFilter): boolean =>
   (!filter.kind || entry.kind === filter.kind) &&
   (!filter.area || entry.areas.includes(filter.area));
 
 export interface AreaGroup {
   area: ChangeArea;
-  kinds: { kind: ChangeKind; entries: ChangelogDay['entries'] }[];
+  kinds: { kind: ChangeKind; entries: DayEntry[] }[];
 }
 
 /**
@@ -91,7 +96,7 @@ export interface AreaGroup {
  * is listed once, under the first of them or under the one the reader chose.
  */
 export function groupEntries(
-  entries: ChangelogDay['entries'],
+  entries: DayEntry[],
   chosen?: ChangeArea
 ): AreaGroup[] {
   return CHANGE_AREAS.flatMap((area) => {
@@ -140,5 +145,10 @@ export function formatDay(day: string): string {
 export const releaseDay = (release: ChangelogRelease): ChangelogDay => ({
   id: `${release.date}-${release.sha.slice(0, 7)}`,
   date: release.date,
-  entries: release.entries,
+  entries: release.entries.map(({ issue, pull, ...entry }) => ({
+    ...entry,
+    link: issue
+      ? { label: `#${issue}`, path: `issues/${issue}` }
+      : { label: `#${pull}`, path: `pull/${pull}` },
+  })),
 });
