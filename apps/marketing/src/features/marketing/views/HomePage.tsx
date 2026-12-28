@@ -1,13 +1,12 @@
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { HeroWindow } from '../components/home/HeroWindow';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModuleTile } from '../components/ModuleTile';
-import { MotionSwitch } from '../components/MotionSwitch';
 import { PageHeading } from '../components/PageHeading';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
-import { scenesMoving } from '../components/scenes/motion';
 import { OPEN } from '../core/availability';
 import { MODULES } from '../core/modules';
 import { GITHUB_URL, type SiteIconName } from '../core/site-links';
@@ -113,25 +112,6 @@ function CodePanel() {
 
 const HEADING = 'Одно рабочее место для людей и агентов';
 
-/** Chips around the app icon: offset from it, tilt, and how far the pointer
-    moves them. */
-const ORBIT: readonly {
-  icon: SiteIconName;
-  x: number;
-  y: number;
-  turn: number;
-  depth: number;
-}[] = [
-  { icon: 'mail', x: -430, y: 34, turn: -8, depth: 14 },
-  { icon: 'chat', x: -300, y: -26, turn: 6, depth: 22 },
-  { icon: 'task', x: -548, y: 176, turn: 9, depth: 26 },
-  { icon: 'doc', x: -172, y: 14, turn: -5, depth: 10 },
-  { icon: 'call', x: 176, y: 10, turn: 7, depth: 12 },
-  { icon: 'calendar', x: 306, y: -30, turn: -7, depth: 24 },
-  { icon: 'crm', x: 434, y: 40, turn: 8, depth: 16 },
-  { icon: 'routine', x: 552, y: 170, turn: -9, depth: 28 },
-];
-
 /** The home page of the website. It is static, so it paints from the HTML. */
 export function HomePage() {
   setPageSeo({
@@ -144,36 +124,11 @@ export function HomePage() {
   let page!: HTMLElement;
   onMount(() => followPointer(page));
   return (
-    <main
-      ref={page}
-      class="rx rx-page rx-home"
-      lang="ru"
-      data-still={!scenesMoving()}
-    >
+    <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
-          <RoxAppIcon size={88} />
+          <RoxAppIcon size={64} />
         </span>
-        <For each={ORBIT}>
-          {(chip, index) => (
-            <span
-              class="rx-orbit"
-              aria-hidden="true"
-              style={{ '--d': chip.depth }}
-            >
-              <span
-                style={{
-                  '--i': index(),
-                  '--x': `${chip.x}px`,
-                  '--y': `${chip.y}px`,
-                  '--turn': `${chip.turn}deg`,
-                }}
-              >
-                <SiteIcon name={chip.icon} size={18} />
-              </span>
-            </span>
-          )}
-        </For>
         <PageHeading text={HEADING} />
         <p>
           Почта, чаты, звонки, задачи и документы связаны между собой. Агенты
@@ -186,11 +141,12 @@ export function HomePage() {
         </small>
       </section>
 
+      <HeroWindow />
+
       <section class="rx-section" aria-labelledby="rx-inside">
-        <div class="rx-inside">
-          <h2 id="rx-inside">Всё работает вместе</h2>
-          <MotionSwitch />
-        </div>
+        <h2 id="rx-inside" class="rx-inside">
+          Всё работает вместе
+        </h2>
         <div class="rx-bento">
           <For each={MODULES}>{(module) => <ModuleTile module={module} />}</For>
         </div>

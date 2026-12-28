@@ -1,11 +1,10 @@
 import { For } from 'solid-js';
 import { FOOTER_LINKS, isExternal } from '../core/site-links';
-import { SignupButton } from './SignupButton';
 import { SiteLogo } from './SiteLogo';
 import { ThemeToggle } from './ThemeToggle';
 import './site-footer.css';
 
-/** Closes every page of the website: one button, a few links, the theme. */
+/** Closes every page of the website: a few links and the theme. */
 export function SiteFooter() {
   return (
     <footer class="rx rx-footer" lang="ru">
@@ -13,7 +12,6 @@ export function SiteFooter() {
         <div class="rx-footer-top">
           <SiteLogo />
           <p>Одно приложение для людей и агентов</p>
-          <SignupButton event="footer" />
         </div>
         <div class="rx-footer-end">
           <nav aria-label="Ссылки в подвале">

@@ -27,6 +27,7 @@ import {
   convertCurrency,
   evaluateBudget,
   formatMoney,
+  isAccessError,
   loadWorkCostReport,
   type WorkCostReportView,
 } from './model';
@@ -120,7 +121,11 @@ export function WorkCostPanel(props: ComponentProps): JSX.Element {
           fallback={
             <Card variant="outlined" class="border-failure/40 bg-failure/10">
               <Card.Body class="p-2.5 text-xs text-failure-ink" role="alert">
-                {props.host.ui.t('error_permission_denied')}
+                {props.host.ui.t(
+                  isAccessError(report.error)
+                    ? 'error_permission_denied'
+                    : 'error_report_failed'
+                )}
               </Card.Body>
             </Card>
           }
@@ -444,7 +449,8 @@ export function WorkCostHeaderChip(
     readBooleanSetting(props.host, 'budget-includes-children', false);
 
   return (
-    <Show when={showChip() && report()}>
+    // A read of `report()` throws after a failed request.
+    <Show when={showChip() && !report.error && report()}>
       {(r) => {
         const lastStep = () => r().steps[r().steps.length - 1];
         const budget = () =>

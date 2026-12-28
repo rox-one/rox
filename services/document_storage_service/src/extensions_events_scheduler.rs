@@ -7,7 +7,7 @@
 //! bindings exclusively so offline builds (`SQLX_OFFLINE=true`) stay
 //! self-contained.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -46,9 +46,10 @@ use sqlx::{PgPool, Row};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
+use crate::extensions_dispatcher::ToolAccess;
 use crate::extensions_journal::load_trace_journal;
 use crate::extensions_runtime::{
-    STORAGE_VALUE_MAX_BYTES, has_session_access, load_session_snapshot_json,
+    RuntimeError, STORAGE_VALUE_MAX_BYTES, has_session_access, load_session_snapshot_json,
 };
 
 /// All 13 manifest event names defined by `extension_manifest::EVENTS`.
@@ -68,6 +69,8 @@ pub(crate) const ALL_MANIFEST_EVENTS: [&str; 13] = [
     "notification.received",
 ];
 
+/// Steps a cost report lists; earlier ones are added up into the first.
+const MAX_REPORT_STEPS: usize = 500;
 /// Default per-handler timeout for event dispatch.
 pub(crate) const DEFAULT_EVENT_HANDLER_TIMEOUT: Duration = Duration::from_secs(10);
 /// Default polling interval for recurring background tasks.
@@ -168,12 +171,11 @@ impl GenericEventDispatcher {
     }
 
     /// Creates a dispatcher populated with built-in server handlers for
-    /// `rox.activity-board`, `rox.work-cost`, and `rox.agent-traces`.
+    /// `rox.activity-board` and `rox.agent-traces`.
     #[must_use]
     pub(crate) fn with_default_handlers(otlp_exporter: Option<OtlpExportCallback>) -> Self {
         Self::new()
             .register(Arc::new(ActivityBoardEventHandler))
-            .register(Arc::new(WorkCostEventHandler))
             .register(Arc::new(AgentTracesEventHandler { otlp_exporter }))
     }
 
@@ -960,15 +962,34 @@ pub(crate) async fn load_session_edges(
     Ok(edges)
 }
 
-/// Computes and persists a `rox.work-cost` report including child session usage
-/// resolved via [`load_session_edges`].
+/// The `rox.work-cost` report of a session as of now, for one person: its own
+/// usage and that of the child sessions [`load_session_edges`] lets them open.
+/// The header and the agent tool both use it, so they show the same numbers. A
+/// child session the package's grant does not cover is left out, with the
+/// sessions it started. Nothing is stored: a stored report would still show
+/// what its reader has since lost access to.
 pub(crate) async fn compute_work_cost_report_with_edges(
-    pool: &PgPool,
+    access: &ToolAccess,
     profile_id: Uuid,
     install_id: Uuid,
     user_id: &str,
     session_id: Uuid,
-) -> Result<(Value, i64), sqlx::Error> {
+) -> Result<Value, RuntimeError> {
+    let edges = load_session_edges(&access.pool, user_id, session_id)
+        .await
+        .map_err(RuntimeError::db)?;
+    let edges = access.covered_edges(profile_id, user_id, edges).await?;
+    work_cost_report(&access.pool, install_id, session_id, edges)
+        .await
+        .map_err(RuntimeError::db)
+}
+
+async fn work_cost_report(
+    pool: &PgPool,
+    install_id: Uuid,
+    session_id: Uuid,
+    edges: Vec<SessionEdge>,
+) -> Result<Value, sqlx::Error> {
     let settings = load_install_settings(pool, install_id).await?;
     let display_currency = settings
         .get("display-currency")
@@ -989,7 +1010,6 @@ pub(crate) async fn compute_work_cost_report_with_edges(
         .and_then(Value::as_bool)
         .unwrap_or(false);
 
-    let edges = load_session_edges(pool, user_id, session_id).await?;
     let root_str = session_id.to_string();
     let family_ids = collect_family(&root_str, &edges);
     let family_uuids: Vec<Uuid> = family_ids
@@ -1000,8 +1020,10 @@ pub(crate) async fn compute_work_cost_report_with_edges(
     let pricing_rows = sqlx::query(
         "SELECT model,
                 price_per_million_in::double precision AS price_in,
-                price_per_million_out::double precision AS price_out
-         FROM ai_pricing",
+                price_per_million_out::double precision AS price_out,
+                price_per_million_cache_read::double precision AS cache_read,
+                price_per_million_cache_write::double precision AS cache_write
+         FROM ai_effective_pricing",
     )
     .fetch_all(pool)
     .await?;
@@ -1011,36 +1033,54 @@ pub(crate) async fn compute_work_cost_report_with_edges(
         let model: String = row.try_get("model")?;
         let price_in: f64 = row.try_get("price_in")?;
         let price_out: f64 = row.try_get("price_out")?;
+        let cache_read: Option<f64> = row.try_get("cache_read")?;
+        let cache_write: Option<f64> = row.try_get("cache_write")?;
         models.insert(
             model,
             ModelRate {
                 input_per_million: price_in,
                 output_per_million: price_out,
-                cache_read_per_million: Some(price_in * 0.1),
-                cache_write_per_million: Some(price_in * 1.25),
+                cache_read_per_million: cache_read,
+                cache_write_per_million: cache_write,
             },
         );
     }
+    // Rox's own model is free, so its calls are priced even without a row.
+    for model in ["rox/rox-r1-max", "rox-r1-max"] {
+        models.entry(model.to_owned()).or_insert(ModelRate {
+            input_per_million: 0.0,
+            output_per_million: 0.0,
+            cache_read_per_million: Some(0.0),
+            cache_write_per_million: Some(0.0),
+        });
+    }
 
     let usage_rows = sqlx::query(
-        "SELECT id, agent_session_id, entity, model,
+        "SELECT id, agent_session_id, model, created_at,
                 input_tokens, output_tokens, cache_read_input_tokens, cache_write_input_tokens
          FROM ai_usage
-         WHERE agent_session_id = ANY($1) OR entity = ANY($1)
-         ORDER BY created_at ASC",
+         WHERE agent_session_id = ANY($1)
+         UNION ALL
+         -- Older calls through the model gateway name the session only here.
+         SELECT id, entity, model, created_at,
+                input_tokens, output_tokens, cache_read_input_tokens, cache_write_input_tokens
+         FROM ai_usage
+         WHERE agent_session_id IS NULL AND entity = ANY($1)
+         ORDER BY created_at, id",
     )
     .bind(&family_uuids)
     .fetch_all(pool)
     .await?;
 
+    let mut steps: HashMap<Uuid, u32> = HashMap::new();
     let calls: Vec<UsageCall> = usage_rows
         .into_iter()
-        .enumerate()
-        .map(|(idx, row)| {
+        .map(|row| {
             let id: Uuid = row.try_get("id").unwrap_or_default();
             let sid: Option<Uuid> = row.try_get("agent_session_id").ok().flatten();
-            let entity: Option<Uuid> = row.try_get("entity").ok().flatten();
-            let call_session = sid.or(entity).unwrap_or(session_id).to_string();
+            let call_session = sid.unwrap_or(session_id);
+            let step = steps.entry(call_session).or_default();
+            *step += 1;
             let model: String = row.try_get("model").unwrap_or_default();
             let input: i64 = row.try_get("input_tokens").unwrap_or(0);
             let output: i64 = row.try_get("output_tokens").unwrap_or(0);
@@ -1048,8 +1088,8 @@ pub(crate) async fn compute_work_cost_report_with_edges(
             let cache_write: i64 = row.try_get("cache_write_input_tokens").unwrap_or(0);
             UsageCall {
                 call_id: id.to_string(),
-                session_id: call_session,
-                step_index: (idx + 1) as u32,
+                session_id: call_session.to_string(),
+                step_index: *step,
                 model,
                 tokens: TokenUsage {
                     input: input.max(0) as u64,
@@ -1076,27 +1116,41 @@ pub(crate) async fn compute_work_cost_report_with_edges(
         cache: WorkCostCache::default(),
     };
 
-    let report = WorkCost::on_turn_finished(&host, &root_str)
+    let mut report = WorkCost::on_turn_finished(&host, &root_str)
         .map_err(|err| sqlx::Error::Protocol(format!("{}: {}", err.code, err.detail)))?;
-    let rev = sqlx::query_scalar::<_, i64>(
-        "INSERT INTO extension_user_data
-             (profile_id, package_id, user_id, key, value, revision, updated_at)
-         VALUES ($1, $2, $3, $4, $5, 1, now())
-         ON CONFLICT (profile_id, package_id, user_id, key)
-         DO UPDATE SET value = EXCLUDED.value,
-                       revision = extension_user_data.revision + 1,
-                       updated_at = now()
-         RETURNING revision",
-    )
-    .bind(profile_id)
-    .bind(extension_packages::work_cost::PACKAGE_ID)
-    .bind(user_id)
-    .bind(format!("report/{session_id}"))
-    .bind(&report)
-    .fetch_one(pool)
-    .await?;
+    shorten_report(&mut report);
+    Ok(report)
+}
 
-    Ok((report, rev))
+/// Keeps the report of a long session small. Nothing shows its single calls,
+/// so they go, and the oldest steps become one.
+fn shorten_report(report: &mut Value) {
+    let Some(report) = report.as_object_mut() else {
+        return;
+    };
+    report.remove("calls");
+    let Some(steps) = report.get_mut("steps").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let Some(extra) = steps.len().checked_sub(MAX_REPORT_STEPS) else {
+        return;
+    };
+    let oldest: Vec<Value> = steps.drain(..extra).collect();
+    let Some(first) = steps.first_mut() else {
+        return;
+    };
+    let cost: f64 = oldest
+        .iter()
+        .chain([&*first])
+        .filter_map(|step| step["costUsd"].as_f64())
+        .sum();
+    let unpriced: u64 = oldest
+        .iter()
+        .chain([&*first])
+        .filter_map(|step| step["unpricedCalls"].as_u64())
+        .sum();
+    first["costUsd"] = json!(cost);
+    first["unpricedCalls"] = json!(unpriced);
 }
 
 struct EdgeAwareWorkCostHost {
@@ -1155,42 +1209,6 @@ impl WorkCostHost for EdgeAwareWorkCostHost {
 
     fn cache(&self) -> &WorkCostCache {
         &self.cache
-    }
-}
-
-struct WorkCostEventHandler;
-
-#[async_trait::async_trait]
-impl ExtensionEventHandler for WorkCostEventHandler {
-    fn package_id(&self) -> &str {
-        extension_packages::work_cost::PACKAGE_ID
-    }
-
-    fn contribution_id(&self) -> &str {
-        "on-turn-finished"
-    }
-
-    fn events(&self) -> &'static [&'static str] {
-        &["session.turn-finished", "session.closed"]
-    }
-
-    async fn handle(&self, pool: &PgPool, ctx: &EventDeliveryContext) -> Result<(), String> {
-        let sid_str = ctx
-            .payload
-            .get("sessionId")
-            .and_then(Value::as_str)
-            .ok_or_else(|| "missing sessionId".to_owned())?;
-        let sid = Uuid::parse_str(sid_str).map_err(|_| "invalid sessionId".to_owned())?;
-        if !has_session_access(pool, sid, &ctx.user_id)
-            .await
-            .map_err(|err| err.code.to_owned())?
-        {
-            return Ok(());
-        }
-        compute_work_cost_report_with_edges(pool, ctx.profile_id, ctx.install_id, &ctx.user_id, sid)
-            .await
-            .map(|_| ())
-            .map_err(|err| err.to_string())
     }
 }
 

@@ -35,6 +35,7 @@ export default {
   label_family_total: 'With children: {{amount}} {{currency}}',
   label_cache_split: 'Cache read {{read}} / write {{write}} {{currency}}',
   error_permission_denied: 'Access to usage records is not granted.',
+  error_report_failed: 'The cost could not be loaded. Try again later.',
   error_pricing_unavailable:
     'Tariff could not be read. Showing tokens without cost.',
   label_budget: 'Session budget',

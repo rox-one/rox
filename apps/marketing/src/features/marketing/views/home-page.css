@@ -1,62 +1,22 @@
 /* The home page only; what it shares with the product pages is in page.css. */
-/* Modules drift around the icon they belong to. --x and --y place a chip from
-   the icon, --px and --py follow the pointer. */
-.rx-orbit {
-  position: absolute;
-  top: calc(clamp(44px, 5.8vw, 84px) + 44px);
-  left: 50%;
-  translate: calc(var(--px, 0) * var(--d) * 1px)
-    calc(var(--py, 0) * var(--d) * 1px);
-  transition: translate 900ms var(--rx-ease);
+/* The opening is short, so the app window under it starts on the first screen. */
+.rx-home .rx-hero {
+  gap: 18px;
+  padding-block: clamp(28px, 3.2vw, 46px) clamp(28px, 2.8vw, 40px);
 }
-.rx-orbit > span {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin: -23px;
-  border-radius: 14px;
-  background: var(--rx-raised);
-  box-shadow: var(--rx-float);
-  color: var(--rx-muted);
-  transform: translate(var(--x), var(--y)) rotate(var(--turn));
-  transition:
-    color 200ms ease,
-    scale 640ms var(--rx-spring);
+.rx-home .rx-hero h1 {
+  font-size: clamp(36px, 4.7vw, 64px);
 }
-.rx-orbit > span:hover {
-  color: var(--rx-ink);
-  scale: 1.18;
-}
-@media (max-width: 1023px) {
-  .rx-orbit {
-    display: none;
-  }
+.rx-home .rx-hero > p {
+  max-width: 600px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rx-orbit > span {
-    animation:
-      rx-orbit 1100ms var(--rx-spring) backwards calc(200ms + var(--i) * 60ms),
-      rx-drift calc(5s + var(--i) * 0.6s) ease-in-out infinite;
-  }
   @supports (animation-timeline: view()) {
     :is(.rx-graph-text, .rx-linked, .rx-dev) {
       animation: rx-rise linear backwards;
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
     }
-  }
-}
-@keyframes rx-orbit {
-  from {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.3) rotate(0deg);
-  }
-}
-@keyframes rx-drift {
-  50% {
-    margin-top: -32px;
   }
 }
 
@@ -152,14 +112,17 @@
   background: var(--rx-raised);
   box-shadow: var(--rx-float);
   font-size: 14px;
-  transition: transform 640ms var(--rx-spring);
   line-height: 20px;
+  transition:
+    box-shadow 240ms ease,
+    transform 640ms var(--rx-spring);
 }
 .rx-linked-item small {
   display: block;
 }
 .rx-linked-item:hover {
-  transform: translateY(-3px) scale(1.02);
+  box-shadow: var(--rx-float), var(--rx-shadow);
+  transform: translateY(-3px);
 }
 .rx-linked-lines path {
   stroke-dasharray: 4 6;

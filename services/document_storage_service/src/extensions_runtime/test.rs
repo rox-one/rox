@@ -966,3 +966,140 @@ async fn the_task_list_holds_the_tasks_a_person_can_open(pool: PgPool) {
         .unwrap();
     assert_eq!(one, listed[0]);
 }
+
+async fn usage(pool: &PgPool, session: Uuid, model: &str, input: i64, cache_read: i64) {
+    sqlx::query(
+        "INSERT INTO ai_usage
+             (id, feature, user_id, model, input_tokens, output_tokens, cache_read_input_tokens,
+              agent_session_id)
+         VALUES ($1, 'agent', $2, $3, $4, 0, $5, $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(MEMBER)
+    .bind(model)
+    .bind(input)
+    .bind(cache_read)
+    .bind(session)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// The header and the agent tool once had a calculation of their own, without child sessions,
+/// budget and discounts, and a stored report was never made again on a read.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_cost_report_is_current_and_covers_the_child_sessions(pool: PgPool) {
+    team_install(&pool).await;
+    owned_bot(&pool).await;
+    let (root, child) = (Uuid::from_u128(0xe1), Uuid::from_u128(0xe2));
+    session(&pool, root, "root", 0).await;
+    session(&pool, child, "child", 0).await;
+    sqlx::raw_sql(
+        "INSERT INTO agent_session_source
+                 (id, kind, actor_bot_id, on_behalf_of_user_id, acting_session_id, root_user_id)
+             VALUES ('00000000-0000-0000-0000-0000000000f1', 'dispatched',
+                     '00000000-0000-0000-0000-00000000b001', 'macro|member@example.org',
+                     '00000000-0000-0000-0000-0000000000e1', 'macro|member@example.org');
+         UPDATE agent_session SET source_id = '00000000-0000-0000-0000-0000000000f1'
+             WHERE id = '00000000-0000-0000-0000-0000000000e2';
+         INSERT INTO ai_pricing (model, price_per_million_in, price_per_million_out, price_per_million_cache_read)
+             VALUES ('priced', 10, 20, 4);
+         INSERT INTO ai_pricing_discount (model, input_discount_percent, output_discount_percent)
+             VALUES ('priced', 50, 0);
+         UPDATE extension_installs SET package_id = 'rox.work-cost';
+         INSERT INTO extension_install_settings (install_id, settings, schema_version, revision, user_id)
+             VALUES ('00000000-0000-0000-0000-0000000000d1',
+                     '{\"session-budget-usd\": 10, \"budget-includes-children\": true}', 1, 1,
+                     'macro|admin@example.org');",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    grant(
+        &pool,
+        MEMBER,
+        "sessions.read",
+        serde_json::to_value(Scope::INSTALLED_TEAM).unwrap(),
+    )
+    .await;
+    let access = ToolAccess {
+        pool: pool.clone(),
+        platform: Arc::new(Platform::postgres(
+            pool.clone(),
+            BuiltinCatalog::new(1, Vec::new()),
+            Arc::new(PgCallerRights::new(pool.clone())),
+        )),
+    };
+    let read = async |user: &str| {
+        current_work_cost_report(&access, PROFILE, INSTALL, user, root)
+            .await
+            .map_err(|err| err.status)
+    };
+
+    usage(&pool, root, "priced", 1_000_000, 500_000).await;
+    usage(&pool, root, "rox-r1-max", 1_000_000, 0).await;
+    let first = read(MEMBER).await.unwrap().unwrap();
+    assert_eq!(first["sessionTotalUsd"], json!(6.0));
+    assert_eq!(first["partial"], json!(false));
+    assert_eq!(first["children"], json!([]));
+    assert_eq!(first.get("calls"), None);
+
+    usage(&pool, child, "priced", 200_000, 0).await;
+    let second = read(MEMBER).await.unwrap().unwrap();
+    assert_eq!(second["sessionTotalUsd"], json!(6.0));
+    assert_eq!(second["familyTotalUsd"], json!(7.0));
+    assert_eq!(second["children"][0]["sessionId"], json!(child));
+    assert_eq!(second["budget"]["capUsd"], json!(10.0));
+
+    // A long session keeps a short report, and its steps add up to its cost. Older calls name the session
+    // only as their entity.
+    sqlx::query(
+        "INSERT INTO ai_usage
+             (id, feature, user_id, model, input_tokens, output_tokens, entity, agent_session_id)
+         SELECT gen_random_uuid(), 'agent', $1, 'priced', 200000, 0, $2,
+                CASE WHEN call % 2 = 0 THEN $2 END
+         FROM generate_series(1, 3000) AS call",
+    )
+    .bind(MEMBER)
+    .bind(root)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let long = read(MEMBER).await.unwrap().unwrap();
+    assert_eq!(long["sessionTotalUsd"], json!(3006.0));
+    let steps = long["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 500);
+    let sum: f64 = steps
+        .iter()
+        .filter_map(|step| step["costUsd"].as_f64())
+        .sum();
+    assert!((sum - 3006.0).abs() < 0.001, "{sum}");
+
+    // A grant for this session alone does not open what its children cost.
+    sqlx::query("DELETE FROM extension_grants")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let only_root = Scope::Entities {
+        object: ObjectKind::AgentSession,
+        ids: [root.to_string()].into(),
+    };
+    grant(
+        &pool,
+        MEMBER,
+        "sessions.read",
+        serde_json::to_value(only_root).unwrap(),
+    )
+    .await;
+    let alone = read(MEMBER).await.unwrap().unwrap();
+    assert_eq!(alone["children"], json!([]));
+    assert_eq!(alone["familyTotalUsd"], json!(3006.0));
+
+    // Without a grant there is no report, and nobody else's session is found.
+    assert_eq!(read(ADMIN).await, Err(StatusCode::NOT_FOUND));
+    sqlx::query("DELETE FROM extension_grants")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(read(MEMBER).await, Ok(None));
+}

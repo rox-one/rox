@@ -11,6 +11,7 @@
  * The Free model is `FREE_MODEL` in
  * `crates/comms/ai_chat/core/src/models/model_access.rs`.
  */
+import { OPEN } from './availability';
 import { formatUsd } from './format-usd';
 
 export type PlanId = 'free' | 'pro' | 'business' | 'max';
@@ -117,6 +118,10 @@ export function catalogRow<Id extends string>(
 /** Planned, so it is named without a promise that it works. */
 const SOON = 'Скоро';
 
+/** The same on every plan, once it works in the hosted app. */
+const CALL_NOTES: PlanValue = OPEN.callNotes || SOON;
+const ROUTINE_RUNS: PlanValue = OPEN.routineRuns ? '10 000' : SOON;
+
 /** Every account gets the same quota: `PERSONAL_QUOTA_BYTES` on the server. */
 const PERSONAL_STORAGE = '1 ТБ';
 
@@ -194,7 +199,8 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       features: [
         `${LIMITS.free.usage} объём ИИ, модель ${LIMITS.free.models}`,
         'До 2 почтовых ящиков',
-        `${LIMITS.free.storage} на Диске`,
+        `${LIMITS.free.storage} на Диске навсегда`,
+        'Звонки по ссылке',
         `${LIMITS.free.routines} сценариев`,
       ],
     },
@@ -208,9 +214,9 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       cta: 'Попробовать Pro',
       event: 'pricing_paid_connect_google',
       features: [
+        'Всё, что есть в Free',
         `${LIMITS.pro.usage} объём ИИ, все модели`,
         'Почтовые ящики без ограничений',
-        'Звонки, запись и расшифровка',
         `${LIMITS.pro.routines} сценариев`,
       ],
     },
@@ -270,6 +276,14 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
           true
         ),
         limitRow('routines', 'Включённые сценарии'),
+        row(
+          'routineRuns',
+          'Автоматизации в месяц',
+          ROUTINE_RUNS,
+          ROUTINE_RUNS,
+          ROUTINE_RUNS,
+          ROUTINE_RUNS
+        ),
       ],
     },
     {
@@ -277,7 +291,15 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       rows: [
         limitRow('emailAccounts', 'Почтовые ящики'),
         limitRow('storage', 'Место на Диске'),
-        row('calls', 'Звонки, запись и расшифровка', false, true, true, true),
+        row('calls', 'Звонки, гости по ссылке', true, true, true, true),
+        row(
+          'callNotes',
+          'Расшифровка и итоги звонков',
+          CALL_NOTES,
+          CALL_NOTES,
+          CALL_NOTES,
+          CALL_NOTES
+        ),
       ],
     },
     {

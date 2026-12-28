@@ -8,5 +8,8 @@
 	"outlook": false,
 	"imports": false,
 	"github": false,
-	"billing": false
+	"billing": false,
+	"roxMail": false,
+	"callNotes": false,
+	"routineRuns": false
 }

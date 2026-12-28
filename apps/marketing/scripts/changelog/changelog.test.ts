@@ -1,13 +1,25 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Changelog } from '../../src/features/changelog/core/changelog';
-import { buildChangelog, type LiveBuild, type MergedPull } from './build';
+import {
+  type Changelog,
+  type ChangelogDay,
+  groupEntries,
+} from '../../src/features/changelog/core/changelog';
+import {
+  buildChangelog,
+  isSensitiveText,
+  type LiveBuild,
+  type MergedPull,
+} from './build';
 import {
   type FetchJson,
   readLiveBuild,
   readLiveManifest,
   readMergedPulls,
 } from './github';
-import { parseNotesFile, parsePullBody } from './notes';
+import { HISTORY, HISTORY_DATA, historyFiles } from './history';
+import { parseHistoryFile, parseNotesFile, parsePullBody } from './notes';
 
 const sha = (digit: string) => digit.repeat(40);
 const EMPTY: Changelog = {
@@ -357,6 +369,78 @@ describe('note format', () => {
   it('refuses a notes file with a repeated or unknown heading', () => {
     expect(() => parseNotesFile('## #1\nнет\n## #1\nнет\n')).toThrow('twice');
     expect(() => parseNotesFile('## #1 готово\nнет\n')).toThrow('Unknown');
+  });
+});
+
+describe('older changes', () => {
+  const source = fs.readFileSync(HISTORY, 'utf8');
+  const days = parseHistoryFile(source);
+
+  it('are published as the history file says', () => {
+    const files = historyFiles(source);
+    for (const [name, text] of files)
+      expect(fs.readFileSync(path.join(HISTORY_DATA, name), 'utf8')).toBe(text);
+    const months = fs.readdirSync(path.join(HISTORY_DATA, 'history'));
+    expect(months.map((month) => `history/${month}`).sort()).toEqual(
+      [...files.keys()].filter((name) => name.startsWith('history/')).sort()
+    );
+  });
+
+  it('go from the newest day to the oldest without repeats', () => {
+    const dates = days.map((day) => day.date);
+    expect(dates).toEqual([...new Set(dates)].sort().reverse());
+    expect(days.every((day) => day.entries.length > 0)).toBe(true);
+  });
+
+  it('say nothing about protection, keys or access', () => {
+    // A transcript of a call shares its root with the word for encryption.
+    const texts = days
+      .flatMap((day) => day.entries)
+      .map((entry) =>
+        `${entry.title}. ${entry.text}`.replace(/расшифровк\S*/gi, '')
+      );
+    expect(texts.filter(isSensitiveText)).toEqual([]);
+  });
+
+  it.each([
+    ['without source numbers', '## 2026-01-02\n\n- Новое · Чат: Текст.\n'],
+    ['of an unknown area', '## 2026-01-02\n\n- Новое · Склад: Текст. (1)\n'],
+    ['under a wrong date', '## Январь\n\n- Новое · Чат: Текст. (1)\n'],
+  ])('refuse a line %s', (_, text) => {
+    expect(() => parseHistoryFile(text)).toThrow('history file');
+  });
+});
+
+describe('groups of a day', () => {
+  const entry = (
+    title: string,
+    kind: 'new' | 'improved' | 'fixed',
+    ...areas: ChangelogDay['entries'][number]['areas']
+  ) => ({ kind, areas, title, text: '' });
+  const entries = [
+    entry('А', 'fixed', 'Агенты'),
+    entry('Б', 'new', 'Чат', 'Агенты'),
+    entry('В', 'new', 'Агенты'),
+    entry('Г', 'improved', 'Чат'),
+  ];
+  const outline = (...args: Parameters<typeof groupEntries>) =>
+    groupEntries(...args).map(({ area, kinds }) => [
+      area,
+      ...kinds.map((group) => [
+        group.kind,
+        ...group.entries.map((item) => item.title),
+      ]),
+    ]);
+
+  it('go by area, then by kind, and list an entry once', () => {
+    expect(outline(entries)).toEqual([
+      ['Чат', ['new', 'Б'], ['improved', 'Г']],
+      ['Агенты', ['new', 'В'], ['fixed', 'А']],
+    ]);
+  });
+
+  it('stay under the area the reader chose', () => {
+    expect(outline([entries[1]], 'Агенты')).toEqual([['Агенты', ['new', 'Б']]]);
   });
 });
 

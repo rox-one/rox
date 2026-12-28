@@ -3,6 +3,7 @@ import {
   type ChangeArea,
   type ChangeEntry,
   type ChangeKind,
+  type ChangelogDay,
   KIND_LABELS,
 } from '../../src/features/changelog/core/changelog';
 
@@ -51,6 +52,27 @@ function parseNote(line: string): Note | undefined {
   const title = end === -1 ? body : body.slice(0, end);
   const text = end === -1 ? '' : body.slice(end + 1).trim();
   return { kind, areas, title, text };
+}
+
+/**
+ * The closed file of older changes: `## 2026-06-09` starts a day, and every line
+ * ends with the numbers of its source lines, which are not published.
+ */
+export function parseHistoryFile(source: string): ChangelogDay[] {
+  const [, ...sections] = withoutComments(source).split(/^## /m);
+  return sections.map((section) => {
+    const [heading, ...rest] = section.split('\n');
+    const date = heading.trim();
+    if (!/^\d{4}-\d\d-\d\d$/.test(date))
+      throw new Error(`Unknown heading in the history file: "${heading}"`);
+    const entries = rest.filter(Boolean).map((line) => {
+      const [, text, numbers] = line.match(/^(.+?) \(([\d, ]+)\)$/) ?? [];
+      const note = text && numbers ? parseNote(text) : undefined;
+      if (!note) throw new Error(`Broken line in the history file: ${line}`);
+      return note;
+    });
+    return { id: date, date, entries };
+  });
 }
 
 /** Hidden text never gets out, not even when a comment is left open. */

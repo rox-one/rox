@@ -907,9 +907,12 @@ html[data-palette="cream"] [data-tone] {
   padding: 9px 12px;
   border-radius: 12px;
   box-shadow: var(--rx-float);
-  transition: transform 520ms var(--rx-spring);
+  transition:
+    box-shadow 240ms ease,
+    transform 520ms var(--rx-spring);
 }
 .rs-comment:hover {
+  box-shadow: var(--rx-float), var(--rx-shadow);
   transform: translateY(-2px);
 }
 
@@ -1043,6 +1046,44 @@ html[data-palette="cream"] [data-tone] {
   transform: scale(1.6);
 }
 
+/* ---- Cards that are dragged, see createKanban ---- */
+.rs-panel .rs-drag {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+/* Outranks the resting transitions of both boards below. */
+.rs-panel:is(.rs-crm, .rs-base) .rs-drag[data-held="true"] {
+  z-index: 2;
+  scale: 1.04;
+  rotate: 1.6deg;
+  box-shadow: var(--rx-float), var(--rx-shadow);
+  cursor: grabbing;
+  /* The card is where the pointer is; only its lift is eased. */
+  transition:
+    scale 260ms var(--rx-ease),
+    rotate 260ms var(--rx-ease),
+    box-shadow 240ms ease;
+}
+.rs-slot {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(33.333% - 8px);
+  border: 1.5px dashed var(--rx-line-strong);
+  border-radius: 11px;
+  background: var(--rx-card);
+  transition:
+    left 260ms var(--rx-ease),
+    top 260ms var(--rx-ease);
+}
+.rs-crm-board .rs-slot {
+  height: 64px;
+}
+.rs-base-rows .rs-slot {
+  height: 42px;
+}
+
 /* ---- Databases ---- */
 .rs-base-heads {
   display: grid;
@@ -1054,11 +1095,11 @@ html[data-palette="cream"] [data-tone] {
 .rs-base-heads span {
   padding-left: 6px;
 }
-.rs-base ul {
+.rs-base-rows {
   position: relative;
   height: 196px;
 }
-.rs-base li {
+.rs-panel.rs-base .rs-drag {
   position: absolute;
   box-sizing: border-box;
   display: grid;
@@ -1070,38 +1111,49 @@ html[data-palette="cream"] [data-tone] {
   background: color-mix(in srgb, var(--tone) 0%, var(--rx-raised));
   box-shadow: inset 0 -1px var(--rx-line);
   transition:
-    left 720ms var(--rx-spring),
-    top 720ms var(--rx-spring),
-    width 720ms var(--rx-spring),
-    height 720ms var(--rx-spring),
+    left 620ms var(--rx-spring),
+    top 620ms var(--rx-spring),
+    translate 620ms var(--rx-spring),
+    width 620ms var(--rx-spring),
+    height 620ms var(--rx-spring),
+    scale 260ms var(--rx-ease),
+    rotate 260ms var(--rx-ease),
+    z-index 0s 620ms,
     background-color 420ms ease,
-    box-shadow 420ms ease;
+    box-shadow 240ms ease;
 }
-.rs-base li:hover {
+.rs-panel.rs-base .rs-drag:hover {
   background: var(--rx-card);
 }
-.rs-base[data-view="table"] li {
+.rs-panel.rs-base:not([data-view="board"]) .rs-drag {
+  cursor: pointer;
+}
+.rs-panel.rs-base[data-view="table"] .rs-drag {
   border-radius: 0;
 }
-.rs-base li b {
+.rs-panel.rs-base .rs-drag b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rs-base li .rs-tag {
+.rs-panel.rs-base .rs-drag .rs-tag {
   justify-self: start;
 }
-.rs-base[data-view="board"] li {
+.rs-panel.rs-base[data-view="board"] .rs-drag {
   grid-template-columns: minmax(0, 1fr) auto;
   box-shadow: var(--rx-float);
 }
-.rs-base[data-view="time"] li {
+.rs-panel.rs-base[data-view="board"] .rs-drag:hover {
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float), var(--rx-shadow);
+}
+.rs-panel.rs-base[data-view="time"] .rs-drag {
   grid-template-columns: minmax(0, 1fr);
   background: color-mix(in srgb, var(--tone) 16%, var(--rx-raised));
   box-shadow: none;
 }
-.rs-base:is([data-view="board"], [data-view="time"]) li .rs-tag,
-.rs-base[data-view="time"] li .rs-avatar {
+.rs-panel.rs-base:is([data-view="board"], [data-view="time"]) .rs-drag .rs-tag,
+.rs-panel.rs-base[data-view="time"] .rs-drag .rs-avatar {
   display: none;
 }
 
@@ -1138,8 +1190,13 @@ html[data-palette="cream"] [data-tone] {
   background: var(--rx-raised);
   box-shadow: var(--rx-float);
   transition:
-    left 720ms var(--rx-spring),
-    top 720ms var(--rx-spring),
+    left 620ms var(--rx-spring),
+    top 620ms var(--rx-spring),
+    translate 620ms var(--rx-spring),
+    scale 260ms var(--rx-ease),
+    rotate 260ms var(--rx-ease),
+    z-index 0s 620ms,
+    background-color 200ms ease,
     box-shadow 240ms ease;
 }
 .rs-panel .rs-crm-board button:hover {
@@ -1274,6 +1331,7 @@ html[data-palette="cream"] [data-tone] {
 }
 .rs-panel.rs-board button:hover {
   scale: 1.04;
+  box-shadow: var(--rx-float), var(--rx-shadow);
 }
 .rs-panel.rs-board button[data-held="true"] {
   z-index: 1;
@@ -1642,10 +1700,6 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   .rs-graph-node:nth-of-type(even) {
     animation-duration: 6.4s;
   }
-}
-/* The visitor's own switch, see createScene. */
-[data-still="true"] :is(.rs-panel *, .rx-orbit > *, .rx-linked-lines path) {
-  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .rs-panel,
