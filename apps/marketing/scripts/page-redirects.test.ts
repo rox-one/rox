@@ -85,22 +85,25 @@ describe('consolidated website redirects', () => {
       });
     expect(visit('/download/linux').headers.location.value).toBe('/download');
     expect(visit('/download/linux').statusCode).toBe(302);
-    expect(visit('/download/mac').headers.location.value).toContain('.dmg');
+    expect(visit('/download/mac').headers.location.value).toBe(
+      downloadRedirects['/download/mac']
+    );
   });
   it('knows every installer it opens', () => {
     for (const path of availability.installers)
       expect(Object.keys(downloadRedirects)).toContain(path);
   });
-  it('sends published installers to the fixed-name assets on desktop-stable', () => {
+  it('sends published installers to their files on a desktop release', () => {
     const handler = handlerWith(Object.keys(downloadRedirects));
     expect(Object.keys(downloadRedirects).sort()).toEqual([
       '/download/linux',
       '/download/mac',
       '/download/mac-intel',
+      '/download/windows',
     ]);
     for (const [from, to] of Object.entries(downloadRedirects)) {
       expect(to).toMatch(
-        /^https:\/\/github\.com\/rox-one\/rox\/releases\/download\/desktop-stable\/Rox-[\w.-]+$/
+        /^https:\/\/github\.com\/rox-one\/rox\/releases\/download\/desktop-(?:stable|v\d+\.\d+\.\d+)\/Rox-[\w.-]+$/
       );
       for (const host of ['rox.one', 'www.rox.one']) {
         for (const uri of [from, `${from}/`]) {

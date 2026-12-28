@@ -206,4 +206,5 @@ export default {
     many: '{{count}} тегов',
     other: '{{count}} тега',
   },
+  saveFailed: 'Изменение не сохранилось. Попробуйте ещё раз.',
 };

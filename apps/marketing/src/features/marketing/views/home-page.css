@@ -10,7 +10,16 @@
 .rx-home .rx-hero > p {
   max-width: 600px;
 }
+.rx-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .rx-home-actions {
+    animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
+  }
   @supports (animation-timeline: view()) {
     :is(.rx-graph-text, .rx-linked, .rx-dev) {
       animation: rx-rise linear backwards;

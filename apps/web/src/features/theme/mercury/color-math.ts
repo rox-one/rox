@@ -33,6 +33,14 @@ export function toToken(color: Color): string {
 export const contrast = (first: Color, second: Color): number =>
   toSrgb(first).contrast(toSrgb(second), 'WCAG21');
 
+const byLuminance = (colors: Color[]): Color[] =>
+  colors.sort((a, b) => toSrgb(a).luminance - toSrgb(b).luminance);
+
+export const darkest = (...colors: Color[]): Color => byLuminance(colors)[0];
+
+export const lightest = (...colors: Color[]): Color =>
+  byLuminance(colors)[colors.length - 1];
+
 /** Lightness, chroma, and hue; a gray has the hue 0 instead of none. */
 export function lch(color: Color): { l: number; c: number; h: number } {
   const [l, c, h] = color.to('oklch').coords;

@@ -82,14 +82,14 @@ The repository flake exports `homeManagerModules.macrod` and
 Pairing credentials never enter `/nix/store`:
 - `homeManagerModules.macrod` recursively rejects `credentials` keys and
   `mhns_` tokens at evaluation and activation time, and merges declarative
-  settings into `~/.macrod/macrod.toml` (or `~/.macrod/profiles/<profile>.toml`,
+  settings into `~/.roxd/roxd.toml` (or `~/.roxd/profiles/<profile>.toml`,
   mode `0600`) during activation while preserving `[credentials]` verbatim
   (activation reformats the file, removing hand-written comments).
 - `nixosModules.macrod` runs a hardened `systemd` unit (`ProtectSystem = "strict"`,
   `PrivateTmp = true`, `NoNewPrivileges = true`, `UMask = "0077"`) with
   credentials stored privately on disk at `/var/lib/macrod/macrod.toml`.
 - Skip `roxd service-unit install` when Nix manages the background service.
-- First-time pairing (respecting `macrod.toml.lock`):
+- First-time pairing (respecting `roxd.toml.lock`):
   - **Home Manager (Linux):** `systemd.user.services.macrod` waits until
     `[credentials]` is present (`ExecCondition`), so run `roxd` (or
     `roxd --profile <name>`) to pair, then `systemctl --user start macrod`.
@@ -116,7 +116,7 @@ Pairing credentials never enter `/nix/store`:
 
 `roxd mcp` runs as each coding harness's stdio child process and forwards
 requests to the running `macrod` daemon over owner-only local IPC
-(`~/.macrod/run/<profile>.sock` with `0700`/`0600` permissions and peer-UID
+(`~/.roxd/run/<profile>.sock` with `0700`/`0600` permissions and peer-UID
 verification on Unix; owner-only Named Pipe on Windows). No bearer tokens or
 secrets are written to harness configs.
 
@@ -151,7 +151,7 @@ working branch. A repository without `main` produces an error.
 
 macrod adds the worktree with `git worktree add`. The session ID determines its path
 and branch, so redelivery reuses existing work without resetting edits. Cached
-repositories and worktrees live under `~/.macrod/herdr/<harness-id>/`. Each
+repositories and worktrees live under `~/.roxd/herdr/<harness-id>/`. Each
 paired macrod instance has one configuration and its own storage directory.
 
 ### Reconnecting native sessions
@@ -311,10 +311,13 @@ Start macrod inside Herdr and choose **Claude Code in herdr** or **Codex in
 herdr** in Quickstart. Select a workspace directory containing your existing
 clones and pair with Macro. Native CLI authentication and Git credentials are
 reused. Each instance has one configuration. The TUI and `roxd service`
-share `~/.macrod/macrod.toml` (`%USERPROFILE%\.macrod\macrod.toml` on Windows;
+share `~/.roxd/roxd.toml` (`%USERPROFILE%\.roxd\roxd.toml` on Windows;
 `--config` overrides it), and only one macrod can serve a config at a time.
 Another machine on the same computer is a named profile, `roxd --profile
-<name>` (`~/.macrod/profiles/<name>.toml`); `roxd profiles` lists them. The
+<name>` (`~/.roxd/profiles/<name>.toml`); `roxd profiles` lists them.
+Settings an earlier version kept in `~/.macrod` are copied over at the first
+start (`cli/src/carry_over.rs`); that folder is another program's and is only
+read. The
 machine's name, access, and permission bypass are set on the web at
 Settings → Machines. `allow_permission_bypass = false` in an old local config
 no longer vetoes bypass: the machine's owner allows it on the web (only the
@@ -382,7 +385,7 @@ sees it:
   never run.
 - **Sessions open only in the folders this machine serves:** `[workspace]
   path` and below, and the worktrees macrod creates for native sessions
-  (`~/.macrod/herdr/<harness-id>/worktrees`, or under **Storage**). Paths are
+  (`~/.roxd/herdr/<harness-id>/worktrees`, or under **Storage**). Paths are
   compared after resolving symbolic links, and on Windows regardless of case or
   `\\?\` prefix. Any other working directory is refused with an error naming
   the workspace. Sessions adopted with `/macro-rc` keep the directory of the

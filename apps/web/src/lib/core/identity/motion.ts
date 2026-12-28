@@ -1,5 +1,14 @@
 import { flowFrame, presets } from './flow';
 import { contour, type Glyph } from './geometry';
+import {
+  beatStarts,
+  signature,
+  signatureAt,
+  signatureMs,
+  signaturePath,
+  signatureTone,
+  type Tone,
+} from './signature';
 export type MarkState =
   | 'idle'
   | 'intro'
@@ -23,14 +32,9 @@ type Beat = readonly [
   hold: number,
   move: number,
 ];
-// Durations in ms. The same three beats drive the app, tab, websites and Dock.
+// The widgets on iOS swap still letters on this shorter clock.
 export const letterHoldMs = 620;
 export const letterMoveMs = 580;
-const signature: Beat[] = [
-  ['r', 'o', 21, letterHoldMs, letterMoveMs],
-  ['o', 'x', 22, letterHoldMs, letterMoveMs],
-  ['x', 'r', 23, letterHoldMs, letterMoveMs],
-];
 const thinking: Beat[] = [
   ['play', 'triangle', 21, 200, 740],
   ['triangle', 'r', 21, 160, 640],
@@ -40,7 +44,8 @@ const thinking: Beat[] = [
 export const transferMs = 1100;
 const duration = (track: Beat[]) =>
   track.reduce((sum, step) => sum + step[3] + step[4], 0);
-export const signatureMs = duration(signature);
+
+export { signatureMs };
 export const introMs = signatureMs;
 export const thinkingMs = duration(thinking);
 
@@ -78,8 +83,10 @@ export function holdMs(state: MarkState, ms: number): number {
     const loop = state === 'loading' ? presets.Play : presets.Bubble;
     return Math.max(0, flowFrame(loop, ms).delay);
   }
-  if (state !== 'idle' && state !== 'intro' && state !== 'thinking') return 0;
-  const slot = beatAt(state === 'thinking' ? thinking : signature, ms);
+  if (state === 'idle' || state === 'intro')
+    return Math.max(0, signatureAt(ms).rest);
+  if (state !== 'thinking') return 0;
+  const slot = beatAt(thinking, ms);
   return slot ? Math.max(0, slot.beat[3] - slot.t) : 0;
 }
 function play(track: Beat[], elapsed: number) {
@@ -89,7 +96,7 @@ function play(track: Beat[], elapsed: number) {
   return contour(from, to, (slot.t - hold) / move, effect);
 }
 export function frame(state: MarkState, ms: number) {
-  if (state === 'intro' || state === 'idle') return play(signature, ms);
+  if (state === 'intro' || state === 'idle') return signaturePath(ms);
   if (state === 'loading') return flowFrame(presets.Play, ms).path;
   if (state === 'sync') return flowFrame(presets.Bubble, ms).path;
   if (state === 'thinking') return play(thinking, ms);
@@ -103,9 +110,14 @@ export function frame(state: MarkState, ms: number) {
   }
   return still(state);
 }
-/** The letters under the system's reduced-motion setting. Nothing moves or
- * bends: a letter fades out in place and the next one fades in, on the same
- * clock. `delay` is the time until the opacity changes. */
+/** Which colors the letter shows. Only the resting mark has several: a loader
+ * or a status keeps the one color that carries its meaning. */
+export function toneAt(state: MarkState, ms: number): Tone | undefined {
+  if (state === 'idle' || state === 'intro') return signatureTone(ms);
+}
+/** The mark under the system's reduced-motion setting. Nothing moves or bends:
+ * a symbol fades out in place and the next one fades in, on the same clock and
+ * in its own color. `delay` is the time until the opacity changes. */
 export function calmFrame(state: MarkState, ms: number) {
   if (
     state === 'upload' ||
@@ -114,43 +126,45 @@ export function calmFrame(state: MarkState, ms: number) {
     state === 'error'
   )
     return { path: still(state), opacity: 1, delay: Infinity };
-  const slot = beatAt(state === 'thinking' ? thinking : signature, ms);
+  if (state === 'idle' || state === 'intro') {
+    const { beat, next, rest, phase } = signatureAt(ms);
+    const shown = phase < 0.5 ? beat : next;
+    return {
+      path: shown.path(0),
+      tone: { from: shown.tone, to: shown.tone, mix: 0 },
+      opacity: Math.abs(1 - 2 * phase),
+      delay: Math.max(0, rest),
+    };
+  }
+  const slot = beatAt(thinking, ms);
   if (!slot) return { path: initial, opacity: 1, delay: 0 };
   const [from, to, , hold, move] = slot.beat;
   const phase = Math.max(0, slot.t - hold) / move;
-  const letter = phase < 0.5 ? from : to;
+  const symbol = phase < 0.5 ? from : to;
   return {
-    path: contour(letter, letter, 0, 1),
-    opacity: Math.round(100 * Math.abs(1 - 2 * phase)) / 100,
+    path: contour(symbol, symbol, 0, 1),
+    opacity: Math.abs(1 - 2 * phase),
     delay: Math.max(0, hold - slot.t),
   };
 }
+
 /** `calmFrame('idle')` as SVG paths for files that play without the app. */
-export function calmLetters() {
-  const beat = letterHoldMs + letterMoveMs;
-  const at = (ms: number) => ms / signatureMs;
+export function calmLetters(tones: readonly string[]) {
   return signature
-    .map(([letter], i) => {
-      const start = i * beat;
-      const fade = letterMoveMs / 2;
+    .map((beat, i) => {
+      const start = beatStarts[i];
+      const leave = start + beat.hold;
+      const before = signature[(i || signature.length) - 1].move / 2;
+      const gone = leave + beat.move / 2;
       // The first letter fades in again at the end of the loop.
-      const [times, values] = i
-        ? [
-            [
-              0,
-              start - fade,
-              start,
-              start + letterHoldMs,
-              start + beat - fade,
-              signatureMs,
-            ],
-            [0, 0, 1, 1, 0, 0],
-          ]
-        : [
-            [0, letterHoldMs, beat - fade, signatureMs - fade, signatureMs],
-            [1, 1, 0, 0, 1],
-          ];
-      return `<path d="${contour(letter, letter, 0, 1)}" opacity="${values[0]}"><animate attributeName="opacity" dur="${signatureMs}ms" keyTimes="${times.map(at).join(';')}" values="${values.join(';')}" repeatCount="indefinite"/></path>`;
+      const times = i
+        ? [0, start - before, start, leave, gone, signatureMs]
+        : [0, leave, gone, signatureMs - before, signatureMs];
+      const values = i ? [0, 0, 1, 1, 0, 0] : [1, 1, 0, 0, 1];
+      const keys = times.map(
+        (ms) => Math.round((ms / signatureMs) * 1e5) / 1e5
+      );
+      return `<path stroke="${tones[beat.tone]}" d="${beat.path(0)}" opacity="${values[0]}"><animate attributeName="opacity" dur="${signatureMs}ms" keyTimes="${keys.join(';')}" values="${values.join(';')}" repeatCount="indefinite"/></path>`;
     })
     .join('');
 }

@@ -12,6 +12,7 @@ import {
 } from '@core/constant/servers';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, cn } from '@ui';
+import { popMark } from '@ui/motion/effects';
 import {
   children,
   createMemo,
@@ -19,6 +20,7 @@ import {
   For,
   type JSX,
   Match,
+  onMount,
   Show,
   Switch,
   splitProps,
@@ -170,10 +172,17 @@ function AudioAttachmentItem(props: {
 
 function DocumentAttachmentItem(props: {
   attachment: InputAttachmentData;
+  /** Names of the files that were seen uploading in this list. */
+  uploading: Set<string>;
   onRemove: (attachment: InputAttachmentData) => void;
 }) {
+  // An uploaded file takes the place of its pending entry as a new item.
+  const markUploaded = (icon: HTMLElement) => {
+    if (props.uploading.delete(props.attachment.name)) popMark(icon);
+  };
+  if (props.attachment.pending) props.uploading.add(props.attachment.name);
   return (
-    <div class="ph-no-capture group flex items-center px-2 py-1.5 space-x-1.5 hover:bg-hover hover-transition-bg cursor-default text-sm border border-edge-muted rounded-xs">
+    <div class="ph-no-capture group flex items-center px-2 py-1.5 space-x-1.5 hover:bg-hover hover-transition-bg cursor-default text-sm border border-edge-muted rounded-xs mercury:rounded-control mercury:border-transparent mercury:bg-(--segment-track)">
       <Show
         when={!props.attachment.pending}
         fallback={
@@ -183,10 +192,15 @@ function DocumentAttachmentItem(props: {
           </span>
         }
       >
-        <EntityIcon
-          targetType={props.attachment.iconType ?? 'unknown'}
-          size="xs"
-        />
+        <span
+          ref={(icon) => onMount(() => markUploaded(icon))}
+          class="inline-flex shrink-0"
+        >
+          <EntityIcon
+            targetType={props.attachment.iconType ?? 'unknown'}
+            size="xs"
+          />
+        </span>
       </Show>
       <span>
         {/* Note: using javascript truncation here rather than CSS because `truncate` was causing a complex bug that made it impossible to horizontally scroll documents on mobile. */}
@@ -208,6 +222,7 @@ export function Attachments(props: AttachmentsProps) {
   ]);
   const resolved = children(() => local.children);
 
+  const uploading = new Set<string>();
   const [viewerOpen, setViewerOpen] = createSignal(false);
   const [selectedIndex, setSelectedIndex] = createSignal(0);
 
@@ -312,6 +327,7 @@ export function Attachments(props: AttachmentsProps) {
                   <Match when={attachment.kind === 'document'}>
                     <DocumentAttachmentItem
                       attachment={attachment}
+                      uploading={uploading}
                       onRemove={handleRemove}
                     />
                   </Match>

@@ -1,7 +1,7 @@
-//! The daemon's one input: `macrod.toml`, this machine's local config - the
+//! The daemon's one input: `roxd.toml`, this machine's local config - the
 //! harness it runs, its workspace, native Herdr defaults, and the pairing
 //! credential. The TUI and `roxd service` share one file per runtime:
-//! `~/.macrod/macrod.toml`, or a named profile beside it (see
+//! `~/.roxd/roxd.toml`, or a named profile beside it (see
 //! [`crate::profiles`]). See `config.example.toml` at the crate root.
 //!
 //! Runtime settings - the name, ownership, and permission bypass - live on the
@@ -275,12 +275,17 @@ impl Config {
             path: path.to_owned(),
             source,
         })?;
+        Self::parse(path, &raw)
+    }
+
+    /// Parse `raw`, the text of the config at `path`.
+    pub fn parse(path: &Path, raw: &str) -> Result<Self, ConfigError> {
         let parse = |source| ConfigError::Parse {
             path: path.to_owned(),
             source,
         };
-        let table: toml::Table = toml::from_str(&raw).map_err(parse)?;
-        owner::check(path, &raw, &table, owner::Proof::WhereShared)?;
+        let table: toml::Table = toml::from_str(raw).map_err(parse)?;
+        owner::check(path, raw, &table)?;
         if let Some(key) = web_setting_in(&table) {
             return Err(ConfigError::WebSetting {
                 path: path.to_owned(),
@@ -295,21 +300,11 @@ impl Config {
 /// started, or written beside it. A missing file is free to take, and one that
 /// does not read or parse is for [`Config::load`] to report.
 pub fn refuse_foreign(path: &Path) -> Result<(), owner::ForeignConfig> {
-    check_owner(path, owner::Proof::WhereShared)
-}
-
-/// Whether the settings file at `path`, which roxd came across by itself,
-/// shows that it is Rox's.
-pub fn is_shown_to_be_rox(path: &Path) -> bool {
-    check_owner(path, owner::Proof::Always).is_ok()
-}
-
-fn check_owner(path: &Path, proof: owner::Proof) -> Result<(), owner::ForeignConfig> {
     let Ok(raw) = std::fs::read_to_string(path) else {
         return Ok(());
     };
     match toml::from_str::<toml::Table>(&raw) {
-        Ok(table) => owner::check(path, &raw, &table, proof),
+        Ok(table) => owner::check(path, &raw, &table),
         Err(_) => Ok(()),
     }
 }
@@ -327,24 +322,37 @@ fn web_setting_in(table: &toml::Table) -> Option<&'static str> {
         .then_some("`scope` in [credentials]")
 }
 
-/// macrod's directory, `~/.macrod` (`%USERPROFILE%\.macrod` on Windows):
+/// RoxD's directory in the home directory.
+const OWN_DIRECTORY: &str = ".roxd";
+
+/// RoxD's directory, `~/.roxd` (`%USERPROFILE%\.roxd` on Windows):
 /// the default config, named profiles, adapter installs, and Herdr storage.
 pub fn macrod_directory() -> Option<PathBuf> {
+    home_directory().map(|home| home.join(OWN_DIRECTORY))
+}
+
+/// `~/.macrod`, where earlier versions kept their settings beside another
+/// program's. Only read, to bring a Rox setup over.
+pub fn shared_directory() -> Option<PathBuf> {
+    home_directory().map(|home| home.join(owner::SHARED_DIRECTORY))
+}
+
+fn home_directory() -> Option<PathBuf> {
     let home = environment::Home::new();
     let user_profile = environment::Userprofile::new();
-    macrod_directory_in_home(
+    choose_home(
         home.as_ref().and_then(|home| home.value()),
         user_profile.as_ref().and_then(|profile| profile.value()),
     )
 }
 
 /// `HOME` wins; `USERPROFILE` is the fallback Windows needs.
-fn macrod_directory_in_home(home: Option<&str>, user_profile: Option<&str>) -> Option<PathBuf> {
+fn choose_home(home: Option<&str>, user_profile: Option<&str>) -> Option<PathBuf> {
     [home, user_profile]
         .into_iter()
         .flatten()
         .find(|directory| !directory.is_empty())
-        .map(|home| PathBuf::from(home).join(".macrod"))
+        .map(PathBuf::from)
 }
 
 /// An exclusive hold on one config: one macrod serves one harness.
@@ -425,13 +433,5 @@ pub fn is_served(config: &Path) -> std::io::Result<bool> {
         Ok(()) => Ok(false),
         Err(std::fs::TryLockError::WouldBlock) => Ok(true),
         Err(std::fs::TryLockError::Error(source)) => Err(source),
-    }
-}
-
-/// Remove the lock file beside `config`, once its config has moved away.
-pub fn remove_lock_file(config: &Path) -> std::io::Result<()> {
-    match std::fs::remove_file(lock_path(config)) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        result => result,
     }
 }

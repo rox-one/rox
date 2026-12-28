@@ -1,9 +1,20 @@
 import { type Flow, flowFrame, presets, type Step } from './flow';
-import { calmFrame, frame, holdMs, type MarkState, still } from './motion';
+import {
+  calmFrame,
+  frame,
+  holdMs,
+  type MarkState,
+  still,
+  toneAt,
+} from './motion';
+import { toneCss } from './tone';
 
 // Repeated loaders share one clock and one path calculation per state.
 function createPlayer() {
-  const active = new Map<SVGPathElement, { state: MarkState; flow?: Flow }>();
+  const active = new Map<
+    SVGPathElement,
+    { state: MarkState; flow?: Flow; tones?: readonly string[] }
+  >();
   const visible = new Set<SVGPathElement>();
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let request: number | undefined;
@@ -26,6 +37,11 @@ function createPlayer() {
     }
   }
 
+  function paint(path: SVGPathElement, color: string) {
+    if (path.getAttribute('stroke') !== color)
+      path.setAttribute('stroke', color);
+  }
+
   function draw(now: number) {
     request = undefined;
     // Use the display timestamp. Waiting 22 ms after each paint capped a
@@ -39,13 +55,14 @@ function createPlayer() {
     for (const path of visible) {
       const item = active.get(path);
       if (!item) continue;
-      const { state, flow } = item;
+      const { state, flow, tones } = item;
       const ms = now;
       if (motion?.matches) {
         const calm = calmFrame(state, ms);
         if (path.getAttribute('d') !== calm.path)
           path.setAttribute('d', calm.path);
         path.setAttribute('opacity', `${calm.opacity}`);
+        if (tones && calm.tone) paint(path, toneCss(tones, calm.tone));
         delay = Math.min(delay, calm.delay);
         continue;
       }
@@ -66,6 +83,8 @@ function createPlayer() {
         if (delay > 0) delay = Math.min(delay, holdMs(state, ms));
       }
       if (path.getAttribute('d') !== d) path.setAttribute('d', d);
+      const tone = tones && toneAt(state, ms);
+      if (tone) paint(path, toneCss(tones, tone));
     }
     // Sleep only when every visible contour is holding its pose.
     schedule(delay > 0 ? now + delay - performance.now() : 0);
@@ -90,6 +109,7 @@ function createPlayer() {
   function remove(path: SVGPathElement) {
     if (!active.delete(path)) return;
     path.removeAttribute('opacity');
+    path.removeAttribute('stroke');
     visible.delete(path);
     observer?.unobserve(path);
     if (!visible.size) schedule();
@@ -105,12 +125,21 @@ function createPlayer() {
     schedule();
   }
 
-  return (path: SVGPathElement, state: MarkState, flow?: Flow) => {
+  return (
+    path: SVGPathElement,
+    state: MarkState,
+    flow?: Flow,
+    tones?: readonly string[]
+  ) => {
     if (!active.size) {
       motion?.addEventListener?.('change', resume);
       document.addEventListener('visibilitychange', resume);
     }
-    active.set(path, { state: state === 'intro' ? 'idle' : state, flow });
+    active.set(path, {
+      state: state === 'intro' ? 'idle' : state,
+      flow,
+      tones,
+    });
     if (observer) observer.observe(path);
     else visible.add(path);
     schedule();
@@ -118,10 +147,12 @@ function createPlayer() {
   };
 }
 let player: ReturnType<typeof createPlayer> | undefined;
+/** `tones` are the letters' colors. Without them the path keeps its stroke. */
 export function animateMark(
   path: SVGPathElement,
   state: MarkState,
-  flow?: Flow
+  flow?: Flow,
+  tones?: readonly string[]
 ) {
   path.setAttribute('d', still(state));
   if (
@@ -131,5 +162,5 @@ export function animateMark(
   )
     return;
   player ??= createPlayer();
-  return player(path, state, flow);
+  return player(path, state, flow, tones);
 }

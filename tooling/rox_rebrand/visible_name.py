@@ -127,6 +127,8 @@ READS_OLDER_TEXT: frozenset[str] = frozenset({
     "apps/web/src/features/video-tutorials/BlockTutorial.test.tsx",
     # Its people and projects are found by typing "macro".
     "apps/web/src/features/command/rank-command-search-items.test.ts",
+    # Warns whoever has had the older app on the computer.
+    "apps/marketing/src/app/routes/OlderAppWarning.tsx",
 })
 
 # ASCII classes on purpose: in Japanese the next letter follows without a space.
@@ -149,9 +151,8 @@ SAVED_VALUE_RE = re.compile(
 THEME_NAME_RE = re.compile(r"(\bname: ')Macro(-Gruvbox')")
 
 # The agent program on a person's computer is built as `roxd`, so every command
-# line, path to the executable and sentence about it has to say so. Its config
-# folder, service, log and release file names stay `macrod`: installed copies
-# look for them.
+# line, path to the executable and sentence about it has to say so. Its log and
+# release file names stay `macrod`: installed copies look for them.
 PROGRAM_SCOPES: tuple[str, ...] = (
     "crates/ai/roxd/",
     "apps/web/scripts/",

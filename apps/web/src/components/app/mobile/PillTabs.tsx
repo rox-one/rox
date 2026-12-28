@@ -123,8 +123,11 @@ export function PillButton(
       aria-pressed={local.active}
       class={cn(
         PILL_CLASS,
+        'relative mercury:touch-reach',
         local.iconOnly && ICON_PILL_CLASS,
-        local.active ? 'bg-ink text-surface' : 'bg-chrome text-ink-extra-muted',
+        local.active
+          ? 'bg-ink text-surface mercury:bg-(--chip-checked) mercury:shadow-(--chip-checked-shadow) mercury:text-ink'
+          : 'bg-chrome text-ink-extra-muted',
         local.class
       )}
       {...rest}

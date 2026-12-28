@@ -233,10 +233,20 @@ describe('token-only ThemeV3 validation', () => {
 });
 
 describe('parseThemeFinish', () => {
-  const finish = { material: 'mercury', radius: 10, density: 'compact' };
+  const finish = {
+    material: 'mercury',
+    character: 'prism',
+    radius: 10,
+    density: 'compact',
+  };
 
   it('keeps a finish it knows', () => {
     expect(parseThemeFinish(finish)).toEqual(finish);
+  });
+
+  it('gives the default character to a finish saved without one', () => {
+    const { character: _, ...older } = finish;
+    expect(parseThemeFinish(older)).toEqual({ ...finish, character: 'polar' });
   });
 
   it.each([

@@ -949,6 +949,29 @@ describe('Chat session input', () => {
       ).toBe(surface);
     }
   );
+  it("opens a phone's settings under the field when they are placed below", () => {
+    vi.mocked(isTouchDevice).mockReturnValue(true);
+    const { container } = render(() => (
+      <ChatComposer
+        draft=""
+        onDraftChange={vi.fn()}
+        onSend={vi.fn()}
+        selector={<button>Model</button>}
+        phoneLayout
+        collapseOnBlur
+        settingsPlacement="below"
+        drawerOpen
+        drawer={<button>Auto / Chat / Code</button>}
+      />
+    ));
+    const surface = container.querySelector('[data-agent-composer]');
+    const modes = screen.getAllByText('Auto / Chat / Code');
+    expect(modes).toHaveLength(1);
+    expect(
+      (surface?.compareDocumentPosition(modes[0]) ?? 0) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
   it.each([false, true])(
     'keeps the editor focused when the empty space of the settings below it is pressed (touch: %s)',
     (touch) => {

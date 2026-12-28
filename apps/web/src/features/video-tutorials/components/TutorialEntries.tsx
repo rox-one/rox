@@ -84,7 +84,7 @@ export function TutorialRowView(props: EntryProps) {
         onClick={props.onOpen}
         aria-haspopup="dialog"
         data-owns-enter
-        class="grid min-h-[inherit] w-full grid-cols-[var(--soup-row-indicator-width)_minmax(0,1fr)_auto_8ch] items-center gap-x-(--soup-row-column-gap) rounded-xl pr-2 pl-[calc(var(--soup-row-padding-l)+var(--tutorial-row-inset,0px))] text-left text-sm outline-none [--title-width:10rem] focus-visible:bg-list-hover"
+        class="grid min-h-[inherit] w-full grid-cols-[var(--soup-row-indicator-width)_minmax(0,1fr)_auto_8ch] items-center gap-x-(--soup-row-column-gap) rounded-xl pr-2 pl-[calc(var(--soup-row-padding-l)+var(--tutorial-row-inset,0px))] text-left text-sm outline-none [--title-width:10rem] focus-visible:bg-list-hover mercury:focus-visible:outline-2 mercury:focus-visible:-outline-offset-2 mercury:focus-visible:outline-accent mercury:focus-visible:outline-solid"
       >
         <span aria-hidden="true" />
         {/* The title truncates (after the snippet has given up its space)
@@ -188,6 +188,7 @@ export function TutorialSidebarItemView(
 export function TutorialCardView(
   props: Pick<EntryProps, 'title' | 'snippet' | 'length' | 'onOpen'> & {
     posterUrl: string;
+    posterRef?: (poster: HTMLImageElement) => void;
   }
 ) {
   return (
@@ -199,7 +200,12 @@ export function TutorialCardView(
       class="flex items-center gap-2.5 rounded-lg p-1 text-left transition-colors not-touch:hover:bg-hover/60 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <span class="relative aspect-video w-[72px] shrink-0 overflow-hidden rounded-md border border-edge-muted/60">
-        <img src={props.posterUrl} alt="" class="size-full object-cover" />
+        <img
+          ref={(poster) => props.posterRef?.(poster)}
+          src={props.posterUrl}
+          alt=""
+          class="size-full object-cover"
+        />
         <span class="absolute right-1 bottom-0.5 rounded bg-ink/75 px-1 text-[8px] font-medium tabular-nums text-surface">
           {props.length}
         </span>

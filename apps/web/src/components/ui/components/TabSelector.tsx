@@ -17,6 +17,7 @@ import { cn } from '../utils/classname';
 import { Button } from './Button';
 import { Dropdown } from './Dropdown';
 import { Layer } from './Layer';
+import { SelectionLens } from './SelectionLens';
 
 export type TabSelectorProps = ParentProps<{ class?: string }>;
 
@@ -104,6 +105,7 @@ function List(props: ComponentProps<typeof Tabs.List>) {
       </Show>
       <Tabs.List
         {...rest}
+        data-lens-group
         ref={(element) => {
           setRail(element);
           if (typeof local.ref === 'function') local.ref(element);
@@ -141,6 +143,7 @@ function List(props: ComponentProps<typeof Tabs.List>) {
             event.currentTarget.scrollLeft += item.right - viewport.right;
         }}
       >
+        <SelectionLens />
         {local.children}
       </Tabs.List>
       <Show when={left() || right()}>
@@ -173,6 +176,8 @@ function Tab(props: ComponentProps<typeof Tabs.Trigger>) {
           'not-touch:h-(--control-height-md) not-touch:border not-touch:bg-control not-touch:px-3 not-touch:text-sm not-touch:text-ink-muted not-touch:elevated not-touch:transition-colors not-touch:duration-120 motion-reduce:transition-none',
           'not-touch:not-data-selected:hover:overlay-hover not-touch:not-data-selected:hover:text-ink',
           'not-touch:data-selected:border-edge-button not-touch:data-selected:overlay-active not-touch:data-selected:text-ink not-touch:data-selected:shadow-none',
+          // One lens stands behind the chosen tab, so the others lie flat.
+          'mercury:not-touch:border-transparent mercury:not-touch:bg-transparent mercury:not-touch:shadow-none',
           'not-touch:focus-visible:ring-2 not-touch:focus-visible:ring-inset not-touch:focus-visible:ring-edge-focus',
           local.class
         )}

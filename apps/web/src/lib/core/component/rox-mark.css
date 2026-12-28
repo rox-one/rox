@@ -1,3 +1,10 @@
+/* The letter mixes these on every frame. As registered colors they can fade to a
+ * new theme by themselves, and the mix follows. */
+@property --rox-mark-tone-0 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rox-mark-tone-1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rox-mark-tone-2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rox-mark-tone-3 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
 /* A theme or finish change recolors the mark in place. */
 .rox-mark,
 .rox-mark rect,
@@ -6,6 +13,11 @@
   transition-property: stroke, fill, fill-opacity, stop-color, stop-opacity, color;
   transition-duration: 420ms;
   transition-timing-function: cubic-bezier(0.42, 0, 0.3, 1);
+}
+.rox-mark {
+  transition-property:
+    stroke, fill, color, --rox-mark-tone-0, --rox-mark-tone-1, --rox-mark-tone-2,
+    --rox-mark-tone-3;
 }
 
 /* What Rox is doing sits on the corner of the tile, like the tab icon's. */

@@ -129,6 +129,7 @@ async fn providers_offer_outlook_only_when_the_switch_and_the_users_flag_allow()
             None,
             false,
             None::<&FakeFeatureFlags>,
+            &ImapEnrollmentPolicy::default(),
         )
         .await;
         assert!(providers.gmail);
@@ -138,9 +139,16 @@ async fn providers_offer_outlook_only_when_the_switch_and_the_users_flag_allow()
         );
     }
     assert!(
-        !connection_providers(None, &user, None, false, None::<&FakeFeatureFlags>)
-            .await
-            .outlook
+        !connection_providers(
+            None,
+            &user,
+            None,
+            false,
+            None::<&FakeFeatureFlags>,
+            &ImapEnrollmentPolicy::default()
+        )
+        .await
+        .outlook
     );
 }
 
@@ -157,12 +165,66 @@ async fn an_imap_offer_is_independent_of_microsoft_consent() {
             FlagValue::Boolean(true),
         )])),
     );
-    let offered = connection_providers(None, &user, None, false, Some(&flags)).await;
+    let offered = connection_providers(
+        None,
+        &user,
+        None,
+        false,
+        Some(&flags),
+        &ImapEnrollmentPolicy::default(),
+    )
+    .await;
     assert!(offered.imap);
     assert!(!offered.outlook);
     flags.set(user.clone(), Err("offline".into()));
     assert!(
-        !connection_providers(None, &user, None, false, Some(&flags))
+        !connection_providers(
+            None,
+            &user,
+            None,
+            false,
+            Some(&flags),
+            &ImapEnrollmentPolicy::default()
+        )
+        .await
+        .imap
+    );
+}
+
+#[tokio::test]
+async fn imap_pilot_offer_is_exact_and_global_flag_still_works() {
+    let pilot = RoxUserIdStr::try_from("macro|pilot@example.com".to_owned()).unwrap();
+    let other = RoxUserIdStr::try_from("macro|other@example.com".to_owned()).unwrap();
+    let policy = ImapEnrollmentPolicy::from_config(Some(r#"["macro|pilot@example.com"]"#)).unwrap();
+    let mut flags = FakeFeatureFlags::default();
+    for actor in [&pilot, &other] {
+        flags.set(actor.clone(), Ok(FlagSnapshot::default()));
+    }
+    assert!(
+        connection_providers(None, &pilot, None, false, Some(&flags), &policy)
+            .await
+            .imap
+    );
+    assert!(
+        !connection_providers(None, &other, None, false, Some(&flags), &policy)
+            .await
+            .imap
+    );
+    flags.set(other.clone(), Err("offline".into()));
+    assert!(
+        !connection_providers(None, &other, None, false, Some(&flags), &policy)
+            .await
+            .imap
+    );
+    flags.set(
+        other.clone(),
+        Ok(FlagSnapshot::new([(
+            feature_flags_core::flags::ENABLE_IMAP_CONNECTIONS.into(),
+            FlagValue::Boolean(true),
+        )])),
+    );
+    assert!(
+        connection_providers(None, &other, None, false, Some(&flags), &policy)
             .await
             .imap
     );

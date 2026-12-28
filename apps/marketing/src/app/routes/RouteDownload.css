@@ -1,12 +1,13 @@
-/* /download: the planned apps now, the installers once they are published. */
+/* /download: a card for every published file, then the apps to come. */
 .rx-apps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
   padding-bottom: 12px;
 }
 .rx-apps li {
   display: grid;
+  align-content: start;
   justify-items: start;
   gap: 2px;
   padding: 22px;
@@ -30,43 +31,102 @@
   margin: 14px 0 0;
 }
 
-.rx-downloads {
+/* ---- The files ---- */
+.rx-needs {
+  flex-basis: 100%;
+  color: var(--rx-muted);
+  font-size: 14px;
+}
+.rx-warning {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--rx-call) 9%, var(--rx-raised));
+  color: var(--rx-ink);
+  font-size: 15px;
+  line-height: 23px;
+  text-wrap: pretty;
+}
+.rx-warning strong {
+  font-weight: 500;
+}
+.rx-installers {
+  padding-top: 24px;
+}
+.rx-installers > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+.rx-installers .rx-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  text-align: center;
+  align-items: start;
+  padding: clamp(22px, 2.6vw, 34px);
 }
-.rx-downloads ul,
-ul.rx-downloads {
+.rx-installers .rx-lines {
+  margin: 0 0 20px -8px;
+}
+.rx-installers h3 {
+  font-size: 26px;
+  font-weight: 350;
+  line-height: 32px;
+}
+.rx-installers h3 + p {
+  margin-top: 4px;
+  color: var(--rx-muted);
+}
+.rx-installer-file {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 20px;
 }
-.rx-downloads li {
-  display: grid;
-  justify-items: center;
-  gap: 9px;
-}
-.rx-downloads > p {
+.rx-installer-file small,
+.rx-installers-note {
   color: var(--rx-muted);
-  font-size: 15px;
+  font-size: 14px;
 }
-.rx-downloads p a:not(.rx-button),
-.rx-codes a {
+.rx-opening {
+  align-self: stretch;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid color-mix(in oklab, var(--tone) 22%, transparent);
+  font-size: 15px;
+  line-height: 23px;
+}
+.rx-opening h4 {
+  margin: 0 0 6px;
+  font-weight: 450;
+}
+.rx-opening p {
+  color: var(--rx-muted);
+}
+.rx-opening ol {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.rx-opening li::marker {
+  color: var(--tone);
+}
+.rx-installers-note {
+  margin-top: 16px;
+  text-align: center;
+}
+.rx-installers-note a {
   color: var(--rx-ink);
 }
-.rx-codes svg {
-  width: 148px;
-  height: 148px;
-  padding: 12px;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: var(--rx-float);
+.rx-installers .rx-phone-only {
+  margin-top: 16px;
 }
 
-/* A phone gets the store apps, a computer the installers. */
+/* A phone or a tablet, at any width, cannot open a file for a computer; a
+   narrow window on a computer can. */
 .rx-phone-only {
   display: none;
 }
@@ -74,10 +134,15 @@ ul.rx-downloads {
   .rx-apps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .rx-desktop-only {
+  .rx-apps li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .rx-inner .rx-computer-only {
     display: none;
   }
   .rx-phone-only {
-    display: flex;
+    display: block;
   }
 }

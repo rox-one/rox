@@ -22,12 +22,16 @@ html[data-theme-finish='mercury'][data-theme-light] {
   --radius-composer: calc(var(--theme-radius) + 2px);
   --radius-dialog: calc(var(--theme-radius) + 6px);
 
-  /* One light, from behind the top left corner of the window. */
-  --theme-backdrop: radial-gradient(
-    75% 95% at 18% 0,
-    var(--color-backdrop-top, transparent),
-    transparent
-  );
+  /* One light, from behind the top left corner of the window. The far corner
+     only gives some of it back. */
+  --theme-backdrop:
+    radial-gradient(75% 95% at 18% 0, var(--color-backdrop-top, transparent), transparent),
+    radial-gradient(58% 72% at 104% 104%, var(--color-backdrop-far, transparent), transparent);
+
+  /* What that light draws on a metal edge: it runs along the top of a window
+     and fades down its sides. */
+  --window-rim: linear-gradient(to bottom, var(--color-reflection, transparent), transparent 11rem);
+  --rail-rim: linear-gradient(to bottom, var(--color-reflection, transparent), transparent 70%);
 
   /* Glass is for what floats over content: menus, toasts, the message box,
      and the phone's floating controls. */
@@ -61,6 +65,10 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --card-gap: 0.625rem;
   }
 
+  &[data-theme-density='loose']:not([data-touch-device='true']) {
+    --ledger-row-height: 2.375rem;
+  }
+
   &[data-theme-density='compact']:not([data-touch-device='true']) {
     --control-height-sm: 1.625rem;
     --control-height-md: 1.75rem;
@@ -72,11 +80,21 @@ html[data-theme-finish='mercury'][data-theme-light] {
 }
 
 html[data-theme-finish='mercury'][data-theme-light='true'] {
+  --bubble-fill: color-mix(in oklab, var(--color-accent) 13%, white);
+  --bubble-edge: inset 0 0 0 0.5px rgb(20 28 40 / 0.07);
   --segment-track: rgb(20 28 40 / 0.055);
   --segment-thumb: white;
   --segment-thumb-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.04), 0 0.5px 2px rgb(20 28 40 / 0.18);
+  --lens-shine: white;
+  --lens-lip: 26%;
 
   --window-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.13), 0 1px 2px rgb(20 28 40 / 0.05), 0 10px 30px -12px rgb(20 28 40 / 0.2);
+  --row-line: rgb(20 28 40 / 0.1);
+  --window-sheen: color-mix(in oklab, var(--color-reflection, transparent) 13%, transparent);
+  /* The same light falls into a well and onto a plate: a well is shaded under
+     its top edge and lit on its lower lip, a plate the other way round. */
+  --well-shadow: inset 0 0 0 0.5px rgb(20 28 40 / 0.05), inset 0 1px 2px rgb(20 28 40 / 0.055), 0 1px 0 rgb(255 255 255 / 0.85);
+  --plate-shadow: 0 0 0 0.5px rgb(20 28 40 / 0.09), 0 1px 2px rgb(20 28 40 / 0.05), 0 9px 24px -12px rgb(20 28 40 / 0.2), inset 0 1px 0 white;
   --card-shadow: 0 0.5px 1px rgb(20 28 40 / 0.05), 0 1px 3px rgb(20 28 40 / 0.04);
   --shadow-control: 0 0.5px 1.5px rgb(20 28 40 / 0.1);
   --shadow-menu: 0 2px 5px rgb(20 28 40 / 0.06), 0 12px 32px -8px rgb(20 28 40 / 0.22);
@@ -90,11 +108,19 @@ html[data-theme-finish='mercury'][data-theme-light='true'] {
 }
 
 html[data-theme-finish='mercury'][data-theme-light='false'] {
+  --bubble-fill: color-mix(in oklab, var(--color-accent) 26%, var(--color-surface));
+  --bubble-edge: inset 0 0.5px 0 rgb(255 255 255 / 0.14);
   --segment-track: rgb(255 255 255 / 0.07);
-  --segment-thumb: rgb(255 255 255 / 0.17);
+  --segment-thumb: rgb(255 255 255 / 0.13);
   --segment-thumb-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.12), 0 0.5px 2px rgb(0 0 0 / 0.3);
+  --lens-shine: rgb(255 255 255 / 0.24);
+  --lens-lip: 30%;
 
-  --window-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 34px -12px rgb(0 0 0 / 0.6);
+  --window-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 12px 34px -12px rgb(0 0 0 / 0.6);
+  --row-line: rgb(255 255 255 / 0.08);
+  --window-sheen: color-mix(in oklab, var(--color-reflection, transparent) 7%, transparent);
+  --well-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.28), inset 0 1px 2px rgb(0 0 0 / 0.26), 0 1px 0 rgb(255 255 255 / 0.05);
+  --plate-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.45), 0 10px 26px -12px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.1);
   --card-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.2);
   --shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.3);
   --shadow-menu: 0 14px 36px -8px rgb(0 0 0 / 0.6);
@@ -129,6 +155,35 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --float-shadow: var(--glass-shadow);
   }
 
+  /* A chosen filter is lit by the accent instead of pressed into the page. */
+  [data-button][aria-pressed='true']:is([data-variant='secondary'], [data-variant='outline']) {
+    background-color: color-mix(in oklab, var(--color-accent) 10%, var(--color-control));
+    border-color: color-mix(in oklab, var(--color-accent) 42%, transparent);
+  }
+
+  /* What is still loading is a hint of the content, not a gray block. */
+  [aria-busy='true'],
+  .skeleton-reveal {
+    --color-skeleton: color-mix(in oklab, var(--color-ink) 6%, transparent);
+    --color-skeleton-sweep: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  }
+
+  /* Hours and days off are a breath darker, and never twice over. */
+  .calendar-view[data-highlight-weekends='true'] .fc :is(.fc-day-sat, .fc-day-sun) {
+    background-color: color-mix(in oklab, var(--color-ink) 1.6%, transparent);
+  }
+
+  .calendar-view[data-show-working-hours='true'] .fc .fc-non-business {
+    background: color-mix(in oklab, var(--color-ink) 1.8%, transparent);
+  }
+
+  /* A group's header is a band of the list under it. */
+  [data-resting='band'] {
+    --color-composer: transparent;
+    --glass-shadow: none;
+    --float-shadow: none;
+  }
+
   /* The icon of the page a person is on carries the accent; its row stays
      neutral. */
   [data-view-sidebar-item][aria-current] [data-view-sidebar-icon] {
@@ -140,8 +195,13 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --color-panel: var(--color-view-sidebar);
   }
 
+  /* A pane that waits steps back a little; it does not turn gray. */
+  .split-panel-inactive {
+    --color-panel: oklab(from var(--theme-panel) calc(l - 0.012) a b);
+  }
+
   &:not([data-touch-device='true']) .split-panel-inactive [data-view-shell-aside] {
-    --color-panel: oklab(from var(--color-view-sidebar) calc(l - 0.025) a b);
+    --color-panel: oklab(from var(--color-view-sidebar) calc(l - 0.012) a b);
   }
 }
 
@@ -150,6 +210,11 @@ html[data-theme-finish='mercury'][data-theme-light][data-touch-device='true'] {
      background around it. */
   :is([data-mobile-top-edge-fade], [data-mobile-top-edge-fade-column], [data-mobile-bottom-edge-fade]) {
     --color-surface: var(--color-panel);
+  }
+
+  /* Its pane fills the screen, so the plain layer in it is the pane itself. */
+  [data-split-id] [data-depth='0'] {
+    --layer-surface: var(--color-panel);
   }
 
   /* A phone's sheets and menus are the only glass that covers rows of text. */
@@ -164,5 +229,356 @@ html[data-theme-finish='mercury'][data-theme-light][data-touch-device='true'] {
     --float-backdrop: none;
     /* The theme writes its colors inline on <html>. */
     --color-float: var(--color-surface-2) !important;
+  }
+}
+
+/* What opens grows out of the control that opened it; a dialog, which no
+   control owns, rises a little. Neither moves its text once it is there. */
+html[data-theme-finish='mercury'] {
+  --animate-menu-open: mercury-menu-open 170ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-dialog-overlay-open: dialog-overlay-open 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-dialog-content-open: mercury-dialog-open 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-agent-step-in: agent-step-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-accordion-down: accordion-down 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-accordion-up: accordion-up 150ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* The surface inside moves; the frame only makes room for it. */
+  .macro-toast[data-opened]:not([data-replaced]) {
+    animation-name: mercury-toast-in;
+  }
+}
+
+@keyframes mercury-menu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes mercury-dialog-open {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes mercury-toast-in {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: var(--toast-height, 200px);
+    opacity: 1;
+  }
+}
+
+html[data-theme-finish='mercury'][data-theme-light] {
+  /* A chosen chip that floats over content: opaque, tinted, with its own edge. */
+  --chip-checked: color-mix(in oklab, var(--color-accent) 13%, var(--color-chrome));
+  --chip-checked-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 55%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+/* The lens: a short bead of the pane's own material behind the chosen option.
+   Light enters at its top edge and leaves, tinted, at the lower one. The option
+   over it drops the backing it has elsewhere. */
+html[data-theme-finish='mercury'][data-theme-light] {
+  [data-lens-group] {
+    isolation: isolate;
+  }
+
+  /* A chosen row outside such a group wears the same material and stands still. */
+  [data-view-sidebar-item][aria-current],
+  [data-channel-conversation][aria-current] {
+    background: var(--segment-thumb);
+    box-shadow: var(--segment-thumb-shadow);
+  }
+
+  [data-lens-group] [data-checked],
+  [data-lens-group] [data-active],
+  [data-lens-group] > [role='tab'][aria-selected='true'],
+  [data-lens-group] [data-view-sidebar-item][aria-current] {
+    background: none;
+
+    /* Its focus ring is a shadow too, and stays. */
+    &:not(:focus-visible, :has(:focus-visible)) {
+      box-shadow: none;
+    }
+
+    &:is(:focus-visible, :has(:focus-visible)) {
+      --tw-shadow: 0 0 #0000;
+    }
+  }
+
+  /* A row's focus is an outline, so its own shadow always goes. */
+  [data-lens-group] [data-view-sidebar-item][aria-current] {
+    box-shadow: none;
+  }
+
+  /* The open row of a list carries a trace of the accent, so that it does not
+     read as a row the pointer rests on. */
+  .soup-list {
+    --color-list-highlighted: color-mix(in oklab, var(--color-accent) 9%, transparent);
+  }
+
+  [data-selection-lens] {
+    background: var(--lens-fill, var(--segment-thumb));
+    box-shadow: var(--segment-thumb-shadow);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      padding: 1px;
+      border-radius: inherit;
+      background: linear-gradient(
+        to bottom,
+        var(--lens-shine),
+        transparent 42% 58%,
+        color-mix(in oklab, var(--color-refraction, transparent) var(--lens-lip), transparent)
+      );
+      mask:
+        linear-gradient(black, black) content-box exclude,
+        linear-gradient(black, black);
+    }
+  }
+
+  [data-lens-glint='bright'] {
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  }
+
+  [data-lens-glint=''] {
+    background: linear-gradient(100deg, transparent, var(--color-reflection, var(--lens-shine)), transparent);
+    filter: opacity(0.4);
+  }
+
+  [data-ui='sidebar-rail'],
+  [data-ui='top-nav-bar'] {
+    --lens-fill: var(--color-rail-active);
+  }
+}
+
+/* A prism splits the light: its two ends lie on opposite edges. */
+html[data-theme-finish='mercury'][data-theme-character='prism'] {
+  --window-rim: linear-gradient(
+    128deg,
+    var(--color-reflection, transparent),
+    transparent 26%,
+    transparent 74%,
+    var(--color-refraction, transparent)
+  );
+  --rail-rim: linear-gradient(
+    to bottom,
+    var(--color-reflection, transparent),
+    transparent 45%,
+    transparent 60%,
+    var(--color-refraction, transparent)
+  );
+  --lens-lip: 72%;
+
+  /* A menu catches the same two hues, above its first row and below its last. */
+  .menu-surface {
+    background-image:
+      linear-gradient(to bottom, color-mix(in oklab, var(--color-reflection, transparent) 16%, transparent), transparent 2.5rem),
+      linear-gradient(to top, color-mix(in oklab, var(--color-refraction, transparent) 13%, transparent), transparent 2.5rem);
+  }
+}
+
+/* The shell of a desktop: the tinted navigation and the matte window. */
+html[data-theme-finish='mercury'][data-theme-light]:not([data-touch-device='true']) {
+  [data-ui='sidebar-rail'] {
+    --theme-backdrop: linear-gradient(to bottom, var(--color-rail-top), var(--color-rail-foot));
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 1px;
+      background: var(--rail-rim);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+  }
+
+  [data-ui='top-nav-bar'] {
+    --theme-backdrop: linear-gradient(to right, var(--color-rail-top), var(--color-rail-foot));
+  }
+
+  /* Both parts of the light lie over a pane's sticky header, which is opaque,
+     and let every click through. */
+  [data-split-id] > [data-surface]::before,
+  [data-split-id] > [data-surface]::after {
+    content: '';
+    position: absolute;
+    z-index: calc(var(--z-index-split-panel-chrome) + 1);
+    pointer-events: none;
+  }
+
+  [data-split-id] > [data-surface]::before {
+    inset: 0 0 auto;
+    height: 4rem;
+    background: linear-gradient(to bottom, var(--window-sheen), transparent);
+  }
+
+  [data-split-id] > [data-surface]::after {
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--window-rim);
+    mask:
+      linear-gradient(black, black) content-box exclude,
+      linear-gradient(black, black);
+  }
+}
+
+/* Home in three depths. The request is a plate in front of the window, the
+   day's work lies in wells pressed into it, and what a person looks up now and
+   then rests on the window itself. Names stand on the window in every one of
+   them, so they share a line whatever lies below. */
+html[data-theme-finish='mercury'][data-theme-light] {
+  [data-plane] {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  [data-plane-title] {
+    flex-wrap: nowrap;
+    min-height: 1.625rem;
+    margin-bottom: 0.375rem;
+    padding-inline: 0.75rem 0.25rem;
+
+    h2 {
+      overflow: hidden;
+      font-weight: var(--font-weight-semibold);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  [data-plane='work'] > [data-plane-body] {
+    padding: 0.25rem;
+    border-radius: var(--radius-xl);
+    background: var(--color-well);
+    box-shadow: var(--well-shadow);
+  }
+
+  [data-plane='quiet'] > [data-plane-body] {
+    padding-inline: 0.25rem;
+  }
+
+  [data-plane='strip'] > [data-plane-body] {
+    gap: 0;
+
+    /* One row of four; two rows of two need no lines between them. */
+    @container status (width >= 48rem) {
+      > * + * {
+        border-left: 0.5px solid var(--color-edge);
+        border-radius: 0;
+      }
+    }
+  }
+
+  [data-plane='primary'] [data-agent-composer] {
+    --color-composer: var(--color-surface-2);
+    --glass-backdrop: none;
+    --glass-shadow: var(--plate-shadow);
+    --float-shadow: var(--plate-shadow);
+  }
+
+  /* A row's line starts at its text and gives way to the row under the
+     pointer. */
+  [data-ledger-row] + [data-ledger-row]::before {
+    position: absolute;
+    top: 0;
+    right: 0.5rem;
+    left: 2rem;
+    height: 0.5px;
+    background: var(--row-line);
+    content: '';
+  }
+
+  [data-ledger-row]:hover::before,
+  [data-ledger-row]:hover + [data-ledger-row]::before {
+    opacity: 0;
+  }
+}
+
+html[data-theme-finish='mercury'][data-theme-light]:not([data-touch-device='true']) {
+  /* The plate is as tall as the list beside it: its text keeps to the top, its
+     controls to the bottom, and a long request makes both rows taller. */
+  [data-plane='primary'] > [data-plane-body] > .agents-scope,
+  [data-plane='primary'] > [data-plane-body] > .agents-scope > *,
+  [data-plane='primary'] [data-agent-composer],
+  [data-plane='primary'] [data-agent-composer] > :first-child,
+  [data-plane='primary'] [data-composer-content] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  [data-plane='primary'] [data-agent-composer] {
+    height: auto !important;
+  }
+
+  [data-plane='primary'] [data-composer-content] > :last-child {
+    flex: 1 1 auto;
+    align-content: space-between;
+  }
+
+  [data-plane='primary'] [data-composer-scroll] {
+    min-height: 5.25rem;
+  }
+
+  [data-testid='drive-pinned-widget'] ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+
+    > ::before {
+      content: none;
+    }
+  }
+}
+
+/* Ink faded by its alpha is still text to read, so it stops at the quietest
+   steps that were fitted to their backgrounds. It stays a utility: a hover or
+   an unread state of the same element still wins. */
+@layer utilities {
+  html:where([data-theme-finish='mercury']) .text-ink\/60 {
+    color: var(--color-ink-muted);
+  }
+
+  html:where([data-theme-finish='mercury']) .text-ink\/40,
+  html:where([data-theme-finish='mercury']) .text-ink\/45,
+  html:where([data-theme-finish='mercury']) .text-ink\/50,
+  html:where([data-theme-finish='mercury']) .text-ink-muted\/60,
+  html:where([data-theme-finish='mercury']) .text-ink-muted\/65,
+  html:where([data-theme-finish='mercury']) .text-ink-muted\/70,
+  html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/60,
+  html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/70,
+  html:where([data-theme-finish='mercury']) .text-ink-extra-muted\/80 {
+    color: var(--color-ink-extra-muted);
+  }
+
+  /* A control that asks for a keyboard outline next to `outline-none` gets none:
+     the reset also clears the style the width relies on. A text field shows its
+     focus by its own edge, because it matches after a click as well. */
+  html:where([data-theme-finish='mercury'])
+    .focus-visible\:outline-2:focus-visible:not(input, textarea, [contenteditable]) {
+    outline-style: solid;
+  }
+}
+
+/* A bare control has no focus style of its own, and the app resets the
+   browser's. Any utility on the control still wins over this layer. */
+@layer base {
+  html:where([data-theme-finish='mercury'])
+    :is(button, a[href], summary, [role='button']):focus-visible {
+    outline: 2px solid var(--color-accent);
   }
 }

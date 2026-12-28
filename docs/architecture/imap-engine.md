@@ -254,8 +254,21 @@ out of these spans.
 
 ## Configuration and operation
 
-- `enable-imap-connections` is the single user-scoped rollout flag for the
-  public offer, discovery, verification, connect and reconnect.
+- `enable-imap-connections` remains the user-scoped rollout flag for the
+  public offer, discovery, verification, connect and reconnect. Prefer a
+  PostHog cohort in production; flagPig remains local-only and is not a
+  per-user flag provider.
+- An optional startup setting `IMAP_ENROLLMENT_ALLOWLIST` lets operators
+  explicitly pilot enrollment for exact authenticated Rox user IDs (both
+  authentication_service and email_service, including pubsub workers, must have
+  the same JSON array). Unset or `[]` adds no actors. Example:
+  `["macro|pilot@example.com"]`. Malformed or noncanonical entries reject
+  startup without showing their values. An admitted pilot can enroll even when
+  the remote flag is missing, false or unavailable; other actors still require
+  the existing flag. To stop the entire pilot, clear this setting on both
+  services in addition to switching off the remote flag. Enrollment still
+  enforces normal authorization, entitlement, ownership and credential checks.
+  The setting does not affect established sync, send or disconnect.
 - Established synchronization and authorized sends, moves and deletes run
   independently of PostHog. Ownership, active/reauth state, generations,
   leases and explicit pause/disconnect/delete controls remain authoritative.

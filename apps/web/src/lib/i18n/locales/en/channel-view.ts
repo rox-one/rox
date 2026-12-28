@@ -220,4 +220,5 @@ export default {
   seconds: { one: '{{count}} second', other: '{{count}} seconds' },
   minutes: { one: '{{count}} minute', other: '{{count}} minutes' },
   hours: { one: '{{count}} hour', other: '{{count}} hours' },
+  dropFiles: 'Drop any file here to add it to the conversation',
 };

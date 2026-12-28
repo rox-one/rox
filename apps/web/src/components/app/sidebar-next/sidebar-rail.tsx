@@ -5,7 +5,7 @@ import {
 } from '@core/dom-selectors';
 import { interfaceScale } from '@core/util/interfaceScale';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
-import { cn } from '@ui';
+import { cn, SelectionLens } from '@ui';
 import { createMemo, createSignal, For } from 'solid-js';
 import { useNavigationUnread } from '../use-navigation-unread';
 import { BrandButton } from './brand-button';
@@ -100,12 +100,14 @@ export const SidebarRail = () => {
           class="min-h-0 w-full overflow-y-auto pt-3 [scrollbar-width:none]"
         >
           <ul
+            data-lens-group
             class={cn(
-              'flex w-full flex-col items-center',
+              'relative flex w-full flex-col items-center',
               navSectionsClass(style().look)
             )}
             style={{ gap: scaled(frame.sections().gap) }}
           >
+            <SelectionLens />
             <For each={navItems().slice(0, fitCount())}>
               {(item) => (
                 <li class="flex w-full justify-center">

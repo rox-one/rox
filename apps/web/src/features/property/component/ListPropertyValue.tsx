@@ -166,7 +166,7 @@ function ListPropertyCell(props: {
                   </Show>
                   <span
                     aria-hidden="true"
-                    class="min-w-0 flex-1 truncate opacity-50 @max-[840px]/u-list:hidden"
+                    class="min-w-0 flex-1 truncate opacity-50 mercury:opacity-100 @max-[840px]/u-list:hidden"
                   >
                     {propertyDisplayName(props.property())}
                   </span>

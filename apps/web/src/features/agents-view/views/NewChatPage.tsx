@@ -58,6 +58,7 @@ import {
   createSignal,
   type JSX,
   on,
+  onCleanup,
   Show,
 } from 'solid-js';
 import { AgentUpdatesStack } from '../../agent-updates/views/AgentUpdatesStack';
@@ -107,7 +108,13 @@ import {
   createPersistedComposerDraft,
   HOME_CONVERSATION_ATTACHMENTS_KEY,
   NEW_CONVERSATION_ATTACHMENTS_KEY,
+  removePersistedComposerAttachments,
 } from '../primitives/composer-draft';
+import {
+  endDelivering,
+  hasDelivering,
+  markDelivering,
+} from '../primitives/delivering-files';
 import { createKeptAgentModels } from '../primitives/kept-agent-model';
 import { createPreferredEffort } from '../primitives/preferred-effort';
 import { createPreferredInmemModel } from '../primitives/preferred-inmem-model';
@@ -145,6 +152,7 @@ export type StartConversation = {
   onDelivered?: () => void;
   onLibraryDelivery?: LibraryDelivery;
   onFailure?: () => void;
+  onRetry?: () => void;
 };
 
 /** Whether the catalog can run a selection: a pinned model it lists, or a channel it has a member of. */
@@ -160,12 +168,22 @@ function offers(
 export function NewChatPage(props: {
   /** The phone accessory: collapses on blur, settings drawer inside. */
   compact?: boolean;
+  /**
+   * The compact composer stands in the page's flow, not at the screen's
+   * bottom: a phone opens its settings under the field, so the field stays
+   * under the finger that opens it.
+   */
+  inFlow?: boolean;
   active?: boolean;
   workspaceId?: string;
   draft?: string;
   onDraftChange?: (draft: string) => void;
   /** Override the New conversation attachment store. Home uses its own key. */
   attachmentsKey?: string;
+  /** Words on the send button where there is room for them. */
+  sendLabel?: string;
+  /** What the empty field asks, outside coding. */
+  placeholder?: string;
   autoFocus?: boolean;
   registerFocus?: (focus: () => void) => void;
   roster: RosterAgent[];
@@ -623,19 +641,16 @@ export function NewChatPage(props: {
   };
 
   // Parents may own the text draft without owning files; those still persist here.
+  const attachmentsKey = () =>
+    props.attachmentsKey ?? NEW_CONVERSATION_ATTACHMENTS_KEY;
   const attachmentTracker = createMemo(() =>
-    createPersistedComposerAttachments(
-      props.attachmentsKey ?? NEW_CONVERSATION_ATTACHMENTS_KEY,
-      userId()
-    )
+    createPersistedComposerAttachments(attachmentsKey(), userId())
   );
   // The Options panel's choices sit beside the same draft, per account.
   const optionsKey = () => {
     const identity = userId();
     return identity
-      ? requestOptionsKey(
-          `${props.attachmentsKey ?? NEW_CONVERSATION_ATTACHMENTS_KEY}:${encodeURIComponent(identity)}`
-        )
+      ? requestOptionsKey(`${attachmentsKey()}:${encodeURIComponent(identity)}`)
       : undefined;
   };
   const attachFiles = (files: File[]) =>
@@ -649,6 +664,13 @@ export function NewChatPage(props: {
       'agents-view'
     );
 
+  let isClosed = false;
+  onCleanup(() => {
+    isClosed = true;
+  });
+  const deliveringFiles = () =>
+    hasDelivering(attachmentTracker().attachments());
+
   const send = (
     prompt: string,
     attachments: InputAttachmentData[],
@@ -659,7 +681,8 @@ export function NewChatPage(props: {
       (!prompt.trim() && attachments.length === 0) ||
       !selected() ||
       blocked() ||
-      attachmentTracker().hasPending()
+      attachmentTracker().hasPending() ||
+      deliveringFiles()
     )
       return delivery?.();
     if (auto())
@@ -749,26 +772,46 @@ export function NewChatPage(props: {
       return delivery?.();
     }
     const submittedTracker = attachmentTracker();
+    const submittedKey = attachmentsKey();
     const submittedUserId = userId();
+    let returned: string | undefined;
+    markDelivering(attachments);
     props.onStart({
       prompt,
       ...(delivery && { onLibraryDelivery: delivery }),
       onFailure: () => {
-        if (userId() === submittedUserId)
-          setDraft(draftAfterFailedSend(draft(), prompt));
+        endDelivering(attachments);
+        if (userId() !== submittedUserId) return;
+        // A failed retry finds the prompt where the first failure put it.
+        if (returned !== undefined && draft() === returned) return;
+        returned = draftAfterFailedSend(draft(), prompt);
+        setDraft(returned);
+      },
+      onDelivered: () => {
+        // A retry delivered the prompt that a failure had put back, so what
+        // still stands untouched in the field was already sent. A closed
+        // composer no longer knows what stands there.
+        if (
+          !isClosed &&
+          userId() === submittedUserId &&
+          returned === prompt &&
+          draft() === prompt
+        )
+          setDraft('');
+        const ids = attachments.map(({ id }) => id);
+        if (submittedUserId)
+          removePersistedComposerAttachments(
+            submittedKey,
+            submittedUserId,
+            ids
+          );
+        else for (const id of ids) submittedTracker.removeAttachment(id);
+        endDelivering(attachments);
       },
       ...(attachments.length > 0
         ? {
             attachments: promptActionOf(prompt, attachments).attachments,
-            onDelivered: () => {
-              const tracker =
-                userId() === submittedUserId
-                  ? attachmentTracker()
-                  : submittedTracker;
-              for (const attachment of attachments) {
-                tracker.removeAttachment(attachment.id);
-              }
-            },
+            onRetry: () => markDelivering(attachments),
           }
         : {}),
       botId: persona.botId,
@@ -1208,9 +1251,12 @@ export function NewChatPage(props: {
   const composer = () => (
     <ChatComposer
       autoFocus={props.autoFocus}
+      sendLabel={props.sendLabel}
       collapseOnBlur={props.compact}
       phoneLayout={phoneComposer()}
-      settingsPlacement={homeLayout() ? 'below' : 'inside'}
+      settingsPlacement={
+        homeLayout() || (phoneComposer() && props.inFlow) ? 'below' : 'inside'
+      }
       controlsOpen={
         repositoryPickerActive() || modelSelectorActive() || usage.open()
       }
@@ -1221,6 +1267,7 @@ export function NewChatPage(props: {
       draft={draft()}
       onDraftChange={setDraft}
       blockedReason={blocked()}
+      deliveringFiles={deliveringFiles()}
       selector={
         // Auto picks the agent per prompt, so it has no agent, model, or effort to choose.
         <div class="flex min-w-0 items-center gap-1">
@@ -1254,7 +1301,7 @@ export function NewChatPage(props: {
         </div>
       }
       drawerOpen
-      placeholder={coding() ? t('agentsView.describeBuild') : undefined}
+      placeholder={coding() ? t('agentsView.describeBuild') : props.placeholder}
       onSend={send}
       feedbackOwner={userId()}
       optionsKey={optionsKey()}
