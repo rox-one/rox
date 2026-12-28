@@ -30,9 +30,6 @@ vi.mock('../../store/placeables', () => ({
   useModifyPayload: () => state.modify,
   useDeletePlaceable: () => state.remove,
 }));
-vi.mock('../../../theme/signals/themeSignals', () => ({
-  resolvedThemeColors: () => ({ 'surface-0': { l: 1 } }),
-}));
 
 let canvasWidth = 400;
 let canvasHeight = 100;
