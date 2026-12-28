@@ -24,9 +24,26 @@ sit under the `.rx` class. Older pages keep their own styles, which
 `cream-preview.css` recolors for the light palette. Headings are Inter at weight
 300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
-Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
-file; there is no animation library, because CSS and the browser's own
-animation timelines cover what the site does.
+Movement in CSS uses the `--rx-ease` curve and the `--rx-spring` spring from the
+same file. The pages behind the homepage (products, prices, downloads,
+extensions, changelog) also use anime.js for drawn lines and Motion for springs,
+through `src/features/marketing/motion/`:
+
+- Never import `animejs` or `motion` anywhere else. `engines.ts` loads each of
+  them after the page is shown, and only the functions the two `*-engine.ts`
+  files name, so the first load stays free of both. A component animates inside
+  `onEngine(loadAnime | loadSpring, run)` and returns from `run` what to undo.
+- Markup is the finished picture. A page without scripts, or whose library did
+  not load, looks complete; only what is still below the screen may be hidden
+  before it moves in (`data-rise`). A drawing already on screen may start over
+  at once, but never waits empty. Print shows everything finished.
+- Small movement in place plays for everyone. Large movement (tilt, flight,
+  parallax, sliding in) asks `isCalm()` first and stays still for a visitor who
+  asked for reduced motion. Loops stop while they are out of sight.
+- A page and a card take one of four colours with `data-tone` (`core/tones.ts`,
+  `views/inner-pages.css`); use `--tone`, not a hue of your own.
+- `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
+  `.rx-tile`, buttons and FAQs, so a new page gets them without code.
 
 The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
 `unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside

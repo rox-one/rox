@@ -25,6 +25,8 @@ import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
 import { OPEN } from '../../features/marketing/core/availability';
 import { PRODUCT_PAGES } from '../../features/marketing/core/product-pages';
+import { enterPage } from '../../features/marketing/motion/behaviours';
+import { loadSpring } from '../../features/marketing/motion/engines';
 import { HomePage } from '../../features/marketing/views/HomePage';
 import { applyTheme } from '../../lib/theme/utils/themeUtils';
 import { UtilWrap } from '../components/utils/UtilWrap';
@@ -100,6 +102,7 @@ export function preloadProductRoute(pathname: string) {
   ]);
   // Every package has a page of its own.
   if (pathname.startsWith('/plugins/')) return RoutePlugins.preload();
+  if (/^\/download(?:\/|$)/.test(pathname)) return RouteDownload.preload();
   if (/^\/docs(?:\/|$)/.test(pathname)) return DocumentationPage.preload();
   const path = pathname.replace(/\/$/, '');
   const own = routes.get(path);
@@ -139,6 +142,9 @@ agentic hivemind for yourn business
 the iphone of tokens
 macbook of protons
 */
+
+/** The element that holds a page. */
+const PAGE = 'main, .changelog, .light-page';
 
 const RootLayout: ParentComponent = (props) => {
   const location = useLocation();
@@ -187,6 +193,35 @@ const RootLayout: ParentComponent = (props) => {
         requestAnimationFrame(() => {
           scrollRef?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         });
+      },
+      { defer: true }
+    )
+  );
+
+  // Another page comes in softly. It may still be loading, so the next frames
+  // look for it; inside the guides and the catalog the page stays the same.
+  let shown: Element | null = null;
+  onMount(() => {
+    shown = scrollRef.querySelector<HTMLElement>(PAGE);
+  });
+  createEffect(
+    on(
+      () => location.pathname,
+      () => {
+        let frames = 90;
+        const look = () => {
+          const main = scrollRef?.querySelector<HTMLElement>(PAGE);
+          if (!main || main === shown) {
+            if (frames-- > 0) requestAnimationFrame(look);
+            return;
+          }
+          shown = main;
+          loadSpring().then(
+            (engine) => enterPage(main, engine),
+            () => {}
+          );
+        };
+        requestAnimationFrame(look);
       },
       { defer: true }
     )
