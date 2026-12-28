@@ -11,7 +11,7 @@ import {
 import { contour, effects, type Glyph, glyph } from '@core/identity/geometry';
 import {
   loadingFlow,
-  markMaterial,
+  markChoice,
   reflections,
   setLoadingFlow,
 } from '@core/identity/material';
@@ -118,7 +118,8 @@ function downloadSteps(steps: Step[]) {
     {
       format: 'rox-one',
       version: 4,
-      material: markMaterial(),
+      // Left out for a mark that follows the theme, so importing keeps that.
+      material: markChoice() === 'theme' ? undefined : markChoice(),
       reflections: reflections(),
       steps,
     },

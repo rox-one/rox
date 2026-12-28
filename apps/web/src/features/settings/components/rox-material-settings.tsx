@@ -9,10 +9,12 @@ import { finishes, materials } from '@core/identity/finish';
 import { readFlow } from '@core/identity/flow';
 import {
   loadingFlow,
+  type MarkChoice,
+  markChoice,
   markMaterial,
   reflections,
   setLoadingFlow,
-  setMarkMaterial,
+  setMarkChoice,
   setReflections,
 } from '@core/identity/material';
 import {
@@ -24,6 +26,7 @@ import {
 import { startFileDownload } from '@core/util/createFileDownload';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createMediaQuery } from '@solid-primitives/media';
+import { roxMarkPalette, setRoxMarkChoice } from '@theme/signals/rox-mark';
 import { Button, ToggleSwitch } from '@ui';
 import { ok } from 'neverthrow';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
@@ -57,7 +60,18 @@ const names = {
   create: 'nav.create',
 } as const;
 
+const looks: MarkChoice[] = ['theme', ...materials];
+
+function lookName(look: MarkChoice) {
+  return look === 'theme' ? t('appearance.roxTheme') : finishes[look].name;
+}
+
 export function RoxMaterialSettings() {
+  function choose(look: MarkChoice) {
+    // A palette would keep covering the finish picked here.
+    setRoxMarkChoice({ palette: 'material' });
+    setMarkChoice(look);
+  }
   const [invalid, setInvalid] = createSignal(false);
   let input!: HTMLInputElement;
   let revision = 0;
@@ -75,7 +89,7 @@ export function RoxMaterialSettings() {
         setInvalid(true);
         return;
       }
-      if (flow.material) setMarkMaterial(flow.material);
+      if (flow.material) setMarkChoice(flow.material);
       if (flow.reflections !== undefined) setReflections(flow.reflections);
       setLoadingFlow(flow);
     } catch {
@@ -139,18 +153,18 @@ export function RoxMaterialSettings() {
   );
   return (
     <>
-      <div class="grid grid-cols-3 gap-2 p-3">
-        <For each={materials}>
-          {(material) => (
+      <div class="grid grid-cols-4 gap-2 p-3">
+        <For each={looks}>
+          {(look) => (
             <button
               type="button"
               class="flex min-w-0 flex-col items-center gap-2 p-2 text-xs rounded-medium border border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
-              aria-pressed={markMaterial() === material}
-              aria-label={finishes[material].name}
-              onClick={() => setMarkMaterial(material)}
+              aria-pressed={!roxMarkPalette() && markChoice() === look}
+              aria-label={lookName(look)}
+              onClick={() => choose(look)}
             >
-              <RoxMark size={60} material={material} />
-              <span>{finishes[material].name.split(' · ').pop()}</span>
+              <RoxMark size={60} material={look} />
+              <span>{lookName(look).split(' · ').pop()}</span>
             </button>
           )}
         </For>

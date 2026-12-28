@@ -1,8 +1,8 @@
 import { createCrossTabBus } from '@core/cross-tab/cross-tab-bus';
 import { attachFavicon } from '@core/identity/favicon';
-import { markMaterial } from '@core/identity/material';
 import { observeTransfers } from '@core/util/rox-activity';
 import type { NotificationSource } from '@notifications';
+import { committedMarkFinish } from '@theme/signals/rox-mark';
 import { committedThemeAccent } from '@theme/signals/themeSignals';
 import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import { match, P } from 'ts-pattern';
@@ -83,8 +83,10 @@ export function useDocumentFavicon() {
     const icon = attachFavicon(link);
     if (!icon) return;
     const unsubscribe = observeTransfers(icon.setState);
-    createEffect(() => icon.setMaterial(markMaterial()));
-    createEffect(() => icon.setBadge(unread() ? committedThemeAccent() : undefined));
+    createEffect(() => icon.setFinish(committedMarkFinish()));
+    createEffect(() =>
+      icon.setBadge(unread() ? committedThemeAccent() : undefined)
+    );
     onCleanup(() => {
       unsubscribe();
       icon.dispose();
