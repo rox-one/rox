@@ -160,6 +160,12 @@ describe('SyncEngine health telemetry', () => {
     expect(await savesAfterTick()).toBe(1);
     expect(await savesAfterTick()).toBe(0);
 
+    // Another tab may have replaced or deleted it, so once a minute it is
+    // written anyway.
+    save.mockClear();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledOnce();
+
     // A reset puts another document in place, even one at the same version.
     docs.mockReturnValue(doc.fork());
     expect(await savesAfterTick()).toBe(1);

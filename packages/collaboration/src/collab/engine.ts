@@ -35,6 +35,9 @@ import type { LiveSyncSource, SyncError, SyncSourceEvent } from './source';
 import type { WALSyncer } from './wal';
 
 const SNAPSHOT_INTERVAL_MS = 5_000;
+/** How long a stored snapshot is taken to be still there. Another tab can put an
+ * older one in its place, or delete it. */
+const SNAPSHOT_TRUSTED_MS = 60_000;
 
 const REQUEST_UPDATES_MAX_ATTEMPTS = 3;
 const REQUEST_UPDATES_RETRY_DELAY_MS = 2_000;
@@ -97,7 +100,11 @@ export class SyncEngine<S extends GenericRootSchema, D> {
   private snapshotInterval?: ReturnType<typeof setInterval>;
   private readonly snapshotStore?: LoroSnapshotStore;
   /** What the stored snapshot holds, once this engine has saved one. */
-  private savedSnapshot?: Readonly<{ doc: LoroDoc; frontiers: Frontiers }>;
+  private savedSnapshot?: Readonly<{
+    doc: LoroDoc;
+    frontiers: Frontiers;
+    at: number;
+  }>;
   private readonly defaultSnapshotThunk: SnapshotThunk;
   private readonly onRunningChange: (v: boolean) => void;
   private readonly makeChatter: (documentId: string) => Chatter;
@@ -419,7 +426,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
         });
         const snapshot = this.exportSnapshot(doc, frontiers);
         await this.snapshotStore.save(snapshot);
-        this.savedSnapshot = { doc, frontiers };
+        this.savedSnapshot = { doc, frontiers, at: Date.now() };
       }
       // now safe to drop WAL entries it captures. we prune only
       // after the save succeeds so that we can always recover fully.
@@ -437,6 +444,7 @@ export class SyncEngine<S extends GenericRootSchema, D> {
     const saved = this.savedSnapshot;
     return (
       saved?.doc === doc &&
+      Date.now() - saved.at < SNAPSHOT_TRUSTED_MS &&
       saved.frontiers.length === frontiers.length &&
       saved.frontiers.every(({ peer, counter }) =>
         frontiers.some((head) => head.peer === peer && head.counter === counter)
