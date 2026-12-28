@@ -261,8 +261,10 @@ html:has(.plugins) {
 .plugins-cards .plugins-icon {
 	transition: transform 0.64s var(--rx-spring);
 }
-.plugins-cards a:hover .plugins-icon {
-	transform: rotate(-6deg) scale(1.1);
+@media (prefers-reduced-motion: no-preference) {
+	.plugins-cards a:hover .plugins-icon {
+		transform: rotate(-6deg) scale(1.1);
+	}
 }
 .plugins-icon {
 	display: grid;

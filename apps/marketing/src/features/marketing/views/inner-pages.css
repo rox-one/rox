@@ -151,9 +151,9 @@
   inherits: false;
   initial-value: 100%;
 }
-/* Colour spreads over a card from a point, see `wash` in ../motion. The id
-   that nothing has lifts it over every background a card can have. */
-[data-wash]:not(#none) {
+/* Colour spreads over a card from a point, see `wash` in ../motion. The ids
+   that nothing has lift it over every background a card can have. */
+[data-wash]:not(#none):not(#nothing) {
   background-image: radial-gradient(
     circle farthest-corner at var(--wash-x) var(--wash-y),
     color-mix(

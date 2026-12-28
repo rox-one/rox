@@ -41,7 +41,9 @@ in `src/features/marketing/motion/`:
 - A visitor who asked for reduced motion still gets a living page. Whatever stays
   in its place plays for everyone: fades, colour, drawn lines, counters, the
   running examples, hover. Only travel, parallax, tilt and zoom ask `isCalm()`
-  first, and each of them has a counterpart in place. Loops stop out of sight.
+  first, and each of them has a counterpart in place. Two small marks travel for
+  everyone: the pill of a row of choices and the lights on the threads of a page's
+  opening. Loops stop out of sight.
 - A page and a card take one of four colours with `data-tone` (`core/tones.ts`,
   `views/inner-pages.css`); use `--tone`, not a hue of your own.
 - `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,

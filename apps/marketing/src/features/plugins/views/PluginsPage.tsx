@@ -90,8 +90,12 @@ function PackageIcon(props: { name: string }) {
 
 function Cards(props: { packages: CatalogPackage[]; onOpen?: () => void }) {
   let list!: HTMLUListElement;
-  onMount(() =>
-    onCleanup(washWhenSeen(list.querySelectorAll<HTMLElement>('a')))
+  // Again after a filter: cards that came back are new elements.
+  createEffect(
+    on(
+      () => props.packages,
+      () => onCleanup(washWhenSeen(list.querySelectorAll<HTMLElement>('a')))
+    )
   );
   return (
     <ul ref={list} class="plugins-cards">
@@ -665,6 +669,7 @@ export default function PluginsPage() {
       <Show when={params.package} fallback={<PackageList onOpen={leaveList} />}>
         <Show
           when={item()}
+          keyed
           fallback={
             <section class="plugins-empty">
               <h1 tabindex="-1">Такого пакета нет</h1>
@@ -675,7 +680,7 @@ export default function PluginsPage() {
             </section>
           }
         >
-          {(current) => <PackageDetails item={current()} listPath={listPath} />}
+          {(current) => <PackageDetails item={current} listPath={listPath} />}
         </Show>
       </Show>
       <footer>

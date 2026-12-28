@@ -21,7 +21,9 @@ const washing = new WeakMap<Element, ReturnType<typeof setTimeout>>();
 /** The colour and the lines drawn on a card are over by then. */
 const WASH_MS = 1600;
 
-/** Cards take their colour in turn, each when it is scrolled to. */
+const washed = new WeakSet<Element>();
+
+/** Cards take their colour in turn, each when it is first scrolled to. */
 export function washWhenSeen(cards: Iterable<HTMLElement>) {
   if (typeof IntersectionObserver === 'undefined') return () => {};
   const waiting = new Set<ReturnType<typeof setTimeout>>();
@@ -31,6 +33,7 @@ export function washWhenSeen(cards: Iterable<HTMLElement>) {
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
         seen.unobserve(target);
+        washed.add(target);
         const timer = setTimeout(() => {
           waiting.delete(timer);
           wash(target as HTMLElement);
@@ -40,7 +43,7 @@ export function washWhenSeen(cards: Iterable<HTMLElement>) {
     },
     { threshold: 0.3 }
   );
-  for (const card of cards) seen.observe(card);
+  for (const card of cards) if (!washed.has(card)) seen.observe(card);
   return () => {
     seen.disconnect();
     for (const timer of waiting) clearTimeout(timer);
@@ -49,17 +52,19 @@ export function washWhenSeen(cards: Iterable<HTMLElement>) {
 
 /** A press on a card spreads colour from the place that was pressed. */
 export function washOnPress(root: HTMLElement) {
-  const press = (event: PointerEvent) => {
+  const press = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
     const card = event.target.closest<HTMLElement>(
       '.rx-card, .rx-cost, .plugins-cards a'
     );
     if (!card) return;
+    // A press on the keyboard has no place of its own.
+    if (!event.detail) return wash(card);
     const box = card.getBoundingClientRect();
     wash(card, `${event.clientX - box.left}px`, `${event.clientY - box.top}px`);
   };
-  root.addEventListener('pointerdown', press, { passive: true });
-  return () => root.removeEventListener('pointerdown', press);
+  root.addEventListener('click', press);
+  return () => root.removeEventListener('click', press);
 }
 
 const SPRING = { type: 'spring', stiffness: 190, damping: 24 } as const;
@@ -151,7 +156,8 @@ export function giveWay(
 
 /** Buttons lean a little towards the pointer and spring back. */
 export function pullToPointer(root: HTMLElement, { animate }: SpringEngine) {
-  if (!window.matchMedia('(hover: hover)').matches) return () => {};
+  if (isCalm() || !window.matchMedia('(hover: hover)').matches)
+    return () => {};
   const buttons = [
     ...root.querySelectorAll<HTMLElement>(
       '.rx-hero-actions a, .rx-end .rx-button'
