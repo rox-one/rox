@@ -406,8 +406,9 @@ async fn main() -> anyhow::Result<()> {
                 db.clone(),
                 rox_kms::AwsKms::new(&aws_config),
                 key,
+                config.icloud_calendar_write_enabled,
             )
-            .context("could not initialize iCloud read-only calendar")?,
+            .context("could not initialize iCloud calendar")?,
         ))
     } else {
         None

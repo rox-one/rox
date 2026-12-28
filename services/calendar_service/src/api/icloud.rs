@@ -15,10 +15,14 @@ use calendar_events_core::{
     models::{EventStatus, EventTime},
 };
 use calendar_events_outbound::{
-    icloud_caldav::{CalDavError, ICloudCalDav},
+    icloud_caldav::{
+        CalDavError, ICloudCalDav,
+        writes::{SimpleICloudEvent, SimpleICloudPatch, SimpleWriteError},
+    },
     icloud_connection::{ICloudConnectionSummary, ICloudCredentials, PgICloudConnections},
     icloud_projection::{ICloudProjectionRange, PgICloudProjection},
     icloud_sync::{ICloudCollectionSummary, PgICloudSync},
+    icloud_writes::{ICloudWriteRequest, ICloudWriteStatus, PgICloudWrites},
 };
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use rox_authorization_inbound::{
@@ -42,15 +46,26 @@ pub struct ICloudHost {
     projection: PgICloudProjection,
     transport: ICloudCalDav,
     discovery_slots: Semaphore,
+    writes_enabled: bool,
+    writes: PgICloudWrites,
+    write_slots: Semaphore,
 }
 impl ICloudHost {
     /// Construct read-only provider state, without contacting Apple.
-    pub fn new(db: PgPool, kms: AwsKms, key: KmsKeyId) -> Result<Self, CalDavError> {
+    pub fn new(
+        db: PgPool,
+        kms: AwsKms,
+        key: KmsKeyId,
+        writes_enabled: bool,
+    ) -> Result<Self, CalDavError> {
         Ok(Self {
             db: db.clone(),
             store: PgICloudConnections::new(db.clone(), kms, key),
             sync: PgICloudSync(db.clone()),
-            projection: PgICloudProjection(db),
+            projection: PgICloudProjection(db.clone()),
+            writes: PgICloudWrites::new(db, writes_enabled),
+            writes_enabled,
+            write_slots: Semaphore::new(8),
             transport: ICloudCalDav::new()?,
             discovery_slots: Semaphore::new(8),
         })
@@ -69,6 +84,9 @@ impl ICloudHost {
                     continue;
                 }
             };
+            if self.writes_enabled && self.writes.expire_receipts().await.is_err() {
+                tracing::warn!("iCloud receipt maintenance temporarily unavailable");
+            }
             for job in work {
                 let now = Utc::now();
                 tokio::select! {
@@ -128,7 +146,7 @@ impl ICloudHost {
                 .list(scope)
                 .await?
                 .into_iter()
-                .map(Into::into)
+                .map(|v| CollectionDto::from_summary(v, self.writes_enabled))
                 .collect(),
         })
     }
@@ -192,6 +210,24 @@ enum ApiError {
     Reauth,
     Unavailable,
     Incomplete,
+    WriteDisabled,
+    WriteUnsupported,
+    WriteConflict,
+    WriteUncertain,
+    WriteRateLimited,
+}
+impl From<SimpleWriteError> for ApiError {
+    fn from(error: SimpleWriteError) -> Self {
+        match error {
+            SimpleWriteError::Unsupported => Self::WriteUnsupported,
+            SimpleWriteError::Invalid => Self::Invalid,
+            SimpleWriteError::Conflict => Self::WriteConflict,
+            SimpleWriteError::Uncertain => Self::WriteUncertain,
+            SimpleWriteError::ReauthRequired => Self::Reauth,
+            SimpleWriteError::Unavailable => Self::Unavailable,
+            SimpleWriteError::RateLimited => Self::WriteRateLimited,
+        }
+    }
 }
 impl From<IndependentConnectionError> for ApiError {
     fn from(e: IndependentConnectionError) -> Self {
@@ -252,6 +288,31 @@ impl IntoResponse for ApiError {
                 "unavailable",
                 "iCloud calendar temporarily unavailable",
             ),
+            Self::WriteRateLimited => (
+                StatusCode::TOO_MANY_REQUESTS,
+                "write_rate_limited",
+                "Too many iCloud calendar changes; try again later",
+            ),
+            Self::WriteDisabled => (
+                StatusCode::NOT_FOUND,
+                "writes_disabled",
+                "iCloud calendar editing is not enabled",
+            ),
+            Self::WriteUnsupported => (
+                StatusCode::FORBIDDEN,
+                "write_unsupported",
+                "This iCloud event or collection does not support editing",
+            ),
+            Self::WriteConflict => (
+                StatusCode::CONFLICT,
+                "write_conflict",
+                "iCloud event changed; reload before editing",
+            ),
+            Self::WriteUncertain => (
+                StatusCode::CONFLICT,
+                "write_uncertain",
+                "iCloud write outcome is uncertain; check the same operation before retrying",
+            ),
             Self::Incomplete => (
                 StatusCode::BAD_GATEWAY,
                 "incomplete_provider_response",
@@ -285,6 +346,10 @@ pub(super) fn router<T: Send + Sync + 'static>(
         )
         .route("/icloud/{id}/calendars/{collection}/sync", post(sync))
         .route("/icloud/{id}/events", post(events))
+        .route(
+            "/icloud/{id}/calendars/{collection}/write",
+            post(write_event),
+        )
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(RouteState {
             host,
@@ -293,8 +358,10 @@ pub(super) fn router<T: Send + Sync + 'static>(
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Availability {
     enabled: bool,
+    writes_enabled: bool,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -329,14 +396,20 @@ struct CollectionDto {
     display_name: String,
     selected: bool,
     last_synced_at: Option<DateTime<Utc>>,
+    can_create: bool,
+    can_update: bool,
+    can_delete: bool,
 }
-impl From<ICloudCollectionSummary> for CollectionDto {
-    fn from(v: ICloudCollectionSummary) -> Self {
+impl CollectionDto {
+    fn from_summary(v: ICloudCollectionSummary, writes_enabled: bool) -> Self {
         Self {
             id: v.id,
             display_name: v.display_name,
             selected: v.selected,
             last_synced_at: v.last_synced_at,
+            can_create: writes_enabled && v.selected && v.can_create,
+            can_update: writes_enabled && v.selected && v.can_update,
+            can_delete: writes_enabled && v.selected && v.can_delete,
         }
     }
 }
@@ -413,6 +486,18 @@ struct EventDto {
     description: Option<String>,
     location: Option<String>,
     status: EventStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    write_ref: Option<WriteRef>,
+}
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct WriteRef {
+    connection_id: Uuid,
+    generation: i64,
+    resource_id: Uuid,
+    etag: String,
+    can_update: bool,
+    can_delete: bool,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -436,6 +521,7 @@ async fn availability(
     Owner::from_auth(&auth, &headers)?;
     Ok(Json(Availability {
         enabled: state.host.is_some(),
+        writes_enabled: state.host.as_ref().is_some_and(|host| host.writes_enabled),
     }))
 }
 #[tracing::instrument(skip_all)]
@@ -575,7 +661,7 @@ async fn calendars(
             .list(&scope)
             .await?
             .into_iter()
-            .map(Into::into)
+            .map(|v| CollectionDto::from_summary(v, host.writes_enabled))
             .collect(),
     }))
 }
@@ -656,6 +742,23 @@ async fn events(
     });
     let mut events = Vec::new();
     for resource in page.resources {
+        let write_ref = if host.writes_enabled && resource.writable_simple {
+            calendars
+                .iter()
+                .find(|c| {
+                    c.id == resource.collection_id && c.selected && (c.can_update || c.can_delete)
+                })
+                .map(|c| WriteRef {
+                    connection_id: scope.connection,
+                    generation: scope.generation,
+                    resource_id: resource.resource_id,
+                    etag: resource.etag.clone(),
+                    can_update: c.can_update,
+                    can_delete: c.can_delete,
+                })
+        } else {
+            None
+        };
         for event in resource.occurrences {
             let local_id = Uuid::new_v5(
                 &resource.collection_id,
@@ -670,6 +773,7 @@ async fn events(
                 description: event.description,
                 location: event.location,
                 status: event.status,
+                write_ref: write_ref.clone(),
             });
         }
     }
@@ -680,6 +784,155 @@ async fn events(
         partial_coverage,
     }))
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WriteInput {
+    generation: i64,
+    operation_id: Uuid,
+    mutation: MutationInput,
+}
+#[derive(Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum MutationInput {
+    Create {
+        time: EventTime,
+        title: String,
+        description: Option<String>,
+        location: Option<String>,
+    },
+    Update {
+        resource_id: Uuid,
+        etag: String,
+        time: Option<EventTime>,
+        title: Option<String>,
+        description: Option<TextChange>,
+        location: Option<TextChange>,
+    },
+    Delete {
+        resource_id: Uuid,
+        etag: String,
+    },
+}
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+enum TextChange {
+    Set { value: String },
+    Clear,
+}
+impl TextChange {
+    fn into_option(self) -> Option<String> {
+        match self {
+            Self::Set { value } => Some(value),
+            Self::Clear => None,
+        }
+    }
+}
+impl MutationInput {
+    fn into_write(self) -> Result<ICloudWriteRequest, ApiError> {
+        Ok(match self {
+            Self::Create {
+                time,
+                title,
+                description,
+                location,
+            } => ICloudWriteRequest::Create(SimpleICloudEvent {
+                time,
+                title,
+                description,
+                location,
+            }),
+            Self::Update {
+                resource_id,
+                etag,
+                time,
+                title,
+                description,
+                location,
+            } => {
+                if resource_id.is_nil()
+                    || time.is_none()
+                        && title.is_none()
+                        && description.is_none()
+                        && location.is_none()
+                {
+                    return Err(ApiError::Invalid);
+                }
+                ICloudWriteRequest::Update {
+                    resource_id,
+                    etag,
+                    patch: SimpleICloudPatch {
+                        time,
+                        title,
+                        description: description.map(TextChange::into_option),
+                        location: location.map(TextChange::into_option),
+                    },
+                }
+            }
+            Self::Delete { resource_id, etag } => {
+                if resource_id.is_nil() {
+                    return Err(ApiError::Invalid);
+                }
+                ICloudWriteRequest::Delete { resource_id, etag }
+            }
+        })
+    }
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WriteResponse {
+    operation_id: Uuid,
+    status: &'static str,
+}
+#[tracing::instrument(skip_all)]
+async fn write_event(
+    State(state): State<RouteState>,
+    Path((id, collection)): Path<(Uuid, Uuid)>,
+    auth: Auth,
+    headers: HeaderMap,
+    Json(input): Json<WriteInput>,
+) -> Result<Json<WriteResponse>, ApiError> {
+    let owner = Owner::from_auth(&auth, &headers)?;
+    let host = state.host()?;
+    if !host.writes_enabled {
+        return Err(ApiError::WriteDisabled);
+    }
+    let scope = owner.scope(id, input.generation)?;
+    let request = input.mutation.into_write()?;
+    let _slot = host
+        .write_slots
+        .try_acquire()
+        .map_err(|_| ApiError::Unavailable)?;
+    let status = host
+        .writes
+        .execute(
+            &host.store,
+            &host.transport,
+            &scope,
+            collection,
+            input.operation_id,
+            &request,
+        )
+        .await?;
+    let status = match status {
+        ICloudWriteStatus::Confirmed => "confirmed",
+        ICloudWriteStatus::Conflict => "conflict",
+        ICloudWriteStatus::Uncertain => "uncertain",
+        ICloudWriteStatus::Busy => "busy",
+        ICloudWriteStatus::Forbidden => "forbidden",
+        ICloudWriteStatus::ReauthRequired => "reauth_required",
+    };
+    Ok(Json(WriteResponse {
+        operation_id: input.operation_id,
+        status,
+    }))
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -708,6 +961,33 @@ mod test {
         assert_eq!(
             ApiError::Incomplete.into_response().status(),
             StatusCode::BAD_GATEWAY
+        );
+    }
+    #[test]
+    fn write_contract_is_personal_and_has_no_raw_provider_href_or_recurrence() {
+        let good = r#"{"generation":1,"operationId":"00000000-0000-0000-0000-000000000001","mutation":{"kind":"delete","resourceId":"00000000-0000-0000-0000-000000000002","etag":"\"etag\""}} "#;
+        assert!(serde_json::from_str::<WriteInput>(good).is_ok());
+        assert!(
+            serde_json::from_str::<WriteInput>(
+                &good.replace("\"etag\":", "\"href\":\"https://evil.example/\",\"etag\":")
+            )
+            .is_err()
+        );
+        assert!(
+            serde_json::from_str::<WriteInput>(
+                &good.replace("\"generation\":", "\"owner\":\"other\",\"generation\":")
+            )
+            .is_err()
+        );
+        assert!(
+            serde_json::from_str::<WriteInput>(
+                &good.replace("\"etag\":", "\"recurrence\":\"daily\",\"etag\":")
+            )
+            .is_err()
+        );
+        assert_eq!(
+            ApiError::WriteDisabled.into_response().status(),
+            StatusCode::NOT_FOUND
         );
     }
     #[test]

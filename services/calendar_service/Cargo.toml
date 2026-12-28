@@ -74,7 +74,7 @@ bots_outbound = {workspace = true, default-features = false}
 scheduled_action_outbound = {workspace = true, default-features = false}
 calendar_events_core = {workspace = true, features = ["gateway-refresh", "outlook", "schema", "postgres"], default-features = false}
 calendar_events_inbound = {workspace = true, features = ["gateway-refresh", "postgres"], default-features = false}
-calendar_events_outbound = {workspace = true, features = ["gateway-refresh", "google", "outlook", "postgres", "icloud"], default-features = false}
+calendar_events_outbound = {workspace = true, features = ["gateway-refresh", "google", "outlook", "postgres", "icloud", "icloud-write"], default-features = false}
 calendar_scheduling_core = {workspace = true, features = ["schema"], default-features = false}
 calendar_scheduling_inbound = {workspace = true, features = ["postgres"], default-features = false}
 calendar_scheduling_outbound = {workspace = true, features = ["calendar", "postgres"], default-features = false}

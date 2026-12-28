@@ -14,6 +14,7 @@ use calendar_events_core::independent_connection::IndependentConnectionScope;
 use chrono::{DateTime, Utc};
 use rox_kms::Kms;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 const LEASE_SECONDS: i64 = 180;
@@ -96,7 +97,7 @@ fn from_status(status: &str) -> Result<ICloudWriteStatus, SimpleWriteError> {
     Ok(match status {
         "confirmed" => ICloudWriteStatus::Confirmed,
         "conflict" => ICloudWriteStatus::Conflict,
-        "uncertain" => ICloudWriteStatus::Uncertain,
+        "uncertain" | "expired" => ICloudWriteStatus::Uncertain,
         "forbidden" => ICloudWriteStatus::Forbidden,
         "reauth" => ICloudWriteStatus::ReauthRequired,
         "pending" | "in_flight" => ICloudWriteStatus::Busy,
@@ -158,10 +159,15 @@ impl PgICloudWrites {
         if operation.is_nil() {
             return Err(SimpleWriteError::Invalid);
         }
-        let fingerprint = request.fingerprint();
-        if fingerprint.to_string().len() > 262144 {
+        let canonical = request.fingerprint().to_string();
+        if canonical.len() > 262144 {
             return Err(SimpleWriteError::Invalid);
         }
+        let digest: String = Sha256::digest(canonical.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let fingerprint = json!(digest);
         let mut tx = self.db.begin().await.map_err(unavailable)?;
         let (_, home) = assert_current(&mut tx, scope).await.map_err(scope_error)?;
         let Some((href,selection,privilege,can_create,can_update,can_delete))=sqlx::query_as::<_,(String,i64,i64,bool,bool,bool)>(
@@ -215,6 +221,15 @@ impl PgICloudWrites {
             )?;
             (plan, status != "pending")
         } else {
+            // Across replicas, admit only 30 new personal operations per ten minutes; retries of the same receipt are separate.
+            let admitted:Option<i32>=sqlx::query_scalar(r#"INSERT INTO calendar_icloud_write_limits(owner_uuid,window_started_at,attempts) VALUES($1,clock_timestamp(),1)
+              ON CONFLICT(owner_uuid) DO UPDATE SET window_started_at=CASE WHEN calendar_icloud_write_limits.window_started_at+interval '10 minutes'<=clock_timestamp() THEN clock_timestamp() ELSE calendar_icloud_write_limits.window_started_at END,
+                attempts=CASE WHEN calendar_icloud_write_limits.window_started_at+interval '10 minutes'<=clock_timestamp() THEN 1 ELSE calendar_icloud_write_limits.attempts+1 END
+              WHERE calendar_icloud_write_limits.window_started_at+interval '10 minutes'<=clock_timestamp() OR calendar_icloud_write_limits.attempts<30 RETURNING attempts"#)
+              .bind(scope.owner).fetch_optional(&mut *tx).await.map_err(unavailable)?;
+            if admitted.is_none() {
+                return Err(SimpleWriteError::RateLimited);
+            }
             // Reject an operation collision silently; never repurpose another owner's operation ID.
             let created: DateTime<Utc> = sqlx::query_scalar("SELECT clock_timestamp()")
                 .fetch_one(&mut *tx)
@@ -331,12 +346,25 @@ impl PgICloudWrites {
             Err(SimpleWriteError::ReauthRequired) => (ICloudWriteStatus::ReauthRequired, None),
             Err(_) => (ICloudWriteStatus::Uncertain, None),
         };
-        sqlx::query("UPDATE calendar_independent_write_intents SET status=$2,result_etag=$3,lease_id=NULL,lease_until=NULL,updated_at=now() WHERE id=$1 AND lease_id=$4")
+        sqlx::query("UPDATE calendar_independent_write_intents SET status=$2,result_etag=$3,lease_id=NULL,lease_until=NULL,payload=CASE WHEN $2 IN ('confirmed','conflict','forbidden','reauth') THEN NULL ELSE payload END,updated_at=now() WHERE id=$1 AND lease_id=$4")
     .bind(l.operation).bind(status_name(status)).bind(etag).bind(l.nonce).execute(&mut *tx).await.map_err(unavailable)?;
         sqlx::query("UPDATE calendar_independent_collections SET write_lease_id=NULL,write_lease_until=NULL,next_due_at=now() WHERE id=$1 AND write_lease_id=$2")
     .bind(l.collection).bind(l.nonce).execute(&mut *tx).await.map_err(unavailable)?;
         tx.commit().await.map_err(unavailable)?;
         Ok(status)
+    }
+    /// Scrub stale uncertain payloads while retaining an idempotency tombstone.
+    /// No network calls, no remote mutation, and never an active lease.
+    pub async fn expire_receipts(&self) -> Result<(), SimpleWriteError> {
+        if !self.enabled {
+            return Ok(());
+        }
+        sqlx::query(r#"WITH expired AS (SELECT id FROM calendar_independent_write_intents WHERE status IN ('pending','in_flight','uncertain')
+        AND updated_at<clock_timestamp()-interval '7 days' AND (lease_until IS NULL OR lease_until<=clock_timestamp())
+        ORDER BY updated_at LIMIT 200 FOR UPDATE SKIP LOCKED)
+       UPDATE calendar_independent_write_intents i SET status='expired',payload=NULL,lease_id=NULL,lease_until=NULL,updated_at=now() FROM expired e WHERE i.id=e.id"#)
+      .execute(&self.db).await.map_err(unavailable)?;
+        Ok(())
     }
     /// Execute one explicitly authorized operation, or reconcile the same exact receipt without resending.
     /// Caller must be a personal owner; no service/agent caller should invoke this API.
