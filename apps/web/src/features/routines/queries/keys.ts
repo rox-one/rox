@@ -3,6 +3,8 @@ import { createQueryKeys } from '@lukemorales/query-key-factory';
 export const scheduledActionKeys = createQueryKeys('scheduledAction', {
   all: null,
   list: null,
+  /** The caller's runs this month. */
+  monthlyRuns: null,
   /** Every active routine another routine's run created. */
   subRoutines: null,
   /** The caller's background drafts: drafting, ready and failed. */

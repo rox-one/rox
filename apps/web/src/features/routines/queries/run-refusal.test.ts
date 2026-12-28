@@ -80,6 +80,19 @@ test("a refusal naming no app, or one this client doesn't know, shows the server
   );
 });
 
+test("a run past the month's free runs says when routines run again", async () => {
+  expect(
+    await toastText(
+      Response.json(
+        { code: 'monthly_runs_used_up', error: 'Server explanation' },
+        { status: 402 }
+      )
+    )
+  ).toBe(
+    'This month’s free runs are used up. The routine runs again from the 1st, or right away on a paid plan.'
+  );
+});
+
 test('other refusals keep their own messages', async () => {
   expect(
     await toastText(new Response('invalid routine task', { status: 422 }))

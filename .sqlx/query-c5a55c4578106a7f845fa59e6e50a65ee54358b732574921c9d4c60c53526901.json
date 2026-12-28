@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO scheduled_action_run_month AS month (user_id, month, runs)\n        VALUES ($1, $2, 1)\n        ON CONFLICT (user_id, month) DO UPDATE SET runs = month.runs + 1\n        WHERE $3::int IS NULL OR month.runs < $3\n        RETURNING runs\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "runs",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c5a55c4578106a7f845fa59e6e50a65ee54358b732574921c9d4c60c53526901"
+}

@@ -18,7 +18,7 @@ use utoipa::ToSchema;
 
 use super::dry_run::DryRun;
 use super::event_trigger::EventId;
-use super::models::RoutineAppsError;
+use super::models::{ActionPolicyError, RoutineAppsError};
 use super::ports::RoutineRun;
 use super::sponsorship::{SponsorshipDenied, SponsorshipPauseReason};
 use super::waiting_runs::RoutineEdited;
@@ -131,7 +131,12 @@ impl RunStatus {
                 RunHalted::BotPaused => Self::Cancelled,
             };
         }
-        if error.is::<BotLimitReached>() {
+        if error.is::<BotLimitReached>()
+            || matches!(
+                error.downcast_ref(),
+                Some(ActionPolicyError::MonthlyRunsUsedUp { .. })
+            )
+        {
             return Self::LimitReached;
         }
         if error.is::<RoutineEdited>() {
@@ -222,6 +227,9 @@ pub struct NewRun {
     pub started_at: DateTime<Utc>,
     /// Set when it is a trial.
     pub dry_run: Option<DryRun>,
+    /// The most runs its owner may start in a month
+    /// ([`crate::monthly_runs`]); `None` when nothing bounds them.
+    pub monthly_limit: Option<u32>,
 }
 
 /// Whether a run may start.
@@ -234,6 +242,13 @@ pub enum BeginRun {
     /// A run under its key ended, or began and may not start again: this
     /// firing is done.
     AlreadyRan,
+    /// Its owner used up the month's runs. It is on record as running, so its
+    /// caller ends it as refused, and it isn't counted.
+    MonthlyLimitReached {
+        /// Whether it is the first run refused this month, which its owner is
+        /// told about.
+        first: bool,
+    },
 }
 
 /// Why an action couldn't be recorded. Don't take the action then.
@@ -254,9 +269,13 @@ pub trait RunLog: Send + Sync + 'static {
     /// means no other attempt is alive, so one still open under its key is
     /// taken over ([`RunKey::may_restart`]; else it counts as having run), and
     /// one open under another key is closed as cancelled.
+    ///
+    /// The run is counted for its owner's month ([`crate::monthly_runs`])
+    /// unless it is a trial or its attempt was counted before.
     async fn begin(&self, run: NewRun) -> Result<BeginRun>;
 
-    /// Take back run `run_id`, which began and did nothing: forget it, give its
+    /// Take back run `run_id`, which began and did nothing: forget it, take it
+    /// out of its month's count, give its
     /// routine's claim back, and make the events it took pending again. Its
     /// firing or events are due as before, but not started before `until`, so
     /// routines that wait can't keep others from their turn. The events aren't

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT free_ai FROM scheduled_action_run\n            WHERE run_id = $1 AND status = 'running'\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "free_ai",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a17fa6675fe7a81a0362f079f80a9a6c368de7299f64d33b5054a2c666f1c77a"
+}

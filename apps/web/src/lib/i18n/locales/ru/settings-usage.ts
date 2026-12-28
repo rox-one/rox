@@ -1,5 +1,6 @@
 export default {
   title: 'Расход ИИ',
+  routinesTitle: 'Автоматизации',
   monthlyLimit: 'Месячный лимит',
   closeInfo: 'Закрыть пояснение',
   infoWhat:

@@ -148,6 +148,7 @@ async fn an_events_run_that_waits_is_left_alone_until_it_is_taken_up(pool: PgPoo
             run_id: run.token.as_uuid(),
             started_at: run.started_at,
             dry_run: None,
+            monthly_limit: None,
         })
         .await
         .unwrap();
@@ -201,6 +202,7 @@ async fn a_waiting_run_whose_event_is_given_up_ends_too(pool: PgPool) {
             run_id,
             started_at: run.started_at,
             dry_run: None,
+            monthly_limit: None,
         })
         .await
         .unwrap();
@@ -282,6 +284,7 @@ async fn a_run_put_off_makes_its_events_pending_again(pool: PgPool) {
         run_id: run.token.as_uuid(),
         started_at: run.started_at,
         dry_run: None,
+        monthly_limit: None,
     })
     .await
     .unwrap();

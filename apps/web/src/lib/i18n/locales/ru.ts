@@ -121,6 +121,7 @@ import routineCatalog from './ru/routine-catalog';
 import routineDrafts from './ru/routine-drafts';
 import routineFilters from './ru/routine-filters';
 import routineMenu from './ru/routine-menu';
+import routineRunLimit from './ru/routine-run-limit';
 import routineSuggestions from './ru/routine-suggestions';
 import routineTemplates from './ru/routine-templates';
 import routinesList from './ru/routines-list';
@@ -324,6 +325,7 @@ export default {
   routineDrafts,
   routineFilters,
   routineMenu,
+  routineRunLimit,
   routinesList,
   routineSuggestions,
   routineTemplates,

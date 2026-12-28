@@ -20,6 +20,7 @@ use entity_kind::EntityType;
 use model_notifications::{PingMetadata, RoutineRunFinishedMetadata, RoutineRunOutcome};
 use notification_core::models::SendNotificationRequestBuilder;
 use notification_core::service::NotificationIngress;
+use scheduled_action_core::monthly_runs::FREE_MONTHLY_ROUTINE_RUNS;
 use tokio_util::task::TaskTracker;
 use tracing::Instrument;
 use {
@@ -112,6 +113,43 @@ impl<Ingress: NotificationIngress> RoutineRunNotifications<Ingress> {
             });
     }
 
+    #[tracing::instrument(name = "routine.notify_monthly_runs_used_up", skip_all, fields(routine_id = %run.routine_id))]
+    async fn say_used_up(&self, run: FinishedRoutineRun) {
+        let name = &run.routine_name;
+        let body = match self.readers.wording(&run.owner).await {
+            Wording::English => format!(
+                "You've used this month's {FREE_MONTHLY_ROUTINE_RUNS} automation runs, so {name} \
+                 didn't run. Your automations go on by themselves on the 1st, or upgrade to run \
+                 them now."
+            ),
+            Wording::Russian => format!(
+                "Запуски автоматизаций на этот месяц закончились ({FREE_MONTHLY_ROUTINE_RUNS}), \
+                 поэтому «{name}» не запустилась. С 1-го числа автоматизации продолжат работать \
+                 сами. Чтобы запускать их сейчас, перейдите на платный тариф."
+            ),
+        };
+        let request = SendNotificationRequestBuilder {
+            notification_entity: EntityType::ScheduledAction
+                .with_entity_string(run.routine_id.to_string()),
+            secondary_notification_entity: None,
+            notification: self.ping(body, run.routine_name, run.bot).await,
+            sender_id: None,
+            recipient_ids: HashSet::from([run.owner]),
+        }
+        .into_request()
+        .with_conn_gateway();
+        let _ = self
+            .ingress
+            .send_notification(request)
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(
+                    ?error,
+                    "failed to tell an owner that the month's runs are used up"
+                );
+            });
+    }
+
     #[tracing::instrument(name = "routine.notify_run", skip_all, fields(routine_id = %run.routine_id))]
     async fn notify(&self, run: FinishedRoutineRun) {
         let outcome = match run.end {
@@ -121,6 +159,13 @@ impl<Ingress: NotificationIngress> RoutineRunNotifications<Ingress> {
             }
             // The owner stopped it themselves; telling them it failed would be wrong.
             RunEnd::Stopped => return,
+            // Told once a month, not for each run refused after it.
+            RunEnd::MonthlyRunsUsedUp { first } => {
+                if first {
+                    self.say_used_up(run).await;
+                }
+                return;
+            }
         };
         let request = SendNotificationRequestBuilder {
             notification_entity: EntityType::ScheduledAction
