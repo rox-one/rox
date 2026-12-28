@@ -37,6 +37,11 @@ const clsx = (...args: ClassValue[]): string => {
 
 const twMerge = extendTailwindMerge({
   extend: {
+    // Named corners and shadows of index.css, so a call site can replace them.
+    theme: {
+      radius: ['control', 'segment', 'window', 'menu', 'composer', 'dialog'],
+      shadow: ['window', 'card'],
+    },
     classGroups: {
       'font-size': [{ text: ['xxs'] }],
     },

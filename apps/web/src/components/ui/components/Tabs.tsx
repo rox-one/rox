@@ -70,9 +70,9 @@ const tabIconSizes: Record<TabsSize, { square: string; labeled: string }> = {
 // against a track that only has a minimum height.
 const joinedIconSizes: Record<TabsSize, string> = {
   xs: 'size-4.5',
-  sm: 'size-5.5',
-  md: 'size-6.5',
-  lg: 'size-8.5',
+  sm: 'size-[calc(var(--control-height-sm)-6px)]',
+  md: 'size-[calc(var(--control-height-md)-6px)]',
+  lg: 'size-[calc(var(--control-height-lg)-6px)]',
   xl: 'size-10.5',
   composer: 'h-9 min-w-9',
 };
@@ -222,7 +222,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
         <Match when={props.variant === 'ink'}>
           <div
             class={cn(
-              'inline-flex min-w-0 items-stretch overflow-hidden rounded-full border border-edge-button bg-control gap-0.5 p-0.5',
+              'inline-flex min-w-0 items-stretch overflow-hidden rounded-control border border-edge-button bg-control gap-0.5 p-0.5',
               labeledControlFrames[props.size ?? 'md'],
               props.fullWidth && 'w-full'
             )}
@@ -250,7 +250,8 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
         >
           <div
             class={cn(
-              'inline-flex min-w-0 items-stretch overflow-hidden rounded-full border border-edge-button bg-control gap-0.5',
+              'inline-flex min-w-0 items-stretch overflow-hidden rounded-control border border-edge-button bg-control gap-0.5',
+              'mercury:border-transparent mercury:bg-(--segment-track)',
               touchStyle() === 'grouped'
                 ? 'p-0'
                 : props.size === 'composer'
@@ -379,7 +380,10 @@ function pillStateClasses(joined: boolean, ink: boolean) {
     ink
       ? 'data-checked:bg-ink data-checked:text-surface touch:min-h-11'
       : cn(
-          joined && 'data-checked:border-edge-button',
+          joined && [
+            'data-checked:border-edge-button',
+            'mercury:data-checked:border-transparent mercury:data-checked:bg-(--segment-thumb) mercury:data-checked:bg-none mercury:data-checked:shadow-(--segment-thumb-shadow)',
+          ],
           'data-checked:overlay-active data-checked:text-ink touch:min-h-8'
         )
   );
@@ -405,7 +409,8 @@ function PillOption<T extends string>(props: {
       value={props.option.value}
       disabled={props.option.disabled}
       class={cn(
-        'relative inline-flex min-w-0 shrink-0 rounded-full border text-ink-muted transition-colors duration-120 motion-reduce:transition-none',
+        'relative inline-flex min-w-0 shrink-0 border text-ink-muted transition-colors duration-120 motion-reduce:transition-none',
+        props.joined ? 'rounded-segment' : 'rounded-control',
         props.choices
           ? 'group/choice h-6 touch:h-11 border-transparent text-ink-muted'
           : pillStateClasses(props.joined ?? false, props.ink ?? false),
@@ -433,7 +438,7 @@ function PillOption<T extends string>(props: {
         class={cn(
           'flex min-w-0 flex-1 items-center justify-center gap-2 font-medium whitespace-nowrap select-none',
           props.choices
-            ? 'h-6 self-center rounded-full border border-edge-button bg-control px-2.5 text-xs leading-4 touch:h-7 touch:px-3 touch:text-xs group-data-checked/choice:bg-selected group-data-checked/choice:border-accent/50 group-data-checked/choice:text-accent-ink'
+            ? 'h-6 self-center rounded-control border border-edge-button bg-control px-2.5 text-xs leading-4 touch:h-7 touch:px-3 touch:text-xs group-data-checked/choice:bg-selected group-data-checked/choice:border-accent/50 group-data-checked/choice:text-accent-ink'
             : cn(
                 'self-stretch',
                 (!square() || props.size === 'composer') &&
@@ -485,18 +490,18 @@ function Track<T extends string>(props: TabsProps<T>) {
   return (
     <div
       class={cn(
-        'relative flex h-9 items-center rounded-full bg-ink/3',
+        'relative flex h-9 items-center rounded-control bg-ink/3',
         props.fullWidth && 'w-full'
       )}
     >
-      <KSegmentedControl.Indicator class="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-panel transition-[transform,width,height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark-mode:bg-active light-mode:border light-mode:border-ink/7" />
+      <KSegmentedControl.Indicator class="pointer-events-none absolute top-0 left-0 z-0 rounded-control bg-panel transition-[transform,width,height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark-mode:bg-active light-mode:border light-mode:border-ink/7" />
       <For each={props.options}>
         {(option) => (
           <KSegmentedControl.Item
             value={option.value}
             disabled={option.disabled}
             class={cn(
-              'relative z-1 inline-flex h-full min-w-0 items-center rounded-full',
+              'relative z-1 inline-flex h-full min-w-0 items-center rounded-control',
               'has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-edge-focus forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-current forced-colors:has-focus-visible:-outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50',
               // Preserve responsive icon/padding collapse within equal-width options.
               props.fullWidth && 'flex-1 @container/track-option'
@@ -508,7 +513,7 @@ function Track<T extends string>(props: TabsProps<T>) {
             />
             <KSegmentedControl.ItemLabel
               class={cn(
-                'flex h-full items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap select-none text-ink-extra-muted hover:text-ink data-checked:text-ink transition-colors duration-120 motion-reduce:transition-none touch:px-2.5',
+                'flex h-full items-center gap-1.5 rounded-control px-4 text-sm font-medium whitespace-nowrap select-none text-ink-extra-muted hover:text-ink data-checked:text-ink transition-colors duration-120 motion-reduce:transition-none touch:px-2.5',
                 props.fullWidth &&
                   'w-full justify-center @max-[5.75rem]/track-option:px-1.5'
               )}

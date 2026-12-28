@@ -561,7 +561,7 @@ export function ScopeSwitcher(props: {
         role="tablist"
         aria-label={t('roxAccount.scopeSwitcherLabel')}
         title={t('roxAccount.scopeSwitcherHint')}
-        class="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-0.5"
+        class="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-0.5 mercury:bg-(--segment-track)"
         onKeyDown={handleTabKeyDown}
       >
         <button
@@ -574,7 +574,7 @@ export function ScopeSwitcher(props: {
           class={cn(
             SCOPE_TAB_CLASS,
             !isTeamScope()
-              ? 'bg-panel text-ink shadow-xs'
+              ? 'bg-panel text-ink shadow-xs mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
               : 'text-ink-muted hover:bg-hover hover:text-ink'
           )}
         >
@@ -611,7 +611,7 @@ export function ScopeSwitcher(props: {
             class={cn(
               SCOPE_TAB_CLASS,
               isTeamScope()
-                ? 'bg-panel text-ink shadow-xs'
+                ? 'bg-panel text-ink shadow-xs mercury:bg-(--segment-thumb) mercury:shadow-(--segment-thumb-shadow)'
                 : 'text-ink-muted hover:bg-hover hover:text-ink'
             )}
           >

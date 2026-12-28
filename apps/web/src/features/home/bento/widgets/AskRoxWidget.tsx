@@ -31,7 +31,7 @@ export function AskRoxWidget(props: {
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
               submit(event);
           }}
-          class="min-h-24 flex-1 resize-none rounded-xl border border-edge-muted bg-input px-3 py-2 text-sm leading-normal text-ink placeholder:text-ink-placeholder outline-none focus-visible:border-edge-focus touch:text-base"
+          class="min-h-24 flex-1 resize-none rounded-xl mercury:rounded-lg border border-edge-muted bg-input px-3 py-2 text-sm leading-normal text-ink placeholder:text-ink-placeholder outline-none focus-visible:border-edge-focus touch:text-base"
         />
         <div class="flex flex-wrap items-center justify-end gap-3">
           <Show when={!isTouchDevice()}>

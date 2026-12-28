@@ -56,7 +56,7 @@ export function ModelSelectorModelRow(props: {
             aria-pressed={Boolean(state.modelKept)}
             onClick={() => state.onKeepModel?.(!state.modelKept)}
             class={cn(
-              'size-6 min-h-6 rounded-full text-ink-extra-muted not-touch:hover:bg-hover active:bg-active',
+              'size-6 min-h-6 text-ink-extra-muted not-touch:hover:bg-hover active:bg-active',
               props.mobile && 'size-8 min-h-8'
             )}
           >
@@ -90,7 +90,7 @@ export function ModelSelectorModelRow(props: {
           disabled={state.disabled}
           onClick={props.onModels}
           class={cn(
-            'h-7 min-h-7 min-w-0 gap-1 rounded-full pl-1.5 pr-2.5 text-sm font-medium text-ink not-touch:not-data-disabled:hover:bg-button-tertiary-hover not-data-disabled:active:bg-button-tertiary-pressed',
+            'h-7 min-h-7 min-w-0 gap-1 rounded-control pl-1.5 pr-2.5 text-sm font-medium text-ink not-touch:not-data-disabled:hover:bg-button-tertiary-hover not-data-disabled:active:bg-button-tertiary-pressed',
             props.mobile &&
               'h-11 min-h-11 gap-1 pl-2.5 pr-3 text-base leading-[22px]'
           )}

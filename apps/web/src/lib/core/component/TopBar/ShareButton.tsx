@@ -1700,7 +1700,7 @@ export function ShareModal(props: ShareModalProps) {
         <Panel
           depth={2}
           hideBorder
-          class="elevated-surface rounded-[24px] bg-dialog"
+          class="elevated-surface rounded-dialog bg-dialog"
         >
           <Panel.Header class="px-4">
             <ShareDialogTitle
@@ -1778,7 +1778,7 @@ export function ShareModal(props: ShareModalProps) {
           open={props.open}
           canChange={canChangeAccessInheritance()}
           onChanged={() => fireAndForget(refetch(), 'share-modal')}
-          class="elevated-surface rounded-[24px] bg-dialog px-4 py-3.5"
+          class="elevated-surface rounded-dialog bg-dialog px-4 py-3.5"
         />
         <Show
           when={
@@ -1789,7 +1789,7 @@ export function ShareModal(props: ShareModalProps) {
           <Panel
             depth={2}
             hideBorder
-            class="elevated-surface rounded-[24px] bg-dialog"
+            class="elevated-surface rounded-dialog bg-dialog"
           >
             <Panel.Body>
               <PermissionRequestsView source={requests} />
@@ -1808,7 +1808,7 @@ export function ShareModal(props: ShareModalProps) {
           <Panel
             depth={2}
             hideBorder
-            class="elevated-surface rounded-[24px] bg-dialog"
+            class="elevated-surface rounded-dialog bg-dialog"
           >
             <Panel.Header class="px-4">
               <span class="text-sm font-medium">
@@ -1988,7 +1988,7 @@ export function ShareModal(props: ShareModalProps) {
           <Panel
             depth={2}
             hideBorder
-            class="elevated-surface rounded-[24px] bg-dialog"
+            class="elevated-surface rounded-dialog bg-dialog"
           >
             <Panel.Body>
               <Show
@@ -2031,7 +2031,7 @@ export function ShareModal(props: ShareModalProps) {
             <Panel
               depth={2}
               hideBorder
-              class="elevated-surface rounded-[24px] bg-dialog"
+              class="elevated-surface rounded-dialog bg-dialog"
             >
               <Panel.Body>
                 <div class="p-4 text-sm text-ink">

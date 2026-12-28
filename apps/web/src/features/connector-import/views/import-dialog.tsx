@@ -139,7 +139,7 @@ function ImportDialogBody(props: {
     <div class="contents">
       <ActionDialogShell
         hideBorder
-        class="max-h-[85dvh] rounded-[24px] bg-transparent"
+        class="max-h-[85dvh] rounded-dialog bg-transparent"
       >
         <ActionDialogShell.Body class="space-y-4">
           <ActionDialogShell.Header>

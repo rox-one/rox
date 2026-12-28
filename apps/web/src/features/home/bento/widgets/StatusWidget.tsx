@@ -192,24 +192,30 @@ export function StatusWidget(props: StatusWidgetProps) {
     <section
       data-testid="mac-status-widget"
       aria-label={t('home.statusTitle')}
-      class="@container/status h-full rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-1.5"
+      class="@container/status h-full rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-1.5 shadow-card"
     >
       <div class="grid grid-cols-1 gap-1 @sm/status:grid-cols-2 @3xl/status:grid-cols-4">
         <RoxdIndicator {...props} />
         <Indicator
-          icon={<RobotIcon class="size-4 shrink-0 text-ink-muted" />}
+          icon={
+            <RobotIcon class="size-4 shrink-0 text-ink-muted mercury:text-accent" />
+          }
           title={t('home.agentsTitle')}
           hint={t('home.agentsHint')}
           indicator={props.agents}
         />
         <Indicator
-          icon={<CheckIcon class="size-4 shrink-0 text-ink-muted" />}
+          icon={
+            <CheckIcon class="size-4 shrink-0 text-ink-muted mercury:text-accent" />
+          }
           title={t('home.tasksOpenTitle')}
           hint={t('home.tasksOpenHint')}
           indicator={props.tasks}
         />
         <Indicator
-          icon={<HardDrivesIcon class="size-4 shrink-0 text-ink-muted" />}
+          icon={
+            <HardDrivesIcon class="size-4 shrink-0 text-ink-muted mercury:text-accent" />
+          }
           title={t('home.diskTitle')}
           hint={t('home.diskHint')}
           indicator={props.disk}

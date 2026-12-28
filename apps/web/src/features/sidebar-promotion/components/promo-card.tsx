@@ -28,6 +28,7 @@ export function PromoCard(props: {
   return (
     <ComposerSurface
       as="div"
+      resting
       role="region"
       class={cn(
         'w-full p-4',
