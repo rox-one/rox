@@ -259,6 +259,7 @@ where
                 subject: held.subject,
                 object_version: held.version,
                 expires_at: Utc::now() + PROPOSAL_LIFETIME,
+                agent_session: None,
             })
             .await?;
         tracing::info!(proposal = %proposal.id, "held a program's change to a personal bot");

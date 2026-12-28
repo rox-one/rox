@@ -75,6 +75,7 @@ fn app_with_routines(pool: &PgPool) -> Router {
         PgBotsRepo::new(pool.clone()),
         Arc::new(SkillChangesUnavailable),
         approved.clone(),
+        bot_sites(pool),
     );
     app_changing_routines(pool, approved).merge(scheduled_action_router(
         ScheduledActionRouterState {
