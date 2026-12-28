@@ -94,6 +94,22 @@ it('shows only the chosen area and says when nothing is left', async () => {
   await screen.findByText('Таких изменений пока нет');
 });
 
+it('gives every change one link to its source on GitHub', async () => {
+  isNearEnd = true;
+  show();
+  await waitFor(() => expect(dates().at(-1)).toBe('2025-12-02'));
+  const rows = [...document.querySelectorAll('.changelog li')];
+  const links = rows.map((row) =>
+    [...row.querySelectorAll('a')].map((link) => link.getAttribute('href'))
+  );
+  for (const link of links)
+    expect(link).toEqual([
+      expect.stringMatching(
+        /^https:\/\/github\.com\/rox-one\/rox\/(issues\/\d+|pull\/\d+|commit\/[0-9a-f]{12})$/
+      ),
+    ]);
+});
+
 it('lists a date by area first and by kind inside it', () => {
   show();
   const day = document.querySelector('article');
@@ -101,6 +117,9 @@ it('lists a date by area first and by kind inside it', () => {
     (heading) => heading.textContent
   );
   expect(new Set(areas).size).toBe(areas.length);
+  expect(day?.querySelectorAll('h3 > svg[aria-hidden]')).toHaveLength(
+    areas.length
+  );
   for (const area of day?.querySelectorAll('section') ?? []) {
     const kinds = [...area.querySelectorAll('h4')].map(
       (heading) => heading.textContent ?? ''

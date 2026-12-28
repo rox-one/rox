@@ -363,7 +363,14 @@ and native previews.
 `/changelog` is a Russian page with an English name and the only page of changes: one
 list of all dates, newest first. A date is grouped by area of the app
 (`CHANGE_AREAS` sets the order) and inside an area by kind: Новое, Улучшено,
-Исправлено. An entry with several areas is listed once, under the first one.
+Исправлено. An entry with several areas is listed once, under the first one;
+`views/AreaIcon.tsx` holds the icons of the areas, the same as in the app's menu.
+
+Every entry ends with one link to `rox-one/rox`: the issue it grew out of, named at
+the end of its note as `(#18)`, or else its pull request. Older entries link to their
+commit, because their pull requests are in another repository; the commits are listed
+in `changelog/history-commits.json`. Before adding a note, check that the linked page
+describes no weakness that the live app still has.
 
 The list has two sources:
 

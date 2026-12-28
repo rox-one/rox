@@ -34,7 +34,10 @@ import {
 import published from '../data/changelog.json';
 import historyAreas from '../data/history-areas.json';
 import '../../marketing/views/inner-pages.css';
+import { AreaIcon } from './AreaIcon';
 import './changelog.css';
+
+const REPOSITORY = `https://github.com/${published.repository}`;
 
 const HISTORY = import.meta.glob<{ default: ChangelogDay[] }>(
   '../data/history/*.json'
@@ -130,7 +133,10 @@ function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
           <For each={groupEntries(entries(), props.filter.area)}>
             {(group) => (
               <section class="changelog-area">
-                <h3>{group.area}</h3>
+                <h3>
+                  <AreaIcon area={group.area} />
+                  {group.area}
+                </h3>
                 <div>
                   <For each={group.kinds}>
                     {({ kind, entries }) => (
@@ -140,15 +146,22 @@ function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
                           <For each={entries}>
                             {(entry) => (
                               <li>
-                                <strong>
-                                  {entry.text ? `${entry.title}.` : entry.title}
-                                </strong>{' '}
-                                {entry.text}{' '}
-                                <small>
-                                  {entry.areas
-                                    .filter((area) => area !== group.area)
-                                    .join(', ')}
-                                </small>
+                                <span>
+                                  <strong>
+                                    {entry.text
+                                      ? `${entry.title}.`
+                                      : entry.title}
+                                  </strong>{' '}
+                                  {entry.text}
+                                </span>{' '}
+                                <a
+                                  href={`${REPOSITORY}/${entry.link.path}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`#${entry.link.number}, изменение на GitHub в новой вкладке`}
+                                >
+                                  #{entry.link.number}
+                                </a>
                               </li>
                             )}
                           </For>

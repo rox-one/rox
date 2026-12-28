@@ -9,6 +9,9 @@ import {
 
 export type Note = Omit<ChangeEntry, 'pull'>;
 
+/** The line itself, without the number at its end. */
+type NoteText = Omit<Note, 'issue'>;
+
 export interface PullNotes {
   notes: Note[];
   /** Lines that break the format. They are reported and never published. */
@@ -37,7 +40,7 @@ const isArea = (name: string): name is ChangeArea =>
  * The text goes to a public page as plain text, so addresses and markup are
  * refused instead of being cleaned up.
  */
-function parseNote(line: string): Note | undefined {
+function parseText(line: string): NoteText | undefined {
   const match = line.match(/^[-*] (\S+) · ([^:]+): (.+)$/);
   if (!match) return undefined;
 
@@ -54,11 +57,23 @@ function parseNote(line: string): Note | undefined {
   return { kind, areas, title, text };
 }
 
+/** A line may end with the issue that asked for the change: `(#18)`. */
+function parseNote(line: string): Note | undefined {
+  const [, text, issue] = line.match(/^(.+?) \(#(\d+)\)$/) ?? [];
+  if (!issue) return parseText(line);
+  const note = parseText(text);
+  return note && { ...note, issue: Number(issue) };
+}
+
 /**
  * The closed file of older changes: `## 2026-06-09` starts a day, and every line
- * ends with the numbers of its source lines, which are not published.
+ * ends with the numbers of its source lines. The first of them names the commit
+ * the entry links to.
  */
-export function parseHistoryFile(source: string): ChangelogDay[] {
+export function parseHistoryFile(
+  source: string,
+  commits: Record<string, string>
+): ChangelogDay[] {
   const [, ...sections] = withoutComments(source).split(/^## /m);
   return sections.map((section) => {
     const [heading, ...rest] = section.split('\n');
@@ -67,9 +82,15 @@ export function parseHistoryFile(source: string): ChangelogDay[] {
       throw new Error(`Unknown heading in the history file: "${heading}"`);
     const entries = rest.filter(Boolean).map((line) => {
       const [, text, numbers] = line.match(/^(.+?) \(([\d, ]+)\)$/) ?? [];
-      const note = text && numbers ? parseNote(text) : undefined;
+      const note = text && numbers ? parseText(text) : undefined;
       if (!note) throw new Error(`Broken line in the history file: ${line}`);
-      return note;
+      const [number] = numbers.split(', ');
+      if (!commits[number])
+        throw new Error(`No commit for the history file: ${line}`);
+      return {
+        ...note,
+        link: { number: Number(number), path: `commit/${commits[number]}` },
+      };
     });
     return { id: date, date, entries };
   });

@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import commits from '../../changelog/history-commits.json';
 import {
   type Changelog,
-  type ChangelogDay,
+  type DayEntry,
   groupEntries,
+  releaseDay,
 } from '../../src/features/changelog/core/changelog';
 import {
   buildChangelog,
@@ -222,6 +224,15 @@ describe('what readers see', () => {
     ]);
   });
 
+  it('links an entry to its issue, or else to the pull request', () => {
+    const body = note('- Новое · Чат: А. (#7)\n- Новое · Чат: Б. Текст.');
+    const [release] = publish({ body }).changelog.releases;
+    expect(releaseDay(release).entries).toMatchObject([
+      { title: 'А', text: '', link: { number: 7, path: 'issues/7' } },
+      { title: 'Б', text: 'Текст.', link: { number: 1, path: 'pull/1' } },
+    ]);
+  });
+
   it('rewrites a published text when its note is corrected', () => {
     const item = pull(1);
     const build1 = live('1', '2026-01-10', [item]);
@@ -374,7 +385,7 @@ describe('note format', () => {
 
 describe('older changes', () => {
   const source = fs.readFileSync(HISTORY, 'utf8');
-  const days = parseHistoryFile(source);
+  const days = parseHistoryFile(source, commits);
 
   it('are published as the history file says', () => {
     const files = historyFiles(source);
@@ -406,8 +417,9 @@ describe('older changes', () => {
     ['without source numbers', '## 2026-01-02\n\n- Новое · Чат: Текст.\n'],
     ['of an unknown area', '## 2026-01-02\n\n- Новое · Склад: Текст. (1)\n'],
     ['under a wrong date', '## Январь\n\n- Новое · Чат: Текст. (1)\n'],
+    ['without a commit', '## 2026-01-02\n\n- Новое · Чат: Текст. (2)\n'],
   ])('refuse a line %s', (_, text) => {
-    expect(() => parseHistoryFile(text)).toThrow('history file');
+    expect(() => parseHistoryFile(text, { 1: 'abc' })).toThrow('history file');
   });
 });
 
@@ -415,8 +427,8 @@ describe('groups of a day', () => {
   const entry = (
     title: string,
     kind: 'new' | 'improved' | 'fixed',
-    ...areas: ChangelogDay['entries'][number]['areas']
-  ) => ({ kind, areas, title, text: '' });
+    ...areas: DayEntry['areas']
+  ) => ({ kind, areas, title, text: '', link: { number: 1, path: '' } });
   const entries = [
     entry('А', 'fixed', 'Агенты'),
     entry('Б', 'new', 'Чат', 'Агенты'),
