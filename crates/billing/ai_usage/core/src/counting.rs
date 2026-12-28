@@ -45,6 +45,11 @@ impl AiUsageEnforcement {
     }
 }
 
+/// How much AI, in USD at model prices, is free in one free routine run
+/// (`scheduled_action_run.free_ai`). The call that reaches it is still free
+/// whole; the run's later calls use its owner's allowance.
+pub const FREE_RUN_AI_USD: f64 = 1.0;
+
 /// Features whose provider costs are recorded but never consume allowances,
 /// prepaid credits, or overage. Dictation is the Whispr transcription feature;
 /// chat rename is the automatic title given to a new chat or agent session; agent

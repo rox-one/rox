@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { loadNaturalTimeForTest } from '@core/natural-time/tests/load-wasm';
 import type { NaturalTimeWasmModule } from '@core/natural-time/wasm-module';
 import {

@@ -633,6 +633,15 @@ fn schedule_restart(app: AppHandle, state: Arc<Mutex<Inner>>, generation: u64) {
     });
 }
 
+/// Whether the service ended for a reason that starting it again cannot mend,
+/// such as a config that is another program's.
+fn needs_action(event: &serde_json::Value) -> bool {
+    event
+        .get("needs_action")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false)
+}
+
 /// Fold the service's stdout into the snapshot until it closes.
 async fn read_events(
     app: AppHandle,
@@ -652,6 +661,9 @@ async fn read_events(
                 return;
             }
             inner.status.apply(&event);
+            if needs_action(&event) {
+                inner.wanted = false;
+            }
             if inner.status.phase == MacrodPhase::Running {
                 inner.restarts = 0;
             }
@@ -825,6 +837,20 @@ pub(crate) fn autostart(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_failure_the_person_has_to_end_stops_the_restarts() {
+        let event = |text| serde_json::from_str(text).expect("JSON");
+        assert!(needs_action(&event(
+            r#"{"event":"fatal","message":"not a Rox settings file","needs_action":true}"#
+        )));
+        assert!(!needs_action(&event(
+            r#"{"event":"fatal","message":"offline"}"#
+        )));
+        assert!(!needs_action(&event(
+            r#"{"event":"running","harness_id":"x"}"#
+        )));
+    }
 
     #[test]
     fn restart_delay_doubles_up_to_the_cap() {

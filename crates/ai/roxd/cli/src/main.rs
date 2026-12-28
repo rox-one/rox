@@ -253,6 +253,8 @@ enum ConfigSelectionError {
         suggestion: ProfileName,
     },
     #[error(transparent)]
+    Foreign(#[from] config::owner::ForeignConfig),
+    #[error(transparent)]
     Lock(#[from] LockError),
     #[error(transparent)]
     Adopt(#[from] profiles::AdoptError),
@@ -279,6 +281,7 @@ fn select_tui_config(
 ) -> Result<(ConfigSelection, ConfigLock), ConfigSelectionError> {
     if config.is_some() || profile.is_some() {
         let selection = ConfigSelection::resolve(config, profile)?;
+        config::refuse_foreign(&selection.path)?;
         let lock = config::lock(&selection.path)?;
         return Ok((selection, lock));
     }
@@ -298,6 +301,7 @@ fn select_tui_config(
         return Ok((adopted.selection, lock));
     }
     let selection = ConfigSelection::default_in(&home);
+    config::refuse_foreign(&selection.path)?;
     let path = match config::lock(&selection.path) {
         Ok(lock) => return Ok((selection, lock)),
         Err(LockError::Held { path }) => path,
@@ -321,6 +325,7 @@ fn select_tui_config(
         return Err(ConfigSelectionError::DefaultServed { path, suggestion });
     };
     let selection = ConfigSelection::profile_in(&home, profile);
+    config::refuse_foreign(&selection.path)?;
     let lock = config::lock(&selection.path)?;
     Ok((selection, lock))
 }
