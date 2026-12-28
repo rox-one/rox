@@ -29,8 +29,6 @@ export type SettingsTab =
   | 'Calls'
   | 'Tasks'
   | 'Account'
-  | 'Rox Overview'
-  | 'Profile & Privacy'
   | 'Security & Devices'
   | 'Drive Storage'
   | 'Inference Keys'

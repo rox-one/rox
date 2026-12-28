@@ -4,6 +4,8 @@ pub mod bounded_html;
 pub mod generic_email;
 pub mod inline_images;
 pub mod normalize_contact;
+#[cfg(feature = "off_async_workers")]
+pub mod off_async_workers;
 pub mod rox_sender;
 pub mod sanitizer;
 pub mod token_cache_key;

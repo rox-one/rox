@@ -1,10 +1,10 @@
 export default {
-  title: 'API Keys',
-  createKey: 'Create key',
+  title: 'App API keys',
+  createKey: 'Create app key',
   yourKeys: 'Your keys',
   loading: 'Loading API keys',
   loadFailed: 'Couldn’t load API keys.',
-  createFirst: 'Create your first API key',
+  createFirst: 'Create your first app key',
   createFirstText:
     'Use a key to call Rox on your behalf. The full secret is shown only at creation.',
   createFailed: 'Failed to create API key',
@@ -13,7 +13,7 @@ export default {
   deleted: 'API key deleted',
   deleteFailed: 'Failed to delete API key',
   created: 'API key created',
-  newKey: 'New API key',
+  newKey: 'New app key',
   close: 'Close',
   name: 'Name',
   namePlaceholder: 'e.g. CI, local scripts',
@@ -42,5 +42,8 @@ export default {
   expired: 'Expired',
   expiredAt: 'Expired {{date}}',
   expiresAt: 'Expires {{date}}',
+  neverExpiresHint: 'Key will never expire unless deleted.',
+  chooseDate: 'Choose a future date for this key to expire.',
+  customDate: 'Custom expiration date',
   expiresOn: 'Expires on {{date}}.',
 };

@@ -25,8 +25,12 @@ export type SiteIconName =
   | 'link'
   | 'lock'
   | 'mail'
+  | 'note'
+  | 'plugin'
+  | 'review'
   | 'routine'
   | 'search'
+  | 'skill'
   | 'start'
   | 'table'
   | 'task'
@@ -40,10 +44,13 @@ export type ProductLink = {
   href?: string;
 };
 
-export const PRODUCT_GROUPS: readonly {
+export type ProductGroup = {
   title: string;
   items: readonly ProductLink[];
-}[] = [
+};
+
+/** The names and icons follow the sections of the app. */
+const WORKSPACE_GROUPS: readonly ProductGroup[] = [
   {
     title: 'Общение',
     items: [
@@ -62,7 +69,7 @@ export const PRODUCT_GROUPS: readonly {
       {
         icon: 'call',
         title: 'Звонки',
-        description: 'С записью и расшифровкой',
+        description: 'Видео с живой расшифровкой',
         href: '/calls',
       },
       {
@@ -85,7 +92,7 @@ export const PRODUCT_GROUPS: readonly {
       {
         icon: 'doc',
         title: 'Документы',
-        description: 'Совместная правка и упоминания',
+        description: 'Тексты и заметки с таблицами',
         href: '/documents',
       },
       {
@@ -131,42 +138,90 @@ export const PRODUCT_GROUPS: readonly {
       },
     ],
   },
+];
+
+const AI_LINKS: readonly ProductLink[] = [
   {
+    icon: 'agent',
     title: 'Агенты',
-    items: [
-      {
-        icon: 'agent',
-        title: 'Агенты',
-        description: 'Работают в чатах и задачах',
-        href: '/agents',
-      },
-      {
-        icon: 'routine',
-        title: 'Автоматизации',
-        description: 'Запуск по расписанию и событию',
-        href: '/routines',
-      },
-      {
-        icon: 'connect',
-        title: 'Свой ИИ',
-        description: 'Подключение по MCP',
-        href: OPEN.mcp ? '/docs/AI/mcp/overview' : undefined,
-      },
-      {
-        icon: 'search',
-        title: 'Поиск',
-        description: 'По всему, к чему есть доступ',
-        href: '/docs/product/search',
-      },
-    ],
+    description: 'Работают в чатах и задачах',
+    href: '/agents',
   },
+  {
+    icon: 'routine',
+    title: 'Сценарии',
+    description: 'Запуск по расписанию и событию',
+    href: '/routines',
+  },
+  {
+    icon: 'skill',
+    title: 'Навыки',
+    description: 'Инструкции, которым следуют агенты',
+    href: '/skills',
+  },
+  {
+    icon: 'connect',
+    title: 'Свой ИИ',
+    description: 'Подключение по MCP',
+    href: OPEN.mcp ? '/docs/AI/mcp/overview' : undefined,
+  },
+];
+
+const EXTENSION_LINKS: readonly ProductLink[] = [
+  {
+    icon: 'plugin',
+    title: 'Плагины',
+    description: 'Дополнения и боты для Rox',
+    href: '/plugins',
+  },
+  {
+    icon: 'review',
+    title: 'GitHub',
+    description: 'Проверка кода внутри Rox',
+    href: '/github',
+  },
+  {
+    icon: 'code',
+    title: 'SDK',
+    description: 'Свои приложения на TypeScript',
+    href: '/sdk',
+  },
+];
+
+export const PRODUCT_GROUPS: readonly ProductGroup[] = [
+  ...WORKSPACE_GROUPS,
+  { title: 'ИИ', items: AI_LINKS },
+];
+
+export type HeaderMenu = {
+  id: string;
+  title: string;
+  groups: readonly ProductGroup[];
+};
+
+export type HeaderLink = {
+  title: string;
+  href: string;
+  /** Always wears the «New» badge. */
+  isNew?: boolean;
+};
+
+/** The five sections of the header, in order. The rest lives in the footer. */
+export const HEADER_ITEMS: readonly (HeaderMenu | HeaderLink)[] = [
+  { id: 'workspace', title: 'Единое приложение', groups: WORKSPACE_GROUPS },
+  { id: 'ai', title: 'ИИ', groups: [{ title: 'ИИ', items: AI_LINKS }] },
+  { title: 'Документация', href: DOCS_PATH },
+  {
+    id: 'extensions',
+    title: 'Расширения',
+    groups: [{ title: 'Расширения', items: EXTENSION_LINKS }],
+  },
+  { title: 'Changelog', href: CHANGELOG_PATH, isNew: true },
 ];
 
 export type SiteLink = {
   title: string;
-  /** A planned page has no address yet: it is shown as text marked «Скоро». */
-  href?: string;
-  description?: string;
+  href: string;
 };
 
 /** The page always opens Rox in the browser; the apps join it once published. */
@@ -176,97 +231,20 @@ export const DOWNLOAD_LINK = {
   href: '/download',
 };
 
-export const MAIN_LINKS: readonly (SiteLink & { href: string })[] = [
-  { title: 'Агенты', href: '/agents' },
-  { title: 'Разработчикам', href: '/sdk' },
-  { title: 'Документация', href: DOCS_PATH },
+export const FOOTER_LINKS: readonly SiteLink[] = [
   { title: 'Тарифы', href: '/pricing' },
-];
-
-export const RESOURCE_LINKS: readonly SiteLink[] = [
-  {
-    title: 'Что нового',
-    href: CHANGELOG_PATH,
-    description: 'Журнал изменений',
-  },
-  { title: 'Каталог', description: 'Данные об ИИ и расширения' },
-  {
-    ...DOWNLOAD_LINK,
-    description: 'В браузере, на компьютере и телефоне',
-  },
-  {
-    title: 'Поддержка',
-    href: '/docs/support',
-    description: 'Ответы и связь с нами',
-  },
-];
-
-export const FOOTER_GROUPS: readonly {
-  title: string;
-  links: readonly SiteLink[];
-}[] = [
-  {
-    title: 'Продукт',
-    links: [
-      { title: 'Почта', href: '/email' },
-      { title: 'Чаты', href: '/channels' },
-      { title: 'Задачи', href: '/tasks' },
-      { title: 'Документы', href: '/documents' },
-      { title: 'Звонки', href: '/calls' },
-      { title: 'CRM', href: '/crm' },
-      { title: 'Агенты', href: '/agents' },
-      { title: 'Тарифы', href: '/pricing' },
-    ],
-  },
-  {
-    title: 'Ресурсы',
-    links: [
-      { title: 'Документация', href: DOCS_PATH },
-      { title: 'Переход на Rox', href: '/docs/switch-to-macro' },
-      { title: 'Что заменяет Rox', href: '/replace-apps' },
-      { title: 'Что нового', href: CHANGELOG_PATH },
-      DOWNLOAD_LINK,
-      { title: 'Поддержка', href: '/docs/support' },
-    ],
-  },
-  {
-    title: 'Разработчикам',
-    links: [
-      { title: 'SDK', href: '/sdk' },
-      {
-        title: 'Подключение по MCP',
-        href: OPEN.mcp ? '/docs/AI/mcp/overview' : undefined,
-      },
-      { title: 'GitHub в Rox', href: '/github' },
-      { title: 'Навыки', href: '/skills' },
-      { title: 'Исходный код', href: GITHUB_URL },
-    ],
-  },
-  {
-    title: 'Направления',
-    links: [
-      { title: 'Rox One', href: '/' },
-      { title: 'Rox Computer', href: 'https://rox.computer' },
-      { title: 'Rox Directory' },
-      { title: 'Rox Security' },
-      { title: 'Rox Media' },
-      { title: 'Rox Ventures', href: 'https://rox.ventures' },
-    ],
-  },
-  {
-    title: 'Компания',
-    links: [
-      { title: 'Безопасность', href: '/docs/security' },
-      ...(OPEN.legal
-        ? [
-            { title: 'Партнёрам', href: '/partners' },
-            { title: 'Условия', href: '/terms' },
-            { title: 'Конфиденциальность', href: '/privacy' },
-            { title: 'Все документы', href: '/legal' },
-          ]
-        : []),
-    ],
-  },
+  DOWNLOAD_LINK,
+  { title: 'Что заменяет Rox', href: '/replace-apps' },
+  { title: 'Переезд в Rox', href: '/docs/switch-to-macro' },
+  { title: 'Безопасность', href: '/docs/security' },
+  { title: 'Поддержка', href: '/docs/support' },
+  { title: 'Исходный код', href: GITHUB_URL },
+  ...(OPEN.legal
+    ? [
+        { title: 'Условия', href: '/terms' },
+        { title: 'Конфиденциальность', href: '/privacy' },
+      ]
+    : []),
 ];
 
 /** Links that leave the website open in a new tab. */

@@ -30,8 +30,6 @@ import {
   ContactsDirectory,
   InferenceKeys,
   InferenceUsage,
-  Overview,
-  ProfilePrivacy,
   SecurityDevices,
   StorageDrive,
   TeamWorkspace,
@@ -80,16 +78,6 @@ export function SettingsTabContent(props: {
     props.tab === tab && isAvailable(tab);
   return (
     <Suspense fallback={<SettingsPageSkeleton />}>
-      <Show when={isCurrentTab('Rox Overview')}>
-        <WithAccountScope>
-          <Overview onNavigateTab={(tab) => selectTab(tab)} />
-        </WithAccountScope>
-      </Show>
-      <Show when={isCurrentTab('Profile & Privacy')}>
-        <WithAccountScope>
-          <ProfilePrivacy />
-        </WithAccountScope>
-      </Show>
       <Show when={isCurrentTab('Security & Devices')}>
         <WithAccountScope>
           <SecurityDevices />
@@ -121,7 +109,9 @@ export function SettingsTabContent(props: {
         </WithAccountScope>
       </Show>
       <Show when={isCurrentTab('Account')}>
-        <Account />
+        <WithAccountScope>
+          <Account onNavigateTab={(tab) => selectTab(tab)} />
+        </WithAccountScope>
       </Show>
       <Show when={isCurrentTab('Email')}>
         <EmailSettings displayOptions={!props.phone} />

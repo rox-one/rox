@@ -58,7 +58,7 @@ export default {
   tokenNone: 'No token was generated.',
   botToken: 'Bot token',
   botTokenHelp:
-    'Use with the Rox SDK, or send as x-macro-channel-bot-token for webhooks.',
+    'Use with the Rox SDK, or send as x-rox-channel-bot-token for webhooks.',
   example: 'Example request',
   exampleHelp: 'Copy and run',
   inviteForUrl:

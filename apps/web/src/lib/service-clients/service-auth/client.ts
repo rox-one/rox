@@ -893,10 +893,10 @@ export const authServiceClient = {
   },
 
   // HTTP methods (migrated from RPC)
-  async getLegacyUserPermissions() {
+  async getLegacyUserPermissions(options?: { signal?: AbortSignal }) {
     const result = await fetchWithAuth<GetLegacyUserPermissionsResponse>(
       `${authHost}/user/legacy_user_permissions`,
-      { method: 'GET' }
+      { method: 'GET', signal: options?.signal }
     );
 
     return result.map((data) => ({

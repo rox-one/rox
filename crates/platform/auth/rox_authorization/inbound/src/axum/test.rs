@@ -1310,8 +1310,9 @@ async fn malformed_internal_organization_is_ignored() {
 
 #[test]
 fn bot_header_constants_use_the_resolved_names() {
-    assert_eq!(BOT_TOKEN_HEADER, "x-macro-bot-token");
-    assert_eq!(BOT_SCOPE_HEADER, "x-macro-bot-scope");
+    assert_eq!(BOT_TOKEN_HEADERS, ["x-rox-bot-token", "x-macro-bot-token"]);
+    assert_eq!(BOT_SCOPE_HEADER, "x-rox-bot-scope");
+    assert_eq!(LEGACY_BOT_SCOPE_HEADER, "x-macro-bot-scope");
     assert_eq!(
         BOT_FOR_MACRO_USER_ID_HEADER,
         "x-macro-bot-for-macro-user-id"
@@ -1328,7 +1329,10 @@ fn bot_header_constants_use_the_resolved_names() {
 
 #[test]
 fn user_api_key_header_constant_uses_the_resolved_name() {
-    assert_eq!(USER_API_KEY_HEADER, "x-macro-user-api-key");
+    assert_eq!(
+        USER_API_KEY_HEADERS,
+        ["x-rox-user-api-key", "x-macro-user-api-key"]
+    );
 }
 
 #[tokio::test]
@@ -3508,5 +3512,64 @@ async fn explicit_tokens_and_plain_requests_skip_the_socket_origin_check() {
             AuthorizationCall::Jwt("bearer".to_string()),
             AuthorizationCall::Jwt("cookie".to_string()),
         ]
+    );
+}
+
+#[tokio::test]
+async fn renamed_headers_are_read_under_either_name() {
+    let (router, _service) = test_router();
+    let status = async |path: &str, headers: &[(&str, &str)]| {
+        let mut request = request(path);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        send(&router, empty_body(request)).await.0
+    };
+
+    let [key, legacy_key] = USER_API_KEY_HEADERS;
+    for headers in [
+        &[(key, VALID_USER_API_KEY)][..],
+        &[(legacy_key, VALID_USER_API_KEY)],
+        &[(key, VALID_USER_API_KEY), (legacy_key, VALID_USER_API_KEY)],
+    ] {
+        assert_eq!(
+            status("/required", headers).await,
+            StatusCode::OK,
+            "{headers:?}"
+        );
+    }
+    assert_eq!(
+        status(
+            "/required",
+            &[(key, VALID_USER_API_KEY), (legacy_key, "mak_other")]
+        )
+        .await,
+        StatusCode::BAD_REQUEST
+    );
+
+    let [token, legacy_token] = BOT_TOKEN_HEADERS;
+    for (token, scope) in [
+        (token, BOT_SCOPE_HEADER),
+        (legacy_token, LEGACY_BOT_SCOPE_HEADER),
+        (token, LEGACY_BOT_SCOPE_HEADER),
+    ] {
+        assert_eq!(
+            status("/bot", &[(token, "bot-bare"), (scope, "team")]).await,
+            StatusCode::OK,
+            "{token} with {scope}"
+        );
+    }
+    assert_eq!(
+        status(
+            "/bot",
+            &[
+                (token, "bot-bare"),
+                (BOT_SCOPE_HEADER, "user"),
+                (LEGACY_BOT_SCOPE_HEADER, "team"),
+            ]
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "two scopes that disagree name none"
     );
 }

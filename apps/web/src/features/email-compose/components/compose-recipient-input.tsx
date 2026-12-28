@@ -3,6 +3,7 @@ import {
   type RecipientSelectorProps,
 } from '@core/component/RecipientSelector';
 import { cn } from '@ui';
+import { withShownAddresses } from './shown-recipients';
 
 /** Email recipient chips and address completion, independent of a compose session. */
 export function ComposeRecipientInput(
@@ -11,6 +12,9 @@ export function ComposeRecipientInput(
   return (
     <RecipientSelector
       {...props}
+      setSelectedOptions={(recipients) =>
+        props.setSelectedOptions(withShownAddresses(recipients))
+      }
       hideBorder
       noPadding
       openOnFocus={props.openOnFocus ?? false}

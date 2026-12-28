@@ -18,7 +18,7 @@ use system_status_core::ports::SystemStatusService;
 /// reaches every user.
 ///
 /// Authenticate with a Macro session, or from a script with a personal API
-/// key (Settings → API keys) in the `x-macro-user-api-key` header. The body
+/// key (Settings → API keys) in the `x-rox-user-api-key` header. The body
 /// is the new status:
 ///
 /// - `{"status": "operational"}` clears the banner. It takes no message.

@@ -15,11 +15,10 @@ import {
 } from '@app/lib/split-router';
 import { createTestPolicy } from '@app/lib/split-router/tests/fixtures';
 import { setGlobalSplitManager } from '@app/signal/splitLayout';
-import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
 import { NavigationLayout } from '@components/app/sidebar-next/navigation-layout';
 import {
-  type SidebarDensity,
   SidebarPrefsProvider,
+  type SidebarStyle,
   useSidebarPrefs,
 } from '@components/app/sidebar-next/use-sidebar-prefs';
 import type {
@@ -37,7 +36,7 @@ import { createSignal, type ParentProps } from 'solid-js';
 import { render } from 'solid-js/web';
 
 const params = new URLSearchParams(window.location.search);
-const top = params.get('position') === 'top';
+const top = params.has('top');
 const topBar = params.has('broken')
   ? () => {
       throw new Error('The top bar is broken');
@@ -61,12 +60,12 @@ const manager: Partial<SplitManager> = {
 };
 setGlobalSplitManager(manager as SplitManager);
 
-/** Every destination on the navigation, in the density under test. */
+/** The look under test; without one, what a new person gets. */
 function Preferences(props: ParentProps) {
-  const { setSidebarDensity, setSidebarItemVisible } = useSidebarPrefs();
-  setSidebarDensity((params.get('density') ?? 'C') as SidebarDensity);
-  for (const item of SIDEBAR_NEXT_NAV_ITEMS)
-    setSidebarItemVisible(item.id, true);
+  const { setSidebarStyle } = useSidebarPrefs();
+  setSidebarStyle(
+    JSON.parse(params.get('look') ?? '{}') as Partial<SidebarStyle>
+  );
   return props.children;
 }
 

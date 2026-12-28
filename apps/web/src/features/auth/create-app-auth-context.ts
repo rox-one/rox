@@ -61,6 +61,8 @@ export function createAppAuthContext(): AuthContext {
       user: {
         id: data.userId,
         email: data.email ?? undefined,
+        handle: data.handle,
+        name: data.name ?? undefined,
         tutorialComplete: data.tutorialComplete === true,
         isAgent: data.isAgent === true,
       },

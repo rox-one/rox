@@ -5,6 +5,7 @@
 mod http_validator_test;
 
 use super::address_guard::{BlockedAddressFilteringResolver, SystemResolver};
+use super::http_delivery::{EVENT_HEADERS, EVENT_ID_HEADERS, SIGNATURE_HEADERS, TIMESTAMP_HEADERS};
 use reqwest::{
     Client, StatusCode, Url,
     dns::{Name, Resolve},
@@ -101,11 +102,17 @@ impl WebhookValidationClient for ReqwestWebhookValidationClient {
         let mut request = self
             .client
             .post(url)
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .header("X-Macro-Event", EVENT_NAME)
-            .header("X-Macro-Event-Id", event_id)
-            .header("X-Macro-Timestamp", &timestamp)
-            .header("X-Macro-Signature", signature);
+            .header(reqwest::header::CONTENT_TYPE, "application/json");
+        for (names, value) in [
+            (EVENT_HEADERS, EVENT_NAME),
+            (EVENT_ID_HEADERS, event_id.as_str()),
+            (TIMESTAMP_HEADERS, timestamp.as_str()),
+            (SIGNATURE_HEADERS, signature.as_str()),
+        ] {
+            for name in names {
+                request = request.header(name, value);
+            }
+        }
 
         for (name, value) in webhook.headers {
             if is_reserved_macro_header(&name) {
@@ -254,10 +261,15 @@ fn validate_endpoint_url(
 }
 
 pub(super) fn is_reserved_macro_header(name: &str) -> bool {
-    matches!(
-        name.to_ascii_lowercase().as_str(),
-        "x-macro-event" | "x-macro-event-id" | "x-macro-timestamp" | "x-macro-signature"
-    )
+    [
+        EVENT_HEADERS,
+        EVENT_ID_HEADERS,
+        TIMESTAMP_HEADERS,
+        SIGNATURE_HEADERS,
+    ]
+    .iter()
+    .flatten()
+    .any(|reserved| reserved.eq_ignore_ascii_case(name))
 }
 
 fn failure(status: Option<StatusCode>, message: impl Into<String>) -> WebhookValidationResult {

@@ -1,6 +1,8 @@
 import { t } from '@app/lib/i18n';
 import { SECTION_QUICK_ORDER } from '@components/app/section-quick-bar/section-quick-registry';
-import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
+import { customizableNavItems } from '@components/app/sidebar-next/nav-items';
+import { useNavItemGates } from '@components/app/sidebar-next/use-nav-item-gates';
+import { useSidebarPrefsOrFallback } from '@components/app/sidebar-next/use-sidebar-prefs';
 import {
   enableRoxOverhaulNav,
   enableRoxOverhaulSectionQuickBar,
@@ -30,6 +32,7 @@ type AppearanceHubViewProps = {
 
 /** Hub 2 · Appearance & Navigation: Themes · Navigation · Quick bars · Language & shortcuts. */
 export function AppearanceHubView(props: AppearanceHubViewProps) {
+  const gates = useNavItemGates(useSidebarPrefsOrFallback().prefs);
   const tabs = () =>
     getVisibleSubTabs('appearance', { isTouch: isTouchDevice() });
 
@@ -41,7 +44,7 @@ export function AppearanceHubView(props: AppearanceHubViewProps) {
         onSelect={props.onSubTabChange}
         counts={{
           themes: themes().length,
-          navigation: SIDEBAR_NEXT_NAV_ITEMS.length,
+          navigation: customizableNavItems(gates()).length,
           quickbars: SECTION_QUICK_ORDER.length,
         }}
       />

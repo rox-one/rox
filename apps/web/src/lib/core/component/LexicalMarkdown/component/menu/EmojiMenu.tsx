@@ -3,6 +3,7 @@ import { recordEmojiUsage } from '@core/component/Emoji/emojiUsage';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
 import { MenuScrollArea } from '@core/component/ScrollArea';
 import clickOutside from '@core/directive/clickOutside';
+import { interfaceScale } from '@core/util/interfaceScale';
 import { useIsKeyPressActive } from '@core/util/useIsKeyPressActive';
 import { InlineSearchNode } from '@rox-one/lexical-core';
 import { debounce } from '@solid-primitives/scheduled';
@@ -32,9 +33,10 @@ false && floatWithSelection;
 
 // py-1.5 on the menu container = 6px top + 6px bottom
 const MENU_DECORATION_HEIGHT = 12;
-const EMOJI_ITEM_HEIGHT = 32;
+/** A row's height; rows are sized in rem. */
+const emojiItemHeight = () => 32 * interfaceScale();
 const MAX_EMOJI_LIST_ITEMS = 7;
-const MAX_EMOJI_LIST_HEIGHT = MAX_EMOJI_LIST_ITEMS * EMOJI_ITEM_HEIGHT;
+const maxEmojiListHeight = () => MAX_EMOJI_LIST_ITEMS * emojiItemHeight();
 
 type EmojiMenuProps = {
   menu: MenuOperations;
@@ -98,21 +100,18 @@ export function EmojiMenu(props: EmojiMenuProps) {
   >(undefined);
   const contentMaxHeight = () => {
     const h = menuAvailableHeight();
-    if (h === undefined) return MAX_EMOJI_LIST_HEIGHT;
+    if (h === undefined) return maxEmojiListHeight();
     const availableContentHeight = Math.max(0, h - MENU_DECORATION_HEIGHT);
     const visibleItemCount = Math.floor(
-      availableContentHeight / EMOJI_ITEM_HEIGHT
+      availableContentHeight / emojiItemHeight()
     );
-    return Math.min(
-      MAX_EMOJI_LIST_HEIGHT,
-      visibleItemCount * EMOJI_ITEM_HEIGHT
-    );
+    return Math.min(maxEmojiListHeight(), visibleItemCount * emojiItemHeight());
   };
   const contentHeight = () => {
     const itemCount = emojiOptions().length;
     if (itemCount === 0) return 0;
-    const itemHeight = itemCount * EMOJI_ITEM_HEIGHT;
-    if (contentMaxHeight() < EMOJI_ITEM_HEIGHT) return EMOJI_ITEM_HEIGHT;
+    const itemHeight = itemCount * emojiItemHeight();
+    if (contentMaxHeight() < emojiItemHeight()) return emojiItemHeight();
     return Math.min(contentMaxHeight(), itemHeight);
   };
 
@@ -273,7 +272,7 @@ export function EmojiMenu(props: EmojiMenuProps) {
             reactiveOnContainer: props.editor.getRootElement(),
             useBlockBoundary: props.useBlockBoundary,
             onAvailableHeight: setMenuAvailableHeight,
-            fullHeight: MAX_EMOJI_LIST_HEIGHT + MENU_DECORATION_HEIGHT,
+            fullHeight: maxEmojiListHeight() + MENU_DECORATION_HEIGHT,
           }}
           use:clickOutside={() => {
             closeMenu();
@@ -301,7 +300,7 @@ export function EmojiMenu(props: EmojiMenuProps) {
                     data={emojiOptions()}
                     ref={setVirtualHandle}
                     scrollRef={scrollElement()}
-                    itemSize={EMOJI_ITEM_HEIGHT}
+                    itemSize={emojiItemHeight()}
                   >
                     {(emojiItem, index) => (
                       <EmojiItem

@@ -12747,6 +12747,7 @@ version = "0.1.0"
 dependencies = [
  "ammonia",
  "ego-tree",
+ "futures",
  "html2text",
  "html5ever 0.26.0",
  "lazy-regex",
@@ -12756,6 +12757,8 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "thiserror 2.0.18",
+ "tokio",
  "tracing",
  "workspace-hack",
 ]

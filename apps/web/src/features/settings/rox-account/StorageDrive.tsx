@@ -1,6 +1,7 @@
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import {
   SettingsCard,
@@ -13,6 +14,9 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { QueryNotice } from './QueryNotice';
+import { StorageMeter } from './StorageMeter';
+import { formatSecurityDate } from './session-display';
 import type { StoragePersonalSnapshot } from './types';
 import { formatBytes } from './types';
 
@@ -103,9 +107,14 @@ export function StorageDrive() {
         }
       >
         <Show when={query.loading()}>
-          <div role="status" class="text-sm text-ink-muted">
-            {t('roxAccount.statusLoading')}
-          </div>
+          <Skeleton.Root label={t('roxAccount.statusLoading')}>
+            <Skeleton.Line size="title" width="1/3" />
+            <Skeleton.Line size="base" />
+            <Skeleton.Line size="base" width="4/5" />
+          </Skeleton.Root>
+        </Show>
+        <Show when={query.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
         </Show>
 
         <Show when={query.data()}>
@@ -120,11 +129,12 @@ export function StorageDrive() {
                 }
               >
                 <SettingsCard>
-                  <SettingsRow label={t('roxAccount.storageUsedPersonal')}>
-                    <span class="text-sm font-medium text-ink">
-                      {formatBytes(data().usedPersonalBytes, formatLocale())}
-                    </span>
-                  </SettingsRow>
+                  <StorageMeter
+                    quotaBytes={data().quotaBytes}
+                    usedPersonalBytes={data().usedPersonalBytes}
+                    teamUsedBytes={data().teamUsedFromMyShareBytes}
+                    freeBytes={data().freeBytes}
+                  />
                   <SettingsRow label={t('roxAccount.storageTrash')}>
                     <span class="text-sm text-ink-muted">
                       {formatBytes(data().trashBytes, formatLocale())}
@@ -133,19 +143,6 @@ export function StorageDrive() {
                   <SettingsRow label={t('roxAccount.storageUploadReserve')}>
                     <span class="text-sm text-ink-muted">
                       {formatBytes(data().uploadReserveBytes, formatLocale())}
-                    </span>
-                  </SettingsRow>
-                  <SettingsRow label={t('roxAccount.storageTeamFromShare')}>
-                    <span class="text-sm text-ink-muted">
-                      {formatBytes(
-                        data().teamUsedFromMyShareBytes,
-                        formatLocale()
-                      )}
-                    </span>
-                  </SettingsRow>
-                  <SettingsRow label={t('roxAccount.storageFreeOfQuota')}>
-                    <span class="text-sm font-medium text-ink">
-                      {formatBytes(data().freeBytes, formatLocale())}
                     </span>
                   </SettingsRow>
                 </SettingsCard>
@@ -175,7 +172,9 @@ export function StorageDrive() {
                           );
                         }}
                       />
-                      <span class="text-xs text-ink-muted">GB</span>
+                      <span class="text-sm text-ink-muted">
+                        {t('roxAccount.storageGigabytes')}
+                      </span>
                       <Button
                         variant="primary"
                         size="sm"
@@ -202,8 +201,8 @@ export function StorageDrive() {
                     role="status"
                     class={
                       projectedDeficitBytes() > 0
-                        ? 'border-t border-edge-muted bg-alert-bg px-4 py-2.5 text-xs text-alert-ink'
-                        : 'border-t border-edge-muted px-4 py-2.5 text-xs text-ink-muted'
+                        ? 'bg-alert-bg px-4 py-2.5 text-sm text-alert-ink'
+                        : 'px-4 py-2.5 text-sm text-ink-muted'
                     }
                   >
                     <span class="font-medium">
@@ -235,7 +234,7 @@ export function StorageDrive() {
                     {(file) => (
                       <SettingsRow
                         label={file.name}
-                        description={file.updatedAt}
+                        description={formatSecurityDate(file.updatedAt)}
                       >
                         <span class="text-sm text-ink-muted">
                           {formatBytes(file.sizeBytes, formatLocale())}

@@ -20,16 +20,20 @@ import '../../styles/body-headings.css';
 import '../../features/setup/cream-preview.css';
 import '../../styles/site-tokens.css';
 import '../../features/marketing/components/site-cta.css';
-import { DemoMentionMenu } from '../../features/marketing/components/DemoMentionMenu';
 import { SiteFooter } from '../../features/marketing/components/SiteFooter';
 import { SiteHeader } from '../../features/marketing/components/SiteHeader';
 import { OPEN } from '../../features/marketing/core/availability';
 import { HomePage } from '../../features/marketing/views/HomePage';
 import { applyTheme } from '../../lib/theme/utils/themeUtils';
-import { DialogTheme } from '../components/dialogs/DialogTheme';
 import { UtilWrap } from '../components/utils/UtilWrap';
 import { analytics } from '../utils/utilAnalytic';
 
+// Only the drawn editors of the product pages can mention something.
+const DemoMentionMenu = lazy(() =>
+  import('../../features/marketing/components/DemoMentionMenu').then(
+    (module) => ({ default: module.DemoMentionMenu })
+  )
+);
 const RouteReplaceApps = lazy(
   () => import('../../features/marketing/views/ReplaceAppsPage')
 );
@@ -268,7 +272,11 @@ const RootLayout: ParentComponent = (props) => {
 
   return (
     <>
-      <DemoMentionMenu />
+      <Show when={!isServer && !isFullWidth()}>
+        <Suspense>
+          <DemoMentionMenu />
+        </Suspense>
+      </Show>
       <Show
         when={location.pathname === '/demo'}
         fallback={
@@ -310,7 +318,6 @@ const RootLayout: ParentComponent = (props) => {
                 <SiteFooter />
               </Show>
             </div>
-            <DialogTheme />
           </>
         }
       >
