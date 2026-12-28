@@ -307,6 +307,13 @@ What a change costs depends on what it changes, not on the size of the scene:
   view first, and `data-graphics-pending` is on the surface until that is done.
   Images, videos, documents and artifacts stay in the page once drawn, because
   they hold state of their own. Text smaller than about 4 pixels is drawn as lines.
+- While the scale keeps changing, only what the view lacks is drawn. Shapes out of
+  reach leave the page 150 ms after the zoom stops.
+- A move gives what it takes along (`carriedShapes`: the shapes and the connectors
+  between them) one CSS `translate`. Only connectors across the edge of the
+  selection are routed and drawn again on each step.
+- `contain: layout size` on every item keeps a change inside a shape from laying
+  out the scene, so a shape has to draw at the size its `bounds` give.
 
 `tests/incremental-scene.test.ts` compares this with a scene read from scratch
 after random edits, undo and merges.

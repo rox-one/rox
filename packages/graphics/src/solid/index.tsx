@@ -18,9 +18,16 @@ import {
   resizeCursor,
 } from '../browser';
 import { selectionTarget } from '../browser/selection-target';
-import { corners, cssMatrix, IDENTITY, transformPoint } from '../core/affine';
+import {
+  corners,
+  cssMatrix,
+  IDENTITY,
+  multiply,
+  transformPoint,
+  translation,
+} from '../core/affine';
 import { screenToWorld, worldToScreen } from '../core/camera';
-import { connectorWorldView } from '../core/connectors';
+import { carriedShapes, connectorWorldView } from '../core/connectors';
 import type { GraphicsEditor } from '../core/editor';
 import type { GraphicsDocument, Point, ShapeItem } from '../core/model';
 import { isRadiusHandle } from '../core/radius';
@@ -66,6 +73,9 @@ import {
 
 /** How far from a connector's endpoint a finger still takes it, on screen. */
 const TOUCH_ENDPOINT_REACH = 16;
+
+const NOTHING: ReadonlySet<string> = new Set();
+const NO_BOX = { width: 0, height: 0 };
 
 const CONNECTOR_ENDS = ['start', 'end'] as const;
 
@@ -224,16 +234,6 @@ export function GraphicsSurface(props: {
   const overrides = createMemo(
     () => projection.session().transform?.nodes ?? emptyOverrides
   );
-  const mounts = createSceneMounts({
-    enabled: () => !!props.drawVisible,
-    scene,
-    overrides,
-    camera: projection.camera,
-    size,
-  });
-  const isTransformed = createSelector(mounts.transformed, (id: string, ids) =>
-    ids.has(id)
-  );
   // A surface that leaves one finger to the page lets it pan and scroll on;
   // otherwise every touch is the canvas's.
   const yieldsToPage = () => props.input?.yieldToPage?.();
@@ -251,12 +251,16 @@ export function GraphicsSurface(props: {
     selectedShapeIds(scene(), selected())
   );
   const moving = projection.moving;
-  const movingShapes = createMemo(
-    () => new Set(moving() ? selectedShapes() : [])
+  const isSelectedShape = createSelector(
+    createMemo(() => new Set(selectedShapes())),
+    (id: string, ids) => ids.has(id)
   );
-  const contentOverrides = createMemo(() =>
-    moving() ? emptyOverrides : overrides()
+  // What a move takes along as it is only gets an offset; drawing hundreds of
+  // shapes and connectors again on every frame would not keep up with a hand.
+  const carried = createMemo(() =>
+    moving() ? carriedShapes(scene(), new Set(selectedShapes())) : NOTHING
   );
+  const isCarried = createSelector(carried, (id: string, ids) => ids.has(id));
   // Every selected root receives the same world-space translation. Keep the
   // flat paint order, including unselected shapes between moving ones.
   const moveOffset = createMemo(() => {
@@ -266,41 +270,44 @@ export function GraphicsSurface(props: {
     const next = worldMatrix(scene(), id, overrides());
     return { x: next[4] - base[4], y: next[5] - base[5] };
   });
-  const moveElements = new Map<string, Set<HTMLElement | SVGElement>>();
-  let translatedElements = new Set<HTMLElement | SVGElement>();
-  const registerMoveElement = (
-    id: string,
-    element: HTMLElement | SVGElement
-  ) => {
-    const elements =
-      moveElements.get(id) ?? new Set<HTMLElement | SVGElement>();
-    elements.add(element);
-    moveElements.set(id, elements);
+  const mounts = createSceneMounts({
+    enabled: () => !!props.drawVisible,
+    scene,
+    overrides,
+    moved: () => (moving() ? moveOffset() : undefined),
+    camera: projection.camera,
+    size,
+  });
+  const isTransformed = createSelector(mounts.transformed, (id: string, ids) =>
+    ids.has(id)
+  );
+  const moveElements = new Map<string, HTMLElement>();
+  let translatedElements = new Set<HTMLElement>();
+  const registerMoveElement = (id: string, element: HTMLElement) => {
+    moveElements.set(id, element);
     untrack(() => {
-      if (movingShapes().has(id) && scene().items[id]?.type !== 'connector') {
+      if (carried().has(id)) {
         const offset = moveOffset();
         element.style.translate = `${offset.x}px ${offset.y}px`;
         translatedElements.add(element);
       }
     });
     onCleanup(() => {
-      elements.delete(element);
-      if (!elements.size) moveElements.delete(id);
+      if (moveElements.get(id) === element) moveElements.delete(id);
       translatedElements.delete(element);
     });
   };
-  // Update only the moving wrappers and outlines. Inherited CSS variables would
+  // Update only the moving wrappers. Inherited CSS variables would
   // invalidate styles throughout the scene, including every embedded subtree.
   createRenderEffect(() => {
     const offset = moveOffset();
     const translate = `${offset.x}px ${offset.y}px`;
-    const next = new Set<HTMLElement | SVGElement>();
-    for (const id of movingShapes()) {
-      if (scene().items[id]?.type === 'connector') continue;
-      for (const element of moveElements.get(id) ?? []) {
-        element.style.translate = translate;
-        next.add(element);
-      }
+    const next = new Set<HTMLElement>();
+    for (const id of carried()) {
+      const element = moveElements.get(id);
+      if (!element) continue;
+      element.style.translate = translate;
+      next.add(element);
     }
     for (const element of translatedElements) {
       if (!next.has(element)) element.style.removeProperty('translate');
@@ -448,13 +455,11 @@ export function GraphicsSurface(props: {
           {(id) => {
             const initial = scene().items[id];
             if (!isShape(initial)) return null;
-            const isConnector = () => scene().items[id]?.type === 'connector';
             const textVisible = mounts.createTextVisible(id);
             const ownOverrides = () =>
               isTransformed(id) ? overrides() : emptyOverrides;
-            // Connectors can change their routes when either bound end moves.
             const shapeOverrides = () =>
-              isConnector() || !moving() ? ownOverrides() : emptyOverrides;
+              isCarried(id) ? emptyOverrides : ownOverrides();
             const item = createMemo(
               () => resolvedShape(scene(), id, shapeOverrides()) ?? initial
             );
@@ -481,11 +486,17 @@ export function GraphicsSurface(props: {
                 : shape;
             });
             const view = createShapeView(renderedItem, () =>
-              isConnector()
+              boundConnector()
                 ? renderedItem().transform
                 : (resolvedShape(scene(), id, ownOverrides()) ?? initial)
                     .transform
             );
+            // A connector draws outside its box, whose size would only make the
+            // whole scene lay out again each time an end moves.
+            const box = () =>
+              view.type === 'connector'
+                ? NO_BOX
+                : shapeDefinition(view.type).bounds(view);
             const scale = createMemo(
               () =>
                 projection.scale() *
@@ -499,8 +510,10 @@ export function GraphicsSurface(props: {
                   position: 'absolute',
                   left: '0',
                   top: '0',
-                  width: `${shapeDefinition(view.type).bounds(view).width}px`,
-                  height: `${shapeDefinition(view.type).bounds(view).height}px`,
+                  width: `${box().width}px`,
+                  height: `${box().height}px`,
+                  // What changes inside one shape lays out that shape alone.
+                  contain: 'layout size',
                   'transform-origin': '0 0',
                   isolation: 'isolate',
                   transform: cssMatrix(boundConnector() ? IDENTITY : world()),
@@ -581,40 +594,52 @@ export function GraphicsSurface(props: {
                 />
               )}
             </For>
-            <For each={indicatedShapes()}>
-              {(id) => {
-                const initial = scene().items[id];
-                if (!isShape(initial)) return null;
-                const isConnector = () =>
-                  scene().items[id]?.type === 'connector';
-                const projection = createMemo(() =>
-                  shapeProjection(
-                    scene(),
-                    id,
-                    isConnector() ? overrides() : contentOverrides()
-                  )
-                );
-                const transform = createMemo(
-                  () => projection().transform,
-                  undefined,
-                  {
-                    equals: (a, b) => a.every((value, i) => value === b[i]),
-                  }
-                );
-                const view = createShapeView(
-                  () => projection().item ?? initial
-                );
-                return (
-                  <ShapeSelectionOutline
-                    ref={(element) => registerMoveElement(id, element)}
-                    item={view}
-                    transform={transform()}
-                    color={SELECTION_COLOR}
-                    hovered={!selectedShapes().includes(id)}
-                  />
-                );
+            {/* The outlines move as one. A connector that bends instead takes
+                the offset back. */}
+            <g
+              style={{
+                translate: moving()
+                  ? `${moveOffset().x}px ${moveOffset().y}px`
+                  : undefined,
               }}
-            </For>
+            >
+              <For each={indicatedShapes()}>
+                {(id) => {
+                  const initial = scene().items[id];
+                  if (!isShape(initial)) return null;
+                  const projection = createMemo(() =>
+                    shapeProjection(
+                      scene(),
+                      id,
+                      isCarried(id) ? emptyOverrides : overrides()
+                    )
+                  );
+                  const transform = createMemo(
+                    () => {
+                      const { transform } = projection();
+                      if (!moving() || isCarried(id)) return transform;
+                      const { x, y } = moveOffset();
+                      return multiply(translation(-x, -y), transform);
+                    },
+                    undefined,
+                    {
+                      equals: (a, b) => a.every((value, i) => value === b[i]),
+                    }
+                  );
+                  const view = createShapeView(
+                    () => projection().item ?? initial
+                  );
+                  return (
+                    <ShapeSelectionOutline
+                      item={view}
+                      transform={transform()}
+                      color={SELECTION_COLOR}
+                      hovered={!isSelectedShape(id)}
+                    />
+                  );
+                }}
+              </For>
+            </g>
           </g>
           <Show
             when={
