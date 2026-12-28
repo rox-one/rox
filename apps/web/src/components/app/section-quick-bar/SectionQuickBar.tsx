@@ -201,7 +201,7 @@ export function SectionQuickBar(props: SectionQuickBarProps) {
                   aria-pressed={props.pressed?.[tile.actionKey]}
                   onClick={() => handlerOf(tile)?.()}
                   class={cn(
-                    'group flex shrink-0 snap-start items-start gap-2.5 rounded-xl border border-edge-muted bg-panel text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ',
+                    'group flex shrink-0 snap-start items-start gap-2.5 rounded-xl border border-edge-muted bg-panel text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent mercury:border-transparent mercury:bg-(--segment-track)',
                     props.compact
                       ? 'w-[200px] px-2.5 py-2'
                       : 'w-[224px] px-3 py-2.5',

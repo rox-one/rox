@@ -5,8 +5,14 @@ import { motionEngines, warmUpMotion } from './engines';
 import { APPEAR_EASE, MOTION_MS, MOVE_EASE } from './timing';
 
 /** How the groups that carry a lens mark their chosen option. */
-const SELECTED = ':is([data-active], [data-checked], [aria-selected="true"])';
-const SELECTION_ATTRIBUTES = ['data-active', 'data-checked', 'aria-selected'];
+const SELECTED =
+  ':is([data-active], [data-checked], [aria-selected="true"], [data-view-sidebar-item][aria-current])';
+const SELECTION_ATTRIBUTES = [
+  'data-active',
+  'data-checked',
+  'aria-selected',
+  'aria-current',
+];
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -87,7 +93,7 @@ export function attachSelectionLens(
   };
 
   const settle = () => {
-    // Outside Mercury the lens has no box, and neither does a hidden group.
+    // A hidden group has no box to stand in.
     if (!option?.isConnected || lens.offsetParent === null) {
       goal = undefined;
       lens.style.opacity = '0';

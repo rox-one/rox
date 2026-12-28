@@ -388,7 +388,11 @@ function pillStateClasses(joined: boolean, ink: boolean) {
             'data-checked:border-edge-button',
             'mercury:data-checked:border-transparent',
           ],
-          'data-checked:overlay-active data-checked:text-ink touch:min-h-8'
+          !joined &&
+            'mercury:not-touch:border-transparent mercury:not-touch:bg-transparent',
+          'data-checked:overlay-active data-checked:text-ink touch:min-h-8',
+          !joined &&
+            'mercury:not-touch:data-checked:bg-(--segment-thumb) mercury:not-touch:data-checked:bg-none mercury:not-touch:data-checked:shadow-(--segment-thumb-shadow)'
         )
   );
 }

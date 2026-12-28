@@ -89,7 +89,13 @@ export function arrive(
   const { x = 0, y = 0 } = from;
   const arrival = engines.move(
     surface,
-    { transform: [`translate(${x}px, ${y}px) scale(0.98)`, 'none'] },
+    {
+      // `none` has no scale to move to, so the end is spelled out.
+      transform: [
+        `translate(${x}px, ${y}px) scale(0.98)`,
+        'translate(0px, 0px) scale(1)',
+      ],
+    },
     { type: 'spring', visualDuration: MOTION_MS.panel / 1000, bounce: 0.12 }
   );
   void arrival.then(() => {

@@ -151,6 +151,35 @@ html[data-theme-finish='mercury'][data-theme-light] {
     --float-shadow: var(--glass-shadow);
   }
 
+  /* A chosen filter is lit by the accent instead of pressed into the page. */
+  [data-button][aria-pressed='true']:is([data-variant='secondary'], [data-variant='outline']) {
+    background-color: color-mix(in oklab, var(--color-accent) 10%, var(--color-control));
+    border-color: color-mix(in oklab, var(--color-accent) 42%, transparent);
+  }
+
+  /* What is still loading is a hint of the content, not a gray block. */
+  [aria-busy='true'],
+  .skeleton-reveal {
+    --color-skeleton: color-mix(in oklab, var(--color-ink) 6%, transparent);
+    --color-skeleton-sweep: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  }
+
+  /* Hours and days off are a breath darker, and never twice over. */
+  .calendar-view[data-highlight-weekends='true'] .fc :is(.fc-day-sat, .fc-day-sun) {
+    background-color: color-mix(in oklab, var(--color-ink) 1.6%, transparent);
+  }
+
+  .calendar-view[data-show-working-hours='true'] .fc .fc-non-business {
+    background: color-mix(in oklab, var(--color-ink) 1.8%, transparent);
+  }
+
+  /* A group's header is a band of the list under it. */
+  [data-resting='band'] {
+    --color-composer: transparent;
+    --glass-shadow: none;
+    --float-shadow: none;
+  }
+
   /* The icon of the page a person is on carries the accent; its row stays
      neutral. */
   [data-view-sidebar-item][aria-current] [data-view-sidebar-icon] {
@@ -237,9 +266,22 @@ html[data-theme-finish='mercury'] {
    Light enters at its top edge and leaves, tinted, at the lower one. The option
    over it drops the backing it has elsewhere. */
 html[data-theme-finish='mercury'][data-theme-light] {
+  [data-lens-group] {
+    isolation: isolate;
+  }
+
   [data-lens-group] [data-checked],
-  [data-lens-group] [data-active] {
+  [data-lens-group] [data-active],
+  [data-lens-group] > [role='tab'][aria-selected='true'],
+  [data-lens-group] [data-view-sidebar-item][aria-current] {
     background: none;
+    box-shadow: none;
+  }
+
+  /* The open row of a list carries a trace of the accent, so that it does not
+     read as a row the pointer rests on. */
+  .soup-list {
+    --color-list-highlighted: color-mix(in oklab, var(--color-accent) 9%, transparent);
   }
 
   [data-selection-lens] {

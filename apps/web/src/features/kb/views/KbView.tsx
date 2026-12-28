@@ -36,7 +36,7 @@ function KbShellInner() {
         )}
       >
         {/* Navigation tree; a drawer until the view is wide enough for it */}
-        <aside class="hidden min-h-0 min-w-0 border-r border-edge-muted @min-[62rem]/kb:block">
+        <aside class="hidden min-h-0 min-w-0 border-r border-edge-muted mercury:bg-(--color-view-sidebar) @min-[62rem]/kb:block">
           <KbNavigationTree />
         </aside>
 
