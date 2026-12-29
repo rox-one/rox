@@ -36,7 +36,7 @@ export function mapICloudGridEvents(
         startEditable: false,
         durationEditable: false,
         interactive: true,
-        classNames: ['calendar-icloud-event'],
+        classNames: ['calendar-icloud-event', 'ph-no-capture'],
         extendedProps: { icloudReadOnly: true },
       },
     ];

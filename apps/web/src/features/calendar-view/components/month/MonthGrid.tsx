@@ -42,6 +42,7 @@ export function MonthGrid(props: {
   cardRef: (element: HTMLDivElement) => void;
   isSupported: (date: Date) => boolean;
   onPick: (date: Date) => void;
+  icloudCount?: (date: Date) => number;
 }) {
   const descriptionId = createUniqueId();
   const fullDate = (date: Date) =>
@@ -106,7 +107,8 @@ export function MonthGrid(props: {
                       }}
                       aria-label={fullDate(day().date)}
                       aria-describedby={
-                        day().events.length
+                        day().events.length ||
+                        (props.icloudCount?.(day().date) ?? 0) > 0
                           ? `${descriptionId}-${day().date.getTime()}`
                           : undefined
                       }
@@ -122,6 +124,9 @@ export function MonthGrid(props: {
                         id={`${descriptionId}-${day().date.getTime()}`}
                       >
                         {day().events.map(itemTitle).join('; ')}
+                        <Show
+                          when={(props.icloudCount?.(day().date) ?? 0) > 0}
+                        >{` iCloud: ${props.icloudCount?.(day().date)}`}</Show>
                       </span>
                       <span
                         class="phone-month-date"
@@ -134,6 +139,14 @@ export function MonthGrid(props: {
                       >
                         {day().date.getDate()}
                       </span>
+                      <Show when={(props.icloudCount?.(day().date) ?? 0) > 0}>
+                        <span
+                          aria-hidden="true"
+                          class="ph-no-capture absolute right-0.5 top-0.5 rounded-full bg-accent px-1 text-[9px] leading-3 text-button-accent-ink"
+                        >
+                          i{props.icloudCount?.(day().date)}
+                        </span>
+                      </Show>
                       {props.capacity > 0 && week().hidden[index]! > 0 && (
                         <span
                           class="phone-month-overflow"

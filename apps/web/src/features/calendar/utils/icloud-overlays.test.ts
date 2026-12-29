@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test';
 import type { ICloudEventsResponse } from '@service-email/icloud-calendar';
+import { describe, expect, it } from 'vitest';
 import { mergeICloudOverlays } from './icloud-overlays';
 
 const complete: ICloudEventsResponse = {

@@ -3,6 +3,7 @@ import { AgendaSessionRow } from '@app/features/calendar/components/agenda/Agend
 import { AgendaSkeletonRows } from '@app/features/calendar/components/agenda/AgendaSkeleton';
 import { AgendaTaskRow } from '@app/features/calendar/components/agenda/AgendaTaskRow';
 import { useCalendarView } from '@app/features/calendar/components/CalendarViewContext';
+import { ICloudEventDialog } from '@app/features/calendar/components/ICloudEventDialog';
 import {
   isSessionDayItem,
   sessionDayItem,
@@ -18,6 +19,7 @@ import {
   useCalendarTaskFlags,
 } from '@app/features/calendar/hooks/use-calendar-task-flags';
 import { useCalendarSessionsFlag } from '@app/features/calendar/hooks/use-calendar-ui-flag';
+import { useICloudEvents } from '@app/features/calendar/hooks/use-icloud-events';
 import { useTeamOooEvents } from '@app/features/calendar/hooks/use-team-ooo';
 import {
   agendaEventsByDay,
@@ -28,11 +30,13 @@ import {
 import type { CalendarWeekStart } from '@app/features/calendar/types';
 import { getCalendarSupportedRange } from '@app/features/calendar/utils/calendar-supported-range';
 import type { CalendarTaskItem } from '@app/features/calendar/utils/calendar-task-entity';
+import { icloudEventsOnDay } from '@app/features/calendar/utils/icloud-write-draft';
 import { mergeCalendarOverlays } from '@app/features/calendar-team/core/merge';
 import { TimeTrackingProvider } from '@app/features/time-tracking/time-tracking-provider';
 import { formatLocale, t } from '@app/lib/i18n';
 import { TraceFlow, usePending } from '@app/observability/flow';
 import { createCalendarOccurrenceQueryRange } from '@queries/calendar/occurrences';
+import type { ICloudEvent } from '@service-email/icloud-calendar';
 import { Key } from '@solid-primitives/keyed';
 import { addDays, eachDayOfInterval } from 'date-fns';
 import {
@@ -92,6 +96,32 @@ function AgendaWindowBody(props: {
     return bounded
       ? createCalendarOccurrenceQueryRange(bounded.start, bounded.end)
       : undefined;
+  });
+  const icloud = useICloudEvents(
+    () => {
+      const current = range();
+      return current
+        ? {
+            startsAt: current.start,
+            endsAt: current.end,
+            startDate: current.startDate,
+            endDate: current.endDate,
+            floatingZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }
+        : undefined;
+    },
+    () => props.active,
+    true
+  );
+  const privateEvents = (day: Date) =>
+    icloudEventsOnDay(icloud.result()?.events ?? [], day);
+  const [privateEvent, setPrivateEvent] = createSignal<ICloudEvent | null>(
+    null
+  );
+  createEffect(() => {
+    const event = privateEvent();
+    if (event && !icloud.result()?.events.some((item) => item.id === event.id))
+      setPrivateEvent(null);
   });
   const data = useCalendarOccurrenceData({
     range,
@@ -153,19 +183,29 @@ function AgendaWindowBody(props: {
       agendaEventsByDay(visibleEvents(), window().start),
       new Date(),
       (previous, next) =>
+        privateEvents(previous).length === 0 &&
+        privateEvents(next).length === 0 &&
         (previous >= supported.start && previous < supported.end) ===
-        (next >= supported.start && next < supported.end)
+          (next >= supported.start && next < supported.end)
     )
   );
   const grouping = props.grouping;
   onCleanup(
     grouping.register(props.index, () => ({
       groups: grouped(),
+      privateDates: days()
+        .filter((day) => privateEvents(day).length > 0)
+        .map((day) => day.getTime()),
       complete:
         !data.isLoading() &&
         !team.isPending() &&
         !tasks.pending() &&
         !failed() &&
+        !icloud.loading() &&
+        !icloud.error() &&
+        !icloud.syncPending() &&
+        !icloud.partialCoverage() &&
+        icloud.unreadable() === 0 &&
         queryWindow()?.start.getTime() === window().start.getTime() &&
         queryWindow()?.end.getTime() === window().end.getTime(),
     }))
@@ -178,6 +218,34 @@ function AgendaWindowBody(props: {
         date: window().start.toLocaleDateString(formatLocale()),
       })}
     >
+      <ICloudEventDialog
+        event={privateEvent()}
+        writesEnabled={icloud.writesEnabled()}
+        onClose={() => setPrivateEvent(null)}
+      />
+      <Show
+        when={
+          props.active &&
+          (icloud.error() ||
+            icloud.reauth() ||
+            icloud.unreadable() > 0 ||
+            icloud.partialCoverage() ||
+            icloud.syncPending() ||
+            icloud.loading())
+        }
+      >
+        <p role="status" class="px-5 py-2 text-xs text-ink-muted">
+          {icloud.error()
+            ? t('calendar.icloudUnavailable')
+            : icloud.reauth()
+              ? t('calendar.icloudReauth')
+              : icloud.unreadable() > 0
+                ? t('calendar.icloudUnsupported')
+                : icloud.syncPending() || icloud.loading()
+                  ? t('calendar.icloudPending')
+                  : t('calendar.icloudPartial')}
+        </p>
+      </Show>
       <Show when={tasks.selected()}>
         {(initialSelection) => {
           const selection = createMemo(
@@ -244,6 +312,9 @@ function AgendaWindowBody(props: {
                       <Match
                         when={
                           data.isLoading() ||
+                          (icloud.loading() &&
+                            !entry().events.length &&
+                            !privateEvents(day).length) ||
                           ((team.isPending() || tasks.pending()) &&
                             !entry().events.length &&
                             !failed())
@@ -251,7 +322,18 @@ function AgendaWindowBody(props: {
                       >
                         <AgendaSkeletonRows />
                       </Match>
-                      <Match when={entry().events.length > 0 || failed()}>
+                      <Match
+                        when={
+                          entry().events.length > 0 ||
+                          failed() ||
+                          privateEvents(day).length > 0 ||
+                          icloud.error() ||
+                          icloud.partialCoverage() ||
+                          icloud.syncPending() ||
+                          icloud.unreadable() > 0 ||
+                          icloud.reauth()
+                        }
+                      >
                         <Key each={entry().events} by="id">
                           {(item) => (
                             <AgendaItemRow
@@ -261,6 +343,57 @@ function AgendaWindowBody(props: {
                             />
                           )}
                         </Key>
+                        <Show when={privateEvents(day).length > 0}>
+                          <div class="flex flex-col gap-1 px-5 py-2">
+                            <p class="text-xs text-ink-muted">
+                              {t('calendar.icloudTitle')}
+                            </p>
+                            <For each={privateEvents(day)}>
+                              {(event) => (
+                                <button
+                                  type="button"
+                                  class="ph-no-capture rounded-md border border-edge p-3 text-left"
+                                  onClick={() => {
+                                    view.closeEventDetails();
+                                    sessions()?.closeDetails();
+                                    tasks.close();
+                                    setPrivateEvent(event);
+                                  }}
+                                >
+                                  <span class="block text-sm font-medium text-ink">
+                                    {event.title ??
+                                      t('calendar.icloudUntitled')}
+                                  </span>
+                                  <span class="block text-xs text-ink-muted">
+                                    {event.time.kind === 'allDay'
+                                      ? t('calendar.icloudAllDay')
+                                      : new Date(
+                                          event.time.startsAt
+                                        ).toLocaleTimeString(formatLocale(), {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                        })}
+                                  </span>
+                                </button>
+                              )}
+                            </For>
+                          </div>
+                        </Show>
+                        <Show
+                          when={
+                            !entry().events.length &&
+                            !privateEvents(day).length &&
+                            (icloud.error() ||
+                              icloud.partialCoverage() ||
+                              icloud.syncPending() ||
+                              icloud.unreadable() > 0 ||
+                              icloud.reauth())
+                          }
+                        >
+                          <p class="px-5 py-2 text-xs text-ink-muted">
+                            {t('calendar.icloudPartial')}
+                          </p>
+                        </Show>
                         <Show when={failed()}>
                           <p
                             role="alert"

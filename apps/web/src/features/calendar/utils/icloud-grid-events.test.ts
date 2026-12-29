@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test';
 import type { ICloudEvent } from '@service-email/icloud-calendar';
+import { describe, expect, it } from 'vitest';
 import { isICloudGridId, mapICloudGridEvents } from './icloud-grid-events';
 
 const event: ICloudEvent = {

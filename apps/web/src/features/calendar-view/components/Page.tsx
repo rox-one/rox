@@ -328,7 +328,7 @@ export function Page(props: {
         floatingZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
     },
-    () => isActive() && !isPhoneMonth()
+    () => isActive()
   );
   const [icloudEvent, setICloudEvent] = createSignal<ICloudEvent | null>(null);
   createEffect(() => {
@@ -737,7 +737,6 @@ export function Page(props: {
       <Show
         when={
           isActive() &&
-          !isPhoneMonth() &&
           (icloud.error() ||
             icloud.reauth() ||
             icloud.unreadable() > 0 ||
@@ -748,7 +747,7 @@ export function Page(props: {
       >
         <div
           role="status"
-          class="absolute right-2 top-2 z-10 rounded-md border border-edge bg-panel px-2 py-1 text-xs text-ink-muted pointer-events-none"
+          class="absolute right-2 top-2 z-20 rounded-md border border-edge bg-panel px-2 py-1 text-xs text-ink-muted pointer-events-none"
         >
           {icloud.error()
             ? t('calendar.icloudUnavailable')
@@ -763,6 +762,7 @@ export function Page(props: {
       </Show>
       <ICloudEventDialog
         event={icloudEvent()}
+        writesEnabled={icloud.writesEnabled()}
         onClose={() => setICloudEvent(null)}
       />
       <Show
@@ -772,6 +772,10 @@ export function Page(props: {
             range={dateInfo()}
             initialDate={props.initialDate}
             events={visibleEvents()}
+            icloudEvents={isActive() ? (icloud.result()?.events ?? []) : []}
+            onICloudSelect={(event) => {
+              if (isActive()) setICloudEvent(event);
+            }}
             tasks={taskFlags}
             loading={!data.occurrencesQuery.isError && data.isLoading()}
             timeFormat={calendarView.displaySettings.timeFormat}
