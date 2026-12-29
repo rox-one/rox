@@ -41,3 +41,7 @@ pub mod icloud_connection;
 /// Bounded, read-only iCloud CalDAV transport.
 #[cfg(feature = "icloud")]
 pub mod icloud_caldav;
+
+/// Private iCloud collection catalog and durable non-destructive cache.
+#[cfg(feature = "icloud")]
+pub mod icloud_sync;

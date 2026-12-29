@@ -147,6 +147,7 @@ impl<K: Kms> PgICloudConnections<K> {
         scope: &IndependentConnectionScope,
         login: &str,
         password: &SecretString,
+        discovery: &super::icloud_caldav::DiscoveredAccount,
     ) -> Result<(), Error> {
         scope.validate()?;
         validate_icloud_login(login)?;
@@ -155,11 +156,12 @@ impl<K: Kms> PgICloudConnections<K> {
         }
         let encrypted = self.cipher.seal(scope, password).await?;
         let count=sqlx::query(r#"
-            INSERT INTO calendar_independent_connections(id,owner_uuid,owner_user_id,provider,login,generation,status,sealed_app_password)
-            SELECT $1,u.rox_user_id,u.id,'icloud_caldav',$4,1,'active',$5
+            INSERT INTO calendar_independent_connections(id,owner_uuid,owner_user_id,provider,login,generation,status,sealed_app_password,verified_principal,calendar_home)
+            SELECT $1,u.rox_user_id,u.id,'icloud_caldav',$4,1,'active',$5,$6,$7
             FROM "User" u WHERE u.rox_user_id=$2 AND u.id=$3 AND NOT COALESCE(u."isAgent",false)
             ON CONFLICT DO NOTHING
         "#).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(login).bind(Json(encrypted))
+          .bind(discovery.principal.href()).bind(discovery.home.href())
           .execute(&self.db).await.map_err(unavailable)?.rows_affected();
         changed(count)
     }
@@ -242,19 +244,26 @@ impl<K: Kms> PgICloudConnections<K> {
         scope: &IndependentConnectionScope,
         verified_login: &str,
         password: &SecretString,
+        discovery: &super::icloud_caldav::DiscoveredAccount,
     ) -> Result<IndependentConnectionScope, Error> {
         validate_icloud_login(verified_login)?;
         let next = scope.next_generation()?;
         let encrypted = self.cipher.seal(&next, password).await?;
+        let mut tx = self.db.begin().await.map_err(unavailable)?;
         let count=sqlx::query(r#"
           UPDATE calendar_independent_connections c SET generation=$5,status='active',sealed_app_password=$6,updated_at=now()
           FROM "User" u WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
             AND c.provider='icloud_caldav' AND lower(c.login)=lower($7)
+            AND c.verified_principal=$8 AND c.calendar_home=$9
             AND u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid AND NOT COALESCE(u."isAgent",false)
         "#).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(scope.generation)
           .bind(next.generation).bind(Json(encrypted)).bind(verified_login)
-          .execute(&self.db).await.map_err(unavailable)?.rows_affected();
+          .bind(discovery.principal.href()).bind(discovery.home.href())
+          .execute(&mut *tx).await.map_err(unavailable)?.rows_affected();
         changed(count)?;
+        sqlx::query("UPDATE calendar_independent_collections SET lease_id=NULL,lease_until=NULL,next_due_at=now() WHERE connection_id=$1")
+          .bind(scope.connection).execute(&mut *tx).await.map_err(unavailable)?;
+        tx.commit().await.map_err(unavailable)?;
         Ok(next)
     }
     /// Local disconnect: immediately fence and erase credentials. Never issue
