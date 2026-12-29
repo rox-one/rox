@@ -226,6 +226,72 @@ for (const labels of ['none', 'below', 'beside'])
       }
     });
 
+for (const [lang, expectedLabel] of [
+  ['ru', 'Создать'],
+  ['en', 'Create'],
+] as const)
+  for (const theme of ['dark', 'light'] as const)
+    test(`Create button keeps full ${lang} label without clipping or shifting (${theme})`, async ({
+      page,
+    }) => {
+      for (const width of [1440, 1024, 800]) {
+        await page.setViewportSize({ width, height: 700 });
+        await open(
+          page,
+          { position: 'top', labels: 'beside', density: 'C', look: 'pills' },
+          { lang, theme }
+        );
+        const create = page.locator('[data-sidebar-next-create]');
+        await expect(create).toBeVisible();
+        await expect(create).toHaveAttribute('aria-haspopup', 'dialog');
+        await expect(create).toHaveAttribute('aria-label', expectedLabel);
+
+        const measure = () =>
+          page.evaluate(() => {
+            const btn = document.querySelector<HTMLElement>(
+              '[data-sidebar-next-create]'
+            )!;
+            const adjacent = document.querySelector<HTMLElement>(
+              '[data-sidebar-next-search]'
+            )!;
+            const caption =
+              btn.querySelector<HTMLElement>('[data-nav-caption]');
+            const btnBox = btn.getBoundingClientRect();
+            const adjacentBox = adjacent.getBoundingClientRect();
+            const captionBox = caption?.getBoundingClientRect();
+            return {
+              x: Math.round(btnBox.x),
+              width: Math.round(btnBox.width),
+              overlapsSearch: btnBox.right > adjacentBox.left + 0.5,
+              captionText: caption?.textContent ?? null,
+              clipped: caption
+                ? caption.scrollWidth > caption.clientWidth + 0.5 ||
+                  (captionBox !== undefined &&
+                    (captionBox.left < btnBox.left - 0.5 ||
+                      captionBox.right > btnBox.right + 0.5))
+                : false,
+            };
+          });
+
+        const resting = await measure();
+        if (width >= 1024) {
+          expect(resting.captionText).toBe(expectedLabel);
+          await expect(create.locator('[data-nav-shortcut]')).toHaveCount(1);
+        } else {
+          expect(resting.captionText).toBeNull();
+        }
+        expect(resting.clipped).toBe(false);
+        expect(resting.overlapsSearch).toBe(false);
+
+        await create.hover();
+        expect(await measure()).toEqual(resting);
+
+        await create.focus();
+        expect(await measure()).toEqual(resting);
+        expect(await cutTexts(page)).toEqual([]);
+      }
+    });
+
 test('keeps help, settings and the account on the top bar', async ({
   page,
 }) => {
