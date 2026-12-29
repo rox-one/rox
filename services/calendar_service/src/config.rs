@@ -36,6 +36,9 @@ pub struct Config {
     /// Dedicated iCloud read-only rollout, off by default and gated by calendar sync.
     #[rox_config_default(false)]
     pub icloud_calendar_read_enabled: bool,
+    /// Separate safe simple-event write rollout; requires the read and sync gates too.
+    #[rox_config_default(false)]
+    pub icloud_calendar_write_enabled: bool,
     /// Dedicated app-password envelope KMS key; required only when iCloud is enabled.
     pub icloud_calendar_kms_key_id: Option<String>,
     /// Outlook sync can be paused without stopping Google Calendar.

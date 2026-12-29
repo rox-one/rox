@@ -42,6 +42,9 @@ pub enum SimpleWriteError {
     /// Provider unavailable before mutation.
     #[error("iCloud calendar unavailable")]
     Unavailable,
+    /// Per-owner new operation quota exhausted.
+    #[error("Too many iCloud calendar writes")]
+    RateLimited,
 }
 impl From<CalDavError> for SimpleWriteError {
     fn from(e: CalDavError) -> Self {
