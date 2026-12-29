@@ -43,6 +43,8 @@ pub mod inbound {
     pub mod agent_link;
     pub mod agent_tools;
     pub mod http;
+    /// Per-turn personal action interpreter; no package installation or effects.
+    pub mod personal_action_tools;
 }
 
 /// Adapters to Postgres and other crates.
