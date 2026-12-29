@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useAgentSessionMentionPreview } from '@queries/agent-session/mentions';
 import { usePullRequestAgentSessionsQuery } from '@queries/agent-session/pull-requests';
@@ -16,10 +17,14 @@ function useSessionDisplay(id: Accessor<string>, enabled: Accessor<boolean>) {
     label: () => {
       const session = current();
       if (session?.access === 'access')
-        return session.data.name || 'Agent session';
-      if (session?.access === 'no_access') return 'Private agent session';
-      if (session?.access === 'does_not_exist') return 'Deleted agent session';
-      return preview.isError ? 'Agent session unavailable' : 'Agent session';
+        return session.data.name || t('prPage.agentSession');
+      if (session?.access === 'no_access')
+        return t('prPage.privateAgentSession');
+      if (session?.access === 'does_not_exist')
+        return t('prPage.deletedAgentSession');
+      return preview.isError
+        ? t('reviewsView.sessionUnavailable')
+        : t('prPage.agentSession');
     },
   };
 }

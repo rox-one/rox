@@ -96,6 +96,14 @@ export default {
     other: 'начали {{count}} звонка',
   },
   callStartedVerb: 'начали звонок',
+  callEnded: 'завершили звонок',
+  callEndedMany: {
+    one: 'завершили {{count}} звонок',
+    few: 'завершили {{count}} звонка',
+    many: 'завершили {{count}} звонков',
+    other: 'завершили {{count}} звонка',
+  },
+  callEndedVerb: 'завершили звонок',
   responded: 'отправили ответ',
   respondedMany: {
     one: 'отправили {{count}} ответ',
