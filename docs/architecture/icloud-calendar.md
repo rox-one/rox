@@ -41,3 +41,20 @@ calendar selection, projection and UI, status/disconnect/reconnect; AC-04
 conditional write support preserving unknown ICS and recurrence/invite behavior.
 Keep runtime enrollment and write flags off until the corresponding full
 flow is tested. Never use live Apple credentials in tests or repository.
+
+## AC-02a read-only CalDAV transport
+
+The adapter uses the fixed `https://caldav.icloud.com/` discovery origin and
+only exact Apple `p<digits>-caldav.icloud.com` HTTPS DAV hrefs (port 443, no
+userinfo/query/fragment). Redirects and proxies are disabled; the endpoint
+policy is rechecked immediately before attaching Basic authentication.
+Read-only PROPFIND discovers principal/home/collections and REPORT queries
+bounded 366-day windows or multigets at most 100 known resource hrefs.
+Namespace-aware bounded XML rejects DTD, external/unknown entities, excessive
+nesting and unexpected response statuses. Unknown ICS properties and ETags
+are preserved in memory for later projection. No report absence is considered
+a deletion; incomplete or oversized responses return errors. No persistent
+cursor or synchronization effect exists yet. The future durable sync lane
+must persist the verified principal, collection membership, generation and
+lease, parse RFC 5545 recurrence/time zone/all-day semantics and reconcile only
+proved complete scope. References: RFC 4791 sections 7.8/7.9 and RFC 6578.

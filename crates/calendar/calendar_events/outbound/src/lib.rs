@@ -37,3 +37,7 @@ mod test_spans;
 /// Dedicated iCloud CalDAV credential store; not composed into production yet.
 #[cfg(feature = "icloud")]
 pub mod icloud_connection;
+
+/// Bounded, read-only iCloud CalDAV transport.
+#[cfg(feature = "icloud")]
+pub mod icloud_caldav;
