@@ -12,5 +12,5 @@
 	"billing": false,
 	"roxMail": true,
 	"callNotes": true,
-	"routineRuns": false
+	"routineRuns": true
 }
