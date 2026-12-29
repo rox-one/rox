@@ -121,3 +121,19 @@ fn readback_comparison_refuses_unexpected_content_and_accepts_line_folding() {
         &resource.ical.replace("untouched", "changed")
     ));
 }
+
+#[test]
+fn write_targets_are_direct_safe_ics_members_only() {
+    let (collection, mut resource) = fixture();
+    for suffix in [
+        "nested/1.ics",
+        "encoded%2F1.ics",
+        "encoded%252F1.ics",
+        "subfolder/",
+    ] {
+        resource.href = collection
+            .resolve(&format!("{}{}", collection.0.path(), suffix))
+            .unwrap();
+        assert!(ConditionalWritePlan::delete(collection.clone(), &resource).is_err());
+    }
+}

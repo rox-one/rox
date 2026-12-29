@@ -23,6 +23,12 @@ pub struct ICloudCollectionSummary {
     pub display_name: String,
     /// Whether the owner selected this collection.
     pub selected: bool,
+    /// Latest discovered create capability (fresh permission is still required).
+    pub can_create: bool,
+    /// Latest discovered edit capability.
+    pub can_update: bool,
+    /// Latest discovered delete capability.
+    pub can_delete: bool,
     /// Latest successful bounded query.
     pub last_synced_at: Option<DateTime<Utc>>,
     /// Latest proved query coverage, not an assertion of all-time completeness.
@@ -52,7 +58,7 @@ pub struct PgICloudSync(pub PgPool);
 fn unavailable(_: sqlx::Error) -> Error {
     Error::Unavailable
 }
-async fn assert_current(
+pub(crate) async fn assert_current(
     tx: &mut Transaction<'_, Postgres>,
     scope: &IndependentConnectionScope,
 ) -> Result<(String, String), Error> {
@@ -82,21 +88,35 @@ impl PgICloudSync {
         if principal != discovery.principal.href() || home != discovery.home.href() {
             return Err(Error::Changed);
         }
+        // Missing or omitted ACL data must never preserve a stale writable capability.
+        let discovered: Vec<_> = discovery
+            .calendars
+            .iter()
+            .map(|calendar| calendar.collection.href().to_owned())
+            .collect();
+        sqlx::query("UPDATE calendar_independent_collections SET can_create=false,can_update=false,can_delete=false,privilege_generation=privilege_generation+1 WHERE connection_id=$1 AND NOT(href=ANY($2::text[])) AND (can_create OR can_update OR can_delete)")
+            .bind(scope.connection).bind(discovered).execute(&mut *tx).await.map_err(unavailable)?;
         for calendar in &discovery.calendars {
             if !discovery.home.member(&calendar.collection) || calendar.display_name.len() > 4096 {
                 return Err(Error::Invalid);
             }
             sqlx::query(
                 r#"
-          INSERT INTO calendar_independent_collections(id,connection_id,href,display_name)
-            VALUES($1,$2,$3,$4)
-          ON CONFLICT(connection_id,href) DO UPDATE SET display_name=EXCLUDED.display_name
+          INSERT INTO calendar_independent_collections(id,connection_id,href,display_name,can_create,can_update,can_delete)
+            VALUES($1,$2,$3,$4,$5,$6,$7)
+          ON CONFLICT(connection_id,href) DO UPDATE SET display_name=EXCLUDED.display_name,
+            privilege_generation=CASE WHEN (calendar_independent_collections.can_create,calendar_independent_collections.can_update,calendar_independent_collections.can_delete)
+             IS DISTINCT FROM (EXCLUDED.can_create,EXCLUDED.can_update,EXCLUDED.can_delete) THEN calendar_independent_collections.privilege_generation+1 ELSE calendar_independent_collections.privilege_generation END,
+            can_create=EXCLUDED.can_create,can_update=EXCLUDED.can_update,can_delete=EXCLUDED.can_delete
         "#,
             )
             .bind(Uuid::now_v7())
             .bind(scope.connection)
             .bind(calendar.collection.href())
             .bind(&calendar.display_name)
+            .bind(calendar.privileges.can_create)
+            .bind(calendar.privileges.can_update)
+            .bind(calendar.privileges.can_delete)
             .execute(&mut *tx)
             .await
             .map_err(unavailable)?;
@@ -109,9 +129,9 @@ impl PgICloudSync {
         scope: &IndependentConnectionScope,
     ) -> Result<Vec<ICloudCollectionSummary>, Error> {
         scope.validate()?;
-        let rows: Vec<(Uuid, String, bool, Option<DateTime<Utc>>,Option<DateTime<Utc>>,Option<DateTime<Utc>>,Option<i64>)> = sqlx::query_as(
+        let rows: Vec<(Uuid, String, bool, Option<DateTime<Utc>>,Option<DateTime<Utc>>,Option<DateTime<Utc>>,Option<i64>,bool,bool,bool)> = sqlx::query_as(
             r#"
-      SELECT k.id,k.display_name,k.selected,k.last_synced_at,k.last_query_start,k.last_query_end,k.last_query_generation FROM calendar_independent_collections k
+      SELECT k.id,k.display_name,k.selected,k.last_synced_at,k.last_query_start,k.last_query_end,k.last_query_generation,k.can_create,k.can_update,k.can_delete FROM calendar_independent_collections k
       JOIN calendar_independent_connections c ON c.id=k.connection_id
       JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
       WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
@@ -137,6 +157,9 @@ impl PgICloudSync {
                     coverage_start,
                     coverage_end,
                     coverage_generation,
+                    can_create,
+                    can_update,
+                    can_delete,
                 )| ICloudCollectionSummary {
                     id,
                     display_name,
@@ -145,6 +168,9 @@ impl PgICloudSync {
                     coverage_start,
                     coverage_end,
                     coverage_generation,
+                    can_create,
+                    can_update,
+                    can_delete,
                 },
             )
             .collect())
@@ -186,7 +212,7 @@ impl PgICloudSync {
         let nonce = Uuid::now_v7();
         let (href,selection_generation):(String,i64)=sqlx::query_as(r#"
       UPDATE calendar_independent_collections SET lease_id=$3,lease_until=now()+make_interval(secs=>$4::double precision)
-      WHERE connection_id=$1 AND id=$2 AND selected AND next_due_at<=now() AND (lease_id IS NULL OR lease_until<=now())
+      WHERE connection_id=$1 AND id=$2 AND selected AND next_due_at<=now() AND (lease_id IS NULL OR lease_until<=now()) AND (write_lease_until IS NULL OR write_lease_until<=now())
       RETURNING href,selection_generation
     "#).bind(scope.connection).bind(collection).bind(nonce).bind(LEASE_SECONDS as f64)
       .fetch_optional(&mut *tx).await.map_err(unavailable)?.ok_or(Error::Changed)?;
@@ -292,7 +318,7 @@ impl PgICloudSync {
           JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
           WHERE c.status='active' AND c.provider='icloud_caldav' AND c.verified_principal IS NOT NULL
             AND c.calendar_home IS NOT NULL AND k.selected AND k.next_due_at<=now()
-            AND (k.lease_id IS NULL OR k.lease_until<=now()) AND NOT COALESCE(u."isAgent",false)
+            AND (k.lease_id IS NULL OR k.lease_until<=now()) AND (k.write_lease_until IS NULL OR k.write_lease_until<=now()) AND NOT COALESCE(u."isAgent",false)
           ORDER BY k.next_due_at,k.id LIMIT $1
         "#).bind(limit.clamp(1,20)).fetch_all(&self.0).await.map_err(unavailable)?;
         Ok(rows
