@@ -586,6 +586,80 @@ for (const width of [390, 1280]) {
       });
     });
 
+    test(`keeps horizontal card padding on email account import fields (${width}px)`, async ({
+      page,
+    }) => {
+      await page.route('**/email/imports**', async (route) => {
+        await route.fulfill({ json: { jobs: [], next_cursor: null } });
+      });
+      await openFixture(page, width, 844);
+      if (width < 600)
+        await page.getByRole('button', { name: 'Show navigation' }).click();
+      await page.getByRole('button', { name: 'Email', exact: true }).click();
+
+      const address = page.getByLabel('Mailbox address');
+      await expect(address).toBeVisible();
+      await address.fill('owner@example.test');
+      await expect(page.getByText('imap.gmail.com:993')).toBeVisible();
+
+      const layout = await page.evaluate(() => {
+        const input = document.querySelector<HTMLInputElement>(
+          'input[type="email"]'
+        )!;
+        const textarea =
+          document.querySelector<HTMLTextAreaElement>('textarea')!;
+        const fields = input.closest<HTMLElement>('div.ph-no-capture')!;
+        const commands = fields.nextElementSibling as HTMLElement | null;
+        const card = fields.parentElement!;
+        const row = card.querySelector<HTMLElement>('[data-settings-target]')!;
+        const rowPad = Number.parseFloat(getComputedStyle(row).paddingLeft);
+        const fieldsStyle = getComputedStyle(fields);
+        const commandsStyle = commands ? getComputedStyle(commands) : null;
+        const textareaStyle = getComputedStyle(textarea);
+        const cardBox = card.getBoundingClientRect();
+        const inputBox = input.getBoundingClientRect();
+        const textareaBox = textarea.getBoundingClientRect();
+        return {
+          rowPad,
+          fieldsPadLeft: Number.parseFloat(fieldsStyle.paddingLeft),
+          fieldsPadRight: Number.parseFloat(fieldsStyle.paddingRight),
+          commandsPadLeft: commandsStyle
+            ? Number.parseFloat(commandsStyle.paddingLeft)
+            : 0,
+          commandsPadRight: commandsStyle
+            ? Number.parseFloat(commandsStyle.paddingRight)
+            : 0,
+          commandsPadTop: commandsStyle
+            ? Number.parseFloat(commandsStyle.paddingTop)
+            : 0,
+          inputLeftInset: Math.round(inputBox.left - cardBox.left),
+          inputRightInset: Math.round(cardBox.right - inputBox.right),
+          textareaLeftInset: Math.round(textareaBox.left - cardBox.left),
+          textareaRightInset: Math.round(cardBox.right - textareaBox.right),
+          textareaResize: textareaStyle.resize,
+          textareaPadTop: Number.parseFloat(textareaStyle.paddingTop),
+          cardOverflowsX: card.scrollWidth > card.clientWidth,
+        };
+      });
+
+      expect(layout.fieldsPadLeft).toBeGreaterThanOrEqual(layout.rowPad);
+      expect(layout.fieldsPadRight).toBeGreaterThanOrEqual(layout.rowPad);
+      expect(layout.commandsPadLeft).toBeGreaterThanOrEqual(layout.rowPad);
+      expect(layout.commandsPadRight).toBeGreaterThanOrEqual(layout.rowPad);
+      expect(layout.commandsPadTop).toBeGreaterThan(0);
+      expect(layout.inputLeftInset).toBeGreaterThanOrEqual(layout.rowPad - 1);
+      expect(layout.inputRightInset).toBeGreaterThanOrEqual(layout.rowPad - 1);
+      expect(layout.textareaLeftInset).toBeGreaterThanOrEqual(
+        layout.rowPad - 1
+      );
+      expect(layout.textareaRightInset).toBeGreaterThanOrEqual(
+        layout.rowPad - 1
+      );
+      expect(layout.textareaResize).toBe('vertical');
+      expect(layout.textareaPadTop).toBeGreaterThanOrEqual(8);
+      expect(layout.cardOverflowsX).toBe(false);
+    });
+
     test(`finds and reopens an unfinished import beyond an empty page and a retry (${width}px)`, async ({
       page,
     }, testInfo) => {

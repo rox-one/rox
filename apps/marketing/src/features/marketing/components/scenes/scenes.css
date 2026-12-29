@@ -3577,7 +3577,7 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
 @container (max-width: 760px) {
   .rs-chat[data-thread] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     gap: 12px;
   }
   /* The list of channels becomes a strip above the talk. */
@@ -3599,12 +3599,10 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   .rs-chat[data-thread] {
     min-height: 520px;
   }
-  /* The thread comes up over the lower part of the talk. */
+  /* Stack the thread below the talk on narrow viewports so messages and reactions stay reachable. */
   .rs-chat .rs-thread {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    width: min(360px, calc(100% - 16px));
+    position: relative;
+    width: 100%;
     box-sizing: border-box;
     translate: none;
   }
