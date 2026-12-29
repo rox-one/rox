@@ -43,7 +43,7 @@ For every changed file:
 | Any behavior, API, name, or workflow change | Every doc that mentions it is updated: touched directories' `AGENTS.md`, `docs/guides/`, `docs/architecture/`, agent guide, READMEs, rules, skills (grep the changed names) |
 | Config, env vars, service URLs | Every copy and Doppler step in the config rule is done or listed as a follow-up |
 
-Deduplicate. Run one command per package, not per file. `just x code-graph` inspects committed `HEAD` only — commit first or record those checks as `skipped` when auditing uncommitted changes.
+Deduplicate. Run one command per package, not per file. `just x code-graph` inspects committed `HEAD` only — commit first or record those checks as `skipped` when auditing uncommitted changes. For an existing [agent checkpoint](../../../docs/development/code-graph.md#agent-checkpoints-local-advisory), use `python3 tooling/xtask/code_graph_context.py read` and require phase `after` at current HEAD before using its impact/test advice. Refresh with `after` if needed. This cannot replace any required test or CI gate.
 
 ## 3. Run and verify
 
