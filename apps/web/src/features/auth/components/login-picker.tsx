@@ -1,9 +1,9 @@
+import { t } from '@app/lib/i18n';
 import IconApple from '@icon/rox-apple.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { Show } from 'solid-js';
 import type { BrowserSignInPhase } from '../core/desktop-sign-in';
 import { BrowserSignInButton } from './browser-sign-in-button';
-import { entryCopy } from './entry-copy';
 import { AuthButton, FormError } from './form-fields';
 
 export function LoginPicker(props: {
@@ -16,7 +16,6 @@ export function LoginPicker(props: {
   /** Browsers: a saved passkey signs in without an email address. */
   passkey?: { busy: boolean; error?: string; onStart: () => void };
 }) {
-  const copy = () => entryCopy();
   return (
     <div class="flex flex-col gap-3">
       <Show
@@ -25,8 +24,8 @@ export function LoginPicker(props: {
           <AuthButton
             autofocus
             onClick={props.onEmail}
-            aria-label={copy().continueEmail}
-            title={copy().continueEmail}
+            aria-label={t('signIn.continueEmail')}
+            title={t('signIn.continueEmail')}
           >
             <ArrowRight class="size-6 shrink-0" aria-hidden="true" />
           </AuthButton>
@@ -39,7 +38,7 @@ export function LoginPicker(props: {
               onStart={browser().onStart}
             />
             <AuthButton variant="ghost" onClick={props.onEmail}>
-              {copy().continueEmail}
+              {t('signIn.continueEmail')}
             </AuthButton>
           </>
         )}
@@ -53,7 +52,7 @@ export function LoginPicker(props: {
               disabled={passkey().busy}
               onClick={passkey().onStart}
             >
-              {copy().usePasskey}
+              {t('signIn.usePasskey')}
             </AuthButton>
           </>
         )}
@@ -65,7 +64,7 @@ export function LoginPicker(props: {
             class="size-5 shrink-0"
             aria-hidden="true"
           />
-          {copy().continueApple}
+          {t('signIn.continueApple')}
         </AuthButton>
       </Show>
     </div>

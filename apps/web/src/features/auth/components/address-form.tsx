@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isAllowedHandle, mailboxAddress } from '@core/constant/mailbox-handle';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
@@ -40,8 +41,11 @@ export function AddressForm(props: {
     animateConfirmWave(waveRef, checkSvgRef);
     fireOnboardingConfetti(submitBtnRef);
     pushOnboardingToast(
-      `Username @${local} selected`,
-      `Address ${mailboxAddress(local)} and profile rox.one/@${local}`
+      t('signIn.handleSelected', { handle: local }),
+      t('signIn.addressSelected', {
+        address: mailboxAddress(local),
+        handle: local,
+      })
     );
     props.onSubmit();
   };
@@ -49,11 +53,12 @@ export function AddressForm(props: {
   return (
     <form class="flex flex-col gap-3" onSubmit={handleSubmit}>
       <h2 class="font-['Inter',sans-serif] text-base font-light not-italic text-ink">
-        Choose your username
+        {t('signIn.chooseHandle')}
       </h2>
       <p class="font-['Inter',sans-serif] text-sm font-light not-italic leading-snug text-ink-muted">
-        The name before <strong class="font-normal text-ink">@rox.one</strong>.
-        Your profile will be available at{' '}
+        {t('signIn.beforeDomain')}{' '}
+        <strong class="font-normal text-ink">@rox.one</strong>.
+        {t('signIn.profileAt')}{' '}
         <strong class="font-normal text-ink">
           rox.one/@{cleanLocal() || 'username'}
         </strong>
@@ -67,7 +72,7 @@ export function AddressForm(props: {
           id="rox-handle"
           name="rox-handle"
           type="text"
-          placeholder="your-name"
+          placeholder={t('signIn.handlePlaceholder')}
           autocomplete="off"
           required
           value={props.local}
@@ -86,7 +91,8 @@ export function AddressForm(props: {
       </div>
       <Show when={preview()}>
         <p class="font-['Inter',sans-serif] text-xs font-light not-italic text-ink-muted">
-          Your address: <span class="font-normal text-ink">{preview()}</span>
+          {t('signIn.yourAddress')}{' '}
+          <span class="font-normal text-ink">{preview()}</span>
         </p>
       </Show>
       <FormError message={props.error} />
@@ -94,8 +100,8 @@ export function AddressForm(props: {
         ref={submitBtnRef}
         type="submit"
         disabled={props.sending}
-        aria-label="Use this address"
-        title="Use this address"
+        aria-label={t('signIn.useAddress')}
+        title={t('signIn.useAddress')}
         class="relative overflow-hidden"
       >
         <span
@@ -130,8 +136,8 @@ export function AddressForm(props: {
       <AuthButton
         variant="ghost"
         onClick={props.onBack}
-        aria-label="Back"
-        title="Back"
+        aria-label={t('common.back')}
+        title={t('common.back')}
       >
         <ArrowLeft class="size-6 shrink-0" aria-hidden="true" />
       </AuthButton>

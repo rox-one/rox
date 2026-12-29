@@ -1,7 +1,7 @@
+import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { Show } from 'solid-js';
-import { entryCopy } from './entry-copy';
 import { AuthButton, FormError, FormInput } from './form-fields';
 
 export function EmailForm(props: {
@@ -15,7 +15,6 @@ export function EmailForm(props: {
   onSubmit: () => void;
   onBack?: () => void;
 }) {
-  const copy = () => entryCopy();
   return (
     <form
       class="flex flex-col gap-3"
@@ -35,7 +34,7 @@ export function EmailForm(props: {
         <FormInput
           id="password"
           type="password"
-          placeholder={copy().passwordPlaceholder}
+          placeholder={t('signIn.passwordPlaceholder')}
           value={props.password}
           onInput={props.onPasswordInput}
         />
@@ -44,8 +43,8 @@ export function EmailForm(props: {
       <AuthButton
         type="submit"
         disabled={props.sending}
-        aria-label={copy().continue}
-        title={copy().continue}
+        aria-label={t('signIn.continue')}
+        title={t('signIn.continue')}
       >
         <ArrowRight class="size-6 shrink-0" aria-hidden="true" />
       </AuthButton>
@@ -53,8 +52,8 @@ export function EmailForm(props: {
         <AuthButton
           variant="ghost"
           onClick={props.onBack}
-          aria-label={copy().back}
-          title={copy().back}
+          aria-label={t('signIn.back')}
+          title={t('signIn.back')}
         >
           <ArrowLeft class="size-6 shrink-0" aria-hidden="true" />
         </AuthButton>

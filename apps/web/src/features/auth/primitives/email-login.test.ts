@@ -1,5 +1,6 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type {
   AuthSession,
   PasskeyLookup,
@@ -24,6 +25,9 @@ vi.mock('@core/util/fireAndForget', () => ({
     work.catch(() => {});
   },
 }));
+beforeEach(() => setInterfaceLanguage('en'));
+afterAll(() => setInterfaceLanguage('ru'));
+
 afterEach(() => {
   pending.length = 0;
 });

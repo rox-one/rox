@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+import english from '@app/lib/i18n/locales/en/sign-in';
 import { isAllowedHandle } from '@core/constant/mailbox-handle';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, onCleanup } from 'solid-js';
@@ -12,44 +14,35 @@ import { pushOnboardingToast } from '../motion/onboarding-toast-stack';
 export type LoginStep = 'choose' | 'email' | 'address' | 'verify' | 'passkey';
 
 const VERIFY_ERRORS = {
-  'invalid-code': 'Invalid code. Please try again.',
-  'rate-limited': 'Too many attempts. Wait a minute and try again.',
-  failed: 'Could not verify the code. Please try again.',
-} satisfies Record<
+  'invalid-code': 'signIn.invalidCode',
+  'rate-limited': 'signIn.rateLimit',
+  failed: 'signIn.verifyFailed',
+} as const satisfies Record<
   Exclude<VerifyCodeResult['t'], 'verified' | 'pending-passkey'>,
   string
 >;
 
-const PASSKEY_LOOKUP_ERROR = 'Could not check your passkey. Please try again.';
-
-const HANDLE_ERROR =
-  'Use 3 to 32 lowercase letters, numbers, dots, underscores, or hyphens. Reserved names and consecutive dots are not allowed.';
-
-export const SEND_ERROR_SIGNUP_DISABLED =
-  'Registration is currently restricted. Try another email or request access.';
-export const SEND_ERROR_ROX_DOMAIN_SIGNUP =
-  'Account not found yet. Enter your personal email to receive your sign-in code — your @rox.one address will be reserved next.';
-export const SEND_ERROR_RATE_LIMIT =
-  'Too many attempts. Wait a minute and try again.';
-export const SEND_ERROR_CREATE_USER =
-  'Could not create the account with this address. Please try another email.';
-export const SEND_ERROR_FALLBACK =
-  'Could not send the sign-in code right now. Please try again.';
+export const SEND_ERROR_SIGNUP_DISABLED = english.signupDisabled;
+export const SEND_ERROR_ROX_DOMAIN_SIGNUP = english.addressNotFound;
+export const SEND_ERROR_RATE_LIMIT = english.rateLimit;
+export const SEND_ERROR_CREATE_USER = english.createFailed;
+export const SEND_ERROR_FALLBACK = english.sendFailed;
 
 export function roxReservePrompt(desiredHandle: string): string {
-  return `Reserving ${desiredHandle}@rox.one — enter your personal email to receive the sign-in code.`;
+  return t('signIn.reserve', { handle: desiredHandle });
 }
 
-const KNOWN_CLIENT_MESSAGES = new Set([
-  'Could not reach Rox. Please check your connection and try again.',
-  'Could not sign in. Check your email and password, then try again.',
-  'Could not start SSO sign-in for this email.',
-  SEND_ERROR_SIGNUP_DISABLED,
-  SEND_ERROR_ROX_DOMAIN_SIGNUP,
-  SEND_ERROR_RATE_LIMIT,
-  SEND_ERROR_CREATE_USER,
-  SEND_ERROR_FALLBACK,
-]);
+// Match the original client messages before translating. Server details stay private.
+const KNOWN_CLIENT_MESSAGES = new Map([
+  [english.unreachable, 'signIn.unreachable'],
+  [english.passwordFailed, 'signIn.passwordFailed'],
+  [english.startSsoFailed, 'signIn.startSsoFailed'],
+  [english.signupDisabled, 'signIn.signupDisabled'],
+  [english.addressNotFound, 'signIn.addressNotFound'],
+  [english.rateLimit, 'signIn.rateLimit'],
+  [english.createFailed, 'signIn.createFailed'],
+  [english.sendFailed, 'signIn.sendFailed'],
+] as const);
 
 function extractServerErrorDetail(raw: string): string {
   const trimmed = raw.trim();
@@ -73,7 +66,7 @@ function extractServerErrorDetail(raw: string): string {
 }
 
 /**
- * Maps auth server errors to human-readable English messages (R-10).
+ * Maps auth server errors to localized messages (R-10).
  * Never surfaces raw JSON payloads or raw technical server strings to the UI.
  */
 export function formatSendError(
@@ -82,7 +75,8 @@ export function formatSendError(
   email?: string
 ): string {
   const raw = (message ?? '').trim();
-  if (raw && KNOWN_CLIENT_MESSAGES.has(raw)) return raw;
+  const known = KNOWN_CLIENT_MESSAGES.get(raw);
+  if (known) return t(known);
 
   const detail = extractServerErrorDetail(raw);
   if (raw || status !== undefined) {
@@ -96,17 +90,17 @@ export function formatSendError(
     /registration\s+(is\s+)?(disabled|not\s+allowed)/i.test(normalized)
   ) {
     if (email && /@rox\.one$/i.test(email.trim())) {
-      return SEND_ERROR_ROX_DOMAIN_SIGNUP;
+      return t('signIn.addressNotFound');
     }
-    return SEND_ERROR_SIGNUP_DISABLED;
+    return t('signIn.signupDisabled');
   }
   if (status === 429 || /rate[\s_-]?limit|too\s+many/i.test(normalized)) {
-    return SEND_ERROR_RATE_LIMIT;
+    return t('signIn.rateLimit');
   }
   if (/unable\s+to\s+create\s+user/i.test(normalized)) {
-    return SEND_ERROR_CREATE_USER;
+    return t('signIn.createFailed');
   }
-  return SEND_ERROR_FALLBACK;
+  return t('signIn.sendFailed');
 }
 
 type EmailLoginCapabilities = Pick<
@@ -235,7 +229,7 @@ export function createEmailLogin(
         setVerifying(false);
         // A rejected code must not spend another attempt on Verify.
         if (result.t === 'invalid-code') setCode('');
-        setVerifyError(VERIFY_ERRORS[result.t]);
+        setVerifyError(t(VERIFY_ERRORS[result.t]));
         return;
       }
       // The one-time code is consumed even if local session cleanup fails.
@@ -264,7 +258,7 @@ export function createEmailLogin(
         return;
       }
       if (mode === 'error') {
-        setVerifyError(PASSKEY_LOOKUP_ERROR);
+        setVerifyError(t('signIn.lookupError'));
         setVerifying(false);
         return;
       }
@@ -293,7 +287,7 @@ export function createEmailLogin(
     if (sending() || !address) return false;
     if (withHandle && !chosen) return false;
     if (withHandle && !isAllowedHandle(chosen)) {
-      setSendError(HANDLE_ERROR);
+      setSendError(t('signIn.handleError'));
       return false;
     }
     resetAttempt();
@@ -325,8 +319,8 @@ export function createEmailLogin(
           setStep('verify');
           startResendCountdown();
           pushOnboardingToast(
-            'Verification code sent',
-            `Check ${address} (including Spam)`
+            t('signIn.codeSent'),
+            t('signIn.checkInbox', { email: address })
           );
           if (result.autoCode) {
             setCode(result.autoCode);
@@ -394,8 +388,8 @@ export function createEmailLogin(
     }
     if (passkeyKind() === 'enroll') {
       pushOnboardingToast(
-        'Passkey added',
-        'Your account is protected with a passkey'
+        t('signIn.passkeyAdded'),
+        t('signIn.passkeyProtected')
       );
     }
     try {

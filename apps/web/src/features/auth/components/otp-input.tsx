@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cn } from '@ui';
 import {
   createEffect,
@@ -73,11 +74,15 @@ export function OtpInput(props: {
   const activeIndex = () => Math.min(props.value.length, length() - 1);
 
   const statusText = () => {
-    if (props.verifying) return 'VERIFYING CODE…';
-    if (props.value.length === 0) return `AWAITING ${length()}-DIGIT CODE…`;
+    if (props.verifying) return t('signIn.verifyingCode');
+    if (props.value.length === 0)
+      return t('signIn.awaitingCode', { length: length() });
     if (props.value.length < length())
-      return `${props.value.length} OF ${length()} DIGITS`;
-    return 'CODE COMPLETE';
+      return t('signIn.codeProgress', {
+        entered: props.value.length,
+        length: length(),
+      });
+    return t('signIn.codeComplete');
   };
 
   // Strip non-digits before limiting the length so formatted pastes like
@@ -112,7 +117,7 @@ export function OtpInput(props: {
           onInput={(e) => handleInput(e.currentTarget)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          aria-label="One-time code"
+          aria-label={t('signIn.oneTimeCode')}
           class="absolute inset-0 z-10 size-full cursor-text opacity-0"
         />
         <div
