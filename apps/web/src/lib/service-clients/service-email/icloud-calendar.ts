@@ -24,6 +24,7 @@ export interface ICloudCollection {
   canCreate?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
+  reconcilePending?: boolean;
 }
 export interface ICloudConnected {
   connectionId: string;

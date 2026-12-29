@@ -327,8 +327,8 @@ impl PgICloudWrites {
                     if record.href != l.plan.resource {
                         return Err(SimpleWriteError::Uncertain);
                     }
-                    sqlx::query(r#"INSERT INTO calendar_independent_resources(collection_id,href,etag,ical,connection_generation) VALUES($1,$2,$3,$4,$5)
-        ON CONFLICT(collection_id,href) DO UPDATE SET etag=EXCLUDED.etag,ical=EXCLUDED.ical,connection_generation=EXCLUDED.connection_generation,updated_at=now()"#)
+                    sqlx::query(r#"INSERT INTO calendar_independent_resources(collection_id,href,etag,ical,connection_generation,presence_verified_at,presence_attempted_at) VALUES($1,$2,$3,$4,$5,now(),now())
+        ON CONFLICT(collection_id,href) DO UPDATE SET etag=EXCLUDED.etag,ical=EXCLUDED.ical,connection_generation=EXCLUDED.connection_generation,updated_at=now(),presence_verified_at=now(),presence_attempted_at=now()"#)
         .bind(l.collection).bind(record.href.href()).bind(&record.etag).bind(record.ical).bind(l.scope.generation).execute(&mut *tx).await.map_err(unavailable)?;
                     Some(record.etag)
                 } else {

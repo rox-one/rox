@@ -399,6 +399,7 @@ struct CollectionDto {
     can_create: bool,
     can_update: bool,
     can_delete: bool,
+    reconcile_pending: bool,
 }
 impl CollectionDto {
     fn from_summary(v: ICloudCollectionSummary, writes_enabled: bool) -> Self {
@@ -410,6 +411,7 @@ impl CollectionDto {
             can_create: writes_enabled && v.selected && v.can_create,
             can_update: writes_enabled && v.selected && v.can_update,
             can_delete: writes_enabled && v.selected && v.can_delete,
+            reconcile_pending: v.reconcile_pending,
         }
     }
 }
@@ -736,7 +738,8 @@ async fn events(
         .any(|c| c.selected && c.last_synced_at.is_none());
     let partial_coverage = calendars.iter().any(|c| {
         c.selected
-            && (c.coverage_generation != Some(scope.generation)
+            && (c.reconcile_pending
+                || c.coverage_generation != Some(scope.generation)
                 || c.coverage_start.is_none_or(|v| v > range.starts_at)
                 || c.coverage_end.is_none_or(|v| v < range.ends_at))
     });

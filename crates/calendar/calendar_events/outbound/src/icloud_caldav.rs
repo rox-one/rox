@@ -434,6 +434,84 @@ fn resources(
     }
     Ok(result)
 }
+
+/// A bounded, authenticated read of one cached member. Only explicit provider
+/// 404/410 is evidence of absence; report omission is never enough.
+pub(crate) enum CachedResourcePresence {
+    Present(CalendarResource),
+    Missing,
+}
+fn missing_status(status: StatusCode) -> Result<bool, CalDavError> {
+    match status {
+        StatusCode::NOT_FOUND | StatusCode::GONE => Ok(true),
+        StatusCode::OK => Ok(false),
+        StatusCode::UNAUTHORIZED => Err(CalDavError::ReauthRequired),
+        _ => Err(CalDavError::Unavailable),
+    }
+}
+impl ICloudCalDav {
+    pub(crate) async fn inspect_cached_resource(
+        &self,
+        collection: &ICloudEndpoint,
+        resource: &ICloudEndpoint,
+        auth: &ICloudCredentials,
+    ) -> Result<CachedResourcePresence, CalDavError> {
+        if !collection.member(resource) {
+            return Err(CalDavError::UnsafeEndpoint);
+        }
+        let url = ICloudEndpoint::validated(resource.0.clone())?;
+        let mut response = self
+            .client
+            .get(url.0)
+            .timeout(Duration::from_secs(8))
+            .basic_auth(auth.login(), Some(auth.password().expose()))
+            .send()
+            .await
+            .map_err(|_| CalDavError::Unavailable)?;
+        if missing_status(response.status())? {
+            return Ok(CachedResourcePresence::Missing);
+        }
+        let etag = response
+            .headers()
+            .get(reqwest::header::ETAG)
+            .and_then(|v| v.to_str().ok())
+            .filter(|v| !v.is_empty() && v.len() <= 1024 && !v.chars().any(char::is_control))
+            .ok_or(CalDavError::Incomplete)?
+            .to_owned();
+        // Six rechecks per cycle, at most 1MiB each. Larger objects remain pending.
+        const MAX_RECHECK_BYTES: usize = 1024 * 1024;
+        if response
+            .content_length()
+            .is_some_and(|n| n > MAX_RECHECK_BYTES as u64)
+        {
+            return Err(CalDavError::TooLarge);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| CalDavError::Unavailable)?
+        {
+            if chunk.len() > MAX_RECHECK_BYTES.saturating_sub(bytes.len()) {
+                return Err(CalDavError::TooLarge);
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        let ical = String::from_utf8(bytes).map_err(|_| CalDavError::InvalidResponse)?;
+        if !ical.lines().next().is_some_and(|line| {
+            line.trim_start_matches('\u{feff}')
+                .eq_ignore_ascii_case("BEGIN:VCALENDAR")
+        }) {
+            return Err(CalDavError::InvalidResponse);
+        }
+        Ok(CachedResourcePresence::Present(CalendarResource {
+            href: resource.clone(),
+            etag,
+            ical,
+        }))
+    }
+}
+
 #[cfg(test)]
 mod test;
 
