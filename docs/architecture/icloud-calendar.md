@@ -74,3 +74,25 @@ disconnect fences every later cache commit. No sync token or complete-snapshot
 deletion is implemented; no legacy calendar event/outbox is written. A later
 projection must parse ICS and enforce owner-only reads; runtime UI/worker rollout
 remains disabled until those paths are actually integrated and tested.
+
+## AC-03a RFC 5545 read projection
+
+The parser unfolds content lines, decodes escaped TEXT, preserves UID and
+original occurrence key, uses exclusive all-day DTEND and absolute UTC or
+known IANA TZID starts, and requires an explicit timezone for floating times.
+Bounded rrule expansion applies EXDATE/RDATE, moved and cancelled detached
+exceptions, preserving original recurrence identity. Unknown/custom TZID,
+nonexistent DST times, unsupported recurrence RANGE, period RDATE and nominal
+multi-day timed durations fail closed; raw ICS stays cached. The owner-private
+projection query filters exact current generations and selected collections,
+streams bounded rows, caps occurrence/text output and reports unreadable
+resources explicitly. It never writes legacy events, sharing or reminders.
+
+Isolated real Rust 1.94 verification: core/storage/transport plus import and
+projection, 15/15 unit tests passed using real KMS, patched SQLx, quick-xml,
+reqwest and rrule with extracted exact existing time model definitions. SQLx
+PostgreSQL fixture bodies compiled but real full-schema DB fixtures not run.
+PGlite synthetic matching schema applied both migrations, prepared all 17
+actual SQL statements and exercised owner, selection, stale lease, generation,
+principal, non-destructive cache, disconnect and owner-only projection filters.
+Full workspace compilation and an actual iCloud account remain unverified.

@@ -45,3 +45,7 @@ pub mod icloud_caldav;
 /// Private iCloud collection catalog and durable non-destructive cache.
 #[cfg(feature = "icloud")]
 pub mod icloud_sync;
+
+/// Owner-only bounded recurrence projection of the private iCloud cache.
+#[cfg(feature = "icloud")]
+pub mod icloud_projection;
