@@ -383,17 +383,21 @@ impl PgICloudSync {
     }
     /// Bounded internal scheduling candidates. Never expose this to users or
     /// agents; claim() independently repeats owner and selection fences.
-    pub async fn due(&self, limit: i64) -> Result<Vec<DueICloudCollection>, Error> {
+    pub async fn due(
+        &self,
+        pilot_owner_ids: &[Uuid],
+        limit: i64,
+    ) -> Result<Vec<DueICloudCollection>, Error> {
         let rows:Vec<(Uuid,String,Uuid,i64,Uuid)>=sqlx::query_as(r#"
           SELECT c.owner_uuid,c.owner_user_id,c.id,c.generation,k.id
           FROM calendar_independent_collections k
           JOIN calendar_independent_connections c ON c.id=k.connection_id
           JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
-          WHERE c.status='active' AND c.provider='icloud_caldav' AND c.verified_principal IS NOT NULL
+          WHERE c.owner_uuid=ANY($2::uuid[]) AND c.status='active' AND c.provider='icloud_caldav' AND c.verified_principal IS NOT NULL
             AND c.calendar_home IS NOT NULL AND k.selected AND k.next_due_at<=now()
             AND (k.lease_id IS NULL OR k.lease_until<=now()) AND (k.write_lease_until IS NULL OR k.write_lease_until<=now()) AND NOT COALESCE(u."isAgent",false)
           ORDER BY k.next_due_at,k.id LIMIT $1
-        "#).bind(limit.clamp(1,20)).fetch_all(&self.0).await.map_err(unavailable)?;
+        "#).bind(limit.clamp(1,20)).bind(pilot_owner_ids).fetch_all(&self.0).await.map_err(unavailable)?;
         Ok(rows
             .into_iter()
             .map(
