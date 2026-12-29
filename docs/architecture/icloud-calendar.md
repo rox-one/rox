@@ -127,3 +127,24 @@ and owner/lease lifecycle passed. The isolated Rust module suite remains
 15/15 after these changes. Full calendar-service check pending.
 
 Real workspace runtime verification: Rust 1.94 `cargo check --offline -p calendar_service --lib --bins` succeeded in isolated cloud tracked-source checkout with the exact iCloud stack over the cached repository baseline. Actual calendar_events_core and calendar_events_outbound compiled. `--all-targets` was blocked by four unchanged legacy calendar_outbox test SQLx queries missing offline metadata; host test binary/full database fixtures not run. No production or real Apple account used.
+
+## AC-03c private frontend lane
+
+The calendar settings expose Apple app-specific password connection only when
+owner-session availability says enabled. Manual secret inputs are never stored
+in mutation/query caches and are cleared on submit/cancel/account change;
+requests explicitly use the personal-session client. Calendar selection is
+private, background/on-demand sync and reconnect/disconnect are separate from
+email accounts. The main personal grid adds a distinct prefixed FullCalendar
+input lane: not mapped to legacy CalendarEvent or event lookup maps, not
+editable or draggable/resizable, clicks only open a plain read-only details
+modal. No sharing, RSVP, calendar mutation or agent action. The phone month
+and agenda views are explicitly outside this MVP. Total query failure, partial
+coverage, unreadable events, initial sync and reauthorization are shown
+explicitly, not converted to a successful empty calendar.
+
+Actual Bun 1.3.5 focused grid and overlay tests: 5/5, 19 assertions. Biome safe
+checks/formatting passed for 13 changed TypeScript files. Strict focused
+TypeScript compilation of new modules passed with actual Solid, TanStack and
+FullCalendar packages, plus narrow app-interface declarations. Full web app
+build/typecheck and visual end-to-end account test are still unverified.

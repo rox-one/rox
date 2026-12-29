@@ -1118,4 +1118,38 @@ export default {
     'This public calendar link has been disabled or revoked by its owner.',
   publicCalendarLoading: 'Updating…',
   shareBusyBlock: 'Busy',
+  icloudTitle: 'iCloud Calendar · Read only',
+  icloudDescription:
+    'Connect your Apple calendar privately. Selected calendars appear in the main calendar grid. Phone month and agenda views, editing, invitations, sharing and agent access are not supported yet.',
+  icloudConnect: 'Connect iCloud',
+  icloudPasswordDescription:
+    'Use a separate Apple app-specific password, not your Apple Account password.',
+  icloudAppleAccount: 'Apple Account email',
+  icloudAppPassword: 'App-specific password',
+  icloudPasswordHelp: 'How to create an app-specific password (Apple Support)',
+  icloudLoading: 'Loading iCloud calendar…',
+  icloudConnected: 'iCloud connected. Select the calendars to display.',
+  icloudConnectFailed:
+    'Could not connect iCloud. Check your account and app-specific password, or retry later.',
+  icloudUnavailable: 'iCloud calendar unavailable. Try again later.',
+  icloudRetry: 'Retry',
+  icloudNoCalendars: 'No calendars found. Refresh the calendar list.',
+  icloudPrivate: 'Private · Read only',
+  icloudPending: 'iCloud calendar is still syncing.',
+  icloudSyncNow: 'Sync now',
+  icloudSyncFailed: 'iCloud sync is unavailable or already pending.',
+  icloudReauth: 'Apple authorization expired. Reconnect.',
+  icloudDisconnected: 'Disconnected locally',
+  icloudDiscover: 'Refresh calendars',
+  icloudDisconnect: 'Disconnect',
+  icloudReconnect: 'Reconnect',
+  icloudDisconnectConfirm:
+    'Disconnect this calendar from Rox? No events will be deleted from Apple Calendar.',
+  icloudReadOnly: 'iCloud · Read only',
+  icloudReadOnlyDescription:
+    'Only you can see this imported event. Editing, invitations and sharing are unavailable.',
+  icloudExclusiveEnd: 'end date excluded',
+  icloudUntitled: 'Untitled iCloud event',
+  icloudUnsupported: 'Some iCloud events could not be interpreted.',
+  icloudPartial: 'iCloud data may be incomplete for this date range.',
 };
