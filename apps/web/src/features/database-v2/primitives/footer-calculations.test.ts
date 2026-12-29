@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import {
+  interfaceLanguage,
+  interfaceLanguageReady,
+  setInterfaceLanguage,
+} from '@app/lib/i18n';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseViewColumn } from '../../database/core/database-view';
 import type { DatabaseRow } from '../../database/core/table';
 import {
@@ -8,6 +13,10 @@ import {
   shownCalculation,
   withCalculation,
 } from './footer-calculations';
+
+const originalLanguage = interfaceLanguage();
+beforeAll(() => setInterfaceLanguage('en'));
+afterAll(() => setInterfaceLanguage(originalLanguage));
 
 const column = (
   id: string,
@@ -139,6 +148,19 @@ describe('calculationFigure', () => {
 });
 
 describe('recordCount', () => {
+  it('uses Russian plural forms for the current view and partial results', async () => {
+    setInterfaceLanguage('ru');
+    try {
+      await interfaceLanguageReady(5000);
+      expect(recordCount(0, false).words).toBe('записей в списке');
+      expect(recordCount(21, false).words).toBe('запись в списке');
+      expect(recordCount(22, true).words).toBe('записи загружены');
+      expect(recordCount(12, true).words).toBe('записей загружено');
+    } finally {
+      setInterfaceLanguage('en');
+    }
+  });
+
   it('scopes the count to loaded records until the final page', () => {
     expect(recordCount(2, true)).toEqual({
       figure: '2',

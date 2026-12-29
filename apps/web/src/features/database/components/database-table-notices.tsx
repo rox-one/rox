@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import EyeSlashIcon from '@icon/system/regular/eye-slash.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -57,14 +58,17 @@ export function SaveFailureNotice(props: {
             disabled={props.pending}
             onClick={() => discard()()}
           >
-            Discard draft
+            {t('databaseView.discardDraft')}
           </Button>
         )}
       </Show>
       <Button
         variant="ghost"
-        aria-label="Dismiss save error"
-        tooltip={{ content: 'Dismiss save error', disabled: true }}
+        aria-label={t('databaseView.dismissSaveError')}
+        tooltip={{
+          content: t('databaseView.dismissSaveError'),
+          disabled: true,
+        }}
         size="icon-xs"
         onClick={props.onDismiss}
       >
@@ -85,14 +89,14 @@ export function RefreshNotice(props: {
       role="status"
       class="flex shrink-0 items-center gap-2 border-b border-edge-muted px-5 py-2 text-xs text-ink-muted"
     >
-      The latest data could not be refreshed.
+      {t('databaseView.refreshFailed')}
       <Button
         variant="ghost"
         size="xs"
         class="text-accent"
         onClick={props.onRefresh}
       >
-        Refresh
+        {t('databaseView.refresh')}
       </Button>
     </div>
   );
@@ -121,12 +125,15 @@ export function HiddenRecordNotice(props: {
         class="shrink-0 text-accent"
         onClick={props.onOpen}
       >
-        Open record
+        {t('databaseView.openRecord')}
       </Button>
       <Button
         variant="ghost"
-        aria-label="Dismiss record notice"
-        tooltip={{ content: 'Dismiss record notice', disabled: true }}
+        aria-label={t('databaseView.dismissRecordNotice')}
+        tooltip={{
+          content: t('databaseView.dismissRecordNotice'),
+          disabled: true,
+        }}
         size="icon-xs"
         onClick={props.onDismiss}
       >
@@ -166,7 +173,7 @@ export function DraftFailureNotice(props: {
             disabled={props.pending}
             onClick={() => discard()()}
           >
-            Discard draft
+            {t('databaseView.discardDraft')}
           </Button>
         )}
       </Show>

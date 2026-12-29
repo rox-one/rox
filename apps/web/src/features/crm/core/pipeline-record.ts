@@ -4,9 +4,6 @@ import type { Pipeline } from './pipeline';
 
 const EMAIL_PATTERN = /^[^\s@]+@([^\s@]+)$/;
 
-/** What a company domain field asks for when its value can't be saved. */
-export const COMPANY_DOMAIN_HINT = 'Enter a valid domain like acme.com';
-
 /** A company or contact someone can pick for a pipeline row. */
 export type RecordOption = { id: string; name: string; detail: string };
 
@@ -80,7 +77,7 @@ export function recordChoiceProblem(
   if (choice.kind === 'new-company')
     return !choice.domain.trim() || companyDomainOf(choice.domain)
       ? undefined
-      : { field: 'domain', message: COMPANY_DOMAIN_HINT };
+      : { field: 'domain', message: t('crmExtra.enterDomain') };
   const email = choice.email.trim();
   const domain = EMAIL_PATTERN.exec(email)?.[1];
   if (!domain) return { field: 'email', message: t('crmExtra.enterEmail') };

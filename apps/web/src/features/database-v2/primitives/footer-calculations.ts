@@ -1,5 +1,6 @@
 /** The v2 footer's calculations: what each column offers, what a view shows under it, and the figure it reads. */
 
+import { formatLocale, t } from '@app/lib/i18n';
 import type { SavedCalculation } from '@service-storage/generated/schemas/savedCalculation';
 import type { ViewDisplay } from '@service-storage/generated/schemas/viewDisplay';
 import { match } from 'ts-pattern';
@@ -11,34 +12,46 @@ import {
 import type { DatabaseViewColumn } from '../../database/core/database-view';
 import { type DatabaseRow, formatCellValue } from '../../database/core/table';
 
+const LABELS = {
+  none: 'databaseView.none',
+  count: 'databaseView.countFilled',
+  unique: 'databaseView.countUnique',
+  sum: 'databaseView.sum',
+  average: 'databaseView.average',
+  min: 'databaseView.min',
+  max: 'databaseView.max',
+  countChecked: 'databaseView.countChecked',
+  countUnchecked: 'databaseView.countUnchecked',
+  percentChecked: 'databaseView.percentChecked',
+  percentUnchecked: 'databaseView.percentUnchecked',
+} as const satisfies Record<ColumnCalculation, string>;
+
 export type CalculationOption = {
   value: ColumnCalculation;
-  /** Its name in the Calculate menu. */
-  label: string;
-  /** The word after the figure in the footer, as in "3 checked". */
-  suffix: string;
+  label: (typeof LABELS)[ColumnCalculation];
+  suffix?: 'databaseView.checked' | 'databaseView.unchecked';
 };
 
-const NONE: CalculationOption = { value: 'none', label: 'None', suffix: '' };
-const COUNTS: CalculationOption[] = [
-  { value: 'count', label: 'Count filled', suffix: 'count filled' },
-  { value: 'unique', label: 'Count unique', suffix: 'count unique' },
+function option(
+  value: ColumnCalculation,
+  suffix?: CalculationOption['suffix']
+): CalculationOption {
+  return { value, label: LABELS[value], suffix };
+}
+
+const NONE = option('none');
+const COUNTS = [option('count'), option('unique')];
+const NUMBERS = [
+  option('sum'),
+  option('average'),
+  option('min'),
+  option('max'),
 ];
-const NUMBERS: CalculationOption[] = [
-  { value: 'sum', label: 'Sum', suffix: 'sum' },
-  { value: 'average', label: 'Average', suffix: 'average' },
-  { value: 'min', label: 'Min', suffix: 'min' },
-  { value: 'max', label: 'Max', suffix: 'max' },
-];
-const CHECKBOXES: CalculationOption[] = [
-  { value: 'countChecked', label: 'Count checked', suffix: 'checked' },
-  { value: 'countUnchecked', label: 'Count unchecked', suffix: 'unchecked' },
-  { value: 'percentChecked', label: 'Percent checked', suffix: 'checked' },
-  {
-    value: 'percentUnchecked',
-    label: 'Percent unchecked',
-    suffix: 'unchecked',
-  },
+const CHECKBOXES = [
+  option('countChecked', 'databaseView.checked'),
+  option('countUnchecked', 'databaseView.unchecked'),
+  option('percentChecked', 'databaseView.checked'),
+  option('percentUnchecked', 'databaseView.unchecked'),
 ];
 const ARITHMETIC = new Set<ColumnCalculation>(NUMBERS.map((o) => o.value));
 const SHARES = new Set<ColumnCalculation>([
@@ -106,13 +119,15 @@ export function withCalculation(
   return { ...display, calculations };
 }
 
-const numberFormat = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 6,
-});
-const shareFormat = new Intl.NumberFormat(undefined, {
-  style: 'percent',
-  maximumFractionDigits: 0,
-});
+const numberFormat = () =>
+  new Intl.NumberFormat(formatLocale(), {
+    maximumFractionDigits: 6,
+  });
+const shareFormat = () =>
+  new Intl.NumberFormat(formatLocale(), {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
 
 /** The footer's figure for a column over the rows in view; "—" when there is none. */
 export function calculationFigure(
@@ -124,7 +139,7 @@ export function calculationFigure(
     return (
       summarizeMoney(column, [...rows], calculation)
         .map(
-          ({ currency, value }) => `${currency} ${numberFormat.format(value)}`
+          ({ currency, value }) => `${currency} ${numberFormat().format(value)}`
         )
         .join(', ') || '—'
     );
@@ -133,17 +148,19 @@ export function calculationFigure(
     calculation
   );
   if (value === null) return '—';
-  if (SHARES.has(calculation)) return shareFormat.format(value);
+  if (SHARES.has(calculation)) return shareFormat().format(value);
   if (ARITHMETIC.has(calculation) && column.percentage)
     return formatCellValue(column, value);
-  return numberFormat.format(value);
+  return numberFormat().format(value);
 }
 
 /** The footer's record count: over loaded rows while more pages remain. */
 export function recordCount(count: number, hasMore: boolean) {
-  const noun = count === 1 ? 'record' : 'records';
   return {
-    figure: numberFormat.format(count),
-    words: `${noun} ${hasMore ? 'loaded' : 'in view'}`,
+    figure: numberFormat().format(count),
+    words: t(
+      hasMore ? 'databaseView.recordsLoaded' : 'databaseView.recordsInView',
+      { count }
+    ),
   };
 }
