@@ -6,6 +6,7 @@ pub mod bitrix24;
 pub mod http;
 pub mod kms;
 pub mod lark;
+pub mod mattermost;
 pub mod max;
 mod media;
 pub mod pg;
