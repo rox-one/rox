@@ -148,3 +148,10 @@ checks/formatting passed for 13 changed TypeScript files. Strict focused
 TypeScript compilation of new modules passed with actual Solid, TanStack and
 FullCalendar packages, plus narrow app-interface declarations. Full web app
 build/typecheck and visual end-to-end account test are still unverified.
+
+## AC-04a — conditional simple-event write transport (not exposed)
+
+- Separate optional `icloud-write` compile feature, not enabled by read host. Discovery defaults missing DAV privileges to no write; collection/member privilege sets are freshly checked before a future durable-fenced operation.
+- Deterministic operation UUID, UID and creation timestamp; PUT create `If-None-Match: *`, update/delete exact strong `If-Match`. No blind mutation retry; ambiguous outcome requires exact GET readback, otherwise uncertain. No external mutation is triggered by discovery, sync or disconnect.
+- Patch only ordinary non-recurring non-invited events; preserve untouched raw iCalendar lines, unknown properties and alarms. Recurrence, attendees/organizer, scheduling, weak ETags and malformed input are refused.
+- This is transport only; before enablement, persist and fence an owner/selection/privilege generation + exact operation receipt and exclusive sync/write lease, wire separate default-off runtime host API and UI, verify actual Apple interoperability with explicit consent. No live credentials or provider requests used.

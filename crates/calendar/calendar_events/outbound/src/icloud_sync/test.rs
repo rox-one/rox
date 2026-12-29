@@ -28,6 +28,7 @@ async fn private_selection_fences_stale_lease_and_non_destructive_snapshots(db: 
         calendars: vec![DiscoveredCalendar {
             collection: collection.clone(),
             display_name: "Private".into(),
+            privileges: super::super::icloud_caldav::CalendarPrivileges::default(),
         }],
     };
     let store = PgICloudConnections::new(

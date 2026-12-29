@@ -114,12 +114,40 @@ impl ICloudEndpoint {
             && other.0.path() != self.0.path()
     }
 }
+/// Explicit successful DAV current-user-privilege-set. Missing properties
+/// are read-only; a subscription must never be treated as writable by name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CalendarPrivileges {
+    /// Add a new collection member (DAV:bind or aggregate write/all).
+    pub can_create: bool,
+    /// Change content (DAV:write-content or aggregate write/all).
+    pub can_update: bool,
+    /// Remove a member URL (DAV:unbind or aggregate write/all).
+    pub can_delete: bool,
+}
+fn privileges(props: &[&Node]) -> CalendarPrivileges {
+    let Some(set) = property(props, DAV, b"current-user-privilege-set") else {
+        return CalendarPrivileges::default();
+    };
+    let includes = |name: &[u8]| {
+        set.children_named(DAV, b"privilege")
+            .any(|p| p.child(DAV, name).is_some())
+    };
+    let aggregate = includes(b"all") || includes(b"write");
+    CalendarPrivileges {
+        can_create: aggregate || includes(b"bind"),
+        can_update: aggregate || includes(b"write-content"),
+        can_delete: aggregate || includes(b"unbind"),
+    }
+}
 /// Calendar collection discovered by the verified principal.
 pub struct DiscoveredCalendar {
     /// Validated collection URL.
     pub collection: ICloudEndpoint,
     /// Provider display name; treat as untrusted text.
     pub display_name: String,
+    /// Provider-confirmed privileges, not guessed from ownership.
+    pub privileges: CalendarPrivileges,
 }
 /// Verified principal, calendar home and discoverable collections.
 pub struct DiscoveredAccount {
@@ -216,7 +244,7 @@ impl ICloudCalDav {
             principal_href(&origin, &principal_response, DAV, b"current-user-principal")?;
         let home_response=self.request("PROPFIND",&principal,"0",r#"<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-home-set/></d:prop></d:propfind>"#.into(),auth).await?;
         let home = principal_href(&principal, &home_response, CALDAV, b"calendar-home-set")?;
-        let calendars_response=self.request("PROPFIND",&home,"1",r#"<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:resourcetype/><d:displayname/></d:prop></d:propfind>"#.into(),auth).await?;
+        let calendars_response=self.request("PROPFIND",&home,"1",r#"<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:resourcetype/><d:displayname/><d:current-user-privilege-set/></d:prop></d:propfind>"#.into(),auth).await?;
         let calendars = collections(&home, &calendars_response)?;
         Ok(DiscoveredAccount {
             principal,
@@ -224,6 +252,32 @@ impl ICloudCalDav {
             calendars,
         })
     }
+    /// Recheck current DAV privilege set for the exact resource before a
+    /// conditional mutation. A missing privilege set remains read-only.
+    pub async fn current_privileges(
+        &self,
+        endpoint: &ICloudEndpoint,
+        auth: &ICloudCredentials,
+    ) -> Result<CalendarPrivileges, CalDavError> {
+        let root=self.request("PROPFIND",endpoint,"0",r#"<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-privilege-set/></d:prop></d:propfind>"#.into(),auth).await?;
+        let mut responses = root.children_named(DAV, b"response");
+        let response = responses.next().ok_or(CalDavError::Incomplete)?;
+        if responses.next().is_some() {
+            return Err(CalDavError::InvalidResponse);
+        }
+        let href = endpoint.resolve(
+            response
+                .child(DAV, b"href")
+                .ok_or(CalDavError::Incomplete)?
+                .text
+                .trim(),
+        )?;
+        if &href != endpoint {
+            return Err(CalDavError::InvalidResponse);
+        }
+        Ok(privileges(&successful_properties(response)?))
+    }
+
     /// Bounded calendar-query with ETag and unmodified ICS. A caller must treat
     /// absence as unknown (including partial time coverage), never delete rows
     /// or advance a durable cursor based only on this method.
@@ -331,6 +385,7 @@ fn collections(home: &ICloudEndpoint, root: &Node) -> Result<Vec<DiscoveredCalen
         result.push(DiscoveredCalendar {
             collection: href,
             display_name: display.into(),
+            privileges: privileges(&props),
         });
     }
     Ok(result)
@@ -380,3 +435,7 @@ fn resources(
 }
 #[cfg(test)]
 mod test;
+
+/// Conditional simple-event write plans and transport; never composed by read-only host.
+#[cfg(feature = "icloud-write")]
+pub mod writes;

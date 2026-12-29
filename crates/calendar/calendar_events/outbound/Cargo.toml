@@ -6,6 +6,7 @@ version = "0.1.0"
 
 [features]
 icloud = ["postgres", "dep:rox_kms", "dep:reqwest", "dep:quick-xml", "dep:url"]
+icloud-write = ["icloud", "dep:thiserror"]
 outlook = ["dep:tokio", "calendar_events_core/outlook"]
 dispatch = ["dep:tokio", "dep:tokio-util", "calendar_events_core/dispatch"]
 dispatch-sqs = ["dep:aws-sdk-sqs", "dispatch", "calendar_events_core/dispatch-sqs"]
@@ -47,6 +48,7 @@ rrule = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
 tokio-util = { workspace = true, optional = true }
 tracing = { workspace = true }
