@@ -2178,9 +2178,7 @@ impl<
         receipt: EntityAccessReceipt<ViewAccessLevel>,
     ) -> Result<CallRecord, CallError> {
         let mut record = authorized_call_record(&self.repo, &receipt).await?;
-        let user_id = receipt
-            .get_authenticated_user()
-            .map_err(|_| CallError::Auth)?;
+        let viewer_id = call_record_viewer(&receipt)?;
 
         record.recording_url = self
             .presign_recording_url(record.recording_key.as_deref())
@@ -2197,13 +2195,13 @@ impl<
 
         // Only active calls keep decline rows; archived calls drop them with
         // the call, and an inactive record already resolves as ended.
-        record.viewer_has_declined = if record.is_active {
-            self.repo
+        record.viewer_has_declined = match (record.is_active, viewer_id) {
+            (true, Some(user_id)) => self
+                .repo
                 .has_declined(&record.call_id, user_id.as_ref())
                 .await
-                .map_err(|e| CallError::Internal(e.into()))?
-        } else {
-            false
+                .map_err(|e| CallError::Internal(e.into()))?,
+            _ => false,
         };
 
         Ok(record)
@@ -3299,6 +3297,21 @@ impl CallSummarizer for NoopCallSummarizer {
     }
 }
 
+/// Viewer identity for call record personalization (`channel_name`,
+/// `viewer_has_declined`). Accepts direct users, bots (using their acting user
+/// when user-scoped, or none when team-scoped), and internal service receipts;
+/// rejects unauthenticated receipts.
+fn call_record_viewer(
+    receipt: &EntityAccessReceipt<ViewAccessLevel>,
+) -> Result<Option<&RoxUserIdStr<'static>>, CallError> {
+    match receipt.auth() {
+        EntityAccessAuth::Authenticated(user_id) => Ok(Some(user_id)),
+        EntityAccessAuth::Bot(bot_auth) => Ok(bot_auth.scope().acting_user_id()),
+        EntityAccessAuth::Internal => Ok(None),
+        EntityAccessAuth::Unauthenticated => Err(CallError::Auth),
+    }
+}
+
 /// The record a call receipt authorizes, at the receipt's access level, with
 /// its channel named as the receipt's user sees it.
 async fn authorized_call_record<R: CallRepository>(
@@ -3315,9 +3328,7 @@ async fn authorized_call_record<R: CallRepository>(
     let call_id = Uuid::parse_str(&entity.entity_id)
         .map_err(|_| CallError::Internal(anyhow::anyhow!("invalid call_id in receipt")))?;
 
-    let user_id = receipt
-        .get_authenticated_user()
-        .map_err(|_| CallError::Auth)?;
+    let viewer_id = call_record_viewer(receipt)?;
 
     let mut record = repo
         .get_call_record_by_call_id(&call_id)
@@ -3330,12 +3341,12 @@ async fn authorized_call_record<R: CallRepository>(
         _ => None,
     };
 
-    record.channel_name = match record.channel_id {
-        Some(channel_id) => repo
+    record.channel_name = match (record.channel_id, viewer_id) {
+        (Some(channel_id), Some(user_id)) => repo
             .resolve_channel_name(&channel_id, user_id.copied())
             .await
             .map_err(|e| CallError::Internal(e.into()))?,
-        None => None,
+        _ => None,
     };
 
     Ok(record)

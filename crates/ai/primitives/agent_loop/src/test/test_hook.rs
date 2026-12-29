@@ -781,3 +781,54 @@ async fn a_bridge_without_a_round_model_reports_no_rounds() {
             .all(|part| !matches!(part, Ok(StreamPart::ModelRound(_))))
     );
 }
+
+#[tokio::test]
+async fn repeated_invalid_call_to_already_auto_loaded_tool_is_bounded_and_discards_held_text() {
+    let (register, registered) = recording_register();
+    let catalog = Arc::new(vec![searchable("mcp__email__read_thread")]);
+    let (bridge, mut rx) = StreamBridge::channel(
+        BridgeInputs {
+            stream_tool_calls: true,
+            ..inputs(Arc::new(Mutex::new(Vec::new())), register, None)
+        },
+        catalog,
+        CancellationToken::new(),
+    );
+
+    // Partial line buffered by TextCallGuard before the abandoned invalid call.
+    bridge.handle_text_delta("call:de");
+
+    // 1st attempt: auto-loads once and retries without flushing held text.
+    let first = bridge
+        .handle_invalid_tool_call("mcp__email__read_thread")
+        .await;
+    assert!(matches!(first, Some(InvalidToolCallAction::Retry { .. })));
+    assert_eq!(registered.lock().unwrap().len(), 1);
+    assert!(
+        drain(&mut rx)
+            .iter()
+            .all(|part| !matches!(part, StreamPart::Content(_))),
+        "held text from an abandoned retry must be discarded, not streamed"
+    );
+
+    // Subsequent attempts for the same tool do not re-load or retry unboundedly:
+    // they consume MAX_UNKNOWN_TOOL_CALL_RETRIES and then fail cleanly.
+    for _ in 0..crate::hook::MAX_UNKNOWN_TOOL_CALL_RETRIES {
+        let retry = bridge
+            .handle_invalid_tool_call("mcp__email__read_thread")
+            .await;
+        assert!(matches!(retry, Some(InvalidToolCallAction::Retry { .. })));
+    }
+    let terminal = bridge
+        .handle_invalid_tool_call("mcp__email__read_thread")
+        .await;
+    assert!(
+        matches!(terminal, Some(InvalidToolCallAction::Fail)),
+        "expected Fail after retry budget is exhausted, got {terminal:?}"
+    );
+    assert_eq!(
+        registered.lock().unwrap().len(),
+        1,
+        "tool must only be auto-loaded once"
+    );
+}
