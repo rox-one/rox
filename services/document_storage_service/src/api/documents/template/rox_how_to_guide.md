@@ -1,97 +1,97 @@
-# Welcome to Rox!
+# Добро пожаловать в Rox!
 
-Rox is an extremely fast, unified interface for all your work—email, messages, tasks, docs, and AI agents, all linked together in one database. 
+В Rox почта, сообщения, задачи, документы и ИИ-агенты связаны между собой в одной базе данных. Единый интерфейс позволяет мгновенно переключаться между ними.
 
-We've prepared some starter docs to help you get a sense of the power of **Rox**. Press `cmd + k` to take a peek!
+Мы подготовили несколько документов, чтобы познакомить вас с возможностями **Rox**. Нажмите `cmd + k`, чтобы их найти.
 
-Let's walk around together and see what **Rox** can do. As you're reading, try playing around.
+Давайте посмотрим, что умеет **Rox**. Пока читаете, пробуйте всё на практике.
 
-> **Tip:** We've pinned this doc to your favorites, which appears in the sidebar. For the full documentation, visit [docs.rox.one](https://docs.rox.one).
+> **Совет.** Мы закрепили это руководство в «Избранном» на боковой панели. Полная документация доступна на [docs.rox.one](https://docs.rox.one).
 
 ---
 
-# Unified Input
+# Общие инструменты ввода
 
-In **Rox**, anywhere that you can type—whether it's a document, an email, a message—you have access to a host of powerful tools.
+В **Rox** одни и те же инструменты доступны везде, где вы вводите текст, будь то документ, письмо или сообщение.
 
-For example, you can always type @ to open the **mentions** menu. Go ahead, try it.
+Например, введите @, чтобы открыть меню **упоминаний**. Попробуйте прямо сейчас.
 
-**Type @ here:**
+**Введите @ здесь**
 
-Mentions allow you to create **bidirectional links** to any document, contact, channel, etc. Anything inside of Rox can be mentioned. 
+В Rox можно упомянуть любой документ, контакт, канал или другой объект. Упоминание создаёт **двустороннюю ссылку**. По ней можно перейти к объекту и вернуться к месту упоминания.
 
-For example here is **task** mention: <m-document-mention>{"documentId":"LEARN_ABOUT_TASKS_ID","blockName":"task","documentName":"LEARN_ABOUT_TASKS_NAME","blockParams":{},"collapsed":false}</m-document-mention>. And here is the same mention, rendered as a card:
+Вот упоминание **задачи** в тексте — <m-document-mention>{"documentId":"LEARN_ABOUT_TASKS_ID","blockName":"task","documentName":"LEARN_ABOUT_TASKS_NAME","blockParams":{},"collapsed":false}</m-document-mention>. А так выглядит та же задача в виде карточки.
 
 <m-document-card>{"documentId":"LEARN_ABOUT_TASKS_ID","blockName":"task","documentName":"LEARN_ABOUT_TASKS_NAME","blockParams":{},"previewBox":["100%","400px"],"previewData":null}</m-document-card>
 
-Sometimes mentioning has special powers. For example, if you mention a user in a **message** or in a **document comment**, Rox will notify that user that they've been mentioned.
+Упоминания помогают привлечь внимание. Если вы упомянете человека в **сообщении** или **комментарии к документу**, Rox отправит ему уведомление.
 
-> **Tip:** You can see every place that a document has been mentioned in the References sections of the document's info panel.
+> **Совет.** Чтобы увидеть все места, где упоминается документ, откройте раздел References («Упоминания») на панели сведений о документе.
 
-Other tools available wherever you are typing: 
+В любом поле ввода работают и другие команды.
 
-1. `#` to add **tags,** e.g. <m-tag>{"optionId":"DOCS_TAG_OPTION_ID","propertyDefinitionId":"DOCS_TAG_DEFINITION_ID","scope":"user","name":"DOCS_TAG_LABEL","color":"DOCS_TAG_COLOR"}</m-tag>
-2. `/` for text formatting and other tools (try typing `/task`)
-3. `:` for emojis 🦋
-
----
-
-# Learn the five most important shortcuts
-
-Rox is built to be driven from the keyboard.
-
-- `cmd + k` — jump to anything by name
-- `c` — create anything (then `d` for a doc, `t` for a task, `e` for an email, `m` for a channel, `a` for an AI chat)
-- `/` — search everything in your workspace
-- `j` / `k` — move down / up in any list
-- `e` — mark done
-
-> **Note:** You won't be able to use the single-letter shortcuts if you're currently editing text. Press `escape` first to unfocus the editor, and then try pressing, for example, `c`.
-
-You'll see shortcuts for actions listed in the command menu, in tooltips when you hover buttons, or in the context menu when you right-click on an item. For a full-list of shortcuts, see [keyboard shortcuts reference](https://rox.one/app/settings/shortcuts).
+1. `#` — добавить **тег**, например <m-tag>{"optionId":"DOCS_TAG_OPTION_ID","propertyDefinitionId":"DOCS_TAG_DEFINITION_ID","scope":"user","name":"DOCS_TAG_LABEL","color":"DOCS_TAG_COLOR"}</m-tag>
+2. `/` — открыть меню форматирования и других инструментов. Попробуйте ввести `/task`.
+3. `:` — выбрать эмодзи 🦋
 
 ---
 
-# Documents
+# Пять главных сочетаний клавиш
 
-Press `c` then `d` to create a document. Docs are markdown-native and collaborative in real time — multiple people can type on the same line without conflicts.
+В Rox удобно работать с клавиатуры.
 
-Documents are *public* by default. You can click share in the corner to edit permissions or get yourself a link. Share this with a friend!
+- `cmd + k` — перейти к любому объекту по названию
+- `c` — открыть меню создания. Затем нажмите `d` для документа, `t` для задачи, `e` для письма, `m` для сообщения, `g` для канала или `a` для чата с ИИ
+- `/` — искать по всему рабочему пространству
+- `j` / `k` — перемещаться вниз или вверх по любому списку
+- `e` — отметить как выполненное
 
-There's a bunch of other fancy stuff documents can do:
+> **Обратите внимание.** Пока вы редактируете текст, команды из одной буквы не работают. Сначала нажмите `escape`, чтобы выйти из режима ввода. Теперь попробуйте нажать `c`.
 
-- Select text to comment; comments with @mentions always notify
-- Markdown auto-formatting: `#` for headings, `[]` for checklists, `>` for quotes.
-- Full version history with time-travel browsing
-- Type `/` for a bunch of fun nodes. Math? $\int_{you=0}^{you=100}(Rox)dx$
-
----
-
-# Triage everything from one inbox
-
-Press `g` then `i` to open your unified **inbox**: emails, channel messages, task assignments, doc mentions, and agent results—all in one list.
-
-- **Signal** is what needs your attention. **Noise** is everything else (newsletters, promos), filtered by AI.
-- Move with `j`/`k`, preview with `space`, open with `enter`, and mark items as done with `e` to get to inbox zero.
+Сочетания клавиш видны в меню команд, в подсказках при наведении на кнопки и в контекстном меню, которое открывается по щелчку правой кнопкой мыши. Полный список вы найдёте в [справочнике по сочетаниям клавиш](https://rox.one/app/settings/shortcuts).
 
 ---
 
-# Connect *all* your email accounts
+# Документы
 
-Rox is a full email client that syncs with Gmail and Google Workspace—no migration needed. Connect one or more accounts in **Settings**, and every message lands in a single unified inbox. When you compose, you pick which address sends.
+Чтобы создать документ, нажмите `c`, затем `d`. Документы поддерживают Markdown и совместную работу в реальном времени. Даже если несколько человек одновременно пишут в одной строке, их правки не конфликтуют.
+
+Если вы работаете без команды, *доступ по ссылке* по умолчанию выключен. В команде он зависит от её настроек. Нажмите «Поделиться» в углу окна, чтобы настроить доступ и скопировать ссылку. Попробуйте отправить её другу!
+
+Вот что ещё можно делать в документах.
+
+- Выделите текст, чтобы оставить комментарий. Все, кого вы упомянете в нём через @, получат уведомление.
+- Markdown автоматически форматирует текст. Введите `#` для заголовка, `[]` для списка с флажками или `>` для цитаты.
+- Откройте историю версий, чтобы посмотреть, как документ выглядел в любой момент.
+- Введите `/`, чтобы выбрать блок для вставки. Как насчёт формулы? $\int_{you=0}^{you=100}(Rox)dx$
 
 ---
 
-# Put agents to work
+# Разбирайте входящие в одном месте
 
-Press `c` then `a` to chat with an agent, or mention **@Rox** in any channel. Agents see your whole workspace — docs, emails, messages, call transcripts — so they can summarize discussions, answer questions, draft documents, and create tasks. You can also schedule **automations** (daily reminders, weekly summaries) that deliver results straight to your inbox.
+Нажмите `r`, затем `i`, чтобы открыть **«Уведомления»**. Здесь в одном списке собраны уведомления о новых письмах, сообщениях в каналах, назначенных вам задачах, упоминаниях в документах и результатах работы агентов.
+
+- В почте ИИ сортирует входящие письма. На вкладке **«Важное»** вы увидите то, что требует внимания, а на вкладке **«Остальное»** — всё прочее, например рассылки и рекламу.
+- Перемещайтесь по списку клавишами `j` и `k`. Нажмите `space` для быстрого просмотра или `enter`, чтобы открыть выбранный элемент. Отмечайте элементы как выполненные клавишей `e`, пока список не опустеет.
 
 ---
 
-# Splits
+# Подключите *все* свои почтовые ящики
 
-Rox has a built-in window manager:
+Rox — полноценный почтовый клиент. Он синхронизируется с Gmail и Google Workspace, поэтому переносить письма не нужно. Подключите один или несколько ящиков в **настройках**, и вся почта соберётся в общих «Входящих». Когда пишете письмо, вы сами выбираете адрес отправителя.
 
-- `\` or `cmd+\` — split your workspace
-- `shift+h` / `shift+l` — move focus between splits
-- `shift+esc` — maximize the focused split
+---
+
+# Поручите работу агентам
+
+Нажмите `c`, затем `a`, чтобы начать чат с агентом, или упомяните **@Rox** в любом канале. Агенты видят всё ваше рабочее пространство, включая документы, письма, сообщения и расшифровки звонков. Они могут подвести итоги обсуждения, ответить на вопросы, подготовить черновик документа или создать задачи. Настройте **автоматизацию** по расписанию, и ежедневные напоминания или еженедельные сводки будут приходить прямо во «Входящие».
+
+---
+
+# Панели
+
+В Rox есть встроенный менеджер окон.
+
+- ` \ ` или ` cmd+\ ` — разделить рабочее пространство на панели
+- `shift+h` / `shift+l` — перейти на панель слева или справа
+- `shift+esc` — развернуть активную панель
