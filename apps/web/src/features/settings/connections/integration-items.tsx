@@ -11,9 +11,11 @@ import GmailIcon from '@icon/gmail-color.svg';
 import OutlookIcon from '@icon/outlook-color.svg';
 import DesktopIcon from '@icon/system/regular/desktop.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg?component-solid';
+import YandexMailIcon from '@icon/yandex-mail.jpg';
 import {
   useImapAvailable,
   useOutlookAvailable,
+  useYandexAvailable,
 } from '@queries/auth/outlook-link';
 import {
   GITHUB_CONNECTOR_KEY,
@@ -94,13 +96,23 @@ function agentToolStatus(
   );
 }
 
-type ExternalEmailProvider = Exclude<EmailLink['provider'], 'ROX'>;
+type ExternalEmailProvider = Exclude<EmailLink['provider'], 'ROX'> | 'YANDEX';
+
+/** Yandex OAuth is a connection method; the persisted provider remains IMAP. */
+function emailProvider(link: EmailLink): EmailLink['provider'] | 'YANDEX' {
+  return link.provider === 'IMAP' &&
+    'imap_auth_mode' in link &&
+    link.imap_auth_mode === 'YANDEX_OAUTH'
+    ? 'YANDEX'
+    : link.provider;
+}
 
 function connectInboxLabel(provider: ExternalEmailProvider): string {
   return match(provider)
     .with('GMAIL', () => t('settingsIntegrations.connectGmailNamed'))
     .with('OUTLOOK', () => t('settingsIntegrations.connectOutlookNamed'))
     .with('IMAP', () => t('settingsIntegrations.connectImapNamed'))
+    .with('YANDEX', () => t('emailConnect.yandexConnect'))
     .exhaustive();
 }
 
@@ -154,6 +166,13 @@ function emailDetails(provider: ExternalEmailProvider) {
       icon: () => <OutlookIcon />,
       description: () => t('settingsIntegrations.outlookDescription'),
     }))
+    .with('YANDEX', () => ({
+      id: 'yandex' as const,
+      name: t('emailConnect.yandex'),
+      // Bundled developer artwork: https://apps.apple.com/us/app/yandex-mail/id441785419
+      icon: () => <img src={YandexMailIcon} alt="" class="rounded-sm" />,
+      description: () => t('emailConnect.yandexDescription'),
+    }))
     .with('IMAP', () => ({
       id: 'imap' as const,
       name: 'IMAP / SMTP',
@@ -173,18 +192,21 @@ function emailItem(options: {
   Actions: IntegrationItem['Actions'];
 }): IntegrationItem {
   const { provider, links, state } = options;
-  const details = emailDetails(provider);
+  const details = () => emailDetails(provider);
   const active = () => links().filter((link) => !link.removing);
   const addresses = (own: boolean) =>
     active()
       .filter((link) => link.is_own === own)
       .map((link) => link.email_address);
   return {
-    id: details.id,
-    name: details.name,
+    id: details().id,
+    get name() {
+      return details().name;
+    },
+    kind: provider === 'YANDEX' ? 'native' : undefined,
     // Macro syncs mail itself.
     source: 'macro',
-    icon: details.icon,
+    icon: () => details().icon(),
     get accounts() {
       return (
         links()
@@ -193,17 +215,17 @@ function emailItem(options: {
       );
     },
     get description() {
-      return details.description();
+      return details().description();
     },
     get categories() {
       const email = t('settingsIntegrations.categoryEmail');
-      return provider === 'IMAP'
+      return provider === 'IMAP' || provider === 'YANDEX'
         ? [email]
         : [email, t('settingsIntegrations.categoryCalendar')];
     },
     get facts() {
       return connectionFacts({
-        kind: details.id,
+        kind: details().id,
         own: addresses(true),
         shared: addresses(false),
       });
@@ -222,9 +244,8 @@ function emailItem(options: {
 }
 
 /**
- * Gmail and Outlook, one row per provider; accounts are managed in Email
- * settings. Outlook shows when the server offers it to this user, or to manage
- * Outlook inboxes already connected.
+ * One row per mailbox connection method; accounts are managed in Email
+ * settings. Optional methods stay visible when an existing link is held.
  */
 export function useEmailItems(
   hosts: IntegrationItemHosts
@@ -234,14 +255,16 @@ export function useEmailItems(
   const connectInbox = useConnectInbox();
   const outlookOffered = useOutlookAvailable();
   const imapOffered = useImapAvailable();
+  const yandexOffered = useYandexAvailable();
   const links = () => (queryReadyGate(query) ? query.data.links : []);
   const linksFor = (provider: ExternalEmailProvider) =>
-    links().filter((link) => link.provider === provider);
+    links().filter((link) => emailProvider(link) === provider);
   const offered = (provider: ExternalEmailProvider) =>
     match(provider)
       .with('GMAIL', () => true)
       .with('OUTLOOK', () => outlookOffered())
       .with('IMAP', () => imapOffered())
+      .with('YANDEX', () => yandexOffered())
       .exhaustive();
 
   const itemFor = (provider: ExternalEmailProvider) => {
@@ -286,7 +309,9 @@ export function useEmailItems(
                 }
                 ariaLabel={connectInboxLabel(provider)}
                 onClick={() =>
-                  state() === 'not-connected' ? row.openDetails() : start()()
+                  state() === 'not-connected' && provider !== 'YANDEX'
+                    ? row.openDetails()
+                    : start()()
                 }
               />
             )}
@@ -309,9 +334,11 @@ export function useEmailItems(
   const gmail = itemFor('GMAIL');
   const outlook = itemFor('OUTLOOK');
   const imap = itemFor('IMAP');
+  const yandex = itemFor('YANDEX');
   return () => {
     const items = [gmail];
     if (outlookOffered() || linksFor('OUTLOOK').length) items.push(outlook);
+    if (yandexOffered() || linksFor('YANDEX').length) items.push(yandex);
     if (imapOffered() || linksFor('IMAP').length) items.push(imap);
     return items;
   };
