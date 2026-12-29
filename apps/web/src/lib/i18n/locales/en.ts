@@ -122,6 +122,7 @@ import extDream from './en/extDream';
 import extEnvironmentModalSandbox from './en/extEnvironmentModalSandbox';
 import extEvolve from './en/extEvolve';
 import extExternalTaskboard from './en/extExternalTaskboard';
+import extensionGuide from './en/extension-guide';
 import extensionHost from './en/extension-host';
 import extensions from './en/extensions';
 import externalChat from './en/external-chat';
@@ -440,6 +441,7 @@ export default {
   extWorkCost,
   extWorkProgress,
   extWorkspaceEditor,
+  extensionGuide,
   extensionHost,
   extensions,
   githubConnect,
