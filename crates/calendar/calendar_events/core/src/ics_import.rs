@@ -2,7 +2,7 @@
 //! Unsupported recurrence ranges/custom timezone semantics fail closed; raw
 //! ICS remains cached for future interpretation, never silently rewritten.
 use super::models::{EventStart, EventStatus, EventTime};
-use chrono::{DateTime, Duration, LocalResult, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use chrono::{Duration, LocalResult, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use chrono_tz::Tz;
 use std::collections::{BTreeMap, BTreeSet};
 

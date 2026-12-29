@@ -50,6 +50,8 @@ async fn private_selection_fences_stale_lease_and_non_destructive_snapshots(db: 
     assert_eq!(rows.len(), 1);
     assert!(!rows[0].selected);
     let id = rows[0].id;
+    let starts = Utc::now() - chrono::Duration::days(1);
+    let ends = Utc::now() + chrono::Duration::days(7);
     let other = IndependentConnectionScope {
         actor: "macro|other@example.com".into(),
         ..scope.clone()
@@ -63,20 +65,26 @@ async fn private_selection_fences_stale_lease_and_non_destructive_snapshots(db: 
     sync.set_selected(&scope, id, false).await.unwrap();
     sync.set_selected(&scope, id, true).await.unwrap();
     let lease = sync.claim(&scope, id).await.unwrap();
-    assert!(sync.commit(&stale, &[]).await.is_err());
+    assert!(sync.commit(&stale, &[], starts, ends).await.is_err());
     let resource = CalendarResource {
         href: collection.resolve("/123/calendars/private/1.ics").unwrap(),
         etag: "\"v1\"".into(),
         ical: "BEGIN:VCALENDAR\nEND:VCALENDAR".into(),
     };
-    sync.commit(&lease, &[resource]).await.unwrap();
+    sync.commit(&lease, &[resource], starts, ends)
+        .await
+        .unwrap();
+    let coverage = sync.list(&scope).await.unwrap();
+    assert_eq!(coverage[0].coverage_generation, Some(scope.generation));
+    assert_eq!(coverage[0].coverage_start, Some(starts));
+    assert_eq!(coverage[0].coverage_end, Some(ends));
     sqlx::query("UPDATE calendar_independent_collections SET next_due_at=now() WHERE id=$1")
         .bind(id)
         .execute(&db)
         .await
         .unwrap();
     let next = sync.claim(&scope, id).await.unwrap();
-    sync.commit(&next, &[]).await.unwrap();
+    sync.commit(&next, &[], starts, ends).await.unwrap();
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM calendar_independent_resources WHERE collection_id=$1",
     )
@@ -92,5 +100,5 @@ async fn private_selection_fences_stale_lease_and_non_destructive_snapshots(db: 
         .unwrap();
     let prior = sync.claim(&scope, id).await.unwrap();
     store.disconnect(&scope).await.unwrap();
-    assert!(sync.commit(&prior, &[]).await.is_err());
+    assert!(sync.commit(&prior, &[], starts, ends).await.is_err());
 }

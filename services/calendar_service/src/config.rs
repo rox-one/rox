@@ -33,6 +33,11 @@ env_vars! {
 #[derive(rox_config::RoxConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    /// Dedicated iCloud read-only rollout, off by default and gated by calendar sync.
+    #[rox_config_default(false)]
+    pub icloud_calendar_read_enabled: bool,
+    /// Dedicated app-password envelope KMS key; required only when iCloud is enabled.
+    pub icloud_calendar_kms_key_id: Option<String>,
     /// Outlook sync can be paused without stopping Google Calendar.
     #[rox_config_default(false)]
     pub outlook_sync_enabled: bool,
