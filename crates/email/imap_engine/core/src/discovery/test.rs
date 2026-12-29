@@ -52,8 +52,7 @@ fn fastmail_discovery_preserves_the_validated_identity_in_both_usernames() {
 #[test]
 fn mail_ru_domains_offer_tls_mail_settings_and_app_password_help() {
     for domain in ["mail.ru", "inbox.ru", "bk.ru", "list.ru", "internet.ru"] {
-        let address =
-            rox_user_id::email::EmailStr::try_from(format!("User+Tag@{domain}")).unwrap();
+        let address = rox_user_id::email::EmailStr::try_from(format!("User+Tag@{domain}")).unwrap();
         let settings = discover(&address.0).unwrap();
         assert_eq!(settings.provider.as_deref(), Some("Mail.ru"));
         assert_eq!(
@@ -92,5 +91,48 @@ fn yandex_domains_offer_existing_tls_settings_and_app_password_help() {
         assert_eq!((imap.port, imap.tls), (993, TlsMode::Implicit));
         assert_eq!(smtp.host, "smtp.yandex.com");
         assert_eq!((smtp.port, smtp.tls), (465, TlsMode::Implicit));
+    }
+}
+
+#[test]
+fn vk_mail_is_not_the_mail_ru_imap_provider() {
+    let identity = rox_user_id::email::EmailStr::parse_from_str("owner@vk.com").unwrap();
+    let settings = discover(&identity.0).unwrap();
+    assert_eq!(settings.provider.as_deref(), Some("VK Mail"));
+    assert_eq!(settings.steer, Some(DiscoverySteer::NoMailbox));
+    assert!(settings.imap.is_none() && settings.smtp.is_none());
+    assert_eq!(
+        settings.help_url.as_deref(),
+        Some("https://help.mail.ru/vkmail/faq/client/")
+    );
+
+    // Do not infer mailbox domains from a social-network domain migration.
+    let unverified = rox_user_id::email::EmailStr::parse_from_str("owner@vk.ru").unwrap();
+    let unknown = discover(&unverified.0).unwrap();
+    assert!(unknown.provider.is_none() && unknown.imap.is_none() && unknown.smtp.is_none());
+}
+
+#[test]
+fn proton_direct_and_custom_domains_never_offer_remote_mail_endpoints() {
+    for domain in ["proton.me", "protonmail.com", "protonmail.ch", "pm.me"] {
+        let identity = rox_user_id::email::EmailStr::try_from(format!("owner@{domain}")).unwrap();
+        let settings = discover(&identity.0).unwrap();
+        assert_eq!(settings.provider.as_deref(), Some("Proton Mail"));
+        assert_eq!(settings.steer, Some(DiscoverySteer::NoMailbox));
+        assert!(settings.imap.is_none() && settings.smtp.is_none());
+    }
+    let identity = rox_user_id::email::EmailStr::parse_from_str("owner@company.example").unwrap();
+    for host in ["MAIL.PROTONMAIL.CH.", "mailsec.protonmail.ch"] {
+        let settings = from_mx(&identity.0, host).unwrap().unwrap();
+        assert_eq!(settings.provider.as_deref(), Some("Proton Mail"));
+        assert_eq!(settings.steer, Some(DiscoverySteer::NoMailbox));
+        assert!(settings.imap.is_none() && settings.smtp.is_none());
+    }
+    for spoof in [
+        "mail.protonmail.ch.evil.example",
+        "evilmail.protonmail.ch",
+        "mailsec.protonmail.ch.evil.example",
+    ] {
+        assert!(from_mx(&identity.0, spoof).unwrap().is_none());
     }
 }
