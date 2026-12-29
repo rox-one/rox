@@ -6,6 +6,7 @@ export default {
   listAndEmailShortcuts: 'List and email shortcuts',
   emailAccounts: 'Email accounts',
   importMail: 'Import mail',
+  emailThreadOrder: 'Email thread order',
   emailRowStyle: 'Email row style',
   markEmailAsReadWhen: 'Mark email as read when opened',
   emailSignatures: 'Email signatures',

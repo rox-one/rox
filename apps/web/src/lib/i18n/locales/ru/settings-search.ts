@@ -6,6 +6,7 @@ export default {
   listAndEmailShortcuts: 'Клавиши для списков и почты',
   emailAccounts: 'Почтовые аккаунты',
   importMail: 'Импорт почты',
+  emailThreadOrder: 'Порядок писем в цепочке',
   emailRowStyle: 'Вид строк почты',
   markEmailAsReadWhen: 'Отмечать письма прочитанными при открытии',
   emailSignatures: 'Подписи писем',

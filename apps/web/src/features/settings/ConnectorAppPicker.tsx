@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ConnectedAppIcon } from '@core/connectors/ConnectedAppIcon';
 import { ConnectorIcon } from '@core/connectors/ConnectorIcon';
 import { createConnectAction } from '@core/connectors/connect-action';
@@ -61,9 +62,9 @@ export function ConnectorAppPicker(props: {
     <div class="flex flex-col gap-3">
       <input
         type="search"
-        aria-label="Search connectors"
+        aria-label={t('settingsIntegrations.searchConnectors')}
         class="settings-input w-full"
-        placeholder="Search all connectors…"
+        placeholder={t('settingsIntegrations.searchAllConnectors')}
         value={catalog.searchInput()}
         onInput={(event) => catalog.onSearchInput(event.currentTarget.value)}
       />
@@ -71,19 +72,19 @@ export function ConnectorAppPicker(props: {
       <Show when={searching()}>
         <div
           role="listbox"
-          aria-label="Connector results"
+          aria-label={t('settingsIntegrations.connectorResults')}
           class="max-h-64 overflow-y-auto rounded-lg border border-card-line bg-card-fill"
         >
           <Show when={catalog.query.isError}>
             <div class="px-4 py-4 text-center text-sm text-ink-muted">
-              Couldn't load the connector catalog.
+              {t('settingsIntegrations.catalogFailed')}
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => catalog.query.refetch()}
                 class="ml-2"
               >
-                Retry
+                {t('common.retry')}
               </Button>
             </div>
           </Show>
@@ -100,7 +101,10 @@ export function ConnectorAppPicker(props: {
             <Show
               when={catalog.query.isFetching && catalog.entries().length === 0}
             >
-              <Skeleton.List label="Loading connectors" count={5} />
+              <Skeleton.List
+                label={t('settingsIntegrations.catalogLoading')}
+                count={5}
+              />
             </Show>
             <Show
               when={
@@ -110,7 +114,9 @@ export function ConnectorAppPicker(props: {
               }
             >
               <div class="px-4 py-4 text-center text-sm text-ink-muted">
-                No connectors found for "{catalog.search().trim()}".
+                {t('settingsIntegrations.noMatches', {
+                  query: catalog.search().trim(),
+                })}
               </div>
             </Show>
             <Show when={catalog.query.hasNextPage}>
@@ -126,7 +132,7 @@ export function ConnectorAppPicker(props: {
                     )
                   }
                 >
-                  Load more
+                  {t('settingsIntegrations.catalogLoadMore')}
                 </Button>
               </div>
             </Show>
@@ -138,7 +144,7 @@ export function ConnectorAppPicker(props: {
         when={props.selected.length > 0}
         fallback={
           <p class="text-xs text-ink-extra-muted">
-            No apps selected yet. Search above to add one.
+            {t('settingsIntegrations.noAppsSelected')}
           </p>
         }
       >
@@ -206,8 +212,11 @@ function CatalogResult(props: {
       </Show>
       <Show when={props.connected && !unavailable()}>
         <span class="flex items-center gap-1.5 text-xs text-ink-muted">
-          <StatusDot state="connected" label="Connected" />
-          Connected
+          <StatusDot
+            state="connected"
+            label={t('settingsIntegrations.statusConnected')}
+          />
+          {t('settingsIntegrations.statusConnected')}
         </span>
       </Show>
     </button>
@@ -239,21 +248,25 @@ function SelectedAppRow(props: {
         <Show
           when={props.connectionsReady()}
           fallback={
-            <Skeleton.Root label="Loading connection">
+            <Skeleton.Root label={t('settingsIntegrations.loadingConnection')}>
               <Skeleton.Line size="xs" width={72} />
             </Skeleton.Root>
           }
         >
           <StatusDot
             state={state()}
-            label={state() === 'connected' ? 'Connected' : 'Not connected'}
+            label={
+              state() === 'connected'
+                ? t('settingsIntegrations.statusConnected')
+                : t('settingsIntegrations.statusNotConnected')
+            }
           />
         </Show>
       }
     >
       <Show when={props.connectionsReady() && state() === 'disconnected'}>
         <ConnectAction
-          label="Connect"
+          label={t('settingsIntegrations.connect')}
           loading={busy()}
           onClick={() => fireAndForget(connect(), 'agent-settings')}
         />
@@ -262,7 +275,9 @@ function SelectedAppRow(props: {
         type="button"
         variant="ghost"
         size="icon-sm"
-        aria-label={`Remove ${props.server.server_name}`}
+        aria-label={t('settingsIntegrations.removeSelected', {
+          name: props.server.server_name,
+        })}
         onClick={() => props.onRemove()}
       >
         <XIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />

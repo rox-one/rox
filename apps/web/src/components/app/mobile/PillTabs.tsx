@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { touchHandler } from '@core/directive/touchHandler';
 import DotsThreeIcon from '@icon/system/regular/dots-three.svg';
 import { createElementSize } from '@solid-primitives/resize-observer';
@@ -507,14 +508,14 @@ function MenuOverflowPillTabs<T extends string>(props: PillTabsProps<T>) {
           >
             <MobileDrawer.Trigger
               as={MobileDockButton}
-              ariaLabel="More tabs"
+              ariaLabel={t('mobile.moreTabs')}
               icon={DotsThreeIcon}
               class="size-10"
               iconClass="size-6 [&_svg]:size-6"
             />
             <MobileDrawer.Portal>
               <MobileDrawer.Overlay />
-              <MobileDrawer.Content aria-label="More tabs">
+              <MobileDrawer.Content aria-label={t('mobile.moreTabs')}>
                 <MobileDrawer.Handle />
                 <MobileDrawer.ScrollBody>
                   <div class="mx-3 flex flex-col gap-1 px-1">
@@ -535,10 +536,10 @@ function MenuOverflowPillTabs<T extends string>(props: PillTabsProps<T>) {
                     </For>
                     <div class="-mx-1 h-px shrink-0 bg-edge" />
                     <MobileDrawer.Close
-                      aria-label="Tabs"
+                      aria-label={t('tabs.tablist')}
                       class="flex h-9 shrink-0 items-center px-3 text-sm font-medium text-ink-muted"
                     >
-                      Tabs
+                      {t('tabs.tablist')}
                     </MobileDrawer.Close>
                   </div>
                 </MobileDrawer.ScrollBody>

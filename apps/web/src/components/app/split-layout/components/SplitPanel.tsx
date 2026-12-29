@@ -419,8 +419,8 @@ export function SplitPanel(props: SplitPanelProps) {
                               {panel().title}
                             </h3>
                             <Button
-                              aria-label="Close"
-                              tooltip="Close"
+                              aria-label={t('common.close')}
+                              tooltip={t('common.close')}
                               variant="ghost"
                               size="icon-sm"
                               onClick={() => panel().onClose?.()}

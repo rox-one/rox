@@ -23,7 +23,7 @@ import {
   viewedProjectIdFromContent,
 } from '@app/features/soup';
 import { DEBUG_SETTING_KEYS, useDebugSetting } from '@app/lib/debugSettings';
-import { interfaceLanguage } from '@app/lib/i18n';
+import { interfaceLanguage, t } from '@app/lib/i18n';
 import { makePersistedState } from '@app/lib/persistence';
 import { tryOpenGithubPullRequestExternally } from '@app/preferences/github-pull-request-open';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
@@ -518,7 +518,9 @@ export function HomeList(props: HomeListProps) {
     },
     activation: {
       createMetadata: (intent) => ({ newSplit: intent === 'alternate' }),
-      alternateDescription: 'Open in new split',
+      get alternateDescription() {
+        return t('nav.openInNewSplit');
+      },
     },
   });
 
@@ -688,7 +690,7 @@ export function HomeList(props: HomeListProps) {
       <div
         ref={setListRoot}
         role="grid"
-        aria-label={interfaceLanguage() === 'en' ? 'Home' : 'Главная'}
+        aria-label={t('nav.home')}
         aria-busy={source.isLoading() || source.isLoadingMore()}
         aria-multiselectable="true"
         aria-activedescendant={focusedRowElementId()}
@@ -767,7 +769,7 @@ export function HomeList(props: HomeListProps) {
                     size="sm"
                     onClick={() => fireAndForget(source.refresh(), 'home')}
                   >
-                    {interfaceLanguage() === 'en' ? 'Try again' : 'Повторить'}
+                    {t('home.retry')}
                   </Button>
                 </div>
               </Match>

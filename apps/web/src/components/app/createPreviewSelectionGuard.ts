@@ -1,4 +1,5 @@
 import type { NavigationStackChangeReason } from '@app/components/navigation-stack/NavigationStack';
+import { t } from '@app/lib/i18n';
 import { goToChannelMessage } from '@block-channel/utils/link';
 import { toast } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -194,7 +195,8 @@ export function createPreviewSelectionGuard(): PreviewSelectionGuard {
       if (existing) {
         if (reason === 'navigate') {
           if (existing.activate) bringForward(existing.activate, options);
-          if (!locateElsewhere(target)) toast.alert('Content already open');
+          if (!locateElsewhere(target))
+            toast.alert(t('nav.contentAlreadyOpen'));
         }
         return false;
       }
