@@ -645,6 +645,14 @@ impl ExtensionManagement for AgentManagement {
         self.tools.validate(registration, input)
     }
 
+    async fn repair_tool_input(
+        &self,
+        registration: &PackageToolRegistration,
+        input: &serde_json::Value,
+    ) -> Option<serde_json::Value> {
+        self.tools.repair_input(registration, input)
+    }
+
     async fn package_agent_context(
         &self,
         caller: &Caller,

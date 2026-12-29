@@ -1530,6 +1530,7 @@ mod dispatch_and_narrowing {
     fn entry(tool: &str, part: Option<&str>) -> ToolEntry {
         ToolEntry {
             package_id: PACKAGE.to_owned(),
+            release_version: Some("1.0.0".into()),
             contribution_id: tool.to_owned(),
             part: part.map(str::to_owned),
             description: "Read the progress of a session".to_owned(),

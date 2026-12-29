@@ -910,6 +910,16 @@ pub trait ExtensionManagement: Send + Sync + 'static {
         input: &serde_json::Value,
     ) -> Result<(), ManagementError>;
 
+    /// Optionally normalize a narrowly reviewed, invalid read-only argument.
+    /// Implementations without a matching authoritative descriptor refuse.
+    async fn repair_tool_input(
+        &self,
+        _registration: &PackageToolRegistration,
+        _input: &serde_json::Value,
+    ) -> Option<serde_json::Value> {
+        None
+    }
+
     /// Quota, the server handler of the pinned release from `SERVER_ENTRIES`,
     /// and the audit row `call` (section 9.2, steps 6, 7 and 9). Called only
     /// after [`HostToolDecision`] returned [`ToolDecision::Run`].

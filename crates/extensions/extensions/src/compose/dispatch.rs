@@ -65,6 +65,8 @@ pub trait PackageToolHandler: Send + Sync + 'static {
 pub struct ToolEntry {
     /// Package id.
     pub package_id: String,
+    /// Exact immutable catalog release. Synthetic tools have no manifest.
+    pub release_version: Option<String>,
     /// Contribution id, the tool's local name.
     pub contribution_id: String,
     /// Part that enables the tool; `None` means on while the package is on.
@@ -114,6 +116,7 @@ impl ToolEntry {
 impl PartialEq for ToolEntry {
     fn eq(&self, other: &Self) -> bool {
         self.package_id == other.package_id
+            && self.release_version == other.release_version
             && self.contribution_id == other.contribution_id
             && self.part == other.part
             && self.description == other.description
@@ -151,6 +154,7 @@ pub fn tool_entries(manifest: &ExtensionManifest) -> Vec<ToolEntry> {
             let tool = contribution.as_agent_tool()?;
             Some(ToolEntry {
                 package_id: manifest.id.as_str().to_owned(),
+                release_version: Some(manifest.version.to_string()),
                 contribution_id: tool.id.as_str().to_owned(),
                 part: contribution.part().map(|part| part.as_str().to_owned()),
                 description: tool.description.to_owned(),
@@ -378,6 +382,34 @@ impl ToolDispatcher {
         }
 
         Ok(())
+    }
+
+    /// One conservative pre-execution repair for a reviewed read-only descriptor.
+    /// No handler runs here and a changed/stale schema fails closed.
+    pub(crate) fn repair_input(
+        &self,
+        registration: &PackageToolRegistration,
+        input: &serde_json::Value,
+    ) -> Option<serde_json::Value> {
+        let entry = self.entry(registration).ok()?;
+        if entry.hint != ToolHint::Readonly
+            || entry.release_version.as_deref() != Some(registration.version.as_str())
+            || entry.input_schema != registration.input_schema
+            || entry.requires != registration.requires
+        {
+            return None;
+        }
+        let key = (
+            registration.package_id.clone(),
+            registration.contribution_id.clone(),
+        );
+        let validator = self.validators.get(&key)?;
+        if validator.is_valid(input) {
+            return None;
+        }
+        let candidate =
+            crate::inbound::agent_tools::package_tools::canonical_read_filter(registration, input)?;
+        validator.is_valid(&candidate).then_some(candidate)
     }
 
     fn entry(&self, registration: &PackageToolRegistration) -> Result<&ToolEntry, ManagementError> {
@@ -621,5 +653,97 @@ fn format_schema_primitive(value: &serde_json::Value) -> Option<String> {
             serde_json::to_string(text).ok()
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::*;
+    use serde_json::json;
+
+    struct Handler;
+    #[async_trait::async_trait]
+    impl PackageToolHandler for Handler {
+        async fn call(&self, _: HandlerCall<'_>) -> Result<PackageToolResult, ErrorCode> {
+            panic!("validation and repair must never execute the handler")
+        }
+    }
+
+    #[test]
+    fn repair_requires_matching_live_authoritative_schema_and_valid_candidate() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "projectId": {"type": "string", "maxLength": 120},
+                "includeCompleted": {"type": "boolean"}
+            },
+            "additionalProperties": false
+        });
+        let entry = ToolEntry {
+            package_id: "rox.activity-board".into(),
+            release_version: Some("0.2.0".into()),
+            contribution_id: "activity-board-show".into(),
+            part: None,
+            description: "Read activity board".into(),
+            input_schema: schema.clone(),
+            hint: ToolHint::Readonly,
+            always_listed: true,
+            requires: vec!["sessions.read".into()],
+            max_result_bytes: DEFAULT_MAX_RESULT_BYTES,
+            timeout: HANDLER_TIMEOUT,
+            handler: Some(Arc::new(Handler)),
+        };
+        let registration = PackageToolRegistration {
+            user_id: RoxUserIdStr::try_from("macro|owner@example.com".to_owned()).unwrap(),
+            profile_id: Uuid::nil(),
+            install_id: Uuid::nil(),
+            package_id: entry.package_id.clone(),
+            version: "0.2.0".into(),
+            contribution_id: entry.contribution_id.clone(),
+            generation: 1,
+            authority_epoch: 1,
+            description: entry.description.clone(),
+            input_schema: schema,
+            hint: entry.hint,
+            always_listed: entry.always_listed,
+            requires: entry.requires.clone(),
+            max_result_bytes: entry.max_result_bytes,
+        };
+        let dispatcher = ToolDispatcher::new([entry.clone()], [entry.key()]);
+        let input = json!({"projectId":"project-1","includeCompleted":"false"});
+        assert!(dispatcher.validate(&registration, &input).is_err());
+        let candidate = dispatcher.repair_input(&registration, &input).unwrap();
+        assert_eq!(
+            candidate,
+            json!({"projectId":"project-1","includeCompleted":false})
+        );
+        assert!(dispatcher.validate(&registration, &candidate).is_ok());
+        assert!(dispatcher.repair_input(&registration, &candidate).is_none());
+        assert!(
+            dispatcher
+                .repair_input(
+                    &registration,
+                    &json!({"projectId":7,"includeCompleted":"true"})
+                )
+                .is_none()
+        );
+        let stale = ToolDispatcher::new(
+            [ToolEntry {
+                input_schema: json!({"type":"object"}),
+                ..entry.clone()
+            }],
+            [entry.key()],
+        );
+        assert!(stale.repair_input(&registration, &input).is_none());
+        let newer = ToolDispatcher::new(
+            [ToolEntry {
+                release_version: Some("0.2.1".into()),
+                ..entry.clone()
+            }],
+            [entry.key()],
+        );
+        assert!(newer.repair_input(&registration, &input).is_none());
+        let gated = ToolDispatcher::new([entry], Vec::<String>::new());
+        assert!(gated.repair_input(&registration, &input).is_none());
     }
 }
