@@ -52,6 +52,14 @@ describe('decodeObjectAccessRequests', () => {
     expect(decodeObjectAccessRequests({})).toEqual([]);
   });
 
+  it('ignores an unreadable deadline without hiding other requests', () => {
+    const requests = decodeObjectAccessRequests([
+      row({ expiresAt: 'invalid' }),
+      row({ id: 'r2' }),
+    ]);
+    expect(requests.map((request) => request.id)).toEqual(['r2']);
+  });
+
   it('labels document ranges with their offsets', () => {
     const [request] = decodeObjectAccessRequests([
       row({
