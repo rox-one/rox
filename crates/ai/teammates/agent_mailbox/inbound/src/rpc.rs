@@ -11,8 +11,8 @@ use agent_mailbox_core::admin::{
     AgentMailboxRecords, MailboxAdmin, MailboxAdminError, MailboxOwnership, NewestMail,
 };
 use agent_mailbox_core::models::{
-    AddressDependents, AgentMailboxError, InjectionRisk, MailMessage, MailboxSetup, MessageDirection, MessagePage,
-    ProviderMessageId, ProvisionFailure, SendState,
+    AddressDependents, AgentMailboxError, InjectionRisk, MailMessage, MailboxSetup,
+    MessageDirection, MessagePage, ProviderMessageId, ProvisionFailure, SendState,
 };
 use agent_mailbox_core::ports::{MailProvider, MailboxInventory};
 use agent_mailbox_core::service::AgentMailboxUseCases;

@@ -18,9 +18,8 @@ use bots_core::{
     },
 };
 use bots_outbound::{
-    action_modes::PgActionModes, approved_changes::ApprovedSkills,
-    browser_access::PgBrowserAccess, browser_sessions::PgBrowserSessions,
-    pg_bots_repo::PgBotsRepo,
+    action_modes::PgActionModes, approved_changes::ApprovedSkills, browser_access::PgBrowserAccess,
+    browser_sessions::PgBrowserSessions, pg_bots_repo::PgBotsRepo,
 };
 use memory_core::BotMemoryRepo;
 use memory_outbound::pg_memory_repo::PgMemoryRepo;

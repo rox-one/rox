@@ -68,7 +68,8 @@ use super::model::{
     AuthorKind, ClaimOutcome, CreateAgentSessionParams, FoldedSessionLog, LogAppended,
     MAX_PREVIEW_SESSION_IDS, Message, MessageId, ReplicaId, SandboxSize, SessionClaim, SessionLog,
     SessionManagement, SessionPreviewCandidate, SessionRelease, StoredAgentSessionLog,
-    StoredQueuedAction, ThreadSession, cursor_run_checkpoint, session_owner_user, validate_agent_session_name,
+    StoredQueuedAction, ThreadSession, cursor_run_checkpoint, session_owner_user,
+    validate_agent_session_name,
 };
 use super::model::{SessionBot, SessionSource, SessionVisibility, TurnPrompter};
 use super::ports::{

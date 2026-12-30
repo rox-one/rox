@@ -38,7 +38,11 @@ fn agent_steps_name_only_extension_tools() {
     let with_tools = |tools: serde_json::Value| {
         validate(json!([{ "type": "agent", "model": "m", "instructions": "x", "tools": tools }]))
     };
-    with_tools(json!(["ext__acme_reports__weekly_summary", "ext__glossary__lookup"])).unwrap();
+    with_tools(json!([
+        "ext__acme_reports__weekly_summary",
+        "ext__glossary__lookup"
+    ]))
+    .unwrap();
     for bad in [
         "SendEmail",
         "ext__",

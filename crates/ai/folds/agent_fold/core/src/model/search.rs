@@ -386,7 +386,13 @@ impl SearchText {
                     self.widget(child);
                 }
             }
-            Widget::Metric { label, value, delta, note, .. } => {
+            Widget::Metric {
+                label,
+                value,
+                delta,
+                note,
+                ..
+            } => {
                 self.push(label);
                 self.push(value);
                 if let Some(delta) = delta {
@@ -396,7 +402,12 @@ impl SearchText {
                     self.push(note);
                 }
             }
-            Widget::Table { title, caption, columns, rows } => {
+            Widget::Table {
+                title,
+                caption,
+                columns,
+                rows,
+            } => {
                 if let Some(title) = title {
                     self.push(title);
                 }

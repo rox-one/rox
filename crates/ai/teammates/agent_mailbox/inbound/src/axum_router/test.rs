@@ -568,7 +568,8 @@ async fn a_message_outside_the_mailbox_is_not_found() {
 
 #[tokio::test]
 async fn a_send_from_a_revoked_address_is_a_conflict() {
-    let response = AgentMailboxHttpError::Service(AgentMailboxError::AddressRevoked).into_response();
+    let response =
+        AgentMailboxHttpError::Service(AgentMailboxError::AddressRevoked).into_response();
 
     assert_eq!(response.status(), StatusCode::CONFLICT);
     let body = axum::body::to_bytes(response.into_body(), usize::MAX)

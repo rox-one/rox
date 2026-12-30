@@ -79,9 +79,7 @@ fn signal_filter_requires_importance_and_unshared() {
 fn sign_in_mail_raises_no_new_email_notification() {
     for sender in email_types::sign_in_email::SIGN_IN_SENDERS {
         assert!(raises_no_new_email_notification(sender));
-        assert!(raises_no_new_email_notification(&format!(
-            "Rox <{sender}>"
-        )));
+        assert!(raises_no_new_email_notification(&format!("Rox <{sender}>")));
     }
 }
 

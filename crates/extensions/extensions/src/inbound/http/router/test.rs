@@ -1168,12 +1168,26 @@ async fn personal_actions_router_refuses_programs_and_rejects_claimed_owner() {
         let reply = call(&app, token, "GET", &path, serde_json::json!({})).await;
         assert_eq!(reply.status, StatusCode::FORBIDDEN);
         for endpoint in ["activate", "revoke"] {
-            let reply = call(&app, token, "POST", &format!("{path}/{action}/{endpoint}"), serde_json::json!({"version":1,"digest":"0".repeat(64),"activation_epoch":0})).await;
+            let reply = call(
+                &app,
+                token,
+                "POST",
+                &format!("{path}/{action}/{endpoint}"),
+                serde_json::json!({"version":1,"digest":"0".repeat(64),"activation_epoch":0}),
+            )
+            .await;
             assert_eq!(reply.status, StatusCode::FORBIDDEN);
             assert_eq!(reply.body["code"], "program_cannot_consent");
         }
     }
-    let reply = call(&app, "owner", "POST", &path, serde_json::json!({"owner_id":"foreign","name":"Test","recipe":"{}"})).await;
+    let reply = call(
+        &app,
+        "owner",
+        "POST",
+        &path,
+        serde_json::json!({"owner_id":"foreign","name":"Test","recipe":"{}"}),
+    )
+    .await;
     assert_eq!(reply.status, StatusCode::BAD_REQUEST);
     assert_eq!(reply.cache, "private, no-store");
 }

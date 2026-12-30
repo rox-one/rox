@@ -463,11 +463,12 @@ mod tests {
     struct FakeRepo;
 
     impl BotLifecycleRepo for FakeRepo {
-        async fn pause(&self, _: BotId, by: BotPausedBy) -> Result<Option<BotPause>, anyhow::Error> {
-            Ok(Some(BotPause {
-                at: Utc::now(),
-                by,
-            }))
+        async fn pause(
+            &self,
+            _: BotId,
+            by: BotPausedBy,
+        ) -> Result<Option<BotPause>, anyhow::Error> {
+            Ok(Some(BotPause { at: Utc::now(), by }))
         }
         async fn resume(&self, _: BotId) -> Result<(), anyhow::Error> {
             Ok(())
@@ -503,7 +504,10 @@ mod tests {
             bot_id: BotId,
             runs: RunsToStop,
         ) -> Result<(), anyhow::Error> {
-            self.stopped.lock().expect("stopped lock").push((bot_id, runs));
+            self.stopped
+                .lock()
+                .expect("stopped lock")
+                .push((bot_id, runs));
             Ok(())
         }
         async fn close_chats(
@@ -523,10 +527,7 @@ mod tests {
     #[async_trait::async_trait]
     impl BotActionApprovals for RecordingApprovals {
         async fn cancel_open(&self, bot_id: BotId) -> Result<(), anyhow::Error> {
-            self.cancelled
-                .lock()
-                .expect("cancelled lock")
-                .push(bot_id);
+            self.cancelled.lock().expect("cancelled lock").push(bot_id);
             if self.fail {
                 anyhow::bail!("storage unavailable");
             }
@@ -562,7 +563,10 @@ mod tests {
             .await
             .expect("owner pause succeeds");
 
-        assert_eq!(*runs.stopped.lock().unwrap(), vec![(bot_id, RunsToStop::All)]);
+        assert_eq!(
+            *runs.stopped.lock().unwrap(),
+            vec![(bot_id, RunsToStop::All)]
+        );
         assert_eq!(*approvals.cancelled.lock().unwrap(), vec![bot_id]);
     }
 

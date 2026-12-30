@@ -24,8 +24,12 @@ pub struct ActionContent {
 impl ActionContent {
     /// Validate and hash the exact name, schema and recipe bytes.
     pub fn digest(&self) -> Result<String, super::personal_action::PersonalActionError> {
-        if self.name.is_empty() || self.name.len() > 64 ||
-            !self.name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'_' | b'-'))
+        if self.name.is_empty()
+            || self.name.len() > 64
+            || !self
+                .name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'_' | b'-'))
         {
             return Err(super::personal_action::PersonalActionError::InvalidName);
         }
@@ -85,8 +89,10 @@ pub struct ActionView {
 
 impl std::fmt::Debug for ActionView {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ActionView").field("action_id", &self.action_id)
-            .field("version", &self.version).field("activation_epoch", &self.activation_epoch)
+        f.debug_struct("ActionView")
+            .field("action_id", &self.action_id)
+            .field("version", &self.version)
+            .field("activation_epoch", &self.activation_epoch)
             .finish_non_exhaustive()
     }
 }
@@ -96,7 +102,12 @@ mod tests {
     use super::*;
     #[test]
     fn exact_bytes_and_name_bind_digest_and_unsupported_content_refuses() {
-        let mut c = ActionContent { name: "Select ID".into(), recipe: r#"{"version":"v1","fields":[{"name":"id","value":{"op":"copy","path":["id"]}}]}"#.into() };
+        let mut c = ActionContent {
+            name: "Select ID".into(),
+            recipe:
+                r#"{"version":"v1","fields":[{"name":"id","value":{"op":"copy","path":["id"]}}]}"#
+                    .into(),
+        };
         let first = c.digest().unwrap();
         assert_eq!(first.len(), 64);
         assert_eq!(c.digest().unwrap(), first);

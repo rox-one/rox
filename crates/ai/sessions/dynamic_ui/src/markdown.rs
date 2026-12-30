@@ -143,9 +143,7 @@ fn push_widget(widget: &Widget, blocks: &mut Vec<String>) {
             label, value, max, ..
         } => {
             let total = max.map_or(100.0, |v| v.into_inner());
-            let prefix = label
-                .as_deref()
-                .map_or("Progress".to_owned(), escape);
+            let prefix = label.as_deref().map_or("Progress".to_owned(), escape);
             blocks.push(format!("{prefix}: {} / {total}", value.into_inner()));
         }
         Widget::Gauge {
@@ -158,9 +156,14 @@ fn push_widget(widget: &Widget, blocks: &mut Vec<String>) {
         } => {
             let lo = min.map_or(0.0, |v| v.into_inner());
             let hi = max.map_or(100.0, |v| v.into_inner());
-            let suffix = unit.as_deref().map_or(String::new(), |u| format!(" {}", escape(u)));
+            let suffix = unit
+                .as_deref()
+                .map_or(String::new(), |u| format!(" {}", escape(u)));
             let prefix = label.as_deref().map_or("Gauge".to_owned(), escape);
-            blocks.push(format!("{prefix}: {}{suffix} (range {lo}..{hi})", value.into_inner()));
+            blocks.push(format!(
+                "{prefix}: {}{suffix} (range {lo}..{hi})",
+                value.into_inner()
+            ));
         }
         Widget::Callout { title, body, .. } => {
             let mut lines_out = Vec::new();
@@ -269,7 +272,9 @@ fn push_widget(widget: &Widget, blocks: &mut Vec<String>) {
             ..
         } => {
             let title = label.as_deref().unwrap_or(bind.as_str());
-            let suffix = unit.as_deref().map_or(String::new(), |u| format!(" {}", escape(u)));
+            let suffix = unit
+                .as_deref()
+                .map_or(String::new(), |u| format!(" {}", escape(u)));
             blocks.push(format!(
                 "_Slider {}: {}..{}{suffix}_",
                 escape(title),
@@ -286,9 +291,15 @@ fn push_widget(widget: &Widget, blocks: &mut Vec<String>) {
         }
         Widget::SegmentedBar { title, unit, parts } => {
             push_title(title.as_deref(), blocks);
-            let suffix = unit.as_deref().map_or(String::new(), |u| format!(" {}", escape(u)));
+            let suffix = unit
+                .as_deref()
+                .map_or(String::new(), |u| format!(" {}", escape(u)));
             blocks.push(lines(parts, |part| {
-                format!("- {}: {}{suffix}", escape(&part.label), part.value.into_inner())
+                format!(
+                    "- {}: {}{suffix}",
+                    escape(&part.label),
+                    part.value.into_inner()
+                )
             }));
         }
         Widget::Sparkline {
@@ -298,7 +309,9 @@ fn push_widget(widget: &Widget, blocks: &mut Vec<String>) {
             ..
         } => {
             let prefix = label.as_deref().map_or("Trend".to_owned(), escape);
-            let suffix = unit.as_deref().map_or(String::new(), |u| format!(" {}", escape(u)));
+            let suffix = unit
+                .as_deref()
+                .map_or(String::new(), |u| format!(" {}", escape(u)));
             let joined = values
                 .iter()
                 .map(|value| value.into_inner().to_string())

@@ -134,7 +134,10 @@ impl AgentMailboxReader for Mailbox {
         &self,
         agent: &RoxUserIdStr<'_>,
     ) -> Result<TeamAgentMailboxDependents, TeamAgentError> {
-        self.reads.lock().unwrap().push(format!("dependents {agent}"));
+        self.reads
+            .lock()
+            .unwrap()
+            .push(format!("dependents {agent}"));
         Ok(TeamAgentMailboxDependents::default())
     }
     async fn revoke(
@@ -348,7 +351,10 @@ async fn an_admin_revokes_their_agents_address_in_their_own_name() {
         .mailbox_dependents(receipt(TEAM), &agent)
         .await
         .unwrap();
-    let revoked = oversight.revoke_mailbox(receipt(TEAM), &agent).await.unwrap();
+    let revoked = oversight
+        .revoke_mailbox(receipt(TEAM), &agent)
+        .await
+        .unwrap();
 
     assert_eq!(dependents, TeamAgentMailboxDependents::default());
     assert_eq!(
@@ -360,7 +366,10 @@ async fn an_admin_revokes_their_agents_address_in_their_own_name() {
     );
     assert_eq!(
         *oversight.mailboxes.reads.lock().unwrap(),
-        [format!("dependents {AGENT}"), format!("revoke {AGENT} by {ADMIN}")]
+        [
+            format!("dependents {AGENT}"),
+            format!("revoke {AGENT} by {ADMIN}")
+        ]
     );
 }
 

@@ -15,11 +15,11 @@ use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
 use crate::api::{
-    AddressDependents, AddressRevocation, ContactInfo, DependentRoutine, DraftAheadOutcome, ExistingMailbox, InboxWindow, IndexCursor, IndexPage,
-    IndexedMessage, InjectionRisk, MailCommand, MailMessage, MailOutcome, MailboxSetup,
-    MessageDirection, MessageList, MessagePage, OverseenMessage, RecentInboxMessage,
-    RecentInboxMessagesResponse, RecentMailFolder, RecentRead, RoxUserIdStr, UnreadableMailbox,
-    UnreadableMailboxReason,
+    AddressDependents, AddressRevocation, ContactInfo, DependentRoutine, DraftAheadOutcome,
+    ExistingMailbox, InboxWindow, IndexCursor, IndexPage, IndexedMessage, InjectionRisk,
+    MailCommand, MailMessage, MailOutcome, MailboxSetup, MessageDirection, MessageList,
+    MessagePage, OverseenMessage, RecentInboxMessage, RecentInboxMessagesResponse,
+    RecentMailFolder, RecentRead, RoxUserIdStr, UnreadableMailbox, UnreadableMailboxReason,
 };
 use crate::client::EmailRpcClient;
 use crate::errors::{ErrorCode, ErrorResponse};
@@ -560,10 +560,7 @@ async fn a_caller_the_policy_does_not_list_is_refused_without_reaching_the_servi
         harness.provision(user(AGENT)).await.unwrap_err(),
         harness.release(user(AGENT)).await.unwrap_err(),
         harness.address_dependents(user(AGENT)).await.unwrap_err(),
-        harness
-            .revoke(user(AGENT), user(OWNER))
-            .await
-            .unwrap_err(),
+        harness.revoke(user(AGENT), user(OWNER)).await.unwrap_err(),
         focus.run(MailCommand::List).await.unwrap_err(),
         harness
             .draft_ahead(user(OWNER), THREAD.parse().unwrap())
