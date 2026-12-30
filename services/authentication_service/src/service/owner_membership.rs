@@ -37,7 +37,7 @@ pub(crate) fn lock_busy(error: &sqlx::Error) -> bool {
         == Some("55P03")
 }
 
-fn lock_error(error: sqlx::Error) -> ChangeError {
+pub(super) fn lock_error(error: sqlx::Error) -> ChangeError {
     if lock_busy(&error) {
         ChangeError::Conflict
     } else {
@@ -377,6 +377,25 @@ pub(crate) async fn add_invited_member(
     }
     insert_member(conn, team_id, &member.id, role.as_str()).await?;
     Ok(Some(member.id))
+}
+
+/// Seats the holder of an approved application. The caller holds the billing
+/// and team locks and has called [`require_local_seats`].
+/// Returns false when the account is busy and the approval must be retried.
+pub(crate) async fn add_applicant(
+    conn: &mut PgConnection,
+    team_id: Uuid,
+    account_id: Uuid,
+) -> Result<bool, ChangeError> {
+    let member = match profile(conn, account_id, true).await {
+        Err(ChangeError::Database(error)) if lock_busy(&error) => return Ok(false),
+        member => member?,
+    };
+    if !try_member_admission(conn, &member.id).await? {
+        return Ok(false);
+    }
+    insert_member(conn, team_id, &member.id, Role::Member.as_str()).await?;
+    Ok(true)
 }
 
 pub(crate) async fn record_invited_member_joined(

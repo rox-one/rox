@@ -277,6 +277,17 @@ async fn lowering_contribution_blocks_team_growth_without_deleting_data() {
     assert_eq!(restored["team_writes_blocked"], json!(false));
     assert_eq!(team_used_bytes(&mut conn, team_id).await, used_before);
 
+    // An account outside the team is not a contributor.
+    sqlx::query("DELETE FROM team_user WHERE team_id = $1")
+        .bind(team_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(matches!(
+        execute(&mut conn, owner_id, Uuid::now_v7(), &restore).await,
+        Err(ChangeError::Missing)
+    ));
+
     cleanup_quota_fixture(&pool, team_id, member_id).await;
 }
 
@@ -310,6 +321,24 @@ async fn seed_quota_fixture(pool: &PgPool, team_id: Uuid, member_id: Uuid) {
         .execute(pool)
         .await
         .unwrap();
+    let user_id = format!("macro|quota-{member_id}@external.example");
+    sqlx::query(
+        r#"WITH identity AS (INSERT INTO rox_user (id, username, stripe_customer_id, email, has_trialed)
+                              VALUES ($2, $1, $1, $1, false) RETURNING id),
+                person AS (INSERT INTO "User" (id, email, rox_user_id)
+                           SELECT $1, $1, id FROM identity RETURNING id),
+                link AS (INSERT INTO account_user_links (account_id, user_profile_id, is_primary)
+                         SELECT $2, id, true FROM person),
+                team AS (INSERT INTO team (id, name, owner_id, slug)
+                         SELECT $3, 'Quota', id, 'QUOTA' FROM person RETURNING id, owner_id)
+           INSERT INTO team_user (team_id, user_id, team_role) SELECT id, owner_id, 'owner' FROM team"#,
+    )
+    .bind(&user_id)
+    .bind(member_id)
+    .bind(team_id)
+    .execute(pool)
+    .await
+    .unwrap();
     // Shared disk occupied past the base quota: used = B + 50_000, covered by
     // the member's 1 TB contribution (50_000 allocated). Lowering the cap
     // below 50_000 must therefore enter deficit mode without deleting bytes.
@@ -365,6 +394,22 @@ async fn cleanup_quota_fixture(pool: &PgPool, team_id: Uuid, member_id: Uuid) {
         .await;
     let _ = sqlx::query("DELETE FROM storage_accounts WHERE owner_id = $1 OR owner_id = $2")
         .bind(team_id)
+        .bind(member_id)
+        .execute(pool)
+        .await;
+    let _ = sqlx::query("DELETE FROM team WHERE id = $1")
+        .bind(team_id)
+        .execute(pool)
+        .await;
+    let _ = sqlx::query("DELETE FROM account_user_links WHERE account_id = $1")
+        .bind(member_id)
+        .execute(pool)
+        .await;
+    let _ = sqlx::query(r#"DELETE FROM "User" WHERE id = $1"#)
+        .bind(format!("macro|quota-{member_id}@external.example"))
+        .execute(pool)
+        .await;
+    let _ = sqlx::query("DELETE FROM rox_user WHERE id = $1")
         .bind(member_id)
         .execute(pool)
         .await;

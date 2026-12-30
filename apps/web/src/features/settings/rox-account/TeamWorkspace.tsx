@@ -34,6 +34,9 @@ function refusalText(error: unknown) {
     .with('applicant_already_in_team', () =>
       t('roxAccount.teamWorkspaceErrorApplicantInTeam')
     )
+    .with('applicant_inactive', () =>
+      t('roxAccount.teamWorkspaceErrorApplicantInactive')
+    )
     .with('coordinated_billing_required', () =>
       t('roxAccount.teamWorkspaceErrorBilling')
     )

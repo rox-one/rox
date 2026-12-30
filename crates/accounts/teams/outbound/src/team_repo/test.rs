@@ -158,6 +158,32 @@ async fn application_approval_refuses_uncoordinated_billing_and_archived_teams(
     .bind(applicant)
     .execute(&pool)
     .await?;
+    let mut signup = pool.begin().await?;
+    sqlx::query("SELECT id FROM accounts WHERE id=$1 FOR UPDATE")
+        .bind(applicant)
+        .execute(&mut *signup)
+        .await?;
+    assert!(matches!(
+        repo.approve_team_join_application(team, &reviewer, app)
+            .await,
+        Err(TeamJoinApplicationError::ApplicantBusy)
+    ));
+    signup.rollback().await?;
+    let set_status = "UPDATE accounts SET status=$2 WHERE id=$1";
+    sqlx::query(set_status)
+        .bind(applicant)
+        .bind("closed")
+        .execute(&pool)
+        .await?;
+    assert!(matches!(
+        repo.approve_team_join_application(team, &reviewer, app).await,
+        Err(TeamJoinApplicationError::Forbidden(reason)) if reason.contains("not active")
+    ));
+    sqlx::query(set_status)
+        .bind(applicant)
+        .bind("active")
+        .execute(&pool)
+        .await?;
     sqlx::query("UPDATE team SET paying=true WHERE id=$1")
         .bind(team)
         .execute(&pool)
@@ -173,6 +199,11 @@ async fn application_approval_refuses_uncoordinated_billing_and_archived_teams(
     assert!(matches!(
         repo.approve_team_join_application(team, &reviewer, app)
             .await,
+        Err(TeamJoinApplicationError::TeamNotFound)
+    ));
+    let person = RoxUserIdStr::parse_from_str("macro|user3@user.com")?;
+    assert!(matches!(
+        repo.submit_team_join_application(&person, team, None).await,
         Err(TeamJoinApplicationError::TeamNotFound)
     ));
     let status: String =
