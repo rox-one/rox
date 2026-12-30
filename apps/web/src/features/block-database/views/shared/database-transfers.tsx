@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { downloadFile } from '@filesystem/download';
 import type { DatabaseDetail } from '@service-storage/generated/schemas/databaseDetail';
@@ -72,7 +73,7 @@ export function createDatabaseTransfers(props: {
       (failure) =>
         toast.failure(
           failure.kind === 'unreadable'
-            ? 'Could not read this file.'
+            ? t('databaseEditor.fileUnreadable')
             : databaseCsvMessage(failure)
         )
     );
@@ -82,7 +83,7 @@ export function createDatabaseTransfers(props: {
       fileName
         .replace(/\.csv$/i, '')
         .trim()
-        .slice(0, 190) || 'Imported table';
+        .slice(0, 190) || t('databaseEditor.importedTable');
     const names = props.detail.tables.map((table) => table.table.name);
     let name = base;
     let suffix = 2;
@@ -104,8 +105,8 @@ export function createDatabaseTransfers(props: {
       (failure) =>
         toast.failure(
           failure.kind === 'too-large'
-            ? 'This table is too large for CSV export.'
-            : 'Could not export this table.'
+            ? t('databaseEditor.exportTooLarge')
+            : t('databaseEditor.exportFailed')
         )
     );
   }
@@ -113,7 +114,7 @@ export function createDatabaseTransfers(props: {
     return importDatabaseTable(props.detail.database.id, request).map(
       (table) => {
         props.onImported(table.id);
-        toast.success('CSV imported');
+        toast.success(t('databaseEditor.csvImported'));
       }
     );
   }
@@ -135,7 +136,7 @@ export function createDatabaseTransfers(props: {
           type="file"
           accept=".csv,text/csv"
           class="hidden"
-          aria-label="Choose CSV file"
+          aria-label={t('databaseEditor.chooseCsvFile')}
           onChange={(event) =>
             fireAndForget(
               selectFile(event.currentTarget.files?.[0]),

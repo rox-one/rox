@@ -150,7 +150,7 @@ export function useDatabaseHostBindings(
     fireAndForget(
       (async () => {
         const copied = await writeClipboardData({ 'text/plain': url });
-        if (copied) toast.success('Link copied');
+        if (copied) toast.success(t('databaseEditor.linkCopied'));
         else toast.failure(t('entityActions.toastCopyFailed', { count: 1 }));
       })(),
       'database-copy-row-link'

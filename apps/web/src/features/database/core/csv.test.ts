@@ -1,11 +1,14 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { err } from 'neverthrow';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   databaseCsvMessage,
   encodeDatabaseCsv,
   exportedValue,
   parseDatabaseCsv,
 } from './csv';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('database CSV files', () => {
   it('preserves quoted values, mentions, leading zeroes and wide integer identifiers', () => {

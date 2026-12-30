@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { databaseSqlSchema } from '@core/database-sql/catalog';
 import type { Outcome } from '@core/database-sql/generated/types';
 import {
@@ -45,7 +46,7 @@ function relatedRows(
       cell?.type === 'text' || cell?.type === 'number'
         ? String(cell.value).trim()
         : '';
-    return { id, name: name || 'Unnamed' };
+    return { id, name: name || t('databaseView.unnamedRecord') };
   });
 }
 
@@ -130,7 +131,8 @@ export function createDatabaseRelations(props: {
     const read = () =>
       reads().find((candidate) => candidate.tableId === tableId);
     return {
-      name: () => read()?.table()?.table.name ?? 'Related records',
+      name: () =>
+        read()?.table()?.table.name ?? t('databaseEditor.relatedRecords'),
       rows: () => read()?.rows() ?? [],
       loading: () => {
         const current = read();
@@ -144,9 +146,9 @@ export function createDatabaseRelations(props: {
       error: () => {
         const current = read();
         if (current?.detail()?.isError || current?.query.error() !== undefined)
-          return 'Related records could not be loaded.';
+          return t('databaseEditor.relatedLoadFailed');
         if (!current?.detail()?.isPending && !current?.table())
-          return 'This related table is unavailable.';
+          return t('databaseEditor.relatedTableUnavailable');
       },
       refresh: () => {
         const current = read();

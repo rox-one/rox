@@ -3,6 +3,7 @@
  * column is offered: created in the same batch as the timeline.
  */
 
+import { t } from '@app/lib/i18n';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';
 import type { ViewQuery } from '@service-storage/generated/schemas/viewQuery';
 import type { DatabaseOp } from '../../../lib/core/database-sql/generated/types';
@@ -20,9 +21,10 @@ export function timeRangeColumnName(
   columns: readonly DatabaseViewColumn[]
 ): string {
   const taken = columns.map((column) => column.name);
-  let name = 'Time range';
+  const base = t('databaseEditor.timeRange');
+  let name = base;
   for (let suffix = 2; isDatabaseNameTaken(name, taken); suffix++)
-    name = `Time range ${suffix}`;
+    name = `${base} ${suffix}`;
   return name;
 }
 

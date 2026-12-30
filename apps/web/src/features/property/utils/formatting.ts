@@ -12,12 +12,22 @@ import { systemOptionLabel } from './system-labels';
 
 type PropertyValueUnion = string | number | Date | boolean;
 
-const NUMBER_FORMAT = new Intl.NumberFormat('en-US', {
-  maximumFractionDigits: NUMBER_DECIMAL_PLACES,
-});
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(locale: string): Intl.NumberFormat {
+  let format = numberFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: NUMBER_DECIMAL_PLACES,
+    });
+    numberFormats.set(locale, format);
+  }
+  return format;
+}
 
 /**
- * Format a number with thousands separators and up to 4 decimal places
+ * Format a number for the interface language, with its thousands separators
+ * and up to 4 decimal places
  * Uses exponential notation for numbers beyond safe integer range
  */
 export function formatNumber(value: number): string {
@@ -28,7 +38,7 @@ export function formatNumber(value: number): string {
   }
   // Round to 4 decimal places and remove trailing zeros
   const rounded = parseFloat(value.toFixed(NUMBER_DECIMAL_PLACES));
-  return NUMBER_FORMAT.format(rounded === 0 ? 0 : rounded);
+  return numberFormat(formatLocale()).format(rounded === 0 ? 0 : rounded);
 }
 
 /** The locale surfaces not translated yet keep their dates and values in. */

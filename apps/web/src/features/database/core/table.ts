@@ -1,12 +1,11 @@
-import { markdownToPlainText } from '@rox-one/lexical-core/utils/parsers';
-import { inEnglish } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import {
   formatBoolean,
   formatDate,
   formatNumber,
   formatTimeRange,
-  UNTRANSLATED_LOCALE,
 } from '@property/utils/formatting';
+import { markdownToPlainText } from '@rox-one/lexical-core/utils/parsers';
 import { fromCellDate } from './cell-date';
 import { cellTimeRange } from './cell-date-range';
 import type {
@@ -19,10 +18,19 @@ import {
   type DatabaseViewColumn,
   isOptionColumn,
 } from './database-view';
+import { optionText } from './grid-cells';
 
-const monetaryFormat = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 6,
-});
+const monetaryFormats = new Map<string, Intl.NumberFormat>();
+
+function formatMoney(value: number): string {
+  const locale = formatLocale();
+  let format = monetaryFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
+    monetaryFormats.set(locale, format);
+  }
+  return format.format(value);
+}
 
 export type DatabaseRow = {
   rowId: string;
@@ -89,11 +97,14 @@ export function cellTitle(
   row: DatabaseRow,
   column: DatabaseViewColumn | undefined
 ) {
-  if (!column) return 'Unnamed';
+  if (!column) return t('databaseView.unnamedRecord');
   const value = rowValue(row, column.id);
-  if (value === null || value === '') return 'Unnamed';
-  if (column.dataType === 'ENTITY' && !column.relation) return 'Linked record';
-  return formatCellValue(column, value, row.cells) || 'Unnamed';
+  if (value === null || value === '') return t('databaseView.unnamedRecord');
+  if (column.dataType === 'ENTITY' && !column.relation)
+    return t('databaseEditor.linkedRecord');
+  return (
+    formatCellValue(column, value, row.cells) || t('databaseView.unnamedRecord')
+  );
 }
 
 /** The one entity `column` names the row by, which only its host can name. */
@@ -161,14 +172,17 @@ export function formatCellValue(
   if (value === null || value === '') return '';
   if (column.relation)
     return relatedRowIds(value)
-      .map((id) => column.relation?.labels?.[id] ?? 'Unavailable record')
+      .map(
+        (id) =>
+          column.relation?.labels?.[id] ?? t('databaseEditor.unavailableRecord')
+      )
       .join(', ');
-  if (column.dataType === 'BOOLEAN')
-    return inEnglish(() => formatBoolean(Boolean(value)));
+  if (column.dataType === 'BOOLEAN') return formatBoolean(Boolean(value));
   if (column.isMultiSelect) {
     try {
       const values: unknown = JSON.parse(String(value));
-      if (Array.isArray(values)) return values.map(String).join(', ');
+      if (Array.isArray(values))
+        return values.map((item) => optionText(String(item))).join(', ');
     } catch {
       // Not a JSON array: shown as the one value it is.
     }
@@ -176,21 +190,21 @@ export function formatCellValue(
   if (column.dataType === 'STRING') return markdownToPlainText(String(value));
   if (column.dataType === 'DATE') {
     const date = fromCellDate(value);
-    if (date) return formatDate(date, UNTRANSLATED_LOCALE);
+    if (date) return formatDate(date);
   }
   if (column.dataType === 'DATE_RANGE') {
     const range = cellTimeRange(value);
-    if (range) return formatTimeRange(range, UNTRANSLATED_LOCALE);
+    if (range) return formatTimeRange(range);
   }
   if (column.dataType === 'NUMBER' && typeof value === 'number') {
     if (column.percentage) return `${formatNumber(value * 100)}%`;
     if (column.currencyColumnId && cells) {
       const currency = cells[column.currencyColumnId] ?? 'USD';
-      return `${currency} ${monetaryFormat.format(value)}`;
+      return `${currency} ${formatMoney(value)}`;
     }
     return formatNumber(value);
   }
-  return String(value);
+  return optionText(String(value));
 }
 
 /** Transient cell edits are projected until their write and refresh complete. */

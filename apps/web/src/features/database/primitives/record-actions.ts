@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { ViewLayout } from '@service-storage/generated/schemas/viewLayout';
 import { until } from '@solid-primitives/promise';
@@ -95,7 +96,7 @@ export function createRecordActions(options: {
     const failed = controller.failure();
     return failed?.mutation.kind === 'delete' &&
       failed.mutation.rowId === deleteTarget()?.rowId
-      ? 'Could not delete this record. Try again.'
+      ? t('databaseEditor.recordDeleteFailed')
       : undefined;
   };
   const hiddenRecord = () => {
@@ -232,7 +233,7 @@ export function createRecordActions(options: {
     );
     const result = await controller.save(
       { kind: 'create', values },
-      { label: 'duplicate record', createIntentId: intent }
+      { label: t('databaseEditor.saveLabelDuplicate'), createIntentId: intent }
     );
     if (result.isErr()) return false;
     const createdId = result.value.insertedRowIds[0];
@@ -253,7 +254,11 @@ export function createRecordActions(options: {
     const mutation =
       deletionMutations.get(rowId) ?? ({ kind: 'delete', rowId } as const);
     deletionMutations.set(rowId, mutation);
-    return (await controller.save(mutation, { label: 'delete record' })).isOk();
+    return (
+      await controller.save(mutation, {
+        label: t('databaseEditor.saveLabelDelete'),
+      })
+    ).isOk();
   }
   function navigate(delta: number) {
     const row = rows()[selectedPosition() + delta];
@@ -273,7 +278,7 @@ export function createRecordActions(options: {
     const saved = await controller.save(
       { kind: 'create', values },
       {
-        label: 'new record',
+        label: t('databaseEditor.saveLabelNewRecord'),
         createIntentId: creation.intentId,
         option: creation.option,
       }

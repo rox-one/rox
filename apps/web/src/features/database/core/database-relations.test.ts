@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { relatedRowIds, sameRelatedRows } from './database-relations';
 import type { DatabaseViewColumn } from './database-view';
 import { formatCellValue } from './table';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const relation: DatabaseViewColumn = {
   id: 'customer',

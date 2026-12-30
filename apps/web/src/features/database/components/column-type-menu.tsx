@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowBendDownRightIcon from '@icon/system/regular/arrow-bend-down-right.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -20,24 +21,36 @@ import {
 } from '../core/column-schema';
 import type { DatabaseViewColumn } from '../core/database-view';
 
-const types: { label: string; to: DatabaseColumnKind }[] = [
-  { label: 'Text', to: { type: 'text' } },
-  { label: 'Number', to: { type: 'number' } },
-  { label: 'Percentage', to: { type: 'percentage' } },
-  { label: 'Select', to: { type: 'select', multi: false } },
-  { label: 'Multi-select', to: { type: 'select', multi: true } },
-  { label: 'Date', to: { type: 'date' } },
-  { label: 'Time range', to: { type: 'date_range' } },
-  { label: 'Checkbox', to: { type: 'boolean' } },
-  { label: 'URL', to: { type: 'link' } },
-  { label: 'People', to: { type: 'entity', target: 'USER', multi: false } },
+const types = (): { label: string; to: DatabaseColumnKind }[] => [
+  { label: t('databaseEditor.typeText'), to: { type: 'text' } },
+  { label: t('databaseEditor.typeNumber'), to: { type: 'number' } },
+  { label: t('databaseEditor.typePercentage'), to: { type: 'percentage' } },
   {
-    label: 'Documents',
+    label: t('databaseEditor.typeSelect'),
+    to: { type: 'select', multi: false },
+  },
+  {
+    label: t('databaseEditor.typeMultiSelect'),
+    to: { type: 'select', multi: true },
+  },
+  { label: t('databaseEditor.typeDate'), to: { type: 'date' } },
+  { label: t('databaseEditor.timeRange'), to: { type: 'date_range' } },
+  { label: t('databaseEditor.typeCheckbox'), to: { type: 'boolean' } },
+  { label: 'URL', to: { type: 'link' } },
+  {
+    label: t('databaseEditor.typePeople'),
+    to: { type: 'entity', target: 'USER', multi: false },
+  },
+  {
+    label: t('databaseEditor.typeDocuments'),
     to: { type: 'entity', target: 'DOCUMENT', multi: false },
   },
-  { label: 'Tasks', to: { type: 'entity', target: 'TASK', multi: false } },
   {
-    label: 'Projects',
+    label: t('databaseEditor.typeTasks'),
+    to: { type: 'entity', target: 'TASK', multi: false },
+  },
+  {
+    label: t('databaseEditor.typeProjects'),
     to: { type: 'entity', target: 'INITIATIVE', multi: false },
   },
 ];
@@ -111,10 +124,16 @@ export function createColumnTypeChoices(
   const menuTypes = () => {
     if (props.column.formula)
       return [
-        { label: 'Number', to: { type: 'number' as const } },
-        { label: 'Percentage', to: { type: 'percentage' as const } },
+        {
+          label: t('databaseEditor.typeNumber'),
+          to: { type: 'number' as const },
+        },
+        {
+          label: t('databaseEditor.typePercentage'),
+          to: { type: 'percentage' as const },
+        },
       ];
-    return types.map((item) =>
+    return types().map((item) =>
       item.to.type === 'entity' &&
       props.column.dataType === 'ENTITY' &&
       !props.column.relation &&
@@ -191,7 +210,7 @@ export function castDescription(
 ): string | undefined {
   if (!misfits(cast)) return undefined;
 
-  return [cast.summary, 'Converts into a new column']
+  return [cast.summary, t('databaseEditor.convertsToNew')]
     .filter((part) => !!part)
     .join(' · ');
 }
@@ -216,7 +235,7 @@ export function ColumnTypeMenu(props: ColumnTypeMenuProps) {
     <Dropdown.Sub open={open()} onOpenChange={setOpen}>
       <Dropdown.SubTrigger
         disabled={protectedType()}
-        title={protectedType() ? 'This column’s type is protected.' : undefined}
+        title={protectedType() ? t('databaseEditor.typeProtected') : undefined}
       >
         <PropertyIcon
           type={props.column.dataType}
@@ -224,12 +243,16 @@ export function ColumnTypeMenu(props: ColumnTypeMenuProps) {
           relation={!!props.column.relation}
           percentage={!!props.column.percentage}
         />
-        <span class="flex-1">Change type</span>
+        <span class="flex-1">{t('databaseEditor.changeType')}</span>
         <CaretRightIcon class="size-3" />
       </Dropdown.SubTrigger>
       <Dropdown.SubContent class="w-60 max-h-[min(28rem,80vh)] overflow-y-auto">
         <Show when={checking()}>
-          <Skeleton.List label="Checking values" count={4} class="p-1" />
+          <Skeleton.List
+            label={t('databaseEditor.checkingValues')}
+            count={4}
+            class="p-1"
+          />
         </Show>
         <Show when={!checking()}>
           <Dropdown.Group>
@@ -261,7 +284,7 @@ export function ColumnTypeMenu(props: ColumnTypeMenuProps) {
                   >
                     <FunctionIcon class="size-3.5 shrink-0 text-ink-muted" />
                     <Dropdown.ItemLabel class="flex-1">
-                      Formula
+                      {t('databaseEditor.formula')}
                     </Dropdown.ItemLabel>
                   </Dropdown.Item>
                 )}
@@ -275,12 +298,11 @@ export function ColumnTypeMenu(props: ColumnTypeMenuProps) {
                     <ArrowBendDownRightIcon class="size-3.5 shrink-0 text-ink-muted" />
                     <span class="flex min-w-0 flex-1 flex-col">
                       <Dropdown.ItemLabel class="truncate">
-                        Entity property
+                        {t('databaseEditor.entityProperty')}
                       </Dropdown.ItemLabel>
                       <Show when={!props.hasEntityPropertySource}>
                         <Dropdown.ItemDescription class="text-xs text-ink-muted">
-                          Add a Documents, Tasks, Projects, Companies, or
-                          Contacts column first
+                          {t('databaseEditor.entityColumnFirstHint')}
                         </Dropdown.ItemDescription>
                       </Show>
                     </span>
@@ -291,13 +313,17 @@ export function ColumnTypeMenu(props: ColumnTypeMenuProps) {
           </Show>
           <Show when={choices.tablesHere().length}>
             <Dropdown.Group>
-              <Dropdown.GroupLabel>Related table</Dropdown.GroupLabel>
+              <Dropdown.GroupLabel>
+                {t('databaseEditor.relatedTable')}
+              </Dropdown.GroupLabel>
               <For each={choices.tablesHere()}>{relationItem}</For>
             </Dropdown.Group>
           </Show>
           <Show when={choices.databases().length}>
             <Dropdown.Group>
-              <Dropdown.GroupLabel>Other databases</Dropdown.GroupLabel>
+              <Dropdown.GroupLabel>
+                {t('databaseEditor.otherDatabases')}
+              </Dropdown.GroupLabel>
               <For each={choices.databases()}>
                 {(database) => (
                   <Dropdown.Sub>

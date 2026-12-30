@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseViewColumn } from './database-view';
 import {
   newTimelineWithTimeRangeColumn,
   timelineWithTimeRangeColumn,
   timeRangeColumnName,
 } from './timeline-range';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const name: DatabaseViewColumn = {
   id: 'name',

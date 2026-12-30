@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import ArrowUpRightIcon from '@icon/system/regular/arrow-up-right.svg';
@@ -57,12 +58,14 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
   const loadingName = (id: string) => props.source.loading() && !available(id);
   const name = (id: string) =>
     props.source.rows().find((row) => row.id === id)?.name ??
-    (props.source.loading() ? 'Related record' : 'Unavailable record');
+    (props.source.loading()
+      ? t('databaseEditor.relatedRecord')
+      : t('databaseEditor.unavailableRecord'));
   const chipName = (id: string) => (
     <Show
       when={!loadingName(id)}
       fallback={
-        <Skeleton.Root label="Loading related record">
+        <Skeleton.Root label={t('databaseEditor.loadingRelatedRecord')}>
           <Skeleton.Line size="xs" width={56} />
         </Skeleton.Root>
       }
@@ -191,7 +194,7 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
           ref={trigger}
           type="button"
           class="absolute inset-0 rounded outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ink/50"
-          aria-label={`${props.column.name}: ${ids().map(name).join(', ') || 'Empty'}. ${editable() ? 'Choose related records' : 'View related records'}`}
+          aria-label={`${props.column.name}: ${ids().map(name).join(', ') || t('databaseEditor.empty')}. ${editable() ? t('databaseEditor.chooseRelated') : t('databaseEditor.viewRelated')}`}
           aria-haspopup="dialog"
           aria-expanded={open()}
           onClick={() => begin()}
@@ -247,8 +250,10 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                     {/* A native title: a styled tooltip per chip is a Kobalte root each. */}
                     <button
                       type="button"
-                      aria-label={`Open ${name(id)}`}
-                      title={`Open ${name(id)}`}
+                      aria-label={t('databaseView.openNamed', {
+                        name: name(id),
+                      })}
+                      title={t('databaseView.openNamed', { name: name(id) })}
                       class={buttonClasses({
                         size: 'icon-xs',
                         class: 'pointer-events-auto shrink-0',
@@ -325,14 +330,18 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                 <InputGroup.Input
                   ref={input}
                   role="combobox"
-                  aria-label={`Search ${props.source.name()}`}
+                  aria-label={t('databaseEditor.searchNamed', {
+                    name: props.source.name(),
+                  })}
                   aria-autocomplete="list"
                   aria-expanded="true"
                   aria-controls={listId}
                   aria-activedescendant={
                     active() ? `${listId}-${active()!.id}` : undefined
                   }
-                  placeholder={`Search ${props.source.name()}…`}
+                  placeholder={t('databaseEditor.searchNamedPlaceholder', {
+                    name: props.source.name(),
+                  })}
                   value={search()}
                   onInput={(event) => {
                     setSearch(event.currentTarget.value);
@@ -389,7 +398,9 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                             size="xs"
                             class="min-w-0 gap-1"
                             disabled={!available(id)}
-                            title={`Open ${name(id)}`}
+                            title={t('databaseView.openNamed', {
+                              name: name(id),
+                            })}
                             onClick={() => openRecord(id)}
                           >
                             {chipName(id)}
@@ -398,9 +409,13 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                           <Show when={editable()}>
                             <Button
                               variant="ghost"
-                              aria-label={`Remove ${name(id)}`}
+                              aria-label={t('databaseEditor.removeNamed', {
+                                name: name(id),
+                              })}
                               tooltip={{
-                                content: `Remove ${name(id)}`,
+                                content: t('databaseEditor.removeNamed', {
+                                  name: name(id),
+                                }),
                                 disabled: true,
                               }}
                               size="icon-xs"
@@ -454,7 +469,7 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                     when={!props.source.loading()}
                     fallback={
                       <Skeleton.List
-                        label="Loading records"
+                        label={t('databaseView.loadingRecords')}
                         count={3}
                         class="p-1"
                       />
@@ -464,7 +479,9 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                       role="status"
                       class="px-3 py-4 text-center text-xs text-ink-muted"
                     >
-                      {search().trim() ? 'No matches' : 'No records yet'}
+                      {search().trim()
+                        ? t('databaseView.noMatches')
+                        : t('databaseView.noRecords')}
                     </p>
                   </Show>
                 </Show>
@@ -472,7 +489,7 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                   <div class="px-3 py-3 text-xs text-ink-muted">
                     <p role="alert">
                       {props.source.error() ||
-                        'Related records could not be loaded.'}
+                        t('databaseEditor.relatedLoadFailed')}
                     </p>
                     <Button
                       variant="ghost"
@@ -480,26 +497,26 @@ export function DatabaseRelationCell(props: DatabaseRelationCellProps) {
                       class="mt-1"
                       onClick={() => fireAndForget(refresh(), 'database')}
                     >
-                      Retry
+                      {t('common.retry')}
                     </Button>
                   </div>
                 </Show>
                 <Show when={saveError()}>
                   <p role="alert" class="px-3 py-2 text-xs text-failure-ink">
-                    This link could not be saved. Your selection is kept.
+                    {t('databaseEditor.linkNotSaved')}
                   </p>
                 </Show>
               </div>
               <div class="flex shrink-0 items-center justify-between gap-2 border-t border-edge-muted px-3 py-2 text-xs text-ink-muted">
                 <span class="truncate">
-                  {saving() ? 'Saving…' : props.source.name()}
+                  {saving() ? t('databaseView.saving') : props.source.name()}
                 </span>
                 <Button
                   variant="primary"
                   size="xs"
                   onClick={() => fireAndForget(finish(), 'database')}
                 >
-                  {saveError() ? 'Retry' : 'Done'}
+                  {saveError() ? t('common.retry') : t('databaseEditor.done')}
                 </Button>
               </div>
             </Popover.Content>

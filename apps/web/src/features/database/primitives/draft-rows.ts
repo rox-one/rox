@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { holdPageForEdit } from '@core/util/reloadForNewerBuild';
 import { Telemetry } from '@rox-one/observability';
 import {
@@ -12,15 +13,15 @@ import type { DatabaseColumnType } from '../core/column-inference';
 import type { DatabaseCellValue } from '../core/database-view';
 import type { DatabaseRow, DatabaseRowMutation } from '../core/table';
 import { databaseWriteMessage } from '../core/write-failure';
-import {
-  type AcceptedDraftWrites,
-  type createTableController,
-  type DatabaseSaveFailure,
+import type {
+  AcceptedDraftWrites,
+  createTableController,
+  DatabaseSaveFailure,
 } from './table-controller';
 
 function draftSaveMessage(failure: DatabaseSaveFailure): string {
   return failure.kind === 'unmounted'
-    ? 'The table was closed before this row was saved.'
+    ? t('databaseEditor.draftTableClosed')
     : databaseWriteMessage(failure);
 }
 
@@ -164,7 +165,7 @@ export function createDraftRows(
               : {}),
           },
           {
-            label: 'new record',
+            label: t('databaseEditor.saveLabelNewRecord'),
             option: Object.values(options)[0],
             createIntentId: id,
           }
@@ -188,7 +189,7 @@ export function createDraftRows(
           value,
           ...(columnType ? { columnTypes: { [columnId]: columnType } } : {}),
         },
-        { label: 'cell', option }
+        { label: t('databaseEditor.saveLabelCell'), option }
       );
       if (saved.isErr()) return failed(id, saved.error);
       acknowledge(

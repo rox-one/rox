@@ -1,4 +1,5 @@
 import { CellMentionEditor } from '@app/components/cell-text-editor/CellMentionEditor';
+import { t } from '@app/lib/i18n';
 import { LinkWithPreview } from '@core/component/LexicalMarkdown/component/core/LinkWithPreview';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { MentionsMenu } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/MentionsMenu';
@@ -106,8 +107,8 @@ function DatabaseMentionsMenu(props: DatabaseMentionPickerOptions) {
             }
             toast.failure(
               mention
-                ? 'This column holds another kind of mention. Choose one it lists.'
-                : 'This mention cannot go in a database cell.'
+                ? t('databaseEditor.wrongMentionKind')
+                : t('databaseEditor.mentionNotAllowed')
             );
           }}
         />
@@ -139,7 +140,7 @@ function encodedMention(item: MentionItem): string | undefined {
       encodeCellMention({
         type: 'document',
         documentId: data.id,
-        documentName: data.title || 'Untitled row',
+        documentName: data.title || t('viewMenus.untitledRow'),
         blockName: 'database_row',
         blockParams: { databaseId: data.databaseId, tableId: data.tableId },
       })
@@ -314,7 +315,9 @@ export function DatabaseMentionValue(props: {
   );
   return (
     <ErrorBoundary fallback={fallback()}>
-      <Suspense fallback={<Skeleton.Chip label="Loading mention" />}>
+      <Suspense
+        fallback={<Skeleton.Chip label={t('databaseEditor.loadingMention')} />}
+      >
         <ResolvedMentionValue {...props} />
       </Suspense>
     </ErrorBoundary>

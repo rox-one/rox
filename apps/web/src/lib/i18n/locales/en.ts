@@ -66,6 +66,7 @@ import crmExtra from './en/crm-extra';
 import crmRecord from './en/crm-record';
 import dailyBrief from './en/daily-brief';
 import databaseAnswers from './en/database-answers';
+import databaseEditor from './en/database-editor';
 import databaseView from './en/database-view';
 import desktopSignIn from './en/desktop-sign-in';
 import deviceSignIn from './en/device-sign-in';
@@ -381,6 +382,7 @@ export default {
   crmRecord,
   dailyBrief,
   databaseAnswers,
+  databaseEditor,
   dictation,
   documentLoading,
   drive,

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui/components/Button';
 import { DeleteDialog } from '@ui/components/DeleteDialog';
@@ -17,6 +18,7 @@ import {
 } from 'solid-js';
 import { match } from 'ts-pattern';
 import { filterConditionCount } from '../../database-shared/database-view-filters';
+import { AroundSlot } from '../components/around-slot';
 import { CompactTableMessage } from '../components/compact-table-message';
 import type { DatabaseBoardControls } from '../components/database-board';
 import {
@@ -266,7 +268,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
   // changes `columns()`, and a button rebuilt then, as the blur that saves the
   // name runs, takes the pointer press from under the user: no click follows.
   const addColumnLabel = createMemo(() =>
-    columns().length ? undefined : 'Add first column'
+    columns().length ? undefined : t('databaseEditor.addFirstColumn')
   );
   const addColumn = createMemo(() =>
     props.addColumn?.(
@@ -447,7 +449,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
             rowCells={row().cells}
             emptyLabel={
               draftRows.needs(row().rowId, column().id)
-                ? 'Required'
+                ? t('databaseEditor.required')
                 : (options?.emptyLabel ?? '')
             }
             value={rowValue(row(), column().id)}
@@ -507,7 +509,9 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
   };
   const loadFailureMessage = () => {
     const failure = props.source.error();
-    return failure ? databaseReadMessage(failure) : 'Try refreshing the table.';
+    return failure
+      ? databaseReadMessage(failure)
+      : t('databaseEditor.tryRefreshing');
   };
 
   return (
@@ -569,13 +573,16 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
                 message={
                   notice().message ?? (
                     <>
-                      “
-                      <RowName
-                        row={row()}
-                        column={titleColumn(columns())}
-                        renderMentionValue={props.renderMentionValue}
-                      />
-                      ” doesn’t match your filters.
+                      <AroundSlot
+                        text={t('databaseEditor.hiddenByFiltersNamed')}
+                        slot="{{name}}"
+                      >
+                        <RowName
+                          row={row()}
+                          column={titleColumn(columns())}
+                          renderMentionValue={props.renderMentionValue}
+                        />
+                      </AroundSlot>
                     </>
                   )
                 }
@@ -627,7 +634,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
               fallback={<RecordsSkeleton layout={layoutKind()} />}
             >
               <Skeleton.Table
-                label="Loading records"
+                label={t('databaseView.loadingRecords')}
                 class="rounded-lg border border-ink/12"
                 rows={3}
                 columns={2}
@@ -640,7 +647,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
               when={props.tablePreview}
               fallback={
                 <DatabaseLoadFailure
-                  title="This table could not be loaded"
+                  title={t('databaseEditor.tableLoadFailed')}
                   message={loadFailureMessage()}
                   onRetry={() =>
                     fireAndForget(controller.refresh(), 'database')
@@ -662,7 +669,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
                     fireAndForget(controller.refresh(), 'database')
                   }
                 >
-                  Try again
+                  {t('common.tryAgain')}
                 </Button>
               </div>
             </Show>
@@ -750,7 +757,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
                           rowIds: savedRows,
                           columnIds: writable,
                         },
-                        { label: 'selected cells' }
+                        { label: t('databaseEditor.saveLabelCells') }
                       );
                       const clearedProjects = columns().some(
                         (column) =>
@@ -864,15 +871,15 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
                   <Match when={props.tablePreview && rows().length === 0}>
                     <CompactTableMessage>
                       {filtered()
-                        ? 'No records match this view.'
-                        : 'No records yet.'}
+                        ? t('databaseEditor.noRecordsInView')
+                        : t('databaseEditor.noRecordsSentence')}
                       <Show when={filtered()}>
                         <Button
                           variant="ghost"
                           size="xs"
                           onClick={() => props.onClearConstraints?.()}
                         >
-                          Clear filters
+                          {t('databaseView.clearFilters')}
                         </Button>
                       </Show>
                     </CompactTableMessage>
@@ -886,8 +893,8 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
                     <div class="py-5 pr-4 pl-14">
                       <p class="max-w-80 text-sm text-ink-muted">
                         {filtered()
-                          ? 'No records match this view.'
-                          : 'Add a column to get started.'}
+                          ? t('databaseEditor.noRecordsInView')
+                          : t('databaseEditor.addColumnToStart')}
                       </p>
                       <Show when={filtered()}>
                         <Button
@@ -896,7 +903,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
                           class="mt-2 text-accent"
                           onClick={() => props.onClearConstraints?.()}
                         >
-                          Clear filters
+                          {t('databaseView.clearFilters')}
                         </Button>
                       </Show>
                     </div>
@@ -951,7 +958,7 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
           onOpenChange={(open) => {
             if (!open) records.cancelDelete();
           }}
-          title="Delete record?"
+          title={t('databaseEditor.deleteRecordTitle')}
           pending={controller.pending()}
           onDelete={() => {
             const target = records.deleteTarget();
@@ -969,13 +976,16 @@ export function DatabaseRecordsView(props: DatabaseRecordsViewProps) {
               <Show when={records.deleteTarget()}>
                 {(target) => (
                   <p class="break-words">
-                    “
-                    <RowName
-                      row={target().row}
-                      column={titleColumn(columns())}
-                      renderMentionValue={props.renderMentionValue}
-                    />
-                    ” will be deleted.
+                    <AroundSlot
+                      text={t('databaseEditor.deleteRecordBody')}
+                      slot="{{name}}"
+                    >
+                      <RowName
+                        row={target().row}
+                        column={titleColumn(columns())}
+                        renderMentionValue={props.renderMentionValue}
+                      />
+                    </AroundSlot>
                   </p>
                 )}
               </Show>

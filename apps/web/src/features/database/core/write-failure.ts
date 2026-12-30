@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type {
   DatabaseOpsError,
   DatabaseSchemaErrorCode,
@@ -51,43 +52,49 @@ export type DatabaseOpFailure =
   /** A colour the palette has no swatch for. */
   | { kind: 'unknown-color' };
 
-/** What an option, view or card change that did not land says, for `subject` ("this option"). */
+/** What an option, view, group or card change was about. */
+export type DatabaseOpSubject = 'view' | 'views' | 'group' | 'option' | 'card';
+
+/** The subject as each message names it: "this option". */
+function subjectName(of: DatabaseOpSubject): string {
+  return match(of)
+    .with('view', () => t('databaseEditor.subjectView'))
+    .with('views', () => t('databaseEditor.subjectViews'))
+    .with('group', () => t('databaseEditor.subjectGroup'))
+    .with('option', () => t('databaseEditor.subjectOption'))
+    .with('card', () => t('databaseEditor.subjectCard'))
+    .exhaustive();
+}
+
+/** What an option, view or card change that did not land says. */
 export function databaseOpMessage(
   failure: DatabaseOpFailure,
-  subject: string
+  about: DatabaseOpSubject
 ): string {
+  const subject = subjectName(about);
   return match(failure)
     .returnType<string>()
     .with({ kind: 'ops' }, ({ error }) =>
       match(error.code)
         .with('INVALID_OP', () => error.refusal?.message ?? error.message)
-        .with('FORBIDDEN', () => `You can’t change ${subject}.`)
-        .with(
-          'CONTENDED',
-          () => `${capitalized(subject)} is busy. Try again in a moment.`
+        .with('FORBIDDEN', () => t('databaseEditor.opForbidden', { subject }))
+        .with('CONTENDED', () =>
+          t('databaseEditor.opBusy', { subject: capitalized(subject) })
         )
-        .with(
-          'NOT_FOUND',
-          'GONE',
-          () => `${capitalized(subject)} is no longer available.`
+        .with('NOT_FOUND', 'GONE', () =>
+          t('databaseEditor.opGone', { subject: capitalized(subject) })
         )
-        .with(
-          'NETWORK_ERROR',
-          () => 'Your change could not be sent. Check your connection.'
-        )
-        .otherwise(() => `Could not change ${subject}. Try again.`)
+        .with('NETWORK_ERROR', () => t('databaseEditor.changeNotSent'))
+        .otherwise(() => t('databaseEditor.opFailed', { subject }))
     )
-    .with(
-      { kind: 'unexpected-result' },
-      () => 'The database answered the change with something else.'
+    .with({ kind: 'unexpected-result' }, () =>
+      t('databaseEditor.wrongAnswerToChange')
     )
-    .with(
-      { kind: 'not-a-number' },
-      () => `${capitalized(subject)} needs a number for its label.`
+    .with({ kind: 'not-a-number' }, () =>
+      t('databaseEditor.opNeedsNumber', { subject: capitalized(subject) })
     )
-    .with(
-      { kind: 'unknown-color' },
-      () => `${capitalized(subject)} cannot take that colour.`
+    .with({ kind: 'unknown-color' }, () =>
+      t('databaseEditor.opUnknownColor', { subject: capitalized(subject) })
     )
     .exhaustive();
 }
@@ -105,7 +112,7 @@ export function createViewFailureNotifier(
   show: (message: string, options?: { replace?: number }) => number | undefined
 ) {
   let activeToastId: number | undefined;
-  return (failure: DatabaseOpFailure, subject = 'this view') => {
+  return (failure: DatabaseOpFailure, subject: DatabaseOpSubject = 'view') => {
     activeToastId = show(databaseOpMessage(failure, subject), {
       replace: activeToastId,
     });
@@ -121,79 +128,47 @@ export type DatabaseReadFailure =
 export function databaseWriteMessage(failure: DatabaseWriteFailure): string {
   return match(failure)
     .returnType<string>()
-    .with({ kind: 'read-only-column' }, () => 'This property is read-only.')
-    .with(
-      { kind: 'not-a-number' },
-      () =>
-        'This column expects a number. Your entry is kept so you can correct it.'
+    .with({ kind: 'read-only-column' }, () =>
+      t('databaseEditor.propertyReadOnly')
     )
-    .with(
-      { kind: 'not-a-date-range' },
-      () =>
-        'This column expects a time range that ends on or after its start. Your entry is kept so you can correct it.'
+    .with({ kind: 'not-a-number' }, () => t('databaseEditor.expectsNumber'))
+    .with({ kind: 'not-a-date-range' }, () => t('databaseEditor.expectsRange'))
+    .with({ kind: 'relation-as-entity' }, () =>
+      t('databaseEditor.editAsRelation')
     )
-    .with(
-      { kind: 'relation-as-entity' },
-      () => 'This column holds related records; edit it as a relation.'
+    .with({ kind: 'malformed-list' }, () => t('databaseEditor.valueUnreadable'))
+    .with({ kind: 'untyped-entity' }, () => t('databaseEditor.untypedLink'))
+    .with({ kind: 'unavailable-option' }, () =>
+      t('databaseEditor.optionUnavailable')
     )
-    .with(
-      { kind: 'malformed-list' },
-      () => 'This value could not be read. Refresh and try again.'
-    )
-    .with(
-      { kind: 'untyped-entity' },
-      () =>
-        'This column does not say what it links to. Choose a mention instead.'
-    )
-    .with(
-      { kind: 'unavailable-option' },
-      () =>
-        'This cell has an option that is no longer available. Refresh and try again.'
-    )
-    .with(
-      { kind: 'needs-refresh' },
-      () => 'Refresh this table before entering its first value.'
-    )
-    .with(
-      { kind: 'type-mismatch' },
-      () =>
-        'This column has a different type. Choose a matching mention or add a new column.'
-    )
+    .with({ kind: 'needs-refresh' }, () => t('databaseEditor.refreshFirst'))
+    .with({ kind: 'type-mismatch' }, () => t('databaseEditor.typeMismatch'))
     .with({ kind: 'type-refused' }, ({ errors }) =>
       match(errors[0])
         .with({ code: 'INVALID_SCHEMA' }, ({ message }) => message)
-        .otherwise(() => 'Could not set the column type. Your entry is kept.')
+        .otherwise(() => t('databaseEditor.typeNotSet'))
     )
     .with({ kind: 'ops' }, ({ error }) =>
       match(error.code)
         .with('INVALID_OP', () => error.message)
-        .with('FORBIDDEN', () => 'You can’t edit this table.')
-        .with('CONTENDED', () => 'This table is busy. Try again in a moment.')
-        .with('CONFLICT', () => 'This table changed. Refresh and try again.')
-        .with('NOT_FOUND', 'GONE', () => 'This table is no longer available.')
-        .with(
-          'NETWORK_ERROR',
-          () => 'Your change could not be sent. Check your connection.'
-        )
-        .otherwise(() => 'The database could not apply that change.')
+        .with('FORBIDDEN', () => t('databaseEditor.cannotEditTable'))
+        .with('CONTENDED', () => t('databaseEditor.tableBusy'))
+        .with('CONFLICT', () => t('databaseEditor.tableChanged'))
+        .with('NOT_FOUND', 'GONE', () => t('databaseEditor.tableUnavailable'))
+        .with('NETWORK_ERROR', () => t('databaseEditor.changeNotSent'))
+        .otherwise(() => t('databaseEditor.changeNotApplied'))
     )
-    .with(
-      { kind: 'outcome-unknown' },
-      () =>
-        'This row may already be saved. Check the latest rows before creating it again. Your draft is kept here.'
+    .with({ kind: 'outcome-unknown' }, () =>
+      t('databaseEditor.draftMaybeSaved')
     )
-    .with(
-      { kind: 'table-unavailable' },
-      () => 'This table is no longer available.'
+    .with({ kind: 'table-unavailable' }, () =>
+      t('databaseEditor.tableUnavailable')
     )
-    .with(
-      { kind: 'schema-unreachable' },
-      () =>
-        'This table could not be read again. Check your connection; your entry is kept.'
+    .with({ kind: 'schema-unreachable' }, () =>
+      t('databaseEditor.tableRereadFailed')
     )
-    .with(
-      { kind: 'unexpected-result' },
-      () => 'The database answered the edit with something else.'
+    .with({ kind: 'unexpected-result' }, () =>
+      t('databaseEditor.wrongAnswerToEdit')
     )
     .exhaustive();
 }
@@ -203,23 +178,14 @@ export function databaseReadMessage(failure: DatabaseReadFailure): string {
   return match(failure)
     .returnType<string>()
     .with({ kind: 'engine' }, { kind: 'crash' }, ({ message }) => message)
-    .with(
-      { kind: 'fetch' },
-      () => 'The rows could not be loaded. Check your connection.'
-    )
+    .with({ kind: 'fetch' }, () => t('databaseEditor.rowsLoadFailed'))
     .with({ kind: 'rejected' }, ({ message }) => message)
-    .with(
-      { kind: 'scope-changed' },
-      () => 'The account or access changed. Reopen the table to continue.'
+    .with({ kind: 'scope-changed' }, () => t('databaseEditor.accessChanged'))
+    .with({ kind: 'read-only' }, { kind: 'cancelled' }, () =>
+      t('databaseEditor.tryRefreshing')
     )
-    .with(
-      { kind: 'read-only' },
-      { kind: 'cancelled' },
-      () => 'Try refreshing the table.'
-    )
-    .with(
-      { kind: 'table-unavailable' },
-      () => 'This table is no longer available.'
+    .with({ kind: 'table-unavailable' }, () =>
+      t('databaseEditor.tableUnavailable')
     )
     .exhaustive();
 }
@@ -241,20 +207,21 @@ export function databaseEntityMessage(
 ): string {
   return match(failure)
     .returnType<string>()
-    .with({ kind: 'empty-name' }, () => 'Give your database a name.')
-    .with(
-      { kind: 'refused', errorCode: 'FORBIDDEN' },
-      () => `You can’t ${action} this database.`
+    .with({ kind: 'empty-name' }, () => t('databaseEditor.nameRequired'))
+    .with({ kind: 'refused', errorCode: 'FORBIDDEN' }, () =>
+      match(action)
+        .with('rename', () => t('databaseEditor.cannotRenameDatabase'))
+        .with('delete', () => t('databaseEditor.cannotDeleteDatabase'))
+        .exhaustive()
     )
-    .with(
-      { kind: 'refused', errorCode: 'NOT_FOUND' },
-      () => 'This database is no longer available.'
+    .with({ kind: 'refused', errorCode: 'NOT_FOUND' }, () =>
+      t('databaseEditor.databaseGone')
     )
     .with({ kind: 'refused' }, ({ message }) => message)
     .with({ kind: 'unreachable' }, () =>
       match(action)
-        .with('rename', () => 'Could not rename this database.')
-        .with('delete', () => 'Could not delete this database. Try again.')
+        .with('rename', () => t('databaseEditor.databaseRenameFailed'))
+        .with('delete', () => t('databaseEditor.databaseDeleteFailed'))
         .exhaustive()
     )
     .exhaustive();

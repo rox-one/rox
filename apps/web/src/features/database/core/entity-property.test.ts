@@ -1,5 +1,5 @@
-// @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseViewColumn } from './database-view';
 import {
   defaultEntityPropertyColumnName,
@@ -10,6 +10,8 @@ import {
   groupEntityPropertyDefinitions,
   isPersonalPropertyDefinition,
 } from './entity-property';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 function column(
   overrides: Partial<DatabaseViewColumn> &

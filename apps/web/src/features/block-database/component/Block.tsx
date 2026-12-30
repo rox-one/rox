@@ -1,5 +1,6 @@
 import { openChatWithInput } from '@app/features/chat/ChatWithAgentButton';
 import { toQuerySchema } from '@app/features/database-query/queries/query-source';
+import { t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
 import { useFlow, usePending } from '@app/observability/flow';
 import { useGlobalBlockOrchestrator } from '@components/app/GlobalAppState';
@@ -152,7 +153,7 @@ const Block: Component = () => {
           rowId: target.rowId,
         });
       } catch {
-        toast.failure('This related record could not be opened.');
+        toast.failure(t('databaseEditor.relatedRecordOpenFailed'));
       }
       return;
     }
@@ -261,7 +262,7 @@ const Block: Component = () => {
     hotkey: 'cmd+f',
     hotkeyToken: TOKENS.database.search,
     scopeId: panel.splitHotkeyScope,
-    description: 'Search database',
+    description: () => t('databaseEditor.searchDatabase'),
     runWithInputFocused: true,
     keyDownHandler: () => {
       search.open();
@@ -285,7 +286,13 @@ const Block: Component = () => {
         dismissStyle: 'icon',
         actionLayout: 'inline',
         actions: [
-          { label: 'Undo', icon: ArrowCounterClockwise, onClick: undo },
+          {
+            get label() {
+              return t('databaseEditor.undo');
+            },
+            icon: ArrowCounterClockwise,
+            onClick: undo,
+          },
         ],
       }),
   });
@@ -294,7 +301,7 @@ const Block: Component = () => {
     hotkey: 'cmd+z',
     hotkeyToken: TOKENS.database.undo,
     scopeId: panel.splitHotkeyScope,
-    description: 'Undo your last edit',
+    description: () => t('databaseEditor.undoLastEdit'),
     condition: databaseUndo.canUndo,
     keyDownHandler: () => {
       fireAndForget(databaseUndo.undo(), 'database-view');
@@ -305,7 +312,7 @@ const Block: Component = () => {
     hotkey: 'shift+cmd+z',
     hotkeyToken: TOKENS.database.redo,
     scopeId: panel.splitHotkeyScope,
-    description: 'Redo your last undo',
+    description: () => t('databaseEditor.redoLastUndo'),
     condition: databaseUndo.canRedo,
     keyDownHandler: () => {
       fireAndForget(databaseUndo.redo(), 'database-view');
@@ -326,7 +333,9 @@ const Block: Component = () => {
     if (!activeTable()) return undefined;
 
     return () => (
-      <Suspense fallback={<Skeleton.Row label="Loading forms" />}>
+      <Suspense
+        fallback={<Skeleton.Row label={t('databaseEditor.loadingForms')} />}
+      >
         <DatabaseFormsEntry
           databaseId={databaseId}
           tableId={activeTableId()}
@@ -381,7 +390,7 @@ const Block: Component = () => {
     const stored = selectedView();
     if (stored) {
       void updateDatabaseView(stored, change).mapErr((failure) =>
-        toast.failure(databaseOpMessage(failure, 'this view'))
+        toast.failure(databaseOpMessage(failure, 'view'))
       );
       return;
     }
@@ -454,11 +463,11 @@ const Block: Component = () => {
                 class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
                 role="alert"
               >
-                <p class="font-medium">This database could not be displayed</p>
+                <p class="font-medium">{t('databaseEditor.displayFailed')}</p>
                 <p class="max-w-md text-sm text-ink-muted">
                   {error instanceof Error
                     ? error.message
-                    : 'Please try opening it again.'}
+                    : t('databaseEditor.tryOpeningAgain')}
                 </p>
                 <Button
                   variant="secondary"
@@ -467,7 +476,7 @@ const Block: Component = () => {
                     fireAndForget(detailQuery.refetch(), 'database-view');
                   }}
                 >
-                  Try again
+                  {t('common.tryAgain')}
                 </Button>
               </div>
             )}
@@ -483,9 +492,9 @@ const Block: Component = () => {
                     class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
                     role="alert"
                   >
-                    <p class="font-medium">Could not open this database</p>
+                    <p class="font-medium">{t('databaseEditor.openFailed')}</p>
                     <p class="max-w-md text-sm text-ink-muted">
-                      It may be unavailable, or you may no longer have access.
+                      {t('databaseEditor.openFailedHint')}
                     </p>
                     <Button
                       variant="secondary"
@@ -493,7 +502,7 @@ const Block: Component = () => {
                         fireAndForget(detailQuery.refetch(), 'database-view')
                       }
                     >
-                      Try again
+                      {t('common.tryAgain')}
                     </Button>
                   </div>
                 }
@@ -581,9 +590,7 @@ const Block: Component = () => {
                               table().table.id,
                               order
                             ).mapErr((failure) =>
-                              toast.failure(
-                                databaseOpMessage(failure, 'these views')
-                              )
+                              toast.failure(databaseOpMessage(failure, 'views'))
                             );
                           }}
                           onCreateRecord={
@@ -612,7 +619,7 @@ const Block: Component = () => {
                                 class="flex items-center gap-3 px-5 py-2 text-sm text-failure-ink"
                               >
                                 <span>
-                                  {databaseOpMessage(failure(), 'this view')}
+                                  {databaseOpMessage(failure(), 'view')}
                                 </span>
                                 <Button
                                   variant="primary"
@@ -621,7 +628,7 @@ const Block: Component = () => {
                                     creations.retry(shown().view.id)
                                   }
                                 >
-                                  Retry
+                                  {t('common.retry')}
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -631,7 +638,7 @@ const Block: Component = () => {
                                     selectView();
                                   }}
                                 >
-                                  Dismiss
+                                  {t('common.dismiss')}
                                 </Button>
                               </div>
                             )}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { CardPosition } from '@service-storage/generated/schemas/cardPosition';
 import { ResultAsync } from 'neverthrow';
@@ -65,14 +66,14 @@ export function boardViewState(
     .returnType<BoardViewState>()
     .with([{ kind: 'failed' }, P._], () => ({
       kind: 'failed',
-      title: 'This board could not be loaded',
-      message: 'Check your connection, then try again.',
+      title: t('databaseEditor.boardLoadFailed'),
+      message: t('databaseEditor.checkConnection'),
       retry: engine.retry,
     }))
     .with([P._, { kind: 'failed' }], ([, failed]) => ({
       kind: 'failed',
-      title: 'This board could not be loaded',
-      message: 'The order of its cards could not be read.',
+      title: t('databaseEditor.boardLoadFailed'),
+      message: t('databaseEditor.boardOrderFailed'),
       retry: failed.retry,
     }))
     .with(

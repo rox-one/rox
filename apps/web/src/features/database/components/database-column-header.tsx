@@ -487,7 +487,11 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
             'opacity-40': props.dragging,
           }}
           role="columnheader"
-          aria-label={filtered() ? `${columnName()}, filtered` : columnName()}
+          aria-label={
+            filtered()
+              ? t('databaseEditor.columnFiltered', { name: columnName() })
+              : columnName()
+          }
           aria-sort={match(props.sortDirection)
             .with('asc', () => 'ascending' as const)
             .with('desc', () => 'descending' as const)
@@ -624,7 +628,9 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
                       <Dropdown.Trigger
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`${columnName()} column menu`}
+                        aria-label={t('databaseEditor.columnMenu', {
+                          name: columnName(),
+                        })}
                       >
                         <CaretDownIcon class="size-3" />
                       </Dropdown.Trigger>
@@ -720,7 +726,9 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`${columnName()} column menu`}
+                        aria-label={t('databaseEditor.columnMenu', {
+                          name: columnName(),
+                        })}
                         aria-haspopup="dialog"
                         aria-expanded={menuOpen()}
                         onClick={() => setMenuOpen(true)}
@@ -894,7 +902,9 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
           >
             <Popover.Portal>
               <Popover.Content
-                aria-label={`${props.column.name} options`}
+                aria-label={t('databaseEditor.columnOptions', {
+                  name: props.column.name,
+                })}
                 // Opened as the column menu closes, so focus is still settling.
                 onFocusOutside={(event) => event.preventDefault()}
                 onCloseAutoFocus={(event) => {
@@ -954,7 +964,9 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
               <Popover.Content
                 aria-label={
                   props.column.formula
-                    ? `${props.column.name} formula`
+                    ? t('databaseEditor.columnFormula', {
+                        name: props.column.name,
+                      })
                     : t('databaseView.newFormula')
                 }
                 onFocusOutside={(event) => event.preventDefault()}
@@ -1040,10 +1052,11 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
         body={
           <>
             <p>
-              {misfits(converting()?.cast.failures ?? 0)} {converting()?.label}.
-              A new {converting()?.label} column will be added next to this one
-              with the values that convert; “{props.column.name}” stays as it
-              is.
+              {t('databaseEditor.convertBody', {
+                count: converting()?.cast.failures ?? 0,
+                type: converting()?.label ?? '',
+                name: props.column.name,
+              })}
             </p>
             <ul class="mt-2 list-disc pl-5">
               <For each={converting()?.cast.examples}>
@@ -1067,8 +1080,9 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
         body={
           <>
             <p>
-              “{props.column.name}” and its values in this table will be
-              deleted.
+              {t('databaseEditor.deleteColumnBody', {
+                name: props.column.name,
+              })}
             </p>
             <Show
               when={
@@ -1088,10 +1102,4 @@ export function DatabaseColumnHeader(props: DatabaseColumnHeaderProps) {
       />
     </>
   );
-}
-
-function misfits(failures: number): string {
-  return failures === 1
-    ? "1 value doesn't fit"
-    : `${failures} values don't fit`;
 }

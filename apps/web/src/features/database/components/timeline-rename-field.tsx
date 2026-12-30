@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { onMount } from 'solid-js';
 
 /**
@@ -26,7 +27,7 @@ export function TimelineRenameField(props: {
   return (
     <input
       ref={input}
-      aria-label="Record name"
+      aria-label={t('databaseEditor.recordName')}
       value={props.name}
       class="size-full rounded-md border border-accent bg-menu px-2 text-xs text-ink shadow-sm outline-none"
       onKeyDown={(event) => {

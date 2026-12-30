@@ -1,6 +1,17 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { fireEvent, render } from '@solidjs/testing-library';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { DatabaseDraftTitle } from './DatabaseDraftTitle';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /** Renders the draft title with a rename that lands or fails as told. */
 function draft(lands: (name: string) => boolean | Promise<boolean>) {

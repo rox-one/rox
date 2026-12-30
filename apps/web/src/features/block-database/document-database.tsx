@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import { EntityIcon } from '@core/component/EntityIcon';
@@ -193,7 +194,7 @@ export function DocumentDatabase(props: {
       (detail.data.grant === 'edit' || detail.data.grant === 'owner')
   );
   const name = () =>
-    detail.isSuccess ? detail.data.database.name : 'Database';
+    detail.isSuccess ? detail.data.database.name : t('databaseEditor.database');
   const baseView = () => {
     const current = table();
     if (!current) return;
@@ -244,7 +245,13 @@ export function DocumentDatabase(props: {
         dismissStyle: 'icon',
         actionLayout: 'inline',
         actions: [
-          { label: 'Undo', icon: ArrowCounterClockwise, onClick: revert },
+          {
+            get label() {
+              return t('databaseEditor.undo');
+            },
+            icon: ArrowCounterClockwise,
+            onClick: revert,
+          },
         ],
       }),
   });
@@ -253,7 +260,11 @@ export function DocumentDatabase(props: {
     <div
       ref={card}
       role="region"
-      aria-label={detail.isSuccess ? `Database: ${name()}` : 'Database'}
+      aria-label={
+        detail.isSuccess
+          ? t('databaseEditor.databaseNamed', { name: name() })
+          : t('databaseEditor.database')
+      }
       contentEditable={false}
       data-lexical-interactive
       class="group/database @container/database my-2"
@@ -323,7 +334,7 @@ export function DocumentDatabase(props: {
                   <>
                     <div class="mr-auto flex min-w-0 items-center gap-1">
                       <ViewSelect
-                        label="Database table"
+                        label={t('databaseEditor.databaseTable')}
                         class="min-w-0 max-w-40"
                         value={shown().table.id}
                         options={tables().map(({ table }) => ({
@@ -340,7 +351,7 @@ export function DocumentDatabase(props: {
                       />
                       <Show when={shown().views.length}>
                         <ViewSelect
-                          label="Database view"
+                          label={t('databaseEditor.databaseView')}
                           class="min-w-0 max-w-40"
                           value={currentView().id}
                           options={[
@@ -371,11 +382,11 @@ export function DocumentDatabase(props: {
             )}
           </Show>
           {/* Navigation is its own island, sized like the view options beside it. */}
-          <HeaderActionGroup label="Database embed">
+          <HeaderActionGroup label={t('databaseEditor.databaseEmbed')}>
             <Show when={detail.isSuccess}>
               <ButtonGroup.Button
-                aria-label="Open database"
-                tooltip="Open database"
+                aria-label={t('databaseEditor.openDatabase')}
+                tooltip={t('databaseEditor.openDatabase')}
                 variant="ghost"
                 size="icon-md"
                 onClick={() => open()}
@@ -384,9 +395,17 @@ export function DocumentDatabase(props: {
               </ButtonGroup.Button>
             </Show>
             <ButtonGroup.Button
-              aria-label={props.collapsed ? 'Expand' : 'Collapse'}
+              aria-label={
+                props.collapsed
+                  ? t('databaseEditor.expand')
+                  : t('databaseEditor.collapse')
+              }
               aria-expanded={!props.collapsed}
-              tooltip={props.collapsed ? 'Expand' : 'Collapse'}
+              tooltip={
+                props.collapsed
+                  ? t('databaseEditor.expand')
+                  : t('databaseEditor.collapse')
+              }
               variant="ghost"
               size="icon-md"
               onClick={props.onToggle}
@@ -401,7 +420,9 @@ export function DocumentDatabase(props: {
           </HeaderActionGroup>
         </div>
         <Show when={detail.isSuccess && !canEdit()}>
-          <span class="shrink-0 text-xs text-ink-muted">Read only</span>
+          <span class="shrink-0 text-xs text-ink-muted">
+            {t('databaseEditor.readOnly')}
+          </span>
         </Show>
       </div>
       <Show when={!props.collapsed}>
@@ -428,8 +449,7 @@ export function DocumentDatabase(props: {
             when={table()}
             fallback={
               <p role="alert" class="px-3 py-5 text-sm text-ink-muted">
-                This table no longer exists. Open the database to choose another
-                table.
+                {t('databaseEditor.tableGone')}
               </p>
             }
           >
@@ -452,7 +472,7 @@ export function DocumentDatabase(props: {
                     >
                       <div class="flex justify-end">
                         <CreateRecordButton
-                          label="New row"
+                          label={t('databaseEditor.newRow')}
                           onCreateRecord={() =>
                             fireAndForget(
                               recordActions()?.createRecord(),
@@ -482,11 +502,9 @@ export function DocumentDatabase(props: {
                                     when={
                                       hasMorePages || count > MAX_INLINE_RECORDS
                                     }
-                                    fallback={
-                                      count === 1
-                                        ? '1 record'
-                                        : `${count} records`
-                                    }
+                                    fallback={t('databaseEditor.recordCount', {
+                                      count,
+                                    })}
                                   >
                                     <Button
                                       variant="link"
@@ -494,8 +512,10 @@ export function DocumentDatabase(props: {
                                       onClick={() => open()}
                                     >
                                       {hasMorePages
-                                        ? 'Open to see all records'
-                                        : `Open to see all ${count} records`}
+                                        ? t('databaseEditor.openAllRecords')
+                                        : t('databaseEditor.openAllCount', {
+                                            count,
+                                          })}
                                     </Button>
                                   </Show>
                                 </div>

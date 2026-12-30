@@ -1,6 +1,7 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { err, errAsync, okAsync, type Result, ResultAsync } from 'neverthrow';
 import { createRoot, createSignal } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hasAutomaticReloadHolds } from '../../../lib/core/util/reloadForNewerBuild';
 import type {
   DatabaseRowsSnapshot,
@@ -12,6 +13,8 @@ import type { DatabaseWriteFailure } from '../core/write-failure';
 
 import { createDraftRows } from './draft-rows';
 import { createTableController } from './table-controller';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /** What the fake table holds; it retains no rows beyond the view's. */
 type StoredTable = Omit<DatabaseRowsSnapshot, 'retained'>;

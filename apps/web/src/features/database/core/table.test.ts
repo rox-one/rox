@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseViewColumn } from './database-view';
 import {
   formatCellValue,
@@ -6,6 +7,8 @@ import {
   rowTitle,
   tablePreviewRows,
 } from './table';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('table preview', () => {
   const rows = [

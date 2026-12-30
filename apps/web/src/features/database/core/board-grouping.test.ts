@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   boardWithStatusColumn,
   newBoardWithStatusColumn,
   statusColumnName,
 } from './board-grouping';
 import type { DatabaseViewColumn } from './database-view';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const name: DatabaseViewColumn = {
   id: 'name',

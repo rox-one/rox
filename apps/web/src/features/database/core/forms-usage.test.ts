@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { columnDeleteNote, tableDeleteConsequence } from './forms-usage';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('tableDeleteConsequence', () => {
   it('names the forms deleted with a table, and never claims none while unsure', () => {

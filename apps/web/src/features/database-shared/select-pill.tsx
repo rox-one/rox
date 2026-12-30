@@ -5,6 +5,7 @@ import {
   type DatabaseViewColumn,
   optionOf,
 } from '../database/core/database-view';
+import { optionText } from '../database/core/grid-cells';
 
 /** An option value drawn like a task's: tags and coloured options carry a dot. */
 export function OptionPill(props: {
@@ -40,7 +41,7 @@ export function SelectPill(props: {
 }) {
   return (
     <OptionPill
-      label={props.label}
+      label={optionText(props.label)}
       color={props.column && optionOf(props.column, props.label)?.color}
       tag={props.column?.dataType === 'TAG'}
       empty={props.empty}

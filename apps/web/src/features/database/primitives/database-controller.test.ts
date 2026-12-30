@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { context, trace } from '@opentelemetry/api';
 import {
   BasicTracerProvider,
@@ -13,6 +14,8 @@ import type { DatabaseRowsSource } from '../context/table-source';
 import type { DatabaseApi, DatabaseCapabilities } from '../core/api';
 import type { DatabaseViewColumn } from '../core/database-view';
 import { createDatabaseController } from './database-controller';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 context.setGlobalContextManager(new StackContextManager().enable());
 const exporter = new InMemorySpanExporter();

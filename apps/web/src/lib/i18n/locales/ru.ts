@@ -68,6 +68,7 @@ import crmExtra from './ru/crm-extra';
 import crmRecord from './ru/crm-record';
 import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
+import databaseEditor from './ru/database-editor';
 import databaseView from './ru/database-view';
 import desktopSignIn from './ru/desktop-sign-in';
 import deviceSignIn from './ru/device-sign-in';
@@ -280,6 +281,7 @@ export default {
   crmRecord,
   dailyBrief,
   databaseAnswers,
+  databaseEditor,
   dictation,
   documentLoading,
   drive,

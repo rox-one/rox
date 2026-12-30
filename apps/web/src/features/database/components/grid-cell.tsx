@@ -52,6 +52,7 @@ import type {
   GridCellControl,
   GridCellEditorOptions,
 } from '../core/grid-cell-editor';
+import { optionText } from '../core/grid-cells';
 import { canEditCell, formatCellValue } from '../core/table';
 import { focusAdjacent } from './cell-focus';
 import { OptionPicker } from './option-picker';
@@ -905,7 +906,7 @@ function TextCell(props: {
       aria-label={
         hasMentionLabel()
           ? undefined
-          : `${props.column.name}: ${props.mentionPreview?.mention.label || formatted() || props.emptyLabel || 'Empty'}${hint() ? `. ${hint()}` : ''}`
+          : `${props.column.name}: ${props.mentionPreview?.mention.label || formatted() || props.emptyLabel || t('databaseEditor.empty')}${hint() ? `. ${hint()}` : ''}`
       }
       aria-description={hasMentionLabel() && hint() ? hint() : undefined}
       aria-readonly={!props.editable}
@@ -1377,7 +1378,7 @@ function SelectCell(props: GridCellProps) {
       return `group flex h-auto w-full min-w-0 items-center justify-between rounded px-2.5 py-1 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ink/50 ${look.property ? 'min-h-8 font-normal' : 'min-h-9'} ${look.ink ? 'text-ink' : ''}`;
     },
     get 'aria-label'() {
-      return `${props.column.name}: ${label() || 'Empty'}`;
+      return `${props.column.name}: ${selected().map(optionText).join(', ') || t('databaseEditor.empty')}`;
     },
     'aria-haspopup': 'listbox' as const,
     onKeyDown: (event: KeyboardEvent) => {
@@ -1540,7 +1541,7 @@ function DateCell(props: GridCellProps) {
       return `relative inline-flex h-auto w-full min-w-0 items-center justify-start rounded px-2.5 py-1.5 text-left text-[13px] leading-5 font-normal whitespace-nowrap outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/50 ${look.property ? 'min-h-8' : 'min-h-9 border border-transparent'} ${look.ink ? 'text-ink' : 'text-ink-muted'}`;
     },
     get 'aria-label'() {
-      return `${props.column.name}: ${label() || props.emptyLabel || 'Empty'}. Click to edit`;
+      return `${props.column.name}: ${label() || props.emptyLabel || t('databaseEditor.empty')}. ${t('databaseView.clickToEdit')}`;
     },
     onKeyDown: (event: KeyboardEvent) => {
       if (isComposingKey(event) || keys.tabFromTrigger(event)) return;
