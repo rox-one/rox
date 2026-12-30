@@ -3,6 +3,7 @@ pr: 397
 title: "fix(web): show section tiles, Drive tags and team storage in the interface language"
 date: 2026-12-30
 area: web
+crates: []
 paths:
   - "apps/web/src/components/app/section-quick-bar/SectionQuickBar.tsx"
   - "apps/web/src/components/app/section-quick-bar/section-quick-bar.test.tsx"
