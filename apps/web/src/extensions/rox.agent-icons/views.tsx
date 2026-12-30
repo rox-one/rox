@@ -1,4 +1,5 @@
 // SolidJS slot and settings views for `rox.agent-icons`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -170,7 +171,8 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={styleOptions().find((o) => o.value === badgeStyle.value())}
               onChange={(opt: SelectOption<IconBadgeStyle> | null) => {
-                if (opt) void badgeStyle.set(opt.value);
+                if (opt)
+                  fireAndForget(badgeStyle.set(opt.value), 'rox.agent-icons');
               }}
               aria-label={props.host.ui.t('setting_badge-style_label')}
             >
@@ -200,7 +202,8 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={sizeOptions().find((o) => o.value === iconSize.value())}
               onChange={(opt: SelectOption<IconGlyphSize> | null) => {
-                if (opt) void iconSize.set(opt.value);
+                if (opt)
+                  fireAndForget(iconSize.set(opt.value), 'rox.agent-icons');
               }}
               aria-label={props.host.ui.t('setting_icon-size_label')}
             >
@@ -225,7 +228,7 @@ export function SettingsPage(props: ComponentProps) {
             checked={showLabel.value()}
             label={props.host.ui.t('setting_show-label_label')}
             onChange={(checked: boolean) => {
-              void showLabel.set(checked);
+              fireAndForget(showLabel.set(checked), 'rox.agent-icons');
             }}
           />
 

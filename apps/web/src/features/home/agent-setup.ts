@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 export type SetupClient = 'claude' | 'chatgpt' | 'cursor' | 'cli' | 'other';
 export type SetupCapability = 'local' | 'cloud';
 export type SetupStep =
@@ -79,7 +80,7 @@ export function pollAgentSetup<T>(
     }
     if (again) timeout = setTimeout(readOnce, 2000);
   }
-  void readOnce();
+  fireAndForget(readOnce(), 'home');
   return () => {
     controller.abort();
     clearTimeout(timeout);

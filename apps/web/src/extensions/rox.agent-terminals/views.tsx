@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -600,7 +601,7 @@ export function AgentTerminalsSettingsPage(props: ComponentProps) {
               size="sm"
               loading={saving()}
               onClick={() => {
-                void saveSettings();
+                fireAndForget(saveSettings(), 'rox.agent-terminals');
               }}
             >
               {t('action_save_settings')}

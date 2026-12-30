@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -149,7 +150,7 @@ export function SharedWorktreePanel(props: ComponentProps) {
           disabled={busy()}
           data-testid="shared-worktree-sync"
           onClick={() => {
-            void handleSync();
+            fireAndForget(handleSync(), 'rox.shared-worktree');
           }}
         >
           {t('action_sync')}
@@ -178,7 +179,7 @@ export function SharedWorktreePanel(props: ComponentProps) {
                   size="xs"
                   disabled={!canShare() || busy()}
                   onClick={() => {
-                    void updateShare('enable');
+                    fireAndForget(updateShare('enable'), 'rox.shared-worktree');
                   }}
                 >
                   {t('action_enable_share')}
@@ -191,7 +192,7 @@ export function SharedWorktreePanel(props: ComponentProps) {
                 size="xs"
                 disabled={!canShare() || busy()}
                 onClick={() => {
-                  void updateShare('rotate');
+                  fireAndForget(updateShare('rotate'), 'rox.shared-worktree');
                 }}
               >
                 {t('action_rotate_code')}
@@ -202,7 +203,7 @@ export function SharedWorktreePanel(props: ComponentProps) {
                 size="xs"
                 disabled={!canShare() || busy()}
                 onClick={() => {
-                  void updateShare('revoke');
+                  fireAndForget(updateShare('revoke'), 'rox.shared-worktree');
                 }}
               >
                 {t('action_revoke_share')}
@@ -343,7 +344,7 @@ export function SharedWorktreePanel(props: ComponentProps) {
         tone="danger"
         pending={busy()}
         onConfirm={() => {
-          void handleConfirmRewind();
+          fireAndForget(handleConfirmRewind(), 'rox.shared-worktree');
         }}
       />
     </Panel>

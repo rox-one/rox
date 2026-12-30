@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -154,7 +155,7 @@ export function FleetPanel(props: ComponentProps) {
             size="xs"
             disabled={hostsState.loading() || busy()}
             onClick={() => {
-              void hostsState.reload();
+              fireAndForget(hostsState.reload(), 'rox.machines-glance');
             }}
           >
             {t('action_refresh')}
@@ -355,7 +356,7 @@ export function FleetPanel(props: ComponentProps) {
         tone="danger"
         pending={busy()}
         onConfirm={() => {
-          void handleConfirmFix();
+          fireAndForget(handleConfirmFix(), 'rox.machines-glance');
         }}
       />
     </Panel>

@@ -2,6 +2,7 @@
 // additive `thread-header-row` spend chip slot, `composerSource` banner helper,
 // and interactive settings page on `@rox-one/extension-sdk/ui`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ChatCardProps,
   ComponentProps,
@@ -468,11 +469,14 @@ export function WorkCostHeaderChip(
               onClick={() => {
                 const id = sessionId();
                 if (!id) return;
-                void props.host.ui.open('cost-panel', {
-                  type: 'agent-session',
-                  id,
-                  title: id,
-                });
+                fireAndForget(
+                  props.host.ui.open('cost-panel', {
+                    type: 'agent-session',
+                    id,
+                    title: id,
+                  }),
+                  'rox.work-cost'
+                );
               }}
             >
               <Show when={budget()}>
@@ -624,7 +628,10 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
             checked={showChip()}
             onChange={(checked: boolean) => {
               setShowChip(checked);
-              void props.host.settings.set('show-chip', checked);
+              fireAndForget(
+                props.host.settings.set('show-chip', checked),
+                'rox.work-cost'
+              );
             }}
             label={props.host.ui.t('setting_show-chip_label')}
           />
@@ -634,7 +641,10 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
             checked={showCacheSplit()}
             onChange={(checked: boolean) => {
               setShowCacheSplit(checked);
-              void props.host.settings.set('show-cache-split', checked);
+              fireAndForget(
+                props.host.settings.set('show-cache-split', checked),
+                'rox.work-cost'
+              );
             }}
             label={props.host.ui.t('setting_show-cache-split_label')}
           />
@@ -654,7 +664,10 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
               onChange={(opt: SelectOption | null) => {
                 if (!opt) return;
                 setChipShows(opt.value);
-                void props.host.settings.set('chip-shows', opt.value);
+                fireAndForget(
+                  props.host.settings.set('chip-shows', opt.value),
+                  'rox.work-cost'
+                );
               }}
               aria-label={props.host.ui.t('setting_chip-shows_label')}
               itemComponent={(itemProps: {
@@ -697,7 +710,10 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
               onChange={(opt: SelectOption | null) => {
                 if (!opt) return;
                 setCurrency(opt.value);
-                void props.host.settings.set('display-currency', opt.value);
+                fireAndForget(
+                  props.host.settings.set('display-currency', opt.value),
+                  'rox.work-cost'
+                );
               }}
               aria-label={props.host.ui.t('setting_display-currency_label')}
               itemComponent={(itemProps: {
@@ -770,7 +786,10 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
             checked={includeChildren()}
             onChange={(checked: boolean) => {
               setIncludeChildren(checked);
-              void props.host.settings.set('budget-includes-children', checked);
+              fireAndForget(
+                props.host.settings.set('budget-includes-children', checked),
+                'rox.work-cost'
+              );
             }}
             label={props.host.ui.t('setting_budget-includes-children_label')}
           />
@@ -780,7 +799,10 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
             checked={budgetAlerts()}
             onChange={(checked: boolean) => {
               setBudgetAlerts(checked);
-              void props.host.settings.set('budget-alerts', checked);
+              fireAndForget(
+                props.host.settings.set('budget-alerts', checked),
+                'rox.work-cost'
+              );
             }}
             label={props.host.ui.t('setting_budget-alerts_label')}
           />
@@ -791,7 +813,7 @@ export function WorkCostSettingsPage(props: ComponentProps): JSX.Element {
               variant="outline"
               size="sm"
               onClick={() => {
-                void saveNumbers();
+                fireAndForget(saveNumbers(), 'rox.work-cost');
               }}
             >
               {props.host.ui.t('action_save_settings')}

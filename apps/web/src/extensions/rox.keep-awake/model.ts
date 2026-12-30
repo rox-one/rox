@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal } from 'solid-js';
 
 export type WakeLockStatus = 'off' | 'active' | 'unsupported';
@@ -230,7 +231,7 @@ export class WakeLockManager {
     }
     const remaining = Math.ceil((this.expiresAtMs - this.nowMs()) / 1000);
     if (remaining <= 0) {
-      void this.release();
+      fireAndForget(this.release(), 'rox.keep-awake');
       return;
     }
     this.setState((prev) => ({ ...prev, remainingSeconds: remaining }));

@@ -3,6 +3,7 @@
 // All controls come from `@rox-one/extension-sdk/ui`; all visible strings use
 // `host.ui.t(...)`; every rendered text field passes through `scrubText`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit } from '@rox-one/extension-sdk/ui';
 import {
@@ -931,7 +932,10 @@ export function TracePanel(props: ComponentProps): JSX.Element {
                           size="sm"
                           checked={includeArgs()}
                           onChange={(checked: boolean) => {
-                            void handleToggleIncludeArgs(checked);
+                            fireAndForget(
+                              handleToggleIncludeArgs(checked),
+                              'rox.agent-traces'
+                            );
                           }}
                           label={props.host.ui.t('label_include_args')}
                         />
@@ -968,7 +972,10 @@ export function TracePanel(props: ComponentProps): JSX.Element {
                                   variant="ghost"
                                   size="xs"
                                   onClick={() => {
-                                    void handleCopyExport();
+                                    fireAndForget(
+                                      handleCopyExport(),
+                                      'rox.agent-traces'
+                                    );
                                   }}
                                 >
                                   {props.host.ui.t('action_copy_export')}
@@ -1156,11 +1163,14 @@ export function TracesOverviewPanel(props: ComponentProps): JSX.Element {
                           variant="outline"
                           size="xs"
                           onClick={() => {
-                            void props.host.ui.open('trace', {
-                              type: 'agent-session',
-                              id: row.sessionId,
-                              title: row.sessionId,
-                            });
+                            fireAndForget(
+                              props.host.ui.open('trace', {
+                                type: 'agent-session',
+                                id: row.sessionId,
+                                title: row.sessionId,
+                              }),
+                              'rox.agent-traces'
+                            );
                           }}
                         >
                           {props.host.ui.t('action_open_trace')}
@@ -1249,7 +1259,7 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  void saveEndpoint();
+                  fireAndForget(saveEndpoint(), 'rox.agent-traces');
                 }}
               >
                 {props.host.ui.t('action_save_endpoint')}
@@ -1315,7 +1325,7 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               size="sm"
               disabled={invalidPatterns().length > 0}
               onClick={() => {
-                void savePatterns();
+                fireAndForget(savePatterns(), 'rox.agent-traces');
               }}
             >
               {props.host.ui.t('action_save_patterns')}

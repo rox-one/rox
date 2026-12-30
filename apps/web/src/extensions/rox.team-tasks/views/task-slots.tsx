@@ -3,6 +3,7 @@
  * - `entity-row-badge` (additive, objectTypes: ["task"])
  * - `task-card` (exclusive, requires tasks.read)
  */
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ComponentProps,
   Host,
@@ -114,7 +115,8 @@ export function TaskCardSlot(
     on(
       () => isStarting(task()?.id),
       (now, before) => {
-        if (before && !now) void runsState.refetch();
+        if (before && !now)
+          fireAndForget(runsState.refetch(), 'rox.team-tasks');
       }
     )
   );
@@ -185,7 +187,10 @@ export function TaskCardSlot(
               size="xs"
               variant="ghost"
               onClick={() => {
-                void props.host.ui.open('task-runs', ref());
+                fireAndForget(
+                  props.host.ui.open('task-runs', ref()),
+                  'rox.team-tasks'
+                );
               }}
             >
               {t('action_open_runs')}
@@ -195,7 +200,7 @@ export function TaskCardSlot(
               variant="secondary"
               loading={isStarting(ref().id)}
               onClick={() => {
-                void handleQuickDelegate();
+                fireAndForget(handleQuickDelegate(), 'rox.team-tasks');
               }}
             >
               {t('action_delegate_task')}

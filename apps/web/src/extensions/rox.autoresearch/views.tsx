@@ -1,5 +1,6 @@
 // SolidJS views for `rox.autoresearch`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import {
@@ -111,7 +112,7 @@ export function StudyPanel(props: ComponentProps): JSX.Element {
             variant="secondary"
             data-testid="study-toggle-status"
             onClick={() => {
-              void handleTogglePause();
+              fireAndForget(handleTogglePause(), 'rox.autoresearch');
             }}
           >
             {study().status === 'running'
@@ -221,7 +222,10 @@ export function StudyPanel(props: ComponentProps): JSX.Element {
                           trial.verdict === 'keep' ? 'primary' : 'secondary'
                         }
                         onClick={() => {
-                          void handleVerdict(trial.id, 'keep');
+                          fireAndForget(
+                            handleVerdict(trial.id, 'keep'),
+                            'rox.autoresearch'
+                          );
                         }}
                       >
                         {t('action_keep')}
@@ -232,7 +236,10 @@ export function StudyPanel(props: ComponentProps): JSX.Element {
                           trial.verdict === 'discard' ? 'primary' : 'secondary'
                         }
                         onClick={() => {
-                          void handleVerdict(trial.id, 'discard');
+                          fireAndForget(
+                            handleVerdict(trial.id, 'discard'),
+                            'rox.autoresearch'
+                          );
                         }}
                       >
                         {t('action_discard')}
@@ -243,7 +250,10 @@ export function StudyPanel(props: ComponentProps): JSX.Element {
                           trial.verdict === 'revert' ? 'primary' : 'secondary'
                         }
                         onClick={() => {
-                          void handleVerdict(trial.id, 'revert');
+                          fireAndForget(
+                            handleVerdict(trial.id, 'revert'),
+                            'rox.autoresearch'
+                          );
                         }}
                       >
                         {t('action_revert')}

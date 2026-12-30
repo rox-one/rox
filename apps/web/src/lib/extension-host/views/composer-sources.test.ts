@@ -31,12 +31,15 @@ describe('queryComposerGroup', () => {
       ),
     };
     let settled: unknown;
-    void queryComposerGroup(host, 'rox.sample/m', request).then((answer) => {
-      settled = answer;
-    });
+    const pending = queryComposerGroup(host, 'rox.sample/m', request).then(
+      (answer) => {
+        settled = answer;
+      }
+    );
     await vi.advanceTimersByTimeAsync(299);
     expect(settled).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
+    await pending;
     expect(settled).toEqual({ status: 'failed' });
   });
 
@@ -62,7 +65,11 @@ describe('parseComposerRows', () => {
         { id: 'ok', label: 'Ok' },
         { id: 'ok', label: 'Duplicate' },
         { id: 'no-label' },
-        { id: 'js', label: 'Bad', insert: { kind: 'link', href: 'javascript:alert(1)' } },
+        {
+          id: 'js',
+          label: 'Bad',
+          insert: { kind: 'link', href: 'javascript:alert(1)' },
+        },
         { id: 'x', label: 'Unknown', insert: { kind: 'html', html: '<b>' } },
       ])
     ).toEqual([{ id: 'ok', label: 'Ok' }]);

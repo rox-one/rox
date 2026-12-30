@@ -356,13 +356,14 @@ function ControlledSkillsWorkspaceHarness(props: {
 
   const sync = () => setSnap(controller.snapshot());
 
-  onMount(() => {
+  onMount(async () => {
     const unsub = controller.subscribe(sync);
-    void controller.refresh().then(sync);
     onCleanup(() => {
       unsub();
       controller.dispose();
     });
+    await controller.refresh();
+    sync();
   });
 
   return (
@@ -384,17 +385,20 @@ function ControlledSkillsWorkspaceHarness(props: {
           controller.setQuery(q);
           sync();
         }}
-        onSelectSkill={(id) => {
-          void controller.selectSkill(id).then(sync);
+        onSelectSkill={async (id) => {
+          await controller.selectSkill(id);
+          sync();
         }}
-        onToggleSkill={(id, enabled) => {
-          void controller.toggleSkill(id, enabled).then(sync);
+        onToggleSkill={async (id, enabled) => {
+          await controller.toggleSkill(id, enabled);
+          sync();
         }}
         onOpenNewSkill={() =>
           setDialogMode({ kind: 'create', initial: createEmptySkillDraft() })
         }
-        onRetry={() => {
-          void controller.refresh().then(sync);
+        onRetry={async () => {
+          await controller.refresh();
+          sync();
         }}
       />
 
@@ -404,8 +408,9 @@ function ControlledSkillsWorkspaceHarness(props: {
         toggling={false}
         bindingBusy={false}
         onBackMobile={() => {}}
-        onToggle={(id, enabled) => {
-          void controller.toggleSkill(id, enabled).then(sync);
+        onToggle={async (id, enabled) => {
+          await controller.toggleSkill(id, enabled);
+          sync();
         }}
         onFork={(detail) =>
           setDialogMode({ kind: 'fork', initial: buildForkDraft(detail) })
@@ -417,8 +422,9 @@ function ControlledSkillsWorkspaceHarness(props: {
             initial: buildEditRevisionDraft(detail),
           })
         }
-        onArchive={(id) => {
-          void controller.archiveSkill(id).then(sync);
+        onArchive={async (id) => {
+          await controller.archiveSkill(id);
+          sync();
         }}
         onAddBinding={async (params: {
           skillId: string;
@@ -430,8 +436,9 @@ function ControlledSkillsWorkspaceHarness(props: {
           sync();
           return true;
         }}
-        onRemoveBinding={(skillId, bindingId) => {
-          void controller.removeBinding(skillId, bindingId).then(sync);
+        onRemoveBinding={async (skillId, bindingId) => {
+          await controller.removeBinding(skillId, bindingId);
+          sync();
         }}
       />
 

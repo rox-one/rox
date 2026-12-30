@@ -1,5 +1,6 @@
 // SolidJS views for `rox.prompt-library` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -84,7 +85,7 @@ export function PromptLibraryPanel(props: ComponentProps) {
   };
 
   createEffect(() => {
-    void hydrate();
+    fireAndForget(hydrate(), 'rox.prompt-library');
   });
 
   const persist = async (next: PromptEntry[]) => {
@@ -119,12 +120,15 @@ export function PromptLibraryPanel(props: ComponentProps) {
   );
 
   const handleToggleStar = (id: string) => {
-    void persist(togglePromptStar(entries(), id));
+    fireAndForget(
+      persist(togglePromptStar(entries(), id)),
+      'rox.prompt-library'
+    );
   };
 
   const handleRemove = (id: string) => {
     const next = removePromptEntry(entries(), id);
-    void persist(next);
+    fireAndForget(persist(next), 'rox.prompt-library');
     if (selectedId() === id) {
       setSelectedId(next[0]?.id ?? '');
     }
@@ -142,7 +146,7 @@ export function PromptLibraryPanel(props: ComponentProps) {
       { title, command: newCommand(), body, starred: true },
       Date.now()
     );
-    void persist(next);
+    fireAndForget(persist(next), 'rox.prompt-library');
     setSelectedId(next[0]?.id ?? '');
     setNewTitle('');
     setNewCommand('');
@@ -413,7 +417,7 @@ export function PromptLibraryPanel(props: ComponentProps) {
                     size="xs"
                     variant="primary"
                     onClick={() => {
-                      void handleInsert();
+                      fireAndForget(handleInsert(), 'rox.prompt-library');
                     }}
                   >
                     {t('action_insert')}
@@ -422,7 +426,7 @@ export function PromptLibraryPanel(props: ComponentProps) {
                     size="xs"
                     variant="outline"
                     onClick={() => {
-                      void handleCopy();
+                      fireAndForget(handleCopy(), 'rox.prompt-library');
                     }}
                   >
                     {t('action_copy')}

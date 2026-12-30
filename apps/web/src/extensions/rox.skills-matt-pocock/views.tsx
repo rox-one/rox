@@ -1,4 +1,5 @@
 // Skill catalog browser view for `rox.skills-matt-pocock`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -117,7 +118,10 @@ export function SettingsPage(props: ComponentProps) {
                 checked={compactList.value()}
                 label={props.host.ui.t('setting_compact-list_label')}
                 onChange={(checked: boolean) => {
-                  void compactList.set(checked);
+                  fireAndForget(
+                    compactList.set(checked),
+                    'rox.skills-matt-pocock'
+                  );
                 }}
               />
             </div>

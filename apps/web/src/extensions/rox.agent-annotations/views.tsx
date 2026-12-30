@@ -1,4 +1,5 @@
 // SolidJS UI contributions for `rox.agent-annotations`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -71,7 +72,10 @@ export function AnnotationsToolbar(
         size="xs"
         variant="ghost"
         onClick={() => {
-          void props.host.ui.open('annotations-panel');
+          fireAndForget(
+            props.host.ui.open('annotations-panel'),
+            'rox.agent-annotations'
+          );
           if (props.props.targetUrl) {
             props.host.ui.toast('ui_notice_toolbar_pin', {
               url: props.props.targetUrl,
@@ -369,7 +373,7 @@ export function AnnotationsPanel(props: ComponentProps): JSX.Element {
                 size="sm"
                 variant="primary"
                 onClick={() => {
-                  void handleCreate();
+                  fireAndForget(handleCreate(), 'rox.agent-annotations');
                 }}
                 data-testid="annotations-btn-create"
               >
@@ -458,7 +462,10 @@ export function AnnotationsPanel(props: ComponentProps): JSX.Element {
                             size="xs"
                             variant="primary"
                             onClick={() => {
-                              void handleSaveEdit(pin.id);
+                              fireAndForget(
+                                handleSaveEdit(pin.id),
+                                'rox.agent-annotations'
+                              );
                             }}
                             data-testid={`annotation-save-btn-${pin.id}`}
                           >
@@ -486,7 +493,10 @@ export function AnnotationsPanel(props: ComponentProps): JSX.Element {
                       label={props.host.ui.t('ui_toggle_resolved')}
                       aria-label={props.host.ui.t('ui_toggle_resolved')}
                       onChange={(checked: boolean) => {
-                        void handleToggleResolved(pin.id, checked);
+                        fireAndForget(
+                          handleToggleResolved(pin.id, checked),
+                          'rox.agent-annotations'
+                        );
                       }}
                       data-testid={`annotation-resolve-toggle-${pin.id}`}
                     />

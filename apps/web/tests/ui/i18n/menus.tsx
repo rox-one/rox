@@ -326,7 +326,7 @@ const requested = new URLSearchParams(location.search).get('lang');
 setInterfaceLanguage(isLanguage(requested) ? requested : 'en');
 const root = document.getElementById('root');
 // Until its translation has loaded, a page shows the starting language.
-if (root)
-  void interfaceLanguageReady(120_000).then(() =>
-    render(() => <Fixture />, root)
-  );
+if (root) {
+  await interfaceLanguageReady(120_000);
+  render(() => <Fixture />, root);
+}

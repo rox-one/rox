@@ -1,4 +1,5 @@
 // SolidJS views for `rox.chat-styling` (B20).
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SettingValue } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -87,7 +88,10 @@ function StylingControls(props: {
           disabled={props.saving()}
           label={props.host.ui.t('setting_user-bubbles_label')}
           onChange={(checked: boolean) => {
-            void props.onUpdate('user-bubbles', checked);
+            fireAndForget(
+              props.onUpdate('user-bubbles', checked),
+              'rox.chat-styling'
+            );
           }}
         />
         <ToggleSwitch
@@ -96,7 +100,10 @@ function StylingControls(props: {
           disabled={props.saving()}
           label={props.host.ui.t('setting_compact-work-rows_label')}
           onChange={(checked: boolean) => {
-            void props.onUpdate('compact-work-rows', checked);
+            fireAndForget(
+              props.onUpdate('compact-work-rows', checked),
+              'rox.chat-styling'
+            );
           }}
         />
         <ToggleSwitch
@@ -105,7 +112,10 @@ function StylingControls(props: {
           disabled={props.saving()}
           label={props.host.ui.t('setting_label-shimmer_label')}
           onChange={(checked: boolean) => {
-            void props.onUpdate('label-shimmer', checked);
+            fireAndForget(
+              props.onUpdate('label-shimmer', checked),
+              'rox.chat-styling'
+            );
           }}
         />
         <ToggleSwitch
@@ -114,7 +124,10 @@ function StylingControls(props: {
           disabled={props.saving()}
           label={props.host.ui.t('setting_code-chips_label')}
           onChange={(checked: boolean) => {
-            void props.onUpdate('code-chips', checked);
+            fireAndForget(
+              props.onUpdate('code-chips', checked),
+              'rox.chat-styling'
+            );
           }}
         />
       </div>
@@ -139,7 +152,10 @@ function StylingControls(props: {
             },
           ]}
           onChange={(value: ComposerStyle) => {
-            void props.onUpdate('composer', value);
+            fireAndForget(
+              props.onUpdate('composer', value),
+              'rox.chat-styling'
+            );
           }}
         />
       </div>
@@ -168,7 +184,10 @@ function StylingControls(props: {
             },
           ]}
           onChange={(value: ToolRowStyle) => {
-            void props.onUpdate('tool-rows', value);
+            fireAndForget(
+              props.onUpdate('tool-rows', value),
+              'rox.chat-styling'
+            );
           }}
         />
       </div>
@@ -197,7 +216,10 @@ function StylingControls(props: {
             },
           ]}
           onChange={(value: WorkIndicatorStyle) => {
-            void props.onUpdate('work-indicator', value);
+            fireAndForget(
+              props.onUpdate('work-indicator', value),
+              'rox.chat-styling'
+            );
           }}
         />
       </div>
@@ -300,7 +322,7 @@ export function StylePreviewPanel(props: ComponentProps) {
             size="sm"
             disabled={saving()}
             onClick={() => {
-              void resetDefaults();
+              fireAndForget(resetDefaults(), 'rox.chat-styling');
             }}
           >
             {props.host.ui.t('ui_reset_defaults')}
@@ -365,7 +387,10 @@ export function SettingsPage(props: ComponentProps) {
               variant="secondary"
               size="sm"
               onClick={() => {
-                void props.host.ui.open('style-preview');
+                fireAndForget(
+                  props.host.ui.open('style-preview'),
+                  'rox.chat-styling'
+                );
               }}
             >
               {props.host.ui.t('ui_open_preview')}
@@ -399,7 +424,7 @@ export function SettingsPage(props: ComponentProps) {
             size="sm"
             disabled={saving()}
             onClick={() => {
-              void resetDefaults();
+              fireAndForget(resetDefaults(), 'rox.chat-styling');
             }}
           >
             {props.host.ui.t('ui_reset_defaults')}

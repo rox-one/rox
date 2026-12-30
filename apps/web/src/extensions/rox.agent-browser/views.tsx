@@ -1,4 +1,5 @@
 // SolidJS UI contributions for `rox.agent-browser` (B01).
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ChatCardProps,
   ComponentProps,
@@ -355,7 +356,7 @@ export function BrowserPreviewCard(
           label={props.host.ui.t('ui_takeover_toggle')}
           aria-label={props.host.ui.t('ui_takeover_toggle')}
           onChange={(checked: boolean) => {
-            void handleTakeoverToggle(checked);
+            fireAndForget(handleTakeoverToggle(checked), 'rox.agent-browser');
           }}
           data-testid="btn-take-over"
         />

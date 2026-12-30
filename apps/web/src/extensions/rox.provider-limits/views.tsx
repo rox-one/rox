@@ -2,6 +2,7 @@
 // rail panel with ProgressRing/ProgressPill per-provider gauges, additive
 // `sidebar-footer-disclosure` and `thread-header-row` quota pills, and settings page.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit } from '@rox-one/extension-sdk/ui';
 import {
@@ -215,7 +216,7 @@ export function LimitsPanel(props: ComponentProps): JSX.Element {
             size="xs"
             data-testid="provider-limits-refresh"
             onClick={() => {
-              void handleRefresh();
+              fireAndForget(handleRefresh(), 'rox.provider-limits');
             }}
           >
             {props.host.ui.t('action_refresh')}
@@ -353,7 +354,10 @@ export function LimitsFooterDisclosure(
         variant="ghost"
         size="xs"
         onClick={() => {
-          void props.host.ui.open('limits-strip');
+          fireAndForget(
+            props.host.ui.open('limits-strip'),
+            'rox.provider-limits'
+          );
         }}
       >
         <span>
@@ -595,7 +599,7 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               size="sm"
               disabled={!isValidSecretRef(secretRef())}
               onClick={() => {
-                void handleSave();
+                fireAndForget(handleSave(), 'rox.provider-limits');
               }}
             >
               {props.host.ui.t('action_save_settings')}

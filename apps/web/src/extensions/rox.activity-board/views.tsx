@@ -1,5 +1,6 @@
 // SolidJS views for `rox.activity-board` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ComponentProps,
   Host,
@@ -346,19 +347,22 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
   };
 
   createEffect(() => {
-    void refreshBoard();
-    void (async () => {
-      const [loadedPrefs, dismissed] = await Promise.all([
-        loadBoardPrefs(props.host),
-        loadDismissedSessions(props.host),
-      ]);
-      if (props.host.context.signal.aborted) return;
-      setPrefs(loadedPrefs);
-      for (const id of dismissed) {
-        activeBoard.dismissedSessions.add(id);
-      }
-      notifyBoard();
-    })();
+    fireAndForget(refreshBoard(), 'rox.activity-board');
+    fireAndForget(
+      (async () => {
+        const [loadedPrefs, dismissed] = await Promise.all([
+          loadBoardPrefs(props.host),
+          loadDismissedSessions(props.host),
+        ]);
+        if (props.host.context.signal.aborted) return;
+        setPrefs(loadedPrefs);
+        for (const id of dismissed) {
+          activeBoard.dismissedSessions.add(id);
+        }
+        notifyBoard();
+      })(),
+      'rox.activity-board'
+    );
   });
 
   const staleAfter = () =>
@@ -400,7 +404,10 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
     const nextCollapsed = current.includes(col)
       ? current.filter((c) => c !== col)
       : [...current, col];
-    void persistPrefs({ ...prefs(), collapsedColumns: nextCollapsed });
+    fireAndForget(
+      persistPrefs({ ...prefs(), collapsedColumns: nextCollapsed }),
+      'rox.activity-board'
+    );
   };
 
   const handleDismiss = async (sessionId: string) => {
@@ -434,7 +441,10 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
         drop.id as BoardColumn,
         drop.beforeId as BoardColumn | undefined
       );
-      void persistPrefs({ ...prefs(), columnOrder: nextOrder });
+      fireAndForget(
+        persistPrefs({ ...prefs(), columnOrder: nextOrder }),
+        'rox.activity-board'
+      );
       return;
     }
     if (
@@ -508,7 +518,7 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
                 size="xs"
                 variant="outline"
                 onClick={() => {
-                  void refreshBoard();
+                  fireAndForget(refreshBoard(), 'rox.activity-board');
                 }}
               >
                 {t('action_refresh')}
@@ -522,7 +532,10 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
               size="xs"
               value={prefs().groupBy}
               onChange={(value: BoardGroupBy) => {
-                void persistPrefs({ ...prefs(), groupBy: value });
+                fireAndForget(
+                  persistPrefs({ ...prefs(), groupBy: value }),
+                  'rox.activity-board'
+                );
               }}
               options={[
                 { value: 'project', label: t('setting_group-by_project') },
@@ -535,7 +548,10 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
               size="xs"
               value={prefs().columnFilter}
               onChange={(value: BoardColumn | 'all') => {
-                void persistPrefs({ ...prefs(), columnFilter: value });
+                fireAndForget(
+                  persistPrefs({ ...prefs(), columnFilter: value }),
+                  'rox.activity-board'
+                );
               }}
               options={[
                 { value: 'all', label: t('filter_all_columns') },
@@ -554,7 +570,10 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
                 value={prefs().searchQuery}
                 onInput={(event: InputEvent) => {
                   const target = event.currentTarget as HTMLInputElement;
-                  void persistPrefs({ ...prefs(), searchQuery: target.value });
+                  fireAndForget(
+                    persistPrefs({ ...prefs(), searchQuery: target.value }),
+                    'rox.activity-board'
+                  );
                 }}
               />
             </div>
@@ -570,10 +589,13 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
                   ) ?? projectOptions()[0]
                 }
                 onChange={(opt: { id: string; name: string } | null) => {
-                  void persistPrefs({
-                    ...prefs(),
-                    projectFilter: opt?.id ?? 'all',
-                  });
+                  fireAndForget(
+                    persistPrefs({
+                      ...prefs(),
+                      projectFilter: opt?.id ?? 'all',
+                    }),
+                    'rox.activity-board'
+                  );
                 }}
               >
                 <Select.Trigger class="h-7 w-40 text-xs">
@@ -594,10 +616,13 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
               checked={prefs().showOfflineExecutors}
               label={t('setting_show-offline-executors_label')}
               onChange={(checked: boolean) => {
-                void persistPrefs({
-                  ...prefs(),
-                  showOfflineExecutors: checked,
-                });
+                fireAndForget(
+                  persistPrefs({
+                    ...prefs(),
+                    showOfflineExecutors: checked,
+                  }),
+                  'rox.activity-board'
+                );
               }}
             />
           </div>
@@ -703,10 +728,16 @@ export function ActivityBoardPanel(props: ComponentProps): JSX.Element {
                                           prefs().showOfflineExecutors
                                         }
                                         onDismiss={(sessionId) => {
-                                          void handleDismiss(sessionId);
+                                          fireAndForget(
+                                            handleDismiss(sessionId),
+                                            'rox.activity-board'
+                                          );
                                         }}
                                         onOpenSession={(targetCard) => {
-                                          void handleOpenSession(targetCard);
+                                          fireAndForget(
+                                            handleOpenSession(targetCard),
+                                            'rox.activity-board'
+                                          );
                                         }}
                                       />
                                     </Kanban.Card>
@@ -773,7 +804,7 @@ export function ActivityBoardSettingsPage(props: ComponentProps): JSX.Element {
               size="xs"
               value={groupSetting.value()}
               onChange={(value: string) => {
-                void groupSetting.set(value);
+                fireAndForget(groupSetting.set(value), 'rox.activity-board');
               }}
               options={[
                 { value: 'project', label: t('setting_group-by_project') },
@@ -798,7 +829,10 @@ export function ActivityBoardSettingsPage(props: ComponentProps): JSX.Element {
                   (event.currentTarget as HTMLInputElement).value
                 );
                 if (Number.isFinite(raw)) {
-                  void staleSetting.set(Math.min(900, Math.max(15, raw)));
+                  fireAndForget(
+                    staleSetting.set(Math.min(900, Math.max(15, raw))),
+                    'rox.activity-board'
+                  );
                 }
               }}
             />
@@ -822,7 +856,10 @@ export function ActivityBoardSettingsPage(props: ComponentProps): JSX.Element {
                   (event.currentTarget as HTMLInputElement).value
                 );
                 if (Number.isFinite(raw)) {
-                  void limitSetting.set(Math.min(50, Math.max(0, raw)));
+                  fireAndForget(
+                    limitSetting.set(Math.min(50, Math.max(0, raw))),
+                    'rox.activity-board'
+                  );
                 }
               }}
             />
@@ -832,7 +869,7 @@ export function ActivityBoardSettingsPage(props: ComponentProps): JSX.Element {
             checked={offlineSetting.value()}
             label={t('setting_show-offline-executors_label')}
             onChange={(checked: boolean) => {
-              void offlineSetting.set(checked);
+              fireAndForget(offlineSetting.set(checked), 'rox.activity-board');
             }}
           />
         </Card>

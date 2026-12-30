@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -219,33 +220,36 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
     const id = sessionId();
     if (!canRead() || hydratedSession() === id) return;
     setHydratedSession(id);
-    void (async () => {
-      const saved = await loadEditorSession(props.host, id);
-      if (!saved || saved.tabs.length === 0) return;
-      const restored: EditorTab[] = [];
-      for (const meta of saved.tabs) {
-        const loaded = await loadWorkspaceFile(props.host, id, meta.path);
-        if (!loaded) continue;
-        restored.push({
-          path: loaded.file.path,
-          sha256: loaded.file.sha256,
-          savedContent: loaded.file.content,
-          draftContent: loaded.file.content,
-          readOnly: loaded.file.readOnly || !canWrite(),
-          scrollTop: meta.scrollTop,
-          storageRevision: loaded.storageRevision,
-        });
-      }
-      if (restored.length > 0) {
-        setTabs(restored);
-        const nextActive =
-          saved.activePath &&
-          restored.some((tab) => tab.path === saved.activePath)
-            ? saved.activePath
-            : (restored[0]?.path ?? null);
-        setActivePath(nextActive);
-      }
-    })();
+    fireAndForget(
+      (async () => {
+        const saved = await loadEditorSession(props.host, id);
+        if (!saved || saved.tabs.length === 0) return;
+        const restored: EditorTab[] = [];
+        for (const meta of saved.tabs) {
+          const loaded = await loadWorkspaceFile(props.host, id, meta.path);
+          if (!loaded) continue;
+          restored.push({
+            path: loaded.file.path,
+            sha256: loaded.file.sha256,
+            savedContent: loaded.file.content,
+            draftContent: loaded.file.content,
+            readOnly: loaded.file.readOnly || !canWrite(),
+            scrollTop: meta.scrollTop,
+            storageRevision: loaded.storageRevision,
+          });
+        }
+        if (restored.length > 0) {
+          setTabs(restored);
+          const nextActive =
+            saved.activePath &&
+            restored.some((tab) => tab.path === saved.activePath)
+              ? saved.activePath
+              : (restored[0]?.path ?? null);
+          setActivePath(nextActive);
+        }
+      })(),
+      'rox.workspace-editor'
+    );
   });
 
   const handleCloseTab = async (path: string) => {
@@ -378,7 +382,11 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
             disabled={!activeTab() || activeTab()!.readOnly || !canWrite()}
             onClick={() => {
               const tab = activeTab();
-              if (tab) void saveContent(tab.draftContent, false);
+              if (tab)
+                fireAndForget(
+                  saveContent(tab.draftContent, false),
+                  'rox.workspace-editor'
+                );
             }}
           >
             {t('action_save')}
@@ -409,7 +417,7 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
               variant="secondary"
               size="sm"
               onClick={() => {
-                void runSearch();
+                fireAndForget(runSearch(), 'rox.workspace-editor');
               }}
             >
               {t('action_search')}
@@ -458,7 +466,10 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
                       fullWidth
                       class="justify-between text-left"
                       onClick={() => {
-                        void openPath(hit.path);
+                        fireAndForget(
+                          openPath(hit.path),
+                          'rox.workspace-editor'
+                        );
                       }}
                     >
                       <span class="truncate font-mono text-xs text-ink">
@@ -498,7 +509,11 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
                 onReload={handleReload}
                 onOverwrite={() => {
                   const tab = activeTab();
-                  if (tab) void saveContent(tab.draftContent, true);
+                  if (tab)
+                    fireAndForget(
+                      saveContent(tab.draftContent, true),
+                      'rox.workspace-editor'
+                    );
                 }}
                 onClose={() => setConflict(null)}
               />
@@ -520,7 +535,10 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
                     secondaryAction={{
                       label: t('action_refresh'),
                       onClick: () => {
-                        void treeStorage.reload();
+                        fireAndForget(
+                          treeStorage.reload(),
+                          'rox.workspace-editor'
+                        );
                       },
                     }}
                   />
@@ -532,7 +550,7 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
                   selected={activePath() ?? undefined}
                   aria-label={t('label_file_tree')}
                   onSelect={(item: FileEntryInfo) => {
-                    void openPath(item.name);
+                    fireAndForget(openPath(item.name), 'rox.workspace-editor');
                   }}
                 >
                   {() => (
@@ -565,7 +583,10 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
                         variant="ghost"
                         size="xs"
                         onClick={() => {
-                          void handleCloseTab(path());
+                          fireAndForget(
+                            handleCloseTab(path()),
+                            'rox.workspace-editor'
+                          );
                         }}
                       >
                         {t('action_close_tab')}
@@ -661,7 +682,10 @@ export function WorkspaceFilesPanel(props: ComponentProps) {
                       onClick={() => {
                         setGoToOpen(false);
                         setGoToQuery('');
-                        void openPath(entry.name);
+                        fireAndForget(
+                          openPath(entry.name),
+                          'rox.workspace-editor'
+                        );
                       }}
                     >
                       <span class="truncate font-mono text-xs text-ink">
@@ -749,7 +773,7 @@ export function WorkspaceEditorSettingsPage(props: ComponentProps) {
               checked={showHidden.value()}
               label={t('setting_show-hidden_label')}
               onChange={(checked: boolean) => {
-                void showHidden.set(checked);
+                fireAndForget(showHidden.set(checked), 'rox.workspace-editor');
               }}
             />
           </Card.Body>
@@ -760,7 +784,7 @@ export function WorkspaceEditorSettingsPage(props: ComponentProps) {
               size="sm"
               loading={saving()}
               onClick={() => {
-                void saveExcluded();
+                fireAndForget(saveExcluded(), 'rox.workspace-editor');
               }}
             >
               {t('action_save_settings')}

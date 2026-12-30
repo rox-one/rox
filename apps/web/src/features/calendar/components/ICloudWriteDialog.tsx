@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import {
   type ICloudEvent,
@@ -152,7 +153,7 @@ export function ICloudWriteDialog(props: {
         return;
       }
       setState(result.status);
-      void client.invalidateQueries({ queryKey: icloudKey(owner()) });
+      client.invalidateQueries({ queryKey: icloudKey(owner()) });
       if (result.status === 'confirmed') {
         toast.success(t('calendar.icloudWriteConfirmed'));
         props.onClose();
@@ -160,7 +161,7 @@ export function ICloudWriteDialog(props: {
     } catch {
       if (!controller.signal.aborted && op.owner === owner()) {
         setState('failed');
-        void client.invalidateQueries({ queryKey: icloudKey(owner()) });
+        client.invalidateQueries({ queryKey: icloudKey(owner()) });
       }
     } finally {
       if (request === controller) {
@@ -174,7 +175,7 @@ export function ICloudWriteDialog(props: {
     const mutation = buildICloudMutation(draft(), targetEvent());
     if (!mutation) return;
     const op = createOperation(mutation);
-    if (op) void run(op);
+    if (op) fireAndForget(run(op), 'calendar');
   };
   const remove = () => {
     const ref = targetEvent()?.writeRef;
@@ -184,7 +185,7 @@ export function ICloudWriteDialog(props: {
       resourceId: ref.resourceId,
       etag: ref.etag,
     });
-    if (op) void run(op);
+    if (op) fireAndForget(run(op), 'calendar');
   };
   const changeAllDay = (allDay: boolean) => {
     if (allDay) {
@@ -397,7 +398,7 @@ export function ICloudWriteDialog(props: {
                 disabled={busy() || !eligible()}
                 onClick={() => {
                   const op = operation();
-                  if (op) void run(op);
+                  if (op) fireAndForget(run(op), 'calendar');
                 }}
               >
                 {t('calendar.icloudCheckOperation')}

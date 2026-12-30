@@ -77,7 +77,7 @@ export function unfoldRow(row: HTMLElement): void {
     { height: [0, height], opacity: [0, 1] },
     { duration: MOTION_MS.panel / 1000, ease: APPEAR_EASE }
   );
-  void unfolding.then(settle);
+  Promise.resolve(unfolding).then(settle, settle);
   onCleanup(() => unfolding.stop());
 }
 
@@ -107,9 +107,10 @@ export function arrive(
     },
     { type: 'spring', visualDuration: MOTION_MS.panel / 1000, bounce: 0.12 }
   );
-  void arrival.then(() => {
+  const settle = () => {
     surface.style.transform = '';
-  });
+  };
+  Promise.resolve(arrival).then(settle, settle);
   onCleanup(() => arrival.stop());
 }
 
@@ -167,5 +168,6 @@ export function carryPicture(
       opacity: { times: [0, 0.75, 1], duration: MOTION_MS.panel / 1000 },
     }
   );
-  void flight.then(() => copy.remove());
+  const remove = () => copy.remove();
+  Promise.resolve(flight).then(remove, remove);
 }

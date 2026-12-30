@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ChatCardProps, ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -256,7 +257,7 @@ export function WorktreePoolPanel(props: ComponentProps) {
             size="sm"
             disabled={poolState.loading() || busy()}
             onClick={() => {
-              void poolState.reload();
+              fireAndForget(poolState.reload(), 'rox.git-worktrees');
             }}
           >
             {t('action_refresh')}
@@ -325,7 +326,10 @@ export function WorktreePoolPanel(props: ComponentProps) {
                           entry.activeSessionId === currentSessionId()
                         }
                         onClick={() => {
-                          void handleSwitch(entry);
+                          fireAndForget(
+                            handleSwitch(entry),
+                            'rox.git-worktrees'
+                          );
                         }}
                       >
                         {t('action_switch_worktree')}
@@ -437,7 +441,7 @@ export function WorktreePoolPanel(props: ComponentProps) {
               size="sm"
               loading={busy()}
               onClick={() => {
-                void handleCreate();
+                fireAndForget(handleCreate(), 'rox.git-worktrees');
               }}
             >
               {t('action_create_worktree')}
@@ -460,7 +464,7 @@ export function WorktreePoolPanel(props: ComponentProps) {
         tone="danger"
         pending={busy()}
         onConfirm={() => {
-          void handleConfirmPrune();
+          fireAndForget(handleConfirmPrune(), 'rox.git-worktrees');
         }}
       />
     </Panel>
@@ -534,7 +538,10 @@ export function GitWorktreesSettingsPage(props: ComponentProps) {
               checked={retainOnArchive.value()}
               label={t('setting_retain-on-archive_label')}
               onChange={(checked: boolean) => {
-                void retainOnArchive.set(checked);
+                fireAndForget(
+                  retainOnArchive.set(checked),
+                  'rox.git-worktrees'
+                );
               }}
             />
           </Card.Body>
@@ -545,7 +552,7 @@ export function GitWorktreesSettingsPage(props: ComponentProps) {
               size="sm"
               loading={saving()}
               onClick={() => {
-                void saveTextSettings();
+                fireAndForget(saveTextSettings(), 'rox.git-worktrees');
               }}
             >
               {t('action_save_settings')}

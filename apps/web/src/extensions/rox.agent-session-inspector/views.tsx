@@ -3,6 +3,7 @@
 // detail drawer, per-turn statistics, scrubbed JSON export, and settings page.
 // All controls come from `@rox-one/extension-sdk/ui`; all visible copy uses `host.ui.t(...)`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit } from '@rox-one/extension-sdk/ui';
 import {
@@ -278,7 +279,10 @@ export function InspectorPanel(props: ComponentProps): JSX.Element {
                   value={view()}
                   onChange={(next: string) => {
                     if (next === 'events' || next === 'statistics') {
-                      void switchView(next);
+                      fireAndForget(
+                        switchView(next),
+                        'rox.agent-session-inspector'
+                      );
                     }
                   }}
                 >
@@ -717,7 +721,10 @@ export function InspectorPanel(props: ComponentProps): JSX.Element {
                           variant="ghost"
                           size="xs"
                           onClick={() => {
-                            void handleCopyExport();
+                            fireAndForget(
+                              handleCopyExport(),
+                              'rox.agent-session-inspector'
+                            );
                           }}
                         >
                           {props.host.ui.t('action_copy_export')}
@@ -855,7 +862,10 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               onChange={(opt: SelectOption<'events' | 'statistics'> | null) => {
                 if (!opt) return;
                 setDefaultView(opt.value);
-                void props.host.settings.set('default-view', opt.value);
+                fireAndForget(
+                  props.host.settings.set('default-view', opt.value),
+                  'rox.agent-session-inspector'
+                );
               }}
               aria-label={props.host.ui.t('setting_default-view_label')}
               itemComponent={(itemProps: {
@@ -910,7 +920,7 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
                 size="sm"
                 disabled={invalidPatterns().length > 0}
                 onClick={() => {
-                  void savePatterns();
+                  fireAndForget(savePatterns(), 'rox.agent-session-inspector');
                 }}
               >
                 {props.host.ui.t('action_save_patterns')}

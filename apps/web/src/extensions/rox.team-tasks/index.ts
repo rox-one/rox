@@ -3,6 +3,7 @@
  * panel render or host event); the host registers every contribution from
  * rox-extension.json and removes them on disable.
  */
+import { fireAndForget } from '@core/util/fireAndForget';
 import {
   defineExtension,
   type Host,
@@ -49,7 +50,7 @@ async function delegateWithDefault(
     done();
   } else {
     // The panel shows the wait; the start goes on after this handler ends.
-    void tellLater(host, run, done);
+    fireAndForget(tellLater(host, run, done), 'rox.team-tasks');
   }
   await host.ui.open('task-runs', task);
 }

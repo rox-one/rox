@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -83,23 +84,26 @@ export function SqliteViewerPanel(props: ComponentProps): JSX.Element {
     const docId = props.target?.id;
     const title = props.target?.title;
     let cancelled = false;
-    void loadSqliteSnapshot(props.host, docId, title).then((result) => {
-      if (cancelled || props.host.context.signal.aborted) return;
-      setLoadState(result);
-      if (result.status === 'ok' && result.snapshot.tables.length > 0) {
-        const current = selectedTableName();
-        const stillExists =
-          current !== null &&
-          result.snapshot.tables.some((tbl) => tbl.name === current);
-        if (!stillExists) {
-          const first = result.snapshot.tables[0]!;
-          setSelectedTableName(first.name);
-          setSqlText(`SELECT * FROM ${first.name} LIMIT ${pageSize()}`);
-          setOffset(0);
-          setSortCol(-1);
+    fireAndForget(
+      loadSqliteSnapshot(props.host, docId, title).then((result) => {
+        if (cancelled || props.host.context.signal.aborted) return;
+        setLoadState(result);
+        if (result.status === 'ok' && result.snapshot.tables.length > 0) {
+          const current = selectedTableName();
+          const stillExists =
+            current !== null &&
+            result.snapshot.tables.some((tbl) => tbl.name === current);
+          if (!stillExists) {
+            const first = result.snapshot.tables[0]!;
+            setSelectedTableName(first.name);
+            setSqlText(`SELECT * FROM ${first.name} LIMIT ${pageSize()}`);
+            setOffset(0);
+            setSortCol(-1);
+          }
         }
-      }
-    });
+      }),
+      'rox.sqlite-viewer'
+    );
     return () => {
       cancelled = true;
     };
@@ -767,7 +771,10 @@ export function SqliteViewerPanel(props: ComponentProps): JSX.Element {
                           variant="ghost"
                           size="xs"
                           onClick={() => {
-                            void handleCopyExport();
+                            fireAndForget(
+                              handleCopyExport(),
+                              'rox.sqlite-viewer'
+                            );
                           }}
                         >
                           {t('action_copy_export')}

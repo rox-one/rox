@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
 import { createEffect, createSignal, onCleanup, Show, untrack } from 'solid-js';
 import {
@@ -90,7 +91,7 @@ export function AgentSetupArchive(props: { runId: string; writable: boolean }) {
           class="flex flex-wrap items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            void submit();
+            fireAndForget(submit(), 'home');
           }}
         >
           <input
