@@ -1,5 +1,6 @@
 import { ROUTER_BASE_CONCAT } from '@app/constants/routerBase';
 import { onboardingRedirectPath } from '@app/features/onboarding/core/next-target';
+import { trainingRequested } from '@app/lib/analytics/demoJourney';
 import { useSplitRouter } from '@app/lib/split-router';
 import { initAndStartEmailSync } from '@core/email-link';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
@@ -65,7 +66,8 @@ export function useFirstRunSetup() {
       navigate('/agent-setup', { replace: true });
       return;
     }
-    if (emailInitForUserId !== data.id) {
+    // A training example never asks for access to a personal mailbox.
+    if (emailInitForUserId !== data.id && !trainingRequested()) {
       emailInitForUserId = data.id;
       startFirstRunEmailSync();
     }

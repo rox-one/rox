@@ -5,6 +5,7 @@ import {
   signedInDeviceSource,
 } from '@app/features/device-sign-in/queries/requests';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { trainingRequested } from '@app/lib/analytics/demoJourney';
 import {
   claimAutomaticBrowserSignIn,
   forgetSignOutByChoice,
@@ -92,6 +93,7 @@ export function createAppAuthContext(options?: {
     // earlier lets a visibility-triggered refresh re-latch the old generation.
     unsetTokenPromise();
     await invalidateAllAfterLogin();
+    if (trainingRequested()) return;
     await initEmailLink().match(
       () => {},
       (error) => {
@@ -110,7 +112,10 @@ export function createAppAuthContext(options?: {
         .with('agent-signup', () => agentSignupSso)
         .exhaustive();
       const idpName = match(provider)
-        .with('google', () => GOOGLE_GMAIL_IDP)
+        // Identity only. Gmail can be connected separately from inside Rox.
+        .with('google', () =>
+          trainingRequested() ? 'google' : GOOGLE_GMAIL_IDP
+        )
         .with('microsoft', () => MICROSOFT_IDP)
         .with('apple', () => 'Apple')
         .exhaustive();

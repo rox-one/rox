@@ -1,3 +1,4 @@
+import { rememberDemoJourney } from '@app/lib/analytics/demoJourney';
 /** @vitest-environment jsdom */
 import { okAsync } from 'neverthrow';
 import { batch, createRoot, createSignal } from 'solid-js';
@@ -91,6 +92,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   dispose?.();
+  sessionStorage.clear();
   dispose = undefined;
 });
 
@@ -151,4 +153,10 @@ it('starts a web user’s email sync once when the effect runs again', () => {
   expect(mocks.calls.filter((call) => call === 'email sync')).toEqual([
     'email sync',
   ]);
+});
+
+it('keeps onboarding without starting a personal mailbox sync for a demo', () => {
+  rememberDemoJourney({ pathname: '/app/signup', search: '?roxDemo=meeting' });
+  arrive(NEW_USER);
+  expect(mocks.calls).toEqual(['navigate /onboarding?next=%2Fmail']);
 });
