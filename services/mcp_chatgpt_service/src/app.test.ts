@@ -647,8 +647,7 @@ describe('MCP Events', () => {
   /** The public MCP server, answering every forwarded request with `answer`. */
   function stubPublicMcp(answer: () => Response) {
     const forwarded: Forwarded[] = [];
-    vi.stubGlobal(
-      'fetch',
+    stubRoxFetch(
       async (input: Request | string, init?: RequestInit) => {
         const request = new Request(input, init);
         expect(request.url).toBe('https://auth.test/mcp');
@@ -697,6 +696,7 @@ describe('MCP Events', () => {
 
     expect((await response.json()).result.capabilities).toEqual({
       tools: {},
+      prompts: {},
       events: {},
     });
     expect(forwarded.map(({ headers }) => headers.get('mcp-method'))).toEqual(
@@ -732,19 +732,22 @@ describe('MCP Events', () => {
       expect(response.status).toBe(200);
       expect((await response.json()).result.capabilities).toEqual({
         tools: {},
+        prompts: {},
       });
     }
   );
 
   test('initialize leaves the events capability out when the public MCP server does not answer in time', async () => {
     // The probe's deadline, already passed.
+    const originalTimeout = AbortSignal.timeout;
     const timeout = vi
       .spyOn(AbortSignal, 'timeout')
-      .mockImplementation(() => AbortSignal.abort());
-    vi.stubGlobal(
-      'fetch',
+      .mockImplementation((ms) =>
+        ms === 5_000 ? AbortSignal.abort() : originalTimeout(ms)
+      );
+    stubRoxFetch(
       (_input: Request | string, init?: RequestInit) =>
-        new Promise((_resolve, reject) => {
+        new Promise<Response>((_resolve, reject) => {
           const signal = init?.signal;
           if (signal?.aborted) reject(signal.reason);
           signal?.addEventListener('abort', () => reject(signal.reason));
@@ -757,11 +760,12 @@ describe('MCP Events', () => {
     expect(timeout).toHaveBeenCalledWith(5_000);
     expect((await response.json()).result.capabilities).toEqual({
       tools: {},
+      prompts: {},
     });
     timeout.mockRestore();
   });
 
-  test('an initialize too large to peek at makes no probe and offers tools only', async () => {
+  test('an initialize too large to peek at makes no probe and offers tools and prompts only', async () => {
     const forwarded = stubPublicMcp(() =>
       Response.json({
         jsonrpc: '2.0',
@@ -785,6 +789,7 @@ describe('MCP Events', () => {
     expect(forwarded).toHaveLength(0);
     expect((await response.json()).result.capabilities).toEqual({
       tools: {},
+      prompts: {},
     });
   });
 
@@ -1026,8 +1031,7 @@ describe('MCP Events', () => {
 
   test('a bearer Rox refuses while opening a person token is answered with a 401', async () => {
     const asked: string[] = [];
-    vi.stubGlobal(
-      'fetch',
+    stubRoxFetch(
       async (input: Request | string, init?: RequestInit) => {
         const request = new Request(input, init);
         asked.push(new URL(request.url).pathname);
