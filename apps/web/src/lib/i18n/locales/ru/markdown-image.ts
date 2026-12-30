@@ -32,6 +32,8 @@ export default {
   errorMissing: 'Этого изображения не существует',
   errorGone: 'Это изображение удалено',
   errorFallback: 'Не удалось загрузить это изображение',
+  loadImage: 'Загрузить изображение с {{host}}',
+  loadVideo: 'Загрузить видео с {{host}}',
   comment: 'Комментировать',
   commentCount: {
     one: '{{count}} комментарий',

@@ -1,3 +1,4 @@
+import type { SectionTone } from '@app/features/theme/site/section-tone';
 import type { TranslationKey } from '@app/lib/i18n';
 import AddressBookIcon from '@icon/system/regular/address-book.svg';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
@@ -28,6 +29,8 @@ export type HomeWidgetMeta = {
   id: HomeWidgetId;
   title: TranslationKey;
   plane: HomePlane;
+  /** The color of the section whose data the widget shows. */
+  tone?: SectionTone;
   /** What the widget shows, whose data it is and in what order. */
   hint: TranslationKey;
   icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
@@ -74,6 +77,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'my-tasks',
     title: 'home.tasksTitle',
     plane: 'work',
+    tone: 'task',
     hint: 'home.tasksOpenHint',
     icon: CheckIcon,
     defaultSpan: '1/2',
@@ -83,6 +87,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'team-chats',
     title: 'home.chatsTitle',
     plane: 'work',
+    tone: 'mail',
     hint: 'home.chatsHint',
     icon: ChatsIcon,
     defaultSpan: '1/2',
@@ -92,6 +97,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'drive-pinned',
     title: 'home.pinsTitle',
     plane: 'quiet',
+    tone: 'doc',
     hint: 'home.pinsHint',
     icon: PushPinIcon,
     defaultSpan: '1/2',
@@ -101,6 +107,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'agents-mail',
     title: 'home.agentsMailTitle',
     plane: 'work',
+    tone: 'mail',
     hint: 'home.agentsMailHint',
     icon: EnvelopeIcon,
     defaultSpan: '1/2',
@@ -128,6 +135,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'drive-recent',
     title: 'home.recentFilesTitle',
     plane: 'quiet',
+    tone: 'doc',
     hint: 'home.recentFilesHint',
     icon: FileIcon,
     defaultSpan: '1/2',
@@ -137,6 +145,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'pinned-bases',
     title: 'home.basesTitle',
     plane: 'quiet',
+    tone: 'doc',
     hint: 'home.basesHint',
     icon: DatabaseIcon,
     defaultSpan: '1/3',
@@ -146,6 +155,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'crm-pipeline',
     title: 'home.crmTitle',
     plane: 'work',
+    tone: 'mail',
     hint: 'home.crmHint',
     icon: AddressBookIcon,
     defaultSpan: '1/3',
@@ -155,6 +165,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'today-calendar',
     title: 'home.meetingsTitle',
     plane: 'work',
+    tone: 'call',
     hint: 'home.meetingsHint',
     icon: CalendarIcon,
     defaultSpan: '1/3',
@@ -173,6 +184,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'mail-assistant',
     title: 'homeWidgets.mailTitle',
     plane: 'work',
+    tone: 'mail',
     hint: 'homeWidgets.mailHint',
     icon: EnvelopeIcon,
     defaultSpan: '1/2',
