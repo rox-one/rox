@@ -21,10 +21,11 @@ Mobile welcome/nurture emails are owned by Loops and are not defined here.
 
 ## Logo and rollout
 
-Digest and invitation templates use the anonymously readable orange Macro PNG at
-`https://static-file-service.rox.one/file/b911aba9-94a6-435c-aa16-8404739f13b0`.
-It is 174 × 116, so the templates display it at 54 × 36; keep that 3:2 ratio when
-resizing it.
+Digest and invitation templates show `logo192.png` from `apps/web/public/`, which the
+web app serves to everyone at `<app address>/app/logo192.png`. The address is
+`AppServiceUrl`, so `OVERRIDE_APP_SERVICE_URL` moves the logo and the links together.
+The organization invitation still names a file on a host that does not answer; nothing
+sends it.
 
 Authentication templates use `https://rox.one/app/rox-mark.png`, served from
 `apps/web/public/rox-mark.png`. This static 1024 × 1024 PNG is generated from

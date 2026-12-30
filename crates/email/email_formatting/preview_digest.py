@@ -108,6 +108,7 @@ def main() -> None:
         notifs=DUMMY_NOTIFS,
         total_count=len(DUMMY_NOTIFS),
         num_truncated=0,
+        app_url="https://app.rox.one/app",
         unsubscribe_url="https://example.com/unsubscribe",
     )
     # Write to a temp file that persists until the script exits
