@@ -165,7 +165,9 @@ async fn a_declined_call_is_refused_in_words_the_model_can_relay() {
     let NativeToolVerdict::Refuse(reason) = verdict else {
         panic!("a declined call does not run");
     };
-    assert!(reason.starts_with("owner@example.com declined this call, so SendEmail did not run."));
+    assert!(
+        reason.starts_with("The session's owner declined this call, so SendEmail did not run.")
+    );
 }
 
 #[tokio::test]

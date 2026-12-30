@@ -1,5 +1,7 @@
 //! Uncached membership policy facts for CRM services.
 
+use std::collections::HashMap;
+
 use crm_core::{companies_repo::CrmMemberAuthority, model::CrmError};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -22,6 +24,23 @@ pub(super) async fn member_has_crm_access(
     .fetch_one(pool)
     .await
     .map_err(|error| CrmError::StorageLayerError(error.into()))
+}
+
+/// The account ids behind lowercase sign-in `addresses`, by address.
+#[tracing::instrument(name = "crm.accounts_by_address", skip_all, fields(addresses = addresses.len()), err)]
+pub(super) async fn accounts_by_address(
+    pool: &PgPool,
+    addresses: &[String],
+) -> Result<HashMap<String, String>, CrmError> {
+    // Account addresses are stored in lowercase under a unique index.
+    let rows = sqlx::query!(
+        r#"SELECT id, email FROM "User" WHERE email = ANY($1)"#,
+        addresses,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|error| CrmError::StorageLayerError(error.into()))?;
+    Ok(rows.into_iter().map(|row| (row.email, row.id)).collect())
 }
 
 /// The user's current team, whether they may use its CRM, and their

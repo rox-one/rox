@@ -435,7 +435,7 @@ where
                 "The original turn ended; this tool did not run.".into(),
             ));
         }
-        Ok(refusal(status, grant.owner.email_str(), &tool))
+        Ok(refusal(status, &tool))
     }
 }
 

@@ -49,7 +49,7 @@ use crm_core::{
 };
 use entity_access_core::models::MemberTeamRole;
 use sqlx::PgPool;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use uuid::Uuid;
 
 /// Turns a lock wait past `lock_timeout` (`55P03`) or a deadlock victim
@@ -4138,6 +4138,13 @@ impl CompaniesRepository for CompaniesRepositoryImpl {
     ) -> Result<CrmCompanyWithContacts, CrmError> {
         self.update_company_domain_rows(team_id, company_id, update, editor, actor)
             .await
+    }
+
+    async fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> Result<HashMap<String, String>, CrmError> {
+        super::member_access::accounts_by_address(&self.pool, addresses).await
     }
 
     async fn current_member_authority(

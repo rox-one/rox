@@ -5,6 +5,7 @@
 mod test;
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use databases_core::{
@@ -517,6 +518,48 @@ fn date_range(field: &str, value: &str) -> Result<DateRange, String> {
         )
     };
     DateRange::parse_interval(value.trim(), |end| date(field, end).ok()).ok_or_else(refusal)
+}
+
+/// The lowercase address a person value names: typed as is, or the one in an
+/// id built from it.
+fn typed_address(value: &str) -> Option<String> {
+    let value = value.trim().to_lowercase();
+    let address = value.strip_prefix("macro|").unwrap_or(&value);
+    address.contains('@').then(|| address.to_owned())
+}
+
+/// The addresses `input` names people by; none when `field` holds no people.
+pub(super) fn typed_addresses(field: &PipelineField, input: &FieldInput) -> Vec<String> {
+    if !matches!(field.kind, FieldKind::Person) {
+        return Vec::new();
+    }
+    input
+        .values()
+        .into_iter()
+        .filter_map(typed_address)
+        .collect()
+}
+
+/// Replaces the addresses in a person field's `input` with the ids of the
+/// `accounts` that sign in with them. Every other value stays as typed.
+pub(super) fn name_accounts(
+    field: &PipelineField,
+    input: &mut FieldInput,
+    accounts: &HashMap<String, String>,
+) {
+    if !matches!(field.kind, FieldKind::Person) {
+        return;
+    }
+    let values = match input {
+        FieldInput::Clear => return,
+        FieldInput::One(value) => std::slice::from_mut(value),
+        FieldInput::Many(values) => values.as_mut_slice(),
+    };
+    for value in values {
+        if let Some(id) = typed_address(value).and_then(|address| accounts.get(&address)) {
+            value.clone_from(id);
+        }
+    }
 }
 
 /// A person's Macro user id: `me`, an email address, or the id itself.

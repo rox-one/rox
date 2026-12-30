@@ -217,7 +217,7 @@ where
         if self.sessions.turn_prompter(session).await?.as_ref() != Some(&original_turn) {
             return Ok(NativeToolVerdict::Refuse(TURN_ENDED.to_owned()));
         }
-        Ok(match refusal(status, owner.email_str(), tool) {
+        Ok(match refusal(status, tool) {
             None => NativeToolVerdict::RunAs(user),
             Some(text) => NativeToolVerdict::Refuse(text),
         })

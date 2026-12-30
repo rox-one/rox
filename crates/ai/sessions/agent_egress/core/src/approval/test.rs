@@ -218,7 +218,7 @@ async fn a_declined_call_never_runs_and_says_who_declined() {
     let answer = message(&next_event(&mut body).await);
     assert_eq!(answer["id"], 7);
     assert_eq!(answer["result"]["isError"], true);
-    assert!(result_text(&answer).starts_with("owner@rox.one declined this call"));
+    assert!(result_text(&answer).starts_with("The session's owner declined this call"));
     assert!(forwarded.await.is_err(), "nothing went upstream");
 }
 
@@ -287,7 +287,9 @@ async fn a_call_nobody_answers_expires_and_says_so() {
             break message(&event);
         }
     };
-    assert!(result_text(&answer).starts_with("owner@rox.one did not approve this call in time"));
+    assert!(
+        result_text(&answer).starts_with("The session's owner did not approve this call in time")
+    );
     assert_eq!(store.only().status, ToolApprovalStatus::Expired);
     assert_eq!(
         announcer.heard().last(),
@@ -573,17 +575,13 @@ async fn an_answer_that_was_never_passed_on_is_caught_up_with() {
 
 #[test]
 fn only_approval_lets_a_call_run() {
-    assert_eq!(refusal(ToolApprovalStatus::Approved, "o@m.com", "T"), None);
+    assert_eq!(refusal(ToolApprovalStatus::Approved, "T"), None);
     for status in [
         ToolApprovalStatus::Denied,
         ToolApprovalStatus::Cancelled,
         ToolApprovalStatus::Expired,
     ] {
-        assert!(
-            refusal(status, "o@m.com", "T")
-                .unwrap()
-                .contains("T did not run")
-        );
+        assert!(refusal(status, "T").unwrap().contains("T did not run"));
     }
 }
 

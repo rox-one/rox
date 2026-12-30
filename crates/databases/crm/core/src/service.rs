@@ -70,6 +70,13 @@ pub trait CrmService: super::email_privacy::EmailPrivacyService {
         user_id: &str,
     ) -> impl Future<Output = Result<Option<super::companies_repo::CrmMemberAuthority>, CrmError>> + Send;
 
+    /// The account ids behind lowercase sign-in `addresses`, by address. An
+    /// address nobody signs in with is absent.
+    fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>, CrmError>> + Send;
+
     /// Current team and effective CRM access for the authenticated viewer.
     /// Used to retire client caches when a membership changes.
     fn current_member_access(
@@ -1482,6 +1489,16 @@ where
             .await
     }
 
+    #[tracing::instrument(skip_all, fields(addresses = addresses.len()), err)]
+    async fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, CrmError> {
+        self.companies_repository
+            .accounts_by_address(addresses)
+            .await
+    }
+
     #[tracing::instrument(skip_all, err)]
     async fn current_member_authority(
         &self,
@@ -2641,6 +2658,13 @@ impl CrmService for NoOpCrmService {
         _: &[(uuid::Uuid, phone_number::PhoneNumber)],
     ) -> Result<u64, crate::model::CrmError> {
         Err(crate::model::CrmError::CrmDisabledForTeam)
+    }
+
+    async fn accounts_by_address(
+        &self,
+        _: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, CrmError> {
+        Ok(std::collections::HashMap::new())
     }
 
     async fn current_member_authority(

@@ -258,11 +258,10 @@ pub struct RefuseHeldCalls;
 impl OwnerApprovals for RefuseHeldCalls {
     async fn hold(&self, call: HeldCall) -> Result<ProxyResponse, EgressError> {
         let text = format!(
-            "{tool} did not run. It needs {owner}, whose access this session uses, to approve \
+            "{tool} did not run. It needs the session's owner, whose access it uses, to approve \
              it, which is not possible here. Tell the person who asked, and do not try to do \
              the same thing another way.",
             tool = call.call.name,
-            owner = call.owner.email_str(),
         );
         Ok(json_response(&tool_error(&call.call.id, &text)))
     }
@@ -464,7 +463,7 @@ where
         let resolved = tokio::select! {
             resolved = self
                 .inner
-                .await_resolution(&approval, None, call.owner.email_str(), None) => resolved,
+                .await_resolution(&approval, None, None) => resolved,
             never = self.inner.catch_up(approval.id, answered) => match never {},
         };
         guard.disarm();
@@ -786,7 +785,6 @@ where
         &self,
         approval: &ToolApproval,
         progress_token: Option<&serde_json::Value>,
-        owner: &str,
         events: Option<&mpsc::Sender<Bytes>>,
     ) -> Result<ToolApproval, EgressError> {
         let mut subscription = self.signals.subscribe(approval.id);
@@ -856,7 +854,7 @@ where
                             "params": {
                                 "progressToken": token,
                                 "progress": ticks,
-                                "message": format!("Waiting for {owner} to approve {}", approval.tool_name),
+                                "message": format!("Waiting for the session's owner to approve {}", approval.tool_name),
                             },
                         })),
                         None => Bytes::from_static(b": waiting for the session owner\n\n"),
@@ -875,23 +873,17 @@ where
         approval: ToolApproval,
         events: mpsc::Sender<Bytes>,
     ) {
-        let owner = call.owner.email_str().to_owned();
         let tool = approval.tool_name.clone();
         let id = call.call.id.clone();
         let resolved = match self
-            .await_resolution(
-                &approval,
-                call.call.progress_token.as_ref(),
-                &owner,
-                Some(&events),
-            )
+            .await_resolution(&approval, call.call.progress_token.as_ref(), Some(&events))
             .await
         {
             Ok(resolved) => resolved,
             Err(error) => {
                 tracing::error!(error = ?error, approval = %approval.id, "a held tool call could not be resolved");
                 let text = format!(
-                    "{tool} did not run: waiting for {owner} to approve it failed. Tell the person \
+                    "{tool} did not run: waiting for the session's owner to approve it failed. Tell the person \
                      who asked, and do not try to do the same thing another way."
                 );
                 let _ = events.send(sse_message(&tool_error(&id, &text))).await;
@@ -899,7 +891,7 @@ where
             }
         };
 
-        match refusal(resolved.status, &owner, &tool) {
+        match refusal(resolved.status, &tool) {
             None => {
                 pass_through(
                     call.forward,
@@ -1074,10 +1066,7 @@ where
             inner: Some(Arc::clone(&self.inner)),
             id: approval.id,
         };
-        let resolved = self
-            .inner
-            .await_resolution(&approval, None, hold.approver.email_str(), None)
-            .await;
+        let resolved = self.inner.await_resolution(&approval, None, None).await;
         guard.disarm();
         let resolved = resolved?;
         span.record("status", resolved.status.as_str());
@@ -1092,23 +1081,23 @@ where
 }
 
 /// What the model is told instead of the tool's answer, for every outcome
-/// but approval. The wording is ours, plus the owner's email and the tool's
-/// name.
+/// but approval. The wording is ours, plus the tool's name. The owner is not
+/// named: anyone in the session may read this.
 #[must_use]
-pub fn refusal(status: ToolApprovalStatus, owner: &str, tool: &str) -> Option<String> {
+pub fn refusal(status: ToolApprovalStatus, tool: &str) -> Option<String> {
     match status {
         ToolApprovalStatus::Approved => None,
         ToolApprovalStatus::Denied => Some(format!(
-            "{owner} declined this call, so {tool} did not run. Tell the person who asked \
-             that {owner} declined it, and do not try to do the same thing another way."
+            "The session's owner declined this call, so {tool} did not run. Tell the person who \
+             asked that the owner declined it, and do not try to do the same thing another way."
         )),
         ToolApprovalStatus::Cancelled => Some(format!(
-            "This call was cancelled before {owner} approved it, so {tool} did not run. \
+            "This call was cancelled before the session's owner approved it, so {tool} did not run. \
              Tell the person who asked, and do not try to do the same thing another way."
         )),
         ToolApprovalStatus::Expired | ToolApprovalStatus::Pending => Some(format!(
-            "{owner} did not approve this call in time, so {tool} did not run. Tell the \
-             person who asked that it needs {owner} to approve it, and stop."
+            "The session's owner did not approve this call in time, so {tool} did not run. Tell \
+             the person who asked that it needs the owner to approve it, and stop."
         )),
     }
 }

@@ -348,7 +348,7 @@ async fn an_asked_program_denied_cancelled_or_expired_never_runs() {
         assert_eq!(receipt.status, ExecutionStatus::Failed);
         let error = receipt.error.clone().unwrap();
         assert!(error.contains(wording), "{error}");
-        assert!(error.contains("owner@example.com"), "{error}");
+        assert!(!error.contains("owner@example.com"), "{error}");
         assert!(
             error.contains("Task.rename (Task.rename summary)"),
             "{error}"

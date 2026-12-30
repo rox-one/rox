@@ -244,6 +244,33 @@ where
     Crm: CrmService,
     Access: EntityAccessService,
 {
+    /// Replaces the addresses people are named by in `inputs`, by field name,
+    /// with the ids of the accounts that sign in with them. An address without
+    /// an account stays, and so does a field the pipeline does not have.
+    async fn name_accounts<'a>(
+        &self,
+        overview: &PipelineOverview,
+        inputs: impl Iterator<Item = &'a mut (String, FieldInput)>,
+    ) -> Result<(), WorkflowError> {
+        let mut people: Vec<(&PipelineField, &mut FieldInput)> = inputs
+            .filter_map(|(name, input)| Some((overview.field(name).ok()?, input)))
+            .collect();
+        let addresses: Vec<String> = people
+            .iter()
+            .flat_map(|(field, input)| fields::typed_addresses(field, input))
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
+        if addresses.is_empty() {
+            return Ok(());
+        }
+        let accounts = self.crm.accounts_by_address(&addresses).await?;
+        for (field, input) in &mut people {
+            fields::name_accounts(field, input, &accounts);
+        }
+        Ok(())
+    }
+
     /// Add an import request's entry that no write made yet: authorized on
     /// the pipeline and on the record it tracks (its merge survivor, for a
     /// retired id) before the request is reserved.
@@ -462,7 +489,7 @@ where
         &self,
         viewer: &Viewer,
         pipeline: Uuid,
-        additions: Vec<EntryAddition>,
+        mut additions: Vec<EntryAddition>,
         allow_duplicates: bool,
         import: Option<(ImportRequest, Uuid)>,
     ) -> Result<Option<AddedEntries>, WorkflowError> {
@@ -481,6 +508,8 @@ where
         };
         let view = receipt.clone().try_into_requirement::<ViewAccessLevel>()?;
         let overview = self.overview(&view).await?;
+        let inputs = additions.iter_mut().flat_map(|addition| &mut addition.set);
+        self.name_accounts(&overview, inputs).await?;
         let team = self.team(viewer).await?;
         let (inserts, already) = match overview.pipeline.pipeline.record_type {
             Some(record_type) => {
@@ -1062,10 +1091,12 @@ where
         &self,
         viewer: &Viewer,
         pipeline: Uuid,
-        query: EntryQuery,
+        mut query: EntryQuery,
     ) -> Result<FoundEntries, WorkflowError> {
         let receipt = self.receipt::<ViewAccessLevel>(viewer, pipeline).await?;
         let overview = self.overview(&receipt).await?;
+        self.name_accounts(&overview, query.filters.iter_mut())
+            .await?;
         let filters = query
             .filters
             .iter()
@@ -1477,7 +1508,7 @@ where
         &self,
         viewer: &Viewer,
         pipeline: Uuid,
-        updates: Vec<EntryUpdate>,
+        mut updates: Vec<EntryUpdate>,
         base_version: Option<TableVersion>,
     ) -> Result<UpdatedEntries, WorkflowError> {
         if updates.is_empty() {
@@ -1488,6 +1519,8 @@ where
         let receipt = self.receipt::<EditAccessLevel>(viewer, pipeline).await?;
         let view = receipt.clone().try_into_requirement::<ViewAccessLevel>()?;
         let overview = self.overview(&view).await?;
+        let inputs = updates.iter_mut().flat_map(|update| &mut update.set);
+        self.name_accounts(&overview, inputs).await?;
         let targets: Vec<EntryTarget> = updates.iter().map(|update| update.target).collect();
         let rows: Vec<RowId> = self
             .target_rows(&view, &overview, &targets, true)
