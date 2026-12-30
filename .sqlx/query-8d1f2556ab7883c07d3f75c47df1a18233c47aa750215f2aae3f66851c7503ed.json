@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT c.account_id, c.consented_cap_bytes\n            FROM account_user_links l\n            JOIN team_storage_contributions c ON c.account_id = l.account_id\n            WHERE l.user_profile_id = $2\n              AND c.team_id = $1\n              AND NOT EXISTS (\n                  SELECT 1\n                  FROM account_user_links other\n                  JOIN team_user m ON m.user_id = other.user_profile_id\n                  WHERE other.account_id = l.account_id\n                    AND m.team_id = $1\n              )\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "consented_cap_bytes",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8d1f2556ab7883c07d3f75c47df1a18233c47aa750215f2aae3f66851c7503ed"
+}

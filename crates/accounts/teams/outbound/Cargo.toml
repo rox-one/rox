@@ -34,6 +34,7 @@ strum = { workspace = true }
 teams_core = { workspace = true, default-features = false  }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+user_quota = { workspace = true }
 uuid = { workspace = true }
 ai_billing_core = {workspace = true, default-features = false, optional = true}
 ai_billing_outbound = {workspace = true, default-features = false, optional = true}

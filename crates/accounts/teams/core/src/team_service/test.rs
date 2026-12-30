@@ -699,7 +699,11 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for MockTeamRepository {
                 Err(RemoveUserFromTeamError::CannotRemoveOwner)
             } else {
                 removed_member
-                    .map(|member| RemovedTeamMember { member, crm_access })
+                    .map(|member| RemovedTeamMember {
+                        member,
+                        crm_access,
+                        storage_contribution_cap_bytes: 0,
+                    })
                     .ok_or(RemoveUserFromTeamError::UserNotInTeam)
             }
         }
