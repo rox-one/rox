@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 369
 title: "fix(channels): show tasks created in a channel to its other members"
 date: 2026-12-30
 area: "channels"
@@ -18,7 +18,7 @@ source: written
 
 # fix(channels): show tasks created in a channel to its other members
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#369](https://github.com/rox-one/rox/pull/369)
 
 ## Symptom
 
