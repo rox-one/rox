@@ -143,6 +143,10 @@ mock; prefer not mocking `@ui`.
   reset variables that `index.css` declares, and neither sets a palette for the
   other's themes. A theme may name its card color with the `card` token; without
   it the card is a step from the pane toward the ink.
+  `data-section-tone` (`src/features/theme/site/section-tone.ts`) names one of the
+  site's four colors for kinds of work: a pane sets it from what it shows, a Home
+  widget from its catalog entry, and `site.css` tints the widget's card and the
+  drawing of an empty section with it. Give a new section its tone there.
   Take the shape of a shared control from the variables:
 
   | What | Class or variable |
