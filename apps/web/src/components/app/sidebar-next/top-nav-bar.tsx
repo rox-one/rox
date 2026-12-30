@@ -31,10 +31,13 @@ import { useNavItemGates } from './use-nav-item-gates';
 /** Space between the parts of the menu, as `gap-1` at 100% scale. */
 const MENU_GAP = 4;
 
-/** Where each of the list's items ends, in px from the list's start. */
+/**
+ * Where each section ends, in px from the list's start. The list also holds
+ * the selection lens, which is no section.
+ */
 function itemEnds(list: HTMLElement): number[] {
   const start = list.getBoundingClientRect().left;
-  return [...list.children].map(
+  return [...list.querySelectorAll(':scope > li')].map(
     (item) => item.getBoundingClientRect().right - start
   );
 }

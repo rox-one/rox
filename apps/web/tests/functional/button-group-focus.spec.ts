@@ -115,19 +115,26 @@ test('outer ButtonGroup segments inherit group radius for keyboard focus outline
   expect(middleStyle.br).toBe(0);
   expect(middleStyle.bl).toBe(0);
 
-  // Custom rounded-lg group inherits 8px, not pill radius
+  // Custom rounded-lg group passes on its own radius, not the pill radius.
+  // The theme sets how large that is.
   const roundedLeft = page.getByRole('button', { name: 'Rounded left' });
   const roundedRight = page.getByRole('button', { name: 'Rounded right' });
+  const roundedGroup = page
+    .locator('[data-slot="button-group"]')
+    .filter({ has: roundedLeft });
+  const lg = (await radii(roundedGroup)).tl;
+  expect(lg).toBeGreaterThan(0);
+  expect(lg).toBeLessThan(sharePrStyle.tl);
   const rlStyle = await radii(roundedLeft);
-  expect(rlStyle.tl).toBe(8);
-  expect(rlStyle.bl).toBe(8);
+  expect(rlStyle.tl).toBe(lg);
+  expect(rlStyle.bl).toBe(lg);
   expect(rlStyle.tr).toBe(0);
   expect(rlStyle.br).toBe(0);
   const rrStyle = await radii(roundedRight);
   expect(rrStyle.tl).toBe(0);
   expect(rrStyle.bl).toBe(0);
-  expect(rrStyle.tr).toBe(8);
-  expect(rrStyle.br).toBe(8);
+  expect(rrStyle.tr).toBe(lg);
+  expect(rrStyle.br).toBe(lg);
 
   // Vertical group inherits top corners on first and bottom corners on last
   const top = page.getByRole('button', { name: 'Top' });
