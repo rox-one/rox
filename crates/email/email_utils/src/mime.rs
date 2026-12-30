@@ -1,7 +1,9 @@
 //! Reading the source of a mail message with every transfer encoding, charset
 //! and encoded header undone.
 
-use mailparse::{ParsedMail, body::Body, parse_header};
+use mailparse::{
+    MailHeader, MailParseError, ParsedMail, body::Body, parse_content_type, parse_header,
+};
 
 #[cfg(test)]
 mod test;
@@ -64,8 +66,9 @@ fn decoding_steps(line: &[u8]) -> usize {
 /// Whether the parameters of every part are few enough. mailparse compares
 /// those written in pieces (`name*0*=`) with each other and copies the value of
 /// the first to all. For every multipart it compares the boundary with the rest
-/// of the message at each `-`, once more for each multipart around it.
-fn parameters_are_cheap(raw_mime: &[u8]) -> bool {
+/// of the message at each `-`, once more for each multipart around it. The lines
+/// that match a boundary split the message into parts, each with its own memory.
+fn parts_are_cheap(raw_mime: &[u8]) -> bool {
     /// The squares of the lengths together: one header of 14 KB, or 1,000
     /// parts with 440 bytes each.
     const MAX_SQUARES: usize = 200_000_000;
@@ -73,6 +76,8 @@ fn parameters_are_cheap(raw_mime: &[u8]) -> bool {
     const MAX_BOUNDARY_COST: usize = 200_000_000_000;
     /// What finding a `-` costs, in bytes compared.
     const DASH_COST: usize = 500;
+    const MAX_DELIMITER_LINES: usize = 10_000;
+    let mut delimiters: Vec<Vec<u8>> = Vec::new();
     let mut squares = 0usize;
     let mut boundary_cost = 0usize;
     let dashes = raw_mime.iter().filter(|byte| **byte == b'-').count();
@@ -89,14 +94,41 @@ fn parameters_are_cheap(raw_mime: &[u8]) -> bool {
             let value = header.get_value();
             let len = value.len();
             squares = squares.saturating_add(len.saturating_mul(len));
+            if squares > MAX_SQUARES {
+                return false;
+            }
             if value.to_ascii_lowercase().contains("boundary") {
+                if let Some(boundary) = parse_content_type(&value).params.get("boundary") {
+                    delimiters.push(format!("--{boundary}").into_bytes());
+                }
                 boundary_cost =
                     boundary_cost.saturating_add(dashes.saturating_mul(DASH_COST + len));
             }
         }
         line_start += line.len();
     }
-    squares <= MAX_SQUARES && boundary_cost <= MAX_BOUNDARY_COST
+    if boundary_cost > MAX_BOUNDARY_COST {
+        return false;
+    }
+    // Without those that begin with another one, only the last delimiter in
+    // order before a line can be what the line begins with.
+    delimiters.sort_unstable();
+    delimiters.dedup_by(|longer, shorter| longer.starts_with(shorter));
+    let mut line_start = 0;
+    let mut delimiter_lines = 0;
+    for line in raw_mime.split_inclusive(|byte| *byte == b'\n') {
+        if line.starts_with(b"--") {
+            // An encoded boundary can hold a line break.
+            let rest = &raw_mime[line_start..];
+            let before = delimiters.partition_point(|delimiter| delimiter.as_slice() <= rest);
+            let matches = before
+                .checked_sub(1)
+                .is_some_and(|at| rest.starts_with(&delimiters[at]));
+            delimiter_lines += usize::from(matches);
+        }
+        line_start += line.len();
+    }
+    delimiter_lines <= MAX_DELIMITER_LINES
 }
 
 /// Whether no header is folded into so many lines that decoding it takes
@@ -116,15 +148,29 @@ fn folding_is_cheap(raw_mime: &[u8]) -> bool {
 /// Whether mailparse can parse `raw_mime` within reasonable time and memory. It
 /// builds the whole tree before a caller can count its parts.
 pub fn mime_is_cheap_to_parse(raw_mime: &[u8]) -> bool {
-    const MAX_DELIMITER_LINES: usize = 10_000;
-    let delimiter_lines = raw_mime
-        .split(|byte| *byte == b'\n')
-        .filter(|line| line.starts_with(b"--"))
-        .count();
-    delimiter_lines <= MAX_DELIMITER_LINES
-        && folding_is_cheap(raw_mime)
-        && header_decoding_is_cheap(raw_mime)
-        && parameters_are_cheap(raw_mime)
+    folding_is_cheap(raw_mime) && header_decoding_is_cheap(raw_mime) && parts_are_cheap(raw_mime)
+}
+
+const COSTLY: MailParseError = MailParseError::Generic("the message takes too much work to parse");
+
+/// `mailparse::parse_mail` for a message anyone may have written: one that
+/// would hold the thread fails as one that cannot be parsed does.
+pub fn parse_mail(raw_mime: &[u8]) -> Result<ParsedMail<'_>, MailParseError> {
+    if !mime_is_cheap_to_parse(raw_mime) {
+        return Err(COSTLY);
+    }
+    mailparse::parse_mail(raw_mime)
+}
+
+/// `mailparse::parse_headers` for headers anyone may have written. It decodes
+/// nothing yet; the values of what it returns can be read without stalling.
+pub fn parse_headers(raw: &[u8]) -> Result<(Vec<MailHeader<'_>>, usize), MailParseError> {
+    let (headers, end) = mailparse::parse_headers(raw)?;
+    let source = raw.get(..end).unwrap_or(raw);
+    if !folding_is_cheap(source) || !header_decoding_is_cheap(source) {
+        return Err(COSTLY);
+    }
+    Ok((headers, end))
 }
 
 /// The text of a part. A body sent without a transfer encoding is read as UTF-8

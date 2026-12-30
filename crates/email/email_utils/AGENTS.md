@@ -38,7 +38,7 @@ checks. Used across email crates, `services/email_service` and `services/calenda
 - Walk parsed messages with loops, not recursion; reply stripping checks depth before it
   recurses.
 - Async code reads a batch through `off_async_workers`: one limit for the whole process.
-- Ask `mime::mime_is_cheap_to_parse` before `mailparse::parse_mail`: some letters take it hours.
+- Parse mail with `mime::{parse_mail, parse_headers}`, never `mailparse`'s: some letters take it hours.
 - Gather a body's text once, never per element: that costs text times nesting depth.
 - Keep the `reparent_children` override in `bounded_html`'s sink until ego-tree fixes
   child reparenting (plain scraper drops nodes).

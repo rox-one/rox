@@ -2,20 +2,34 @@ use std::time::{Duration, Instant};
 
 use mailparse::MailHeaderMap as _;
 
-use super::mime_is_cheap_to_parse;
+use super::{mime_is_cheap_to_parse, parse_headers, parse_mail};
 
 #[test]
 fn only_a_message_built_to_be_slow_is_refused() {
     let word = "=?UTF-8?B?0J/RgNC40LLQtdGC?= ";
     let recipients = format!("To: {}\r\n\r\nHello", word.repeat(1000));
     let table = format!("Subject: Table\r\n\r\n{}", "a * b = c; ".repeat(100_000));
+    // Lines of a database dump begin like a delimiter and are none.
+    let dump = format!(
+        "Content-Type: multipart/mixed; boundary=\"dump-1\"\r\n\r\n--dump-1\r\n\r\n{}--dump-1--\r\n",
+        "--\r\n-- Name: a; Type: TABLE\r\n--\r\n".repeat(100_000)
+    );
     let long_name = "Content-Disposition: attachment; \
         filename*0*=UTF-8''%D0%9F; filename*1*=%D1%80; filename*2=.txt\r\n\r\nHello";
-    for mail in [recipients.as_str(), table.as_str(), long_name] {
+    for mail in [
+        recipients.as_str(),
+        table.as_str(),
+        dump.as_str(),
+        long_name,
+    ] {
         assert!(mime_is_cheap_to_parse(mail.as_bytes()), "{}", &mail[..40]);
         // What the check lets through is read at once.
         let started = Instant::now();
-        let parsed = mailparse::parse_mail(mail.as_bytes()).unwrap();
+        let parsed = parse_mail(mail.as_bytes()).unwrap();
+        assert_eq!(
+            parse_headers(mail.as_bytes()).unwrap().0.len(),
+            parsed.headers.len()
+        );
         parsed.headers.get_first_value("To");
         parsed.get_content_disposition();
         assert!(started.elapsed() < Duration::from_secs(5));
@@ -34,6 +48,16 @@ fn only_a_message_built_to_be_slow_is_refused() {
         format!("Subject: {}\r\n\r\n", "=?".repeat(500_000)),
         format!("Subject:=?{}\r\n\r\n", "?=a".repeat(500_000)),
         format!("Subject: x\n{}\r\n", "\t\n".repeat(1_000_001)),
+        // Every delimiter begins a part. One is the beginning of the other here.
+        format!(
+            "Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\n\
+             Content-Type: multipart/mixed; boundary=xy\r\n\r\n{}",
+            "--xy\r\n\r\n".repeat(10_001)
+        ),
+        format!(
+            "Content-Type: multipart/mixed; boundary=\"=?utf-8?Q?x=0Ay?=\"\r\n\r\n{}",
+            "--x\ny\r\n\r\n".repeat(10_001)
+        ),
         // Every multipart looks for its own boundary in all that follows.
         format!("{nested}{}", "-".repeat(5_000_000)),
         // Every end of a word is counted from the start of the line.
@@ -61,6 +85,9 @@ fn only_a_message_built_to_be_slow_is_refused() {
             "-".repeat(3_000_000)
         ),
     ] {
-        assert!(!mime_is_cheap_to_parse(mail.as_bytes()), "{}", &mail[..40]);
+        assert!(parse_mail(mail.as_bytes()).is_err(), "{}", &mail[..40]);
+        if mail.starts_with("Subject") {
+            assert!(parse_headers(mail.as_bytes()).is_err(), "{}", &mail[..40]);
+        }
     }
 }

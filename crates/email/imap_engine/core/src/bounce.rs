@@ -134,7 +134,7 @@ fn delivery_blocks(body: &str, out: &mut Vec<DeliveryReport>) {
         if out.len() >= MAX_REPORTS {
             break;
         }
-        let Ok((headers, _)) = mailparse::parse_headers(block.trim().as_bytes()) else {
+        let Ok((headers, _)) = email_utils::mime::parse_headers(block.trim().as_bytes()) else {
             continue;
         };
         let Some(recipient) = field(&headers, "final-recipient")
@@ -166,7 +166,7 @@ fn delivery_blocks(body: &str, out: &mut Vec<DeliveryReport>) {
 }
 
 fn feedback(body: &[u8], report: &mut Complaint) {
-    let Ok((headers, _)) = mailparse::parse_headers(body) else {
+    let Ok((headers, _)) = email_utils::mime::parse_headers(body) else {
         return;
     };
     if let Some(value) = field(&headers, "feedback-type") {
@@ -192,7 +192,7 @@ use text::text_bounce;
 pub fn classify(mime: &[u8]) -> Classification {
     let mut out = Classification::default();
     let header_window = &mime[..mime.len().min(MAX_HEADER_BYTES)];
-    let Ok((headers, offset)) = mailparse::parse_headers(header_window) else {
+    let Ok((headers, offset)) = email_utils::mime::parse_headers(header_window) else {
         return out;
     };
     let subject = field(&headers, "subject").unwrap_or_default();
@@ -245,7 +245,7 @@ pub fn classify(mime: &[u8]) -> Classification {
     {
         return out;
     }
-    let Ok(parsed) = mailparse::parse_mail(mime) else {
+    let Ok(parsed) = email_utils::mime::parse_mail(mime) else {
         return out;
     };
     let mut complaint = Complaint::default();
@@ -274,7 +274,7 @@ pub fn classify(mime: &[u8]) -> Classification {
             | "text/rfc822-headers"
             | "text/rfc822-header" => {
                 if let Ok(body) = part.get_body_raw()
-                    && let Ok((original, _)) = mailparse::parse_headers(&body)
+                    && let Ok((original, _)) = email_utils::mime::parse_headers(&body)
                 {
                     if out.original_message_id.is_none() {
                         out.original_message_id = field(&original, "message-id");
@@ -299,7 +299,8 @@ pub fn classify(mime: &[u8]) -> Classification {
                         .take_while(|line| !line.is_empty())
                         .collect::<Vec<_>>()
                         .join("\n");
-                    if let Ok((original, _)) = mailparse::parse_headers(headers.as_bytes()) {
+                    if let Ok((original, _)) = email_utils::mime::parse_headers(headers.as_bytes())
+                    {
                         out.original_message_id = field(&original, "message-id");
                     }
                 }

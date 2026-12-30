@@ -38,3 +38,17 @@ fn distinguish_delayed_delivery_from_final_failure_quoting_temporary_response() 
         assert_eq!(classification.delivery[0].status.as_deref(), Some("4.4.1"));
     }
 }
+
+#[test]
+fn a_costly_report_hidden_in_base64_does_not_hold_the_thread() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    let block = format!("Final-Recipient: rfc822; =?{}", "?=a".repeat(500_000));
+    let message = format!(
+        "Content-Type: multipart/report; boundary=a\r\n\r\n--a\r\nContent-Type: message/delivery-status\r\nContent-Transfer-Encoding: base64\r\n\r\n{}\r\n--a--",
+        STANDARD.encode(block)
+    );
+    let started = std::time::Instant::now();
+    assert!(classify(message.as_bytes()).delivery.is_empty());
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
