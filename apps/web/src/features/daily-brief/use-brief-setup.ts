@@ -129,7 +129,10 @@ export function useBriefSetup(
     },
     openExternalChat: (chatId) => {
       onLeave();
-      navigate({ route: externalChatRoute, params: { chatId } });
+      fireAndForget(
+        navigate({ route: externalChatRoute, params: { chatId } }),
+        'daily-brief'
+      );
     },
   };
 

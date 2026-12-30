@@ -5,6 +5,7 @@ import {
   type CollabMarkdownControls,
   CollabMarkdownEditor,
 } from '@core/collab-surface/CollabMarkdownEditor';
+import { fireAndForget } from '@core/util/fireAndForget';
 import Trash from '@icon/system/regular/x.svg';
 import {
   $isSyncedBlockNode,
@@ -125,7 +126,8 @@ export function SyncedBlock(props: SyncedBlockDecoratorProps) {
   // Recheck access while mounted, so a revoked viewer loses the content (and
   // its export) without reopening the host.
   const recheck = setInterval(() => {
-    if (document.visibilityState === 'visible' && !isDraft()) refetch();
+    if (document.visibilityState === 'visible' && !isDraft())
+      fireAndForget(refetch(), 'synced-block');
   }, ACCESS_RECHECK_MS);
   onCleanup(() => clearInterval(recheck));
 
