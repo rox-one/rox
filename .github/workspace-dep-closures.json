@@ -10170,6 +10170,8 @@
       "crates/platform/config/rox_env",
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack",
       "services/call_recording_preview_service"
     ],
@@ -10178,6 +10180,8 @@
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
       "crates/testing/capsolver_emulator",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack"
     ],
     "channel_bots_core": [
@@ -11196,6 +11200,8 @@
       "crates/platform/http/rox_rpc_build",
       "crates/platform/http/rox_tower_layers",
       "crates/platform/rox_entrypoint",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack",
       "services/code_execution_service"
     ],
@@ -14413,6 +14419,8 @@
       "crates/platform/config/rox_env",
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack",
       "services/dataloss_prevention_service"
     ],
@@ -19868,7 +19876,9 @@
       "crates/platform/rox_entrypoint",
       "crates/types/ids/computer_id",
       "crates/types/ids/pairing_id",
+      "crates/types/ids/rox_user_id",
       "crates/types/models/computer_types",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack",
       "services/firecracker_host_service"
     ],
@@ -20878,6 +20888,8 @@
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
       "crates/testing/gmail_emulator",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack"
     ],
     "google_token": [
@@ -23997,6 +24009,8 @@
       "crates/platform/config/rox_env",
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack",
       "services/image_optimizer_service"
     ],
@@ -25998,6 +26012,8 @@
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
       "crates/testing/model_emulator",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack"
     ],
     "model_error_response": [
@@ -29265,6 +29281,8 @@
       "crates/platform/config/rox_env",
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack"
     ],
     "rox_env": [
@@ -38085,6 +38103,8 @@
       "crates/platform/config/rox_env",
       "crates/platform/config/rox_env_var",
       "crates/platform/rox_entrypoint",
+      "crates/types/ids/rox_user_id",
+      "crates/types/primitives/cowlike",
       "crates/workspace_hack",
       "services/worker_trigger_service"
     ],

@@ -276,6 +276,9 @@ impl RoxEntrypoint {
     /// consume self, initialize this binary, and return a proof that it was initialized [InitializedEntrypoint]
     pub fn init(self) -> InitializedEntrypoint {
         let _ = dotenvy::dotenv();
+        if let Some(ids) = rox_env_var::maybe_read_env("ROX_STAFF_USER_IDS") {
+            rox_user_id::staff::initialize_staff_registry(&ids);
+        }
         std::panic::set_hook(Box::new(tracing_panic::panic_hook));
         install_rootcause_hooks();
         let dependency_filter = DependencyLogFilter {

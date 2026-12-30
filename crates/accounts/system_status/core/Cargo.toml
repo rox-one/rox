@@ -10,7 +10,7 @@ test-utils = []
 [dependencies]
 workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
 chrono = { workspace = true, features = ["serde"] }
-rox_user_id = { workspace = true, features = ["staff-env"] }
+rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 rootcause = { workspace = true }
 serde = { workspace = true }

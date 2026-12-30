@@ -18,7 +18,7 @@ enterprise = { workspace = true, features = ["outbound"] }
 entity_access_db_utils = { workspace = true }
 entity_registry_db_utils = { workspace = true }
 futures = { workspace = true }
-rox_user_id = { workspace = true, features = ["staff-env"] }
+rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 pg_conflict_retry = { workspace = true }
 shared_types = { workspace = true, default-features = true }

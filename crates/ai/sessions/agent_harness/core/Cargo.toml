@@ -37,7 +37,7 @@ genai_telemetry = { workspace = true }
 harness_id = { workspace = true }
 integrations_core = { workspace = true }
 jev_classifier_core = { workspace = true }
-rox_user_id = { workspace = true, features = ["staff-env"] }
+rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 messages_core = { workspace = true, default-features = true, features = ["broker"] }
 model_notifications = { workspace = true }

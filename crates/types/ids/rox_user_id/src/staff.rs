@@ -183,7 +183,6 @@ pub fn normalize_staff_principal(input: &str) -> Option<String> {
 
 static GLOBAL_STAFF_REGISTRY: OnceLock<RwLock<StaffRegistry>> = OnceLock::new();
 
-#[cfg(any(test, feature = "staff-env"))]
 fn parse_staff_ids(raw: &str) -> StaffRegistry {
     let mut registry = StaffRegistry::new();
     let trimmed = raw.trim();
@@ -201,19 +200,15 @@ fn parse_staff_ids(raw: &str) -> StaffRegistry {
     registry
 }
 
-/// Returns the process-wide managed staff registry. Server consumers enable
-/// `staff-env` for initial grants. Client builds start with no grants.
+/// Seeds the initial exact grants during server startup. A previously
+/// initialized registry (including a database refresh) always wins.
+pub fn initialize_staff_registry(raw: &str) {
+    GLOBAL_STAFF_REGISTRY.get_or_init(|| RwLock::new(parse_staff_ids(raw)));
+}
+
+/// Returns the process-wide registry. Clients and unconfigured servers start empty.
 pub fn global_staff_registry() -> &'static RwLock<StaffRegistry> {
-    GLOBAL_STAFF_REGISTRY.get_or_init(|| {
-        #[cfg(feature = "staff-env")]
-        let registry = rox_env_var::maybe_read_env("ROX_STAFF_USER_IDS")
-            .as_deref()
-            .map(parse_staff_ids)
-            .unwrap_or_default();
-        #[cfg(not(feature = "staff-env"))]
-        let registry = StaffRegistry::new();
-        RwLock::new(registry)
-    })
+    GLOBAL_STAFF_REGISTRY.get_or_init(RwLock::default)
 }
 
 /// Checks whether an exact user id is registered as staff in the process-wide managed registry.
@@ -309,6 +304,16 @@ mod tests {
 
         registry.revoke_user_id("macro|operator@rox.one");
         assert!(!registry.is_staff_user("macro|operator@rox.one"));
+    }
+
+    #[test]
+    fn a_late_bootstrap_cannot_add_grants_to_an_initialized_registry() {
+        let active = "macro|current-staff@example.invalid";
+        let stale = "macro|stale-bootstrap@example.invalid";
+        let _guard = ScopedStaffGrant::grant(active);
+        initialize_staff_registry(stale);
+        assert!(is_registered_staff(active));
+        assert!(!is_registered_staff(stale));
     }
 
     #[test]

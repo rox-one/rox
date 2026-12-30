@@ -123,7 +123,7 @@ rox_middleware = { workspace = true, default-features = false, features = ["clou
 rox_queues = { workspace = true }
 rox_rpc = { workspace = true }
 rox_tower_layers = { workspace = true }
-rox_user_id = { workspace = true, features = ["staff-env"] }
+rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 mcp_auth_proxy = { workspace = true }
 mcp_toolset = { workspace = true }
