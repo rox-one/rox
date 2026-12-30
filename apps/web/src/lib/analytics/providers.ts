@@ -1,7 +1,7 @@
 import { GOOGLE_ADS_ID } from '@app/lib/analytics/googleConversions';
 
 export const initializeGoogleAnalytics = () => {
-  const G_ID = (import.meta.env.VITE_ROX_GA_ID ?? '');
+  const G_ID = import.meta.env.VITE_ROX_GA_ID ?? '';
   if (!G_ID) return;
 
   // Google Analytics
@@ -19,13 +19,13 @@ export const initializeGoogleAnalytics = () => {
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', '${G_ID}', { send_page_view: false });
-    gtag('config', '${GOOGLE_ADS_ID}');
+    ${GOOGLE_ADS_ID ? `gtag('config', '${GOOGLE_ADS_ID}');` : ''}
   `;
   document.head.appendChild(gaInit);
 };
 
 export const initializeMetaPixel = () => {
-  const PIXEL_ID = (import.meta.env.VITE_ROX_META_PIXEL_ID ?? '');
+  const PIXEL_ID = import.meta.env.VITE_ROX_META_PIXEL_ID ?? '';
   if (!PIXEL_ID) return;
 
   const fbqInit = document.createElement('script');
