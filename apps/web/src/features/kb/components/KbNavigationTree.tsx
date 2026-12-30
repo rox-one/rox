@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isDesktopPlatform } from '@core/util/platform';
 import FolderSimpleIcon from '@icon/system/regular/folder-simple.svg';
@@ -32,6 +33,8 @@ export interface KbNavigationTreeModel {
   bootstrapData: Accessor<KbBootstrapResponse | undefined>;
   activeDatabaseId: Accessor<string | undefined>;
   visibleTags: Accessor<readonly { name: string; count: number }[]>;
+  /** Signed-in account; the desktop app lists its local folders. */
+  accountId?: Accessor<string | undefined>;
   deleteSmartGroupPending?: Accessor<boolean>;
   onDeleteSmartGroup?: (smartGroupId: string) => Promise<void> | void;
 }
@@ -39,6 +42,7 @@ export interface KbNavigationTreeModel {
 function useContextNavigationModel(): KbNavigationTreeModel {
   const kb = useKb();
   const deleteSmartGroup = useDeleteKbSmartGroupMutation();
+  const accountId = useUserId();
 
   const onDeleteSmartGroup = async (smartGroupId: string) => {
     const current = kb.scope();
@@ -63,6 +67,7 @@ function useContextNavigationModel(): KbNavigationTreeModel {
     bootstrapData: () => kb.bootstrapQuery.data,
     activeDatabaseId: kb.activeDatabaseId,
     visibleTags: kb.visibleTags,
+    accountId,
     deleteSmartGroupPending: () => deleteSmartGroup.isPending,
     onDeleteSmartGroup,
   };
@@ -412,8 +417,8 @@ export function KbNavigationTree(props: {
         </Show>
       </div>
 
-      <Show when={isDesktopPlatform()}>
-        <KbLocalFolders />
+      <Show when={isDesktopPlatform() && nav.accountId?.()} keyed>
+        {(accountId) => <KbLocalFolders accountId={accountId} />}
       </Show>
 
       {/* Database-wide Tags */}

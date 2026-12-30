@@ -735,23 +735,23 @@ export function KbDialogs() {
                       isLoading={
                         smartRulesQuery.isPending && !smartRulesQuery.data
                       }
+                      loadFailed={smartRulesQuery.isLoadingError}
+                      onRetryLoad={() =>
+                        fireAndForget(smartRulesQuery.refetch(), 'kb')
+                      }
                       isMutating={isSmartRuleMutating()}
                       onClose={close}
                       onCreateRule={async (draft) => {
-                        try {
-                          await createSmartRule.mutateAsync({
-                            databaseId: draft.databaseId,
-                            name: draft.name,
-                            enabled: draft.enabled,
-                            triggerKind: draft.triggerKind,
-                            scheduleIntervalMinutes:
-                              draft.scheduleIntervalMinutes,
-                            filterQuery: draft.filterQuery,
-                            actions: draft.actions,
-                          });
-                        } catch {
-                          toast.failure(t('kb.saveError'));
-                        }
+                        await createSmartRule.mutateAsync({
+                          databaseId: draft.databaseId,
+                          name: draft.name,
+                          enabled: draft.enabled,
+                          triggerKind: draft.triggerKind,
+                          scheduleIntervalMinutes:
+                            draft.scheduleIntervalMinutes,
+                          filterQuery: draft.filterQuery,
+                          actions: draft.actions,
+                        });
                       }}
                       onToggleRule={async (ruleId, enabled) => {
                         try {
