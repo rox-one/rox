@@ -5,7 +5,7 @@ use super::{
         CachedResourcePresence, CalDavError, CalendarResource, DiscoveredAccount, ICloudCalDav,
         ICloudEndpoint,
     },
-    icloud_connection::PgICloudConnections,
+    icloud_connection::{PgICloudConnections, erase_events, owner_open},
 };
 use calendar_events_core::independent_connection::{
     IndependentConnectionError as Error, IndependentConnectionScope,
@@ -58,23 +58,37 @@ pub struct DueICloudCollection {
     /// Selected collection.
     pub collection: Uuid,
 }
+/// Why a calendar is read now.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ICloudReadReason {
+    /// Its scheduled time has come.
+    Due,
+    /// Its owner asked. This needn't wait for the schedule, but leaves a minute
+    /// after the last complete read and the whole wait after one recorded as
+    /// failed or unfinished.
+    Owner,
+}
 /// PostgreSQL store for the independent CalDAV lane.
 pub struct PgICloudSync(pub PgPool);
 fn unavailable(_: sqlx::Error) -> Error {
     Error::Unavailable
 }
+/// Exact live connection of a real person whose account is open, locked for
+/// this transaction.
 pub(crate) async fn assert_current(
     tx: &mut Transaction<'_, Postgres>,
     scope: &IndependentConnectionScope,
 ) -> Result<(String, String), Error> {
     scope.validate()?;
-    sqlx::query_as::<_,(String,String)>(r#"
+    sqlx::query_as::<_,(String,String)>(concat!(r#"
     SELECT c.verified_principal,c.calendar_home FROM calendar_independent_connections c
       JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
     WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
       AND c.provider='icloud_caldav' AND c.status='active' AND c.verified_principal IS NOT NULL AND c.calendar_home IS NOT NULL
-      AND NOT COALESCE(u."isAgent",false) FOR UPDATE OF c
- "#).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(scope.generation).fetch_optional(&mut **tx)
+      AND NOT COALESCE(u."isAgent",false)
+      AND "#,owner_open!(),r#"
+    FOR UPDATE OF c
+ "#)).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(scope.generation).fetch_optional(&mut **tx)
     .await.map_err(unavailable)?.ok_or(Error::Changed)
 }
 impl PgICloudSync {
@@ -207,22 +221,29 @@ impl PgICloudSync {
         if count != 1 {
             return Err(Error::Changed);
         }
+        // No one can read the events of an unselected calendar, and selecting
+        // it again reads them anew.
+        if !selected {
+            erase_events(&mut tx, scope.connection, Some(collection)).await?;
+        }
         tx.commit().await.map_err(unavailable)
     }
-    /// Claim one due selected calendar. No database lock is held during provider I/O.
+    /// Claim one selected calendar, due or sooner if its owner asked. No database lock is held during provider I/O.
     pub async fn claim(
         &self,
         scope: &IndependentConnectionScope,
         collection: Uuid,
+        reason: ICloudReadReason,
     ) -> Result<ICloudSyncLease, Error> {
         let mut tx = self.0.begin().await.map_err(unavailable)?;
         let (_, home) = assert_current(&mut tx, scope).await?;
         let nonce = Uuid::now_v7();
         let (href,selection_generation):(String,i64)=sqlx::query_as(r#"
       UPDATE calendar_independent_collections SET lease_id=$3,lease_until=now()+make_interval(secs=>$4::double precision)
-      WHERE connection_id=$1 AND id=$2 AND selected AND next_due_at<=now() AND (lease_id IS NULL OR lease_until<=now()) AND (write_lease_until IS NULL OR write_lease_until<=now())
+      WHERE connection_id=$1 AND id=$2 AND selected AND (next_due_at<=now() OR ($5 AND NOT reconcile_pending AND last_synced_at<=now()-interval '1 minute')) AND (lease_id IS NULL OR lease_until<=now()) AND (write_lease_until IS NULL OR write_lease_until<=now())
       RETURNING href,selection_generation
     "#).bind(scope.connection).bind(collection).bind(nonce).bind(LEASE_SECONDS as f64)
+      .bind(reason == ICloudReadReason::Owner)
       .fetch_optional(&mut *tx).await.map_err(unavailable)?.ok_or(Error::Changed)?;
         let endpoint = ICloudEndpoint::from_server_href(&href).map_err(|_| Error::Invalid)?;
         let home = ICloudEndpoint::from_server_href(&home).map_err(|_| Error::Invalid)?;
@@ -388,7 +409,7 @@ impl PgICloudSync {
         pilot_owner_ids: &[Uuid],
         limit: i64,
     ) -> Result<Vec<DueICloudCollection>, Error> {
-        let rows:Vec<(Uuid,String,Uuid,i64,Uuid)>=sqlx::query_as(r#"
+        let rows:Vec<(Uuid,String,Uuid,i64,Uuid)>=sqlx::query_as(concat!(r#"
           SELECT c.owner_uuid,c.owner_user_id,c.id,c.generation,k.id
           FROM calendar_independent_collections k
           JOIN calendar_independent_connections c ON c.id=k.connection_id
@@ -396,8 +417,9 @@ impl PgICloudSync {
           WHERE c.owner_uuid=ANY($2::uuid[]) AND c.status='active' AND c.provider='icloud_caldav' AND c.verified_principal IS NOT NULL
             AND c.calendar_home IS NOT NULL AND k.selected AND k.next_due_at<=now()
             AND (k.lease_id IS NULL OR k.lease_until<=now()) AND (k.write_lease_until IS NULL OR k.write_lease_until<=now()) AND NOT COALESCE(u."isAgent",false)
+            AND "#,owner_open!(),r#"
           ORDER BY k.next_due_at,k.id LIMIT $1
-        "#).bind(limit.clamp(1,20)).bind(pilot_owner_ids).fetch_all(&self.0).await.map_err(unavailable)?;
+        "#)).bind(limit.clamp(1,20)).bind(pilot_owner_ids).fetch_all(&self.0).await.map_err(unavailable)?;
         Ok(rows
             .into_iter()
             .map(
@@ -414,18 +436,16 @@ impl PgICloudSync {
             .collect())
     }
 
-    /// Run one trusted owner-scoped bounded read. No global worker or public API
-    /// is composed until the calendar projection and rollout gates are ready.
+    /// Run one trusted owner-scoped bounded read of a claimed calendar.
     pub async fn sync_window<K: Kms>(
         &self,
         store: &PgICloudConnections<K>,
         transport: &ICloudCalDav,
-        scope: &IndependentConnectionScope,
-        collection: Uuid,
+        lease: ICloudSyncLease,
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<(), Error> {
-        let lease = self.claim(scope, collection).await?;
+        let scope = &lease.scope;
         let auth = match store.credentials(scope).await {
             Ok(auth) => auth,
             Err(e) => {

@@ -21,7 +21,7 @@ use calendar_events_outbound::{
     },
     icloud_connection::{ICloudConnectionSummary, ICloudCredentials, PgICloudConnections},
     icloud_projection::{ICloudProjectionRange, PgICloudProjection},
-    icloud_sync::{ICloudCollectionSummary, PgICloudSync},
+    icloud_sync::{DueICloudCollection, ICloudCollectionSummary, ICloudReadReason, PgICloudSync},
     icloud_writes::{ICloudWriteRequest, ICloudWriteStatus, PgICloudWrites},
 };
 use chrono::{DateTime, Duration, NaiveDate, Utc};
@@ -96,12 +96,31 @@ impl ICloudHost {
                 let now = Utc::now();
                 tokio::select! {
                    _ = cancel.cancelled()=>return,
-                   result=self.sync.sync_window(&self.store,&self.transport,&job.scope,job.collection,now-Duration::days(90),now+Duration::days(180))=>{
+                   result=self.read_due(&job,now)=>{
                       if matches!(result,Err(IndependentConnectionError::Unavailable)){tracing::warn!("iCloud calendar read temporarily unavailable")}
                    }
                 }
             }
         }
+    }
+    async fn read_due(
+        &self,
+        job: &DueICloudCollection,
+        now: DateTime<Utc>,
+    ) -> Result<(), IndependentConnectionError> {
+        let lease = self
+            .sync
+            .claim(&job.scope, job.collection, ICloudReadReason::Due)
+            .await?;
+        self.sync
+            .sync_window(
+                &self.store,
+                &self.transport,
+                lease,
+                now - Duration::days(90),
+                now + Duration::days(180),
+            )
+            .await
     }
     async fn admit_discovery(&self, owner: &Owner) -> Result<(), ApiError> {
         // Bound attempts across replicas by canonical owner, without storing the
@@ -110,6 +129,10 @@ impl ICloudHost {
        INSERT INTO calendar_icloud_enrollment_limits(owner_uuid,window_started_at,attempts)
        SELECT u.rox_user_id,clock_timestamp(),1 FROM "User" u
        WHERE u.id=$2 AND u.rox_user_id=$1 AND NOT COALESCE(u."isAgent",false)
+         AND NOT EXISTS (
+            SELECT 1 FROM account_user_links link JOIN accounts account ON account.id=link.account_id
+            WHERE (link.user_profile_id=u.id OR link.rox_user_id=u.rox_user_id)
+              AND account.status IN ('closed','suspended'))
        ON CONFLICT(owner_uuid) DO UPDATE SET
           window_started_at=CASE WHEN calendar_icloud_enrollment_limits.window_started_at+interval '10 minutes'<=clock_timestamp()
               THEN clock_timestamp() ELSE calendar_icloud_enrollment_limits.window_started_at END,
@@ -711,12 +734,15 @@ async fn sync(
         return Err(ApiError::Invalid);
     }
     let scope = owner.scope(id, input.generation)?;
+    let lease = host
+        .sync
+        .claim(&scope, collection, ICloudReadReason::Owner)
+        .await?;
     host.sync
         .sync_window(
             &host.store,
             &host.transport,
-            &scope,
-            collection,
+            lease,
             input.starts_at,
             input.ends_at,
         )
