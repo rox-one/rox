@@ -75,7 +75,11 @@ export function ColumnMenuDrawer(props: ColumnMenuProps) {
     >
       <MobileDrawer.Portal>
         <MobileDrawer.Overlay />
-        <MobileDrawer.Content aria-label={`${props.column.name} column`}>
+        <MobileDrawer.Content
+          aria-label={t('databaseEditor.columnNamed', {
+            name: props.column.name,
+          })}
+        >
           <MobileDrawer.Handle />
           <div class="shrink-0 px-4 pb-4">
             <p class="text-sm font-medium break-words text-ink-muted">

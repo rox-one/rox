@@ -13,6 +13,7 @@ import {
   formatBoolean,
   formatDate,
   formatDateValue,
+  formatNumber,
   formatTimeRange,
   UNTRANSLATED_LOCALE,
 } from './formatting';
@@ -144,6 +145,12 @@ describe('in the interface language', () => {
     expect(formatDateValue(at, true, true, now)).toBe('11月26日 14:30');
     preferences.timeFormat = '12-hour';
     expect(formatDateValue(at, true, true, now)).toBe('11月26日 午後2:30');
+  });
+
+  it('writes a number the way the interface language does', () => {
+    expect(formatNumber(1234.5)).toBe('1,234.5');
+    setInterfaceLanguage('ru');
+    expect(formatNumber(1234.5).replace(/\s/, ' ')).toBe('1 234,5');
   });
 
   it('keeps the US English format for a surface not translated yet', async () => {

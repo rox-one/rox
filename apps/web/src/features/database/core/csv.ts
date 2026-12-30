@@ -89,7 +89,7 @@ export function databaseCsvMessage(failure: DatabaseCsvFailure): string {
       t('databaseEditor.csvTooLarge', { size: MAX_CSV_BYTES / MEBIBYTE })
     )
     .with({ kind: 'malformed' }, ({ row, message }) =>
-      t('databaseEditor.csvMalformed', { row, message })
+      t('databaseEditor.csvMalformed', { row: String(row), message })
     )
     .with({ kind: 'no-header' }, () => t('databaseEditor.csvNoHeader'))
     .with({ kind: 'too-many-columns' }, () =>
@@ -102,7 +102,7 @@ export function databaseCsvMessage(failure: DatabaseCsvFailure): string {
       t('databaseEditor.csvLongColumn', { column, max: MAX_COLUMN_NAME })
     )
     .with({ kind: 'long-row' }, ({ row }) =>
-      t('databaseEditor.csvLongRow', { row })
+      t('databaseEditor.csvLongRow', { row: String(row) })
     )
     .exhaustive();
 }

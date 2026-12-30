@@ -114,7 +114,7 @@ export function createDatabaseTransfers(props: {
     return importDatabaseTable(props.detail.database.id, request).map(
       (table) => {
         props.onImported(table.id);
-        toast.success('CSV imported');
+        toast.success(t('databaseEditor.csvImported'));
       }
     );
   }

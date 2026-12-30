@@ -129,7 +129,9 @@ export function createViewControls(props: DatabaseToolbarProps) {
     failureMessage: (failure: DatabaseOpFailure) =>
       databaseOpMessage(failure, 'view'),
     emptyName: {
-      message: t('databaseView.enterViewName'),
+      get message() {
+        return t('databaseView.enterViewName');
+      },
       onBlur: 'keep-editing',
     },
     input: () => renameInput,

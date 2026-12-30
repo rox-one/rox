@@ -60,6 +60,7 @@ export function NewTableTab(props: {
     >
       <input
         aria-label={t('databaseEditor.tableName')}
+        data-table-name-input
         placeholder={t('databaseEditor.tableName')}
         class="w-32 min-w-0 bg-transparent text-xs font-medium text-ink outline-none placeholder:text-ink-placeholder"
         value={name()}

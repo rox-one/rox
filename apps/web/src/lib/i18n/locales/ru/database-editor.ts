@@ -66,7 +66,7 @@ export default {
   relatedTableUnavailable: 'Связанная таблица недоступна.',
   copyLink: 'Скопировать ссылку',
   copyId: 'Скопировать ID',
-  unfavorite: 'Убрать из избранного',
+  unfavorite: 'Удалить из избранного',
   favorite: 'Добавить в избранное',
   download: 'Скачать',
   currentTableCsv: 'Текущую таблицу в CSV',
@@ -306,7 +306,7 @@ export default {
     other: '{{count}} записи',
   },
   openAllCount: {
-    one: 'Открыть всю {{count}} запись',
+    one: 'Открыть все {{count}} запись',
     few: 'Открыть все {{count}} записи',
     many: 'Открыть все {{count}} записей',
     other: 'Открыть все {{count}} записи',
@@ -441,4 +441,10 @@ export default {
   mentionEvent: 'Событие',
   mentionRow: 'Строка',
   mentionItem: 'Элемент',
+  columnFiltered: '{{name}}, есть фильтр',
+  columnOptions: 'Варианты столбца «{{name}}»',
+  columnFormula: 'Формула столбца «{{name}}»',
+  columnNamed: 'Столбец «{{name}}»',
+  linkCopied: 'Ссылка скопирована',
+  csvImported: 'CSV импортирован',
 };

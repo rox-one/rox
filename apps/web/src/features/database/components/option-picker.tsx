@@ -173,7 +173,9 @@ export function OptionPicker(props: {
       <div
         id={listId}
         role="listbox"
-        aria-label={`${props.column.name} options`}
+        aria-label={t('databaseEditor.columnOptions', {
+          name: props.column.name,
+        })}
         aria-multiselectable={props.column.isMultiSelect}
         class="flex max-h-64 flex-col overflow-y-auto"
       >

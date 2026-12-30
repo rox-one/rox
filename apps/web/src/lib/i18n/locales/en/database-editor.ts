@@ -388,4 +388,10 @@ export default {
   mentionEvent: 'Event',
   mentionRow: 'Row',
   mentionItem: 'Item',
+  columnFiltered: '{{name}}, filtered',
+  columnOptions: '{{name}} options',
+  columnFormula: '{{name}} formula',
+  columnNamed: '{{name}} column',
+  linkCopied: 'Link copied',
+  csvImported: 'CSV imported',
 };
