@@ -46,6 +46,14 @@ impl NotificationQueue for SharedFailFirstQueue {
     async fn delete_message(&self, _receipt_handle: &str) -> Result<(), Report> {
         Ok(())
     }
+
+    async fn defer_message(
+        &self,
+        _receipt_handle: &str,
+        _delay: std::time::Duration,
+    ) -> Result<(), Report> {
+        Ok(())
+    }
 }
 
 struct NoDigest;

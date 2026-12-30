@@ -16,7 +16,10 @@ pub mod signing;
 /// Broker event models for WebSocket notification delivery.
 pub mod websocket_notification_event;
 
-use crate::models::{apple::APNSPushNotification, queue_message::EmailContent};
+use crate::models::{
+    apple::APNSPushNotification,
+    queue_message::{EmailContent, SenderLimit},
+};
 use chrono::{DateTime, Utc};
 use entity_kind::Entity;
 pub use mobile::{DeviceEndpoint, HashedCollapseKey, NotifCollapseKey};
@@ -471,6 +474,11 @@ pub trait NotificationExtEmail: Notification {
     fn rate_limit_config() -> RateLimitConfig;
     /// The actual key for the rate limit bucket.
     fn rate_limit_key(&self) -> RateLimitKey;
+    /// A limit on all emails the same person causes, for types that let one person
+    /// email many others. An email over it is dropped.
+    fn sender_limit(&self) -> Option<SenderLimit> {
+        None
+    }
 }
 
 /// Extension trait for notifications that have a user-facing title and body.

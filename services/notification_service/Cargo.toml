@@ -67,6 +67,7 @@ notification_inbound = { workspace = true  }
 connection_gateway_client = { workspace = true }
 notification_outbound = { workspace = true, default-features = true }
 serde = { workspace = true }
+ses_client = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 sns_client = { workspace = true }

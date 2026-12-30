@@ -52,7 +52,7 @@ fn colleague_joined_is_an_organization_notice_that_links_to_signup() {
             .body
             .contains("href=\"macro-unsubscribe:colleague_joined_rox\"")
     );
-    assert!(email.body.contains("54 W 21st St, Suite 503, New York, NY"));
+    assert!(email.body.contains("Rox LLC"));
     assert!(email.body.contains("/app/signup\""));
     assert!(email.body.contains(">Join Acme</a"));
     assert!(!email.body.contains("referral_code"));
@@ -312,7 +312,7 @@ fn make_invite() -> InviteToMacro {
 }
 
 #[test]
-fn invitation_logos_keep_the_png_aspect_ratio() {
+fn invitation_logos_come_from_the_web_app() {
     let team_invite = InviteToTeamMetadata {
         team_name: "Acme".to_string(),
         team_id: Uuid::nil(),
@@ -329,12 +329,12 @@ fn invitation_logos_keep_the_png_aspect_ratio() {
         make_invite().format_email(),
         make_channel_invite().format_email(),
         team_invite.format_email(),
-        make_colleague_joined().format_email(),
     ] {
         let body = email.body.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(body.contains(
-            r#"src="https://static-file-service.rox.one/file/b911aba9-94a6-435c-aa16-8404739f13b0" width="54" height="36""#
-        ));
+        assert!(body.contains(&format!(
+            r#"src="{}" width="36" height="36""#,
+            crate::logo_url()
+        )));
     }
 }
 
@@ -583,9 +583,7 @@ fn team_invite_text_part_names_the_inviter_team_plan_and_link() {
     let text = free.format_email().text.unwrap();
 
     assert!(
-        text.starts_with(
-            "Alice Example (alice@example.com) invited you to the Acme team on Rox."
-        )
+        text.starts_with("Alice Example (alice@example.com) invited you to the Acme team on Rox.")
     );
     assert!(text.contains(
         "Free to join: there's nothing to pay. Accept the invite to start working with Acme in Rox."
@@ -755,4 +753,45 @@ fn invite_email_shows_a_message_as_plain_words() {
     let body = message(quote.to_string());
     assert!(body.contains("Sign up to read and reply."));
     assert!(!body.contains("Quoted words"));
+}
+
+#[test]
+fn one_persons_invites_share_a_limit_and_reminders_and_paid_teams_do_not_count() {
+    let bucket = |limit: Option<SenderLimit>| limit.unwrap().key.to_hex_string();
+    let team_invite = |invitee_plan, reminder| InviteToTeamMetadata {
+        team_name: "Team".to_string(),
+        team_id: Uuid::nil(),
+        team_invite_id: Uuid::nil(),
+        invited_by: RoxUserIdStr::try_from_email("sender@example.com").unwrap(),
+        role: None,
+        sender_profile_picture_url: None,
+        invitee_plan,
+        reminder,
+        is_agent: false,
+        inviter_name: None,
+    };
+    let call = |sender: &str| CallInvite {
+        title: "Call".to_string(),
+        share_token: "token".to_string(),
+        invited_by: RoxUserIdStr::try_from_email(sender).unwrap(),
+        recipient_email: "guest@example.com".to_string(),
+    };
+
+    let shared = bucket(make_invite().sender_limit());
+    assert_eq!(bucket(call("sender@example.com").sender_limit()), shared);
+    assert_eq!(
+        bucket(team_invite(InviteePlan::Free, false).sender_limit()),
+        shared
+    );
+    assert_ne!(bucket(call("other@example.com").sender_limit()), shared);
+    assert!(
+        team_invite(InviteePlan::Free, true)
+            .sender_limit()
+            .is_none()
+    );
+    assert!(
+        team_invite(InviteePlan::Premium, false)
+            .sender_limit()
+            .is_none()
+    );
 }

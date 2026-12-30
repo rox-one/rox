@@ -4,16 +4,20 @@ use std::sync::Mutex;
 
 const FROM: &str = "no-reply@rox.one";
 
+fn sent_from(name: Option<&str>) -> String {
+    from_header(FROM, from_display_name(name).as_deref())
+}
+
 #[test]
 fn from_header_without_a_name_is_the_bare_address() {
-    assert_eq!(from_header(FROM, None), FROM);
-    assert_eq!(from_header(FROM, Some(" \r\n\t\"\\ ")), FROM);
+    assert_eq!(sent_from(None), FROM);
+    assert_eq!(sent_from(Some(" \r\n\t\"\\ ")), FROM);
 }
 
 #[test]
 fn from_header_quotes_an_ascii_name_marked_as_via_macro() {
     assert_eq!(
-        from_header(FROM, Some("Alice Example")),
+        sent_from(Some("Alice Example")),
         r#""Alice Example (via Rox)" <no-reply@rox.one>"#
     );
 }
@@ -21,17 +25,16 @@ fn from_header_quotes_an_ascii_name_marked_as_via_macro() {
 #[test]
 fn from_header_cannot_be_broken_out_of_by_the_name() {
     assert_eq!(
-        from_header(
-            FROM,
-            Some("Alice \"Admin\" \\\r\nBcc: victim@example.com\" <x@example.com>")
-        ),
+        sent_from(Some(
+            "Alice \"Admin\" \\\r\nBcc: victim@example.com\" <x@example.com>"
+        )),
         r#""Alice Admin Bcc: victim@example.com <x@example.com> (via Rox)" <no-reply@rox.one>"#
     );
 }
 
 #[test]
 fn from_header_caps_the_name() {
-    let header = from_header(FROM, Some(&"x".repeat(100)));
+    let header = sent_from(Some(&"x".repeat(100)));
     assert_eq!(
         header,
         format!("\"{} (via Rox)\" <no-reply@rox.one>", "x".repeat(64))
@@ -41,14 +44,14 @@ fn from_header_caps_the_name() {
 #[test]
 fn from_header_encodes_a_non_ascii_name() {
     assert_eq!(
-        from_header(FROM, Some("José")),
+        sent_from(Some("José")),
         "=?UTF-8?Q?Jos=C3=A9_=28via_Rox=29?= <no-reply@rox.one>"
     );
 }
 
 #[test]
 fn from_header_splits_a_long_non_ascii_name_into_short_encoded_words() {
-    let header = from_header(FROM, Some(&"é".repeat(64)));
+    let header = sent_from(Some(&"é".repeat(64)));
     let (words, address) = header.rsplit_once(' ').unwrap();
     assert_eq!(address, "<no-reply@rox.one>");
 
@@ -96,7 +99,7 @@ struct RecordingEmailService {
 impl EmailServiceOps for RecordingEmailService {
     async fn send_email(&self, email: &OutgoingEmail<'_>) -> Result<(), Report> {
         self.sent.lock().unwrap().push(Sent {
-            from: email.from.clone(),
+            from: from_header(email.from, email.from_name.as_deref()),
             to: email.to.to_owned(),
             reply_to: email.reply_to.map(str::to_owned),
             text_body: email.text_body.map(str::to_owned),

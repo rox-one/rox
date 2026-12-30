@@ -44,9 +44,9 @@ use {
 
 mod api;
 mod config;
-mod env;
 mod model;
 mod notification;
+mod outgoing_mail;
 mod ping;
 mod shown_push_titles;
 mod wiring;
@@ -240,12 +240,13 @@ pub async fn main() -> anyhow::Result<()> {
         db.clone(),
     );
 
-    let ses_client = aws_sdk_sesv2::Client::new(&aws_config);
+    let email_transport =
+        outgoing_mail::transport(&config, aws_sdk_sesv2::Client::new(&aws_config))?;
     let email_adapter = SignedUnsubscribeLinks::new(
         ShownAddresses::new(
             EmailAdapter::new(
-                ses_client,
-                crate::env::SENDER_ADDRESS.clone(),
+                email_transport,
+                outgoing_mail::sender_address(&config)?,
                 config.ses_configuration_set.value().map(str::to_owned),
             ),
             db.clone(),

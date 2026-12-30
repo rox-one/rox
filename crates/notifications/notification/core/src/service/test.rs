@@ -1089,6 +1089,14 @@ impl NotificationQueue for MockQueue {
     async fn delete_message(&self, _receipt_handle: &str) -> Result<(), Report> {
         Ok(())
     }
+
+    async fn defer_message(
+        &self,
+        _receipt_handle: &str,
+        _delay: std::time::Duration,
+    ) -> Result<(), Report> {
+        Ok(())
+    }
 }
 
 impl NotificationQueue for std::sync::Arc<MockQueue> {
@@ -1105,6 +1113,14 @@ impl NotificationQueue for std::sync::Arc<MockQueue> {
 
     async fn delete_message(&self, receipt_handle: &str) -> Result<(), Report> {
         (**self).delete_message(receipt_handle).await
+    }
+
+    async fn defer_message(
+        &self,
+        receipt_handle: &str,
+        delay: std::time::Duration,
+    ) -> Result<(), Report> {
+        (**self).defer_message(receipt_handle, delay).await
     }
 }
 
@@ -2853,6 +2869,7 @@ async fn test_poll_email_digests_noop_when_empty() {
 struct EgressTestQueue {
     messages: Mutex<Vec<RawQueueMessage>>,
     deleted_handles: Mutex<Vec<String>>,
+    deferred: Mutex<Vec<(String, Duration)>>,
 }
 
 impl EgressTestQueue {
@@ -2860,6 +2877,7 @@ impl EgressTestQueue {
         Self {
             messages: Mutex::new(messages),
             deleted_handles: Mutex::new(Vec::new()),
+            deferred: Mutex::new(Vec::new()),
         }
     }
 
@@ -2885,6 +2903,18 @@ impl NotificationQueue for EgressTestQueue {
             .lock()
             .unwrap()
             .push(receipt_handle.to_string());
+        Ok(())
+    }
+
+    async fn defer_message(
+        &self,
+        receipt_handle: &str,
+        delay: std::time::Duration,
+    ) -> Result<(), Report> {
+        self.deferred
+            .lock()
+            .unwrap()
+            .push((receipt_handle.to_string(), delay));
         Ok(())
     }
 }
@@ -2942,6 +2972,7 @@ async fn test_poll_and_deliver_deletes_rate_limited_message() {
     let queue = EgressTestQueue::new(vec![RawQueueMessage {
         body: message,
         receipt_handle: "receipt-rate-limited".to_string(),
+        sent_at: None,
     }]);
     let service = NotificationEgressService {
         queue,
@@ -2986,6 +3017,7 @@ async fn test_poll_and_deliver_times_out_slow_delivery() {
     let queue = EgressTestQueue::new(vec![RawQueueMessage {
         body: message,
         receipt_handle: "receipt-timeout".to_string(),
+        sent_at: None,
     }]);
 
     let service = NotificationEgressService {
@@ -3056,6 +3088,7 @@ async fn test_poll_and_deliver_deletes_message_when_all_ios_failures() {
     let queue = EgressTestQueue::new(vec![RawQueueMessage {
         body: message,
         receipt_handle: "receipt-ios".to_string(),
+        sent_at: None,
     }]);
 
     let service = NotificationEgressService {
@@ -3082,6 +3115,245 @@ async fn test_poll_and_deliver_deletes_message_when_all_ios_failures() {
         vec!["receipt-ios"],
         "Message should be deleted when all failures are iOS"
     );
+}
+
+// ============================================================================
+// Email retry, age and sender limit tests
+// ============================================================================
+
+/// Email sender that counts its tries and can refuse them all.
+#[derive(Default)]
+struct CountingEmailSender {
+    refuse: bool,
+    tries: std::sync::atomic::AtomicUsize,
+}
+
+impl EmailSender for CountingEmailSender {
+    async fn send_email(
+        &self,
+        _recipient: RoxUserIdStr<'_>,
+        _notification_type: &str,
+        _content: &crate::models::queue_message::EmailContent,
+    ) -> Result<(), Report> {
+        self.tries.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if self.refuse {
+            rootcause::bail!("550 refused")
+        }
+        Ok(())
+    }
+}
+
+/// Rate limit port that counts per key, as Redis does.
+#[derive(Default)]
+struct CountingRateLimitPort {
+    counts: Mutex<HashMap<String, u64>>,
+}
+
+impl rate_limit_core::RateLimitPort for CountingRateLimitPort {
+    async fn check(
+        &self,
+        key: RateLimitKey,
+        config: RateLimitConfig,
+    ) -> Result<rate_limit_core::RateLimitCheckResult, Report> {
+        let mut counts = self.counts.lock().unwrap();
+        let count = counts.entry(key.to_hex_string()).or_default();
+        if *count >= config.max_count {
+            return Ok(Err(RateLimitExceeded {
+                current_count: *count,
+                max_count: config.max_count,
+                retry_after: config.window,
+            }));
+        }
+        *count += 1;
+        Ok(Ok(*count))
+    }
+
+    async fn decrement(&self, key: &RateLimitKey) -> Result<(), Report> {
+        let mut counts = self.counts.lock().unwrap();
+        *counts.entry(key.to_hex_string()).or_default() -= 1;
+        Ok(())
+    }
+}
+
+type EmailEgress = NotificationEgressService<
+    EgressTestQueue,
+    MockRepository,
+    MockRealtimeSender,
+    MockMobileSender,
+    CountingEmailSender,
+    rate_limit_core::RateLimitServiceImpl<CountingRateLimitPort>,
+    MockEgressStateMachine,
+    MockDigestBatcher,
+>;
+
+fn email_egress(refuse: bool, messages: Vec<RawQueueMessage>) -> EmailEgress {
+    NotificationEgressService {
+        queue: EgressTestQueue::new(messages),
+        repository: MockRepository::new(),
+        realtime: MockRealtimeSender,
+        mobile: MockMobileSender,
+        email: CountingEmailSender {
+            refuse,
+            ..Default::default()
+        },
+        rate_limiter: rate_limit_core::RateLimitServiceImpl {
+            repo: CountingRateLimitPort::default(),
+        },
+        state_machine: MockEgressStateMachine,
+        digest_batcher: MockDigestBatcher,
+    }
+}
+
+impl EmailEgress {
+    fn tries(&self) -> usize {
+        self.email.tries.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn deferred(&self) -> Vec<(String, Duration)> {
+        self.queue.deferred.lock().unwrap().clone()
+    }
+}
+
+/// A queued email with its own rate limit bucket.
+fn queued_email(
+    handle: &str,
+    age: chrono::Duration,
+    sender_limit: Option<crate::models::queue_message::SenderLimit>,
+) -> RawQueueMessage {
+    let mut email = EmailCreateBundle::new(&TestNotification {
+        message: "Hello".to_string(),
+    })
+    .with_recipient(test_user_id("user@example.com"));
+    email.rate_limit_key = RateLimitKey::from_str_hashed(&handle);
+    email.sender_limit = sender_limit;
+    RawQueueMessage {
+        body: QueueMessage::new_test(
+            "test_notification".to_string(),
+            NotificationChannel::Email(email),
+        ),
+        receipt_handle: handle.to_string(),
+        sent_at: Some(Utc::now() - age),
+    }
+}
+
+fn two_a_day(sender: &str) -> Option<crate::models::queue_message::SenderLimit> {
+    Some(crate::models::queue_message::SenderLimit {
+        config: RateLimitConfig::new(2, Duration::from_hours(24)),
+        key: RateLimitKey::from_str_hashed(&sender),
+    })
+}
+
+#[tokio::test]
+async fn a_refused_email_stays_queued_and_waits_five_minutes() {
+    let service = email_egress(
+        true,
+        vec![queued_email(
+            "refused",
+            chrono::Duration::hours(1),
+            two_a_day("ann"),
+        )],
+    );
+
+    let results = service.poll_and_deliver().await;
+
+    assert!(results[0].is_err());
+    assert_eq!(service.tries(), 1);
+    assert!(service.queue.deleted_handles().is_empty());
+    assert_eq!(
+        service.deferred(),
+        [("refused".to_string(), Duration::from_secs(300))]
+    );
+    // Neither limit counts an email that was not sent.
+    assert!(
+        service
+            .rate_limiter
+            .repo
+            .counts
+            .lock()
+            .unwrap()
+            .values()
+            .all(|count| *count == 0)
+    );
+}
+
+#[tokio::test]
+async fn an_email_older_than_a_day_is_dropped_unsent() {
+    let service = email_egress(
+        false,
+        vec![
+            queued_email("old", chrono::Duration::hours(25), None),
+            queued_email("fresh", chrono::Duration::hours(23), None),
+        ],
+    );
+
+    let results = service.poll_and_deliver().await;
+
+    assert_eq!(results.len(), 1);
+    assert!(results[0].is_ok());
+    assert_eq!(service.tries(), 1);
+    assert_eq!(service.queue.deleted_handles(), ["old", "fresh"]);
+    assert!(service.deferred().is_empty());
+}
+
+#[tokio::test]
+async fn an_old_message_that_is_no_email_is_still_delivered() {
+    let message = RawQueueMessage {
+        body: QueueMessage::new_test(
+            "test_notification".to_string(),
+            NotificationChannel::ConnGateway(
+                ConnGatewayNotification {
+                    notif: create_mock_notif(TestNotification {
+                        message: "Hello".to_string(),
+                    }),
+                    recipients: vec![test_user_id("user@example.com")],
+                }
+                .testing_to_value(),
+            ),
+        ),
+        receipt_handle: "realtime".to_string(),
+        sent_at: Some(Utc::now() - chrono::Duration::hours(48)),
+    };
+    let service = email_egress(false, vec![message]);
+
+    let results = service.poll_and_deliver().await;
+
+    assert!(matches!(
+        results[..],
+        [Ok(
+            crate::models::queue_message::DeliverySuccess::ConnGateway
+        )]
+    ));
+}
+
+#[tokio::test]
+async fn one_senders_emails_share_a_limit_that_leaves_others_alone() {
+    let service = email_egress(false, Vec::new());
+    let fresh = chrono::Duration::zero();
+    let mut sent = Vec::new();
+    for (handle, sender) in [("1", "ann"), ("2", "ann"), ("3", "ann"), ("4", "bob")] {
+        service
+            .queue
+            .messages
+            .lock()
+            .unwrap()
+            .push(queued_email(handle, fresh, two_a_day(sender)));
+        let results = service.poll_and_deliver().await;
+        sent.push(results.iter().all(Result::is_ok));
+    }
+
+    assert_eq!(sent, [true, true, false, true]);
+    assert_eq!(service.tries(), 3);
+    assert_eq!(service.queue.deleted_handles(), ["1", "2", "3", "4"]);
+}
+
+#[test]
+fn an_email_queued_before_sender_limits_still_reads() {
+    let message = queued_email("old-format", chrono::Duration::zero(), None);
+    let json = serde_json::to_value(&message.body).unwrap();
+    assert!(!json.to_string().contains("sender_limit"));
+    let read: QueueMessage<'static, serde_json::Value, serde_json::Value> =
+        serde_json::from_value(json).unwrap();
+    assert!(read.is_email());
 }
 
 // ============================================================================

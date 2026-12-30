@@ -46,6 +46,7 @@ async fn mock_queue(bodies: &[&str]) -> (MockServer, SqsQueue) {
                 "MessageId": format!("message-{index}"),
                 "ReceiptHandle": format!("receipt-{index}"),
                 "Body": body,
+                "Attributes": { "SentTimestamp": "1767052800000" },
             })
         })
         .collect();
@@ -177,4 +178,59 @@ async fn empty_publish_succeeds_without_sending() {
     send_concurrently(std::iter::empty::<std::future::Ready<Result<(), Report>>>())
         .await
         .unwrap();
+}
+
+#[tokio::test]
+async fn a_received_message_knows_when_it_was_queued() {
+    let body = json!({
+        "message_type": "test_notification",
+        "content": { "Email": {
+            "to": "macro|bob@example.com",
+            "content": { "subject": "Subject", "body": "<p>Hi</p>" },
+            "rate_limit_config": { "max_count": 1, "window": { "secs": 60, "nanos": 0 } },
+            "rate_limit_key": [1],
+        } },
+    })
+    .to_string();
+    let (server, queue) = mock_queue(&[&body]).await;
+
+    let messages = NotificationQueue::receive_messages(&queue).await.unwrap();
+
+    assert_eq!(messages.len(), 1);
+    assert_eq!(
+        messages[0].sent_at.unwrap().timestamp_millis(),
+        1_767_052_800_000
+    );
+    let request: serde_json::Value = server.received_requests().await.unwrap()[0]
+        .body_json()
+        .unwrap();
+    assert_eq!(
+        request["MessageSystemAttributeNames"],
+        json!(["SentTimestamp"])
+    );
+}
+
+#[tokio::test]
+async fn deferring_a_message_hides_it_for_the_delay() {
+    let (server, queue) = mock_queue(&[]).await;
+    Mock::given(method("POST"))
+        .and(header("x-amz-target", "AmazonSQS.ChangeMessageVisibility"))
+        .and(body_json(json!({
+            "QueueUrl": server.uri(),
+            "ReceiptHandle": "receipt-0",
+            "VisibilityTimeout": 300,
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    queue
+        .defer_message("receipt-0", Duration::from_secs(300))
+        .await
+        .unwrap();
+    // The receive mock expects one call.
+    let _ = NotificationQueue::receive_messages(&queue).await.unwrap();
+
+    server.verify().await;
 }

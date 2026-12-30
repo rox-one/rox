@@ -67,8 +67,10 @@ pub struct DeliveryTracking<'a> {
 /// One email, ready for the email service.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutgoingEmail<'a> {
-    /// The From header: Macro's address, with the sender's name when there is one.
-    pub from: String,
+    /// The From address: Macro's own.
+    pub from: &'a str,
+    /// The name shown beside `from`, for an email sent on a person's behalf.
+    pub from_name: Option<String>,
     /// The recipient's address.
     pub to: &'a str,
     /// The address replies go to, when it is not the From address.
@@ -117,7 +119,7 @@ impl EmailServiceOps for aws_sdk_sesv2::Client {
 
         let mut request = self
             .send_email()
-            .from_email_address(&email.from)
+            .from_email_address(from_header(email.from, email.from_name.as_deref()))
             .destination(dest)
             .content(email_content)
             .set_reply_to_addresses(email.reply_to.map(|address| vec![address.to_owned()]));
@@ -140,6 +142,40 @@ impl EmailServiceOps for aws_sdk_sesv2::Client {
         })?;
 
         Ok(())
+    }
+}
+
+/// Where notification emails go out.
+#[derive(Clone, Debug)]
+pub enum EmailTransport {
+    /// Amazon SES.
+    Ses(aws_sdk_sesv2::Client),
+    /// An SMTP relay. It knows no configuration sets, so delivery tracking is skipped.
+    Smtp(ses_client::SmtpConfig),
+}
+
+impl EmailServiceOps for EmailTransport {
+    #[tracing::instrument(
+        name = "notification_email.send",
+        skip_all,
+        fields(transport = match self { Self::Ses(_) => "ses", Self::Smtp(_) => "smtp" })
+    )]
+    async fn send_email(&self, email: &OutgoingEmail<'_>) -> Result<(), Report> {
+        match self {
+            Self::Ses(client) => EmailServiceOps::send_email(client, email).await,
+            Self::Smtp(relay) => relay
+                .send(ses_client::SmtpEmail {
+                    from: email.from,
+                    from_name: email.from_name.as_deref(),
+                    to: email.to,
+                    reply_to: email.reply_to,
+                    subject: email.subject,
+                    html: email.html_body,
+                    text: email.text_body,
+                })
+                .await
+                .map_err(|error| rootcause::report!("SMTP send failed: {error:#}")),
+        }
     }
 }
 
@@ -191,17 +227,22 @@ fn encoded_words(text: &str) -> String {
         .join(" ")
 }
 
-/// The From header for `from_email`, naming the person Macro sends for when there is one.
-fn from_header(from_email: &str, from_name: Option<&str>) -> String {
-    let Some(name) = from_name.and_then(sanitize_from_name) else {
+/// The name shown for the person Macro sends for, when there is one.
+fn from_display_name(from_name: Option<&str>) -> Option<String> {
+    let name = sanitize_from_name(from_name?)?;
+    Some(format!("{name}{FROM_NAME_SUFFIX}"))
+}
+
+/// The From header for `from_email`, with a display name from [`from_display_name`].
+fn from_header(from_email: &str, display_name: Option<&str>) -> String {
+    let Some(display_name) = display_name else {
         return from_email.to_owned();
     };
 
-    let display_name = format!("{name}{FROM_NAME_SUFFIX}");
     if display_name.is_ascii() {
         format!("\"{display_name}\" <{from_email}>")
     } else {
-        format!("{} <{from_email}>", encoded_words(&display_name))
+        format!("{} <{from_email}>", encoded_words(display_name))
     }
 }
 
@@ -229,7 +270,8 @@ impl<E: EmailServiceOps + Send + Sync + 'static> EmailSender for EmailAdapter<E>
     ) -> Result<(), Report> {
         let email_part = recipient.email_part();
         let email = OutgoingEmail {
-            from: from_header(&self.from_email, content.from_name.as_deref()),
+            from: &self.from_email,
+            from_name: from_display_name(content.from_name.as_deref()),
             to: email_part.email_str(),
             reply_to: content
                 .reply_to
