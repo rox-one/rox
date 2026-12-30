@@ -322,6 +322,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
             fallback={<SettingsTabContent tab={tab()} teamId={params.teamId} />}
           >
             <SettingsHubContent
+              showShortcuts={!isTouchDevice()}
               hub={activeHubTarget().hub}
               subTab={activeHubTarget().subTab}
               onSubTabChange={handleVariantCSubTab}

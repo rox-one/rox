@@ -1,8 +1,4 @@
-import {
-  useViewShell,
-  ViewShell,
-  ViewSidebar,
-} from '@app/components/view-shell';
+import { useViewShell, ViewShell } from '@app/components/view-shell';
 import {
   useOperatorChannel,
   useSupportViewer,
@@ -14,15 +10,17 @@ import {
 } from '@app/features/support-desk/views/support-conversation';
 import { ChannelDetailLayout } from '@channel/Channel/ChannelDetailLayout';
 import { useSplitLayout } from '@components/app/split-layout/layout';
-import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { SupportChannel } from '@service-storage/support';
 import { type JSX, Show } from 'solid-js';
 import { useChannelsView } from '../channels-view-context';
 import { ChatContacts } from './ChatContacts';
-import { ChatListHeading } from './ChatListSwitch';
 
 /** Chat's list pane: the conversations, or the list chosen in their place. */
-export function ChatListPane(props: { chats: JSX.Element }) {
+export function ChatListPane(props: {
+  chats: JSX.Element;
+  header?: JSX.Element;
+  contactsTop: JSX.Element;
+}) {
   const { list } = useChannelsView();
   const support = useSupportViewer();
   return (
@@ -33,17 +31,17 @@ export function ChatListPane(props: { chats: JSX.Element }) {
           when={list() === 'support' && support()?.isOperator}
           fallback={props.chats}
         >
-          <ChatSupport />
+          <ChatSupport header={props.header} />
         </Show>
       }
     >
-      <ChatContacts />
+      <ChatContacts header={props.header} top={props.contactsTop} />
     </Show>
   );
 }
 
 /** Support channels in the place of Chat's conversation list. */
-function ChatSupport() {
+function ChatSupport(props: { header?: JSX.Element }) {
   const { mobileLayout, selectedChannel, setList, setSelectedChannel } =
     useChannelsView();
   const shell = useViewShell();
@@ -64,11 +62,7 @@ function ChatSupport() {
 
   return (
     <div class="flex size-full min-h-0 flex-col bg-panel">
-      <Show when={!isTouchDevice()}>
-        <ViewSidebar.Header>
-          <ChatListHeading />
-        </ViewSidebar.Header>
-      </Show>
+      {props.header}
       <SupportChannelList
         onBack={() => setList('chats')}
         activeChannelId={selectedChannel()?.id}
@@ -82,7 +76,7 @@ function ChatSupport() {
  * Chat's detail for a support channel its viewer answers as support. They
  * aren't a member of it, so the ordinary conversation would refuse them.
  */
-export function SupportOr(props: { children: JSX.Element }) {
+export function SupportOr(props: { children: JSX.Element; showRole: boolean }) {
   const { list, selectedChannel } = useChannelsView();
   const channel = useOperatorChannel(
     () => selectedChannel()?.id,
@@ -97,7 +91,12 @@ export function SupportOr(props: { children: JSX.Element }) {
           <ViewShell.TopBar class="gap-3 py-0 touch:flex touch:h-10 touch:px-0 touch:py-0">
             <ViewShell.TopBarTitle class="px-3">
               <Show when={channel()}>
-                {(current) => <SupportConversationTitle channel={current()} />}
+                {(current) => (
+                  <SupportConversationTitle
+                    channel={current()}
+                    showRole={props.showRole}
+                  />
+                )}
               </Show>
             </ViewShell.TopBarTitle>
           </ViewShell.TopBar>

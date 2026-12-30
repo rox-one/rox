@@ -55,7 +55,10 @@ import { SupportPeople } from './support-people';
 const NEAR_END_PX = 120;
 
 /** The team's or person's name and handle, for whichever header hosts the conversation. */
-export function SupportConversationTitle(props: { channel: SupportChannel }) {
+export function SupportConversationTitle(props: {
+  channel: SupportChannel;
+  showRole: boolean;
+}) {
   return (
     <div class="ph-no-capture flex min-w-0 items-baseline gap-2">
       <h1 class="truncate text-sm font-semibold">{props.channel.teamName}</h1>
@@ -65,9 +68,11 @@ export function SupportConversationTitle(props: { channel: SupportChannel }) {
         )}
       </Show>
       {/* On a phone the name needs the room; the composer says who answers. */}
-      <span class="shrink-0 text-xs text-ink-muted touch:hidden">
-        {t('supportDesk.answeringAs')}
-      </span>
+      <Show when={props.showRole}>
+        <span class="shrink-0 text-xs text-ink-muted">
+          {t('supportDesk.answeringAs')}
+        </span>
+      </Show>
     </div>
   );
 }

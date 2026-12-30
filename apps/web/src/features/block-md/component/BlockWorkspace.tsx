@@ -6,7 +6,6 @@ import {
 } from '@components/app/tab-layout/open-in-new-tab';
 import { openDocument } from '@core/component/LexicalMarkdown/component/core/BlockLink';
 import { toast } from '@core/component/Toast/Toast';
-import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { openInNewSplitForMention } from '@core/util/openInNewSplit';
 import { openExternalUrl } from '@core/util/url';
 import { Button, CopyButton, Input, Tabs } from '@ui';
@@ -77,6 +76,7 @@ type WorkspaceProps = ParentProps<{
   onOpen: (row: OutlineBlock) => void;
   documentId: string;
   allowLinks: boolean;
+  allowTabLinks?: boolean;
   canEdit: boolean;
   /** The saved view a link asked for. */
   requestedView?: { name: string };
@@ -423,7 +423,7 @@ function WorkspacePanel(props: WorkspaceProps) {
           <Show when={props.allowLinks && selected()}>
             {(view) => (
               <div class="flex flex-wrap items-center gap-1">
-                <Show when={!isTouchDevice()}>
+                <Show when={props.allowTabLinks}>
                   <Button
                     size="sm"
                     variant="ghost"

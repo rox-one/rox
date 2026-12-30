@@ -1,4 +1,8 @@
-import { ViewShell, type ViewShellRootProps } from '@app/components/view-shell';
+import {
+  ViewShell,
+  type ViewShellRootProps,
+  ViewSidebar,
+} from '@app/components/view-shell';
 import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
 import { isAgentDraftId } from '@app/features/agent-creator/primitives/agent-drafts';
 import { SearchState } from '@app/features/command/mobile/mobileSearchState';
@@ -61,7 +65,7 @@ import {
   ChannelThreadsView,
 } from './components/ChannelThreadsView';
 import { ChatEmptyDetail } from './components/ChatEmptyDetail';
-import { ChatListTop } from './components/ChatListSwitch';
+import { ChatListHeading, ChatListTop } from './components/ChatListSwitch';
 import { ChatListPane, SupportOr } from './components/ChatSupport';
 import { ChannelsMacroMatesSection } from './components/macro-mates-section';
 import { PendingDirectMessageDetail } from './components/PendingDirectMessageDetail';
@@ -398,6 +402,14 @@ function ChannelsViewRoot(props: {
                 }
               >
                 <ChatListPane
+                  header={
+                    <Show when={!isTouchDevice()}>
+                      <ViewSidebar.Header>
+                        <ChatListHeading />
+                      </ViewSidebar.Header>
+                    </Show>
+                  }
+                  contactsTop={<ChatListTop withSwitch={isTouchDevice()} />}
                   chats={
                     <Show
                       when={isTouchDevice()}
@@ -447,6 +459,7 @@ function ChannelsViewRoot(props: {
                     }
                   >
                     <ChatListPane
+                      contactsTop={<ChatListTop withSwitch />}
                       chats={
                         <MobileChannelsList
                           sources={listSources}
@@ -634,7 +647,7 @@ export function ChannelDetailRouteView() {
             when={pendingId()}
             keyed
             fallback={
-              <SupportOr>
+              <SupportOr showRole={!isTouchDevice()}>
                 <ChannelDetailRouteContent />
               </SupportOr>
             }

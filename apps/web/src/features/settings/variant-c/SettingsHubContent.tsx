@@ -15,6 +15,7 @@ type SettingsHubContentProps = {
   subTab: string;
   onSubTabChange: (subTab: string) => void;
   phone?: boolean;
+  showShortcuts?: boolean;
   teamId?: string;
 };
 
@@ -24,6 +25,7 @@ export function SettingsHubContent(props: SettingsHubContentProps) {
     <Switch
       fallback={
         <AccountHubView
+          allowApiKeys={!props.phone}
           subTab={props.subTab}
           onSubTabChange={props.onSubTabChange}
         />
@@ -31,12 +33,14 @@ export function SettingsHubContent(props: SettingsHubContentProps) {
     >
       <Match when={props.hub === 'account'}>
         <AccountHubView
+          allowApiKeys={!props.phone}
           subTab={props.subTab}
           onSubTabChange={props.onSubTabChange}
         />
       </Match>
       <Match when={props.hub === 'appearance'}>
         <AppearanceHubView
+          showShortcuts={props.showShortcuts ?? false}
           subTab={props.subTab}
           onSubTabChange={props.onSubTabChange}
         />

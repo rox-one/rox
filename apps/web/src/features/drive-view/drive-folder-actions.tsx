@@ -20,7 +20,6 @@ import {
 } from '@core/component/ContextMenu';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
-import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { ProjectEntity } from '@entity';
 import ShareIcon from '@icon/share.svg';
@@ -40,7 +39,10 @@ import { useOptionalDriveRedesign } from './context/drive-redesign-context';
 import type { DriveFolderMetadata } from './context/drive-source';
 
 /** App wiring for sidebar folder actions using the shared list dialogs and mutations. */
-export function DriveFolderActions(props: { folder: DriveFolderMetadata }) {
+export function DriveFolderActions(props: {
+  folder: DriveFolderMetadata;
+  allowBook: boolean;
+}) {
   const userId = useUserId();
   const redesign = useOptionalDriveRedesign();
   const layout = useSplitLayout();
@@ -106,8 +108,7 @@ export function DriveFolderActions(props: { folder: DriveFolderMetadata }) {
           }}
         />
       </Show>
-      {/* Phones have no guide layout to read a book in. */}
-      <Show when={!isMobile()}>
+      <Show when={props.allowBook}>
         <MenuItem
           text={t('drive.readAsBook')}
           icon={BookOpenIcon}
