@@ -36,7 +36,9 @@ describe('pipeline tool values', () => {
   });
   it('shows people by name, never by their sign-in email, and lists joined', () => {
     expect(formatFieldValue('macro|sam@example.com')).toBe('sam');
-    expect(formatFieldValue(['macro|a@example.com', 'macro|b@example.com'])).toBe('a, b');
+    expect(
+      formatFieldValue(['macro|a@example.com', 'macro|b@example.com'])
+    ).toBe('a, b');
     expect(formatFieldValue(null)).toBe('empty');
     expect(formatFieldValue(true)).toBe('true');
   });

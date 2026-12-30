@@ -221,10 +221,8 @@ test('reads each period once, the day by hours', async ({ page }) => {
 test('shows the owner their team by person', async ({ page }) => {
   await open(page);
   await page.getByText('Team', { exact: true }).click();
-  await expect(share(page, 'boris@example.test')).toContainText(
-    'No longer on the team'
-  );
-  await expect(share(page, 'anna@example.test')).toContainText('30%');
+  await expect(share(page, 'boris')).toContainText('No longer on the team');
+  await expect(share(page, 'anna')).toContainText('30%');
   // Their own row in the ranking has nothing to do with the team.
   await expect(stats(page)).toHaveCount(0);
 });
