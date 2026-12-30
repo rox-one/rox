@@ -16,33 +16,12 @@ import { Button, ConfirmDialog, CopyButton, Dropdown } from '@ui';
 import { createSignal, Show } from 'solid-js';
 import { SettingsActionSkeleton } from './components/settings-skeletons';
 
-type InviteLinkPayload = {
-  token?: string | null;
-  invite_url?: string | null;
-  handle?: string | null;
-};
-
-/** Canonical v2 team invite URL (`https://rox.one/@{handle}/join/{code}`). */
-export function teamInviteLinkV2Url(handle: string, code: string) {
-  const normalized = handle.trim().replace(/^@+/, '').toLowerCase();
-  return `https://rox.one/@${encodeURIComponent(normalized)}/join/${encodeURIComponent(code)}`;
-}
-
 /**
- * The page a team invite link opens; prefers the v2 `https://rox.one/@handle/join/<code>`
- * URL when provided by the backend or when the team's `@handle` is known, and
- * falls back to `/app/team-invite?link={token}` for legacy links.
+ * The page a team invite link opens. The server also answers with an address on
+ * the public site, `https://rox.one/@handle/join/<code>`: its code is another
+ * secret, and opening it does not end in joining the team, so it is not copied.
  */
-export function teamInviteLinkUrl(
-  token: string,
-  options?: { handle?: string | null; inviteUrl?: string | null }
-) {
-  if (options?.inviteUrl) {
-    return options.inviteUrl;
-  }
-  if (options?.handle) {
-    return teamInviteLinkV2Url(options.handle, token);
-  }
+export function teamInviteLinkUrl(token: string) {
   return `${getWebOrigin()}/app/team-invite?link=${encodeURIComponent(token)}`;
 }
 
@@ -52,13 +31,9 @@ export function teamInviteLinkUrl(
  */
 async function copyTeamInviteLink(
   token: string,
-  options: {
-    announce?: boolean;
-    handle?: string | null;
-    inviteUrl?: string | null;
-  } = {}
+  options: { announce?: boolean } = {}
 ) {
-  const url = teamInviteLinkUrl(token, options);
+  const url = teamInviteLinkUrl(token);
   if (await writeClipboardData({ 'text/plain': url })) {
     if (options.announce) toast.success(t('settingsTeam.linkCopied'));
     return true;
@@ -87,39 +62,22 @@ async function createInviteLink(
  */
 export function CopyTeamInviteLinkButton(props: {
   teamId: string;
-  teamHandle?: string | null;
   class?: string;
 }) {
   const linkQuery = useTeamInviteLinkQuery(
     () => props.teamId,
     () => true
   );
-  const linkData = () =>
-    linkQuery.isPending
-      ? undefined
-      : (linkQuery.data as InviteLinkPayload | undefined);
-  const resolvedHandle = () => linkData()?.handle ?? props.teamHandle ?? null;
   const createLink = useCreateTeamInviteLinkMutation();
   const token = () =>
-    linkQuery.isPending ? undefined : (linkData()?.token ?? null);
-  const inviteUrl = () => linkData()?.invite_url ?? null;
+    linkQuery.isPending ? undefined : (linkQuery.data?.token ?? null);
   const unknown = () => !linkQuery.isPending && linkQuery.data === undefined;
   const handleCopy = async () => {
     const current = token();
-    if (current) {
-      return copyTeamInviteLink(current, {
-        handle: resolvedHandle(),
-        inviteUrl: inviteUrl(),
-      });
-    }
-    if (inviteUrl()) {
-      return copyTeamInviteLink('', { inviteUrl: inviteUrl() });
-    }
+    if (current) return copyTeamInviteLink(current);
     if (current !== null || unknown()) return false;
     const created = await createInviteLink(createLink, props.teamId);
-    return created
-      ? copyTeamInviteLink(created, { handle: resolvedHandle() })
-      : false;
+    return created ? copyTeamInviteLink(created) : false;
   };
   return (
     <CopyButton
@@ -138,11 +96,10 @@ export function CopyTeamInviteLinkButton(props: {
  * The team's shareable invite link: anyone who opens it can join the team.
  * Anyone who may invite can copy it or create the first one; admins can
  * reset it or turn it off from the settings menu beside it, which breaks
- * links already shared. Re-opening copies the active v2 link without rotating.
+ * links already shared.
  */
 export function TeamInviteLinkSection(props: {
   teamId: string;
-  teamHandle?: string | null;
   canManage: boolean;
 }) {
   const linkQuery = useTeamInviteLinkQuery(
@@ -152,55 +109,27 @@ export function TeamInviteLinkSection(props: {
   // Keep the cached link through a failed refetch. When it never loaded, the
   // link is unknown rather than missing: "Create link" would replace a link
   // people already share, so offer a retry instead.
-  const link = () =>
-    linkQuery.isPending
-      ? undefined
-      : (linkQuery.data as InviteLinkPayload | undefined);
-  const resolvedHandle = () => link()?.handle ?? props.teamHandle ?? null;
-  const inviteUrl = () => link()?.invite_url ?? null;
+  const link = () => (linkQuery.isPending ? undefined : linkQuery.data);
   const createLink = useCreateTeamInviteLinkMutation();
   const deleteLink = useDeleteTeamInviteLinkMutation();
   const [confirming, setConfirming] = createSignal<'reset' | 'off'>();
 
   const token = () => link()?.token ?? null;
-  const activeV2Url = () => {
-    const direct = inviteUrl();
-    if (direct) return direct;
-    const handle = resolvedHandle();
-    const currentToken = token();
-    if (handle && currentToken) {
-      return teamInviteLinkV2Url(handle, currentToken);
-    }
-    return null;
-  };
   const unknown = () => !linkQuery.isPending && link() === undefined;
   const busy = () =>
     linkQuery.isPending || createLink.isPending || deleteLink.isPending;
 
   const handleCopyOrCreate = async () => {
     const current = token();
-    if (current) {
-      return copyTeamInviteLink(current, {
-        handle: resolvedHandle(),
-        inviteUrl: inviteUrl(),
-      });
-    }
-    if (inviteUrl()) {
-      return copyTeamInviteLink('', { inviteUrl: inviteUrl() });
-    }
+    if (current) return copyTeamInviteLink(current);
     const created = await createInviteLink(createLink, props.teamId);
-    return created
-      ? copyTeamInviteLink(created, { handle: resolvedHandle() })
-      : false;
+    return created ? copyTeamInviteLink(created) : false;
   };
 
   const resetLink = async () => {
     const created = await createInviteLink(createLink, props.teamId);
     if (created) {
-      await copyTeamInviteLink(created, {
-        announce: true,
-        handle: resolvedHandle(),
-      });
+      await copyTeamInviteLink(created, { announce: true });
     }
   };
 
@@ -225,10 +154,10 @@ export function TeamInviteLinkSection(props: {
               {t('settingsTeam.linkDescription')}
             </Show>
           </div>
-          <Show when={activeV2Url()}>
-            {(url) => (
+          <Show when={token()}>
+            {(current) => (
               <div class="truncate font-mono text-xs text-ink-muted">
-                {url()}
+                {teamInviteLinkUrl(current())}
               </div>
             )}
           </Show>
@@ -248,7 +177,7 @@ export function TeamInviteLinkSection(props: {
           }
         >
           <div class="flex shrink-0 items-center gap-1">
-            <Show when={props.canManage && (token() || inviteUrl())}>
+            <Show when={props.canManage && token()}>
               <Dropdown>
                 <Dropdown.Trigger
                   aria-label={t('settingsTeam.linkSettings')}
@@ -287,10 +216,7 @@ export function TeamInviteLinkSection(props: {
                 onClick={handleCopyOrCreate}
                 icon={<LinkIcon class="size-4" />}
               >
-                <Show
-                  when={token() || inviteUrl()}
-                  fallback={t('settingsTeam.createLink')}
-                >
+                <Show when={token()} fallback={t('settingsTeam.createLink')}>
                   {t('settingsTeam.copyLink')}
                 </Show>
               </CopyButton>

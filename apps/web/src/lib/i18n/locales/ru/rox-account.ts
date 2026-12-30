@@ -245,7 +245,7 @@ export default {
     'Создайте организацию или вступите в существующую по ссылке-приглашению.',
   teamWorkspaceCreateNamePlaceholder: 'Название команды',
   teamWorkspaceCreateHandlePlaceholder: 'team-handle',
-  teamWorkspaceJoinCodePlaceholder: 'https://rox.one/@team/join/code или код',
+  teamWorkspaceJoinCodePlaceholder: 'Ссылка-приглашение или код',
   teamWorkspaceRoleLabel: 'Ваша роль',
   teamWorkspaceHandleLabel: 'Адрес команды (@handle)',
   teamWorkspaceVisibilityLabel: 'Видимость',

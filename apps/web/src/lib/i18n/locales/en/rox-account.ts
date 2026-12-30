@@ -263,7 +263,7 @@ export default {
     'Create a team workspace or join an existing one with an invite link.',
   teamWorkspaceCreateNamePlaceholder: 'Team name',
   teamWorkspaceCreateHandlePlaceholder: 'team-handle',
-  teamWorkspaceJoinCodePlaceholder: 'https://rox.one/@team/join/code or code',
+  teamWorkspaceJoinCodePlaceholder: 'Invite link or code',
   teamWorkspaceRoleLabel: 'Your role',
   teamWorkspaceHandleLabel: 'Team @handle',
   teamWorkspaceVisibilityLabel: 'Visibility',

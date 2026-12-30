@@ -62,3 +62,37 @@ async fn invite_links_are_set_reset_and_turned_off_per_team(
 
     Ok(())
 }
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("teams"))
+)]
+async fn a_first_app_link_keeps_the_public_address_and_a_reset_replaces_it(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    let team_repo = TeamRepositoryImpl::new(pool.clone());
+    let set_link = async || {
+        let token = TeamInviteLinkToken::generate();
+        team_repo
+            .set_team_invite_link(&TEAM_1, &token, &creator())
+            .await?;
+        sqlx::query_scalar::<_, i32>(
+            "SELECT generation FROM team_invite_links_v2 WHERE team_id = $1 AND revoked_at IS NULL",
+        )
+        .bind(TEAM_1)
+        .fetch_all(&pool)
+        .await
+        .map_err(anyhow::Error::from)
+    };
+    assert_eq!(set_link().await?, [1]);
+
+    // A team made with only the public address.
+    sqlx::query("DELETE FROM team_invite_link WHERE team_id = $1")
+        .bind(TEAM_1)
+        .execute(&pool)
+        .await?;
+    assert_eq!(set_link().await?, [1]);
+
+    assert_eq!(set_link().await?, [2]);
+    Ok(())
+}

@@ -3395,15 +3395,20 @@ fn derive_team_slug(handle: &str) -> String {
     }
 }
 
+/// The code in a pasted invite: a bare code, `rox.one/@handle/join/<code>`, or
+/// the app's own `/app/team-invite?link=<code>`.
 fn extract_invite_code(raw: &str) -> &str {
     let trimmed = raw.trim();
-    if let Some((_, code)) = trimmed.rsplit_once("/join/") {
-        let cleaned = code.split(['?', '#']).next().unwrap_or(code).trim();
-        if !cleaned.is_empty() {
-            return cleaned;
-        }
-    }
     trimmed
+        .rsplit_once("/join/")
+        .and_then(|(_, rest)| rest.split(['?', '#']).next())
+        .or_else(|| {
+            let mut parts = trimmed.split(['?', '&', '#']);
+            parts.find_map(|part| part.strip_prefix("link="))
+        })
+        .map(str::trim)
+        .filter(|code| !code.is_empty())
+        .unwrap_or(trimmed)
 }
 
 fn invalid_invite() -> CabinetError {
@@ -4747,6 +4752,10 @@ mod tests {
         assert_eq!(derive_team_slug("12345"), "ROX");
         assert_eq!(
             extract_invite_code("https://rox.one/@acme/join/secret123?utm=1"),
+            "secret123"
+        );
+        assert_eq!(
+            extract_invite_code("https://app.rox.one/app/team-invite?utm=1&link=secret123"),
             "secret123"
         );
         assert_eq!(extract_invite_code("  rawcode  "), "rawcode");

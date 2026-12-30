@@ -33,6 +33,9 @@ pub(super) async fn get_team_invite_link(
     clippy::disallowed_methods,
     reason = "runtime query for additive team_invite_links_v2 and account_user_links tables"
 )]
+/// Sets the team's app link and its public address together. A team made with
+/// only the public address keeps it when it gets its first app link: that adds
+/// a link, and must not break the one already shared.
 pub(super) async fn set_team_invite_link(
     pool: &PgPool,
     keyring: &InviteLinkV2Keyring,
@@ -42,7 +45,7 @@ pub(super) async fn set_team_invite_link(
 ) -> Result<(), TeamError> {
     let mut tx = pool.begin().await.map_err(super::team_error)?;
 
-    sqlx::query!(
+    let first_app_link = sqlx::query_scalar!(
         r#"
         INSERT INTO team_invite_link (team_id, token, created_by)
         VALUES ($1, $2, $3)
@@ -50,14 +53,38 @@ pub(super) async fn set_team_invite_link(
         SET token = EXCLUDED.token,
             created_by = EXCLUDED.created_by,
             created_at = now()
+        RETURNING (xmax = 0) AS "first_app_link!"
         "#,
         team_id,
         token.as_uuid(),
         created_by.as_ref(),
     )
-    .execute(&mut *tx)
+    .fetch_one(&mut *tx)
     .await
     .map_err(super::team_error)?;
+
+    if first_app_link {
+        // Locked, so that turning the links off at this moment is waited for.
+        let has_public_address: bool = sqlx::query_scalar(
+            r#"
+            SELECT EXISTS (
+                SELECT 1 FROM team_invite_links_v2
+                WHERE team_id = $1
+                  AND revoked_at IS NULL
+                  AND (expires_at IS NULL OR expires_at > NOW())
+                FOR SHARE
+            )
+            "#,
+        )
+        .bind(team_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(super::team_error)?;
+        if has_public_address {
+            tx.commit().await.map_err(super::team_error)?;
+            return Ok(());
+        }
+    }
 
     let creator_account_id: Option<Uuid> = sqlx::query_scalar(
         "SELECT account_id FROM account_user_links WHERE user_profile_id = $1 LIMIT 1",
