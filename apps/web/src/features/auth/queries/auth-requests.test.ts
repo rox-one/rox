@@ -11,7 +11,10 @@ vi.mock('@service-auth/client', () => ({
   authServiceClient: { sessionLogin },
 }));
 
-import { exchangeSessionCode } from './auth-requests';
+const platformFetch = vi.hoisted(() => vi.fn());
+vi.mock('@core/util/platformFetch', () => ({ platformFetch }));
+
+import { exchangeSessionCode, sendEmailCode } from './auth-requests';
 
 describe('exchangeSessionCode', () => {
   beforeEach(() => {
@@ -46,5 +49,29 @@ describe('exchangeSessionCode', () => {
 
     expect(await exchangeSessionCode('code-1', attempt)).toBe(false);
     expect(isOwnSsoAttempt(attempt)).toBe(true);
+  });
+});
+
+describe('sendEmailCode', () => {
+  const send = (status: number, body: string) => {
+    platformFetch.mockResolvedValue(new Response(body, { status }));
+    return sendEmailCode({
+      email: 'ada@example.com',
+      handle: 'ada',
+      isAgent: false,
+    });
+  };
+
+  it('tells a taken address apart from other refusals', async () => {
+    expect(await send(409, 'handle is already taken')).toEqual({
+      t: 'handle-taken',
+    });
+    expect(await send(409, 'something else')).toMatchObject({
+      t: 'failed',
+      status: 409,
+    });
+    expect(await send(400, 'handle is required')).toEqual({
+      t: 'handle-required',
+    });
   });
 });

@@ -87,6 +87,7 @@ export default {
   verifyFailed: 'Could not verify the code. Please try again.',
   handleError:
     'Use 3 to 32 lowercase letters, numbers, dots, underscores, or hyphens. Reserved names and consecutive dots are not allowed.',
+  handleTaken: 'This address is already taken. Choose another one.',
   lookupError: 'Could not check your passkey. Please try again.',
   reserve:
     'Reserving {{handle}}@rox.one — enter your personal email to receive the sign-in code.',

@@ -547,4 +547,5 @@ export default {
   projectTemplateCapturing: 'Копирование проекта в шаблон…',
   couldNotAddDatabaseFields:
     'База создана, но полей шаблона в ней может не быть',
+  creatingDatabase: 'Создаём базу…',
 };

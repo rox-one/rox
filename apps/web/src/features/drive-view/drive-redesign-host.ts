@@ -132,6 +132,7 @@ export function createDriveRedesignHost(options: {
   onFolderCreated?: (folderId: string, parentId: string | null) => void;
   onTrashCompleted?: (ids: readonly string[]) => void;
   onOpenCreateProject?: (parentFolderId: string | null) => void;
+  onOpenDatabaseTemplates: () => void;
   onOpenInProjects?: (
     initiativeId: string,
     section?: 'overview' | 'tasks' | 'files' | 'time',
@@ -796,7 +797,10 @@ export function createDriveRedesignHost(options: {
     return trashedCount > 0 || deletable.length > 0;
   };
 
-  const createNewItem = (blockName: string) => {
+  const createNewItem: DriveRedesignHostActions['createNewItem'] = (
+    blockName,
+    itemOptions
+  ) => {
     const activeFolderId = options.projectId();
     const destination = driveCreateDestinationLabel(
       activeFolderId,
@@ -804,6 +808,7 @@ export function createDriveRedesignHost(options: {
     );
 
     runCreateAction(blockName as CreatableName, {
+      databaseStart: itemOptions?.databaseStart,
       projectId: activeFolderId,
       source: 'drive',
       destination: driveFolderName(activeFolderId, options.folders()),
@@ -915,6 +920,7 @@ export function createDriveRedesignHost(options: {
       canMutateEntity,
       openFolderInNewSplit: options.baseActions.openFolderInNewSplit,
       openCreateProject: options.onOpenCreateProject,
+      openDatabaseTemplates: options.onOpenDatabaseTemplates,
       openInProjects: options.onOpenInProjects,
       deleteProject,
       askAi: (context) =>

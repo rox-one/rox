@@ -3,9 +3,7 @@ import { isAllowedHandle, mailboxAddress } from '@core/constant/mailbox-handle';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { createSignal, Show } from 'solid-js';
-import { fireOnboardingConfetti } from '../motion/confetti';
 import { animateConfirmWave, animateInputShake } from '../motion/kinetic-entry';
-import { pushOnboardingToast } from '../motion/onboarding-toast-stack';
 import { AuthButton, FormError } from './form-fields';
 
 /** The local part the person chose, shown as their @rox.one address + rox.one profile. */
@@ -17,9 +15,10 @@ export function AddressForm(props: {
   onSubmit: () => void;
   onBack: () => void;
 }) {
-  const [confirmed, setConfirmed] = createSignal(false);
+  const [submitted, setSubmitted] = createSignal(false);
+  // A refused address takes the confirmation back.
+  const confirmed = () => submitted() && !props.error;
   let inputWrapRef: HTMLDivElement | undefined;
-  let submitBtnRef: HTMLButtonElement | undefined;
   let waveRef: HTMLSpanElement | undefined;
   let checkSvgRef: SVGSVGElement | undefined;
 
@@ -37,17 +36,10 @@ export function AddressForm(props: {
       props.onSubmit();
       return;
     }
-    setConfirmed(true);
-    animateConfirmWave(waveRef, checkSvgRef);
-    fireOnboardingConfetti(submitBtnRef);
-    pushOnboardingToast(
-      t('signIn.handleSelected', { handle: local }),
-      t('signIn.addressSelected', {
-        address: mailboxAddress(local),
-        handle: local,
-      })
-    );
+    setSubmitted(true);
+    // Clears the last error, which mounts what the wave moves.
     props.onSubmit();
+    animateConfirmWave(waveRef, checkSvgRef);
   };
 
   return (
@@ -57,7 +49,7 @@ export function AddressForm(props: {
       </h2>
       <p class="font-['Inter',sans-serif] text-sm font-light not-italic leading-snug text-ink-muted">
         {t('signIn.beforeDomain')}{' '}
-        <strong class="font-normal text-ink">@rox.one</strong>.
+        <strong class="font-normal text-ink">@rox.one</strong>.{' '}
         {t('signIn.profileAt')}{' '}
         <strong class="font-normal text-ink">
           rox.one/@{cleanLocal() || 'username'}
@@ -77,7 +69,7 @@ export function AddressForm(props: {
           required
           value={props.local}
           onInput={(event) => {
-            setConfirmed(false);
+            setSubmitted(false);
             props.onLocalInput(event.currentTarget.value);
           }}
           class="obf-input min-w-0 flex-1 bg-transparent font-['Inter',sans-serif] text-sm font-light not-italic text-ink placeholder:text-ink-placeholder focus:outline-none"
@@ -97,18 +89,12 @@ export function AddressForm(props: {
       </Show>
       <FormError message={props.error} />
       <AuthButton
-        ref={submitBtnRef}
         type="submit"
         disabled={props.sending}
         aria-label={t('signIn.useAddress')}
         title={t('signIn.useAddress')}
         class="relative overflow-hidden"
       >
-        <span
-          ref={waveRef}
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-gradient-to-r from-success via-success to-success/70"
-        />
         <Show
           when={confirmed()}
           fallback={
@@ -118,6 +104,11 @@ export function AddressForm(props: {
             />
           }
         >
+          <span
+            ref={waveRef}
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-gradient-to-r from-success via-success to-success/70"
+          />
           <svg
             ref={checkSvgRef}
             class="relative z-10 size-6 shrink-0"

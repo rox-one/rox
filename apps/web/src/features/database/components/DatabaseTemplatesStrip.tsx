@@ -59,6 +59,8 @@ export type DatabaseTemplatesStripProps = {
   /** Optional list of workspace bases for rendering the pinned bases helper section. */
   bases?: readonly PinnedBaseSummary[];
   onOpenBase?: (baseId: string) => void;
+  /** Set where the surface around the strip already names it. */
+  hideTitle?: boolean;
   class?: string;
 };
 
@@ -79,15 +81,15 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
   return (
     <section
       aria-label={t('drive.baseTemplates')}
-      class={`flex flex-col gap-3 ${props.class ?? ''}`}
+      class={`@container flex flex-col gap-3 ${props.class ?? ''}`}
     >
-      <div class="flex items-center justify-between gap-2">
+      <Show when={!props.hideTitle}>
         <h2 class="text-xs font-medium text-ink-muted">
           {t('drive.baseTemplates')}
         </h2>
-      </div>
+      </Show>
 
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-2.5 @md:grid-cols-2 @4xl:grid-cols-4">
         <For each={DATABASE_TEMPLATES}>
           {(template) => {
             const Icon = TEMPLATE_ICONS[template.id];

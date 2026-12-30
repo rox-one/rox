@@ -31,6 +31,8 @@ export type SendCodeResult =
   | { t: 'password-required' }
   /** The address is new and a handle is needed to create its account. */
   | { t: 'handle-required' }
+  /** The chosen address belongs to someone else. */
+  | { t: 'handle-taken' }
   /** A password login finished without a code. */
   | { t: 'signed-in' }
   /** The address belongs to an SSO domain; the page is navigating there. */
