@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   type Appearance,
   duplicateCommand,
@@ -63,7 +64,7 @@ export function createCanvasState(
   const [defaults, setDefaults] = createSignal(initialAppearance);
   const text = createTextState(editor, measureText, defaults);
   const connector = createConnectorState(editor);
-  const [notice, setNotice] = createSignal('Ready');
+  const [notice, setNotice] = createSignal(t('canvasEditor.ready'));
   const selection = createMemo(
     () => roots(projection.snapshot(), projection.session().selectedIds),
     undefined,

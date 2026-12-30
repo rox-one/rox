@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { lazy } from '@core/util/lazy';
 import {
@@ -73,14 +74,15 @@ function CanvasDocumentLoader(props: CanvasDocumentProps) {
             },
           },
         };
-      if (!file) return { kind: 'error', message: 'Canvas file unavailable' };
+      if (!file)
+        return { kind: 'error', message: t('canvasEditor.fileUnavailable') };
       try {
         return loadCanvasFile(
           JSON.parse(await file.text()),
           importCanvasMarkdown
         );
       } catch {
-        return { kind: 'error', message: 'Could not read canvas file' };
+        return { kind: 'error', message: t('canvasEditor.readFileFailed') };
       }
     }
   );

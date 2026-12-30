@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
@@ -9,6 +10,11 @@ import { ArtifactFrame } from './artifact-frame';
 
 const THUMBNAIL_HEIGHT = 72;
 const DRAG_TYPE = 'application/x-macro-slide';
+
+const slideName = (number: number, title: string | undefined) =>
+  title
+    ? t('canvasEditor.slideNumberTitled', { number, title })
+    : t('canvasEditor.slideNumber', { number });
 
 /**
  * The deck's slides in order along the bottom: pick one to edit, drag to
@@ -45,7 +51,7 @@ export function SlideFilmstrip(props: {
     <div
       class="flex h-full items-center gap-3 overflow-x-auto overscroll-x-contain px-4 py-3"
       role="listbox"
-      aria-label="Slides"
+      aria-label={t('canvasEditor.slides')}
       aria-orientation="horizontal"
       ref={list}
       onDragLeave={(event) => {
@@ -94,7 +100,10 @@ export function SlideFilmstrip(props: {
                 role="option"
                 tabIndex={selected() ? 0 : -1}
                 aria-selected={selected()}
-                aria-label={`Slide ${index() + 1}${slideTitle(item.geometry.html) ? `: ${slideTitle(item.geometry.html)}` : ''}`}
+                aria-label={slideName(
+                  index() + 1,
+                  slideTitle(item.geometry.html)
+                )}
                 data-slide-thumbnail={item.id}
                 draggable={props.editable}
                 class="relative overflow-hidden rounded-md bg-[white] outline-none ring-offset-2 ring-offset-panel focus-visible:ring-2 focus-visible:ring-edge-focus"
@@ -143,7 +152,7 @@ export function SlideFilmstrip(props: {
               >
                 <ArtifactFrame
                   html={item.geometry.html}
-                  title={`Slide ${index() + 1}`}
+                  title={t('canvasEditor.slideNumber', { number: index() + 1 })}
                   designWidth={item.geometry.designWidth}
                   designHeight={item.geometry.designHeight}
                   interactive={false}
@@ -155,8 +164,8 @@ export function SlideFilmstrip(props: {
                   <Button
                     variant="secondary"
                     size="icon-xs"
-                    aria-label="Duplicate slide"
-                    tooltip="Duplicate slide"
+                    aria-label={t('canvasEditor.duplicateSlide')}
+                    tooltip={t('canvasEditor.duplicateSlide')}
                     onClick={() => props.onDuplicate(item.id)}
                   >
                     <CopyIcon class="size-3" />
@@ -164,8 +173,8 @@ export function SlideFilmstrip(props: {
                   <Button
                     variant="secondary"
                     size="icon-xs"
-                    aria-label="Delete slide"
-                    tooltip="Delete slide"
+                    aria-label={t('canvasEditor.deleteSlide')}
+                    tooltip={t('canvasEditor.deleteSlide')}
                     onClick={() => props.onRemove(item.id)}
                   >
                     <TrashIcon class="size-3" />
@@ -184,8 +193,8 @@ export function SlideFilmstrip(props: {
           variant="ghost"
           size="icon-md"
           class="shrink-0"
-          aria-label="Add slide"
-          tooltip="Add slide"
+          aria-label={t('canvasEditor.addSlide')}
+          tooltip={t('canvasEditor.addSlide')}
           onClick={props.onAdd}
         >
           <Plus class="size-4" />

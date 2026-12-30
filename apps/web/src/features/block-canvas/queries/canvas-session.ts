@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useAccountCopy } from '@core/collab-surface/account-copy';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
@@ -90,16 +91,17 @@ function serializeSnapshot<T>(
   return result;
 }
 
-const UNSENT_NOT_RECOVERED =
-  'Unable to recover local canvas changes. Your local data was preserved.';
+const unsentNotRecovered = () => t('canvasEditor.recoverLocalFailed');
 
 // A failed request's text names hosts and transport internals, which tell the
 // person nothing; the span keeps it. Opening calls more than one service, so
 // the message names none of them.
 function openFailure(cause: unknown): string {
   if (thrownResultErrorHasCode(cause, 'NETWORK_ERROR'))
-    return "Couldn't connect to open this canvas. Check your connection and try again.";
-  return cause instanceof Error ? cause.message : 'Unable to open this canvas.';
+    return t('canvasEditor.noConnection');
+  return cause instanceof Error
+    ? cause.message
+    : t('canvasEditor.openThisFailed');
 }
 
 /** Durable scene ownership uses the same engine, WAL and transport as documents. */
@@ -133,7 +135,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
           return err([
             {
               code: LoroManagerError.ImportFailed,
-              message: 'Local canvas changes must be saved before recovery.',
+              message: t('canvasEditor.saveBeforeRecovery'),
             },
           ]);
         resetting = true;
@@ -143,12 +145,11 @@ export function createCanvasSession(options: CanvasSessionOptions) {
         if (result.isErr()) {
           setState({
             t: 'error',
-            message:
-              'Unable to recover the shared canvas. Local changes were preserved.',
+            message: t('canvasEditor.recoverSharedFailed'),
           });
           return result;
         }
-        if (!(await replayWAL())) throw new Error(UNSENT_NOT_RECOVERED);
+        if (!(await replayWAL())) throw new Error(unsentNotRecovered());
         if (disposed) return result;
         readSharedCanvas(this.doc);
         observeValidation();
@@ -158,20 +159,16 @@ export function createCanvasSession(options: CanvasSessionOptions) {
         if (!disposed && resetting)
           setState({
             t: 'error',
-            message:
-              'Unable to recover canvas changes. Your local data was preserved.',
+            message: t('canvasEditor.recoverChangesFailed'),
           });
-        else if (!disposed)
-          setFailure(
-            'Unable to recover canvas changes. Keep this tab open and download a copy.'
-          );
+        else if (!disposed) setFailure(t('canvasEditor.recoverKeepTab'));
         return err([
           {
             code: LoroManagerError.ImportFailed,
             message:
               cause instanceof Error
                 ? cause.message
-                : 'Canvas recovery failed.',
+                : t('canvasEditor.recoveryFailed'),
           },
         ]);
       } finally {
@@ -245,9 +242,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
           failedUpdates.delete(update);
         } catch {
           failedUpdates.add(update);
-          setFailure(
-            'Canvas changes could not be saved locally. Keep this tab open.'
-          );
+          setFailure(t('canvasEditor.saveLocalFailed'));
         } finally {
           setAppends((value) => value - 1);
         }
@@ -326,7 +321,9 @@ export function createCanvasSession(options: CanvasSessionOptions) {
       setState({
         t: 'error',
         message:
-          cause instanceof Error ? cause.message : 'Invalid shared canvas.',
+          cause instanceof Error
+            ? cause.message
+            : t('canvasEditor.invalidShared'),
       });
     }
   });
@@ -342,7 +339,9 @@ export function createCanvasSession(options: CanvasSessionOptions) {
         setState({
           t: 'error',
           message:
-            cause instanceof Error ? cause.message : 'Invalid shared canvas.',
+            cause instanceof Error
+              ? cause.message
+              : t('canvasEditor.invalidShared'),
         });
       }
     });
@@ -363,10 +362,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
       ? manager.importUpdate(initial.snapshot)
       : await manager.initializeFromSnapshot(initial.snapshot);
     if (disposed) return;
-    if (result.isErr())
-      throw new Error(
-        'Unable to merge the shared canvas. Your local changes were preserved.'
-      );
+    if (result.isErr()) throw new Error(t('canvasEditor.mergeFailed'));
     // A lost/corrupt cache can leave valid undelivered WAL entries. Replay them
     // against the server seed too, before sending them or exposing the scene.
     const holdsUnsent = (await replayWAL()) || (await mergeOnServer());
@@ -376,7 +372,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
       awareness.importRemoteAwareness(initial.awareness);
     if (!started) await start();
     if (options.canEdit()) await wal.flush();
-    if (!holdsUnsent) setFailure(UNSENT_NOT_RECOVERED);
+    if (!holdsUnsent) setFailure(unsentNotRecovered());
     else if (!failedUpdates.size) setFailure(undefined);
   }
   /**
@@ -411,7 +407,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
     if (!options.canEdit()) return false;
     await wal.flush();
     if (disposed) return true;
-    if ((await wal.summary()).dirty > 0) throw new Error(UNSENT_NOT_RECOVERED);
+    if ((await wal.summary()).dirty > 0) throw new Error(unsentNotRecovered());
     if (started) {
       await engine.reset();
       return true;
@@ -423,7 +419,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
       (await manager.replaceSeed(merged.value)).isErr() ||
       !(await replayWAL())
     )
-      throw new Error(UNSENT_NOT_RECOVERED);
+      throw new Error(unsentNotRecovered());
     return true;
   }
   async function hydrate() {
@@ -436,9 +432,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
     if (disposed) return;
     if (!cached && !(await options.exists())) {
       if (options.requireShared)
-        throw new Error(
-          'Canvas shared content is not initialized. Creation must complete before opening it.'
-        );
+        throw new Error(t('canvasEditor.notInitialized'));
       if (disposed) return;
       if (!options.canEdit()) setState({ t: 'unshared' });
       else {
@@ -469,7 +463,10 @@ export function createCanvasSession(options: CanvasSessionOptions) {
     if (initial.isErr()) {
       if (!started && state().t !== 'unshared')
         throw new Error(
-          `Canvas initial sync failed (${initial.error.type}; connection: ${SyncSourceStatus[opened.source.status()]}). Your local data was preserved.`
+          t('canvasEditor.initialSyncFailed', {
+            error: initial.error.type,
+            status: SyncSourceStatus[opened.source.status()],
+          })
         );
       return;
     }
@@ -488,9 +485,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
     } catch (cause) {
       span?.error(cause);
       if (!disposed && started)
-        setFailure(
-          'Live canvas sync is unavailable. Local changes are preserved.'
-        );
+        setFailure(t('canvasEditor.liveSyncUnavailable'));
       else if (!disposed) setState({ t: 'error', message: openFailure(cause) });
     }
   }
@@ -509,7 +504,7 @@ export function createCanvasSession(options: CanvasSessionOptions) {
           setFailure(
             cause instanceof Error
               ? cause.message
-              : 'Unable to reconnect to this canvas.'
+              : t('canvasEditor.reconnectFailed')
           );
       }
     };

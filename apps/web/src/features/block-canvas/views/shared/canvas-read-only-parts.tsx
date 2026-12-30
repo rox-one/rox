@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DocumentPreviewContent } from '@core/component/DocumentPreview';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import type { GraphicsEditor } from '@rox-one/graphics';
@@ -22,6 +23,7 @@ import {
   Show,
   useContext,
 } from 'solid-js';
+import { graphicsLabels } from '../../components/graphics-labels';
 import { createFewArtifacts } from '../../primitives/create-few-artifacts';
 import { ArtifactPresentation } from '../artifact-presentation';
 import { CanvasArtifactView } from '../artifact-view';
@@ -61,7 +63,7 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
   const fewArtifacts = createFewArtifacts(editor);
   const focus = () =>
     host
-      ?.querySelector<HTMLElement>('[aria-label="Graphics canvas"]')
+      ?.querySelector<HTMLElement>('[data-graphics-canvas]')
       ?.focus({ preventScroll: true });
   return {
     props,
@@ -131,7 +133,7 @@ function Root(props: ParentProps<CanvasReadOnlyViewProps>) {
         on:keydown={(event) => {
           if (
             !(event.target instanceof HTMLElement) ||
-            event.target.getAttribute('aria-label') !== 'Graphics canvas'
+            !('graphicsCanvas' in event.target.dataset)
           )
             return;
           event.stopPropagation();
@@ -174,6 +176,7 @@ function Surface(surfaceProps: {
       <GraphicsSurface
         editor={props.editor}
         drawVisible
+        labels={graphicsLabels()}
         input={{
           editing: false,
           tool: view.tool,
@@ -227,6 +230,7 @@ function Surface(surfaceProps: {
         {(presence) => (
           <GraphicsPresenceOverlay
             editor={props.editor}
+            label={t('canvasEditor.labelPeers')}
             presence={presence()}
           />
         )}

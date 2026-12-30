@@ -1,12 +1,13 @@
+import { t } from '@app/lib/i18n';
 import {
   ThrownResultError,
   thrownResultErrorHasCode,
   throwOnErr,
 } from '@core/util/result';
-import type { Span } from '@rox-one/observability';
 import { queryClient } from '@queries/client';
 import { documentLoadKeys } from '@queries/storage/documentLoad/keys';
 import { fetchFileDocumentOpenContext } from '@queries/storage/documentLoad/sync-document-context';
+import type { Span } from '@rox-one/observability';
 import { syncServiceClient } from '@service-sync/client';
 import { createSyncServiceSource } from '@service-sync/source';
 import type { DocumentSyncAuthorization } from '@service-sync/source/authorization';
@@ -78,7 +79,7 @@ export function canvasSyncSource(
         isCurrent: current,
         canWrite: () => current() && editable && (captured?.canWrite() ?? true),
         async getToken() {
-          if (!current()) throw new Error('Canvas session changed.');
+          if (!current()) throw new Error(t('canvasEditor.sessionChanged'));
           let value: string | undefined;
           if (captured) value = await captured.getToken();
           else {
@@ -89,9 +90,8 @@ export function canvasSyncSource(
               fresh.userAccessLevel === 'edit';
             value = fresh.token;
           }
-          if (!value)
-            throw new Error('Canvas authorization returned no token.');
-          if (!current()) throw new Error('Canvas session changed.');
+          if (!value) throw new Error(t('canvasEditor.noToken'));
+          if (!current()) throw new Error(t('canvasEditor.sessionChanged'));
           setCanWrite(editable && (captured?.canWrite() ?? true));
           return value;
         },
@@ -125,7 +125,7 @@ export function canvasSyncSource(
         throw new ThrownResultError([
           {
             code: 'FORBIDDEN',
-            message: 'Canvas editing is no longer authorized.',
+            message: t('canvasEditor.editNotAllowed'),
           },
         ]);
       await throwOnErr(() =>
@@ -136,8 +136,7 @@ export function canvasSyncSource(
       );
     },
     connect: () => {
-      if (!authorized)
-        throw new Error('Canvas synchronization requires authorization.');
+      if (!authorized) throw new Error(t('canvasEditor.syncNeedsAccess'));
       return createSyncServiceSource(
         documentId,
         token,

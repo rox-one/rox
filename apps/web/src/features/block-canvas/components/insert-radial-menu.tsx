@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CodeIcon from '@icon/system/regular/code.svg';
 import ImageIcon from '@icon/system/regular/image.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
@@ -19,18 +20,18 @@ export function CanvasInsertRadialMenu(props: {
   onArtifact?: () => void;
 }) {
   const media = {
-    label: 'Media',
+    label: t('canvasEditor.media'),
     icon: ImageIcon,
     action: props.onMedia,
     position: 'left-1/2 top-4 -translate-x-1/2',
   };
   const upload = {
-    label: 'Upload media',
+    label: t('canvasEditor.uploadMedia'),
     icon: UploadIcon,
     action: props.onUpload,
   };
   const reference = {
-    label: 'Reference',
+    label: t('canvasEditor.reference'),
     icon: LinkIcon,
     action: props.onReference,
   };
@@ -40,7 +41,7 @@ export function CanvasInsertRadialMenu(props: {
         media,
         { ...upload, position: 'right-0 top-[6.75rem]' },
         {
-          label: 'Artifact',
+          label: t('canvasEditor.artifact'),
           icon: CodeIcon,
           action: props.onArtifact,
           position: 'left-1/2 bottom-4 -translate-x-1/2',
@@ -90,7 +91,7 @@ export function CanvasInsertRadialMenu(props: {
       <div
         ref={menu}
         role="menu"
-        aria-label="Insert"
+        aria-label={t('canvasEditor.insert')}
         class="absolute h-64 w-80 max-w-[calc(100vw-1rem)]"
         style={{
           left: `clamp(8px, ${props.center.x - 160}px, calc(100vw - 328px))`,
@@ -152,7 +153,7 @@ export function CanvasInsertRadialMenu(props: {
           class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
         >
           <span class="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 text-xs text-ink-muted">
-            Insert
+            {t('canvasEditor.insert')}
           </span>
           <svg class="size-10" viewBox="0 0 40 40" fill="none">
             <For each={choices}>

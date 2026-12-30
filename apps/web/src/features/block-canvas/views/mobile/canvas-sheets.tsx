@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowDown from '@icon/system/regular/arrow-down.svg';
@@ -93,10 +94,10 @@ function SheetRow(
 
 const ZOOM_PRESETS = [50, 100, 200];
 
-const SNAP_MODES: { mode: CanvasSnapMode; label: string }[] = [
-  { mode: 'none', label: 'No grid snapping' },
-  { mode: 'pixel', label: 'Snap to px' },
-  { mode: 'auto', label: 'Auto snapping' },
+const SNAP_MODES: { mode: CanvasSnapMode; label: TranslationKey }[] = [
+  { mode: 'none', label: 'canvasEditor.noGridSnapping' },
+  { mode: 'pixel', label: 'canvasEditor.snapToPx' },
+  { mode: 'auto', label: 'canvasEditor.autoSnapping' },
 ];
 
 /**
@@ -137,18 +138,25 @@ export function MobileCanvasViewSheet(props: {
     props.onClose();
   };
   return (
-    <CanvasSheet title="View" open={props.open} onClose={props.onClose}>
+    <CanvasSheet
+      title={t('canvasEditor.view')}
+      open={props.open}
+      onClose={props.onClose}
+    >
       <MobileDrawer.Section>
-        <SheetRow label="Zoom to fit" onClick={closeAfter(props.onFit)} />
         <SheetRow
-          label="Zoom to selection"
+          label={t('canvasEditor.zoomToFit')}
+          onClick={closeAfter(props.onFit)}
+        />
+        <SheetRow
+          label={t('canvasEditor.zoomToSelection')}
           disabled={!props.hasSelection}
           onClick={closeAfter(props.onFitSelection)}
         />
         <For each={ZOOM_PRESETS}>
           {(preset) => (
             <SheetRow
-              label={`Zoom to ${preset}%`}
+              label={t('canvasEditor.zoomToPercent', { percent: preset })}
               checked={percent() === preset}
               onClick={closeAfter(() =>
                 props.onZoom(preset / 100 / props.scale)
@@ -162,12 +170,12 @@ export function MobileCanvasViewSheet(props: {
           <>
             <MobileDrawer.Section>
               <SheetRow
-                label="Dot grid"
+                label={t('canvasEditor.dotGrid')}
                 checked={editing().grid}
                 onClick={() => editing().onGrid(!editing().grid)}
               />
               <SheetRow
-                label="Snap to objects"
+                label={t('canvasEditor.snapToObjects')}
                 checked={editing().snapToObjects}
                 onClick={() =>
                   editing().onSnapToObjects(!editing().snapToObjects)
@@ -178,7 +186,7 @@ export function MobileCanvasViewSheet(props: {
               <For each={SNAP_MODES}>
                 {(option) => (
                   <SheetRow
-                    label={option.label}
+                    label={t(option.label)}
                     checked={editing().snapMode === option.mode}
                     onClick={() => editing().onSnapMode(option.mode)}
                   />
@@ -187,13 +195,13 @@ export function MobileCanvasViewSheet(props: {
             </MobileDrawer.Section>
             <MobileDrawer.Section>
               <SheetRow
-                label="Keep tool after drawing"
+                label={t('canvasEditor.keepTool')}
                 checked={editing().toolLocked}
                 onClick={() => editing().onToolLocked(!editing().toolLocked)}
               />
               <Show when={editing().penOnly !== undefined}>
                 <SheetRow
-                  label="Draw with pen only"
+                  label={t('canvasEditor.drawWithPenOnly')}
                   checked={!!editing().penOnly}
                   onClick={() => editing().onPenOnly(!editing().penOnly)}
                 />
@@ -251,7 +259,7 @@ export function MobileCanvasActionsSheet(props: {
   };
   return (
     <CanvasSheet
-      title="Canvas actions"
+      title={t('canvasEditor.canvasActions')}
       open={props.open}
       onClose={props.onClose}
       openedByLongPress={props.openedByLongPress}
@@ -259,31 +267,35 @@ export function MobileCanvasActionsSheet(props: {
       <MobileDrawer.Section>
         <SheetRow
           icon={Scissors}
-          label="Cut"
+          label={t('canvasEditor.cut')}
           disabled={!props.hasSelection}
           onClick={run(props.onCut)}
         />
         <SheetRow
           icon={Copy}
-          label="Copy"
+          label={t('canvasEditor.copy')}
           disabled={!props.hasSelection}
           onClick={copy(props.onCopy)}
         />
-        <SheetRow icon={Clipboard} label="Paste" onClick={run(props.onPaste)} />
+        <SheetRow
+          icon={Clipboard}
+          label={t('canvasEditor.paste')}
+          onClick={run(props.onPaste)}
+        />
         <SheetRow
           icon={ClipboardText}
-          label="Paste in place"
+          label={t('canvasEditor.pasteInPlace')}
           onClick={run(props.onPasteInPlace)}
         />
         <SheetRow
           icon={Copy}
-          label="Duplicate"
+          label={t('canvasEditor.duplicate')}
           disabled={!props.hasSelection}
           onClick={run(props.onDuplicate)}
         />
         <SheetRow
           icon={SelectionAll}
-          label="Select all"
+          label={t('canvasEditor.selectAll')}
           onClick={run(props.onSelectAll)}
         />
       </MobileDrawer.Section>
@@ -292,13 +304,13 @@ export function MobileCanvasActionsSheet(props: {
           <MobileDrawer.Section>
             <SheetRow
               icon={Copy}
-              label="Copy image"
+              label={t('canvasEditor.copyImage')}
               disabled={image().disabled}
               onClick={copy(() => image().onCopy())}
             />
             <SheetRow
               icon={DownloadSimple}
-              label="Save image"
+              label={t('canvasEditor.saveImage')}
               disabled={image().disabled}
               onClick={run(() => image().onSave())}
             />
@@ -308,13 +320,13 @@ export function MobileCanvasActionsSheet(props: {
       <MobileDrawer.Section>
         <SheetRow
           icon={SelectionPlus}
-          label="Group"
+          label={t('canvasEditor.groupAction')}
           disabled={!props.canGroup}
           onClick={run(props.onGroup)}
         />
         <SheetRow
           icon={SelectionSlash}
-          label="Ungroup"
+          label={t('canvasEditor.ungroup')}
           disabled={!props.canUngroup}
           onClick={run(props.onUngroup)}
         />
@@ -322,7 +334,7 @@ export function MobileCanvasActionsSheet(props: {
           {(onSelectInside) => (
             <SheetRow
               icon={Selection}
-              label="Select inside group"
+              label={t('canvasEditor.selectInsideGroup')}
               onClick={run(onSelectInside())}
             />
           )}
@@ -331,25 +343,25 @@ export function MobileCanvasActionsSheet(props: {
       <MobileDrawer.Section>
         <SheetRow
           icon={ArrowLineUp}
-          label="Bring to front"
+          label={t('canvasEditor.bringToFront')}
           disabled={!props.hasSelection}
           onClick={run(() => props.onReorder('front'))}
         />
         <SheetRow
           icon={ArrowUp}
-          label="Bring forward"
+          label={t('canvasEditor.bringForward')}
           disabled={!props.hasSelection}
           onClick={run(() => props.onReorder('forward'))}
         />
         <SheetRow
           icon={ArrowDown}
-          label="Send backward"
+          label={t('canvasEditor.sendBackward')}
           disabled={!props.hasSelection}
           onClick={run(() => props.onReorder('backward'))}
         />
         <SheetRow
           icon={ArrowLineDown}
-          label="Send to back"
+          label={t('canvasEditor.sendToBack')}
           disabled={!props.hasSelection}
           onClick={run(() => props.onReorder('back'))}
         />
@@ -357,7 +369,7 @@ export function MobileCanvasActionsSheet(props: {
       <MobileDrawer.Section>
         <SheetRow
           icon={Trash}
-          label="Delete"
+          label={t('canvasEditor.delete')}
           class="text-failure-ink"
           disabled={!props.hasSelection}
           onClick={run(props.onDelete)}
@@ -380,16 +392,32 @@ export function MobileCanvasInsertSheet(props: {
   onArtifact: () => void;
 }) {
   return (
-    <CanvasSheet title="Attach" open={props.open} onClose={props.onClose}>
+    <CanvasSheet
+      title={t('canvasEditor.attach')}
+      open={props.open}
+      onClose={props.onClose}
+    >
       <div>
-        <SheetRow icon={Image} label="Media" onClick={props.onMedia} />
+        <SheetRow
+          icon={Image}
+          label={t('canvasEditor.media')}
+          onClick={props.onMedia}
+        />
         <SheetRow
           icon={UploadSimple}
-          label="Upload media"
+          label={t('canvasEditor.uploadMedia')}
           onClick={props.onUpload}
         />
-        <SheetRow icon={Link} label="Reference" onClick={props.onReference} />
-        <SheetRow icon={Code} label="Artifact" onClick={props.onArtifact} />
+        <SheetRow
+          icon={Link}
+          label={t('canvasEditor.reference')}
+          onClick={props.onReference}
+        />
+        <SheetRow
+          icon={Code}
+          label={t('canvasEditor.artifact')}
+          onClick={props.onArtifact}
+        />
       </div>
     </CanvasSheet>
   );

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Result } from 'neverthrow';
 
 /**
@@ -106,57 +107,70 @@ export function sourceColors(source: string, limit = 24): string[] {
   return colors;
 }
 
-export const FONT_WEIGHTS = [
-  { value: '100', label: 'Thin' },
-  { value: '200', label: 'Extra light' },
-  { value: '300', label: 'Light' },
-  { value: '400', label: 'Regular' },
-  { value: '500', label: 'Medium' },
-  { value: '600', label: 'Semibold' },
-  { value: '700', label: 'Bold' },
-  { value: '800', label: 'Extra bold' },
-  { value: '900', label: 'Black' },
-] as const;
+/** The named font weights, in the interface language. */
+export const fontWeights = () => [
+  { value: '100', label: t('canvasEditor.weightThin') },
+  { value: '200', label: t('canvasEditor.weightExtraLight') },
+  { value: '300', label: t('canvasEditor.weightLight') },
+  { value: '400', label: t('canvasEditor.weightRegular') },
+  { value: '500', label: t('canvasEditor.weightMedium') },
+  { value: '600', label: t('canvasEditor.weightSemibold') },
+  { value: '700', label: t('canvasEditor.weightBold') },
+  { value: '800', label: t('canvasEditor.weightExtraBold') },
+  { value: '900', label: t('canvasEditor.weightBlack') },
+];
+
+const heading = (level: number | string) =>
+  t('canvasEditor.headingLevel', { level });
 
 /** The text styles a text element can take, by the tag that gives it. */
-export const TEXT_STYLES = [
-  { value: 'h1', label: 'Heading 1' },
-  { value: 'h2', label: 'Heading 2' },
-  { value: 'h3', label: 'Heading 3' },
-  { value: 'p', label: 'Body' },
-  { value: 'li', label: 'List item' },
-  { value: 'blockquote', label: 'Quote' },
-  { value: 'small', label: 'Caption' },
-  { value: 'code', label: 'Code' },
-] as const;
+export const textStyles = () => [
+  { value: 'h1', label: heading(1) },
+  { value: 'h2', label: heading(2) },
+  { value: 'h3', label: heading(3) },
+  { value: 'p', label: t('canvasEditor.styleBody') },
+  { value: 'li', label: t('canvasEditor.styleListItem') },
+  { value: 'blockquote', label: t('canvasEditor.styleQuote') },
+  { value: 'small', label: t('canvasEditor.styleCaption') },
+  { value: 'code', label: t('canvasEditor.styleCode') },
+];
 
 /** A person-facing name for an element, by its tag. */
 export function elementLabel(tag: string): string {
-  const style = TEXT_STYLES.find((option) => option.value === tag);
+  const style = textStyles().find((option) => option.value === tag);
   if (style) return style.label;
-  if (tag === 'section') return 'Slide';
-  if (tag === 'img') return 'Image';
-  if (tag === 'a') return 'Link';
-  if (tag === 'x-shape') return 'Shape';
-  if (tag === 'x-icon') return 'Icon';
-  if (tag === 'x-connector') return 'Connector';
-  if (tag === 'table') return 'Table';
-  if (tag === 'svg') return 'Drawing';
-  if (tag === 'ul' || tag === 'ol') return 'List';
-  if (tag === 'dc-import') return 'Component';
-  if (/^h[4-6]$/.test(tag)) return `Heading ${tag[1]}`;
-  if (tag === 'span' || tag === 'strong' || tag === 'em') return 'Text';
-  return 'Box';
+  if (tag === 'section') return t('canvasEditor.slide');
+  if (tag === 'img') return t('canvasEditor.image');
+  if (tag === 'a') return t('canvasEditor.link');
+  if (tag === 'x-shape') return t('canvasEditor.shape');
+  if (tag === 'x-icon') return t('canvasEditor.icon');
+  if (tag === 'x-connector') return t('canvasEditor.connector');
+  if (tag === 'table') return t('canvasEditor.table');
+  if (tag === 'svg') return t('canvasEditor.drawing');
+  if (tag === 'ul' || tag === 'ol') return t('canvasEditor.list');
+  if (tag === 'dc-import') return t('canvasEditor.component');
+  if (/^h[4-6]$/.test(tag)) return heading(tag[1]!);
+  if (tag === 'span' || tag === 'strong' || tag === 'em')
+    return t('canvasEditor.text');
+  return t('canvasEditor.box');
 }
 
 /** How an element's width or height is set, as the properties panel offers it. */
 export type SizeMode = 'auto' | 'hug' | 'fill' | 'fixed';
 
-export const SIZE_MODES: readonly { value: SizeMode; label: string }[] = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'hug', label: 'Hug' },
-  { value: 'fill', label: 'Fill' },
-  { value: 'fixed', label: 'Fixed' },
+export const sizeModes = (
+  dimension: 'width' | 'height'
+): { value: SizeMode; label: string }[] => [
+  { value: 'auto', label: t('canvasEditor.sizeAuto') },
+  { value: 'hug', label: t('canvasEditor.sizeHug') },
+  {
+    value: 'fill',
+    label:
+      dimension === 'width'
+        ? t('canvasEditor.sizeFill')
+        : t('canvasEditor.sizeFillHeight'),
+  },
+  { value: 'fixed', label: t('canvasEditor.sizeFixed') },
 ];
 
 /** The mode a width or height written in a style attribute stands for. */

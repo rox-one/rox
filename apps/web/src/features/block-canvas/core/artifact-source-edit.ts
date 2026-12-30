@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { err, ok, type Result } from 'neverthrow';
 import { match } from 'ts-pattern';
 import type { ArtifactKind } from './artifact-document';
@@ -110,20 +111,14 @@ export type SourceEditError =
 /** What the person is told when a change cannot be made. */
 export const sourceEditMessage = (error: SourceEditError) =>
   match(error)
-    .with(
-      { kind: 'bound' },
-      () => "These words come from the component's data."
-    )
-    .with({ kind: 'scripted' }, () => 'These words are written by a script.')
-    .with(
-      { kind: 'too-large' },
-      () => 'That would make this artifact too large.'
-    )
+    .with({ kind: 'bound' }, () => t('canvasEditor.wordsBound'))
+    .with({ kind: 'scripted' }, () => t('canvasEditor.wordsScripted'))
+    .with({ kind: 'too-large' }, () => t('canvasEditor.editTooLarge'))
     .with(
       { kind: 'malformed' },
       { kind: 'not-found' },
       { kind: 'invalid' },
-      () => 'That change could not be made.'
+      () => t('canvasEditor.editFailed')
     )
     .exhaustive();
 

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   type Camera,
   type ConnectorTarget,
@@ -14,7 +15,7 @@ export function ConnectorTargets(props: {
   return (
     <svg
       class="pointer-events-none absolute inset-0 size-full overflow-visible"
-      aria-label="Connector attachment targets"
+      aria-label={t('canvasEditor.connectorTargets')}
     >
       <For each={connectorAnchors}>
         {(anchor) => {

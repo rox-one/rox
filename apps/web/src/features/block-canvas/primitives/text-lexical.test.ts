@@ -1,7 +1,10 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createGraphicsEditor } from '@rox-one/graphics';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { plainRichText, richTextPlainText } from '../core/text-codec';
 import { createTextState } from './create-text-state';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((fn) => fn()));

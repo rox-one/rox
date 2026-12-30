@@ -74,6 +74,8 @@ export function GraphicsPresenceOverlay(props: {
   editor: GraphicsEditor;
   presence: GraphicsPresence;
   renderers?: Partial<ItemRenderers>;
+  /** What the layer of others' cursors is called, in the app's language. */
+  label?: string;
 }) {
   const projection = createGraphicsProjection(props.editor);
   const [peers, setPeers] = createSignal<PeerPresence[]>([]);
@@ -131,7 +133,7 @@ export function GraphicsPresenceOverlay(props: {
       .join(' ');
   return (
     <div
-      aria-label="Peer awareness"
+      aria-label={props.label ?? 'Peer awareness'}
       style={{
         position: 'absolute',
         inset: '0',

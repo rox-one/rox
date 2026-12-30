@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   copyFragment,
   createGraphicsEditor,
@@ -6,11 +7,13 @@ import {
   pasteCommand,
 } from '@rox-one/graphics';
 import { createRoot } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { CanvasAssetSource, PreparedMedia } from '../core/assets';
 import { setDocumentDisplayCommand } from '../core/document-display';
 import { createAssetState } from './create-asset-state';
 import { createCanvasState } from './create-canvas-state';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const disposers: (() => void)[] = [];
 afterEach(() => disposers.splice(0).forEach((fn) => fn()));

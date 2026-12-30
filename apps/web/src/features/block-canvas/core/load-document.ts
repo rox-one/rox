@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   type CanvasFile,
   canvasVersion,
@@ -32,7 +33,8 @@ export function loadCanvasFile(
   } catch (error) {
     return {
       kind: 'error',
-      message: error instanceof Error ? error.message : 'Could not open canvas',
+      message:
+        error instanceof Error ? error.message : t('canvasEditor.openFailed'),
     };
   }
 }

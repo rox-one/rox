@@ -171,7 +171,7 @@ async function observe() {
     const visible = (element) => {
       const bounds = element.getBoundingClientRect();
       const viewport = document
-        .querySelector('[aria-label="Graphics canvas"]')
+        .querySelector('[data-graphics-canvas]')
         ?.getBoundingClientRect();
       const style = getComputedStyle(element);
       return (

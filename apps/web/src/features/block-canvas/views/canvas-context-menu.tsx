@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   ContextMenuContent,
   CopyMenuItem,
@@ -48,7 +49,7 @@ export function CanvasContextMenu(props: {
         }}
       >
         <MenuItem
-          text="Cut"
+          text={t('canvasEditor.cut')}
           icon={Scissors}
           hotkeyToken={TOKENS.canvas.cut}
           disabled={!selected()}
@@ -57,7 +58,7 @@ export function CanvasContextMenu(props: {
           }
         />
         <MenuItem
-          text="Copy"
+          text={t('canvasEditor.copy')}
           icon={Copy}
           hotkeyToken={TOKENS.canvas.copy}
           disabled={!selected()}
@@ -66,7 +67,7 @@ export function CanvasContextMenu(props: {
           }
         />
         <MenuItem
-          text="Paste"
+          text={t('canvasEditor.paste')}
           icon={Clipboard}
           hotkeyToken={TOKENS.canvas.paste}
           onClick={() =>
@@ -74,7 +75,7 @@ export function CanvasContextMenu(props: {
           }
         />
         <MenuItem
-          text="Paste in place"
+          text={t('canvasEditor.pasteInPlace')}
           icon={Clipboard}
           shortcut="shift+cmd+v"
           onClick={() =>
@@ -82,7 +83,7 @@ export function CanvasContextMenu(props: {
           }
         />
         <MenuItem
-          text="Duplicate"
+          text={t('canvasEditor.duplicate')}
           icon={Copy}
           shortcut="cmd+d"
           disabled={!selected()}
@@ -93,13 +94,13 @@ export function CanvasContextMenu(props: {
           {(actions) => (
             <>
               <CopyMenuItem
-                text="Copy image"
+                text={t('canvasEditor.copyImage')}
                 icon={Copy}
                 disabled={actions().disabled}
                 onCopy={() => actions().onCopy()}
               />
               <MenuItem
-                text="Save image"
+                text={t('canvasEditor.saveImage')}
                 icon={DownloadSimple}
                 disabled={actions().disabled}
                 onClick={() => actions().onSave()}
@@ -109,42 +110,46 @@ export function CanvasContextMenu(props: {
           )}
         </Show>
         <MenuItem
-          text="Group"
+          text={t('canvasEditor.groupAction')}
           icon={SelectionPlus}
           hotkeyToken={TOKENS.canvas.group}
           disabled={!props.state.canGroup()}
           onClick={props.state.group}
         />
         <MenuItem
-          text="Ungroup"
+          text={t('canvasEditor.ungroup')}
           icon={SelectionSlash}
           hotkeyToken={TOKENS.canvas.ungroup}
           disabled={!props.state.canUngroup()}
           onClick={props.state.ungroup}
         />
         <ContextMenu.Sub>
-          <SubTrigger text="Arrange" icon={Stack} disabled={!selected()} />
+          <SubTrigger
+            text={t('canvasEditor.arrange')}
+            icon={Stack}
+            disabled={!selected()}
+          />
           <ContextMenuContent submenu>
             <MenuItem
-              text="Bring to front"
+              text={t('canvasEditor.bringToFront')}
               icon={ArrowLineUp}
               hotkeyToken={TOKENS.canvas.bringToFront}
               onClick={() => props.state.editor.reorderSelection('front')}
             />
             <MenuItem
-              text="Bring forward"
+              text={t('canvasEditor.bringForward')}
               icon={ArrowUp}
               hotkeyToken={TOKENS.canvas.bringForward}
               onClick={() => props.state.editor.reorderSelection('forward')}
             />
             <MenuItem
-              text="Send backward"
+              text={t('canvasEditor.sendBackward')}
               icon={ArrowDown}
               hotkeyToken={TOKENS.canvas.sendBackward}
               onClick={() => props.state.editor.reorderSelection('backward')}
             />
             <MenuItem
-              text="Send to back"
+              text={t('canvasEditor.sendToBack')}
               icon={ArrowLineDown}
               hotkeyToken={TOKENS.canvas.sendToBack}
               onClick={() => props.state.editor.reorderSelection('back')}
@@ -153,7 +158,7 @@ export function CanvasContextMenu(props: {
         </ContextMenu.Sub>
         <MenuSeparator />
         <MenuItem
-          text="Select all"
+          text={t('canvasEditor.selectAll')}
           icon={SelectionAll}
           hotkeyToken={TOKENS.canvas.selectAll}
           onClick={() => {
@@ -162,7 +167,7 @@ export function CanvasContextMenu(props: {
           }}
         />
         <MenuItem
-          text="Delete"
+          text={t('canvasEditor.delete')}
           icon={Trash}
           hotkeyToken={TOKENS.canvas.delete}
           disabled={!selected()}

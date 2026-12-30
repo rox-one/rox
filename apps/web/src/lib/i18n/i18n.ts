@@ -101,6 +101,12 @@ export const ownInterfaceLanguage = language;
 export const interfaceLanguage = (): Language =>
   shownInEnglish() ? Language.en : language();
 
+function markDocumentLanguage(): void {
+  // Build scripts import translated modules where there is no page.
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = interfaceLanguage();
+}
+
 /**
  * Shows the interface in English while `on`, without changing or remembering
  * the person's own language: for a page that lets its reader switch to
@@ -108,7 +114,7 @@ export const interfaceLanguage = (): Language =>
  */
 export function showInEnglish(on: boolean): void {
   setShownInEnglish(on);
-  document.documentElement.lang = interfaceLanguage();
+  markDocumentLanguage();
 }
 
 /** Settles when the current language's messages are in place. */
@@ -120,7 +126,7 @@ let loading: Promise<void> = Promise.resolve();
  */
 export function setInterfaceLanguage(next: Language): void {
   setLanguage(() => next);
-  document.documentElement.lang = interfaceLanguage();
+  markDocumentLanguage();
   if (next === 'en') {
     setTranslation({});
     loading = Promise.resolve();

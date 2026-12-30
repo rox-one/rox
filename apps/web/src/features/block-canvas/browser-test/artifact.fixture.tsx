@@ -1,13 +1,17 @@
 import '../../../index.css';
 import { AnalyticsContextProvider } from '@app/lib/analytics/analytics-context';
 import { PosthogProvider } from '@app/lib/analytics/posthog';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { UserContextProvider } from '@core/context/user';
-import { createScene, type ShapeItem, translation } from '@rox-one/graphics';
 import { queryClient } from '@queries/client';
+import { createScene, type ShapeItem, translation } from '@rox-one/graphics';
 import { QueryClientProvider } from '@tanstack/solid-query';
 import { DragDropProvider } from '@thisbeyond/solid-dnd';
 import { render } from 'solid-js/web';
 import { CanvasNextEditor } from '../canvas-next';
+
+// The interface starts in Russian; the specs find controls by English names.
+setInterfaceLanguage('en');
 
 const artifact = (
   id: string,

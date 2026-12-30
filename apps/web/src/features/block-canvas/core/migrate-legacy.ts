@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   type Appearance,
   type ConnectorEndpoint,
@@ -97,7 +98,7 @@ function migrateNode(
     .with({ type: 'text' }, (node): ShapeItem<'text'> => {
       const content = text(node.text);
       if (!validCanvasText(content))
-        throw new Error(`Text ${node.id} could not be migrated`);
+        throw new Error(t('canvasEditor.migrateText', { id: node.id }));
       return {
         ...base,
         type: 'text',
@@ -130,7 +131,9 @@ function migrateNode(
       { type: 'video' },
       (node): ShapeItem<'image' | 'video'> => {
         if (node.status === 'loading')
-          throw new Error(`Media ${node.id} has no saved source yet`);
+          throw new Error(
+            t('canvasEditor.migrateMediaSource', { id: node.id })
+          );
         return {
           ...base,
           type: node.type,
@@ -177,7 +180,7 @@ function migrateNode(
       };
     })
     .with({ type: 'link' }, (): never => {
-      throw new Error(`Link ${node.id} cannot be migrated yet`);
+      throw new Error(t('canvasEditor.migrateLink', { id: node.id }));
     })
     .exhaustive();
 }
@@ -196,10 +199,12 @@ function legacyParents(
       ...(group.childEdges ?? []),
     ]) {
       if (!ids.has(id) || byGroup.has(id))
-        throw new Error(`Invalid member ${id} in group ${group.id}`);
+        throw new Error(
+          t('canvasEditor.migrateGroupMember', { id, group: group.id })
+        );
       const previous = parents.get(id);
       if (previous && previous !== group.id)
-        throw new Error(`Conflicting membership for ${id}`);
+        throw new Error(t('canvasEditor.migrateMembership', { id }));
       parents.set(id, group.id);
     }
   }
@@ -209,7 +214,7 @@ function legacyParents(
       !byGroup.has(item.groupId) ||
       (parents.has(item.id) && parents.get(item.id) !== item.groupId)
     )
-      throw new Error(`Invalid group for ${item.id}`);
+      throw new Error(t('canvasEditor.migrateGroup', { id: item.id }));
     parents.set(item.id, item.groupId);
   }
   return parents;
@@ -223,7 +228,7 @@ function legacyLayout(canvas: Canvas, notes: Set<string>) {
   const ids = new Set<string>();
   for (const item of all) {
     if (!item.id || ids.has(item.id))
-      throw new Error(`Duplicate or empty canvas id: ${item.id}`);
+      throw new Error(t('canvasEditor.migrateDuplicateId', { id: item.id }));
     ids.add(item.id);
   }
   let rootId = 'scene-root';
@@ -239,7 +244,8 @@ function legacyLayout(canvas: Canvas, notes: Set<string>) {
       const targets = [item.from, item.to].flatMap((end) => {
         if (end.type === 'free') return [];
         const target = byNode.get(end.node);
-        if (!target) throw new Error(`Missing connector target ${end.node}`);
+        if (!target)
+          throw new Error(t('canvasEditor.migrateTarget', { id: end.node }));
         return [target];
       });
       return [
@@ -304,7 +310,8 @@ function migrateEdges(
   const endpoint = (end: EdgeEnd): ConnectorEndpoint => {
     if (end.type === 'free') return { point: { x: end.x, y: end.y } };
     const node = byNode.get(end.node);
-    if (!node) throw new Error(`Missing connector target ${end.node}`);
+    if (!node)
+      throw new Error(t('canvasEditor.migrateTarget', { id: end.node }));
     const point = match(end.side)
       .with('top', () => ({ x: node.x + node.width / 2, y: node.y }))
       .with('bottom', () => ({
@@ -338,12 +345,12 @@ function migrateEdges(
   const routes = ['straight', 'stepped', 'smooth'] as const;
   for (const edge of edges) {
     if (edge.label)
-      throw new Error(`Connector label ${edge.id} cannot be migrated yet`);
+      throw new Error(t('canvasEditor.migrateLabel', { id: edge.id }));
     const startHead = heads[edge.style?.fromEndStyle ?? 0],
       endHead = heads[edge.style?.toEndStyle ?? 0],
       route = routes[edge.style?.connectionStyle ?? 0];
     if (!startHead || !endHead || !route)
-      throw new Error(`Unsupported connector style ${edge.id}`);
+      throw new Error(t('canvasEditor.migrateConnectorStyle', { id: edge.id }));
     items.push({
       id: edge.id,
       type: 'connector',
@@ -372,12 +379,12 @@ export function migrateLegacyCanvas(
     !isRecord(source) ||
     (source.version !== undefined && source.version !== 1)
   )
-    throw new Error('Invalid legacy canvas');
+    throw new Error(t('canvasEditor.invalidLegacy'));
   if (
     !['nodes', 'edges', 'groups'].some((key) => key in source) &&
     Object.keys(source).some((key) => key !== 'version')
   )
-    throw new Error('Unrecognized legacy canvas');
+    throw new Error(t('canvasEditor.unrecognizedLegacy'));
   const canvas = CanvasSchema.parse(structuredClone(source));
   const nodes = canvas.nodes ?? [],
     edges = canvas.edges ?? [],
@@ -404,7 +411,7 @@ export function migrateLegacyCanvas(
     ]),
   });
   if (!validCanvasTextDocument(document))
-    throw new Error('Canvas text cannot be migrated yet');
+    throw new Error(t('canvasEditor.legacyText'));
   return {
     version: CANVAS_VERSION,
     document,

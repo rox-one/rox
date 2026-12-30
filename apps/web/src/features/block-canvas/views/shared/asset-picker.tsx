@@ -29,11 +29,11 @@ false && ctrlJKMenuNavigation;
 
 const ROW_HEIGHT = 36;
 const TOUCH_ROW_HEIGHT = 44;
-const FILE_TEXT = {
-  loading: 'Loading files',
-  empty: 'No matching files',
-  more: 'Load more',
-};
+const fileText = () => ({
+  loading: t('canvasEditor.loadingFiles'),
+  empty: t('canvasEditor.noMatchingFiles'),
+  more: t('canvasEditor.loadMore'),
+});
 interface PickerText {
   label: string;
   placeholder: string;
@@ -42,26 +42,26 @@ interface PickerText {
   empty: string;
   more: string;
 }
-/** The canvas editor is not translated yet; a board is picked outside it. */
+/** The picker's words for what it lists. */
 const pickerText = (mode: CanvasPickerMode): PickerText =>
   match(mode)
     .with('media', () => ({
-      ...FILE_TEXT,
-      label: 'Search media',
-      placeholder: 'Find images or videos…',
-      list: 'Available media',
+      ...fileText(),
+      label: t('canvasEditor.searchMedia'),
+      placeholder: t('canvasEditor.findMedia'),
+      list: t('canvasEditor.availableMedia'),
     }))
     .with('image', () => ({
-      ...FILE_TEXT,
-      label: 'Search images',
-      placeholder: 'Find an image…',
-      list: 'Available image',
+      ...fileText(),
+      label: t('canvasEditor.searchImages'),
+      placeholder: t('canvasEditor.findImage'),
+      list: t('canvasEditor.availableImages'),
     }))
     .with('reference', () => ({
-      ...FILE_TEXT,
-      label: 'Search references',
-      placeholder: 'Find a file…',
-      list: 'Available reference',
+      ...fileText(),
+      label: t('canvasEditor.searchReferences'),
+      placeholder: t('canvasEditor.findFile'),
+      list: t('canvasEditor.availableReferences'),
     }))
     .with('board', () => ({
       label: t('kb.boardPickerSearch'),

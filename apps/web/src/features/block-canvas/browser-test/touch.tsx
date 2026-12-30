@@ -3,6 +3,7 @@ import '@app/index.css';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { AnalyticsContextProvider } from '@app/lib/analytics/analytics-context';
 import { PosthogProvider } from '@app/lib/analytics/posthog';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { FloatRegion } from '@components/app/mobile/float-regions/FloatRegion';
 import { FloatRegionHost } from '@components/app/mobile/float-regions/FloatRegionHost';
 import { useHotkeyDOMScope } from '@core/hotkey/hotkeys';
@@ -27,6 +28,9 @@ import {
 import { createCanvasInsertState } from '../primitives/create-insert-state';
 import { MobileCanvasView } from '../views/mobile/canvas-view';
 import { createCanvasTextMeasurer } from '../views/text-content';
+
+// The interface starts in Russian; the specs find controls by English names.
+setInterfaceLanguage('en');
 
 declare global {
   interface Window {

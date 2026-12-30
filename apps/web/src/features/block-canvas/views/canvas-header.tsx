@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { BlockToolbar } from '@components/app/block-toolbar';
 import {
   SplitHeaderLeft,
@@ -19,7 +20,7 @@ import { useCanvasHeaderTools } from './shared/canvas-header-parts';
 /** The canvas block's header on desktop. */
 export function CanvasHeader(props: { state: CanvasDocumentChrome }) {
   const documentId = useBlockId();
-  const fileName = useBlockDocumentName('Unknown Filename');
+  const fileName = useBlockDocumentName(t('canvasEditor.unknownFilename'));
   const { ops, openShare, copyLink, actions } = useCanvasHeaderTools(
     props.state
   );

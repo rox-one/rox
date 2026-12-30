@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   createLoroSeed,
   readLoroGraphicsDocument,
@@ -51,9 +52,7 @@ export function readSharedCanvas(
     typeof rootId !== 'string' ||
     typeof file !== 'string'
   )
-    throw new Error(
-      'This canvas uses an unsupported shared format. Update Rox to open it.'
-    );
+    throw new Error(t('canvasEditor.unsupportedShared'));
   return readCanvasFile({
     ...JSON.parse(file),
     ...(documentId

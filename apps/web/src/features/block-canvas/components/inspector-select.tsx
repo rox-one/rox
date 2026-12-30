@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { OptionSelect } from '@ui';
 import type { JSX } from 'solid-js';
 
@@ -15,7 +16,7 @@ export function InspectorSelect<T extends string>(props: {
       options={props.options}
       value={props.value}
       onChange={props.onChange}
-      placeholder="Mixed"
+      placeholder={t('canvasEditor.mixed')}
       icon={props.renderIcon}
     />
   );

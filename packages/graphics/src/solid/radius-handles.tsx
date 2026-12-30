@@ -8,6 +8,7 @@ import {
   radiusHandles,
   rectangleRadius,
 } from '../core/radius';
+import type { GraphicsLabels } from './labels';
 import { SELECTION_COLOR } from './selection-theme';
 
 /** Constant-size controls stay inside the shape even at zero corner radius. */
@@ -16,6 +17,7 @@ export function RadiusHandles(props: {
   transform: Matrix;
   camera: Camera;
   active?: RadiusHandle;
+  labels: GraphicsLabels;
 }) {
   const points = createMemo(() => {
     const { item, transform, camera } = props;
@@ -60,13 +62,13 @@ export function RadiusHandles(props: {
             <g
               data-graphics-handle={handle}
               role="img"
-              aria-label={`Corner radius ${handle.slice(7)}`}
+              aria-label={props.labels.cornerRadius(handle)}
               style={{
                 'pointer-events': 'all',
                 cursor: props.active ? 'grabbing' : 'grab',
               }}
             >
-              <title>{`Corner radius: ${radius()}. Drag to round all corners.`}</title>
+              <title>{props.labels.cornerRadiusHint(radius())}</title>
               <circle cx={point().x} cy={point().y} r="10" fill="transparent" />
               <circle
                 cx={point().x}

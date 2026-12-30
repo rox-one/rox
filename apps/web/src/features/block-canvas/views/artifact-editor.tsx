@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { beginInteraction } from '@app/observability/flow';
 import { registerHotkey, useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import type { HotkeyRegistrationOptions } from '@core/hotkey/types';
@@ -87,7 +88,7 @@ export function ArtifactEditor(props: {
       const id = await upload(file);
       interaction.span.setAttr('image.uploaded', !!id);
       if (!id) {
-        props.onRefused?.('The image could not be uploaded.');
+        props.onRefused?.(t('canvasEditor.imageUploadFailed'));
         return;
       }
       const placed = editing.setAttributeAt(
@@ -96,10 +97,7 @@ export function ArtifactEditor(props: {
         staticImageReference(id)
       );
       interaction.span.setAttr('image.placed', placed);
-      if (placed === 'moved')
-        props.onRefused?.(
-          'The image was not replaced: it changed while uploading.'
-        );
+      if (placed === 'moved') props.onRefused?.(t('canvasEditor.imageMoved'));
     } finally {
       interaction.end();
     }
@@ -115,19 +113,19 @@ export function ArtifactEditor(props: {
   );
   const hotkey = (
     keys: HotkeyRegistrationOptions['hotkey'],
-    description: string,
+    description: TranslationKey,
     action: () => boolean | void
   ) =>
     registerHotkey({
       scopeId,
       hotkey: keys,
-      description,
+      description: () => t(description),
       keyDownHandler: () => action() !== false,
     });
-  hotkey('cmd+z', 'Undo', editor.undo);
-  hotkey(['shift+cmd+z', 'cmd+y'], 'Redo', editor.redo);
-  hotkey(['delete', 'backspace'], 'Delete element', editing.remove);
-  hotkey('cmd+d', 'Duplicate element', editing.duplicate);
+  hotkey('cmd+z', 'canvasEditor.undo', editor.undo);
+  hotkey(['shift+cmd+z', 'cmd+y'], 'canvasEditor.redo', editor.redo);
+  hotkey(['delete', 'backspace'], 'canvasEditor.deleteElement', editing.remove);
+  hotkey('cmd+d', 'canvasEditor.duplicateElement', editing.duplicate);
 
   return (
     <Show when={item()} fallback={<CloseWhenGone onGone={props.onClose} />}>
@@ -140,7 +138,11 @@ export function ArtifactEditor(props: {
           tabIndex={-1}
           class="absolute inset-0 z-40 flex flex-col bg-panel outline-none"
           role="dialog"
-          aria-label={`Edit ${current().geometry.title || 'artifact'}`}
+          aria-label={
+            current().geometry.title
+              ? t('canvasEditor.editNamed', { name: current().geometry.title })
+              : t('canvasEditor.editArtifact')
+          }
           data-canvas-artifact-editor={props.id}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -152,7 +154,7 @@ export function ArtifactEditor(props: {
         >
           <header class="flex h-12 shrink-0 items-center gap-2 border-b border-edge-muted px-3">
             <span class="min-w-0 truncate text-sm font-medium">
-              {current().geometry.title || 'Artifact'}
+              {current().geometry.title || t('canvasEditor.artifact')}
             </span>
             <span class="text-xs tabular-nums text-ink-muted">
               {current().geometry.designWidth} ×{' '}
@@ -162,8 +164,8 @@ export function ArtifactEditor(props: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Undo"
-              tooltip="Undo"
+              aria-label={t('canvasEditor.undo')}
+              tooltip={t('canvasEditor.undo')}
               disabled={!history().canUndo}
               onClick={() => editor.undo()}
             >
@@ -172,15 +174,15 @@ export function ArtifactEditor(props: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Redo"
-              tooltip="Redo"
+              aria-label={t('canvasEditor.redo')}
+              tooltip={t('canvasEditor.redo')}
               disabled={!history().canRedo}
               onClick={() => editor.redo()}
             >
               <Redo class="size-4" />
             </Button>
             <Button variant="primary" size="sm" onClick={props.onClose}>
-              Done
+              {t('canvasEditor.done')}
             </Button>
           </header>
           <div class="flex min-h-0 flex-1">
@@ -189,7 +191,7 @@ export function ArtifactEditor(props: {
             </div>
             <aside
               class="w-64 shrink-0 overflow-y-auto overscroll-contain border-l border-edge-muted bg-surface [scrollbar-gutter:stable]"
-              aria-label="Properties"
+              aria-label={t('canvasEditor.properties')}
             >
               <Show when={artifacts.images}>
                 <input
@@ -215,8 +217,7 @@ export function ArtifactEditor(props: {
                 when={editing.picked()}
                 fallback={
                   <p class="px-3 py-3 text-xs text-ink-muted">
-                    Click anything on the artboard to change it. Double-click
-                    text to retype it.
+                    {t('canvasEditor.artboardHint')}
                   </p>
                 }
               >

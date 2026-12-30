@@ -43,6 +43,7 @@ import type { ViewSize } from '../core/visible-scene';
 import { createSceneMounts } from './create-scene-mounts';
 import { createShapeView } from './create-shape-view';
 import { DotGrid } from './dot-grid-view';
+import { DEFAULT_GRAPHICS_LABELS, type GraphicsLabels } from './labels';
 import { RadiusHandles } from './radius-handles';
 import { ShapeSelectionOutline } from './selection-outline';
 import { SELECTION_COLOR, SELECTION_FILL } from './selection-theme';
@@ -53,6 +54,7 @@ import {
 } from './shape-renderers';
 import { TextVisibleContext } from './shapes/text';
 
+export type { GraphicsLabels } from './labels';
 export {
   defaultRenderers,
   type ItemRenderers,
@@ -86,12 +88,12 @@ type ConnectorEndProps = {
 };
 
 /** One end of the selected connector, to drag onto another shape. */
-function ConnectorEndHandle(props: ConnectorEndProps) {
+function ConnectorEndHandle(props: ConnectorEndProps & { label: string }) {
   return (
     <circle
       data-graphics-connector-end={props.end}
       data-graphics-connector-id={props.connectorId}
-      aria-label={`Connector ${props.end}`}
+      aria-label={props.label}
       role="img"
       cx={props.point.x}
       cy={props.point.y}
@@ -187,6 +189,8 @@ export function GraphicsSurface(props: {
   image?: { src: string; alt: string };
   children?: JSX.Element;
   hideSelection?: boolean;
+  /** The surface's spoken words, in the app's language. */
+  labels?: GraphicsLabels;
   /** Allow interactive shape content to receive clicks through the selection box. */
   selectionHitArea?: 'bounds' | 'shapes';
   /** Optional browser feature controls, disposed with the actual viewport. */
@@ -199,6 +203,7 @@ export function GraphicsSurface(props: {
    */
   drawVisible?: boolean;
 }) {
+  const labels = () => props.labels ?? DEFAULT_GRAPHICS_LABELS;
   const projection = createGraphicsProjection(props.editor);
   const [hover, setHover] = createSignal<GraphicsHover>();
   const [size, setSize] = createSignal<ViewSize>();
@@ -397,7 +402,8 @@ export function GraphicsSurface(props: {
       data-graphics-pending={mounts.pending() ? '' : undefined}
       tabIndex={0}
       role="region"
-      aria-label="Graphics canvas"
+      aria-label={labels().canvas}
+      data-graphics-canvas=""
       style={{
         position: 'relative',
         isolation: 'isolate',
@@ -556,7 +562,7 @@ export function GraphicsSurface(props: {
         </Show>
       </div>
       <svg
-        aria-label="Selection overlay"
+        aria-label={labels().selection}
         style={{
           position: 'absolute',
           'z-index': 1,
@@ -674,6 +680,7 @@ export function GraphicsSurface(props: {
                     {(end) => (
                       <ConnectorEndHandle
                         end={end}
+                        label={labels().connectorEnd(end)}
                         connectorId={item().id}
                         point={point(end)}
                       />
@@ -742,7 +749,7 @@ export function GraphicsSurface(props: {
                     <line
                       data-graphics-handle={handle}
                       role="img"
-                      aria-label={`Resize ${handle}`}
+                      aria-label={labels().resize(handle)}
                       x1={edge().start.x}
                       y1={edge().start.y}
                       x2={edge().end.x}
@@ -765,7 +772,7 @@ export function GraphicsSurface(props: {
                     <rect
                       data-graphics-handle={handle}
                       role="img"
-                      aria-label={`Resize ${handle}`}
+                      aria-label={labels().resize(handle)}
                       x={point().x - 5}
                       y={point().y - 5}
                       width="10"
@@ -787,7 +794,7 @@ export function GraphicsSurface(props: {
                 <circle
                   data-graphics-handle="rotate"
                   role="img"
-                  aria-label="Rotate selection"
+                  aria-label={labels().rotate}
                   cx={handle().x}
                   cy={handle().y}
                   r="6"
@@ -801,6 +808,7 @@ export function GraphicsSurface(props: {
           <Show when={props.input?.editing !== false && radiusRectangle()}>
             {(item) => (
               <RadiusHandles
+                labels={labels()}
                 item={item()}
                 transform={worldMatrix(scene(), item().id, overrides())}
                 camera={projection.camera()}

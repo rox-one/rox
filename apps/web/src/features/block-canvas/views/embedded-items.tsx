@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DocumentPreviewContent } from '@core/component/DocumentPreview';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import type { ShapeViewProps } from '@rox-one/graphics/solid';
@@ -77,14 +78,14 @@ export function CanvasDocumentView(
       <ErrorBoundary
         fallback={
           <div class="p-4 text-sm text-ink-muted">
-            Document preview unavailable
+            {t('canvasEditor.documentPreviewUnavailable')}
           </div>
         }
       >
         <Suspense
           fallback={
             <Skeleton.Row
-              label="Loading document preview"
+              label={t('canvasEditor.loadingDocumentPreview')}
               variant="entity"
               lines={2}
               meta={false}
@@ -118,7 +119,9 @@ export function CanvasDocumentView(
                     props.active ? props.onExit() : props.onEnter();
                   }}
                 >
-                  {props.active ? 'Done' : 'Interact'}
+                  {props.active
+                    ? t('canvasEditor.done')
+                    : t('canvasEditor.interact')}
                 </button>
               </div>
               <div

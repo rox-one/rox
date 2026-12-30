@@ -3,6 +3,7 @@ import '@app/index.css';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { AnalyticsContextProvider } from '@app/lib/analytics/analytics-context';
 import { PosthogProvider } from '@app/lib/analytics/posthog';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import {
   createGraphicsEditor,
@@ -14,6 +15,9 @@ import { For, onCleanup } from 'solid-js';
 import { render } from 'solid-js/web';
 import { MobileCanvasEmbeddedView } from '../views/mobile/canvas-embedded-view';
 import { createCanvasTextMeasurer } from '../views/text-content';
+
+// The interface starts in Russian; the specs find controls by English names.
+setInterfaceLanguage('en');
 
 declare global {
   interface Window {

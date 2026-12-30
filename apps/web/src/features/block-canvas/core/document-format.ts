@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { freezeDocument, type GraphicsDocument } from '@rox-one/graphics';
 import type { CanvasReferenceTracking } from './references';
 import { validCanvasTextDocument } from './text-codec';
@@ -18,27 +19,27 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export function canvasVersion(value: unknown): 1 | 2 {
-  if (!isRecord(value)) throw new Error('Invalid canvas file');
+  if (!isRecord(value)) throw new Error(t('canvasEditor.invalidFile'));
   if (value.version === undefined || value.version === 1) {
     if (
       !['nodes', 'edges', 'groups'].some((key) => key in value) &&
       Object.keys(value).some((key) => key !== 'version')
     )
-      throw new Error('Unrecognized canvas format');
+      throw new Error(t('canvasEditor.unrecognizedFormat'));
     return 1;
   }
   if (value.version === CANVAS_VERSION) return CANVAS_VERSION;
   throw new Error(
-    `Unsupported canvas version: ${String(value.version)}. Update the app to open this canvas.`
+    t('canvasEditor.unsupportedVersion', { version: String(value.version) })
   );
 }
 
 export function readCanvasFile(value: unknown): CanvasFile {
   if (canvasVersion(value) !== CANVAS_VERSION || !isRecord(value))
-    throw new Error('Canvas needs migration');
+    throw new Error(t('canvasEditor.needsMigration'));
   const document = freezeDocument(value.document as GraphicsDocument);
   if (!validCanvasTextDocument(document))
-    throw new Error('Invalid canvas text');
+    throw new Error(t('canvasEditor.invalidText'));
   if (
     value.legacy !== undefined &&
     (!isRecord(value.legacy) ||
@@ -47,7 +48,7 @@ export function readCanvasFile(value: unknown): CanvasFile {
       !Array.isArray(value.legacy.notes) ||
       !value.legacy.notes.every((note) => typeof note === 'string'))
   )
-    throw new Error('Invalid canvas migration metadata');
+    throw new Error(t('canvasEditor.invalidMigration'));
   const tracking = value.referenceTracking;
   if (
     tracking !== undefined &&
@@ -66,7 +67,7 @@ export function readCanvasFile(value: unknown): CanvasFile {
       !Array.isArray(tracking.pendingRemoval) ||
       !tracking.pendingRemoval.every((id) => typeof id === 'string' && !!id))
   )
-    throw new Error('Invalid canvas reference tracking metadata');
+    throw new Error(t('canvasEditor.invalidTracking'));
   // Retain same-version extension fields rather than stripping them on save.
   return { ...value, version: CANVAS_VERSION, document } as CanvasFile;
 }
