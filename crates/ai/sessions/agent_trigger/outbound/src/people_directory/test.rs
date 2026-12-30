@@ -29,6 +29,8 @@ async fn names_each_id_in_order(pool: PgPool) {
             "macro|nameless@example.com".to_owned(),
             "bot|00000000-0000-0000-0000-000000000002".to_owned(),
             "macro|julia@example.com".to_owned(),
+            "macro|handle-only@example.com".to_owned(),
+            "macro|invited@example.com".to_owned(),
         ])
         .await
         .unwrap();
@@ -39,7 +41,7 @@ async fn names_each_id_in_order(pool: PgPool) {
             ContextPerson {
                 id: "macro|julia@example.com".to_owned(),
                 name: "Julia Rivera".to_owned(),
-                email: Some("julia@example.com".to_owned()),
+                email: Some("julia_r@rox.one".to_owned()),
             },
             ContextPerson {
                 id: "bot|00000000-0000-0000-0000-000000000001".to_owned(),
@@ -49,12 +51,12 @@ async fn names_each_id_in_order(pool: PgPool) {
             ContextPerson {
                 id: "macro|teo@example.com".to_owned(),
                 name: "Teo".to_owned(),
-                email: Some("teo@example.com".to_owned()),
+                email: None,
             },
             ContextPerson {
                 id: "macro|nameless@example.com".to_owned(),
-                name: "nameless@example.com".to_owned(),
-                email: Some("nameless@example.com".to_owned()),
+                name: "nameless".to_owned(),
+                email: None,
             },
             ContextPerson {
                 id: "bot|00000000-0000-0000-0000-000000000002".to_owned(),
@@ -64,7 +66,18 @@ async fn names_each_id_in_order(pool: PgPool) {
             ContextPerson {
                 id: "macro|julia@example.com".to_owned(),
                 name: "Julia Rivera".to_owned(),
-                email: Some("julia@example.com".to_owned()),
+                email: Some("julia_r@rox.one".to_owned()),
+            },
+            ContextPerson {
+                id: "macro|handle-only@example.com".to_owned(),
+                name: "just_handle".to_owned(),
+                email: Some("just_handle@rox.one".to_owned()),
+            },
+            // No account yet: the address they were invited by.
+            ContextPerson {
+                id: "macro|invited@example.com".to_owned(),
+                name: "invited@example.com".to_owned(),
+                email: Some("invited@example.com".to_owned()),
             },
         ]
     );

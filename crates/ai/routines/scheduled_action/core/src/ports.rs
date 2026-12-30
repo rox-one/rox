@@ -32,7 +32,7 @@ use rox_uuid::Uuid;
 use shared_entity_registry::OwnedPurgeOutcome;
 use std::collections::HashMap;
 use tokio::sync::mpsc::{Receiver, Sender};
-use trigger_context::{RoutineEvent, TriggerContext};
+use trigger_context::{ContextPerson, RoutineEvent, TriggerContext};
 
 /// Validate configuration syntax and authorize its target before persistence.
 pub trait TaskTargetValidator: Send + Sync + 'static {
@@ -1298,6 +1298,19 @@ pub trait RoutineEventReader: Send + Sync + 'static {
         owner: &RoxUserIdStr<'static>,
         run: &AuthorizedEventRun,
     ) -> impl Future<Output = Result<RoutineEvent, Report>> + Send;
+
+    /// The routine's owner, named the way the event's people are.
+    fn owner(&self, owner: &RoxUserIdStr<'static>) -> impl Future<Output = ContextPerson> + Send;
+}
+
+/// People as others see them: by their name or handle and their Rox address,
+/// never by the address they sign in with.
+pub trait ShownPeople: Send + Sync + 'static {
+    /// One entry per id, in order.
+    fn people(
+        &self,
+        ids: Vec<String>,
+    ) -> impl Future<Output = Result<Vec<ContextPerson>, Report>> + Send;
 }
 
 /// Execution dependencies, separate from claim/history orchestration.

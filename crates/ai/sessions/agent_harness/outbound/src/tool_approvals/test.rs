@@ -31,6 +31,15 @@ use {
 use super::*;
 use agent_harness_core::notifications::PlannedNotification;
 
+/// Everyone goes by the same name.
+struct Named;
+
+impl PeopleNames for Named {
+    async fn shown_name(&self, _: &RoxUserIdStr<'static>) -> Option<String> {
+        Some("Alice Ray".to_owned())
+    }
+}
+
 #[derive(Default)]
 struct RecordingReleases(Mutex<Vec<AgentSessionId>>);
 
@@ -181,8 +190,13 @@ async fn every_state_of_a_held_call_is_recorded_and_told_to_the_harness() {
     let notifier = RecordingNotifier::default();
     let held = RecordingHeldCalls::default();
     let lists = RecordingLists::default();
-    let announcer =
-        SessionToolApprovalAnnouncer::new(sessions, notifier.clone(), held.clone(), lists.clone());
+    let announcer = SessionToolApprovalAnnouncer::new(
+        sessions,
+        notifier.clone(),
+        held.clone(),
+        lists.clone(),
+        Named,
+    );
 
     let pending = approval(session, ToolApprovalStatus::Pending);
     announcer.requested(&pending, &pending.owner).await;
@@ -273,6 +287,7 @@ async fn a_subagent_runs_held_call_reaches_its_owner_through_the_parent() {
         notifier.clone(),
         RecordingHeldCalls::default(),
         lists.clone(),
+        Named,
     );
 
     let pending = approval(run.id, ToolApprovalStatus::Pending);

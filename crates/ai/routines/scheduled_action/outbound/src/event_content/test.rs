@@ -12,6 +12,15 @@ fn owner() -> RoxUserIdStr<'static> {
     RoxUserIdStr::parse_from_str("macro|owner@example.com").unwrap()
 }
 
+/// The routine's owner has a Rox address; nobody else is known.
+fn people() -> People {
+    People::new(vec![ContextPerson {
+        id: owner().as_ref().to_owned(),
+        name: "Olive Owner".into(),
+        email: Some("olive@rox.one".into()),
+    }])
+}
+
 fn event(name: &str, message_id: Option<Uuid>) -> EventReference {
     serde_json::from_value(json!({
         "event_id": rox_uuid::generate_uuid_v7(),
@@ -93,9 +102,9 @@ fn emails_carry_headers_and_the_reply_free_body_but_not_bcc() {
 #[test]
 fn envelope_names_the_event_and_the_owner() {
     let event = event("email.message_received", Some(Uuid::nil()));
-    let value = envelope(&owner(), &event, json!({"email": {"subject": "Hi"}}));
+    let value = envelope("olive@rox.one", &event, json!({"email": {"subject": "Hi"}}));
     assert_eq!(value["event"], "email.message_received");
-    assert_eq!(value["routine_owner"], "owner@example.com");
+    assert_eq!(value["routine_owner"], "olive@rox.one");
     assert_eq!(value["email"], json!({"subject": "Hi"}));
     assert_eq!(
         value["occurred_at"],
@@ -138,8 +147,8 @@ fn message(content: &str) -> Message {
 
 #[test]
 fn channel_messages_are_plain_text_from_their_sender() {
-    let value = message_json(&message("Can someone review the Q3 plan?"));
-    assert_eq!(value["sender"], "sender@example.com");
+    let value = message_json(&message("Can someone review the Q3 plan?"), &people());
+    assert_eq!(value["sender"], "sender");
     assert_eq!(value["text"], "Can someone review the Q3 plan?");
     assert_eq!(value["edited"], false);
 
@@ -148,27 +157,27 @@ fn channel_messages_are_plain_text_from_their_sender() {
         name: "CI".into(),
         avatar_url: None,
     });
-    assert_eq!(message_json(&bot)["sender"], "CI");
+    assert_eq!(message_json(&bot, &people())["sender"], "CI");
 }
 
 #[test]
 fn a_message_says_whether_it_is_a_reply_and_which_post_started_its_thread() {
     let mut root = message("Launch plan");
     root.id = Uuid::now_v7();
-    let value = message_json(&root);
+    let value = message_json(&root, &people());
     assert_eq!(value["is_reply"], false);
     assert_eq!(value["root_id"], json!(root.id));
 
     let mut reply = message("Looks good");
     reply.id = Uuid::now_v7();
     reply.thread_id = Some(root.id);
-    let value = message_json(&reply);
+    let value = message_json(&reply, &people());
     assert_eq!(value["is_reply"], true);
     assert_eq!(value["root_id"], json!(root.id));
 
     // A root stored with itself as its thread is still a top-level post.
     root.thread_id = Some(root.id);
-    assert_eq!(message_json(&root)["is_reply"], false);
+    assert_eq!(message_json(&root, &people())["is_reply"], false);
 }
 
 /// Routines written before `root_id` read `thread_id`, set on every message.
@@ -176,12 +185,12 @@ fn a_message_says_whether_it_is_a_reply_and_which_post_started_its_thread() {
 fn thread_id_keeps_its_old_value_for_routines_that_read_it() {
     let mut root = message("Launch plan");
     root.id = Uuid::now_v7();
-    assert_eq!(message_json(&root)["thread_id"], json!(root.id));
+    assert_eq!(message_json(&root, &people())["thread_id"], json!(root.id));
 
     let mut reply = message("Looks good");
     reply.id = Uuid::now_v7();
     reply.thread_id = Some(root.id);
-    assert_eq!(message_json(&reply)["thread_id"], json!(root.id));
+    assert_eq!(message_json(&reply, &people())["thread_id"], json!(root.id));
 }
 
 fn channel() -> ChannelMetadata {
@@ -225,7 +234,7 @@ fn a_reply_carries_the_post_that_started_its_thread() {
         }),
     };
 
-    let value = content_json(&event, &content(Some(thread(&root))));
+    let value = content_json(&event, &content(Some(thread(&root))), &people());
     assert_eq!(value["message"]["is_reply"], true);
     assert_eq!(value["thread_parent"]["text"], "Launch plan");
     assert_eq!(value["thread_parent"]["is_reply"], false);
@@ -233,7 +242,7 @@ fn a_reply_carries_the_post_that_started_its_thread() {
 
     // Once the post that started the thread is deleted, the reply still says it is one.
     root.deleted_at = Some(root.created_at);
-    let value = content_json(&event, &content(Some(thread(&root))));
+    let value = content_json(&event, &content(Some(thread(&root))), &people());
     assert!(value.get("thread_parent").is_none());
     assert_eq!(value["message"]["is_reply"], true);
 }
@@ -247,6 +256,7 @@ fn a_deleted_message_says_only_that_it_is_unavailable() {
             channel: channel(),
             message: None,
         },
+        &people(),
     );
     assert!(value["message"]["unavailable"].is_string());
     assert!(value["message"].get("is_reply").is_none());
@@ -260,9 +270,9 @@ fn every_message_names_its_sender() {
         .to_owned()
         .try_into()
         .unwrap();
-    assert!(message_json(&guest)["sender"].is_string());
+    assert!(message_json(&guest, &people())["sender"].is_string());
     guest.guest_name = Some("Visitor".into());
-    assert_eq!(message_json(&guest)["sender"], "Visitor");
+    assert_eq!(message_json(&guest, &people())["sender"], "Visitor");
 }
 
 fn task() -> DocumentBasic {
@@ -401,9 +411,9 @@ fn calls_show_who_joined_and_what_they_said() {
 
     let event = event("call.ended", None);
     let value = envelope(
-        &owner(),
+        &people().label(owner().as_ref()),
         &event,
-        content_json(&event, &EventContent::Call(Some(record))),
+        content_json(&event, &EventContent::Call(Some(record)), &people()),
     );
     assert_eq!(value["event"], "call.ended");
     assert_eq!(
@@ -413,14 +423,14 @@ fn calls_show_who_joined_and_what_they_said() {
             "channel": null,
             "started_at": "2026-10-08T14:00:00Z",
             "ended_at": "2026-10-08T14:30:00Z",
-            "participants": ["owner@example.com"],
+            "participants": ["olive@rox.one"],
             "summary": "Acme will renew if we ship SSO.",
-            "transcript": ["owner@example.com: When do you need SSO?"],
+            "transcript": ["olive@rox.one: When do you need SSO?"],
             "transcript_omitted": false,
         })
     );
     assert_eq!(
-        content_json(&event, &EventContent::Call(None))["call"],
+        content_json(&event, &EventContent::Call(None), &people())["call"],
         json!({"unavailable": "the call record is no longer available"})
     );
 }

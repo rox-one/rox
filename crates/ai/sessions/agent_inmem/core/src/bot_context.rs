@@ -134,6 +134,8 @@ pub struct BotBudget {
 pub struct OwnerProfile {
     /// Their name.
     pub name: Option<String>,
+    /// The address they sign in with.
+    pub address: Option<String>,
     /// The language they use the app in.
     pub language: Option<String>,
     /// Their IANA time zone.
@@ -199,21 +201,24 @@ impl BotContext {
     /// and the rules no choice of the owner changes.
     #[must_use]
     pub fn standing(&self, name: &str, handle: &str) -> String {
+        let profile = &self.profile;
+        let address = profile
+            .address
+            .as_deref()
+            .unwrap_or_else(|| self.owner.email_str());
         let mut text = format!(
-            "\n<personal_bot>\nYou are {}'s personal bot {} (@{}, id {}).\n{RULES}\n<owner>\n",
-            self.owner.email_str(),
+            "\n<personal_bot>\nYou are {address}'s personal bot {} (@{}, id {}).\n{RULES}\n<owner>\n",
             one_line(name),
             one_line(handle),
             self.bot.as_uuid(),
         );
-        let profile = &self.profile;
         let facts = [
             ("Name", &profile.name),
             ("Role", &profile.role),
             ("Language", &profile.language),
             ("Time zone", &profile.time_zone),
         ];
-        let _ = writeln!(text, "Email: {}", self.owner.email_str());
+        let _ = writeln!(text, "Email: {address}");
         for (label, fact) in facts {
             let fact = fact.as_deref().map(one_line);
             let fact = fact.filter(|fact| !fact.is_empty());

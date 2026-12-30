@@ -144,6 +144,7 @@ async fn each_turn_reads_what_is_in_force_now(pool: PgPool) {
         first.profile,
         OwnerProfile {
             name: Some("Ann Lee".to_owned()),
+            address: Some("ann@example.com".to_owned()),
             language: Some("ru".to_owned()),
             time_zone: Some("Europe/Berlin".to_owned()),
             role: Some("Designer".to_owned()),

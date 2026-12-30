@@ -25,52 +25,57 @@ use agent_session_core::model::AgentSession;
 use agent_session_core::ports::AgentSessionLifecyclePublisher;
 use agent_session_core::service::AgentSessionService;
 use agent_session_core::session_list_realtime::SessionListSignal;
+use rox_user_id::email::ReadEmailParts;
 use rox_user_id::user_id::RoxUserIdStr;
 use {agent_egress_core::approval::ToolApproval, agent_egress_core::approval::ToolApprovalAnswers};
 
 use agent_harness_core::model::{HeldToolCall, ToolApprovalChange};
 use agent_harness_core::notifications::plan_tool_approval;
-use agent_harness_core::ports::{AgentSessionNotifier, HeldToolCallObserver};
+use agent_harness_core::ports::{AgentSessionNotifier, HeldToolCallObserver, PeopleNames};
 
 #[cfg(test)]
 mod test;
 
 /// [`ToolApprovalAnnouncer`] over the session's log, the notifier, the
 /// harness, and the session list.
-pub struct SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists> {
+pub struct SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists, Names> {
     sessions: Sessions,
     notifier: Notifier,
     held_calls: HeldCalls,
     lists: Lists,
+    names: Names,
 }
 
-impl<Sessions, Notifier, HeldCalls, Lists>
-    SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists>
+impl<Sessions, Notifier, HeldCalls, Lists, Names>
+    SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists, Names>
 {
     /// Announce through `sessions`' log, `notifier`, `held_calls`, and
     /// `lists`, which re-reads a subagent run's conversation in its viewers'
-    /// lists.
+    /// lists; `names` says who asked.
     pub fn new(
         sessions: Sessions,
         notifier: Notifier,
         held_calls: HeldCalls,
         lists: Lists,
+        names: Names,
     ) -> Self {
         Self {
             sessions,
             notifier,
             held_calls,
             lists,
+            names,
         }
     }
 }
 
-impl<Sessions, Notifier, HeldCalls, Lists>
-    SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists>
+impl<Sessions, Notifier, HeldCalls, Lists, Names>
+    SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists, Names>
 where
     Sessions: AgentSessionService,
     Notifier: AgentSessionNotifier,
     Lists: SessionListSignal,
+    Names: PeopleNames,
 {
     async fn record(&self, approval: &ToolApproval) {
         if let Err(error) = self
@@ -120,11 +125,20 @@ where
             self.sessions.session_participants(conversation.id),
         )?;
         let identity = session_identity(&conversation, &bot, participants)?;
+        let asker = match &approval.requested_by {
+            Some(user) => Some(
+                self.names
+                    .shown_name(user)
+                    .await
+                    .unwrap_or_else(|| user.email_part().local_part().to_owned()),
+            ),
+            None => None,
+        };
         self.notifier
             .notify(plan_tool_approval(
                 &identity,
                 approval.id.as_uuid(),
-                approval.requested_by.as_ref(),
+                asker.as_deref(),
                 &approval.server_slug,
                 &approval.server_name,
                 &approval.tool_name,
@@ -152,13 +166,14 @@ where
     }
 }
 
-impl<Sessions, Notifier, HeldCalls, Lists> ToolApprovalAnnouncer
-    for SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists>
+impl<Sessions, Notifier, HeldCalls, Lists, Names> ToolApprovalAnnouncer
+    for SessionToolApprovalAnnouncer<Sessions, Notifier, HeldCalls, Lists, Names>
 where
     Sessions: AgentSessionService,
     Notifier: AgentSessionNotifier,
     HeldCalls: HeldToolCallObserver,
     Lists: SessionListSignal,
+    Names: PeopleNames,
 {
     async fn requested(&self, approval: &ToolApproval, _owner: &RoxUserIdStr<'static>) {
         self.record(approval).await;

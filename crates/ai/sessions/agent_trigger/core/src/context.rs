@@ -26,8 +26,10 @@ pub trait DiscussionReader: Send + Sync + 'static {
 /// Names people and bots the way a reader would.
 #[cfg_attr(test, mockall::automock)]
 pub trait PeopleDirectory: Send + Sync + 'static {
-    /// One entry per id, in order. An id with no name on record is named by
-    /// its email, or by the id itself for a bot without a profile.
+    /// One entry per id, in order, as other people see it. An account with no
+    /// name is named by its handle, someone without an account by the address
+    /// in their id, and a bot without a profile by the id itself. The email is
+    /// never the one an account signs in with.
     fn people(&self, ids: Vec<String>) -> impl Future<Output = Result<Vec<ContextPerson>>> + Send;
 }
 

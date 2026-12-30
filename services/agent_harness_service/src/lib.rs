@@ -51,6 +51,7 @@ mod model_providers;
 mod operational_telemetry;
 mod permission_policy;
 mod preview;
+mod prompt_people;
 mod public_mcp;
 mod pull_request_archive;
 mod routine_code;
@@ -1014,6 +1015,10 @@ pub async fn run() -> anyhow::Result<()> {
             IngressAgentSessionNotifier::new(Arc::clone(&notifications)),
             held_tool_calls.clone(),
             session_list_signal.clone(),
+            prompt_people::DirectoryNames(agent_trigger_outbound::PgPeopleDirectory::new(
+                pool.clone(),
+                PgBotsRepo::new(pool.clone()),
+            )),
         ),
     ));
     // What a personal bot asks its owner waits longer, on the same cards.
@@ -1025,6 +1030,10 @@ pub async fn run() -> anyhow::Result<()> {
             IngressAgentSessionNotifier::new(Arc::clone(&notifications)),
             held_tool_calls.clone(),
             session_list_signal.clone(),
+            prompt_people::DirectoryNames(agent_trigger_outbound::PgPeopleDirectory::new(
+                pool.clone(),
+                PgBotsRepo::new(pool.clone()),
+            )),
         ),
         action_modes::question_timing(),
     ));
@@ -2005,6 +2014,10 @@ pub async fn run() -> anyhow::Result<()> {
         lexical,
         CalendarTimeZones::new(calendar_events_core::service::CalendarService::new(
             calendar_events_outbound::pg::PgCalendarRepository::new(pool.clone()),
+        )),
+        prompt_people::DirectoryNames(agent_trigger_outbound::PgPeopleDirectory::new(
+            pool.clone(),
+            PgBotsRepo::new(pool.clone()),
         )),
     );
 

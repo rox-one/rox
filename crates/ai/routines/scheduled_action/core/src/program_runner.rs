@@ -16,8 +16,7 @@ use routine_program::{
 use rox_user_id::user_id::RoxUserIdStr;
 use serde_json::{Map, Value, json};
 use trigger_context::{
-    ContextPerson, GithubWatch, RoutineContext, RoutineFiring, RoutineTrigger as ContextTrigger,
-    TriggerContext,
+    GithubWatch, RoutineContext, RoutineFiring, RoutineTrigger as ContextTrigger, TriggerContext,
 };
 
 use super::{
@@ -581,11 +580,7 @@ where
         Ok(Some(TriggerContext::Routine(RoutineContext {
             routine_id: action.id.context("persisted action required")?,
             name: action.name.clone(),
-            owner: ContextPerson {
-                id: owner.as_ref().to_owned(),
-                name: owner.email_str().to_owned(),
-                email: Some(owner.email_str().to_owned()),
-            },
+            owner: self.content.owner(owner).await,
             instructions: instructions.routine.clone(),
             triggers: triggers(&action.trigger),
             firing,
