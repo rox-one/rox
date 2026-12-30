@@ -1,4 +1,10 @@
-import { registerPasskey } from '@app/features/auth/queries/auth-requests';
+import {
+  assertPasskey,
+  passkeyMode,
+  registerPasskey,
+} from '@app/features/auth/queries/auth-requests';
+import { t } from '@app/lib/i18n';
+import { fetchToken } from '@core/auth/session-refresh';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
 import type {
@@ -87,10 +93,13 @@ export type RoxAccountClient = {
   /**
    * Calls `POST /auth/account/inference/keys/{id}/claim` with `no-store`.
    * The returned plaintext secret is ephemeral and must never be persisted.
+   * Asks for the passkey of `signInEmail` when the service wants it again, and
+   * throws `PasskeyNotConfirmedError` when that is refused.
    */
   claimInferenceKey: (
     ctx: ScopeRequestContext,
-    keyId: string
+    keyId: string,
+    signInEmail: string
   ) => Promise<{ secret: string; key: InferenceKeyMetadata }>;
   rotateInferenceKey: (
     ctx: ScopeRequestContext,
@@ -164,6 +173,9 @@ function makeRefCode(prefix = 'ROX'): string {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
 }
 
+/** The person did not confirm with a passkey. The message is for them. */
+export class PasskeyNotConfirmedError extends Error {}
+
 type FetchJsonError = Error & {
   status?: number;
   code?: string;
@@ -174,10 +186,14 @@ async function fetchJson<T>(
   url: string,
   init: RequestInit & { signal: AbortSignal }
 ): Promise<T> {
-  const response = await platformFetch(url, {
-    ...init,
-    cache: 'no-store',
-  });
+  const send = () =>
+    platformFetch(url, { ...init, credentials: 'include', cache: 'no-store' });
+  let response = await send();
+  if (response.status === 401) {
+    // The access token lives an hour, and this page may be the first to ask.
+    const renewed = await fetchToken(init.signal);
+    if (renewed.isOk() && !init.signal.aborted) response = await send();
+  }
   if (!response.ok) {
     let refCode = makeRefCode('HTTP');
     let message = `Request failed (${response.status})`;
@@ -896,20 +912,36 @@ export function createHttpRoxAccountClient(): RoxAccountClient {
       });
       return mapKeyOperationResponse(payload, name);
     },
-    claimInferenceKey: async (ctx, keyId) => {
-      const payload = await fetchJson<{
-        apiBaseUrl?: string;
-        plaintextKeyOnce?: string;
-        secret?: string;
-        key: WireInferenceKeyMetadata;
-      }>(
-        authUrl(`/account/inference/keys/${encodeURIComponent(keyId)}/claim`),
-        {
-          method: 'POST',
-          headers: { 'Cache-Control': 'no-store' },
-          signal: ctx.signal,
+    claimInferenceKey: async (ctx, keyId, signInEmail) => {
+      const claim = () =>
+        fetchJson<{
+          apiBaseUrl?: string;
+          plaintextKeyOnce?: string;
+          secret?: string;
+          key: WireInferenceKeyMetadata;
+        }>(
+          authUrl(`/account/inference/keys/${encodeURIComponent(keyId)}/claim`),
+          {
+            method: 'POST',
+            signal: ctx.signal,
+          }
+        );
+      const payload = await claim().catch(async (error: FetchJsonError) => {
+        if (error.code !== 'reauth_required') throw error;
+        if ((await passkeyMode(signInEmail)) === 'none') {
+          throw new PasskeyNotConfirmedError(
+            t('roxAccount.inferenceKeysClaimNeedsPasskey')
+          );
         }
-      );
+        const passkey = await assertPasskey({
+          email: signInEmail,
+          signal: ctx.signal,
+        });
+        if (passkey.t === 'failed') {
+          throw new PasskeyNotConfirmedError(passkey.message);
+        }
+        return claim();
+      });
       const secret = payload.plaintextKeyOnce ?? payload.secret;
       if (typeof secret !== 'string' || secret.length === 0) {
         throw new Error('Claim response did not include a one-time key secret');

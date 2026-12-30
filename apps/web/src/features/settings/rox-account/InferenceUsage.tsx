@@ -13,6 +13,7 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { QueryNotice } from './QueryNotice';
 import type { InferenceUsageState } from './types';
 import { buildSafeUsageExport } from './types';
 
@@ -179,6 +180,10 @@ export function InferenceUsage(props: InferenceUsageProps) {
           <div role="status" class="text-sm text-ink-muted">
             {t('roxAccount.statusLoading')}
           </div>
+        </Show>
+
+        <Show when={query.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
         </Show>
 
         <Show when={query.data()}>

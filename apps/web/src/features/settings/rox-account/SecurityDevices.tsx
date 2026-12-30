@@ -22,6 +22,7 @@ import {
   useScopedQuery,
 } from './AccountScopeContext';
 import type { ScopeRequestContext } from './api';
+import { tellChangeFailed } from './change-failed';
 import { QueryNotice } from './QueryNotice';
 import {
   formatSecurityDate,
@@ -145,6 +146,8 @@ export function SecurityDevices() {
         setRenamingId(null);
         setRenameDraft('');
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -164,6 +167,9 @@ export function SecurityDevices() {
           passkeys: current.passkeys.filter((pk) => pk.id !== passkeyId),
         });
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
+      if (!req.context.signal.aborted) query.refetch();
     } finally {
       req.finish();
       setBusy(false);

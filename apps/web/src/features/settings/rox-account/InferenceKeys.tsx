@@ -13,6 +13,9 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { PasskeyNotConfirmedError } from './api';
+import { tellChangeFailed } from './change-failed';
+import { QueryNotice } from './QueryNotice';
 import type {
   InferenceConnectionTestResult,
   InferenceKeyMetadata,
@@ -64,6 +67,15 @@ export function InferenceKeys() {
     setClaimedSecret(null);
   });
 
+  const updateKeys = (
+    change: (keys: InferenceKeyMetadata[]) => InferenceKeyMetadata[]
+  ) => {
+    const keys = query.data();
+    // Without the loaded list the changed key would hide every other one.
+    if (keys) query.mutateLocal(change(keys));
+    else query.refetch();
+  };
+
   const handleCreateKey = async () => {
     const label = newKeyName().trim();
     if (!label || busy()) return;
@@ -73,11 +85,12 @@ export function InferenceKeys() {
       const created = await scope
         .client()
         .createInferenceKey(req.context, label);
-      const current = query.data() ?? [];
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal([created, ...current]);
+        updateKeys((keys) => [created, ...keys]);
         setNewKeyName('');
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -91,14 +104,24 @@ export function InferenceKeys() {
     try {
       const claimed = await scope
         .client()
-        .claimInferenceKey(req.context, keyId);
-      const current = query.data() ?? [];
+        .claimInferenceKey(
+          req.context,
+          keyId,
+          scope.account().externalSignInEmail
+        );
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal(
-          current.map((item) => (item.id === keyId ? claimed.key : item))
+        updateKeys((keys) =>
+          keys.map((item) => (item.id === keyId ? claimed.key : item))
         );
         setClaimedSecret({ keyId, secret: claimed.secret });
       }
+    } catch (error) {
+      tellChangeFailed(
+        req.context.signal,
+        error instanceof PasskeyNotConfirmedError
+          ? error.message
+          : t('roxAccount.inferenceKeysClaimFailed')
+      );
     } finally {
       req.finish();
       setBusy(false);
@@ -113,16 +136,21 @@ export function InferenceKeys() {
       const rotated = await scope
         .client()
         .rotateInferenceKey(req.context, keyId);
-      const current = query.data() ?? [];
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal([
-          rotated,
-          ...current.map((item) =>
+        updateKeys((keys) => [
+          // The answer does not name the key, which keeps the old one's name.
+          {
+            ...rotated,
+            name: keys.find((item) => item.id === keyId)?.name ?? rotated.name,
+          },
+          ...keys.map((item) =>
             item.id === keyId ? { ...item, status: 'rotated' as const } : item
           ),
         ]);
         setClaimedSecret(null);
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -135,10 +163,9 @@ export function InferenceKeys() {
     const req = scope.beginScopedRequest();
     try {
       await scope.client().revokeInferenceKey(req.context, keyId);
-      const current = query.data() ?? [];
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal(
-          current.map((item) =>
+        updateKeys((keys) =>
+          keys.map((item) =>
             item.id === keyId ? { ...item, status: 'revoked' as const } : item
           )
         );
@@ -146,6 +173,8 @@ export function InferenceKeys() {
           setClaimedSecret(null);
         }
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -248,6 +277,10 @@ const client = new OpenAI({
               </div>
             </SettingsCard>
           )}
+        </Show>
+
+        <Show when={query.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
         </Show>
 
         <SettingsSection title={t('roxAccount.inferenceKeysListSection')}>

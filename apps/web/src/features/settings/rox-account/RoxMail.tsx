@@ -4,6 +4,7 @@ import { Button, OptionSelect } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { SettingsCard, SettingsRow, SettingsSection } from '../primitives';
 import { useOptionalAccountScope, useScopedQuery } from './AccountScopeContext';
+import { tellChangeFailed } from './change-failed';
 import type { RoxMailSnapshot } from './types';
 
 function inboundLabel(status: RoxMailSnapshot['inboundStatus']): string {
@@ -64,6 +65,8 @@ function RoxMailInner(props: RoxMailProps) {
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         query.mutateLocal(updated);
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -93,13 +96,17 @@ function RoxMailInner(props: RoxMailProps) {
       description={t('roxAccount.mailSectionDesc')}
       actions={
         <div class="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => props.onOpenInbox?.()}
-          >
-            {t('roxAccount.mailOpenInbox')}
-          </Button>
+          <Show when={props.onOpenInbox}>
+            {(openInbox) => (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => openInbox()()}
+              >
+                {t('roxAccount.mailOpenInbox')}
+              </Button>
+            )}
+          </Show>
           <Button
             variant="ghost"
             size="sm"

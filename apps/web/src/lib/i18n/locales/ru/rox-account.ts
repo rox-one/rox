@@ -182,6 +182,9 @@ export default {
   inferenceKeysClaimButton: 'Получить ключ',
   inferenceKeysClaimedOnceNotice:
     'Секрет показывается один раз только в памяти страницы и не сохраняется в localStorage, URL или аналитику.',
+  inferenceKeysClaimFailed: 'Не удалось показать ключ. Попробуйте ещё раз.',
+  inferenceKeysClaimNeedsPasskey:
+    'Сначала добавьте passkey в разделе «Вход и устройства», затем получите ключ.',
   inferenceKeysHideSecret: 'Скрыть секрет',
   inferenceKeysRotateButton: 'Ротировать',
   inferenceKeysRevokeButton: 'Отозвать',
@@ -290,7 +293,7 @@ export default {
   contactsAcceptFriend: 'Принять заявку',
   contactsDeclineFriend: 'Отклонить',
   contactsCancelRequest: 'Отозвать заявку',
-  contactsChangeFailed: 'Не удалось сохранить изменение. Попробуйте ещё раз.',
+  changeFailed: 'Не удалось сохранить изменение. Попробуйте ещё раз.',
   contactsRemoveFriend: 'Удалить из друзей',
   contactsMessage: 'Написать',
   contactsReport: 'Пожаловаться',
