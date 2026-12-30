@@ -100,6 +100,13 @@ fn test_linux_job() -> Job {
         .add_step(Step::new("Check the path filter covers the app's crates").run(
             "cargo test --locked -p xtask_workflows paths_cover_every_local_crate_the_desktop_app_builds",
         ))
+        // tauri-build resolves externalBin even for library tests. Build the
+        // actual sidecar for this runner without packaging a release.
+        .add_step(Step::new("Build and stage the desktop sidecar").run(indoc::indoc! {r#"
+            host=$(rustc -vV | sed -n 's/^host: //p')
+            SQLX_OFFLINE=true cargo build --locked -p roxd_cli --bin roxd
+            install -Dm755 target/debug/roxd "apps/web/tauri/src-tauri/binaries/roxd-$host"
+        "#}))
         .add_step(Step::new("cargo test (desktop app)").run(TEST_COMMAND))
         .add_step(steps::show_sccache_stats())
         .add_step(steps::teardown_nix())

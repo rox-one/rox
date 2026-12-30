@@ -294,7 +294,7 @@ pub(crate) fn typecheck_job(main: bool) -> Job {
                 .run("bun run build")
                 .working_directory(xtask_paths::repo_dir!("packages/sdk")),
         )
-        .add_step(typecheck_in_parallel())
+        .add_step(typecheck_step(main))
         .add_step(run_captcha_vision_lab_gate())
         .add_step(steps::teardown_nix())
 }
@@ -402,19 +402,14 @@ const PACKAGE_TYPECHECKS: [(&str, &str, &str); 14] = [
     ),
 ];
 
-/// Maximum number of [`PACKAGE_TYPECHECKS`] that run at once alongside the
-/// single sequential [`HEAVY_TYPECHECKS`] lane on the 32 GiB Mid runner.
-const MAX_PARALLEL_PACKAGE_TYPECHECKS: usize = 4;
-
-/// Runs [`HEAVY_TYPECHECKS`] sequentially in one lane (with `GOMEMLIMIT=16GiB`)
-/// while running [`PACKAGE_TYPECHECKS`] in a bounded worker pool. Each check's
-/// output is printed as its own group once all finish, every failure is
-/// annotated by name, and the step fails if any check does.
-fn typecheck_in_parallel() -> Step<Run> {
+/// Keep the existing parallel pool on the main train. On the smaller PR
+/// runner, the TypeScript graph needs the machine to itself. Run packages
+/// afterwards, preserving every command, exit status and error annotation.
+fn typecheck_step(main: bool) -> Step<Run> {
     Step::new("Run checks").run(typecheck_script(
         &HEAVY_TYPECHECKS,
         &PACKAGE_TYPECHECKS,
-        MAX_PARALLEL_PACKAGE_TYPECHECKS,
+        if main { 4 } else { 1 },
     ))
 }
 
@@ -449,14 +444,13 @@ fn typecheck_script(
             heavy_pid=""
             if [ "${{#heavy_names[@]}}" -gt 0 ]; then
               (
-                export GOMEMLIMIT=16GiB
+                {heap}
                 for index in "${{!heavy_names[@]}}"; do
                   status=0
                   ( cd "${{heavy_dirs[$index]}}" && eval "${{heavy_cmds[$index]}}" ) > "$logs/heavy-$index.log" 2>&1 || status=$?
                   printf '%s\n' "$status" > "$logs/heavy-$index.status"
                 done
-              ) &
-              heavy_pid="$!"
+              ){launch}
             fi
             fifo="$logs/slots"
             rm -f "$fifo"
@@ -483,14 +477,27 @@ fn typecheck_script(
             }}
         "#},
         slots = slots,
+        heap = if max_parallel == 1 {
+            "export GOMEMLIMIT=5GiB GOMAXPROCS=2"
+        } else {
+            "export GOMEMLIMIT=16GiB"
+        },
+        launch = if max_parallel == 1 {
+            ""
+        } else {
+            " &\n  heavy_pid=\"$!\""
+        },
     ));
     for (name, directory, command) in package_checks {
         script.push_str(&format!("check '{name}' '{directory}' '{command}'\n"));
     }
+    script.push_str("failed=0\n");
+    if max_parallel == 1 {
+        script.push_str("if [ \"${#heavy_names[@]}\" -gt 0 ]; then\n");
+    } else {
+        script.push_str("if [ -n \"$heavy_pid\" ]; then\n  wait \"$heavy_pid\" || true\n");
+    }
     script.push_str(indoc::indoc! {r#"
-        failed=0
-        if [ -n "$heavy_pid" ]; then
-          wait "$heavy_pid" || true
           for index in "${!heavy_names[@]}"; do
             status=$(cat "$logs/heavy-$index.status" 2>/dev/null || true)
             status="${status:-1}"

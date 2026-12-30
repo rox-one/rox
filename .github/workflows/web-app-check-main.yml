@@ -456,21 +456,20 @@ jobs:
           heavy_pid=""
           if [ "${#heavy_names[@]}" -gt 0 ]; then
             (
-              export GOMEMLIMIT=16GiB
+              export GOMEMLIMIT=5GiB GOMAXPROCS=2
               for index in "${!heavy_names[@]}"; do
                 status=0
                 ( cd "${heavy_dirs[$index]}" && eval "${heavy_cmds[$index]}" ) > "$logs/heavy-$index.log" 2>&1 || status=$?
                 printf '%s\n' "$status" > "$logs/heavy-$index.status"
               done
-            ) &
-            heavy_pid="$!"
+            )
           fi
           fifo="$logs/slots"
           rm -f "$fifo"
           mkfifo "$fifo"
           exec 3<>"$fifo"
           rm -f "$fifo"
-          for _ in 1 2 3 4; do
+          for _ in 1; do
             printf '\n' >&3
           done
           names=()
@@ -503,8 +502,7 @@ jobs:
           check 'Check SDK MCP Tools' 'packages/sdk-mcp' 'bun run type-check && bun run test'
           check 'Check MCP ChatGPT Worker' 'services/mcp_chatgpt_service' 'bun run type-check && bun run test'
           failed=0
-          if [ -n "$heavy_pid" ]; then
-            wait "$heavy_pid" || true
+          if [ "${#heavy_names[@]}" -gt 0 ]; then
             for index in "${!heavy_names[@]}"; do
               status=$(cat "$logs/heavy-$index.status" 2>/dev/null || true)
               status="${status:-1}"

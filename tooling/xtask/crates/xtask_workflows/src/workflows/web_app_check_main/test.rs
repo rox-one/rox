@@ -623,6 +623,27 @@ fn typecheck_runs_its_checks_together_and_fails_on_any() {
         "{log}"
     );
 
+    // On the PR runner a failed heavy check must still leave room for the
+    // remaining checks. The heavy lane must finish before a package starts.
+    let (passed, log, err) = run(
+        &[(
+            "Types",
+            "apps/web",
+            r#"test "$GOMEMLIMIT" = 5GiB && test "$GOMAXPROCS" = 2 && touch "$RUNNER_TEMP/types-done"; exit 7"#,
+        )],
+        &[(
+            "Package",
+            ".",
+            r#"test -f "$RUNNER_TEMP/types-done" && echo package-ok"#,
+        )],
+        1,
+    );
+    assert!(!passed, "stdout:\n{log}\nstderr:\n{err}");
+    assert!(
+        log.contains("Types failed with exit code 7") && log.contains("package-ok"),
+        "{log}"
+    );
+
     // With max_parallel=1, package checks also serialize cleanly and fd 3 is
     // closed inside child commands.
     let (passed, log, err) = run(
@@ -755,8 +776,8 @@ fn every_former_typecheck_step_still_runs() {
         );
     }
     assert!(
-        typescript.contains("export GOMEMLIMIT=16GiB"),
-        "heavy lane caps Go heap growth on the 32 GiB runner: {typescript}"
+        typescript.contains("export GOMEMLIMIT=5GiB GOMAXPROCS=2"),
+        "bound the heap and concurrency on pull requests: {typescript}"
     );
 }
 
