@@ -19,8 +19,11 @@
 -- their name, and their domain unless it is a generic one ($15) match, though
 -- a word never starts in the domain's last label (`com`). The probe runs per term only where the name did not match, stops at the first
 -- member that does, and reads a name by key only after the cheap address
--- tests. Ids compare as stored (lowercase in practice): lowercasing every
+-- tests. Addresses compare as stored (lowercase in practice): lowercasing every
 -- member's address cost a quarter of the statement.
+--
+-- A member's address is their account's, read by key. The one in their id
+-- stands in only for a member without an account.
 --
 -- For a viewer in $16 or more channels that probe would read members in every
 -- one of them, so a term first finds the people it can name (outsider_hit):
@@ -69,60 +72,60 @@ outsider_hit AS MATERIALIZED (
     CROSS JOIN LATERAL (
         SELECT membership.channel_id
         FROM (
-            SELECT u.id
+            SELECT u.id, u.email
             FROM "User" u
             WHERE NOT $7::bool
-                AND split_part(split_part(u.id, '|', 2), '@', 1) ILIKE term.pattern
+                AND split_part(u.email, '@', 1) ILIKE term.pattern
             UNION ALL
             -- A word without a dot stays inside the domain's head; one with
             -- a dot may run into its last label.
-            SELECT u.id
+            SELECT u.id, u.email
             FROM "User" u
             WHERE NOT $7::bool
                 AND strpos(term.pattern, '.') = 0
                 AND left(
-                    split_part(u.id, '@', 2),
-                    length(split_part(u.id, '@', 2)) - strpos(reverse(split_part(u.id, '@', 2)), '.')
+                    split_part(u.email, '@', 2),
+                    length(split_part(u.email, '@', 2)) - strpos(reverse(split_part(u.email, '@', 2)), '.')
                 ) ILIKE term.pattern
-                AND lower(split_part(u.id, '@', 2)) <> ALL($15::text[])
+                AND lower(split_part(u.email, '@', 2)) <> ALL($15::text[])
             UNION ALL
-            SELECT u.id
+            SELECT u.id, u.email
             FROM "User" u
             WHERE NOT $7::bool
                 AND strpos(term.pattern, '.') > 0
-                AND split_part(u.id, '@', 2) ILIKE term.pattern
-                AND lower(split_part(u.id, '@', 2)) <> ALL($15::text[])
+                AND split_part(u.email, '@', 2) ILIKE term.pattern
+                AND lower(split_part(u.email, '@', 2)) <> ALL($15::text[])
             UNION ALL
-            SELECT u.id
+            SELECT u.id, u.email
             FROM rox_user_info mui
             JOIN "User" u ON u.rox_user_id = mui.rox_user_id
             WHERE NOT $7::bool
                 AND (COALESCE(mui.first_name, '') || ' ' || COALESCE(mui.last_name, '')) ILIKE term.pattern
                 AND concat_ws(' ', NULLIF(mui.first_name, 'N/A'), NULLIF(mui.last_name, 'N/A')) ILIKE term.pattern
             UNION ALL
-            SELECT u.id
+            SELECT u.id, u.email
             FROM "User" u
             WHERE $7::bool
-                AND split_part(split_part(u.id, '|', 2), '@', 1) ~* term.pattern
+                AND split_part(u.email, '@', 1) ~* term.pattern
             UNION ALL
-            SELECT u.id
+            SELECT u.id, u.email
             FROM "User" u
             WHERE $7::bool
                 AND strpos(term.pattern, '.') = 0
                 AND left(
-                    split_part(u.id, '@', 2),
-                    length(split_part(u.id, '@', 2)) - strpos(reverse(split_part(u.id, '@', 2)), '.')
+                    split_part(u.email, '@', 2),
+                    length(split_part(u.email, '@', 2)) - strpos(reverse(split_part(u.email, '@', 2)), '.')
                 ) ~* term.pattern
-                AND lower(split_part(u.id, '@', 2)) <> ALL($15::text[])
+                AND lower(split_part(u.email, '@', 2)) <> ALL($15::text[])
             UNION ALL
-            SELECT u.id
+            SELECT u.id, u.email
             FROM "User" u
             WHERE $7::bool
                 AND strpos(term.pattern, '.') > 0
-                AND split_part(u.id, '@', 2) ~* term.pattern
-                AND lower(split_part(u.id, '@', 2)) <> ALL($15::text[])
+                AND split_part(u.email, '@', 2) ~* term.pattern
+                AND lower(split_part(u.email, '@', 2)) <> ALL($15::text[])
             UNION ALL
-            SELECT u.id
+            SELECT u.id, u.email
             FROM rox_user_info mui
             JOIN "User" u ON u.rox_user_id = mui.rox_user_id
             WHERE $7::bool
@@ -138,8 +141,8 @@ outsider_hit AS MATERIALIZED (
         ) membership
         WHERE person.id <> $1
             AND person.id LIKE 'macro|%'
-            AND person.id NOT LIKE '%.invalid'
-            AND ($14::text IS NULL OR split_part(person.id, '@', 2) <> $14)
+            AND person.email NOT LIKE '%.invalid'
+            AND ($14::text IS NULL OR split_part(person.email, '@', 2) <> $14)
             AND person.id <> ALL((SELECT team.ids FROM team)::text[])
         LIMIT 5001
     ) candidate
@@ -217,6 +220,11 @@ CROSS JOIN LATERAL (
                     WHERE shown.user_profile_id = other.user_id
                     LIMIT 1
                 ),
+                (
+                    SELECT split_part(account.email, '@', 1)
+                    FROM "User" account
+                    WHERE account.id = other.user_id
+                ),
                 split_part(split_part(other.user_id, '|', 2), '@', 1)
             )
         END
@@ -269,14 +277,15 @@ WHERE cardinality($6::text[]) > 0
             OR EXISTS (
                 SELECT 1
                 FROM comms_channel_participants member
+                LEFT JOIN "User" account ON account.id = member.user_id
                 WHERE p.member_address IS NOT NULL
                     AND member.channel_id = c.id
                     AND member.left_at IS NULL
                     AND member.user_id <> $1
                     AND member.user_id LIKE 'macro|%'
                     AND CASE
-                        WHEN $7::bool THEN split_part(member.user_id, '|', 2) ~* p.member_address
-                        ELSE split_part(member.user_id, '|', 2) ILIKE p.member_address
+                        WHEN $7::bool THEN COALESCE(account.email, split_part(member.user_id, '|', 2)) ~* p.member_address
+                        ELSE COALESCE(account.email, split_part(member.user_id, '|', 2)) ILIKE p.member_address
                     END
             )
             OR (
@@ -297,14 +306,20 @@ WHERE cardinality($6::text[]) > 0
                 AND EXISTS (
                     SELECT 1
                     FROM (
-                        SELECT outsider.user_id
+                        SELECT
+                            outsider.user_id,
+                            COALESCE(account.email, split_part(outsider.user_id, '|', 2)) AS address
                         FROM comms_channel_participants outsider
+                        LEFT JOIN "User" account ON account.id = outsider.user_id
                         WHERE outsider.channel_id = c.id
                             AND outsider.left_at IS NULL
                             AND outsider.user_id <> $1
                             AND outsider.user_id LIKE 'macro|%'
-                            AND outsider.user_id NOT LIKE '%.invalid'
-                            AND ($14::text IS NULL OR split_part(outsider.user_id, '@', 2) <> $14)
+                            AND COALESCE(account.email, split_part(outsider.user_id, '|', 2)) NOT LIKE '%.invalid'
+                            AND (
+                                $14::text IS NULL
+                                OR split_part(COALESCE(account.email, split_part(outsider.user_id, '|', 2)), '@', 2) <> $14
+                            )
                             AND outsider.user_id <> ALL(team.ids)
                         ORDER BY outsider.user_id
                         LIMIT 20
@@ -312,16 +327,16 @@ WHERE cardinality($6::text[]) > 0
                     CROSS JOIN LATERAL (
                         -- The domain, and the domain without its last label.
                         SELECT
-                            split_part(outsider.user_id, '@', 2) AS whole,
+                            split_part(outsider.address, '@', 2) AS whole,
                             left(
-                                split_part(outsider.user_id, '@', 2),
-                                length(split_part(outsider.user_id, '@', 2))
-                                    - strpos(reverse(split_part(outsider.user_id, '@', 2)), '.')
+                                split_part(outsider.address, '@', 2),
+                                length(split_part(outsider.address, '@', 2))
+                                    - strpos(reverse(split_part(outsider.address, '@', 2)), '.')
                             ) AS head
                     ) member_domain
                     WHERE CASE
-                            WHEN $7::bool THEN split_part(split_part(outsider.user_id, '|', 2), '@', 1) ~* p.pattern
-                            ELSE split_part(split_part(outsider.user_id, '|', 2), '@', 1) ILIKE p.pattern
+                            WHEN $7::bool THEN split_part(outsider.address, '@', 1) ~* p.pattern
+                            ELSE split_part(outsider.address, '@', 1) ILIKE p.pattern
                         END
                         OR (
                             -- A word never starts in the domain's last label,
@@ -331,7 +346,7 @@ WHERE cardinality($6::text[]) > 0
                             -- word with a dot can't fit inside that label, so
                             -- it may match the whole domain. A regex pattern
                             -- escapes a typed dot, so it still holds one.
-                            lower(split_part(outsider.user_id, '@', 2)) <> ALL($15::text[])
+                            lower(split_part(outsider.address, '@', 2)) <> ALL($15::text[])
                             AND (
                                 CASE
                                     WHEN $7::bool THEN member_domain.head ~* p.pattern
@@ -383,14 +398,15 @@ WHERE cardinality($6::text[]) > 0
             OR EXISTS (
                 SELECT 1
                 FROM comms_channel_participants member
+                LEFT JOIN "User" account ON account.id = member.user_id
                 WHERE e.member_address IS NOT NULL
                     AND member.channel_id = c.id
                     AND member.left_at IS NULL
                     AND member.user_id <> $1
                     AND member.user_id LIKE 'macro|%'
                     AND CASE
-                        WHEN $7::bool THEN split_part(member.user_id, '|', 2) ~* e.member_address
-                        ELSE split_part(member.user_id, '|', 2) ILIKE e.member_address
+                        WHEN $7::bool THEN COALESCE(account.email, split_part(member.user_id, '|', 2)) ~* e.member_address
+                        ELSE COALESCE(account.email, split_part(member.user_id, '|', 2)) ILIKE e.member_address
                     END
             )
             OR (
@@ -411,14 +427,20 @@ WHERE cardinality($6::text[]) > 0
                 AND EXISTS (
                     SELECT 1
                     FROM (
-                        SELECT outsider.user_id
+                        SELECT
+                            outsider.user_id,
+                            COALESCE(account.email, split_part(outsider.user_id, '|', 2)) AS address
                         FROM comms_channel_participants outsider
+                        LEFT JOIN "User" account ON account.id = outsider.user_id
                         WHERE outsider.channel_id = c.id
                             AND outsider.left_at IS NULL
                             AND outsider.user_id <> $1
                             AND outsider.user_id LIKE 'macro|%'
-                            AND outsider.user_id NOT LIKE '%.invalid'
-                            AND ($14::text IS NULL OR split_part(outsider.user_id, '@', 2) <> $14)
+                            AND COALESCE(account.email, split_part(outsider.user_id, '|', 2)) NOT LIKE '%.invalid'
+                            AND (
+                                $14::text IS NULL
+                                OR split_part(COALESCE(account.email, split_part(outsider.user_id, '|', 2)), '@', 2) <> $14
+                            )
                             AND outsider.user_id <> ALL(team.ids)
                         ORDER BY outsider.user_id
                         LIMIT 20
@@ -426,19 +448,19 @@ WHERE cardinality($6::text[]) > 0
                     CROSS JOIN LATERAL (
                         -- The domain, and the domain without its last label.
                         SELECT
-                            split_part(outsider.user_id, '@', 2) AS whole,
+                            split_part(outsider.address, '@', 2) AS whole,
                             left(
-                                split_part(outsider.user_id, '@', 2),
-                                length(split_part(outsider.user_id, '@', 2))
-                                    - strpos(reverse(split_part(outsider.user_id, '@', 2)), '.')
+                                split_part(outsider.address, '@', 2),
+                                length(split_part(outsider.address, '@', 2))
+                                    - strpos(reverse(split_part(outsider.address, '@', 2)), '.')
                             ) AS head
                     ) member_domain
                     WHERE CASE
-                            WHEN $7::bool THEN split_part(split_part(outsider.user_id, '|', 2), '@', 1) ~* e.pattern
-                            ELSE split_part(split_part(outsider.user_id, '|', 2), '@', 1) ILIKE e.pattern
+                            WHEN $7::bool THEN split_part(outsider.address, '@', 1) ~* e.pattern
+                            ELSE split_part(outsider.address, '@', 1) ILIKE e.pattern
                         END
                         OR (
-                            lower(split_part(outsider.user_id, '@', 2)) <> ALL($15::text[])
+                            lower(split_part(outsider.address, '@', 2)) <> ALL($15::text[])
                             AND (
                                 CASE
                                     WHEN $7::bool THEN member_domain.head ~* e.pattern

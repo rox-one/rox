@@ -11623,7 +11623,8 @@ type GraphqlSoupChannelOutsideMember {
 	"""
 	name: String
 	"""
-	Address, lowercased.
+	The address others see, lowercased; only its part before the `@` for an
+	account without a Rox address.
 	"""
 	email: String!
 	"""

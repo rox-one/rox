@@ -1,6 +1,9 @@
 //! Service implementation for legacy channel list APIs.
 
-use std::{collections::HashMap, str::FromStr};
+use std::{
+    collections::{HashMap, HashSet},
+    str::FromStr,
+};
 
 use entity_kind::EntityType;
 use frecency_core::{models::AggregateFrecency, ports::AggregateFrecencyStorage};
@@ -104,7 +107,7 @@ where
             None => HashMap::new(),
         };
 
-        let participant_ids = channels
+        let participant_ids: HashSet<RoxUserIdStr<'_>> = channels
             .iter()
             .flat_map(|chan| chan.participants.iter().map(|p| p.user_id.as_str()))
             .filter_map(|id| {
@@ -123,8 +126,9 @@ where
 
         // Each listed channel's own activity: the page was sorted and filtered
         // on it in SQL, and the cursor built from these rows must match.
-        let (names, teammates, latest_messages, activities, frecency) = tokio::join!(
-            self.users.get_names_for_ids(participant_ids),
+        let (names, addresses, teammates, latest_messages, activities, frecency) = tokio::join!(
+            self.users.get_names_for_ids(participant_ids.clone()),
+            self.users.get_member_addresses(participant_ids),
             self.users.get_teammate_ids(user.clone()),
             self.channels
                 .get_latest_channel_messages_batch(&channel_ids),
@@ -163,12 +167,14 @@ where
 
         let mut latest_messages = latest_messages?;
         let teammates = teammates?;
+        let addresses = addresses?;
 
         Ok(channels
             .into_iter()
             .map(|mut channel| {
                 let agent_dm = agent_profiles.remove(&channel.channel.id);
-                let outside_members = outside_members(&channel, &user, &teammates, &name_lookup);
+                let outside_members =
+                    outside_members(&channel, &user, &teammates, &name_lookup, &addresses);
                 let resolved_name = resolve_channel_name(
                     channel.channel.channel_type,
                     channel.channel.name.as_deref(),

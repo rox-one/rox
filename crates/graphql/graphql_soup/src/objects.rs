@@ -2750,7 +2750,8 @@ impl GraphqlSoupChannelOutsideMember {
         self.0.name.as_deref()
     }
 
-    /// Address, lowercased.
+    /// The address others see, lowercased; only its part before the `@` for an
+    /// account without a Rox address.
     async fn email(&self) -> &str {
         &self.0.email
     }

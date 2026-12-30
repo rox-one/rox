@@ -1014,6 +1014,22 @@ impl UserName {
     }
 }
 
+/// The address an account signs in with, and the Rox address others see.
+#[cfg(feature = "list")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberAddress {
+    /// Sign-in address. Places a person inside or outside a work domain; never
+    /// returned to anyone else.
+    pub sign_in: String,
+    /// The Rox address, when the person has a handle.
+    pub rox: Option<String>,
+}
+
+/// Lookup from Macro user id to the account's addresses. Someone invited by
+/// address who has no account yet is not in it.
+#[cfg(feature = "list")]
+pub type AddressLookup = HashMap<RoxUserIdStr<'static>, MemberAddress>;
+
 /// Lookup from Macro user id to display name.
 #[cfg(feature = "list")]
 pub type NameLookup = HashMap<RoxUserIdStr<'static>, String>;
@@ -1260,10 +1276,12 @@ pub struct LatestMessage {
 pub struct OutsideMember {
     /// Display name, when the person has one.
     pub name: Option<String>,
-    /// Address, lowercased.
+    /// The address others see, lowercased: the Rox address, or the one a person
+    /// without an account was invited by. For an account without a Rox address,
+    /// only the part of its sign-in address before the `@`.
     pub email: String,
-    /// The address's domain when it is a work domain; `None` for a free-mail
-    /// or other generic domain.
+    /// The work domain the person is on; `None` for a free-mail or other
+    /// generic domain, and where it would complete the sign-in address.
     pub work_domain: Option<String>,
 }
 

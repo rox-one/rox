@@ -144,7 +144,8 @@ pub struct SoupAgentDmProfile {
 pub struct SoupChannelOutsideMember {
     /// Display name, when the person has one.
     pub name: Option<String>,
-    /// Address, lowercased.
+    /// The address others see, lowercased; only its part before the `@` for an
+    /// account without a Rox address.
     pub email: String,
     /// The address's domain when it is a work domain; `None` for a free-mail
     /// or other generic domain.

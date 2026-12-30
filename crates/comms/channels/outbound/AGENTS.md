@@ -38,7 +38,7 @@ Part of Chat: the adapters behind the `channels` ports. The Postgres repository,
 ## Gotchas
 
 - `match_channel_names.sql` spells each expression of
-  `idx_user_address_parts_trgm` and `idx_rox_user_info_name_trgm` as the
+  `idx_user_email_parts_trgm` and `idx_rox_user_info_name_trgm` as the
   index does; change both together, or the planner stops using the index. Its
   candidate cap stays a literal, so a generic plan can hash the candidates.
 
