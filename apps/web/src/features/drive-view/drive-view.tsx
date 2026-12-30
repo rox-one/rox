@@ -58,6 +58,7 @@ import {
   Suspense,
   untrack,
 } from 'solid-js';
+import { DatabaseTemplatesDialog } from './components/database-templates-dialog';
 import { DriveProvider } from './context/drive-context';
 import { DriveRedesignProvider } from './context/drive-redesign-context';
 import { driveFolderFilter, isDriveCreatorPreset } from './core/drive-filters';
@@ -444,6 +445,7 @@ function DriveComposition(props: { route: DriveRouteState }) {
     });
     const [sharingInitiativeId, setSharingInitiativeId] =
       createSignal<string>();
+    const [templatesOpen, setTemplatesOpen] = createSignal(false);
     const { host, undo } = createDriveRedesignHost({
       userId,
       projectId: () => state.projectId(),
@@ -451,6 +453,7 @@ function DriveComposition(props: { route: DriveRouteState }) {
       items: source.items,
       baseActions: actions,
       optimisticFolders,
+      onOpenDatabaseTemplates: () => setTemplatesOpen(true),
       onOpenCreateProject: (parentFolderId) => {
         layout.popoverSplit({
           type: 'component',
@@ -526,6 +529,13 @@ function DriveComposition(props: { route: DriveRouteState }) {
         }}
       >
         <DriveRedesignEntry tour={<ViewTour tour={documentsTour} />} />
+        <DatabaseTemplatesDialog
+          open={templatesOpen()}
+          onOpenChange={setTemplatesOpen}
+          onSelect={(databaseStart) =>
+            host.createNewItem('database', { databaseStart })
+          }
+        />
         <Show when={sharingInitiativeId()} keyed>
           {(initiativeId) => (
             <Projects>

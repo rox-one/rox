@@ -5,7 +5,10 @@ import type {
 } from '@app/features/email-compose/context/compose-capabilities';
 import { EmailFormContextProvider } from '@app/features/email-compose/context/email-form-context';
 import { decodeBase64Utf8 } from '@app/features/email-compose/core/decode-base64';
+import { EmailRenderingProvider } from '@app/features/email-message/context/email-rendering-context';
+import { createEmailRenderingContext } from '@app/features/email-message/rendering-adapter';
 import { message } from '@app/features/email-message/tests/messages';
+import { EmailMessageView } from '@app/features/email-message/views/email-message';
 import { DraftReplyButton } from '@app/features/email-thread/components/draft-reply-button';
 import { EmailThreadStateProvider } from '@app/features/email-thread/context/email-thread-state-context';
 import type {
@@ -43,7 +46,22 @@ const embeddedHtml = `<p><a data-document-mention="true" data-document-id="attac
 <p><img src="/tests/functional/email-draft-reply/picture.svg" data-src-type="url" data-image-id="inline-picture" alt="Inline picture" width="48" height="48"></p>
 <p><video src="/tests/functional/email-draft-reply/clip.webm" data-src-type="url" data-video-id="inline-video" width="48" height="48"></video></p>`;
 
+// `?pictures=table`, `plain` or `rox` (a body written in Rox): the email replied
+// to carries pictures from another site, and no draft exists yet.
+const pictures = new URLSearchParams(location.search).get('pictures');
+const picture = (name: string) =>
+  `<img src="https://pictures.test/${name}.svg" alt="${name}" width="48" height="48">`;
+const picturesHtml =
+  pictures === 'table'
+    ? `<table width="600"><tr><td background="https://pictures.test/cell.svg">Newsletter ${picture('one')}${picture('two')}</td></tr></table>`
+    : `<p>Two pictures ${picture('one')}${picture('two')}</p>`;
+
 const parent = message('parent', {
+  ...(pictures && { body_html_sanitized: picturesHtml }),
+  ...(pictures === 'rox' && {
+    body_rox:
+      'Two pictures\n\n![one](https://pictures.test/one.svg)\n\n![two](https://pictures.test/two.svg)',
+  }),
   from: { email: 'sender@example.com' },
   to: [{ email: 'me@example.com' }],
 });
@@ -204,11 +222,32 @@ const context: EmailComposeContext = {
   recordMention: () => {},
 };
 
+/** The email itself, as an open thread shows it. */
+function OpenEmail() {
+  const [expanded, setExpanded] = createSignal(true);
+  return (
+    <EmailRenderingProvider value={createEmailRenderingContext()}>
+      <button onClick={() => setExpanded((shown) => !shown)}>
+        Toggle email
+      </button>
+      <EmailMessageView
+        message={parent}
+        viewerEmail="me@example.com"
+        isTouch={mobile}
+        isPersonal={false}
+        isSelected={false}
+        allowHover={!mobile}
+        isExpanded={expanded()}
+      />
+    </EmailRenderingProvider>
+  );
+}
+
 /** The thread's reply card for a saved draft, as the thread view mounts it. */
 function Thread() {
   const threadContext = {
     ...createThreadContext({
-      thread: () => thread([parent, threadDraft()]),
+      thread: () => thread(pictures ? [parent] : [parent, threadDraft()]),
     }),
     present: () => true,
   };
@@ -326,6 +365,9 @@ function Fixture() {
                           saved().at(-1)?.draft.body_html ?? ''
                         )}
                       </output>
+                      <Show when={pictures}>
+                        <OpenEmail />
+                      </Show>
                       <Show when={open()}>
                         <Thread />
                       </Show>

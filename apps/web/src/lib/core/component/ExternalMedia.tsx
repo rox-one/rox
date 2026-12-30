@@ -57,7 +57,8 @@ export function ExternalMedia(props: {
             size="sm"
             class="my-1 max-w-full align-middle"
             tooltip={props.media.url}
-            onClick={(event: MouseEvent) => {
+            // Native: an editor's shell stops clicks before Solid's delegated ones.
+            on:click={(event: MouseEvent) => {
               event.preventDefault();
               event.stopPropagation();
               external.pressed.set(props.media.url, true);

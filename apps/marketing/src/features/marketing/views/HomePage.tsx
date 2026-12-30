@@ -87,7 +87,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
     title: 'API',
     code: () => (
       <>
-        <Note># выбор модели и контекста в Rox</Note>
+        <Note># Rox R1 Max</Note>
         {'\n'}
         <Key>curl</Key> <Text>https://api.rox.one/v1/chat/completions</Text>
         {' \\\n  -H '}
@@ -97,7 +97,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
         {" \\\n  -d '{\n    "}
         <Text>"model"</Text>
         {': '}
-        <Text>"rox/free"</Text>
+        <Text>"rox/rox-r1-max"</Text>
         {',\n    '}
         <Text>"messages"</Text>
         {': [{ '}
@@ -236,9 +236,9 @@ export function HomePage() {
         aria-labelledby="rx-models"
       >
         <h2 id="rx-models">
-          <Words text="Как агент собирает контекст" />{' '}
+          <Words text="Модели Rox" />{' '}
           <span class="rx-quiet">
-            <Words text="и сокращает расход токенов" />
+            <Words text="для работы и для безопасности" />
           </span>
         </h2>
         <ModelCards />
@@ -333,7 +333,6 @@ export function HomePage() {
           </div>
           <ul class="rx-end-meta" aria-label="Включено на старте">
             <li>1 ТБ бесплатно</li>
-            <li>ИИ в пределах лимита Free</li>
             <li>AGPL-3.0</li>
           </ul>
         </div>

@@ -40,6 +40,9 @@ const referralCode = () =>
 /** The service's 400 for an unknown address sent without a signup handle. */
 const HANDLE_REQUIRED = 'handle is required';
 
+/** The service's 409 for a signup handle that someone else holds. */
+const HANDLE_TAKEN = 'handle is already taken';
+
 /** Starts passwordless sign-in, or signs in a password account directly. */
 export async function sendEmailCode(input: {
   email: string;
@@ -94,6 +97,11 @@ export async function sendEmailCode(input: {
       message.trim().toLowerCase().includes(HANDLE_REQUIRED)
     )
       return { t: 'handle-required' };
+    if (
+      response.status === 409 &&
+      message.trim().toLowerCase() === HANDLE_TAKEN
+    )
+      return { t: 'handle-taken' };
     return { t: 'failed', message, status: response.status };
   }
 

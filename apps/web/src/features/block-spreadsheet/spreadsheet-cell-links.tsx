@@ -38,7 +38,7 @@ export function SpreadsheetCellLinks(props: { value: string }) {
             onMouseDown={(event) => event.stopPropagation()}
             onDblClick={(event) => event.stopPropagation()}
           >
-            <ExternalContent policy="automatic">
+            <ExternalContent policy="on-press">
               <LinkWithPreview
                 url={part.url}
                 title={part.text}

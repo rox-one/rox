@@ -473,6 +473,9 @@ export default {
   quickTemplates: 'Шаблоны',
   quickTemplatesHint: 'Готовые структуры',
   baseTemplates: 'Шаблоны баз',
+  databaseFromTemplate: 'База из шаблона',
+  databaseFromTemplateHint:
+    'Готовые поля для продаж, целей, найма или контента.',
   pinnedBases: 'Закреплённые базы',
   unpinBase: 'Открепить базу {{name}}',
   salesTemplate: 'Продажи и CRM',
@@ -528,4 +531,16 @@ export default {
   stageOffer: 'Оффер',
   stageHired: 'Принят',
   stageDeclined: 'Отказ',
+  tourTitle: 'Документы',
+  tourVideoTitle: 'Документы в Rox',
+  tourSidebarEntry: 'Откройте боковую панель документов, чтобы продолжить',
+  tourIdeasTitle: 'Место для ваших идей',
+  tourIdeasText:
+    'Создайте документ или перенесите в Rox свои файлы. Поиск и фильтры помогут найти их снова.',
+  tourContextTitle: 'Связывайте контекст',
+  tourContextText:
+    'Введите в документе @, чтобы упомянуть людей или сослаться на связанную работу.',
+  tourTogetherTitle: 'Думайте вместе',
+  tourTogetherText:
+    'Откройте доступ к документу и обсуждайте его в комментариях, чтобы отзывы были рядом с работой.',
 };

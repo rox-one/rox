@@ -1201,3 +1201,93 @@ async fn a_text_column_converts_into_a_new_number_column_and_keeps_its_rows(pool
         PropertyValue::Str("soon".into())
     );
 }
+
+/// The batch the web app sends for a database template: the title column gets
+/// its own name and every other column arrives with its options.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_template_names_the_title_column_and_adds_its_fields_in_one_batch(pool: PgPool) {
+    insert_user(&pool).await;
+    let service = service(&pool);
+    let database = service
+        .create_database(CreateDatabase {
+            name: "Sales".into(),
+            owner_id: viewer().user_id,
+            acting_bot: None,
+            first_table: None,
+        })
+        .await
+        .unwrap();
+    let repo = PgDatabasesRepo::new(pool.clone(), PropertiesPgRepo::new(pool.clone()));
+    let table = repo.get_database(database.id).await.unwrap().unwrap().1[0].id;
+    let title = repo.columns_for_tables(&[table]).await.unwrap()[0].id;
+    let add = |name: &str, kind: serde_json::Value, options: &[&str]| {
+        let mut definition = serde_json::json!({ "source": "new", "name": name, "type": kind });
+        if !options.is_empty() {
+            definition["options"] = options
+                .iter()
+                .map(|label| serde_json::json!({ "id": OptionId::generate(), "label": label }))
+                .collect();
+        }
+        serde_json::json!({
+            "kind": "column", "table": table, "column": ColumnId::generate(),
+            "change": { "kind": "create", "definition": definition },
+        })
+    };
+    let ops: Vec<DatabaseOp> = serde_json::from_value(serde_json::json!([
+        {
+            "kind": "column", "table": table, "column": title,
+            "change": { "kind": "rename", "name": "Company" },
+        },
+        add("Stage", serde_json::json!({ "type": "select", "multi": false }), &["New", "Won"]),
+        add("Amount", serde_json::json!({ "type": "number" }), &[]),
+        add("Progress", serde_json::json!({ "type": "percentage" }), &[]),
+        add("Date", serde_json::json!({ "type": "date" }), &[]),
+        add("Channel", serde_json::json!({ "type": "text" }), &[]),
+        add(
+            "Owner",
+            serde_json::json!({ "type": "entity", "target": "USER", "multi": false }),
+            &[],
+        ),
+    ]))
+    .unwrap();
+
+    service
+        .apply_ops(edit(database.id), viewer(), ops.into())
+        .await
+        .unwrap();
+
+    let viewing = EntityAccessReceipt::try_new_authenticated_user(
+        viewer().user_id,
+        Entity {
+            entity_id: database.id.to_string(),
+            entity_type: EntityType::Database,
+        },
+        EntityPermission::AccessLevel {
+            access_level: AccessLevel::Owner,
+        },
+    )
+    .unwrap();
+    let detail = service.get_database(viewing).await.unwrap();
+    let columns = &detail.tables[0].columns;
+    let names: Vec<_> = columns.iter().map(|column| column.name()).collect();
+    assert_eq!(
+        names,
+        [
+            "Company", "Stage", "Amount", "Progress", "Date", "Channel", "Owner"
+        ]
+    );
+    assert_eq!(columns[0].column.id, title);
+    let stages: Vec<_> = columns[1]
+        .definition
+        .property_options
+        .iter()
+        .map(|option| option.value.clone())
+        .collect();
+    assert_eq!(
+        stages,
+        [
+            PropertyOptionValue::String("New".into()),
+            PropertyOptionValue::String("Won".into()),
+        ]
+    );
+}

@@ -11,7 +11,8 @@ export interface EmailRenderingContextValue {
   theme: Accessor<ThemeColorParams>;
   /** Fit a body wider than its pane to the pane instead of scrolling it sideways. */
   reflowWideContent?: Accessor<boolean>;
-  images?: ImagePolicy;
+  /** Whether remote images load is the reader's choice for each message. */
+  images?: Omit<ImagePolicy, 'remote'>;
   /** Macro read-receipt pixel URL prefixes, hidden unless a body may count an open. */
   readReceiptPixels?: readonly string[];
   prepareLinks?: (container: HTMLElement) => void;

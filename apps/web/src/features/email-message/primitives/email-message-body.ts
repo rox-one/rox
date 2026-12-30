@@ -1,6 +1,7 @@
 import { deepEqual } from '@core/util/compareUtils';
 import { prepareEmailBody } from '@rox-one/email-renderer';
 import { mountEmailBody } from '@rox-one/email-renderer/browser';
+import type { ReactiveMap } from '@solid-primitives/map';
 import {
   type Accessor,
   createEffect,
@@ -25,6 +26,8 @@ export interface EmailMessageBodyProps {
   /** Quoted history and, for a Macro body, the full HTML it was made from. */
   showFullHTML: Accessor<boolean>;
   setShowFullHTML: (shown: boolean) => void;
+  /** What the reader pressed; any press shows all of the message's pictures. */
+  pressedImages: ReactiveMap<string, true>;
   /** Opens an image the body shows from one of the message's attachments. */
   onOpenInlineImage?: OpenInlineImage;
 }
@@ -37,6 +40,7 @@ export function createEmailMessageBody(
   translatedHtml: Accessor<string | undefined> = () => undefined
 ) {
   const showFullHTML = () => props.showFullHTML();
+  const showImages = () => props.pressedImages.size > 0;
   const pixels = renderingContext.readReceiptPixels ?? [];
   // Pixels stay hidden while ownership is unknown. Only a body that carries one
   // re-renders when it may show, so other bodies keep their image resources.
@@ -69,7 +73,6 @@ export function createEmailMessageBody(
     { equals: deepEqual }
   );
   const prepared = createMemo(() => {
-    const images = renderingContext.images;
     const translated = translatedHtml();
     return prepareEmailBody(
       translated === undefined
@@ -78,8 +81,9 @@ export function createEmailMessageBody(
       {
         showQuotedContent: showFullHTML(),
         showFullContent: content().showFullContent,
-        images: images && {
-          ...images,
+        images: {
+          ...renderingContext.images,
+          remote: showImages() ? 'allow' : 'block',
           hiddenUrlPrefixes: content().hiddenPixels,
         },
       }
@@ -122,6 +126,9 @@ export function createEmailMessageBody(
     showFullHTML,
     setShowFullHTML: props.setShowFullHTML,
     host: () => rendered()?.host,
+    showImages,
+    pressShowImages: () => props.pressedImages.set('email', true),
+    hasBlockedImages: () => prepared().hasBlockedImages,
     hasHiddenReplyStructure: () => prepared().hasHiddenContent,
   };
 }

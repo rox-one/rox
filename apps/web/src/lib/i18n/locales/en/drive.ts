@@ -440,6 +440,9 @@ export default {
   quickTemplates: 'Templates',
   quickTemplatesHint: 'Ready-made structures',
   baseTemplates: 'Database templates',
+  databaseFromTemplate: 'Database from a template',
+  databaseFromTemplateHint:
+    'Start with ready-made fields for sales, goals, hiring or content.',
   pinnedBases: 'Pinned databases',
   unpinBase: 'Unpin database {{name}}',
   salesTemplate: 'Sales and CRM',
@@ -495,4 +498,16 @@ export default {
   stageOffer: 'Offer',
   stageHired: 'Hired',
   stageDeclined: 'Declined',
+  tourTitle: 'Documents',
+  tourVideoTitle: 'Rox Docs',
+  tourSidebarEntry: 'Show the Documents sidebar to continue',
+  tourIdeasTitle: 'A place for your ideas',
+  tourIdeasText:
+    'Create a document or bring your existing files into Rox. Search and filter to find them again.',
+  tourContextTitle: 'Connect the context',
+  tourContextText:
+    'In a document, type @ to mention people or link related work.',
+  tourTogetherTitle: 'Think together',
+  tourTogetherText:
+    'Share a document and use comments to keep feedback close to the work.',
 };

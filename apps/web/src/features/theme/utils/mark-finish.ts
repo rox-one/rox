@@ -1,6 +1,4 @@
 import { type Finish, finishes, night } from '@core/identity/finish';
-import { signature } from '@core/identity/signature';
-import { toneHex } from '@core/identity/tone';
 import Color from 'colorjs.io';
 import type { ThemeColorMode } from '../types/themeTypes';
 import { convertOklchTo, type OklchColor } from './colorUtil';
@@ -10,8 +8,8 @@ type Tone = Pick<OklchColor, 'l' | 'c' | 'h'>;
 /** Hue range in which a light theme's accent counts as Rox blue. */
 const BRAND_HUES = [225, 265];
 
-/** Where the way from one letter color to the next is checked. */
-const MIXES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+/** Accents this close to the website's green would hide it. */
+const NEAR = 40;
 
 /** The Clear tile on a white page. */
 const tinted: Finish = {
@@ -39,35 +37,26 @@ function readable(ink: Tone, tile: string, ratio: number, step: number) {
 }
 
 /**
- * The four letter colors of a theme. A blue or gray accent keeps the website's.
- * Any other accent takes the place of blue and the rest keep their distance
- * from it around the hue circle, so the letters stay four different colors.
+ * The colors of a theme's letters. A blue or gray accent keeps the website's.
+ * Any other accent colors the letters in place of blue, and the shapes between
+ * them stay green, or turn blue where the accent is green itself. The way to
+ * ink only leads away from the tile, so every mix reads if both ends do.
  */
 function tonesOf(accent: Tone, brand: Finish, tile: string, step: number) {
-  const contrast = (color: string) => new Color(color).contrast(tile, 'WCAG21');
+  const [blue, green, ink] = (brand.tones ?? []).map((tone) => {
+    const [l, c, h] = new Color(tone).to('oklch').coords;
+    return { l, c, h, tone };
+  });
+  const paint = ({ l, c, h, tone }: Tone & { tone?: string }) =>
+    tone && new Color(tone).contrast(tile, 'WCAG21') >= 3.1
+      ? tone
+      : readable({ l, c, h }, tile, 3.1, step);
   const own =
     accent.c < 0.05 || (accent.h >= BRAND_HUES[0] && accent.h <= BRAND_HUES[1]);
-  const site = (brand.tones ?? []).map((tone) => {
-    const [l, c, h] = new Color(tone).to('oklch').coords;
-    return { tone, l, c, h };
-  });
-  const tones = site.map(({ tone, l, c, h }) => {
-    if (own && contrast(tone) >= 3.1) return tone;
-    const hue = own ? h : (h - site[0].h + accent.h + 360) % 360;
-    return readable({ l, c, h: hue }, tile, 3.1, step);
-  });
-  // A mix of two readable colors can be closer to the tile than both.
-  const weak = (from: number, to: number) =>
-    MIXES.some((mix) => contrast(toneHex(tones, { from, to, mix })) < 3.05);
-  for (const [i, { tone: from }] of signature.entries()) {
-    const to = signature[(i + 1) % signature.length].tone;
-    for (let n = 0; n < 30 && weak(from, to); n++)
-      for (const k of [from, to]) {
-        const [l, c, h] = new Color(tones[k]).to('oklch').coords;
-        tones[k] = hex(Math.min(1, Math.max(0, l + step)), c, h);
-      }
-  }
-  return tones;
+  if (own) return [paint(blue), paint(green), ink.tone];
+  const letter = { l: blue.l, c: blue.c, h: accent.h };
+  const shape = Math.abs(accent.h - green.h) < NEAR ? blue : green;
+  return [paint(letter), paint(shape), ink.tone];
 }
 
 /**

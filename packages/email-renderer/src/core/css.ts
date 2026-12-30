@@ -9,14 +9,19 @@ import {
   parse,
   walk,
 } from 'css-tree';
-import { type ImagePolicy, imageUrl } from './resource-policy';
+import { type ImagePolicy, imageUrl, isBlockedImage } from './resource-policy';
 
-/** Sanitize CSS without applying the reader's theme policy to outgoing HTML. */
+/**
+ * Sanitize CSS without applying the reader's theme policy to outgoing HTML.
+ * `onBlockedImage` hears of each remote image the policy kept out.
+ */
 export function prepareCss(
   css: string,
   inline: boolean,
-  images: ImagePolicy
+  images: ImagePolicy,
+  onBlockedImage?: () => void
 ): string {
+  const cssImages: ImagePolicy = { remote: images.remote };
   try {
     const ast = parse(css, {
       context: inline ? 'declarationList' : 'stylesheet',
@@ -81,9 +86,9 @@ export function prepareCss(
               // MIME strings, these direct children can initiate image loads.
               value.children.forEach((candidate) => {
                 if (candidate.type === 'String') {
-                  const url = imageUrl(candidate.value, {
-                    remote: images.remote,
-                  });
+                  if (isBlockedImage(candidate.value, cssImages))
+                    onBlockedImage?.();
+                  const url = imageUrl(candidate.value, cssImages);
                   if (!url || /^cid:/i.test(url)) unsafe = true;
                   else candidate.value = url;
                 }
@@ -103,7 +108,8 @@ export function prepareCss(
               if (images.remote === 'block') unsafe = true;
             }
             if (value.type === 'Url') {
-              const url = imageUrl(value.value, { remote: images.remote });
+              if (isBlockedImage(value.value, cssImages)) onBlockedImage?.();
+              const url = imageUrl(value.value, cssImages);
               if (!url || /^cid:/i.test(url)) unsafe = true;
               else value.value = url;
             }

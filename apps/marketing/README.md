@@ -75,8 +75,8 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: a heading, signup and available downloads, a linked example, the statistics strip, the AI value
-cards (plan limits, model choice and context costs), a card for every
+in order: a heading, signup and available downloads, a linked example, the statistics strip, the model
+cards (Free plan limits and Rox Cyber API pricing), a card for every
 module, how the records link to each other, the code sample, and the
 closing action. The modules, their
 order, names and texts are in `core/modules.ts`; the widths of the cards in
@@ -90,7 +90,7 @@ The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
 and shows a live indicator only for fresh live responses. After two misses it
 shows the age of the last success. Estimates remain labelled as estimates.
 `components/home/ModelCards.tsx` distinguishes human messages, agent consumption
-and API pricing. Do not promise cost savings without reproducible measurements. `LinkedObjects.tsx` opens on the proposed result of a
+and Rox Cyber API pricing. Do not promise cost savings without reproducible measurements. `LinkedObjects.tsx` opens on the proposed result of a
 fictional case. Inspecting a source highlights the excerpt directly in the
 result and opens the original alongside it or below on a phone. Escape returns
 focus to the source button. The step list is one keyboard stop. Arrow keys

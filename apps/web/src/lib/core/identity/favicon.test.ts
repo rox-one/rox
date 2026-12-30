@@ -10,9 +10,13 @@ import {
   transitionFrame,
 } from './flow';
 import { contour, effectCount, glyph } from './geometry';
+import { oToPlus, xToR } from './letters';
 import { frame, initial, sections, signatureMs, still } from './motion';
 import { animateMark } from './player';
 import { productSvg, products } from './products';
+import { signaturePath } from './signature';
+
+const rest = signaturePath(0);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -139,24 +143,24 @@ describe('shared mark clock', () => {
   it('keeps the login and idle marks together through the second loop', () => {
     const mark = play('intro');
     const small = play('idle');
-    for (const t of [0, 930, 1500, 2700, 3700, 4530, 5100, 5700, 6680, 7560]) {
+    for (const t of [0, 930, 1420, 2300, 3000, 3700, 4500, 5300, 5840, 6900]) {
       vi.advanceTimersByTime(t - performance.now());
       paint(t);
       expect(mark.getAttribute('d')).toBe(frame('idle', t));
       expect(small.getAttribute('d')).toBe(mark.getAttribute('d'));
     }
-    expect(frame('idle', signatureMs + 3700)).toBe(contour('o', 'o', 0, 1));
+    expect(frame('idle', signatureMs + 2300)).toBe(oToPlus(0));
     // X rests half a turn round, where it looks the same.
-    expect(frame('intro', signatureMs + 5700)).toBe(
-      contour('x', 'x', 0, 1, { turn: -Math.PI })
+    expect(frame('intro', signatureMs + 4500)).toBe(
+      xToR(0, { turn: -Math.PI })
     );
-    expect(frame('idle', signatureMs)).toBe(initial);
+    expect(frame('idle', signatureMs)).toBe(rest);
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
     const mounted = play('intro');
     const upload = play('download');
     // Reduced motion changes nothing: the mark spins and morphs for everyone.
-    for (const t of [13400, 14000, 14300, 16700, 18900, 20100]) {
+    for (const t of [11700, 12500, 13900, 15400, 16700, 17900]) {
       vi.advanceTimersByTime(t - performance.now());
       paint(t);
       for (const path of [mark, small, mounted]) {
@@ -168,9 +172,9 @@ describe('shared mark clock', () => {
     motion.matches = false;
     motion.dispatchEvent(new Event('change'));
     expect(pending.size).toBe(1);
-    paint(20800);
+    paint(18600);
     expect(mounted.getAttribute('d')).toBe(mark.getAttribute('d'));
-    expect(mark.getAttribute('d')).not.toBe(initial);
+    expect(mark.getAttribute('d')).not.toBe(rest);
   });
 
   it('distinguishes a failed transfer from the X in the intro and preserves the unread dot', () => {
@@ -217,19 +221,19 @@ describe('shared mark clock', () => {
     if (!tab) throw new Error('Missing favicon controller');
     stop.push(tab.dispose);
     tab.setBadge('#abcdef');
-    vi.advanceTimersByTime(5700);
+    vi.advanceTimersByTime(4500);
     const letter = shape;
-    expect(ink).toBe(finishes.clear.tones[3]);
-    expect(letter).not.toBe(initial);
+    expect(ink).toBe(finishes.clear.tones[0]);
+    expect(letter).not.toBe(rest);
     tab.setFinish(finishes.prism);
     expect(shape).toBe(letter);
-    expect(ink).toBe(finishes.prism.tones[3]);
+    expect(ink).toBe(finishes.prism.tones[0]);
     expect(fill).toBe('#abcdef');
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
     expect(shape).toBe(letter);
     vi.advanceTimersByTime(700);
-    expect(new Set([letter, initial]).has(shape)).toBe(false);
+    expect(new Set([letter, rest]).has(shape)).toBe(false);
     vi.advanceTimersByTime(signatureMs - 700);
     expect(shape).toBe(letter);
     expect(vi.getTimerCount()).toBe(1);
@@ -242,8 +246,8 @@ describe('shared mark clock', () => {
     tab.setState('idle');
     hidden = true;
     document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(4900);
-    expect(shape).toBe(contour('o', 'o', 0, 1));
+    vi.advanceTimersByTime(signatureMs - 2200);
+    expect(shape).toBe(oToPlus(0));
     expect(overlay).toBe('');
     expect(fill).toBe('#abcdef');
     tab.dispose();

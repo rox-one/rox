@@ -1,5 +1,6 @@
 //! Account- and generation-scoped SMTP socket reuse.
 use super::*;
+use email_utils::off_async_workers::off_async_workers;
 use mailparse::MailHeaderMap;
 use std::{collections::BTreeMap, time::Instant};
 
@@ -457,9 +458,19 @@ async fn deliver<S: ResponseReader + AsyncWrite>(
     if tokio::time::Instant::now() >= deadline {
         return Err(Error::SendUnavailable);
     }
-    let utf8 = international_headers(wire)?
-        || !from.is_ascii()
-        || recipients.iter().any(|r| !r.is_ascii());
+    // A long attachment list takes a while to read, which an async worker
+    // must not wait for. Nothing is sent yet, so running late is a definite
+    // non-submission.
+    let source = wire.to_owned();
+    let international_headers = tokio::time::timeout_at(
+        deadline,
+        off_async_workers(1, move || international_headers(&source)),
+    )
+    .await
+    .map_err(|_| Error::SendUnavailable)?
+    .map_err(|_| Error::Invalid)??;
+    let utf8 =
+        international_headers || !from.is_ascii() || recipients.iter().any(|r| !r.is_ascii());
     let eight_bit = !wire.is_ascii();
     // Fail before MAIL/RCPT/DATA. These are definite non-deliveries, never Unknown sends.
     if (utf8 && !extensions.utf8) || (eight_bit && !extensions.eight_bit) {

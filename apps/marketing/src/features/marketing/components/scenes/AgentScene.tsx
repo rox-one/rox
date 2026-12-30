@@ -99,7 +99,7 @@ export function AgentScene() {
           ref={hint(() => ({
             who: 'agent',
             title: 'Агент Rox',
-            note: isBusy() ? job().doing : 'Rox R1 Max на тарифе Free',
+            note: isBusy() ? job().doing : 'Читает почту, задачи и звонки',
             rows: [
               ['Видит', 'то, к чему у вас есть доступ'],
               ['Отвечает', 'готовым документом, задачей или записью'],
@@ -109,7 +109,6 @@ export function AgentScene() {
           <RoxAppIcon still size={76} />
           <p>
             <b>Агент Rox</b>
-            <small>Rox R1 Max · Free</small>
           </p>
         </div>
         <div class="rs-core-side">

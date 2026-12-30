@@ -2,6 +2,7 @@ import { t } from '@app/lib/i18n';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
 import { EditorConfigBuilder } from '@core/component/LexicalMarkdown/builder/MarkdownConfigBuilder';
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
+import { AgentContentProvider } from '@core/component/LexicalMarkdown/context/AgentContentContext';
 import { useRoutinePromptMentionUsers } from './routine-prompt-mention-users';
 
 export function RoutinePromptEditor(props: {
@@ -19,14 +20,17 @@ export function RoutinePromptEditor(props: {
 
   return (
     <div class="min-h-28 **:[[contenteditable]]:text-sm **:[[contenteditable]]:outline-none cursor-default">
-      <MarkdownShell
-        config={editor}
-        initialValue={props.initialValue}
-        disabled={props.disabled}
-        placeholder={t('routinesUi.whatShouldThisRoutineDoTypeTo')}
-        portalScope="local"
-        class="min-h-28"
-      />
+      {/* The text does not record who wrote what, so all of it waits. */}
+      <AgentContentProvider $writtenByAgent={() => true}>
+        <MarkdownShell
+          config={editor}
+          initialValue={props.initialValue}
+          disabled={props.disabled}
+          placeholder={t('routinesUi.whatShouldThisRoutineDoTypeTo')}
+          portalScope="local"
+          class="min-h-28"
+        />
+      </AgentContentProvider>
     </div>
   );
 }

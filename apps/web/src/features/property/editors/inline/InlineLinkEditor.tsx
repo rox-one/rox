@@ -1,12 +1,9 @@
 import { t } from '@app/lib/i18n';
-import { ProxiedImage } from '@core/component/ProxiedImage';
-import { useUnfurl } from '@core/signal/unfurl';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { openExternalUrl } from '@core/util/url';
 import LinkIcon from '@icon/system/regular/link.svg';
 import DeleteIcon from '@icon/system/regular/x.svg';
 import { type Component, createSignal, For, type JSX, Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
 import { useProperty } from '../../core/context';
 import { PropertyEmpty } from '../../extractors/PropertyEmpty';
 import {
@@ -25,8 +22,8 @@ const ADD_BUTTON_CLASS =
   'text-ink-muted hover:text-ink hover:bg-hover px-2 py-0.5 inline-block shrink-0 rounded-sm cursor-default';
 
 // Inline URL collection editor for LINK properties. Supports multi-select
-// (chip list with add button) and single (one slot). Unfurl preview pulls
-// favicon + title; each chip has its own remove button.
+// (chip list with add button) and single (one slot). Each chip names the
+// link's site and has its own remove button.
 export function InlineLinkEditor(props: { emptyValue?: JSX.Element }) {
   const ctx = useProperty();
 
@@ -34,7 +31,6 @@ export function InlineLinkEditor(props: { emptyValue?: JSX.Element }) {
   const [inputValue, setInputValue] = createSignal('');
   const [error, setError] = createSignal<string | null>(null);
   const [isSaving, setIsSaving] = createSignal(false);
-  const [badLinks, setBadLinks] = createStore<Record<string, true>>({});
   let addButton: HTMLButtonElement | undefined;
 
   const property = () => ctx.property();
@@ -139,8 +135,6 @@ export function InlineLinkEditor(props: { emptyValue?: JSX.Element }) {
             canEdit={!isReadOnly()}
             isRemoving={isSaving()}
             onRemove={() => handleRemove(url)}
-            badLinks={badLinks}
-            markBad={(k) => setBadLinks(k, true)}
           />
         )}
       </For>
@@ -208,29 +202,10 @@ type LinkChipProps = {
   canEdit: boolean;
   isRemoving: boolean;
   onRemove: () => void;
-  badLinks: Record<string, true>;
-  markBad: (key: string) => void;
 };
 
+/** Names the site alone: a page's own title and icon would be requested from it. */
 const LinkChip: Component<LinkChipProps> = (props) => {
-  const [imageError, setImageError] = createSignal(false);
-  const [unfurl] = useUnfurl(props.url);
-  const domain = extractDomain(props.url);
-
-  const faviconUrl = () => {
-    const data = unfurl();
-    if (data?.type === 'success' && data.data.favicon_url) {
-      return data.data.favicon_url;
-    }
-    return null;
-  };
-
-  const title = () => {
-    const data = unfurl();
-    if (data?.type === 'success' && data.data.title) return data.data.title;
-    return domain;
-  };
-
   const handleLinkClick = (e: MouseEvent) => {
     e.preventDefault();
     openExternalUrl(props.url);
@@ -246,25 +221,9 @@ const LinkChip: Component<LinkChipProps> = (props) => {
         disabled={props.isRemoving}
       >
         <div class="shrink-0 size-4 flex items-center justify-center">
-          <Show
-            when={
-              faviconUrl() && !imageError() && !props.badLinks[faviconUrl()!]
-            }
-            fallback={<LinkIcon class="size-3.5 text-ink-muted" />}
-          >
-            <ProxiedImage
-              src={faviconUrl()!}
-              class="size-4 object-cover rounded-sm"
-              alt="favicon"
-              onError={() => {
-                setImageError(true);
-                const f = faviconUrl();
-                if (f) props.markBad(f);
-              }}
-            />
-          </Show>
+          <LinkIcon class="size-3.5 text-ink-muted" />
         </div>
-        <span class="truncate flex-1 text-ink">{title()}</span>
+        <span class="truncate flex-1 text-ink">{extractDomain(props.url)}</span>
       </button>
       <Show when={props.canEdit}>
         <button

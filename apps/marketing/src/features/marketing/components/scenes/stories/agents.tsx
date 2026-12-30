@@ -176,7 +176,7 @@ export function TerminalStory() {
             <span class="rx-soon">Скоро</span>
           </p>
           <Fold open={at(1)}>
-            <s>модель</s> Rox R1 Max · Free
+            <s>модель</s> Rox R1 Max
           </Fold>
           <Fold open={at(2)}>
             <s>читаю</s> CRM, 14 писем, 2 звонка
@@ -292,7 +292,7 @@ export function PassportStory() {
   const facts = [
     ['Видит', 'то, к чему у вас есть доступ'],
     ['Делает', 'документы, задачи, записи в CRM'],
-    ['Контекст', 'Сжимает историю и использует кэш'],
+    ['Отвечает', 'со ссылками на источники'],
   ] as const;
   return (
     <Story beats={4} class="rs-passport" foot={<OwnRow />}>
@@ -301,7 +301,7 @@ export function PassportStory() {
           <div class="rs-passport-name">
             <p>
               <span>Агент Rox</span>
-              <small>Rox R1 Max · Free</small>
+              <small>работает рядом с командой</small>
             </p>
             <RoxAppIcon still size={84} />
           </div>
@@ -394,7 +394,7 @@ export function LayersStory() {
     },
     {
       title: 'Harness и модель Rox',
-      note: 'Rox R1 Max · Free',
+      note: 'читает, решает и записывает',
       face: () => <>Rox AI</>,
     },
     {

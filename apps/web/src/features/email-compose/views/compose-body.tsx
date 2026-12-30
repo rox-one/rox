@@ -1,3 +1,4 @@
+import { QuotedPictures } from '@app/features/email-compose/components/quoted-pictures';
 import { EmailAttachmentPill } from '@app/features/email-message/components/attachment-pill';
 import { t } from '@app/lib/i18n';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
@@ -147,45 +148,47 @@ export function ComposeBody(props: {
           <ScrollArea.Root class="h-full w-full">
             <ScrollArea.Viewport class="h-full flex-auto">
               <div>
-                <MarkdownTextarea
-                  resolveAppLink={resolveAppLink}
-                  autoLinkMatchMode="common-tlds"
-                  floatingFormatMenu
-                  domRef={props.inputRef}
-                  captureEditor={captureEditor}
-                  onInitialized={ctx.onEditorInitialized}
-                  scrollRef={props.mobileScrollRef}
-                  initialHtml={ctx.initialHtml()}
-                  initialValue={ctx.initialMarkdown?.()}
-                  class="text-base wrap-break-word text-ink h-auto overflow-visible"
-                  editable={() => !ctx.disabled()}
-                  placeholder={t('mailCompose.fileHint')}
-                  onChange={ctx.onContentChange}
-                  onUserMention={(mention) => {
-                    addUserMentionToCc({
-                      mention,
-                      recipientOptions: ctx.recipientOptions(),
-                      toRecipients: ctx.recipients().to,
-                      ccRecipients: ctx.recipients().cc,
-                      bccRecipients: ctx.recipients().bcc,
-                      onRecipientAdded: ctx.bodyActions.recipientAdded,
-                      setCc: (next) => ctx.setRecipients('cc', next),
-                    });
-                  }}
-                  onFocusLeaveStart={(e) => leaveBody(e, 'prev')}
-                  onFocusLeaveEnd={(e) => leaveBody(e, 'next')}
-                  portalScope="local"
-                  onPasteFilesAndDirs={(files, directories) => {
-                    if (ctx.disabled()) return;
-                    const ed = editor();
-                    if (!ed) return;
-                    ctx.bodyActions.insertFiles(ed, {
-                      files,
-                      directories,
-                      onVideos: props.onAddFiles,
-                    });
-                  }}
-                />
+                <QuotedPictures>
+                  <MarkdownTextarea
+                    resolveAppLink={resolveAppLink}
+                    autoLinkMatchMode="common-tlds"
+                    floatingFormatMenu
+                    domRef={props.inputRef}
+                    captureEditor={captureEditor}
+                    onInitialized={ctx.onEditorInitialized}
+                    scrollRef={props.mobileScrollRef}
+                    initialHtml={ctx.initialHtml()}
+                    initialValue={ctx.initialMarkdown?.()}
+                    class="text-base wrap-break-word text-ink h-auto overflow-visible"
+                    editable={() => !ctx.disabled()}
+                    placeholder={t('mailCompose.fileHint')}
+                    onChange={ctx.onContentChange}
+                    onUserMention={(mention) => {
+                      addUserMentionToCc({
+                        mention,
+                        recipientOptions: ctx.recipientOptions(),
+                        toRecipients: ctx.recipients().to,
+                        ccRecipients: ctx.recipients().cc,
+                        bccRecipients: ctx.recipients().bcc,
+                        onRecipientAdded: ctx.bodyActions.recipientAdded,
+                        setCc: (next) => ctx.setRecipients('cc', next),
+                      });
+                    }}
+                    onFocusLeaveStart={(e) => leaveBody(e, 'prev')}
+                    onFocusLeaveEnd={(e) => leaveBody(e, 'next')}
+                    portalScope="local"
+                    onPasteFilesAndDirs={(files, directories) => {
+                      if (ctx.disabled()) return;
+                      const ed = editor();
+                      if (!ed) return;
+                      ctx.bodyActions.insertFiles(ed, {
+                        files,
+                        directories,
+                        onVideos: props.onAddFiles,
+                      });
+                    }}
+                  />
+                </QuotedPictures>
               </div>
             </ScrollArea.Viewport>
             <ScrollArea.Scrollbar />

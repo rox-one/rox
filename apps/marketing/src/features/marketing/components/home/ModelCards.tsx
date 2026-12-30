@@ -86,6 +86,9 @@ function ModelCard(props: {
   );
 }
 
+/** The own models of Rox: one is free in the app, one is paid by use. The prices
+    are also in the guide to Rox API, `apps/docs/developers/api.mdx` and its
+    Russian copy; change them together. */
 export function ModelCards() {
   return (
     <div class="rx-models">
@@ -96,10 +99,10 @@ export function ModelCards() {
         badge="Входит в Free"
         text={FREE_AI.usage}
         price={
-          <>
+          <span>
             <b>$0</b>
             <small>за тариф Free</small>
-          </>
+          </span>
         }
         facts={[
           { name: 'Лимит', value: FREE_AI.exhausted },
@@ -112,33 +115,30 @@ export function ModelCards() {
         </a>
       </ModelCard>
       <ModelCard
-        id="harness"
+        id="cyber"
         glyphs="matrix"
-        name="Как работает агент"
-        badge="Контекст"
-        text="Агент собирает материалы из писем, задач и документов. Для длинных диалогов Rox сжимает контекст и повторно использует данные из кэша."
+        name="Rox Cyber"
+        badge="Кибербезопасность"
+        text="Ищет уязвимости, проверяет настройки серверов и пишет защищённый код. Для тех, кто отвечает за безопасность."
         price={
           <>
-            <b>Кэш</b>
-            <small>ускоряет повторную обработку общих частей запроса</small>
+            <span>
+              <b>$0,60</b>
+              <small>за миллион токенов на входе</small>
+            </span>
+            <span>
+              <b>$1,20</b>
+              <small>за миллион токенов на выходе</small>
+            </span>
           </>
         }
         facts={[
-          {
-            name: 'Расход',
-            value: 'Зависит от модели, длины контекста и числа шагов.',
-          },
-          {
-            name: 'Проверка',
-            value: 'Перед отправкой проверьте ответ и источники.',
-          },
+          { name: 'Где работает', value: 'Rox API' },
+          { name: 'Имя в API', value: 'rox/rox-r1-cyber-beta' },
         ]}
       >
-        <a class="rx-button" href="/agents">
-          Как работают агенты
-        </a>
-        <a class="rx-button rx-button-line" href={API_GUIDE_PATH}>
-          Rox API
+        <a class="rx-button" href={API_GUIDE_PATH}>
+          Подключить через Rox API
         </a>
       </ModelCard>
     </div>
