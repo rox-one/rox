@@ -38,12 +38,10 @@ in `src/features/marketing/motion/`:
   not load, looks complete; only what is still below the screen may be hidden
   before it moves in (`data-rise`). A drawing already on screen may start over
   at once, but never waits empty. Print shows everything finished.
-- A visitor who asked for reduced motion still gets a living page. Whatever stays
-  in its place plays for everyone: fades, colour, drawn lines, counters, the
-  running examples, hover. Only travel, parallax, tilt and zoom ask `isCalm()`
-  first, and each of them has a counterpart in place. Two small marks travel for
-  everyone: the pill of a row of choices and the lights on the threads of a page's
-  opening. Loops stop out of sight.
+- A visitor who asked for reduced motion can still select stories, steps and
+  examples manually. The tour and scene decks hide timed playback and drop
+  their springs and drawing effects. The home page and product pages share
+  one active player through `primitives/playback.ts`.
 - A page and a card take one of four colours with `data-tone` (`core/tones.ts`,
   `views/inner-pages.css`); use `--tone`, not a hue of your own.
 - `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
@@ -77,7 +75,7 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the strip of statistics, the AI value
+in order: a heading, signup and available downloads, a linked example, the statistics strip, the AI value
 cards (free unlimited model and 70%+ cost-saving harness), a card for every
 module, how the records link to each other, the code sample, and the
 closing action. The modules, their
@@ -89,19 +87,18 @@ source. Something planned but not available is shown with a «Скоро» label
 link.
 
 The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
-and displays the figures without an inline disclaimer note. Without an answer it
-keeps its height and shows words. `components/home/ModelCards.tsx` highlights the
-free unlimited model and the Rox agent harness (−70%+ standard AI spend while
-preserving quality). `LinkedObjects.tsx` holds the stories about linked records:
-every step names what is done by hand without the link and what happens with it.
+and shows a live indicator only for `dataSource: "live"`. Other valid responses
+are labelled as estimates. Without an answer it shows words.
+`components/home/ModelCards.tsx` highlights the free unlimited model and the
+Rox agent harness. `LinkedObjects.tsx` opens on the proposed result of a
+fictional case. Every source leads to a step and back to that result.
 
-A scene is a list of steps driven by `createScene`: it plays only while in view,
-waits while a pointer or focus is on it. A card of the home page has several scenes
-(`components/scenes/stories/`, titles in `scene-ids.ts`): `SceneDeck` shows them one after
-another in a random order, with a dot for each. A card has the room of its tallest scene
-from the start (`.rs-host[data-scene]` in `scenes.css`, measure it at 390, 820, 1080 and
-1280px) and never gets lower while it plays, so no scene moves the page below it. After three rounds a scene
-that is alone in its card stops on its resting step by itself, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
+A scene opens on its resting step. `SceneDeck` lets a visitor pick a named example,
+step between examples or start a single pass in order. The product page uses
+the same controls for one scene. Playback pauses on interaction with a scene,
+when it leaves the viewport or when the tab becomes hidden. Only the play button
+resumes it. The card reserves room for its tallest example in
+`.rs-host[data-scene]` in `scenes.css`. Check it at 390, 820, 1080 and 1280px.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
 
@@ -136,7 +133,7 @@ be installed; the header has none. Page actions use `.rx-button`.
 The header is a bar of glass that floats over the page (`site-header.css`). One pill
 slides to the item under the pointer, else to the open menu or the current page. The
 line at its lower edge shows how far the page is read. `SiteLogo` is the word alone in the
-header and the footer; the moving icon belongs to the opening of the home page.
+header and the footer; the home page uses the still app icon above its heading.
 `BackToTop` appears in the lower right corner after the first screen.
 
 The four tones of the cards are `--rx-tile-*` in `styles/site-tokens.css`, the bright
@@ -145,11 +142,10 @@ the rest in `.rx-quiet` grey.
 
 Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
 them after the first paint, so a page must read and work without them, and every helper
-returns a function that stops it. Small movement in its place (the mark, a scene's
-steps inside its panel, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
-tilting, following the pointer) stops with reduced motion: check `isCalm` in code, or
-use `prefers-reduced-motion: no-preference` in CSS. What the home page adds is in
-`components/home/animateHome.ts`.
+returns a function that stops it. The home page uses Motion for the selection
+background and anime.js for the link between steps in
+`components/home/animateHome.ts`. Keep the heading visible and the action buttons
+stationary. The tour timer is independent of animation callbacks.
 
 ### Product pages
 

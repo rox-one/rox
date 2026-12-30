@@ -58,6 +58,9 @@ export async function verifyHomepage(
             document.fonts.load('32px "Inter Variable"', 'Универсальное'),
           ])
         );
+        await expect(page.locator('.rx-story-paper h3')).toHaveText(
+          'Счёт № 184 за март'
+        );
         const heading = await headingLocator.elementHandle();
         if (!heading) throw new Error(`Homepage has no SSR heading (${label})`);
         const before = await heading.boundingBox();
@@ -133,6 +136,8 @@ export async function verifyHomepage(
           );
         await heading.dispose();
 
+        await verifyTour(page, isPhone);
+        await verifyMailTask(page, isPhone);
         // The code sample and the menus respond once hydrated.
         if (availability.mcp) {
           await page.getByRole('button', { name: 'MCP', exact: true }).click();
@@ -184,6 +189,112 @@ export async function verifyHomepage(
     await browser?.close();
     server.stop(true);
   }
+}
+
+/** Exercise the prerendered result, keyboard and touch paths, and playback. */
+async function verifyTour(page: Page, phone: boolean) {
+  const tour = page.locator('.rx-linked');
+  const heading = tour.locator('h3');
+  const start = tour.locator('.rx-story-play');
+  await expect(start).toHaveCount(0);
+  await expect(heading).toHaveText('Счёт № 184 за март');
+  const sources = tour.locator('.rx-story-sources');
+  const client = sources.getByRole('button', { name: 'Карточка клиента' });
+  if (phone) await client.tap();
+  else await client.press('Enter');
+  await expect(heading).toHaveText('Компания «Север»');
+  await expect(tour.locator('[aria-current="step"]')).toBeFocused();
+  await tour.getByRole('button', { name: 'К результату' }).click();
+  await expect(heading).toHaveText('Счёт № 184 за март');
+  await tour.getByRole('button', { name: 'Договор', exact: true }).click();
+  await expect(heading).toHaveText('Пункт 4.2, версия 3');
+  await tour.getByRole('button', { name: 'Встреча', exact: true }).click();
+  await expect(heading).toHaveText('Проверить сайт на телефоне');
+
+  const original = page.viewportSize();
+  if (!original) throw new Error('Missing viewport');
+  for (const width of phone ? [320, 360, 390] : [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: original.height });
+    const clipped = await tour.evaluate((root) =>
+      [root, ...root.querySelectorAll('button, .rx-story-paper')].some(
+        (node) =>
+          node.scrollWidth > node.clientWidth + 1 ||
+          node.getBoundingClientRect().right > window.innerWidth
+      )
+    );
+    expect(clipped, `Tour at ${width}px`).toBe(false);
+  }
+  await page.setViewportSize(original);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  if (!phone) {
+    const signup = page.locator('[data-cta="hero"]');
+    const box = await signup.boundingBox();
+    if (!box) throw new Error('Missing signup link');
+    await signup.hover({ position: { x: box.width - 2, y: box.height / 2 } });
+    await expect(signup).toHaveCSS('transform', 'none');
+    await expect(signup).toHaveCSS('translate', 'none');
+    expect(await signup.boundingBox()).toEqual(box);
+  }
+  await start.click();
+  await expect(tour).toHaveAttribute('data-playing', 'true');
+  await expect(heading).toHaveText('Запуск сайта');
+  if (!phone)
+    await expect(heading).toHaveText('Решение команды', { timeout: 10000 });
+  await start.click();
+  await expect(tour).toHaveAttribute('data-playing', 'false');
+  await start.click();
+  await tour.locator('.rx-linked-item').first().focus();
+  await expect(tour).toHaveAttribute('data-playing', 'false');
+  await start.click();
+  await tour.getByRole('button', { name: /Заметка/ }).click();
+  await expect(tour).toHaveAttribute('data-playing', 'false');
+  await expect(heading).toHaveText('Решение команды');
+  await start.click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(tour).toHaveAttribute('data-playing', 'false');
+  await expect(start).toHaveCount(0);
+  await tour.getByRole('button', { name: 'Поддержка', exact: true }).click();
+}
+
+async function verifyMailTask(page: Page, phone: boolean) {
+  const deck = page.locator('[data-kind="mail"] .rs-deck');
+  await deck.scrollIntoViewIfNeeded();
+  await expect(deck.locator('.rs-host')).toHaveAttribute('data-live', 'true');
+  const create = deck.getByRole('button', {
+    name: 'В задачу: письмо «Правки к договору»',
+  });
+  await expect(create).toBeVisible();
+  await expect(create).toHaveCSS('opacity', '1');
+  if (phone) await create.tap();
+  else await create.press('Enter');
+  const task = deck.getByRole('region', { name: /Задача из письма/ });
+  await expect(task.getByRole('heading')).toHaveText(
+    'Согласовать правки к договору'
+  );
+  await expect(task).toContainText('Посмотрел договор');
+  const back = task.getByRole('button', { name: 'К письмам' });
+  await expect(back).toBeFocused();
+  await back.press('Escape');
+  const reopen = deck.getByRole('button', {
+    name: 'Открыть задачу: письмо «Правки к договору»',
+  });
+  await expect(reopen).toBeFocused();
+  await reopen.click();
+  await back.click();
+  await expect(reopen).toBeFocused();
+  const select = deck.getByRole('combobox');
+  await deck.getByRole('button', { name: 'Следующий пример' }).click();
+  await expect(select).toHaveValue('1');
+  await expect(deck.locator('.rs-mail')).toHaveCount(0);
+  await deck.getByRole('button', { name: 'Предыдущий пример' }).click();
+  await expect(select).toHaveValue('0');
+  await expect(create).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await deck.locator('.rs-deck-play').click();
+  await expect(deck).toHaveAttribute('data-playing', 'true');
+  await select.focus();
+  await expect(deck).toHaveAttribute('data-playing', 'false');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
 }
 
 /**
