@@ -28,6 +28,8 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use feature_flags_core::rox_account::{RoxAccountFlags, SideEffectOperation};
+use fusionauth::jwt::ApplicationSession;
+use rox_auth::headers::AccessTokenExtractor;
 use rox_authorization_core::{
     models::{CredentialOrigin, RoxUserAuthentication},
     ports::RoxAuthorizationService,
@@ -59,6 +61,7 @@ use crate::{
         inference_keys::{
             AccountQuotasReadError, OmniRouteCoreClient, validate_app_header_not_inference_key,
         },
+        login_sessions::{LoginSessions, LoginSessionsError},
         owner_change::ChangeError,
         owner_membership,
         webauthn::{self, WebAuthnError},
@@ -89,6 +92,8 @@ pub struct AccountCabinetState<Auth> {
     pub diagnostic_dry_run_override: Option<bool>,
     pub flags_override: Option<RoxAccountFlags>,
     account_quotas_core: Result<Arc<OmniRouteCoreClient>, AccountQuotasReadError>,
+    /// `None` only in tests without a login server.
+    login_sessions: Option<LoginSessions>,
 }
 
 impl<Auth> Clone for AccountCabinetState<Auth> {
@@ -101,6 +106,7 @@ impl<Auth> Clone for AccountCabinetState<Auth> {
             diagnostic_dry_run_override: self.diagnostic_dry_run_override,
             flags_override: self.flags_override,
             account_quotas_core: self.account_quotas_core.clone(),
+            login_sessions: self.login_sessions.clone(),
         }
     }
 }
@@ -129,6 +135,7 @@ impl<Auth> AccountCabinetState<Auth> {
             diagnostic_dry_run_override: None,
             flags_override: None,
             account_quotas_core: Err(AccountQuotasReadError::NotConfigured),
+            login_sessions: None,
         }
     }
 
@@ -168,6 +175,10 @@ impl AccountCabinetState<AuthorizationService> {
                 core.map(Arc::new)
                     .ok_or(AccountQuotasReadError::NotConfigured)
             });
+        state.login_sessions = Some(LoginSessions::new(
+            ctx.auth_client.clone(),
+            ctx.jwt_args.clone(),
+        ));
         state
     }
 }
@@ -605,6 +616,10 @@ pub struct SecurityDevicesSnapshot {
     pub external_sign_in_email: String,
     pub passkeys: Vec<PasskeyItem>,
     pub sessions: Vec<ActiveSessionItem>,
+    /// The login server did not answer, so other signed-in devices are missing
+    /// from `sessions`.
+    #[serde(default)]
+    pub sessions_unavailable: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1614,6 +1629,7 @@ async fn load_profile_snapshot(
 async fn get_security<Auth>(
     State(state): State<AccountCabinetState<Auth>>,
     auth: RoxAuthorizationExtractor<Auth, UserOnly>,
+    access_token: Result<AccessTokenExtractor, StatusCode>,
     headers: HeaderMap,
 ) -> Response
 where
@@ -1709,6 +1725,29 @@ where
         current: true,
     }];
 
+    let mut sessions_unavailable = false;
+    if let Some(login_sessions) = &state.login_sessions {
+        match other_login_sessions(login_sessions, &auth.authorization, access_token).await {
+            Ok(others) => sessions.extend(others.into_iter().map(|session| {
+                ActiveSessionItem {
+                    id: session.id.to_string(),
+                    device_label: session.device_name.unwrap_or_default(),
+                    location_hint: String::new(),
+                    last_active_at: session
+                        .last_active_ms
+                        .and_then(DateTime::from_timestamp_millis)
+                        .map(|at| at.to_rfc3339())
+                        .unwrap_or_default(),
+                    current: false,
+                }
+            })),
+            Err(err) => {
+                tracing::warn!(code = err.code, "failed to list login sessions");
+                sessions_unavailable = true;
+            }
+        }
+    }
+
     if let Ok(reg_rows) = sqlx::query(
         r#"
         SELECT token_hash, created_at
@@ -1746,7 +1785,83 @@ where
             external_sign_in_email,
             passkeys,
             sessions,
+            sessions_unavailable,
         },
+    )
+}
+
+/// The login session the request comes from. A device that does not know its own
+/// would take it for one of the others.
+fn current_login_session(
+    login_sessions: &LoginSessions,
+    user: &RoxUserAuthentication,
+    access_token: Result<AccessTokenExtractor, StatusCode>,
+) -> Result<Uuid, CabinetError> {
+    access_token
+        .ok()
+        .and_then(|token| login_sessions.current(token.as_ref(), &user.user_context.fusion_user_id))
+        .ok_or_else(|| {
+            CabinetError::conflict(
+                "current_session_unknown",
+                "sign in again to manage other sessions",
+            )
+        })
+}
+
+async fn other_login_sessions(
+    login_sessions: &LoginSessions,
+    user: &RoxUserAuthentication,
+    access_token: Result<AccessTokenExtractor, StatusCode>,
+) -> Result<Vec<ApplicationSession>, CabinetError> {
+    let current = current_login_session(login_sessions, user, access_token)?;
+    login_sessions
+        .others(&user.user_context.fusion_user_id, current)
+        .await
+        .map_err(login_sessions_unavailable)
+}
+
+/// Ends the login session `only`, or all but the caller's. Only the person's
+/// own signed-in device may do that.
+async fn end_login_sessions(
+    login_sessions: &LoginSessions,
+    user: &RoxUserAuthentication,
+    access_token: Result<AccessTokenExtractor, StatusCode>,
+    only: Option<Uuid>,
+) -> Result<(), CabinetError> {
+    if !user.is_human_session() {
+        return Err(CabinetError::forbidden(
+            "delegated_access_forbidden",
+            "only a signed-in device may end login sessions",
+        ));
+    }
+    let fusion_user_id = &user.user_context.fusion_user_id;
+    let current = current_login_session(login_sessions, user, access_token)?;
+    let Some(session) = only else {
+        return login_sessions
+            .end_others(fusion_user_id, current)
+            .await
+            .map_err(login_sessions_unavailable);
+    };
+    if login_sessions
+        .end_one(fusion_user_id, current, session)
+        .await
+        .map_err(login_sessions_unavailable)?
+    {
+        Ok(())
+    } else {
+        Err(CabinetError::not_found(
+            "session_not_found",
+            "session not found",
+        ))
+    }
+}
+
+fn login_sessions_unavailable(err: LoginSessionsError) -> CabinetError {
+    tracing::error!(error = ?err, "the login server did not answer for login sessions");
+    CabinetError::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "login_sessions_unavailable",
+        "the login server did not confirm that the sessions ended",
     )
 }
 
@@ -1877,6 +1992,7 @@ where
 async fn revoke_session<Auth>(
     State(state): State<AccountCabinetState<Auth>>,
     auth: RoxAuthorizationExtractor<Auth, UserOnly>,
+    access_token: Result<AccessTokenExtractor, StatusCode>,
     headers: HeaderMap,
     Path(session_id): Path<String>,
 ) -> Response
@@ -1895,6 +2011,22 @@ where
             "sign out via /logout to end the current session",
         )
         .into_response();
+    }
+
+    if let (Some(login_sessions), Ok(session_id)) =
+        (&state.login_sessions, Uuid::parse_str(trimmed))
+    {
+        return match end_login_sessions(
+            login_sessions,
+            &auth.authorization,
+            access_token,
+            Some(session_id),
+        )
+        .await
+        {
+            Ok(()) => StatusCode::NO_CONTENT.into_response(),
+            Err(err) => err.into_response(),
+        };
     }
 
     let rows = match sqlx::query(
@@ -1948,6 +2080,7 @@ where
 async fn revoke_other_sessions<Auth>(
     State(state): State<AccountCabinetState<Auth>>,
     auth: RoxAuthorizationExtractor<Auth, UserOnly>,
+    access_token: Result<AccessTokenExtractor, StatusCode>,
     headers: HeaderMap,
 ) -> Response
 where
@@ -1957,6 +2090,13 @@ where
         Ok(c) => c,
         Err(err) => return err.into_response(),
     };
+
+    if let Some(login_sessions) = &state.login_sessions
+        && let Err(err) =
+            end_login_sessions(login_sessions, &auth.authorization, access_token, None).await
+    {
+        return err.into_response();
+    }
 
     let mut tx = match state.db.begin().await {
         Ok(tx) => tx,
@@ -4705,6 +4845,212 @@ mod tests {
 
         alice.cleanup(&pool).await;
         bob.cleanup(&pool).await;
+    }
+
+    const LOGIN_APPLICATION: &str = "00000000-0000-0000-0000-0000000000a9";
+    const THIS_DEVICE: Uuid = Uuid::from_u128(1);
+    const OTHER_DEVICE: Uuid = Uuid::from_u128(2);
+    const THIRD_DEVICE: Uuid = Uuid::from_u128(3);
+    const SSO_SESSION: Uuid = Uuid::from_u128(4);
+
+    /// An access token of `email`'s device that holds the refresh token `session`.
+    fn device_token(email: &str, session: Option<Uuid>) -> String {
+        let now = Utc::now().timestamp();
+        jsonwebtoken::encode(
+            &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
+            &json!({
+                "aud": "", "iss": "", "iat": now, "exp": now + 3600,
+                "sub": format!("fa-{email}"), "sid": session,
+            }),
+            &jsonwebtoken::EncodingKey::from_secret(b""),
+        )
+        .unwrap()
+    }
+
+    /// A login server where `email` is signed in on three devices and one SSO
+    /// session. Revoking a token answers `revoked`.
+    async fn login_server(email: &str, revoked: u16) -> wiremock::MockServer {
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::*};
+
+        let server = MockServer::start().await;
+        let device = |id: Uuid| json!({ "id": id, "applicationId": LOGIN_APPLICATION });
+        Mock::given(method("GET"))
+            .and(path("/api/jwt/refresh"))
+            .and(query_param("userId", format!("fa-{email}")))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "refreshTokens": [
+                    device(THIS_DEVICE), device(OTHER_DEVICE), device(THIRD_DEVICE),
+                    { "id": SSO_SESSION },
+                ]
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .with_priority(10)
+            .mount(&server)
+            .await;
+        Mock::given(method("DELETE"))
+            .respond_with(ResponseTemplate::new(revoked))
+            .mount(&server)
+            .await;
+        server
+    }
+
+    /// The refresh tokens the login server was asked to revoke.
+    async fn revoked_sessions(server: &wiremock::MockServer) -> Vec<Uuid> {
+        let mut ids: Vec<Uuid> = server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .filter(|request| request.method.as_str() == "DELETE")
+            .map(|request| {
+                request
+                    .url
+                    .path()
+                    .rsplit('/')
+                    .next()
+                    .unwrap()
+                    .parse()
+                    .unwrap()
+            })
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    fn login_sessions_app(
+        pool: PgPool,
+        login: &wiremock::MockServer,
+        fixtures: &[(&str, &AccountFixture)],
+    ) -> Router {
+        let mut state = AccountCabinetState::new(
+            pool,
+            RoxAuthorizationState::new(Arc::new(TestAuthService::new(
+                fixtures
+                    .iter()
+                    .map(|(token, user)| ((*token).to_owned(), user.email.clone()))
+                    .collect(),
+            ))),
+            Arc::new(MapAccountResolver {
+                accounts: fixtures
+                    .iter()
+                    .map(|(_, user)| (user.user_id.clone(), user.account_id))
+                    .collect(),
+            }),
+        );
+        state.login_sessions = Some(LoginSessions::new(
+            Arc::new(fusionauth::FusionAuthClient::new(
+                "api-key".into(),
+                LOGIN_APPLICATION.into(),
+                "client-secret".into(),
+                login.uri(),
+                "http://localhost/oauth/redirect".into(),
+                "google-client-id".into(),
+                "google-client-secret".into(),
+            )),
+            rox_auth::middleware::decode_jwt::JwtValidationArgs::new_testing(),
+        ));
+        router_with_state(state)
+    }
+
+    async fn call(app: &Router, method: &str, uri: &str, token: &str) -> Response {
+        app.clone()
+            .oneshot(
+                HttpRequest::builder()
+                    .method(method)
+                    .uri(uri)
+                    .header("authorization", format!("Bearer {token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+    }
+
+    #[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+    async fn other_devices_are_listed_and_signed_out(pool: PgPool) {
+        let alice = AccountFixture::seed(&pool, "alice").await;
+        let bob = AccountFixture::seed(&pool, "bob").await;
+        let alice_token = device_token(&alice.email, Some(THIS_DEVICE));
+        let bob_token = device_token(&bob.email, Some(Uuid::from_u128(9)));
+        let users = [(alice_token.as_str(), &alice), (bob_token.as_str(), &bob)];
+
+        let login = login_server(&alice.email, 200).await;
+        let app = login_sessions_app(pool.clone(), &login, &users);
+        let security = call(&app, "GET", "/account/security", &alice_token).await;
+        let security: SecurityDevicesSnapshot =
+            serde_json::from_value(read_json(security).await).unwrap();
+        assert!(!security.sessions_unavailable);
+        assert_eq!(
+            security
+                .sessions
+                .iter()
+                .map(|session| (session.id.clone(), session.current))
+                .collect::<Vec<_>>(),
+            [
+                (CURRENT_SESSION_ID.to_owned(), true),
+                (OTHER_DEVICE.to_string(), false),
+                (THIRD_DEVICE.to_string(), false),
+            ]
+        );
+
+        // Neither another person nor the device itself can end these.
+        let other_device = format!("/account/sessions/{OTHER_DEVICE}");
+        for (uri, token) in [
+            (other_device.as_str(), &bob_token),
+            (&format!("/account/sessions/{THIS_DEVICE}"), &alice_token),
+        ] {
+            let response = call(&app, "DELETE", uri, token).await;
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{uri}");
+        }
+        assert!(revoked_sessions(&login).await.is_empty());
+
+        let response = call(&app, "DELETE", &other_device, &alice_token).await;
+        assert_eq!(response.status(), StatusCode::NO_CONTENT);
+        assert_eq!(revoked_sessions(&login).await, [OTHER_DEVICE, SSO_SESSION]);
+
+        let login = login_server(&alice.email, 200).await;
+        let app = login_sessions_app(pool, &login, &users);
+        let response = call(&app, "DELETE", "/account/sessions/others", &alice_token).await;
+        assert_eq!(response.status(), StatusCode::NO_CONTENT);
+        assert_eq!(
+            revoked_sessions(&login).await,
+            [OTHER_DEVICE, THIRD_DEVICE, SSO_SESSION]
+        );
+    }
+
+    #[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]
+    async fn ending_sessions_never_claims_what_did_not_happen(pool: PgPool) {
+        let alice = AccountFixture::seed(&pool, "alice").await;
+        let known = device_token(&alice.email, Some(THIS_DEVICE));
+        let unknown = device_token(&alice.email, None);
+        let users = [(known.as_str(), &alice), (unknown.as_str(), &alice)];
+        let others = "/account/sessions/others";
+
+        // The login server lists the sessions and then fails to revoke them.
+        let login = login_server(&alice.email, 503).await;
+        let app = login_sessions_app(pool.clone(), &login, &users);
+        let response = call(&app, "DELETE", others, &known).await;
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+        // A device that cannot tell its own session would sign itself out.
+        let login = login_server(&alice.email, 200).await;
+        let app = login_sessions_app(pool.clone(), &login, &users);
+        let response = call(&app, "DELETE", others, &unknown).await;
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        assert!(revoked_sessions(&login).await.is_empty());
+        let security = read_json(call(&app, "GET", "/account/security", &unknown).await).await;
+        assert_eq!(security["sessionsUnavailable"], true);
+        assert_eq!(security["sessions"].as_array().unwrap().len(), 1);
+
+        // No login server: the page still opens and says the list is short.
+        let login = wiremock::MockServer::start().await;
+        let app = login_sessions_app(pool, &login, &users);
+        let security = call(&app, "GET", "/account/security", &known).await;
+        assert_eq!(security.status(), StatusCode::OK);
+        assert_eq!(read_json(security).await["sessionsUnavailable"], true);
     }
 
     #[sqlx::test(migrator = "rox_db_migrator::ROX_DB_MIGRATIONS")]

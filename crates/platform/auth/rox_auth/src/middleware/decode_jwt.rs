@@ -318,6 +318,9 @@ struct FusionAuthAccessToken {
     iat: u64,
     #[serde(default)]
     sub: Option<String>,
+    /// Id of the refresh token issued with this access token.
+    #[serde(default)]
+    sid: Option<String>,
 }
 
 /// Decodes a token FusionAuth issued for this application (signature, audience and issuer),
@@ -372,6 +375,20 @@ pub fn fusionauth_user_of_access_token_allow_expired(
         .ok_or_else(|| RoxAuthError::JwtValidationFailed {
             details: "the token names no user".to_string(),
         })
+}
+
+/// The id of the refresh token that keeps this access token's device signed in (`sid`), if the
+/// token names one and belongs to `fusion_user_id`. Checked as
+/// [`validate_fusionauth_access_token_allow_expired`] checks it.
+pub fn fusionauth_session_of_access_token(
+    access_token: &str,
+    fusion_user_id: &str,
+    args: &JwtValidationArgs,
+) -> Option<String> {
+    let token = decode_fusionauth_access_token_allow_expired(access_token, args).ok()?;
+    (token.sub.as_deref() == Some(fusion_user_id))
+        .then_some(token.sid)
+        .flatten()
 }
 
 fn validate_macro_access_token_inner(

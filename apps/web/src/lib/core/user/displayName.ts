@@ -115,6 +115,14 @@ export function isAgentAccount(id: RoxId | undefined | null): boolean {
   return !!id && getUserNameItem(id).isAgent === true;
 }
 
+/**
+ * Whether the account is known to be a person's. False until its record has
+ * loaded, unlike `!isAgentAccount`, so nothing is decided for an unknown one.
+ */
+export function isPersonAccount(id: RoxId | undefined | null): boolean {
+  return !!id && getUserNameItem(id).isAgent === false;
+}
+
 /** Whether no account has this id yet, as for someone invited by address who
  * hasn't signed up. A reactive reader is told when they sign up. */
 export function hasNoAccount(id: RoxId | undefined | null): boolean {

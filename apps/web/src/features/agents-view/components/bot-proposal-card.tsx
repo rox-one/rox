@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { ExternalMedia } from '@core/component/ExternalMedia';
 import { Button } from '@ui';
 import { For, Match, type ParentProps, Show, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -74,7 +75,15 @@ function Value(props: { label?: string; value: ProposalValue }) {
       >
         <Match when={props.value.type === 'picture' && props.value.url}>
           {(url) => (
-            <img src={url()} alt="" class="size-10 rounded-full object-cover" />
+            <ExternalMedia kind="image" media={{ srcType: 'url', url: url() }}>
+              {() => (
+                <img
+                  src={url()}
+                  alt=""
+                  class="size-10 rounded-full object-cover"
+                />
+              )}
+            </ExternalMedia>
           )}
         </Match>
       </Switch>

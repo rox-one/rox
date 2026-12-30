@@ -1,7 +1,7 @@
 use axum::{
     Json,
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Redirect, Response},
 };
 use cookie::Cookie;
@@ -25,7 +25,7 @@ use crate::{
         utils::{
             append_signed_up_param_if_new_user, clear_legacy_domain_session_cookies_for,
             create_access_token_cookie, create_refresh_token_cookie,
-            create_registration_session_cookie_for, default_redirect_url,
+            create_registration_session_cookie_for, default_redirect_url, device_name,
         },
     },
     outbound::email_code_signup::EmailCodeSignupEffects,
@@ -263,6 +263,7 @@ pub async fn handler(
     cookies: Cookies,
     Path(Params { code }): Path<Params>,
     Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
 ) -> Result<Response, Response> {
     let disable_redirect = if let Some(disable_redirect) = params.get("disable_redirect") {
         disable_redirect == "true"
@@ -321,7 +322,7 @@ pub async fn handler(
 
     let passwordless_response = ctx
         .auth_client
-        .complete_passwordless_login(&code)
+        .complete_passwordless_login(&code, device_name(&headers))
         .await
         .map_err(|e| {
             tracing::error!(error=?e, "complete_passwordless_login: unable to complete passwordless login");

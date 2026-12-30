@@ -3,6 +3,7 @@ import { AccessRequestVisitProvider } from '@app/features/access-requests/contex
 import { createSoupState } from '@app/features/next-soup/create-soup-state';
 import { SoupContextProvider } from '@app/features/next-soup/soup-context';
 import { SoupViewContextProvider } from '@app/features/next-soup/soup-view/soup-view-context';
+import { sectionTone } from '@app/features/theme/site/section-tone';
 import { t } from '@app/lib/i18n';
 import {
   type PaneId,
@@ -347,6 +348,7 @@ export function SplitPanel(props: SplitPanelProps) {
                 },
               }}
               data-split-id={props.split.id}
+              data-section-tone={sectionTone(props.handle.content())}
               {...splitContainerAttribute}
               data-modal={props.handle.isSpotLight()}
               tabindex={-1}
