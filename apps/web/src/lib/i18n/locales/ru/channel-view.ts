@@ -258,6 +258,8 @@ export default {
   tasksCreateCancel: 'Отмена',
   tasksCreateTitleRequired: 'Введите название задачи.',
   tasksCreateFailed: 'Не удалось создать задачу. Попробуйте ещё раз.',
+  tasksShareFailed:
+    'Задача создана, но открыть к ней доступ этой беседе не удалось. Сделайте это из самой задачи.',
   tasksToggleFailed: 'Не удалось обновить статус задачи. Попробуйте ещё раз.',
   tasksEmpty: 'В этом канале пока нет задач',
   tasksEmptyHint:

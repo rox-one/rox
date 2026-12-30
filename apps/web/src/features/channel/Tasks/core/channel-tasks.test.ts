@@ -5,7 +5,6 @@ import {
 } from '@property/identifiers';
 import { describe, expect, it } from 'vitest';
 import {
-  appendLinkedTaskId,
   buildChannelTaskContent,
   channelTasksSoupInput,
   countChannelTasks,
@@ -14,6 +13,7 @@ import {
   isTaskOverdue,
   linkedTasksSoupInput,
   mergeChannelTasks,
+  sourcedTasksSoupInput,
   taskReferencesChannel,
 } from './channel-tasks';
 
@@ -179,12 +179,10 @@ describe('channel tasks core', () => {
     expect(filterChannelTasks(list, 'open', 'bug')).toEqual([]);
   });
 
-  it('appends linked task IDs idempotently without mutating the map', () => {
-    const initial = { [CHANNEL_ID]: ['t1'] };
-    const updated = appendLinkedTaskId(initial, CHANNEL_ID, 't2');
-    expect(updated[CHANNEL_ID]).toEqual(['t1', 't2']);
-    expect(initial[CHANNEL_ID]).toEqual(['t1']);
-    expect(appendLinkedTaskId(updated, CHANNEL_ID, 't2')).toBe(updated);
+  it('asks the server for the tasks whose Source is the channel', () => {
+    const filters = JSON.stringify(sourcedTasksSoupInput(CHANNEL_ID).filters);
+    expect(filters).toContain(SYSTEM_PROPERTY_IDS.SOURCE);
+    expect(filters).toContain(`{"entityRef":"${CHANNEL_ID}"}`);
   });
 
   it('builds bounded Soup query inputs and markdown back-links', () => {
