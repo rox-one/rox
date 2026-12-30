@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 375
 title: "fix(auth): read every account setting from the shared settings"
 date: 2026-12-30
 area: "auth"
@@ -26,7 +26,7 @@ source: written
 
 # fix(auth): read every account setting from the shared settings
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#375](https://github.com/rox-one/rox/pull/375).
 
 ## Symptom
 
