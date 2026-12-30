@@ -193,9 +193,10 @@ function Landed() {
   const target = read<string>(FIXTURE_KEYS.landed);
   const demo =
     auth.world.user && target !== '/login'
-      ? enterDemo((event, data) =>
-          write(FIXTURE_KEYS.demoEvent, { event, data })
-        )
+      ? enterDemo((event, data) => {
+          const events = read<unknown[]>(FIXTURE_KEYS.demoEvents) ?? [];
+          write(FIXTURE_KEYS.demoEvents, [...events, { event, data }]);
+        })
       : undefined;
   return (
     <main class="p-8 text-ink">

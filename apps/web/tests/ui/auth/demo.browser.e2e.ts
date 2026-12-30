@@ -10,19 +10,24 @@ import {
 async function verifyHandoff(page: Page, demo: 'contract' | 'support') {
   expect(new URL(page.url()).searchParams.has('roxDemo')).toBe(false);
   await expect(page.getByTestId('demo-case')).toHaveText(demo);
-  const { onboarding, event } = await page.evaluate(
-    (keys) => ({
-      onboarding: JSON.parse(sessionStorage.getItem(keys.onboarding) ?? 'null'),
-      event: JSON.parse(sessionStorage.getItem(keys.demoEvent) ?? 'null'),
-    }),
-    FIXTURE_KEYS
+  const onboarding = await page.evaluate(
+    (key) => JSON.parse(sessionStorage.getItem(key) ?? 'null'),
+    FIXTURE_KEYS.onboarding
   );
   expect(onboarding.viewer.tutorialComplete).toBe(true);
   expect(onboarding.emailAccounts).toEqual([]);
-  expect(event).toEqual({
-    event: 'rox_demo_signed_in',
-    data: { demo, arm: 'proof' },
-  });
+  const events = () =>
+    page.evaluate(
+      (key) => JSON.parse(sessionStorage.getItem(key) ?? '[]'),
+      FIXTURE_KEYS.demoEvents
+    );
+  const expected = [
+    { event: 'rox_demo_signed_in', data: { demo, arm: 'proof' } },
+  ];
+  expect(await events()).toEqual(expected);
+  await page.reload();
+  await expect(page.getByTestId('demo-case')).toHaveText(demo);
+  expect(await events()).toEqual(expected);
 }
 
 test('demo handoff preserves the contract template when a new user skips inbox setup', async ({
