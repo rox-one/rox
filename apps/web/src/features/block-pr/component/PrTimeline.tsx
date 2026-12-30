@@ -82,7 +82,7 @@ export function PrTimeline(props: {
 
       <Show when={isExpanded()}>
         <DiscussionProvider source={props.source}>
-          <StaticMarkdownContext>
+          <StaticMarkdownContext externalContent="automatic">
             <div class="py-2 flex flex-col text-xs">
               <Key
                 each={entries()}

@@ -48,6 +48,9 @@ html:not([data-theme-finish])[data-theme-light='true'] {
   --site-float-shade: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.14);
   --site-float: 0 0 0 1px rgb(20 22 25 / 0.05), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px -4px rgb(0 0 0 / 0.08);
   --segment-thumb: var(--color-surface-2);
+  /* Over white a tint keeps its hue; over the gray of plain cards it is muddy. */
+  --section-card: var(--color-surface-2);
+  --section-tint: 6.5%;
 }
 
 html:not([data-theme-finish])[data-theme-light='false'] {
@@ -60,6 +63,56 @@ html:not([data-theme-finish])[data-theme-light='false'] {
   --site-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px -6px rgb(0 0 0 / 0.5);
   --segment-track: color-mix(in oklab, var(--color-ink) 7%, transparent);
   --segment-thumb: color-mix(in oklab, var(--color-ink) 14%, var(--color-panel));
+  /* The tone takes the place of the step toward the ink, so small text stays readable. */
+  --section-card: var(--color-card, var(--color-panel));
+  --section-tint: 8%;
+}
+
+/* The site's colors for kinds of work, from the palette of the theme. Without
+   one, the accent. */
+html:not([data-theme-finish])[data-theme-light] {
+  --section-tone: var(--color-accent);
+
+  [data-section-tone='mail'] {
+    --section-tone: var(--color-blue);
+  }
+
+  [data-section-tone='task'] {
+    --section-tone: var(--color-green);
+  }
+
+  [data-section-tone='call'] {
+    --section-tone: var(--color-orange);
+  }
+
+  [data-section-tone='doc'] {
+    --section-tone: var(--color-violet);
+  }
+}
+
+/* The drawing of an empty section stands on the color of the section, which
+   opens from its middle. */
+html:not([data-theme-finish])[data-theme-light] .empty-state-graphic {
+  position: relative;
+  isolation: isolate;
+  color: color-mix(in oklab, var(--section-tone) 55%, var(--color-ink-muted));
+
+  &::before {
+    position: absolute;
+    inset: -12%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--section-tone) 22%, transparent), transparent);
+    content: '';
+    animation: site-tone-open 900ms var(--site-ease) both;
+  }
+}
+
+@keyframes site-tone-open {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
 }
 
 /* Cards. */
@@ -76,6 +129,15 @@ html:not([data-theme-finish])[data-theme-light] {
     --glass-shadow: none;
     --float-shadow: none;
     border-color: var(--card-line);
+  }
+
+  /* A card on Home takes the color of the section it speaks for. */
+  [data-plane][data-section-tone] {
+    background-color: color-mix(in oklab, var(--section-tone) var(--section-tint), var(--section-card));
+
+    > [data-plane-title] > svg:first-child {
+      color: var(--section-tone);
+    }
   }
 
   [data-resting='band'] {
@@ -250,10 +312,21 @@ html:not([data-theme-finish])[data-theme-light] {
   }
 }
 
+@keyframes site-tone-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* A short slide in place stays, without the spring. */
   html:not([data-theme-finish])[data-theme-light] {
     --site-spring: ease-out;
+
+    /* The color still appears, but nothing grows. */
+    .empty-state-graphic::before {
+      animation-name: site-tone-fade;
+    }
 
     [data-selection-lens][data-gliding] {
       transition-duration: 160ms;

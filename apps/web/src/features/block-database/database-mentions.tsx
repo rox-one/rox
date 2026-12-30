@@ -3,6 +3,7 @@ import { LinkWithPreview } from '@core/component/LexicalMarkdown/component/core/
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { MentionsMenu } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/MentionsMenu';
 import { getBlockNameFromEntity } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/utils/entityUtils';
+import { ExternalContent } from '@core/component/LexicalMarkdown/context/ExternalContentContext';
 import {
   createMenuOperations,
   type MenuOperations,
@@ -12,9 +13,9 @@ import type { MentionItem } from '@core/component/LexicalMarkdown/utils/mentions
 import { toast } from '@core/component/Toast/Toast';
 import { UserIcon } from '@core/component/UserIcon';
 import type { IUser } from '@core/user';
+import { usePropertyEntityDisplay } from '@property/hooks/usePropertyEntityDisplay';
 import { normalizeLinkUrl } from '@rox-one/lexical-core/utils/auto-link';
 import { encodeCellMention } from '@rox-one/spreadsheet/cell-mentions';
-import { usePropertyEntityDisplay } from '@property/hooks/usePropertyEntityDisplay';
 import { Skeleton } from '@ui/components/Skeleton';
 import { ErrorBoundary, Show, Suspense } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -207,11 +208,13 @@ export function DatabaseTextValue(props: {
           classList={{ '[&_.markdown-content]:inline': props.fit === 'line' }}
           onPointerDown={stopLinkPointerDown}
         >
-          <StaticMarkdown
-            markdown={props.value.replace(/\s*\n\s*/g, ' ')}
-            singleLine
-            target="internal"
-          />
+          <ExternalContent policy="automatic">
+            <StaticMarkdown
+              markdown={props.value.replace(/\s*\n\s*/g, ' ')}
+              singleLine
+              target="internal"
+            />
+          </ExternalContent>
         </span>
       }
     >
@@ -220,7 +223,9 @@ export function DatabaseTextValue(props: {
         classList={{ 'line-clamp-2': props.fit === 'clamp' }}
         onPointerDown={stopLinkPointerDown}
       >
-        <StaticMarkdown markdown={props.value} target="internal" />
+        <ExternalContent policy="automatic">
+          <StaticMarkdown markdown={props.value} target="internal" />
+        </ExternalContent>
       </span>
     </Show>
   );
@@ -257,9 +262,11 @@ export function DatabaseLinkValue(props: { url: string }) {
     <Show when={href()} fallback={props.url}>
       {(href) => (
         <span onPointerDown={stopLinkPointerDown}>
-          <LinkWithPreview url={href()} class={theme.link} title={href()}>
-            {props.url}
-          </LinkWithPreview>
+          <ExternalContent policy="automatic">
+            <LinkWithPreview url={href()} class={theme.link} title={href()}>
+              {props.url}
+            </LinkWithPreview>
+          </ExternalContent>
         </span>
       )}
     </Show>

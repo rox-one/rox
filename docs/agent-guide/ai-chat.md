@@ -425,6 +425,17 @@ bytes reached storage; previews, DOCX conversion, Markdown initialization, and
 indexing may finish asynchronously. Invalid contents, oversized files, and folder
 permission failures should display a failed tool call without a successful result.
 
+## Images and links from other sites
+
+An agent's text, its dashboards and its session view load nothing from outside
+Rox by themselves. An image or video on another site shows as a **Load image
+from <host>** button and appears after a press; files uploaded to Rox show at
+once. A link opens on a press, and its hover card shows only the address.
+Messages people write in channels keep loading images and link previews as they
+render. A new surface that renders Markdown waits for a press unless it sets
+`externalContent="automatic"` (`StaticMarkdownContext`, `ExternalContent`), and
+nothing inside an agent's surface can turn that back on.
+
 ## Generating images with AI
 
 `GenerateImage` takes a text prompt, renders it with Google's Nano Banana image

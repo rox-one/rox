@@ -119,9 +119,9 @@ describe('AttachmentPart', () => {
     );
   });
 
-  it('renders a pasted image link without a static-file size query', () => {
+  it('renders a pasted image link on a press, without a size query', () => {
     const uri = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ&s=10';
-    const { getByTestId } = render(() => (
+    const { getByRole, getByTestId, queryByTestId } = render(() => (
       <AttachmentPart
         part={attachment({
           uri,
@@ -130,16 +130,19 @@ describe('AttachmentPart', () => {
         })}
       />
     ));
+    expect(queryByTestId('media-image')).toBeNull();
+    fireEvent.click(getByRole('button', { name: /Load image from/ }));
     expect(getByTestId('media-image').getAttribute('src')).toBe(uri);
   });
 
   it('keeps external file paths and embedded image bytes unchanged', () => {
     const uri = 'https://cdn.example/file/photo.png';
-    const { getByTestId, unmount } = render(() => (
+    const { getByRole, getByTestId, unmount } = render(() => (
       <AttachmentPart
         part={attachment({ uri, name: 'photo.png', mimeType: 'image/png' })}
       />
     ));
+    fireEvent.click(getByRole('button', { name: /Load image from/ }));
     expect(getByTestId('media-image').getAttribute('src')).toBe(uri);
     unmount();
     const data = 'data:image/png;base64,aW1n';

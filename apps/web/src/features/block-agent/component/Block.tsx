@@ -150,7 +150,7 @@ function AgentBlockContent(props: {
       {/* One shared static-markdown editor for every text part, rather than
           one per part — the same scoping the channel does around its message
           tree. */}
-      <StaticMarkdownContext>
+      <StaticMarkdownContext externalContent="on-press">
         <AgentSessionReadMarker
           sessionId={session() ? sessionId() : undefined}
           active={props.active}

@@ -12,6 +12,7 @@ import { MediaVideo } from '@channel/Media/MediaVideo';
 import { MediaViewerDialog } from '@channel/Media/MediaViewerDialog';
 import type { MediaItem } from '@channel/Media/media-items';
 import { EntityIcon } from '@core/component/EntityIcon';
+import { ExternalMedia } from '@core/component/ExternalMedia';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import {
   staticFileIdEndpoint,
@@ -100,40 +101,49 @@ export function AttachmentPart(props: { part: AttachmentPartData }) {
     return item ? [item] : [];
   };
   const openViewer = () => setViewerOpen(true);
+  const media = () => ({ srcType: 'url', url: props.part.uri });
 
   return (
     <div class="ph-no-capture my-1 first:mt-0 last:mb-0" data-attachment-part>
       <Switch>
         <Match when={medium() === 'image'}>
-          <button
-            type="button"
-            aria-label={t('agentSession.openImage')}
-            onClick={openViewer}
-          >
-            <MediaImage.Root>
-              <MediaImage.Image
-                src={imageSrc(props.part.uri)}
-                class="max-h-64 max-w-full select-none rounded-lg border border-edge object-contain"
-                loading="lazy"
-                fallback={<MediaImage.Fallback square />}
-              />
-            </MediaImage.Root>
-          </button>
+          <ExternalMedia kind="image" media={media()} alt={props.part.name}>
+            {() => (
+              <button
+                type="button"
+                aria-label={t('agentSession.openImage')}
+                onClick={openViewer}
+              >
+                <MediaImage.Root>
+                  <MediaImage.Image
+                    src={imageSrc(props.part.uri)}
+                    class="max-h-64 max-w-full select-none rounded-lg border border-edge object-contain"
+                    loading="lazy"
+                    fallback={<MediaImage.Fallback square />}
+                  />
+                </MediaImage.Root>
+              </button>
+            )}
+          </ExternalMedia>
         </Match>
         <Match when={medium() === 'video'}>
-          <button
-            type="button"
-            aria-label={t('agentSession.openVideo')}
-            onClick={openViewer}
-          >
-            <MediaVideo.Root class="group max-h-64 overflow-hidden border border-edge bg-surface">
-              <MediaVideo.Preview
-                src={props.part.uri}
-                class="max-h-64 max-w-full object-contain"
-              />
-              <MediaVideo.PlayOverlay />
-            </MediaVideo.Root>
-          </button>
+          <ExternalMedia kind="video" media={media()} alt={props.part.name}>
+            {() => (
+              <button
+                type="button"
+                aria-label={t('agentSession.openVideo')}
+                onClick={openViewer}
+              >
+                <MediaVideo.Root class="group max-h-64 overflow-hidden border border-edge bg-surface">
+                  <MediaVideo.Preview
+                    src={props.part.uri}
+                    class="max-h-64 max-w-full object-contain"
+                  />
+                  <MediaVideo.PlayOverlay />
+                </MediaVideo.Root>
+              </button>
+            )}
+          </ExternalMedia>
         </Match>
         <Match when={medium() === 'file'}>
           <a

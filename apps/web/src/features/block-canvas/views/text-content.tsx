@@ -2,6 +2,7 @@ import {
   StaticLexical,
   StaticMarkdownContext,
 } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
+import { ExternalContent } from '@core/component/LexicalMarkdown/context/ExternalContentContext';
 import type { RichText, TextGeometry, TextMeasurer } from '@rox-one/graphics';
 import { textLayoutStyle } from '@rox-one/graphics/browser';
 import { createSignal, ErrorBoundary, Show } from 'solid-js';
@@ -17,7 +18,9 @@ export function CanvasTextContent(props: { content: RichText }) {
           when={validCanvasText(props.content)}
           fallback={<span>Unsupported text</span>}
         >
-          <StaticLexical serializedState={props.content} />
+          <ExternalContent policy="automatic">
+            <StaticLexical serializedState={props.content} />
+          </ExternalContent>
         </Show>
       </ErrorBoundary>
     </div>
