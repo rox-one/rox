@@ -4061,6 +4061,94 @@
         }
       }
     },
+    "/email/links/imap/yandex/finish": {
+      "post": {
+        "tags": ["crate::api::imap"],
+        "operationId": "imap_yandex_finish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YandexFinishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImapConnectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImapConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImapConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImapConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImapConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImapConnectionErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/email/links/suggestion": {
       "get": {
         "tags": ["crate::api::imap"],
@@ -9062,6 +9150,11 @@
           }
         }
       },
+      "ImapAuthMode": {
+        "type": "string",
+        "description": "Authentication method of an IMAP inbox, independent of its address domain.",
+        "enum": ["PASSWORD", "YANDEX_OAUTH"]
+      },
       "ImapConnectRequest": {
         "type": "object",
         "description": "Public input never carries an owner identity or a credential binding.",
@@ -10031,6 +10124,17 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "imap_auth_mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImapAuthMode",
+                "description": "Current IMAP authentication mode. Absent for non-IMAP, removal or older servers."
+              }
+            ]
           },
           "is_own": {
             "type": "boolean",
@@ -12208,6 +12312,20 @@
               "$ref": "#/components/schemas/WakeArrival"
             },
             "description": "Oldest first."
+          }
+        }
+      },
+      "YandexFinishRequest": {
+        "type": "object",
+        "description": "A callback completion proof, never the provider's bearer token.",
+        "required": ["requestId", "completionToken"],
+        "properties": {
+          "completionToken": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       }

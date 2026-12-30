@@ -154,6 +154,7 @@ export const authExcluded = [
   'initGithubLink',
   'initGmailLink',
   'initOutlookLink',
+  'initYandexLink',
   'joinTeam',
   'joinTeamByInviteLink',
   'listCodexEnvironments',
@@ -388,6 +389,7 @@ export const emailExcluded = [
   'updateImapMailboxSettings',
   'imapDiscover',
   'imapSuggestion',
+  'imapYandexFinish',
   'initUser',
   'listBackfillGmail',
   'patchSettings',
@@ -463,6 +465,13 @@ export const scheduledActionExcluded = [
 ] as const satisfies readonly (keyof ScheduledActionSdk)[];
 
 export const scheduledActionBacklog = [
+  // Flow editing and trial controls need routine and trial handles.
+  'getScheduledActionFlow',
+  'reorderScheduledActionFlow',
+  'setScheduledActionFlowLayout',
+  'getScheduledActionTrial',
+  'startScheduledActionTrial',
+  'stopScheduledActionTrial',
   // Routine AI usage ships behind the app's routine-usage flag; wrap it on
   // the routine and its runs when that rolls out. The list form is the
   // routines page's batch read.
@@ -477,7 +486,9 @@ export const searchExcluded = [
   'suggestEmailCorrespondents',
 ] as const satisfies readonly (keyof SearchSdk)[];
 
-export const searchBacklog = [] as const satisfies readonly (keyof SearchSdk)[];
+export const searchBacklog = [
+  'searchBlocks', // Return block handles with their parent documents.
+] as const satisfies readonly (keyof SearchSdk)[];
 
 export const staticFilesExcluded = [
   'getFileDocumentation',
@@ -490,6 +501,27 @@ export const staticFilesBacklog =
   [] as const satisfies readonly (keyof StaticFilesSdk)[];
 
 export const storageExcluded = [
+  // Object access uses distinct agent and owner identities. Programs must
+  // not be able to approve their own requests through a shared client.
+  'agentObjectAccessAgentGet',
+  'agentObjectAccessAgentRead',
+  'agentObjectAccessAgentRequest',
+  'agentObjectAccessApprove',
+  'agentObjectAccessDefaults',
+  'agentObjectAccessDenials',
+  'agentObjectAccessDeny',
+  'agentObjectAccessGrants',
+  'agentObjectAccessOpenRequests',
+  'agentObjectAccessRevoke',
+  'agentObjectAccessSetDefault',
+  // The support inbox requires the viewer's user identity.
+  'getSupportThread',
+  'getSupportViewer',
+  'listSupportChannels',
+  'listSupportMessages',
+  'listSupportParticipants',
+  'markSupportChannelRead',
+  'postSupportReply',
   // Accepting or rejecting an agent's suggested edit is a person's choice made
   // in the discussion, and the server refuses programs.
   'listSuggestedEdits',
@@ -770,6 +802,10 @@ export const storageExcluded = [
 ] as const satisfies readonly (keyof StorageSdk)[];
 
 export const storageBacklog = [
+  // Address document objects through document and node handles.
+  'getDocumentObject',
+  'moveDocumentObject',
+  'registerDocumentObject',
   // Extension package management (install, enable, consent, safe mode): the
   // web app's extensions surface, not yet wrapped as SDK entities.
   'extensionsAudit',

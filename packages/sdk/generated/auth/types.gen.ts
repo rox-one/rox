@@ -1224,6 +1224,10 @@ export type EmailConnectionProviders = {
      * `original_url` for the administrator's browser to return to.
      */
     outlook_admin_consent_url?: string | null;
+    /**
+     * Whether a configured and fully wired Yandex OAuth mailbox can be enrolled.
+     */
+    yandex: boolean;
 };
 
 /**
@@ -2413,6 +2417,11 @@ export type InitOutlookLinkResponse = {
     /**
      * The link ID for tracking the OAuth flow.
      */
+    link_id: string;
+};
+
+export type InitYandexLinkResponse = {
+    authorization_url: string;
     link_id: string;
 };
 
@@ -6520,6 +6529,33 @@ export type InitOutlookLinkResponses = {
 };
 
 export type InitOutlookLinkResponse2 = InitOutlookLinkResponses[keyof InitOutlookLinkResponses];
+
+export type InitYandexLinkData = {
+    body?: never;
+    path?: never;
+    query: {
+        original_url: string;
+        reconnect_link_id?: string;
+    };
+    url: '/link/yandex';
+};
+
+export type InitYandexLinkErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    402: ErrorResponse;
+    404: ErrorResponse;
+    429: ErrorResponse;
+    503: ErrorResponse;
+};
+
+export type InitYandexLinkError = InitYandexLinkErrors[keyof InitYandexLinkErrors];
+
+export type InitYandexLinkResponses = {
+    200: InitYandexLinkResponse;
+};
+
+export type InitYandexLinkResponse2 = InitYandexLinkResponses[keyof InitYandexLinkResponses];
 
 export type AppleLoginData = {
     body: AppleLoginRequest;

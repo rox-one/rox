@@ -1673,6 +1673,11 @@ export type GuestPolicy = {
 };
 
 /**
+ * Authentication method of an IMAP inbox, independent of its address domain.
+ */
+export type ImapAuthMode = 'PASSWORD' | 'YANDEX_OAUTH';
+
+/**
  * Public input never carries an owner identity or a credential binding.
  */
 export type ImapConnectRequest = {
@@ -2128,6 +2133,7 @@ export type Link = {
      */
     has_calendar_data: boolean;
     id: string;
+    imap_auth_mode?: null | ImapAuthMode;
     /**
      * Whether the caller owns this inbox. False for an inbox another account
      * owns that the caller reaches through a delegation edge, the caller's
@@ -3344,6 +3350,14 @@ export type WakeArrivals = {
      * Oldest first.
      */
     arrivals: Array<WakeArrival>;
+};
+
+/**
+ * A callback completion proof, never the provider's bearer token.
+ */
+export type YandexFinishRequest = {
+    completionToken: string;
+    requestId: string;
 };
 
 export type GetAgentMailboxData = {
@@ -5049,6 +5063,30 @@ export type ImapDiscoverResponses = {
 };
 
 export type ImapDiscoverResponse = ImapDiscoverResponses[keyof ImapDiscoverResponses];
+
+export type ImapYandexFinishData = {
+    body: YandexFinishRequest;
+    path?: never;
+    query?: never;
+    url: '/email/links/imap/yandex/finish';
+};
+
+export type ImapYandexFinishErrors = {
+    400: ImapConnectionErrorResponse;
+    401: ErrorResponse;
+    402: ImapConnectionErrorResponse;
+    403: ImapConnectionErrorResponse;
+    409: ImapConnectionErrorResponse;
+    503: ImapConnectionErrorResponse;
+};
+
+export type ImapYandexFinishError = ImapYandexFinishErrors[keyof ImapYandexFinishErrors];
+
+export type ImapYandexFinishResponses = {
+    200: ImapConnectResponse;
+};
+
+export type ImapYandexFinishResponse = ImapYandexFinishResponses[keyof ImapYandexFinishResponses];
 
 export type ImapSuggestionData = {
     body?: never;

@@ -95,6 +95,20 @@ export class Sdk extends HeyApiClient {
         });
     }
 
+    /**
+     * List one page of the authenticated caller's own AI usage ledger.
+     *
+     * Authorized via `UserOrInternal`: permits direct user sessions, user API
+     * keys, code-mode `ScopedMacroApiJwt`, agent teammates using their own user
+     * API key, explicit account-manager grants (matching `/ai-billing/summary`),
+     * and internal services acting for a verified user. Rejects bot and harness
+     * credentials with `403 Forbidden`, and unauthenticated or identityless
+     * internal callers with `401 Unauthorized`.
+     */
+    public listAiUsageLedger<ThrowOnError extends boolean = false>(options?: Options<ListAiUsageLedgerData, ThrowOnError>): RequestResult<ListAiUsageLedgerResponses, ListAiUsageLedgerErrors, ThrowOnError> {
+        return (options?.client ?? this.client).get<ListAiUsageLedgerResponses, ListAiUsageLedgerErrors, ThrowOnError>({ url: '/ai-usage/ledger', ...options });
+    }
+
     public getChatsForAttachmentHandler<ThrowOnError extends boolean = false>(options: Options<GetChatsForAttachmentHandlerData, ThrowOnError>): RequestResult<GetChatsForAttachmentHandlerResponses, GetChatsForAttachmentHandlerErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetChatsForAttachmentHandlerResponses, GetChatsForAttachmentHandlerErrors, ThrowOnError>({ url: '/attachments/{attachment_id}/chats', ...options });
     }
@@ -339,6 +353,23 @@ export class Sdk extends HeyApiClient {
      */
     public browseConnectorCatalog<ThrowOnError extends boolean = false>(options?: Options<BrowseConnectorCatalogData, ThrowOnError>): RequestResult<BrowseConnectorCatalogResponses, BrowseConnectorCatalogErrors, ThrowOnError> {
         return (options?.client ?? this.client).get<BrowseConnectorCatalogResponses, BrowseConnectorCatalogErrors, ThrowOnError>({ url: '/connectors/catalog', ...options });
+    }
+
+    /**
+     * Stop listing the user's previous apps: their old connections are
+     * deleted, revoking nothing.
+     */
+    public forgetPreviousApps<ThrowOnError extends boolean = false>(options?: Options<ForgetPreviousAppsData, ThrowOnError>): RequestResult<ForgetPreviousAppsResponses, ForgetPreviousAppsErrors, ThrowOnError> {
+        return (options?.client ?? this.client).delete<ForgetPreviousAppsResponses, ForgetPreviousAppsErrors, ThrowOnError>({ url: '/connectors/previous', ...options });
+    }
+
+    /**
+     * The apps the user connected through a setup Macro no longer runs and
+     * has not connected again, by name. Those connections are listed nowhere
+     * else; one the user has connected again is deleted here.
+     */
+    public listPreviousApps<ThrowOnError extends boolean = false>(options?: Options<ListPreviousAppsData, ThrowOnError>): RequestResult<ListPreviousAppsResponses, ListPreviousAppsErrors, ThrowOnError> {
+        return (options?.client ?? this.client).get<ListPreviousAppsResponses, ListPreviousAppsErrors, ThrowOnError>({ url: '/connectors/previous', ...options });
     }
 
     /**
@@ -944,6 +975,20 @@ export class Sdk extends HeyApiClient {
     }
 
     /**
+     * Translate a stored message to an app locale: Markdown or sanitized HTML in the message's own format, or null when it is already in the target language.
+     */
+    public translateMessage<ThrowOnError extends boolean = false>(options: Options<TranslateMessageData, ThrowOnError>): RequestResult<TranslateMessageResponses, TranslateMessageErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<TranslateMessageResponses, TranslateMessageErrors, ThrowOnError>({
+            url: '/translate',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
      * Read one public web page as Markdown. Charged to the acting user's AI allowance.
      */
     public fetchWebPage<ThrowOnError extends boolean = false>(options: Options<FetchWebPageData, ThrowOnError>): RequestResult<FetchWebPageResponses, FetchWebPageErrors, ThrowOnError> {
@@ -963,51 +1008,6 @@ export class Sdk extends HeyApiClient {
     public searchWeb<ThrowOnError extends boolean = false>(options: Options<SearchWebData, ThrowOnError>): RequestResult<SearchWebResponses, SearchWebErrors, ThrowOnError> {
         return (options.client ?? this.client).post<SearchWebResponses, SearchWebErrors, ThrowOnError>({
             url: '/web/search',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-
-    /**
-     * List one page of the authenticated caller's own AI usage ledger.
-     *
-     * Authorized via `UserOrInternal`: permits direct user sessions, user API
-     * keys, code-mode `ScopedMacroApiJwt`, agent teammates using their own user
-     * API key, explicit account-manager grants (matching `/ai-billing/summary`),
-     * and internal services acting for a verified user. Rejects bot and harness
-     * credentials with `403 Forbidden`, and unauthenticated or identityless
-     * internal callers with `401 Unauthorized`.
-     */
-    public listAiUsageLedger<ThrowOnError extends boolean = false>(options?: Options<ListAiUsageLedgerData, ThrowOnError>): RequestResult<ListAiUsageLedgerResponses, ListAiUsageLedgerErrors, ThrowOnError> {
-        return (options?.client ?? this.client).get<ListAiUsageLedgerResponses, ListAiUsageLedgerErrors, ThrowOnError>({ url: '/ai-usage/ledger', ...options });
-    }
-
-    /**
-     * Stop listing the user's previous apps: their old connections are
-     * deleted, revoking nothing.
-     */
-    public forgetPreviousApps<ThrowOnError extends boolean = false>(options?: Options<ForgetPreviousAppsData, ThrowOnError>): RequestResult<ForgetPreviousAppsResponses, ForgetPreviousAppsErrors, ThrowOnError> {
-        return (options?.client ?? this.client).delete<ForgetPreviousAppsResponses, ForgetPreviousAppsErrors, ThrowOnError>({ url: '/connectors/previous', ...options });
-    }
-
-    /**
-     * The apps the user connected through a setup Macro no longer runs and
-     * has not connected again, by name. Those connections are listed nowhere
-     * else; one the user has connected again is deleted here.
-     */
-    public listPreviousApps<ThrowOnError extends boolean = false>(options?: Options<ListPreviousAppsData, ThrowOnError>): RequestResult<ListPreviousAppsResponses, ListPreviousAppsErrors, ThrowOnError> {
-        return (options?.client ?? this.client).get<ListPreviousAppsResponses, ListPreviousAppsErrors, ThrowOnError>({ url: '/connectors/previous', ...options });
-    }
-
-    /**
-     * Translate a stored message to an app locale: Markdown or sanitized HTML in the message's own format, or null when it is already in the target language.
-     */
-    public translateMessage<ThrowOnError extends boolean = false>(options: Options<TranslateMessageData, ThrowOnError>): RequestResult<TranslateMessageResponses, TranslateMessageErrors, ThrowOnError> {
-        return (options.client ?? this.client).post<TranslateMessageResponses, TranslateMessageErrors, ThrowOnError>({
-            url: '/translate',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

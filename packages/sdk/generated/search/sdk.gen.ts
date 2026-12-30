@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { SimpleUnifiedSearchData, SimpleUnifiedSearchErrors, SimpleUnifiedSearchResponses, SuggestEmailCorrespondentsData, SuggestEmailCorrespondentsErrors, SuggestEmailCorrespondentsResponses, UnifiedSearchData, UnifiedSearchErrors, UnifiedSearchResponses } from './types.gen.js';
+import type { SearchBlocksData, SearchBlocksErrors, SearchBlocksResponses, SimpleUnifiedSearchData, SimpleUnifiedSearchErrors, SimpleUnifiedSearchResponses, SuggestEmailCorrespondentsData, SuggestEmailCorrespondentsErrors, SuggestEmailCorrespondentsResponses, UnifiedSearchData, UnifiedSearchErrors, UnifiedSearchResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -63,6 +63,22 @@ export class Sdk extends HeyApiClient {
     public unifiedSearch<ThrowOnError extends boolean = false>(options: Options<UnifiedSearchData, ThrowOnError>): RequestResult<UnifiedSearchResponses, UnifiedSearchErrors, ThrowOnError> {
         return (options.client ?? this.client).post<UnifiedSearchResponses, UnifiedSearchErrors, ThrowOnError>({
             url: '/search',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Query the blocks with tags or fields across every document the caller can
+     * read. Blocks of documents the caller cannot read, or that are in the
+     * trash, are never returned.
+     */
+    public searchBlocks<ThrowOnError extends boolean = false>(options: Options<SearchBlocksData, ThrowOnError>): RequestResult<SearchBlocksResponses, SearchBlocksErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<SearchBlocksResponses, SearchBlocksErrors, ThrowOnError>({
+            url: '/search/blocks',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

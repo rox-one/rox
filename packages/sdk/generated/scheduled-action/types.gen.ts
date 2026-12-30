@@ -1230,6 +1230,117 @@ export type FeedCounts = {
 };
 
 /**
+ * The IDs and kinds are parallel arrays indexed by top-level StepPath.
+ */
+export type FlowBinding = {
+    /**
+     * Independent compare-and-swap token for visual edits.
+     */
+    layoutRevision: number;
+    /**
+     * Server-issued node identities in program order.
+     */
+    nodeIds: Array<string>;
+    /**
+     * Manually positioned nodes only.
+     */
+    positions: Array<FlowPosition>;
+    /**
+     * Program revision. Old maps are never rebound to a new revision.
+     */
+    revision: number;
+    /**
+     * Routine owning this map.
+     */
+    scheduleId: string;
+    /**
+     * Kinds of the steps at that exact revision.
+     */
+    stepKinds: Array<FlowStepKind>;
+};
+
+/**
+ * A stale writer can offer to reload without receiving any program data.
+ */
+export type FlowConflict = {
+    /**
+     * Current layout revision.
+     */
+    actualLayoutRevision: number;
+    /**
+     * Current program revision.
+     */
+    actualRevision: number;
+    /**
+     * Submitted layout revision.
+     */
+    expectedLayoutRevision: number;
+    /**
+     * Submitted program revision.
+     */
+    expectedRevision: number;
+};
+
+/**
+ * Replace the current revision's positions without touching executable state.
+ */
+export type FlowLayoutUpdate = {
+    /**
+     * The last layout they saw.
+     */
+    expectedLayoutRevision: number;
+    /**
+     * The program displayed to the person.
+     */
+    expectedRevision: number;
+    /**
+     * Complete replacement. An empty list resets the layout.
+     */
+    positions: Array<FlowPosition>;
+};
+
+/**
+ * A permutation only. The client has no field through which to replace code or policy.
+ */
+export type FlowOrder = {
+    /**
+     * Last seen layout version.
+     */
+    expectedLayoutRevision: number;
+    /**
+     * Base version.
+     */
+    expectedRevision: number;
+    /**
+     * Each of the server's current IDs, once.
+     */
+    nodeIds: Array<string>;
+};
+
+/**
+ * One position in world coordinates. A missing position means automatic placement.
+ */
+export type FlowPosition = {
+    /**
+     * Stable identity within this routine.
+     */
+    nodeId: string;
+    /**
+     * Horizontal offset in pixels.
+     */
+    x: number;
+    /**
+     * Vertical offset in pixels.
+     */
+    y: number;
+};
+
+/**
+ * A step's representation in history, without its title, code or instructions.
+ */
+export type FlowStepKind = 'code' | 'agent';
+
+/**
  * An item found by the name the words use.
  */
 export type FoundName = {
@@ -1434,11 +1545,6 @@ export type InitiativePlan = {
      */
     weekends: boolean;
 };
-
-/**
- * What a bot can bring its owner.
- */
-export type ProposalKind = 'scenario' | 'automation' | 'collection' | 'brief' | 'insight';
 
 /**
  * A kind of item a request can name.
@@ -1772,6 +1878,11 @@ export type PropertySelector = {
      */
     values?: Array<string>;
 };
+
+/**
+ * What a bot can bring its owner.
+ */
+export type ProposalKind = 'scenario' | 'automation' | 'collection' | 'brief' | 'insight';
 
 /**
  * What became of a proposal.
@@ -3072,6 +3183,10 @@ export type StepUsage = UsageTotals & {
     step?: number | null;
 };
 
+export type StopTrial = {
+    runId: string;
+};
+
 /**
  * How a routine created by a routine's run belongs to that routine.
  */
@@ -3555,6 +3670,45 @@ export type TopicReason = {
      * The fact, in one line.
      */
     text: string;
+};
+
+/**
+ * The board shows one line per action. Its projection never contains the
+ * structured payload or a list of recipients.
+ */
+export type TrialDraft = {
+    summary: string;
+};
+
+export type TrialMode = 'dry_run';
+
+export type TrialReceipt = {
+    mode: TrialMode;
+    revision: number;
+    runId: string;
+};
+
+/**
+ * A versioned preview, independent of the action's legacy activation trial.
+ */
+export type TrialRequest = {
+    expectedRevision: number;
+    idempotencyKey: string;
+};
+
+/**
+ * The run's own state, not whichever trial happens to be newest.
+ */
+export type TrialView = TrialReceipt & {
+    /**
+     * The execution window and claim elapsed without a recorded outcome.
+     * This is a read-time hint. The run log remains authoritative.
+     */
+    claimExpired: boolean;
+    drafts: Array<TrialDraft>;
+    finishedAt?: string | null;
+    startedAt: string;
+    status: RunStatus;
 };
 
 /**
@@ -4381,7 +4535,9 @@ export type UpdateScheduledActionData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        expected_revision?: number;
+    };
     url: '/scheduled-actions/{id}';
 };
 
@@ -4574,7 +4730,9 @@ export type SetScheduledActionEnabledData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        expected_revision?: number;
+    };
     url: '/scheduled-actions/{id}/enabled';
 };
 
@@ -4651,6 +4809,97 @@ export type ExecuteScheduledActionNowResponses = {
 };
 
 export type ExecuteScheduledActionNowResponse = ExecuteScheduledActionNowResponses[keyof ExecuteScheduledActionNowResponses];
+
+export type GetScheduledActionFlowData = {
+    body?: never;
+    path: {
+        /**
+         * Scheduled action ID
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Exact program revision. Defaults to current.
+         */
+        revision?: number;
+    };
+    url: '/scheduled-actions/{id}/flow';
+};
+
+export type GetScheduledActionFlowErrors = {
+    400: string;
+    401: string;
+    /**
+     * Unknown routine or no map for this revision
+     */
+    404: string;
+};
+
+export type GetScheduledActionFlowError = GetScheduledActionFlowErrors[keyof GetScheduledActionFlowErrors];
+
+export type GetScheduledActionFlowResponses = {
+    200: FlowBinding;
+};
+
+export type GetScheduledActionFlowResponse = GetScheduledActionFlowResponses[keyof GetScheduledActionFlowResponses];
+
+export type SetScheduledActionFlowLayoutData = {
+    body: FlowLayoutUpdate;
+    path: {
+        /**
+         * Scheduled action ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/{id}/flow';
+};
+
+export type SetScheduledActionFlowLayoutErrors = {
+    400: string;
+    401: string;
+    404: string;
+    409: FlowConflict;
+};
+
+export type SetScheduledActionFlowLayoutError = SetScheduledActionFlowLayoutErrors[keyof SetScheduledActionFlowLayoutErrors];
+
+export type SetScheduledActionFlowLayoutResponses = {
+    200: FlowBinding;
+};
+
+export type SetScheduledActionFlowLayoutResponse = SetScheduledActionFlowLayoutResponses[keyof SetScheduledActionFlowLayoutResponses];
+
+export type ReorderScheduledActionFlowData = {
+    body: FlowOrder;
+    path: {
+        /**
+         * Scheduled action ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/{id}/flow/program';
+};
+
+export type ReorderScheduledActionFlowErrors = {
+    400: string;
+    401: string;
+    404: string;
+    /**
+     * Stale versions. An active execution returns a plain text conflict.
+     */
+    409: FlowConflict;
+};
+
+export type ReorderScheduledActionFlowError = ReorderScheduledActionFlowErrors[keyof ReorderScheduledActionFlowErrors];
+
+export type ReorderScheduledActionFlowResponses = {
+    200: ScheduledActionResponse;
+};
+
+export type ReorderScheduledActionFlowResponse = ReorderScheduledActionFlowResponses[keyof ReorderScheduledActionFlowResponses];
 
 export type ListScheduledActionHistoryData = {
     body?: never;
@@ -5107,6 +5356,105 @@ export type ActivateScheduledActionTemplateResponses = {
 };
 
 export type ActivateScheduledActionTemplateResponse = ActivateScheduledActionTemplateResponses[keyof ActivateScheduledActionTemplateResponses];
+
+export type GetScheduledActionTrialData = {
+    body?: never;
+    path: {
+        /**
+         * ID of a personal bot's routine
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Omit to recover the latest preview after reopening the editor.
+         */
+        runId?: string;
+    };
+    url: '/scheduled-actions/{id}/trials';
+};
+
+export type GetScheduledActionTrialErrors = {
+    400: string;
+    401: string;
+    403: string;
+    404: string;
+    500: string;
+};
+
+export type GetScheduledActionTrialError = GetScheduledActionTrialErrors[keyof GetScheduledActionTrialErrors];
+
+export type GetScheduledActionTrialResponses = {
+    200: null | TrialView;
+};
+
+export type GetScheduledActionTrialResponse = GetScheduledActionTrialResponses[keyof GetScheduledActionTrialResponses];
+
+export type StartScheduledActionTrialData = {
+    body: TrialRequest;
+    path: {
+        /**
+         * ID of a personal bot's routine
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/{id}/trials';
+};
+
+export type StartScheduledActionTrialErrors = {
+    400: string;
+    401: string;
+    402: AiAdmissionErrorBody;
+    403: string;
+    404: string;
+    /**
+     * Stale revision, conflicting key, blocked or busy
+     */
+    409: string;
+    422: RoutineAppsErrorBody;
+    500: string;
+    503: AiAdmissionErrorBody;
+};
+
+export type StartScheduledActionTrialError = StartScheduledActionTrialErrors[keyof StartScheduledActionTrialErrors];
+
+export type StartScheduledActionTrialResponses = {
+    200: TrialReceipt;
+};
+
+export type StartScheduledActionTrialResponse = StartScheduledActionTrialResponses[keyof StartScheduledActionTrialResponses];
+
+export type StopScheduledActionTrialData = {
+    body: StopTrial;
+    path: {
+        /**
+         * ID of a personal bot's routine
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/{id}/trials/stop';
+};
+
+export type StopScheduledActionTrialErrors = {
+    400: string;
+    401: string;
+    403: string;
+    404: string;
+    500: string;
+};
+
+export type StopScheduledActionTrialError = StopScheduledActionTrialErrors[keyof StopScheduledActionTrialErrors];
+
+export type StopScheduledActionTrialResponses = {
+    /**
+     * Stop requested or preview already finished
+     */
+    204: void;
+};
+
+export type StopScheduledActionTrialResponse = StopScheduledActionTrialResponses[keyof StopScheduledActionTrialResponses];
 
 export type ListScheduledActionUnusableItemsData = {
     body?: never;
