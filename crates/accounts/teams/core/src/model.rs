@@ -925,6 +925,8 @@ pub struct RemovedTeamMember<'a> {
     pub member: TeamMember<'a>,
     /// Stored preference, including a denial masked by an administrative role.
     pub crm_access: bool,
+    /// Personal storage the member lent the team, taken back on leaving.
+    pub storage_contribution_cap_bytes: i64,
 }
 
 /// Result of accepting a team invite, including the data needed to roll it back.

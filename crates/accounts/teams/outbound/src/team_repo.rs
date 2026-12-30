@@ -13,9 +13,13 @@ use rox_user_id::{
     user_id::RoxUserIdStr,
 };
 use teams_core::model as domain;
+use user_quota::storage_quota::{
+    PERSONAL_QUOTA_BYTES, StorageOwner, ensure_storage_account_in_tx, leave_team_in_tx,
+    set_contribution_in_tx,
+};
 
 mod sql_types;
-use sqlx::{PgPool, Row};
+use sqlx::{Connection, PgPool, Row};
 use std::str::FromStr;
 use teams_core::{
     model::{
@@ -164,6 +168,75 @@ impl TeamRepositoryImpl {
         .execute(transaction.as_mut())
         .await?;
 
+        Ok(())
+    }
+
+    /// Takes back the personal storage a former member lent the team, and
+    /// returns how much it was. Another profile of the same account that is
+    /// still in the team keeps lending it.
+    async fn withdraw_storage_contribution(
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        team_id: &uuid::Uuid,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<i64, anyhow::Error> {
+        let Some(lent) = sqlx::query!(
+            r#"
+            SELECT c.account_id, c.consented_cap_bytes
+            FROM account_user_links l
+            JOIN team_storage_contributions c ON c.account_id = l.account_id
+            WHERE l.user_profile_id = $2
+              AND c.team_id = $1
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM account_user_links other
+                  JOIN team_user m ON m.user_id = other.user_profile_id
+                  WHERE other.account_id = l.account_id
+                    AND m.team_id = $1
+              )
+            "#,
+            team_id,
+            user_id.as_ref(),
+        )
+        .fetch_optional(transaction.as_mut())
+        .await?
+        else {
+            return Ok(0);
+        };
+
+        // The quota engine needs both rows, and creating a team records a
+        // contribution without making sure of the account's.
+        for (owner, quota) in [
+            (StorageOwner::team(*team_id), TEAM_BASE_QUOTA_BYTES),
+            (StorageOwner::account(lent.account_id), PERSONAL_QUOTA_BYTES),
+        ] {
+            ensure_storage_account_in_tx(transaction.as_mut(), owner, quota).await?;
+        }
+        leave_team_in_tx(transaction.as_mut(), lent.account_id, *team_id).await?;
+        Ok(lent.consented_cap_bytes)
+    }
+
+    /// Lends the team again what a member lent it before a removal that
+    /// `transaction` undoes. Runs in a savepoint, so that a failure leaves the
+    /// membership restored.
+    async fn restore_storage_contribution(
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        removed_member: &RemovedTeamMember<'_>,
+    ) -> Result<(), anyhow::Error> {
+        let mut savepoint = transaction.begin().await?;
+        let account_id = sqlx::query_scalar!(
+            "SELECT account_id FROM account_user_links WHERE user_profile_id = $1",
+            removed_member.member.user_id.as_ref(),
+        )
+        .fetch_one(&mut *savepoint)
+        .await?;
+        set_contribution_in_tx(
+            &mut savepoint,
+            account_id,
+            removed_member.member.team_id,
+            removed_member.storage_contribution_cap_bytes,
+        )
+        .await?;
+        savepoint.commit().await?;
         Ok(())
     }
 
@@ -1172,8 +1245,12 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
             return Err(RemoveUserFromTeamError::UserNotInTeam);
         };
 
+        let storage_contribution_cap_bytes =
+            Self::withdraw_storage_contribution(&mut transaction, team_id, user_id).await?;
+
         let removed_member = RemovedTeamMember {
             crm_access: row.crm_access,
+            storage_contribution_cap_bytes,
             member: TeamMember {
                 team_id: *team_id,
                 user_id: user_id.clone().into_owned(),
@@ -1364,6 +1441,16 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
             .await
             .map_err(team_error)?;
 
+        // Each account lends storage to one team only, so a row that outlived
+        // the team would keep its people from ever lending to another.
+        sqlx::query!(
+            "DELETE FROM team_storage_contributions WHERE team_id = $1",
+            team_id,
+        )
+        .execute(&mut *transaction)
+        .await
+        .map_err(busy_or)?;
+
         sqlx::query!(
             r#"
             DELETE FROM github_app_installation
@@ -1547,6 +1634,9 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
             return Ok(());
         }
         Self::bump_seat_count(&mut transaction, &member.team_id, -1).await?;
+        Self::withdraw_storage_contribution(&mut transaction, &member.team_id, &member.user_id)
+            .await
+            .map_err(TeamError::StorageLayerError)?;
 
         sqlx::query(
             r#"
@@ -1609,6 +1699,12 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
                 1,
             )
             .await?;
+            if removed_member.storage_contribution_cap_bytes > 0
+                && let Err(error) =
+                    Self::restore_storage_contribution(&mut transaction, removed_member).await
+            {
+                tracing::error!(?error, "unable to restore a member's storage contribution");
+            }
         }
 
         transaction.commit().await.map_err(team_error)?;

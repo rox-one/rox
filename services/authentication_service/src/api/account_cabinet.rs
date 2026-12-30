@@ -53,7 +53,8 @@ use teams_core::{
 };
 use tracing::Instrument;
 use user_quota::storage_quota::{
-    PERSONAL_QUOTA_BYTES, PgStorageQuotaStore, StorageQuotaError, raise_personal_quota_to_plan,
+    PERSONAL_QUOTA_BYTES, StorageOwner, StorageQuotaError, ensure_storage_account_in_tx,
+    raise_personal_quota_to_plan, set_contribution_in_tx,
 };
 use uuid::Uuid;
 
@@ -2649,23 +2650,12 @@ where
     }
 
     let target_team_id = if let Some(raw_team_id) = body.team_id.as_deref() {
-        let parsed = match Uuid::parse_str(raw_team_id.trim()) {
+        match Uuid::parse_str(raw_team_id.trim()) {
             Ok(id) => id,
             Err(_) => {
                 return CabinetError::bad_request("invalid_team_id", "invalid team_id")
                     .into_response();
             }
-        };
-        match resolve_caller_team_role(&state.db, &caller, parsed).await {
-            Ok(Some(_)) => parsed,
-            Ok(None) => {
-                return CabinetError::forbidden(
-                    "not_team_member",
-                    "cannot contribute storage to a team you do not belong to",
-                )
-                .into_response();
-            }
-            Err(err) => return err.into_response(),
         }
     } else {
         match resolve_caller_active_team_id(&state.db, &caller).await {
@@ -2681,24 +2671,64 @@ where
         }
     };
 
-    let quota_store = PgStorageQuotaStore::new(state.db.clone());
-    if let Err(err) = quota_store.ensure_account(caller.account_id).await {
-        return map_storage_quota_error(err).into_response();
-    }
-    if let Err(err) = quota_store.ensure_team(target_team_id).await {
-        return map_storage_quota_error(err).into_response();
-    }
-    if let Err(err) = quota_store
-        .set_contribution(caller.account_id, target_team_id, body.consented_cap_bytes)
-        .await
+    if let Err(err) =
+        lend_storage_to_own_team(&state.db, &caller, target_team_id, body.consented_cap_bytes).await
     {
-        return map_storage_quota_error(err).into_response();
+        return err.into_response();
     }
 
     match load_storage_snapshot(&state.db, &caller, None).await {
         Ok(snapshot) => json_no_store(StatusCode::OK, snapshot),
         Err(err) => err.into_response(),
     }
+}
+
+/// Sets what the caller lends `team_id`. Every way to leave or delete a team
+/// takes the team row `FOR UPDATE` first and then takes the storage back, so
+/// one that overlaps this request runs before the membership check or after
+/// the write.
+async fn lend_storage_to_own_team(
+    db: &PgPool,
+    caller: &AuthenticatedAccount,
+    team_id: Uuid,
+    consented_cap_bytes: i64,
+) -> Result<(), CabinetError> {
+    let mut tx = db
+        .begin()
+        .await
+        .map_err(|err| CabinetError::internal("failed to begin tx", err))?;
+    sqlx::query!("SELECT id FROM team WHERE id = $1 FOR KEY SHARE", team_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|err| CabinetError::internal("failed to lock the team", err))?;
+    // A statement of its own, to see a departure the lock waited for.
+    if resolve_caller_team_role(&mut *tx, caller, team_id)
+        .await?
+        .is_none()
+    {
+        return Err(CabinetError::forbidden(
+            "not_team_member",
+            "cannot contribute storage to a team you do not belong to",
+        ));
+    }
+
+    for (owner, quota) in [
+        (StorageOwner::team(team_id), TEAM_BASE_QUOTA_BYTES),
+        (
+            StorageOwner::account(caller.account_id),
+            PERSONAL_QUOTA_BYTES,
+        ),
+    ] {
+        ensure_storage_account_in_tx(&mut tx, owner, quota)
+            .await
+            .map_err(map_storage_quota_error)?;
+    }
+    set_contribution_in_tx(&mut tx, caller.account_id, team_id, consented_cap_bytes)
+        .await
+        .map_err(map_storage_quota_error)?;
+    tx.commit()
+        .await
+        .map_err(|err| CabinetError::internal("failed to commit storage contribution", err))
 }
 
 async fn delete_storage_trash<Auth>(
@@ -5522,6 +5552,22 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(outsider_get.status(), StatusCode::FORBIDDEN);
+
+        // Someone outside the team cannot lend it storage.
+        let outsider_contrib = app
+            .clone()
+            .oneshot(
+                HttpRequest::put("/account/storage/contribution")
+                    .header("authorization", "Bearer outsider")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        json!({ "consented_cap_bytes": 1, "team_id": team_id }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(outsider_contrib.status(), StatusCode::FORBIDDEN);
 
         // Seed pending join application for applicant.
         let app_id = Uuid::now_v7();

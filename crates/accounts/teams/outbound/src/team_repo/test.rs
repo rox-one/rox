@@ -12,6 +12,62 @@ mod clear_fixture_team;
 use clear_fixture_team::cleared_fixture_team;
 
 mod crm_member_access;
+
+/// Links `user` to a new account that lends `team` 100 bytes, 50 of them in use.
+async fn lend_storage(
+    pool: &Pool<Postgres>,
+    team: uuid::Uuid,
+    user: &str,
+) -> anyhow::Result<uuid::Uuid> {
+    let account = uuid::Uuid::now_v7();
+    sqlx::query!(
+        "INSERT INTO accounts (id, status) VALUES ($1, 'active')",
+        account
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO account_user_links (account_id, user_profile_id) VALUES ($1, $2)",
+        account,
+        user,
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO storage_accounts (owner_kind, owner_id, quota_bytes, used_bytes)
+         VALUES ('team', $1, 1000, 1050), ('account', $2, 1000, 0)",
+        team,
+        account,
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO team_storage_contributions
+             (account_id, team_id, consented_cap_bytes, allocated_bytes)
+         VALUES ($1, $2, 100, 50)",
+        account,
+        team,
+    )
+    .execute(pool)
+    .await?;
+    Ok(account)
+}
+
+/// What `account` lends, as (team, consented, in use).
+async fn lent_storage(
+    pool: &Pool<Postgres>,
+    account: uuid::Uuid,
+) -> anyhow::Result<Option<(uuid::Uuid, i64, i64)>> {
+    Ok(sqlx::query!(
+        "SELECT team_id, consented_cap_bytes, allocated_bytes
+         FROM team_storage_contributions WHERE account_id = $1",
+        account,
+    )
+    .fetch_optional(pool)
+    .await?
+    .map(|row| (row.team_id, row.consented_cap_bytes, row.allocated_bytes)))
+}
+
 async fn migrate_for_test(pool: &Pool<Postgres>) {
     // Apply both real migration bodies while remapping only the colliding
     // mailbox migration version in the isolated test database.
@@ -1298,6 +1354,8 @@ async fn test_delete_team(pool: Pool<Postgres>) -> anyhow::Result<()> {
     .execute(&pool)
     .await?;
 
+    let account = lend_storage(&pool, team_id, "macro|user2@user.com").await?;
+
     team_repo
         .delete_team(&cleared_fixture_team(&pool, team_id, Vec::new()).await?)
         .await?;
@@ -1314,6 +1372,7 @@ async fn test_delete_team(pool: Pool<Postgres>) -> anyhow::Result<()> {
     .await?;
 
     assert!(team.is_none());
+    assert_eq!(lent_storage(&pool, account).await?, None);
 
     let deleted_installation = sqlx::query!(
         r#"
@@ -1594,10 +1653,12 @@ async fn test_rollback_accept_team_invite(pool: Pool<Postgres>) -> anyhow::Resul
     let accepted_invite = team_repo
         .accept_team_invite(&team_invite_id, &user_id)
         .await?;
+    let account = lend_storage(&pool, team_id, user_id.as_ref()).await?;
 
     team_repo
         .rollback_accept_team_invite(&accepted_invite)
         .await?;
+    assert_eq!(lent_storage(&pool, account).await?, None);
 
     let member = sqlx::query(
         r#"
@@ -1652,7 +1713,17 @@ async fn test_rollback_remove_user_from_team(pool: Pool<Postgres>) -> anyhow::Re
         .patch_team_user_role(&team_id, &user_id, TeamRole::Admin)
         .await?;
 
+    let account = lend_storage(&pool, team_id, user_id.as_ref()).await?;
+
     let removed_member = team_repo.remove_user_from_team(&team_id, &user_id).await?;
+    assert_eq!(lent_storage(&pool, account).await?, None);
+    let uncovered = sqlx::query_scalar!(
+        "SELECT deficit_bytes FROM storage_accounts WHERE owner_kind = 'team' AND owner_id = $1",
+        team_id,
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(uncovered, 50);
     assert_eq!(removed_member.member.role, TeamRole::Admin);
 
     team_repo
@@ -1662,12 +1733,30 @@ async fn test_rollback_remove_user_from_team(pool: Pool<Postgres>) -> anyhow::Re
     let member = team_repo.get_team_member(&team_id, &user_id).await?;
     assert_eq!(member.role, TeamRole::Admin);
     assert!(!team_repo.is_seat_included(&team_id, &user_id).await?);
+    assert_eq!(
+        lent_storage(&pool, account).await?,
+        Some((team_id, 100, 50))
+    );
 
     let team = sqlx::query(r#"SELECT seat_count FROM team WHERE id = $1"#)
         .bind(team_id)
         .fetch_one(&pool)
         .await?;
     assert_eq!(team.try_get::<i32, _>("seat_count")?, 3);
+
+    // Someone who joined another team meanwhile lends the old one nothing.
+    let removed_member = team_repo.remove_user_from_team(&team_id, &user_id).await?;
+    sqlx::query!(
+        "INSERT INTO team_user (user_id, team_id, team_role)
+         VALUES ($1, '22222222-2222-2222-2222-222222222222', 'member')",
+        user_id.as_ref(),
+    )
+    .execute(&pool)
+    .await?;
+    team_repo
+        .rollback_remove_user_from_team(&removed_member, false)
+        .await?;
+    assert_eq!(lent_storage(&pool, account).await?, None);
 
     Ok(())
 }
