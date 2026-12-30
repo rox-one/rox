@@ -1612,7 +1612,7 @@ pub async fn run() -> anyhow::Result<()> {
         );
     // A deployment must deliberately opt in after the recipe lifecycle migration
     // and direct-owner runtime acceptance tests. No default or production flag.
-    if std::env::var("ROX_PERSONAL_ACTIONS_PILOT").as_deref() == Ok("true") {
+    if config.rox_personal_actions_pilot {
         inmem_engine = inmem_engine.with_personal_actions(
             extensions::inbound::personal_action_tools::PersonalActionSource::new(
                 pool.clone(), routine_extension_tools.clone(), bot_id::ROX_NEW_BOT_ID.as_uuid(),

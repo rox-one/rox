@@ -220,7 +220,7 @@ function finishYandexLink(
       return err<string, YandexFinishError>({ tag: 'Changed' });
     if (result.isErr()) {
       const codes = result.error.map((e) => e.code);
-      if (codes.some((code) => code === 'payment_required' || code === 'PAYMENT_REQUIRED'))
+      if (codes.includes('payment_required'))
         return err<string, YandexFinishError>({ tag: 'PaymentRequired' });
       if (codes.some((code) => ['connection_changed', 'conflict', 'provider_conflict', 'not_found'].includes(code)))
         return err<string, YandexFinishError>({ tag: 'Changed' });
