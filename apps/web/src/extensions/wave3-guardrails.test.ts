@@ -11,10 +11,11 @@ const REPO_ROOT = path.resolve(TEST_DIR, '../../../..');
 const EXT_WEB_DIR = path.join(REPO_ROOT, 'apps/web/src/extensions');
 const EXT_DIR = path.join(REPO_ROOT, 'extensions');
 const CONTROL_PACKAGE_ID = 'rox.control-package';
-const NON_CATALOG_BUNDLED_IDS = new Set([
+const NON_CATALOG_BUNDLED_IDS = [
   CONTROL_PACKAGE_ID,
+  'rox.markdown',
   'rox.open-design',
-]);
+];
 
 /**
  * Legacy untouched 0.1.3 packages whose signed hashes stay immutable in Wave 3.
@@ -121,9 +122,15 @@ describe('Wave 3 catalog, UI kit, locale, and safe-mode guardrails', () => {
       .filter((name) =>
         fs.existsSync(path.join(EXT_WEB_DIR, name, 'rox-extension.json'))
       )
-      .filter((name) => !NON_CATALOG_BUNDLED_IDS.has(name))
       .sort();
-    expect(webIds).toEqual(webIndexIds);
+    expect(webIds).toEqual([...webIndexIds, ...NON_CATALOG_BUNDLED_IDS].sort());
+    for (const id of NON_CATALOG_BUNDLED_IDS) {
+      const source = path.join(EXT_WEB_DIR, id, 'rox-extension.json');
+      expect(JSON.parse(fs.readFileSync(source, 'utf8'))).toMatchObject({
+        id,
+        execution: { kind: 'bundled', web: true },
+      });
+    }
 
     for (const pkgId of webIndexIds) {
       const srcManifest = fs.readFileSync(
