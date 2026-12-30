@@ -18,7 +18,7 @@ import { createPlayback } from '../../primitives/playback';
 import { loadScene, prerendered, whenNear } from './load-scene';
 import { isPageScene, SCENE_TITLES, type SceneId } from './scene-ids';
 import { keepHeight, showStill } from './stills';
-import { Turn } from './turn';
+import { type SceneSteps, Turn } from './turn';
 
 async function loadVariant(id: SceneId, index: number): Promise<Component> {
   if (index === 0 || isPageScene(id)) return loadScene(id);
@@ -42,6 +42,7 @@ export function SceneDeck(props: DeckProps) {
   let request = 0;
   let gone = false;
   const { playing, play, pause, reduced } = createPlayback();
+  const [steps, setSteps] = createSignal<SceneSteps>();
   const [live, setLive] = createSignal(false);
   const [shown, setShown] = createSignal(0);
   const [pending, setPending] = createSignal<number>();
@@ -60,7 +61,16 @@ export function SceneDeck(props: DeckProps) {
     host.replaceChildren();
     dispose = render(
       () => (
-        <Turn.Provider value={{ playing, pause, take, done: next }}>
+        <Turn.Provider
+          value={{
+            playing,
+            reduced,
+            register: setSteps,
+            pause,
+            take,
+            done: next,
+          }}
+        >
           <Scene />
         </Turn.Provider>
       ),
@@ -114,6 +124,16 @@ export function SceneDeck(props: DeckProps) {
   const move = (by: number) => {
     const count = titles().length;
     void show((choice() + by + count) % count);
+  };
+
+  const moveStep = (by: number) => {
+    const cursor = steps();
+    if (!cursor || pending() !== undefined) return;
+    const index = (cursor.index() + by + cursor.count) % cursor.count;
+    // Interactive edits can mask later steps (a task opens over the inbox).
+    // Reset only on an explicit step change, keeping the controls in place.
+    if (edited && current) draw(current);
+    steps()?.select(index);
   };
 
   createEffect(() => {
@@ -215,6 +235,37 @@ export function SceneDeck(props: DeckProps) {
               {titles()[shown()]}
             </span>
           </Show>
+          <Show when={reduced() && steps()}>
+            {(cursor) => (
+              <div class="rs-deck-steps" role="group" aria-label="Шаги примера">
+                <button
+                  type="button"
+                  aria-label="Предыдущий шаг"
+                  disabled={pending() !== undefined}
+                  onClick={() => moveStep(-1)}
+                >
+                  <CaretLeft width="16" height="16" aria-hidden="true" />
+                  <span>Предыдущий</span>
+                </button>
+                <span
+                  class="rs-deck-step-count"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  Шаг {cursor().index() + 1} из {cursor().count}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Следующий шаг"
+                  disabled={pending() !== undefined}
+                  onClick={() => moveStep(1)}
+                >
+                  <span>Следующий</span>
+                  <CaretRight width="16" height="16" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </Show>
         </Show>
       </div>
       <Show when={failed()}>
@@ -237,7 +288,18 @@ export function SceneDeck(props: DeckProps) {
         onPointerEnter={pause}
         onPointerDown={stop}
         onFocusIn={stop}
-        onClick={stop}
+        onClick={(event) => {
+          stop();
+          // A switch or booking button can edit local state without moving
+          // the scene's own cursor. Hover and focus should only pause it.
+          if (
+            event.target instanceof Element &&
+            event.target.closest(
+              '[aria-pressed], [aria-checked], [aria-expanded]'
+            )
+          )
+            edited = true;
+        }}
       >
         <NoHydration>{prerendered?.[props.id]({})}</NoHydration>
       </div>

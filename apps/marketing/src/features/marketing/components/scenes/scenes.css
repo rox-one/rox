@@ -180,9 +180,32 @@ html[data-palette="cream"] [data-tone] {
 .rs-deck[data-playing="false"] .rs-host *::after {
   animation: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .rs-deck[data-single="true"] .rs-deck-controls {
+.rs-deck-steps {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--rx-soft-ink);
+}
+.rs-deck-steps button {
+  padding-inline: 10px;
+  gap: 4px;
+}
+.rs-deck-step-count {
+  min-width: 7.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 359px) {
+  .rs-deck-steps button span {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Reserve the step picker in the prerender, before the scene loads. */
+  .rs-deck:not([data-single="true"]) .rs-deck-controls {
+    flex-wrap: wrap;
+    min-height: 88px;
   }
   .rs-deck .rs-host * {
     transition: none !important;
@@ -3775,6 +3798,10 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   .rs-panel {
     padding: 12px;
   }
+  /* Keep all four inboxes in view, including the shared one. */
+  .rs-panel.rs-mail > .rs-pills button {
+    padding-inline: 6px;
+  }
   .rs-head:has(.rs-pills) {
     flex-wrap: wrap;
   }
@@ -3787,6 +3814,12 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   }
   .rs-crm-board small svg {
     display: none;
+  }
+}
+@container (max-width: 315px) {
+  .rs-mail > .rs-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (pointer: coarse) {

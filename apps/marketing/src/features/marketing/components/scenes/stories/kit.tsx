@@ -8,6 +8,7 @@ import {
   Show,
 } from 'solid-js';
 import type { SiteIconName } from '../../../core/site-links';
+import { isCalm } from '../../../primitives/motion';
 import { SiteIcon } from '../../SiteIcon';
 import { createScene } from '../createScene';
 import { type Hint, hint } from '../hint';
@@ -215,7 +216,7 @@ export function Press(props: {
     on(
       () => props.on,
       (pressed) => {
-        if (pressed)
+        if (pressed && !isCalm())
           button.animate?.(
             { scale: [1, 0.92, 1] },
             { duration: 320, easing: 'ease-out' }

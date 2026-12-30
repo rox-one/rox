@@ -13,6 +13,7 @@ export function DocumentScene() {
     steps: TYPED.length + PAUSE,
     rest: TYPED.length,
     interval: 70,
+    checkpoints: [0, TYPED.indexOf(','), TYPED.length],
   });
   const written = () => TYPED.slice(0, scene.step());
   return (

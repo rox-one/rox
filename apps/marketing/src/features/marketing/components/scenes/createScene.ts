@@ -20,6 +20,8 @@ export function createScene(options: {
   steps: number;
   rest: number;
   interval: number;
+  /** Frame numbers to expose when an animation has many ticks per action. */
+  checkpoints?: readonly number[];
 }): {
   ref: (element: HTMLElement) => void;
   step: Accessor<number>;
@@ -31,7 +33,30 @@ export function createScene(options: {
   let element!: HTMLElement;
   let started = false;
 
+  const { checkpoints } = options;
+  const count = checkpoints?.length ?? options.steps;
+  const index = () => {
+    if (!checkpoints) return step();
+    const next = checkpoints.findIndex((frame) => frame >= step());
+    return next < 0 ? checkpoints.length - 1 : next;
+  };
+  turn?.register({
+    count,
+    index,
+    select: (next) => {
+      started = true;
+      setStep(checkpoints?.[next] ?? next);
+    },
+  });
+
   createEffect(() => {
+    if (turn?.reduced()) {
+      // Finish a partially typed phrase if the preference changes mid-run.
+      const selected = index();
+      if (checkpoints) setStep(checkpoints[selected] ?? options.rest);
+      if (selected === count - 1) started = false;
+      return;
+    }
     if (!turn?.playing()) return;
     if (!started) {
       started = true;

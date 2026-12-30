@@ -1,3 +1,4 @@
+import { autoUpdate } from '@floating-ui/dom';
 import Check from '@icon/system/regular/check.svg';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import { render } from 'solid-js/web';
@@ -58,6 +59,7 @@ const nearest = (target: EventTarget | null) => {
 
 const [anchor, setAnchor] = createSignal<Element>();
 let card: HTMLDivElement | undefined;
+let stopFollowing: (() => void) | undefined;
 let shownBy: 'mouse' | 'tap' | 'focus' = 'mouse';
 let timer = 0;
 let closedAt = Number.NEGATIVE_INFINITY;
@@ -144,9 +146,8 @@ function HintCard(props: { hint: Hint }) {
 }
 
 /** Above the element, or below it where there is no room, always on screen. */
-function place(element: Element) {
+function place(box: DOMRect) {
   if (!card) return;
-  const box = element.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = card;
   const middle = box.left + box.width / 2 - width / 2;
   const x = Math.max(
@@ -171,6 +172,8 @@ function hide() {
   window.clearTimeout(timer);
   const element = anchor();
   if (!element) return;
+  stopFollowing?.();
+  stopFollowing = undefined;
   if (card?.contains(document.activeElement))
     (element as HTMLElement).focus({ preventScroll: true });
   element.removeAttribute('aria-describedby');
@@ -210,15 +213,42 @@ function show(element: Element, by: typeof shownBy) {
   element.setAttribute('aria-describedby', card.id);
   card.setAttribute('role', firstButton() ? 'group' : 'tooltip');
   card.showPopover?.();
-  place(element);
-  // Scenes move their parts, so an open card keeps up with its element.
+  let previous = element.getBoundingClientRect();
+  place(previous);
+
+  // Scroll, resize and layout shifts wake the card. Follow a moving part
+  // frame by frame only until it comes to rest.
+  let frame = 0;
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(follow);
+  };
   const follow = () => {
+    frame = 0;
     if (anchor() !== element) return;
     if (!element.isConnected || !isVisible(element)) return hide();
-    place(element);
-    requestAnimationFrame(follow);
+    const box = element.getBoundingClientRect();
+    if (
+      box.bottom <= 0 ||
+      box.top >= window.innerHeight ||
+      box.right <= 0 ||
+      box.left >= document.documentElement.clientWidth
+    )
+      return hide();
+    place(box);
+    if (
+      box.left !== previous.left ||
+      box.top !== previous.top ||
+      box.width !== previous.width ||
+      box.height !== previous.height
+    )
+      schedule();
+    previous = box;
   };
-  requestAnimationFrame(follow);
+  const stop = autoUpdate(element, card, schedule);
+  stopFollowing = () => {
+    stop();
+    cancelAnimationFrame(frame);
+  };
 }
 
 const isVisible = (element: Element) =>
