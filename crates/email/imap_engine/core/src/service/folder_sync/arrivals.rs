@@ -56,7 +56,7 @@ impl Engine {
                     .push(unreadable(UnreadableReason::Incomplete));
                 continue;
             };
-            let Ok((parsed_headers, _)) = mailparse::parse_headers(header) else {
+            let Ok((parsed_headers, _)) = email_utils::mime::parse_headers(header) else {
                 counts.unreadable += 1;
                 page.commit
                     .unreadable

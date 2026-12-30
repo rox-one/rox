@@ -8,7 +8,7 @@ version = "0.1.0"
 anyhow = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
-email_utils = { workspace = true }
+email_utils = { workspace = true, features = ["mime"] }
 mailparse = { workspace = true }
 rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }

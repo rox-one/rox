@@ -144,7 +144,7 @@ impl ProtocolTransport {
 
 // IMAP HEADER SEARCH is a substring match, so search hits alone cannot prove delivery.
 fn exact_message_id(header: &[u8], expected: &str) -> bool {
-    let Ok((headers, _)) = mailparse::parse_headers(header) else {
+    let Ok((headers, _)) = email_utils::mime::parse_headers(header) else {
         return false;
     };
     let ids = headers

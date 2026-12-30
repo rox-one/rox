@@ -25,7 +25,7 @@ impl MailboxCalendarClient for OutlookApiClientRepository {
             .map_err(|_| EmailApiError::Transient {
                 message: "Microsoft message download was interrupted".into(),
             })?;
-        let mime = mailparse::parse_mail(&bytes)
+        let mime = email_utils::mime::parse_mail(&bytes)
             .map_err(|_| invalid_response("MIME source does not parse"))?;
         let mut parts = Vec::new();
         collect_calendar_parts(&mime, "0", &mut parts)?;

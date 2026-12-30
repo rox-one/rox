@@ -418,7 +418,7 @@ fn definite_submission_error(error: Error) -> Error {
 
 /// RFC6531 requires SMTPUTF8 for internationalized headers at every MIME level.
 fn international_headers(wire: &str) -> Result<bool, Error> {
-    let parsed = mailparse::parse_mail(wire.as_bytes()).map_err(|_| Error::Invalid)?;
+    let parsed = email_utils::mime::parse_mail(wire.as_bytes()).map_err(|_| Error::Invalid)?;
     let mut parts = vec![&parsed];
     while let Some(part) = parts.pop() {
         // RFC6532 permits encoded message/global attachments over a 7-bit transport.

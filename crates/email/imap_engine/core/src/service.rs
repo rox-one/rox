@@ -785,7 +785,7 @@ impl Engine {
                 let raw = STANDARD
                     .decode(&m.mime_base64)
                     .map_err(|_| Error::ConnectionUnavailable)?;
-                let parsed = mailparse::parse_mail(&raw).map_err(|_| Error::Invalid)?;
+                let parsed = email_utils::mime::parse_mail(&raw).map_err(|_| Error::Invalid)?;
                 let mut p = &parsed;
                 if let PartPath::Nested(levels) = &part {
                     for level in levels {
