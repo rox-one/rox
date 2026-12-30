@@ -8,9 +8,25 @@ use uuid::Uuid;
 
 use teams_core::team_service::invite_link_v2::{
     ExchangeInviteRequest, ExchangeInviteResponse, INVITE_INTENT_TTL_SECS, InviteExchangeError,
-    InviteExchangeService, InviteFormat, InviteLinkV2Keyring, InviteRedeemError,
-    MintedInviteLinkV2, TeamInviteLinkV2Record, format_v2_invite_url, validate_raw_code,
+    InviteExchangeService, InviteFormat, InviteLinkV2Keyring, InviteLinkV2KeyringError,
+    InviteRedeemError, MintedInviteLinkV2, TEAM_INVITE_V2_ENC_KEY_ENV, TEAM_INVITE_V2_HMAC_KEY_ENV,
+    TeamInviteLinkV2Record, format_v2_invite_url, validate_raw_code,
 };
+
+/// Loads the durable v2 invite link keyring from the service settings.
+///
+/// Fails closed (`Err`) when keys are missing or invalid rather than panicking or
+/// generating ephemeral process-local keys that break across restarts and replicas.
+pub fn load_invite_link_v2_keyring() -> Result<InviteLinkV2Keyring, InviteLinkV2KeyringError> {
+    let setting = |key| rox_env_var::optional_read_env_var(key).ok().flatten();
+    InviteLinkV2Keyring::try_from_env_with_lookup(|key| {
+        setting(key).or_else(|| match key {
+            TEAM_INVITE_V2_HMAC_KEY_ENV => setting("ROX_TEAM_INVITE_HMAC_KEY"),
+            TEAM_INVITE_V2_ENC_KEY_ENV => setting("ROX_TEAM_INVITE_AES_KEY"),
+            _ => None,
+        })
+    })
+}
 
 /// PostgreSQL-backed multi-replica store for v2 invite links and
 /// `POST /public/invites/exchange` intents (`team_invite_intents`).

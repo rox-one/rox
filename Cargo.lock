@@ -31536,6 +31536,7 @@ dependencies = [
  "roles_and_permissions_outbound",
  "rootcause",
  "rox_db_migrator",
+ "rox_env_var",
  "rox_event_broker_core",
  "rox_user_id",
  "rox_uuid",

@@ -153,28 +153,16 @@ impl InviteLinkV2Keyring {
         Self::new(hmac_key, enc_key)
     }
 
-    /// Loads stable invite keys from `TEAM_INVITE_V2_HMAC_KEY` and `TEAM_INVITE_V2_ENC_KEY`.
+    /// Loads stable invite keys from `TEAM_INVITE_V2_HMAC_KEY` and `TEAM_INVITE_V2_ENC_KEY`,
+    /// read through `lookup`.
     ///
     /// Fails closed whenever either key is missing or malformed. Never silently falls
     /// back to process-local random keys; ephemeral keys are only used when BOTH key
     /// variables are unset AND `ROX_TEAM_INVITE_ALLOW_EPHEMERAL_KEYS=1` (or `true`) is
     /// explicitly set for single-node local development.
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "domain-layer env loader; callers with rox_env_var can pass a lookup via try_from_env_with_lookup"
-    )]
-    pub fn try_from_env() -> Result<Self, InviteLinkV2KeyringError> {
-        Self::try_from_env_with_lookup(|key| std::env::var(key).ok())
-    }
-
-    /// Loads stable invite keys using a custom environment lookup closure.
-    ///
-    /// Composition roots with `rox_env_var` should pass
-    /// `|key| rox_env_var::optional_read_env_var(key).ok().flatten()` so
-    /// `APP_SECRETS_JSON` overrides are honored.
     pub fn try_from_env_with_lookup<F>(mut lookup: F) -> Result<Self, InviteLinkV2KeyringError>
     where
-        F: FnMut(&str) -> Option<String>,
+        F: FnMut(&'static str) -> Option<String>,
     {
         let hmac_env = lookup(TEAM_INVITE_V2_HMAC_KEY_ENV);
         let enc_env = lookup(TEAM_INVITE_V2_ENC_KEY_ENV);
@@ -214,24 +202,6 @@ impl InviteLinkV2Keyring {
             (Some(_), None) => Err(InviteLinkV2KeyringError::MissingEnvVar(
                 TEAM_INVITE_V2_ENC_KEY_ENV,
             )),
-        }
-    }
-
-    /// Startup convenience wrapper around [`Self::try_from_env`].
-    ///
-    /// Prefer [`Self::try_from_env`] (or [`Self::try_from_env_with_lookup`]) in new
-    /// callers so startup can propagate or handle configuration errors explicitly.
-    /// In non-test builds this fails closed (aborts startup) if keys are missing or
-    /// malformed unless `ROX_TEAM_INVITE_ALLOW_EPHEMERAL_KEYS=1` is explicitly set.
-    pub fn from_env_or_ephemeral() -> Self {
-        match Self::try_from_env() {
-            Ok(keyring) => keyring,
-            #[cfg(test)]
-            Err(_) => ephemeral_dev_keyring(),
-            #[cfg(not(test))]
-            Err(err) => {
-                panic!("failed to load InviteLinkV2Keyring from environment: {err}");
-            }
         }
     }
 

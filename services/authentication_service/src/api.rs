@@ -13,7 +13,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 use team_usage_inbound::recent_router::RecentConsumptionRouterState;
-use teams_core::team_service::invite_link_v2::{InviteLinkV2Keyring, InviteLinkV2KeyringError};
+use teams_outbound::pg_invite_link_v2::load_invite_link_v2_keyring;
 use tower_http::compression::CompressionLayer;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
@@ -146,38 +146,6 @@ fn computer_router_state(
         entity_access_service: state.entity_access_service.clone(),
         authorization_state: state.authorization_state.clone(),
     }
-}
-
-/// Loads the durable Team v2 invite link keyring from environment/secrets.
-///
-/// Fails closed (`Err`) when keys are missing or invalid rather than panicking or
-/// generating ephemeral process-local keys that break across restarts and replicas.
-pub(crate) fn load_invite_link_v2_keyring_from_env()
--> Result<InviteLinkV2Keyring, InviteLinkV2KeyringError> {
-    InviteLinkV2Keyring::try_from_env_with_lookup(|key| match key {
-        "TEAM_INVITE_V2_HMAC_KEY" => rox_env_var::optional_read_env_var("TEAM_INVITE_V2_HMAC_KEY")
-            .ok()
-            .flatten()
-            .or_else(|| {
-                rox_env_var::optional_read_env_var("ROX_TEAM_INVITE_HMAC_KEY")
-                    .ok()
-                    .flatten()
-            }),
-        "TEAM_INVITE_V2_ENC_KEY" => rox_env_var::optional_read_env_var("TEAM_INVITE_V2_ENC_KEY")
-            .ok()
-            .flatten()
-            .or_else(|| {
-                rox_env_var::optional_read_env_var("ROX_TEAM_INVITE_AES_KEY")
-                    .ok()
-                    .flatten()
-            }),
-        "ROX_TEAM_INVITE_ALLOW_EPHEMERAL_KEYS" => {
-            rox_env_var::optional_read_env_var("ROX_TEAM_INVITE_ALLOW_EPHEMERAL_KEYS")
-                .ok()
-                .flatten()
-        }
-        _ => None,
-    })
 }
 
 fn unavailable_public_invites_router() -> Router {
@@ -362,7 +330,7 @@ fn api_router(state: ApiContext) -> Router {
             authorization_state: state.authorization_state.clone(),
         });
 
-    let public_invites_router: Router = match load_invite_link_v2_keyring_from_env() {
+    let public_invites_router: Router = match load_invite_link_v2_keyring() {
         Ok(keyring) => teams_inbound::axum_router::invite_link_v2::public_invites_full_router(
             teams_inbound::axum_router::invite_link_v2::PublicInvitesRouterState {
                 service: Arc::new(teams_outbound::pg_invite_link_v2::PgInviteLinkV2Store::new(
@@ -661,6 +629,7 @@ mod p2_4_tests {
     use tower::ServiceExt;
 
     use super::*;
+    use teams_core::team_service::invite_link_v2::InviteLinkV2Keyring;
 
     #[tokio::test]
     async fn p2_4_public_profiles_router_returns_404_no_store_when_flag_disabled() {

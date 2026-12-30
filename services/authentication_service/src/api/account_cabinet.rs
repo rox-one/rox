@@ -164,7 +164,8 @@ impl<Auth> AccountCabinetState<Auth> {
         authorization_state: RoxAuthorizationState<Auth>,
         account_resolver: Arc<dyn AccountIdResolver>,
     ) -> Self {
-        let invite_keyring = match crate::api::load_invite_link_v2_keyring_from_env() {
+        let invite_keyring = match teams_outbound::pg_invite_link_v2::load_invite_link_v2_keyring()
+        {
             Ok(keyring) => Some(keyring),
             Err(err) => {
                 tracing::warn!(

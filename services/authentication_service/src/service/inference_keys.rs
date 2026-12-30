@@ -108,7 +108,7 @@ impl OmniRouteCoreConfig {
         Some(Self::new(base_url, token))
     }
 
-    fn bearer_token(&self) -> &str {
+    pub(crate) fn bearer_token(&self) -> &str {
         self.token.as_str()
     }
 
