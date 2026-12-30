@@ -41,7 +41,7 @@ test.describe('the thread view', () => {
     const third = messageCard(page, 'Point number 3');
     await third.click();
     did('AL-505');
-    await page.keyboard.press('r');
+    await page.keyboard.press('Shift+R');
     did('AL-133');
     await third.getByRole('textbox', { name: /^Reply/ }).click();
     await page.keyboard.type('Half a thought on point three');
@@ -98,15 +98,18 @@ test.describe('the thread view', () => {
     saw('STL-966');
   });
 
-  // Class web-thread-view: `r` opens the reply with the caret in it. When this
+  // Class web-thread-view: `Shift+R` opens the reply with the caret in it. When this
   // fails the typed reply goes nowhere, or runs other shortcuts.
-  test('r opens the reply with the caret in it', async ({ page, mailbox }) => {
+  test('Shift+R opens the reply with the caret in it', async ({
+    page,
+    mailbox,
+  }) => {
     const thread = await deliverThread(mailbox, 'Offsite plan', FIVE);
     await mailbox.open(`/app/mail/${thread.id}`);
     did('AL-910');
     await page.getByText('Reply...').waitFor();
     saw('STL-106');
-    await page.keyboard.press('r');
+    await page.keyboard.press('Shift+R');
     did('AL-133');
     await page.keyboard.type('Sounds good');
     did('AC-081');

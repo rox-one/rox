@@ -43,7 +43,7 @@ On a phone, Search opens a mail as the email block (`/app/email/<id>`), whose
 Back returns to Search. A thread is reached from Mail when Mail's list opened it
 (`openedFromList`, kept on the thread's history entry as
 `email.listOpenedThread` because the reading pane's cursor replaces Mail's
-entry), when entering Mail (the rail, <kbd>g</kbd> <kbd>e</kbd>, the phone
+entry), when entering Mail (the rail, <kbd>r</kbd> <kbd>e</kbd>, the phone
 dock) brings back the thread Mail was left on (`resumedMailEntryState` marks
 the resumed entry, whatever opened the thread first), or when Mail or nothing
 came before it (in the native app, the pane behind it). Only such a thread
@@ -654,9 +654,9 @@ emulation: the pill row scrolls, so the search pill can start off screen on a
 tab far to the right.
 
 Mail-client keys work in the list, the reading pane, and the open thread while
-Email is focused: `s` star and `z` undo the last action. `g` then a letter
+Email is focused: `s` star and `z` undo the last action. `r` then a letter
 keeps its app-wide meaning inside Email too ([navigation](navigation.md)):
-`g e` opens Email on Signal and `g s` on Sent from any view, as long as no
+`r e` opens Email on Signal and `r s` on Sent from any view, as long as no
 editor or input (Email search included) has focus; other mailboxes are in the
 sidebar. `Escape` in a
 list clears a selection, then closes a search field left open with nothing
@@ -674,7 +674,7 @@ messages like the arrows but pass over an open reply (only the arrows stop
 in it), and `Escape` closes the selected message if it is open, else
 unselects it. A clicked message takes the focus outline; once the arrows,
 `N`/`P` or `Escape` move or clear the selection, the keyboard goes back to
-the thread, so no card keeps an outline the selection has left and `R` then
+the thread, so no card keeps an outline the selection has left and `Shift+R` then
 answers the newest message. `Space`/`Shift+Space` page the thread down and
 up by about a screen from wherever the keyboard is in it (a focused button
 keeps its own Space, and fields and the reply composer type it). `B` in an
@@ -1462,7 +1462,7 @@ marks that row done, as its hover Done button does: the open thread stays, and
 the list takes the keyboard. A row that cannot
 be marked done takes the `e` and nothing happens. The open thread's own row, a
 row the cursor has left (j/k in the thread, or a scroll that moved another row
-under a still pointer), and `g e` / `c e` keep their old meaning.
+under a still pointer), and `r e` / `c e` keep their old meaning.
 
 In the new Email view, ordinary row activation opens the thread inside
 `/app/component/mail`. On desktop the thread's header has a Back arrow instead
@@ -1645,7 +1645,7 @@ for it to appear in that inbox’s Drafts, then reload the shared thread.
 The reply composer reopens with the saved text.
 On desktop, a saved reply that reappears with its thread (opening it, stepping
 to it with j/k, the reading pane following the list) stays unfocused, so the
-next j moves on instead of typing into it; `r` or a click continues it.
+next j moves on instead of typing into it; `Shift+R` or a click continues it.
 Escape in a desktop reply hands the keyboard back to the message it answers
 (the selected message, else that one): a reply with text stays open with its
 draft, an empty one closes and discards its draft, and a menu open in the
@@ -1688,7 +1688,7 @@ delete, attach, insert image, format, schedule, and send. Touch compose uses its
 header toolbar, which has no insert image button. **Insert image** opens an
 image-only picker and inlines the chosen images at the cursor, uploading and
 sized like pasted ones; a video chosen there is ignored.
-`R` replies to the sender of the selected message, or of the latest message
+`Shift+R` replies to the sender of the selected message, or of the latest message
 when none is selected. `Enter` (after expanding a collapsed selected message)
 and the desktop **Reply...** box open reply-all;
 there is no separate reply-all shortcut. `F` opens a forward and focuses To.

@@ -296,7 +296,7 @@ Enter elsewhere on the screen moves into the composer, except on a focused
 button or link, which answers Enter itself as a click would (**Filter Home**,
 **Search Home**, the tutorial and its **Dismiss**, the composer's own buttons).
 Home uses the shared app font and composer theme tokens; hover states use the same semantic colors as other app surfaces.
-Type in “Type @ to reference / for skills”, use the attachment button for
+Type in “Type @ to mention docs, people, or channels, $ for skills”, use the attachment button for
 attachments and the model menu to choose a model, then press Enter or Send to
 create and open an AI chat. If chat creation fails, the submitted text and attachments
 are restored, including before a chat-limit paywall opens. With agents disabled,

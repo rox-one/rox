@@ -201,7 +201,7 @@ const SIDEBAR_LINKS = [
     href: LIST_VIEW_PATHS.tasks,
     search: tasksTabSearchUpdate('my-projects'),
     icon: getIconConfig('initiative').icon,
-    // `g p` is Extensions here.
+    // `r p` is Extensions here.
     hotkey: 'j',
     hotkeyToken: TOKENS.sidebar.goTo.projects,
   },
@@ -357,7 +357,7 @@ export const GoToHotkeys = () => {
         description: () => t('nav.goTo', { label: link.label }),
         keyDownHandler: openSidebarView,
         icon: link.icon,
-        // Views add letters the app doesn't use (a list's g then g).
+        // Views add letters the app doesn't use (a list's r then g).
         // Re-running this effect when flags load must not eclipse those.
         registrationType: 'add',
       });
@@ -484,7 +484,7 @@ const CONTACTS_LINK: SidebarItem = {
   },
   href: '/contacts',
   icon: UsersIcon,
-  // `b` (address book) registers "Go to Contacts" (`g b`) in the palette for solo and team users.
+  // `b` (address book) registers "Go to Contacts" (`r b`) in the palette for solo and team users.
   hotkey: 'b',
   hotkeyToken: TOKENS.sidebar.goTo.contacts,
 };

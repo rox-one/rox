@@ -20,7 +20,7 @@ page and the Activity privacy sentence on the properties page (`git log -S
 "Its **Activity**" -- apps/docs/product/crm.mdx` finds the commit that removed
 them).
 
-Open it from **Activity** in the sidebar rail (or `g y`).
+Open it from **Activity** in the sidebar rail (or `r y`).
 
 The header has **You** and **Team** tabs (view tabs after the title on desktop,
 a pill strip above the list on touch); the choice is stored in the split's URL as

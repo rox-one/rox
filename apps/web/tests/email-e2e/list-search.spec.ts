@@ -112,7 +112,7 @@ test.describe('leaving a search of a Gmail inbox', () => {
 
     await mailbox.open('/app/tasks');
     await expect(tasks).toBeVisible();
-    await page.keyboard.press('g');
+    await page.keyboard.press('r');
     await page.keyboard.press('e');
     await expect.poll(() => rowIds(page)).toEqual([alpha.id]);
     await page.keyboard.press('ControlOrMeta+f');

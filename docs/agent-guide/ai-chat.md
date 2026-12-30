@@ -722,8 +722,8 @@ the shimmer.
   over the `aiUsageUpdates` subscription, and the app reads the summary
   again after the realtime socket reconnects.
 - The agent composer's **+ (Add)** menu offers **Add photos**, **Add files**,
-  **Add from library** (`@` references), and **Use a skill** (`/`; sessions show
-  **Skills & commands**). Desktop uses a scrollable menu; phones use a bottom
+  **Add from library** (`@` references), and **Use a skill** (`$`; sessions show
+  **Skills & commands**, `/`). Desktop uses a scrollable menu; phones use a bottom
   sheet with the same actions. Selecting a reference or skill restores editor
   focus before opening its picker and preserves the existing draft.
   Connected apps open their own connection settings, without inserting a prompt.
@@ -940,19 +940,19 @@ the shimmer.
   not a sheet; every tier keeps the same neutral ghost trigger with no selected fill. Fast shows a bolt, and Ultrafast shows a rocket
   only when advertised by the selected model.
 - On desktop, chat agents' empty input shows the static hint **Type @ to mention
-  docs, people, or channels, / for skills** immediately, without typing or cycling
+  docs, people, or channels, $ for skills** immediately, without typing or cycling
   through other hints. Clearing a draft restores the same hint.
   Coding agents show **Describe what you want to build**; phones keep the short
   **Message Macro AI** placeholder. Type `@` for
-  mentions and `/` for skills and connections. The **Connections** section lists enabled native
+  mentions and `$` for skills and connections. The **Connections** section lists enabled native
   servers and Pipedream connectors, preferring the native connection when both
   provide the same tools. Selecting one inserts its name as plain text
   (`Linear MCP `) to steer the model toward those tools. Loading and failed
   connection reads have distinct states; disabled connections are omitted.
-  See the slash menu on [desktop](media/ai-chat/slash-connections-desktop.png)
+  See the skills menu on [desktop](media/ai-chat/slash-connections-desktop.png)
   and [phone](media/ai-chat/slash-connections-phone.png).
 
-  Check `/` with the Android software keyboard too: the skills menu should open
+  Check `$` with the Android software keyboard too: the skills menu should open
   and filter while typing, without sending the draft.
 - Opening a conversation updates the URL based on that conversation's kind:
   `/app/agents/<id>` for Chat sessions, `/app/coders/<id>` for Code sessions,
