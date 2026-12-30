@@ -53,7 +53,11 @@ import ChatIcon from '@icon/system/regular/chat.svg';
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Dialog } from '@kobalte/core/dialog';
-import { createDatabase } from '@queries/storage/databases';
+import {
+  createDatabase,
+  createDatabaseWithColumns,
+  type DatabaseStart,
+} from '@queries/storage/databases';
 import { createForm } from '@queries/storage/forms';
 import { getMarkdownGoldenBytes } from '@rox-one/lexical-core/markdown-golden';
 import { type Span, Telemetry } from '@rox-one/observability';
@@ -286,6 +290,8 @@ export function runCreateAction(
     openCreated?: OpenCreatedItem;
     /** Plain defaults supplied by the caller, never resolved from global state. */
     context?: PaneCreateContext;
+    /** The fields a new database starts with; other creatables ignore it. */
+    databaseStart?: DatabaseStart;
   } = {}
 ) {
   const shouldInsert = options.shouldInsert ?? false;
@@ -515,6 +521,19 @@ export function runCreateAction(
         blockName: 'database',
         loading: true,
         createFn: async () => {
+          if (options.databaseStart) {
+            const filled = await createDatabaseWithColumns({
+              start: options.databaseStart,
+              source,
+            });
+            if (filled.isErr()) {
+              toast.failure(t('create.couldNotCreateDatabase'));
+              return;
+            }
+            if (!filled.value.hasColumns)
+              toast.failure(t('create.couldNotAddDatabaseFields'));
+            return filled.value.id;
+          }
           const created = await createDatabase({
             name: 'Untitled database',
             source,

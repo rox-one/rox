@@ -1,4 +1,4 @@
-import { type TranslationKey, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import { usePreference } from '@app/preferences/use-preference';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import DatabaseIcon from '@icon/system/regular/database.svg';
@@ -8,73 +8,23 @@ import PushPinSlashIcon from '@icon/system/regular/push-pin-slash.svg';
 import TableIcon from '@icon/system/regular/table.svg';
 import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { type Component, createMemo, For, Show } from 'solid-js';
+import {
+  DATABASE_TEMPLATES,
+  type DatabaseTemplate,
+  type DatabaseTemplateId,
+} from '../core/database-templates';
 
 export const PINNED_BASES_STORAGE_KEY = 'macro:drive:pinned-bases:v1';
 
-export type DatabaseTemplateId =
-  | 'sales-crm'
-  | 'roadmap-okr'
-  | 'hiring'
-  | 'content-plan';
-
-export type DatabaseTemplate = {
-  id: DatabaseTemplateId;
-  title: TranslationKey;
-  description: TranslationKey;
-  fields: readonly TranslationKey[];
-  icon: Component<{ class?: string; 'aria-hidden'?: boolean }>;
+const TEMPLATE_ICONS: Record<
+  DatabaseTemplateId,
+  Component<{ class?: string; 'aria-hidden'?: boolean }>
+> = {
+  'sales-crm': TableIcon,
+  'roadmap-okr': KanbanIcon,
+  hiring: UserPlusIcon,
+  'content-plan': CalendarBlankIcon,
 };
-
-export const DATABASE_TEMPLATES: readonly DatabaseTemplate[] = [
-  {
-    id: 'sales-crm',
-    title: 'drive.salesTemplate',
-    description: 'drive.salesTemplateHint',
-    fields: [
-      'drive.fieldCompany',
-      'drive.fieldStage',
-      'drive.fieldAmount',
-      'drive.fieldOwner',
-    ],
-    icon: TableIcon,
-  },
-  {
-    id: 'roadmap-okr',
-    title: 'drive.roadmapTemplate',
-    description: 'drive.roadmapTemplateHint',
-    fields: [
-      'drive.fieldGoal',
-      'drive.fieldQuarter',
-      'drive.fieldProgress',
-      'drive.fieldStatus',
-    ],
-    icon: KanbanIcon,
-  },
-  {
-    id: 'hiring',
-    title: 'drive.hiringTemplate',
-    description: 'drive.hiringTemplateHint',
-    fields: [
-      'drive.fieldCandidate',
-      'drive.fieldRole',
-      'drive.fieldStage',
-      'drive.fieldScore',
-    ],
-    icon: UserPlusIcon,
-  },
-  {
-    id: 'content-plan',
-    title: 'drive.contentTemplate',
-    description: 'drive.contentTemplateHint',
-    fields: [
-      'drive.fieldTopic',
-      'drive.fieldChannel',
-      'drive.fieldDate',
-      'drive.fieldStatus',
-    ],
-    icon: CalendarBlankIcon,
-  },
-];
 
 export type PinnedBaseSummary = {
   id: string;
@@ -105,7 +55,7 @@ export function usePinnedBases() {
 }
 
 export type DatabaseTemplatesStripProps = {
-  onSelectTemplate?: (template: DatabaseTemplate) => void;
+  onSelectTemplate: (template: DatabaseTemplate) => void;
   /** Optional list of workspace bases for rendering the pinned bases helper section. */
   bases?: readonly PinnedBaseSummary[];
   onOpenBase?: (baseId: string) => void;
@@ -140,12 +90,12 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <For each={DATABASE_TEMPLATES}>
           {(template) => {
-            const Icon = template.icon;
+            const Icon = TEMPLATE_ICONS[template.id];
             return (
               <button
                 type="button"
                 data-template-id={template.id}
-                onClick={() => props.onSelectTemplate?.(template)}
+                onClick={() => props.onSelectTemplate(template)}
                 class="group flex flex-col gap-2 rounded-xl border border-card-line bg-card-fill p-3 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
               >
                 <span class="flex size-8 items-center justify-center rounded-lg border border-card-line bg-card-fill text-ink-muted transition-colors group-hover:text-ink">
@@ -160,7 +110,12 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                   </span>
                 </div>
                 <div class="flex flex-wrap gap-1 pt-0.5">
-                  <For each={template.fields}>
+                  <For
+                    each={[
+                      template.titleField,
+                      ...template.fields.map((field) => field.label),
+                    ]}
+                  >
                     {(field) => (
                       <span class="rounded-md bg-hover px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
                         {t(field)}

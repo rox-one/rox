@@ -8,6 +8,8 @@ import {
   applyDatabaseOps,
   applyDatabaseTableVersions,
   createDatabase,
+  createDatabaseWithColumns,
+  type DatabaseStart,
   databaseDetailQueryOptions,
   fetchViewerDatabases,
   onDatabaseBatchCommitted,
@@ -276,6 +278,105 @@ describe('creating a database', () => {
       { code: 'INVALID_SCHEMA', message: 'name is empty' },
     ]);
     expect(mock.track).not.toHaveBeenCalled();
+  });
+});
+
+describe('creating a database with columns', () => {
+  const start = {
+    name: 'Hiring',
+    titleColumn: 'Candidate',
+    columns: [
+      { name: 'Role', type: { type: 'text' } },
+      {
+        name: 'Stage',
+        type: { type: 'select', multi: false },
+        options: ['Interview', 'Hired'],
+      },
+    ],
+  } satisfies DatabaseStart;
+
+  const created: DatabaseDetail = {
+    ...detail,
+    database: { ...detail.database, id: 'new-db' },
+    tables: detail.tables.slice(0, 1).map((table) => ({
+      ...table,
+      columns: [
+        {
+          column: {
+            id: 'title',
+            config: null,
+            display_name: null,
+            infer_type: true,
+            position: 'a',
+            property_definition_id: 'name',
+            table_id: 'tasks',
+          },
+          definition: {
+            definition: {
+              id: 'name',
+              data_type: 'STRING',
+              display_name: 'Name',
+              is_metadata: false,
+              is_multi_select: false,
+              specific_entity_type: null,
+              is_system: false,
+              owner: { scope: 'user', user_id: 'owner' },
+              created_at: '',
+              updated_at: '',
+            },
+            property_options: [],
+          },
+          shared_outside_database: false,
+          sql_name: '"Name"',
+          writable: true,
+        },
+      ],
+    })),
+  };
+
+  it('renames the title column and adds the others in one batch', async () => {
+    mock.create.mockReturnValue(okAsync(created.database));
+    mock.get.mockReturnValue(okAsync(created));
+    mock.applyOps.mockReturnValue(okAsync({ results: [], changes: [] }));
+
+    const result = await createDatabaseWithColumns({ start });
+
+    expect(result._unsafeUnwrap()).toEqual({ id: 'new-db', hasColumns: true });
+    expect(mock.applyOps).toHaveBeenCalledTimes(1);
+    const { id, request } = mock.applyOps.mock.calls[0]?.[0] ?? {};
+    expect(id).toBe('new-db');
+    expect(request.ops).toMatchObject([
+      {
+        table: 'tasks',
+        column: 'title',
+        change: { kind: 'rename', name: 'Candidate' },
+      },
+      { change: { kind: 'create', definition: { name: 'Role' } } },
+      {
+        change: {
+          kind: 'create',
+          definition: {
+            name: 'Stage',
+            options: [{ label: 'Interview' }, { label: 'Hired' }],
+          },
+        },
+      },
+    ]);
+  });
+
+  it('answers the created database when its columns are refused', async () => {
+    mock.create.mockReturnValue(okAsync(created.database));
+    mock.get.mockReturnValue(okAsync(created));
+    mock.applyOps.mockReturnValue(
+      errAsync([{ code: 'INVALID_OP', message: 'refused' }])
+    );
+
+    const result = await createDatabaseWithColumns({ start });
+
+    expect(result._unsafeUnwrap()).toEqual({
+      id: 'new-db',
+      hasColumns: false,
+    });
   });
 });
 
