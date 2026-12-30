@@ -399,6 +399,7 @@ where
         &self,
         record: &BookingRecord,
         event: &EventType,
+        co_hosts: &[String],
     ) -> Result<(Uuid, String), Error> {
         let organizer = record
             .booking
@@ -406,13 +407,7 @@ where
             .first()
             .ok_or(Error::CalendarRejected)?;
         let mut emails = vec![record.booking.email.clone()];
-        for host in record.booking.hosts.iter().skip(1) {
-            let user: rox_user_id::user_id::RoxUserIdStr<'_> = host
-                .as_str()
-                .try_into()
-                .map_err(|_| Error::CalendarRejected)?;
-            emails.push(user.email_part().as_ref().to_owned());
-        }
+        emails.extend_from_slice(co_hosts);
         let answers = event
             .questions
             .iter()
@@ -615,6 +610,14 @@ impl<T: TeamRepository<stripe_sdk_types::StripeSdk>> Directory for RoxDirectory<
         self.0
             .get_user_display_name(&user)
             .await
+            .map_err(|_| Error::Unavailable)
+    }
+    async fn account_email(&self, user: &str) -> Result<String, Error> {
+        let user = user.try_into().map_err(|_| Error::Forbidden)?;
+        self.0
+            .account_email(&user)
+            .await
+            .map(|email| email.as_ref().to_owned())
             .map_err(|_| Error::Unavailable)
     }
     async fn team_name(&self, team: Uuid) -> Result<Option<String>, Error> {

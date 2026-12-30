@@ -164,6 +164,24 @@ async fn a_new_request_reaches_the_inbox_holding_the_shared_copy_once(pool: PgPo
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn an_accounts_email_is_read_from_its_row_not_its_id(pool: PgPool) {
+    let id = "macro|0198@people.example";
+    insert_user(&pool, id).await;
+    sqlx::query(r#"UPDATE "User" SET email = 'Member@Example.com' WHERE id = $1"#)
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let repo = PgCalendarRepository::new(pool);
+    assert_eq!(repo.account_email(id).await.unwrap(), "member@example.com");
+    let no_account = "macro|nobody@example.com";
+    assert_eq!(
+        repo.account_email(no_account).await.unwrap(),
+        "nobody@example.com"
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn join_requests_open_once_and_resolve_once(pool: PgPool) {
     let sharer_id = "macro|join-sharer@example.com";
     let member_id = "macro|join-member@example.com";

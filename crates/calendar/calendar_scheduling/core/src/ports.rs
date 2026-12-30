@@ -111,11 +111,13 @@ pub trait Calendars: Send + Sync + 'static {
         exclude_event: Option<Uuid>,
         inbox: Option<Uuid>,
     ) -> impl Future<Output = Result<Vec<BusyRange>, Error>> + Send;
-    /// Create the organizer's provider event and invite all assigned hosts and the booker.
+    /// Create the organizer's provider event and invite the booker and
+    /// `co_hosts`, the addresses of every assigned host but the organizer.
     fn create(
         &self,
         record: &BookingRecord,
         event: &EventType,
+        co_hosts: &[String],
     ) -> impl Future<Output = Result<(Uuid, String), Error>> + Send;
     /// Cancel the provider event, notifying attendees through the calendar integration.
     fn cancel(&self, record: &BookingRecord) -> impl Future<Output = Result<(), Error>> + Send;
@@ -130,6 +132,8 @@ pub trait Directory: Send + Sync + 'static {
     fn members(&self, team: Uuid) -> impl Future<Output = Result<Vec<TeamMember>, Error>> + Send;
     /// The person's name, absent when they have not set one.
     fn user_name(&self, user: &str) -> impl Future<Output = Result<Option<String>, Error>> + Send;
+    /// The address the person's account signs in with, where they are invited.
+    fn account_email(&self, user: &str) -> impl Future<Output = Result<String, Error>> + Send;
     /// The team's name, absent when the team no longer exists.
     fn team_name(&self, team: Uuid) -> impl Future<Output = Result<Option<String>, Error>> + Send;
 }

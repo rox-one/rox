@@ -144,9 +144,16 @@ async fn shared_promotion_keeps_one_inbox_and_both_scoped_access_edges(db: PgPoo
         Grants(grant(second.0)),
     );
     let mut request = attempt(&db, second.clone()).await;
+    // The owner is named by the address on their account, not the one in the id.
+    sqlx::query(r#"UPDATE "User" SET email = 'renamed@example.com' WHERE id = $1"#)
+        .bind(first.1.as_ref())
+        .execute(&db)
+        .await
+        .unwrap();
     assert!(matches!(
         service.initialize(request.clone()).await,
-        Err(InitializationError::SharingConfirmation { .. })
+        Err(InitializationError::SharingConfirmation { owner_email, .. })
+            if owner_email == "renamed@example.com"
     ));
     request.force_share = true;
     assert_eq!(service.initialize(request).await.unwrap(), link);

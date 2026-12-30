@@ -1,6 +1,6 @@
 //! Adapters from durable email projections to existing Macro services.
 
-use crate::outbound::inbox_source::inbox_provider;
+use crate::outbound::{account_ids::account_or, inbox_source::inbox_provider};
 use chrono::{DateTime, Utc};
 use email_attachments_outbound::provider::upload::ClaimedAttachment;
 use email_types::{
@@ -206,6 +206,10 @@ where
         if !self.notifications_enabled {
             return Ok(());
         }
+        let sender_id = match notification.sender_id {
+            Some(id) => Some(account_or(&self.db, id).await.map_err(failed)?),
+            None => None,
+        };
         let request = SendNotificationRequestBuilder {
             notification_entity: EntityType::EmailThread
                 .with_entity_string(notification.thread_id.to_string()),
@@ -217,7 +221,7 @@ where
                 subject: notification.subject,
                 snippet: notification.snippet,
             },
-            sender_id: notification.sender_id,
+            sender_id,
             recipient_ids: notification.recipients,
         }
         .into_request_with_id(notification.id);

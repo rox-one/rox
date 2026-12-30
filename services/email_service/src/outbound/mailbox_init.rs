@@ -500,17 +500,19 @@ async fn snapshot(
         Some(row) => {
             // Lock the owner's account so it cannot be deleted between this
             // check and the access edges a commit writes for it.
-            let owner_account_exists = sqlx::query_scalar!(
-                r#"SELECT 1 AS "locked!" FROM "User" WHERE id = $1 FOR KEY SHARE"#,
+            let account_email = sqlx::query_scalar!(
+                r#"SELECT email FROM "User" WHERE id = $1 FOR KEY SHARE"#,
                 row.rox_id
             )
             .fetch_optional(&mut *conn)
             .await
-            .map_err(unavailable)?
-            .is_some();
+            .map_err(unavailable)?;
+            let owner = RoxUserIdStr::try_from(row.rox_id).map_err(unavailable)?;
+            let owner_account_exists = account_email.is_some();
             Some(ExistingMailbox {
                 id: row.id,
-                owner: RoxUserIdStr::try_from(row.rox_id).map_err(unavailable)?,
+                owner_email: account_email.unwrap_or_else(|| owner.email_str().to_owned()),
+                owner,
                 grant_id: row.grant_id,
                 grant_generation: row.grant_generation,
                 sync_generation: row.sync_generation,

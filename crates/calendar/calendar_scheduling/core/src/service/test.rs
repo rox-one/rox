@@ -345,6 +345,9 @@ async fn approval_rechecks_assigned_hosts_even_after_link_removal() {
         async fn user_name(&self, _: &str) -> Result<Option<String>, Error> {
             Ok(None)
         }
+        async fn account_email(&self, user: &str) -> Result<String, Error> {
+            Ok(format!("{user}@example.com"))
+        }
         async fn team_name(&self, _: Uuid) -> Result<Option<String>, Error> {
             Ok(None)
         }
@@ -1389,3 +1392,24 @@ mod booking_links;
 mod management;
 mod page_name;
 mod replacement;
+
+#[tokio::test]
+async fn every_host_but_the_organizer_is_invited_at_their_accounts_address() {
+    let calendars = Arc::new(Calendar::default());
+    let service = TestService::new(Arc::new(Memory::default()), calendars.clone(), Members);
+    let team_id = Some(Uuid::new_v4());
+    let mut team = profile(team_id);
+    team.event_types[0].mode = SchedulingMode::Collective;
+    let team = service.save("admin", team_id, team).await.unwrap();
+    let booking = service
+        .book(team.id, team.event_types[0].id, request())
+        .await
+        .unwrap()
+        .booking;
+    let co_hosts: Vec<String> = booking.hosts[1..]
+        .iter()
+        .map(|host| format!("{host}@example.com"))
+        .collect();
+    assert_eq!(co_hosts.len(), 1);
+    assert_eq!(*calendars.co_hosts.lock().unwrap(), [co_hosts]);
+}

@@ -29,6 +29,7 @@ pub mod scheduled_delivery;
 pub mod draft_attachment_storage;
 
 /// Authorized provider attachment downloads and document storage.
+pub(crate) mod account_ids;
 pub mod attachment_access;
 
 pub mod contact_photos;

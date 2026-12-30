@@ -212,14 +212,21 @@ where
             } => (sharer_id, sharer_link_id, title),
         };
         // Invite the inbox whose calendar Macro syncs, the one an added copy
-        // would land on, so the mention resolves to the invitation.
-        let email = self
+        // would land on, so the mention resolves to the invitation. Without a
+        // connected calendar, invite the address they sign in with.
+        let target = self
             .repository
             .get_creation_target(requester_id, None, None)
             .await
-            .map_err(CalendarJoinRequestError::Internal)?
-            .map(|target| target.token_identity.email_address)
-            .unwrap_or_else(|| account_email(requester_id).to_string());
+            .map_err(CalendarJoinRequestError::Internal)?;
+        let email = match target {
+            Some(target) => target.token_identity.email_address,
+            None => self
+                .repository
+                .account_email(requester_id)
+                .await
+                .map_err(CalendarJoinRequestError::Internal)?,
+        };
         let (request, opened) = self
             .repository
             .open_join_request(event_id, requester_id, &email)
@@ -243,12 +250,6 @@ where
         }
         Ok((request, opened))
     }
-}
-
-/// The address a requester without a connected calendar is invited at: their
-/// Macro account address, which the user id carries.
-fn account_email(requester_id: &str) -> &str {
-    requester_id.strip_prefix("macro|").unwrap_or(requester_id)
 }
 
 impl<R, N, F> CalendarJoinRequestService for CalendarJoinRequestServiceImpl<R, N, F>

@@ -162,6 +162,10 @@ impl CalendarRepository for FakeRepo {
         Ok(self.forwarded.clone())
     }
 
+    async fn account_email(&self, _requester_id: &str) -> Result<String, Report> {
+        unreachable!("join requests are not exercised by sync tests")
+    }
+
     async fn open_join_request(
         &self,
         _event_id: Uuid,

@@ -37,7 +37,8 @@ fn fixtures() -> (
             },
             existing: Some(ExistingMailbox {
                 id: Uuid::now_v7(),
-                owner: RoxUserIdStr::try_from("macro|owner@example.com".to_owned()).unwrap(),
+                owner: RoxUserIdStr::try_from("macro|0198@people.example".to_owned()).unwrap(),
+                owner_email: "owner@example.com".into(),
                 grant_id: Some(Uuid::now_v7()),
                 grant_generation: 1,
                 sync_generation: 1,
@@ -57,7 +58,8 @@ fn another_users_secondary_inbox_requires_explicit_sharing() {
     let (mut request, grant, snapshot) = fixtures();
     assert!(matches!(
         decide(&request, &grant, &snapshot),
-        Err(InitializationError::SharingConfirmation { .. })
+        Err(InitializationError::SharingConfirmation { owner_email, .. })
+            if owner_email == "owner@example.com"
     ));
     request.force_share = true;
     assert_eq!(
@@ -90,8 +92,7 @@ fn existing_delegate_can_reconnect_without_promoting_the_owner() {
 #[test]
 fn verified_mailbox_account_uses_existing_scoped_delegation() {
     let (request, grant, mut snapshot) = fixtures();
-    snapshot.existing.as_mut().unwrap().owner =
-        RoxUserIdStr::try_from("macro|mailbox@example.com".to_owned()).unwrap();
+    snapshot.existing.as_mut().unwrap().owner_email = "mailbox@example.com".into();
     assert_eq!(
         decide(&request, &grant, &snapshot).unwrap(),
         InitializationDecision::Delegate
