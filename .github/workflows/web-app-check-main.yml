@@ -675,6 +675,27 @@ jobs:
         env:
           SPECTA_BIN_DIR: ${{ github.workspace }}/target/debug
         working-directory: apps/web
+      - name: Collect generated client changes
+        if: failure()
+        run: |
+          set -euo pipefail
+          index_dir=$(mktemp -d)
+          trap 'rm -rf "$index_dir"' EXIT
+          export GIT_INDEX_FILE="$index_dir/index"
+          git read-tree HEAD
+          git add -A -- 'apps/web/src/lib/service-clients/*/openapi.json' 'apps/web/src/lib/service-clients/*/generated/*' packages/sdk/generated packages/sdk/specs
+          if ! git diff --cached --quiet; then
+            git diff --cached --stat | tail -n 25
+            git diff --cached --binary > generated-api.patch
+          fi
+      - name: Upload generated-api-diff artifact
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: generated-api.patch
+          name: generated-api-diff
+          if-no-files-found: ignore
+          retention-days: '3'
       - name: show sccache stats
         if: always()
         run: sccache --show-stats || true

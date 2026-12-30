@@ -549,7 +549,7 @@ fn typecheck_script(
 /// on one target dir builds the binaries once. The SDK regeneration reuses the
 /// specs `gen-api` just wrote rather than rerunning it.
 pub(crate) fn generated_code_job(main: bool) -> Job {
-    Job::default()
+    let job = Job::default()
         .name("Generated Code Check")
         .timeout_minutes(25u32)
         // Its own volume, so the `target` directory it keeps is the one its
@@ -601,8 +601,39 @@ pub(crate) fn generated_code_job(main: bool) -> Job {
         ))
         // Last: its `cargo run -p` builds resolve features per package, so
         // running them earlier would make the steps above recompile.
-        .add_step(check_specta_types())
-        .add_step(steps::show_sccache_stats())
+        .add_step(check_specta_types());
+    // A large generated diff can exceed the Actions log limit. Preserve just
+    // the API output, including new schemas, without staging anything in CI.
+    let job = if main {
+        job
+    } else {
+        job.add_step(
+            Step::new("Collect generated client changes")
+                .run(indoc::indoc! {r#"
+                    set -euo pipefail
+                    index_dir=$(mktemp -d)
+                    trap 'rm -rf "$index_dir"' EXIT
+                    export GIT_INDEX_FILE="$index_dir/index"
+                    git read-tree HEAD
+                    git add -A -- 'apps/web/src/lib/service-clients/*/openapi.json' 'apps/web/src/lib/service-clients/*/generated/*' packages/sdk/generated packages/sdk/specs
+                    if ! git diff --cached --quiet; then
+                      git diff --cached --stat | tail -n 25
+                      git diff --cached --binary > generated-api.patch
+                    fi
+                "#})
+                .if_condition(failure()),
+        )
+        .add_step(
+            steps::upload_artifact(
+                "generated-api-diff",
+                xtask_paths::runtime_path!("generated-api.patch"),
+            )
+            .add_with(("if-no-files-found", "ignore"))
+            .add_with(("retention-days", 3))
+            .if_condition(failure()),
+        )
+    };
+    job.add_step(steps::show_sccache_stats())
         .add_step(steps::teardown_nix())
         .add_step(steps::seal_cargo_target())
 }
