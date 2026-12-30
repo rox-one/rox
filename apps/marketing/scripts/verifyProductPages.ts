@@ -86,6 +86,17 @@ async function verifyPage(
       state: 'attached',
     });
     await expect(page.locator('h1'), route).toHaveCount(1);
+    if (device === 'computer' && ['/email', '/pricing'].includes(route)) {
+      const action = page.locator('.rx-inner a.rx-button:visible').first();
+      await action.scrollIntoViewIfNeeded();
+      const before = await action.boundingBox();
+      await action.hover();
+      await action.focus();
+      await expect(action).toBeFocused();
+      await expect(action).toHaveCSS('transform', 'none');
+      expect(await action.boundingBox()).toEqual(before);
+      await expect(page.locator('.rx-hero-text')).toHaveCSS('opacity', '1');
+    }
     if (heading) {
       const scene = page.locator(example);
       await scene.scrollIntoViewIfNeeded();

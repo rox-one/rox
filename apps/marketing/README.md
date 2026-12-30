@@ -76,7 +76,7 @@ Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both w
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
 in order: a heading, signup and available downloads, a linked example, the statistics strip, the AI value
-cards (free unlimited model and 70%+ cost-saving harness), a card for every
+cards (plan limits, model choice and context costs), a card for every
 module, how the records link to each other, the code sample, and the
 closing action. The modules, their
 order, names and texts are in `core/modules.ts`; the widths of the cards in
@@ -87,25 +87,43 @@ source. Something planned but not available is shown with a «Скоро» label
 link.
 
 The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
-and shows a live indicator only for `dataSource: "live"`. Other valid responses
-are labelled as estimates. Without an answer it shows words.
-`components/home/ModelCards.tsx` highlights the free unlimited model and the
-Rox agent harness. `LinkedObjects.tsx` opens on the proposed result of a
+and shows a live indicator only for fresh live responses. After two misses it
+shows the age of the last success. Estimates remain labelled as estimates.
+`components/home/ModelCards.tsx` distinguishes human messages, agent consumption
+and API pricing. Do not promise cost savings without reproducible measurements. `LinkedObjects.tsx` opens on the proposed result of a
 fictional case. Inspecting a source highlights the excerpt directly in the
 result and opens the original alongside it or below on a phone. Escape returns
 focus to the source button. The step list is one keyboard stop. Arrow keys
 move through it, and Home and End go to the first step and the result.
 
 A scene opens on its resting step. `SceneDeck` lets a visitor pick a named example,
-step between examples or start a single pass in order. The product page uses
+step through its checkpoints, replay or explicitly reset local edits. The product page uses
 the same controls for one scene. Playback pauses on interaction with a scene,
 when it leaves the viewport or when the tab becomes hidden. Only the play button
-resumes it. With reduced motion, visitors can navigate individual steps inside
-an example. Use `checkpoints` to group typing frames into meaningful changes.
+resumes it. Reduced motion leaves every manual step available. Use `checkpoints` to group typing frames into meaningful changes.
 The card reserves room for its tallest example in
 `.rs-host[data-scene]` in `scenes.css`. Check it at 390, 820, 1080 and 1280px.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
+
+The finder and manual actions link to `?demo=task-mail&step=6` and other
+stable slugs. Autoplay never creates history entries. T-41 is scoped to a page,
+shared by mail, task and document. Updates stay in memory. The top example
+lets readers inspect an underlined fact or source, exclude chat, compare the
+two payment periods, and review an unsent draft. No demo sends a message.
+
+The opt-in `/?headline=test` campaign assigns a tab to team or proof at random
+before paint. Compare unique exposed users who inspect a source or confirm
+a non-sample task, grouped by assigned arm. Exclude default traffic. PostHog
+events are `rox_demo_` plus `headline_seen`, `case_selected`, `source_opened`,
+`revision_requested`, `draft_approved`, `continue`, `signed_in` and `first_task`.
+The new custom fields contain only case and arm. Use a 24-hour window and
+the existing analytics identity. A blocked store, a new tab or a changed device
+can interrupt attribution. There is no generated cross-device identifier.
+The website passes `roxDemo` (support, contract, meeting) and optional
+`roxHeadline` (team, proof) through signup or onboarding. The app validates
+these before redirects. After onboarding visitors can skip or open the
+isolated training draft. A user must explicitly submit it to create anything.
 
 Every part of a scene tells about itself: put `ref={hint(...)}` from
 `components/scenes/hint.tsx` on it, with what the app shows there. A person has a
@@ -117,7 +135,7 @@ is not a stop of its own: the hint of the button tells the same.
 Hints are not in the prerendered HTML. Do not use `title` in a scene.
 
 The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
-floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
+floating card gains `--rx-shadow`, a button changes color in place,
 an icon grows a little. Change these for all of them, not for one page.
 
 `SceneHost` and `SceneDeck` put that resting step into the prerendered page and loads the
@@ -313,18 +331,11 @@ rebuild the site. The page reads the version and the kind of file from the name
 (`readInstallerFile`): a `.dmg` and a `.zip` get their own first step. The releases are
 pre-releases, so `releases/latest` does not find them.
 
-The homepage button names the visitor's computer («Скачать для Mac с Apple Silicon»)
-and opens this page, which starts the file: only here are the warning and the steps.
-Browsers do not reliably say which processor a Mac has, so a line under the button
-sends Intel Macs to the browser. The first screen offers a Mac or Windows visitor the
-file for that system and the browser as the second button; every other device gets the browser. The prerendered
-HTML offers every file. Below, each published system has a card with its requirements,
-the file and how to open it, since neither app is signed; the rest are «Скоро». The
-warning about computers with Macro repeats the release page: drop or change it here
-when the release no longer says it. An iPad's Mac user agent is told apart by its touch
-screen, and a phone or tablet sees no file for a computer. The buttons send
-`desktop_download_clicked` and link to `/download/mac` and `/download/windows`.
-Check the links, keyboard navigation, and desktop and mobile layouts.
+The homepage sends desktop visitors to the download chooser. Always show
+requirements, the warning for existing installations and the web option before
+an explicit installer click. OS detection cannot establish the CPU architecture.
+A phone or tablet gets the web app and a copyable link for a computer.
+Only installer links use the static download redirects.
 
 Before the first prerender build, install Chromium with
 `bunx playwright install chromium --only-shell` (add `--with-deps` on Linux CI).

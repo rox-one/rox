@@ -1,6 +1,8 @@
+import { useLocation } from '@solidjs/router';
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { DownloadButton } from '../components/DownloadButton';
+import { DemoFinder } from '../components/home/DemoFinder';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModelCards } from '../components/home/ModelCards';
 import { StatsStrip } from '../components/home/StatsStrip';
@@ -8,7 +10,10 @@ import { ModuleTile } from '../components/ModuleTile';
 import { Words } from '../components/PageHeading';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
+import { createContract } from '../components/scenes/contract';
+import { useOpenDemo } from '../components/scenes/demoLinks';
 import { OPEN } from '../core/availability';
+import { experimentArm, recordDemo } from '../core/demoJourney';
 import { MODULES } from '../core/modules';
 import {
   API_GUIDE_PATH,
@@ -82,7 +87,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
     title: 'API',
     code: () => (
       <>
-        <Note># бесплатная безлимитная модель и harness Rox</Note>
+        <Note># выбор модели и контекста в Rox</Note>
         {'\n'}
         <Key>curl</Key> <Text>https://api.rox.one/v1/chat/completions</Text>
         {' \\\n  -H '}
@@ -161,10 +166,20 @@ function CodePanel() {
 
 /** The home page of the website. It is static, so it paints from the HTML. */
 export function HomePage() {
+  const contract = createContract();
+  const location = useLocation<{
+    demoTop?: number;
+    demoJump?: boolean;
+    demoPrevious?: { demo: string; step: number };
+  }>();
+  const openDemo = useOpenDemo();
+  onMount(() => {
+    if (experimentArm()) recordDemo('headline_seen');
+  });
   setPageSeo({
     title: 'Rox: пространство для тебя, агентов и твоей команды',
     description:
-      'Почта, чаты, задачи, документы, звонки и CRM в одном приложении. Бесплатная безлимитная модель и агентский harness, снижающий затраты на ИИ на 70%+ при сохранении качества.',
+      'Почта, чаты, задачи, документы, звонки и CRM в одном приложении. Агент готовит ответ, а вы сверяете его с источниками и принимаете решение.',
     path: '/',
     lang: 'ru',
   });
@@ -181,7 +196,13 @@ export function HomePage() {
           height="48"
         />
         <h1>
-          Вся работа команды. <span>Вместе с ИИ‑агентами.</span>
+          <strong class="rx-team-heading">
+            Вся работа команды. <span>Вместе с ИИ‑агентами.</span>
+          </strong>
+          <strong class="rx-proof-heading">
+            Агент готовит ответ.{' '}
+            <span>Вы видите, откуда взят каждый факт.</span>
+          </strong>
         </h1>
         <p>
           Почта, чаты, задачи и документы в одном месте. Агент соберёт контекст
@@ -199,7 +220,11 @@ export function HomePage() {
         <h2 id="rx-linked" class="rx-sr-only">
           Как работает Rox
         </h2>
-        <LinkedObjects />
+        <LinkedObjects
+          search={location.search}
+          state={location.state}
+          openDemo={openDemo}
+        />
       </section>
 
       <section class="rx-section" aria-label="Rox в цифрах">
@@ -211,9 +236,9 @@ export function HomePage() {
         aria-labelledby="rx-models"
       >
         <h2 id="rx-models">
-          <Words text="Бесплатная безлимитная модель" />{' '}
+          <Words text="Как агент собирает контекст" />{' '}
           <span class="rx-quiet">
-            <Words text="и harness, который режет затраты на 70%+" />
+            <Words text="и сокращает расход токенов" />
           </span>
         </h2>
         <ModelCards />
@@ -223,8 +248,11 @@ export function HomePage() {
         <h2 id="rx-inside" class="rx-inside">
           <Words text="Всё работает вместе" />
         </h2>
+        <DemoFinder />
         <div class="rx-bento">
-          <For each={MODULES}>{(module) => <ModuleTile module={module} />}</For>
+          <For each={MODULES}>
+            {(module) => <ModuleTile module={module} contract={contract} />}
+          </For>
         </div>
       </section>
 
@@ -305,7 +333,7 @@ export function HomePage() {
           </div>
           <ul class="rx-end-meta" aria-label="Включено на старте">
             <li>1 ТБ бесплатно</li>
-            <li>Безлимитная модель 0 ₽</li>
+            <li>ИИ в пределах лимита Free</li>
             <li>AGPL-3.0</li>
           </ul>
         </div>

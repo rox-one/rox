@@ -35,10 +35,10 @@ export function followSelection(mark: HTMLElement, selected: Accessor<number>) {
 }
 
 /** The path has a normalized length of one. Drawing it never gates a step. */
-export function drawConnection(path: SVGPathElement) {
+export function drawConnection(path: SVGPathElement, backwards = false) {
   return withAnime(({ animate }) => {
     const drawing = animate(path, {
-      strokeDashoffset: [1, 0],
+      strokeDashoffset: [backwards ? -1 : 1, 0],
       duration: 380,
       ease: 'outQuad',
     });

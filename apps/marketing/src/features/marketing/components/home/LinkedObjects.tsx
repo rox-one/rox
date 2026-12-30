@@ -4,6 +4,7 @@ import Play from '@icon/system/regular/play.svg';
 import Close from '@icon/system/regular/x.svg';
 import {
   createEffect,
+  createMemo,
   createSignal,
   For,
   on,
@@ -11,11 +12,14 @@ import {
   onMount,
   Show,
 } from 'solid-js';
+import { type DemoCase, recordDemo } from '../../core/demoJourney';
 import type { SiteIconName } from '../../core/site-links';
 import { toneOf } from '../../core/tones';
 import { whenSeen } from '../../primitives/motion';
 import { createPlayback } from '../../primitives/playback';
+import { SignupButton } from '../SignupButton';
 import { SiteIcon } from '../SiteIcon';
+import { type DemoPosition, readPosition } from '../scenes/demoLinks';
 import { drawConnection, followSelection, showTime } from './animateHome';
 import './linked-objects.css';
 
@@ -27,15 +31,18 @@ type Step = {
   text: string;
 };
 
+type Source = { step: 0 | 1 | 2 | 3; quote: string; original: string };
 type Story = {
+  id: DemoCase;
   title: string;
   steps: readonly [Step, Step, Step, Step, Step];
-  sources: readonly { step: 0 | 1 | 2 | 3; quote: string }[];
+  sources: readonly Source[];
 };
 
 // Fictional examples. Sources point to the same objects as the steps.
 const STORIES: readonly Story[] = [
   {
+    id: 'support',
     title: 'Поддержка',
     steps: [
       {
@@ -73,11 +80,20 @@ const STORIES: readonly Story[] = [
       },
     ],
     sources: [
-      { step: 0, quote: 'счёт на новый адрес' },
-      { step: 1, quote: 'Счёт за март ушёл на прежний адрес бухгалтерии.' },
+      {
+        step: 0,
+        original: 'на новый адрес бухгалтерии',
+        quote: 'счёт на новый адрес',
+      },
+      {
+        step: 1,
+        original: 'Счёт № 184 ушёл на старый адрес 3 марта.',
+        quote: 'Счёт за март ушёл на прежний адрес бухгалтерии.',
+      },
     ],
   },
   {
+    id: 'contract',
     title: 'Договор',
     steps: [
       {
@@ -96,7 +112,7 @@ const STORIES: readonly Story[] = [
         icon: 'chat',
         kind: 'Обсуждение',
         short: 'Чат',
-        title: 'Условия согласованы',
+        title: 'Согласовала Мария, юрист клиента',
         text: 'Десять рабочих дней нас устраивают. Меняем только пункт 4.2, остальные условия оставляем без изменений.',
       },
       {
@@ -115,12 +131,21 @@ const STORIES: readonly Story[] = [
       },
     ],
     sources: [
-      { step: 0, quote: 'в течение десяти рабочих дней' },
-      { step: 1, quote: 'с даты подписания акта' },
-      { step: 2, quote: 'Пункт 4.2' },
+      {
+        step: 0,
+        original: 'с пяти до десяти рабочих дней',
+        quote: 'в течение десяти рабочих дней',
+      },
+      {
+        step: 1,
+        original: 'с даты подписания акта',
+        quote: 'с даты подписания акта',
+      },
+      { step: 2, original: 'Меняем только пункт 4.2', quote: 'Пункт 4.2' },
     ],
   },
   {
+    id: 'meeting',
     title: 'Встреча',
     steps: [
       {
@@ -158,9 +183,18 @@ const STORIES: readonly Story[] = [
       },
     ],
     sources: [
-      { step: 0, quote: 'перед встречей в четверг' },
-      { step: 1, quote: 'Анна, проверь регистрацию и меню на телефоне' },
-      { step: 2, quote: 'до среды, 18:00' },
+      {
+        step: 0,
+        original: 'В четверг в 11:00',
+        quote: 'перед встречей в четверг',
+      },
+      {
+        step: 1,
+        original:
+          'Проверить регистрацию и меню на телефоне. Приложить скриншоты к задаче. Ответственная — Анна.',
+        quote: 'Анна, проверь регистрацию и меню на телефоне',
+      },
+      { step: 2, original: 'в среду до 18:00', quote: 'до среды, 18:00' },
     ],
   },
 ];
@@ -190,7 +224,62 @@ function stepLabel(item: Step, number: number) {
     : `${number}. ${name}`;
 }
 
-export function LinkedObjects() {
+function Facts(props: {
+  text: string;
+  sources: readonly Source[];
+  active?: Source;
+  inspect: (source: Source, button: HTMLButtonElement) => void;
+}) {
+  // Stable segments keep the same focused button when the inspector changes.
+  const chunks = createMemo(() => {
+    const text = props.text;
+    const chunks: (string | Source)[] = [];
+    let start = 0;
+    for (const source of [...props.sources].sort(
+      (a, b) => text.indexOf(a.quote) - text.indexOf(b.quote)
+    )) {
+      const at = text.indexOf(source.quote, start);
+      if (at < 0) continue;
+      chunks.push(text.slice(start, at), source);
+      start = at + source.quote.length;
+    }
+    chunks.push(text.slice(start));
+    return chunks;
+  });
+  return (
+    <For each={chunks()}>
+      {(part) =>
+        typeof part === 'string' ? (
+          part
+        ) : (
+          <button
+            type="button"
+            class="rx-story-fact"
+            aria-expanded={props.active === part}
+            aria-controls={
+              props.active === part ? 'rx-story-source' : undefined
+            }
+            onClick={(event) => props.inspect(part, event.currentTarget)}
+          >
+            <Show when={props.active === part} fallback={part.quote}>
+              <mark>{part.quote}</mark>
+            </Show>
+          </button>
+        )
+      }
+    </For>
+  );
+}
+
+export function LinkedObjects(props: {
+  search?: string;
+  state?: {
+    demoPrevious?: DemoPosition;
+    demoJump?: boolean;
+    demoTop?: number;
+  } | null;
+  openDemo?: (next: DemoPosition, previous: DemoPosition) => void;
+}) {
   let card!: HTMLDivElement;
   let mark!: HTMLSpanElement;
   let ring: SVGCircleElement | undefined;
@@ -202,7 +291,42 @@ export function LinkedObjects() {
   const [visible, setVisible] = createSignal(false);
   const { playing, play, pause, reduced } = createPlayback();
   const story = () => STORIES[index()];
-  const current = () => story().steps[step()];
+  const [withoutChat, setWithoutChat] = createSignal(false);
+  const [revised, setRevised] = createSignal(false);
+  const [review, setReview] = createSignal<'approved' | 'revise'>();
+  const missingChat = () => story().id === 'meeting' && withoutChat();
+  const sources = createMemo(() =>
+    story().sources.filter((item) => !missingChat() || item.step !== 2)
+  );
+  const current = createMemo(() => {
+    const entry = story().steps[step()];
+    if (missingChat()) {
+      if (step() === 2)
+        return {
+          ...entry,
+          title: 'Чат исключён',
+          text: 'Верните чат в источники, чтобы проверить точный срок.',
+        };
+      if (step() === 3)
+        return {
+          ...entry,
+          text: 'В заметке есть исполнитель и список проверок. Срок нужно уточнить.',
+        };
+      if (step() === RESULT)
+        return {
+          ...entry,
+          text: 'Анна, проверь регистрацию и меню на телефоне. Срок нужно уточнить. Приложи скриншоты к задаче перед встречей в четверг.',
+        };
+    }
+    if (story().id === 'support' && step() === RESULT && revised()) {
+      return {
+        ...entry,
+        text: entry.text + ' Подтвердите получение, пожалуйста.',
+      };
+    }
+    return entry;
+  });
+  const position = () => ({ demo: story().id, step: step() + 1 });
   const choose = (next: number) => {
     pause();
     remaining = STEP_MS;
@@ -210,8 +334,45 @@ export function LinkedObjects() {
     setSource(undefined);
     setStep(next);
   };
-  const openStep = (next: number) => {
+  const visit = (next: number, example = index()) => {
+    const previous = position();
+    setIndex(example);
     choose(next);
+    recordDemo('case_selected', story().id);
+    props.openDemo?.(position(), previous);
+  };
+  let initial = true;
+  createEffect(
+    on([() => props.search, () => props.state], ([search, state]) => {
+      const first = initial;
+      initial = false;
+      const target = readPosition(search ?? '') ?? state?.demoPrevious;
+      if (!target || target.step > RESULT + 1) return;
+      const example = STORIES.findIndex((item) => item.id === target.demo);
+      if (example < 0) return;
+      if (
+        !first &&
+        !state?.demoJump &&
+        index() === example &&
+        step() === target.step - 1
+      )
+        return;
+      setIndex(example);
+      choose(target.step - 1);
+      recordDemo('case_selected', story().id);
+      if (
+        (first || state?.demoJump !== false) &&
+        state?.demoTop === undefined
+      ) {
+        const frame = requestAnimationFrame(() =>
+          card.scrollIntoView({ block: 'start', behavior: 'instant' })
+        );
+        onCleanup(() => cancelAnimationFrame(frame));
+      }
+    })
+  );
+  const openStep = (next: number) => {
+    visit(next);
     // The return button leaves the DOM when activated.
     card
       .querySelector<HTMLButtonElement>('[aria-current="step"]')
@@ -241,6 +402,8 @@ export function LinkedObjects() {
     button: HTMLButtonElement
   ) => {
     if (item === source()) return closeSource();
+    recordDemo('case_selected', story().id);
+    recordDemo('source_opened', story().id);
     sourceButton = button;
     setSource(item);
     // On a phone the source follows the result. Reveal only the missing part.
@@ -299,12 +462,14 @@ export function LinkedObjects() {
     createEffect(
       on(
         step,
-        (next) => {
+        (next, previous) => {
+          // A longer jump applies its final state immediately.
+          if (previous === undefined || Math.abs(next - previous) !== 1) return;
           const path =
             card.querySelectorAll<SVGPathElement>('.rx-link-line path')[
-              next - 1
+              Math.min(previous, next)
             ];
-          if (path) onCleanup(drawConnection(path));
+          if (path) onCleanup(drawConnection(path, next < previous));
         },
         { defer: true }
       )
@@ -328,8 +493,7 @@ export function LinkedObjects() {
                 type="button"
                 aria-pressed={index() === n()}
                 onClick={() => {
-                  setIndex(n());
-                  choose(RESULT);
+                  visit(RESULT, n());
                 }}
               >
                 {example.title}
@@ -410,7 +574,7 @@ export function LinkedObjects() {
                   aria-label={stepLabel(item, n() + 1)}
                   tabIndex={step() === n() ? 0 : -1}
                   onKeyDown={(event) => move(event, n())}
-                  onClick={() => choose(n())}
+                  onClick={() => visit(n())}
                 >
                   <span
                     class="rx-story-icon"
@@ -429,7 +593,7 @@ export function LinkedObjects() {
           </For>
         </ol>
         <div class="rx-story-paper">
-          <div aria-live={playing() ? 'off' : 'polite'} aria-atomic="true">
+          <div>
             <div class="rx-story-meta">
               <SiteIcon name={current().icon} size={18} />
               {current().kind}
@@ -437,11 +601,23 @@ export function LinkedObjects() {
                 {step() + 1} / {story().steps.length}
               </small>
             </div>
-            <h3>{highlight(current().title, source()?.quote)}</h3>
-            <p>{highlight(current().text, source()?.quote)}</p>
-            <Show
-              when={story().sources.find((source) => source.step === step())}
-            >
+            <h3>
+              <Facts
+                text={current().title}
+                active={source()}
+                sources={step() === RESULT ? sources() : []}
+                inspect={inspect}
+              />
+            </h3>
+            <p>
+              <Facts
+                text={current().text}
+                active={source()}
+                sources={step() === RESULT ? sources() : []}
+                inspect={inspect}
+              />
+            </p>
+            <Show when={sources().find((source) => source.step === step())}>
               {(source) => (
                 <div class="rx-story-quote">
                   <small>В результате</small>
@@ -465,7 +641,7 @@ export function LinkedObjects() {
           >
             <div class="rx-story-sources">
               <small>Источники</small>
-              <For each={story().sources}>
+              <For each={sources()}>
                 {(item) => (
                   <button
                     type="button"
@@ -491,7 +667,6 @@ export function LinkedObjects() {
                 id="rx-story-source"
                 class="rx-story-inspector"
                 aria-label="Источник"
-                aria-live="polite"
               >
                 <div class="rx-story-meta">
                   <SiteIcon name={record().icon} size={18} />
@@ -505,11 +680,94 @@ export function LinkedObjects() {
                   </button>
                 </div>
                 <h3>{record().title}</h3>
-                <p>{record().text}</p>
+                <p>{highlight(record().text, item().original)}</p>
+                <Show when={story().id === 'contract' && item().step === 1}>
+                  <div class="rx-versions">
+                    <div>
+                      Было · версия 2 · <del>5 рабочих дней</del>
+                    </div>
+                    <div>
+                      Стало · версия 3 · <ins>10 рабочих дней</ins>
+                    </div>
+                    <div>Дата начала отсчёта не изменилась.</div>
+                  </div>
+                </Show>
               </section>
             );
           }}
         </Show>
+      </div>
+      <span class="rx-sr-only" role="status" aria-atomic="true">
+        {source()
+          ? source()?.quote + ' — ' + story().steps[source()?.step ?? 0].kind
+          : playing()
+            ? ''
+            : current().title}
+      </span>
+      <div class="rx-story-actions">
+        <Show when={story().id === 'meeting'}>
+          <label>
+            <input
+              type="checkbox"
+              checked={withoutChat()}
+              onChange={(event) => {
+                setWithoutChat(event.currentTarget.checked);
+                if (step() !== RESULT) visit(RESULT);
+                else setSource(undefined);
+              }}
+            />{' '}
+            Без чата
+          </label>
+          <span role="status">
+            {withoutChat() ? 'Срок нужно уточнить' : 'Срок из чата'}
+          </span>
+        </Show>
+        <Show when={story().id === 'support' && step() === RESULT}>
+          <div class="rx-draft-actions">
+            <button
+              type="button"
+              aria-pressed={review() === 'approved'}
+              onClick={() => {
+                recordDemo('case_selected', 'support');
+                setReview('approved');
+                recordDemo('draft_approved', 'support');
+              }}
+            >
+              Одобрить
+            </button>
+            <button
+              type="button"
+              aria-pressed={review() === 'revise'}
+              onClick={() => {
+                recordDemo('case_selected', 'support');
+                setRevised(true);
+                setReview('revise');
+                recordDemo('revision_requested', 'support');
+              }}
+            >
+              Попросить уточнить
+            </button>
+            <Show when={review()}>
+              <button
+                type="button"
+                onClick={() => {
+                  setReview(undefined);
+                  setRevised(false);
+                }}
+              >
+                Отменить
+              </button>
+            </Show>
+            <span role="status">
+              {review() === 'approved'
+                ? 'Одобрено в демо · письмо не отправлено'
+                : review() === 'revise'
+                  ? 'Агент добавил просьбу подтвердить получение · письмо не отправлено'
+                  : ''}
+            </span>
+          </div>
+        </Show>
+        <SignupButton event="story" demo={story().id} />
       </div>
     </div>
   );

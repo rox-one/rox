@@ -261,3 +261,16 @@
     font-size: 13px;
   }
 }
+
+.rx-home .rx-hero h1 strong {
+  font: inherit;
+}
+.rx-proof-heading,
+[data-rox-headline="proof"] .rx-team-heading {
+  display: none;
+}
+[data-rox-headline="proof"] .rx-proof-heading {
+  display: block;
+  text-wrap: balance;
+  font-size: 0.85em;
+}

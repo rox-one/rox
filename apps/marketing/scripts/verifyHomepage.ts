@@ -182,6 +182,7 @@ export async function verifyHomepage(
         await page.close();
       }
     }
+    if (browserType === chromium) await verifyFallbacks(browser, origin);
     await verifyStoredDarkPalette(browser, origin);
     await verifyDocumentation(browser, origin);
     if (browserType === chromium) await verifyProductPages(browser, origin);
@@ -211,7 +212,11 @@ async function verifyTour(page: Page, phone: boolean) {
     [
       'Договор',
       'Пункт 4.2, версия 3',
-      ['Правки к договору', 'Пункт 4.2, версия 2', 'Условия согласованы'],
+      [
+        'Правки к договору',
+        'Пункт 4.2, версия 2',
+        'Согласовала Мария, юрист клиента',
+      ],
     ],
     [
       'Встреча',
@@ -243,6 +248,18 @@ async function verifyTour(page: Page, phone: boolean) {
     await expect(paper.locator('mark')).toHaveCount(0);
   }
 
+  const fact = paper.getByRole('button', { name: 'до среды, 18:00' });
+  await fact.press('Enter');
+  await expect(inspector.locator('mark')).toHaveText('в среду до 18:00');
+  await page.keyboard.press('Escape');
+  await expect(fact).toBeFocused();
+  const toggle = tour.getByRole('checkbox', { name: 'Без чата' });
+  await toggle.check();
+  await expect(paper).toContainText('Срок нужно уточнить');
+  await expect(paper).not.toContainText('18:00');
+  await expect(sources.getByRole('button')).toHaveCount(2);
+  await toggle.uncheck();
+  await expect(fact).toBeVisible();
   await steps.last().press('Home');
   await expect(steps.first()).toBeFocused();
   await expect(heading).toHaveText('Запуск сайта');
@@ -370,12 +387,12 @@ async function verifyMailTask(page: Page, phone: boolean) {
   );
   await expect(select).toHaveValue('0');
   await expect(deck).toHaveAttribute('data-playing', 'false');
-  await deck.getByRole('button', { name: 'Следующий пример' }).click();
+  await select.selectOption('1');
   await expect(select).toHaveValue('1');
   await expect(deck.locator('.rs-mail')).toHaveCount(0);
-  await deck.getByRole('button', { name: 'Предыдущий пример' }).click();
+  await select.selectOption('0');
   await expect(select).toHaveValue('0');
-  await expect(create).toBeVisible();
+  await expect(reopen).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await deck.locator('.rs-deck-play').click();
   await expect(deck).toHaveAttribute('data-playing', 'true');
@@ -526,15 +543,20 @@ async function verifySignupNavigation(
 ): Promise<void> {
   // App signup belongs to a separate application. A URL change alone
   // can pass while the website router renders an empty shell.
-  await page.route(`${origin}/app/signup`, (route) =>
+  await page.route(`${origin}/app/signup**`, (route) =>
     route.fulfill({
       contentType: 'text/html',
       body: '<h1>Signup application</h1>',
     })
   );
-  const signupUrl = `${origin}/app/signup`;
   for (const selector of ['[data-cta="hero"]', '[data-cta="header"]']) {
     await page.goBack();
+    await expect(page.locator(selector)).toHaveAttribute(
+      'href',
+      /^\/app\/signup(\?roxDemo=meeting)?$/
+    );
+    const signupUrl =
+      origin + (await page.locator(selector).getAttribute('href'));
     const [response] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -548,5 +570,79 @@ async function verifySignupNavigation(
     await expect(
       page.getByRole('heading', { name: 'Signup application' })
     ).toBeVisible();
+  }
+}
+
+async function verifyFallbacks(browser: Browser, origin: string) {
+  for (const library of ['motionAnime', 'motionSprings']) {
+    const page = await browser.newPage({
+      viewport: { width: 1366, height: 768 },
+    });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    let blocked = 0;
+    await page.route('**/' + library + '-*.js', (route) => {
+      blocked++;
+      return route.abort();
+    });
+    try {
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          'onboarding-flow-step',
+          JSON.stringify({ user: 'fixture', step: 'name' })
+        );
+      });
+      await page.goto(origin + '/?headline=test');
+      await page.waitForSelector('#root[data-public-ready="true"]', {
+        state: 'attached',
+      });
+      const arm = await page.locator('html').getAttribute('data-rox-headline');
+      expect(['team', 'proof']).toContain(arm);
+      const tour = page.locator('.rx-linked');
+      const steps = tour.locator('.rx-linked-item');
+      await tour.locator('.rx-story-play').click();
+      await expect.poll(() => blocked).toBeGreaterThan(0);
+      await tour.getByRole('button', { name: 'Договор', exact: true }).click();
+      for (const i of [2, 0, 4]) await steps.nth(i).press('Enter');
+      await expect(steps.last()).toHaveAttribute('aria-current', 'step');
+      await expect(steps.last()).toBeFocused();
+      await tour
+        .locator('.rx-story-sources')
+        .getByRole('button', { name: 'Договор' })
+        .click();
+      await expect(tour.locator('del')).toHaveText('5 рабочих дней');
+      await expect(tour.locator('ins')).toHaveText('10 рабочих дней');
+      await tour.getByRole('button', { name: 'Поддержка' }).click();
+      await tour.locator('.rx-story-play').click();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(tour).toHaveAttribute('data-playing', 'false');
+      await steps.last().press('Enter');
+      await tour.getByRole('button', { name: 'Попросить уточнить' }).click();
+      await expect(tour.locator('.rx-story-paper')).toContainText(
+        'Подтвердите получение'
+      );
+      await tour.getByRole('button', { name: 'Отменить' }).click();
+      await expect(tour.locator('.rx-story-paper')).not.toContainText(
+        'Подтвердите получение'
+      );
+      await tour.getByRole('button', { name: 'Одобрить' }).click();
+      await expect(tour).toContainText(
+        'Одобрено в демо · письмо не отправлено'
+      );
+      await tour.locator('.rx-story-fact').first().press('Enter');
+      await expect(tour.locator('.rx-story-inspector mark')).toBeVisible();
+      const cta = tour.getByRole('link', { name: 'Продолжить настройку' });
+      const path = '/app/onboarding?roxDemo=support&roxHeadline=' + arm;
+      await expect(cta).toHaveAttribute('href', path);
+      await page.route('**/app/onboarding**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<h1>Onboarding</h1>' })
+      );
+      await cta.press('Enter');
+      await expect(page).toHaveURL(origin + path);
+      await expect(page.locator('h1')).toHaveText('Onboarding');
+      expect(errors).toEqual([]);
+    } finally {
+      await page.close();
+    }
   }
 }
