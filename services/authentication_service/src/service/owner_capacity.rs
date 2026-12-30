@@ -50,13 +50,13 @@ pub const DEFAULT_FREE_TARGET_PCT: f64 = 95.0;
 pub const DEFAULT_GROWTH_FACTOR: f64 = 1.0;
 pub const DEFAULT_HEADROOM_SHARE: f64 = 0.0;
 
+#[cfg(test)]
 /// Query-log result meaning provider-side capacity refusal (R57, R45).
 /// `refused_quota` is personal-quota exhaustion and `refused_policy` is a
 /// policy ban: both are excluded from demand, never counted as capacity
 /// pressure.
 pub const RESULT_CAPACITY_DENIED: &str = "refused_provider";
-pub const RESULT_EXCLUDED_POLICY: &str = "refused_policy";
-pub const RESULT_EXCLUDED_QUOTA: &str = "refused_quota";
+#[cfg(test)]
 /// Results that reached (or would have reached) the provider.
 const RESULT_ACCEPTED: &[&str] = &["ok", "error", "cancelled"];
 
@@ -80,6 +80,7 @@ fn class_from_str(raw: &str) -> DemandClass {
     }
 }
 
+#[cfg(test)]
 /// How one query-log result enters the demand model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpClass {
@@ -94,6 +95,7 @@ pub enum OpClass {
     Excluded,
 }
 
+#[cfg(test)]
 /// Classify a raw `owner_reporting_query_log.result` value. Unknown values
 /// are excluded: an unrecognized refusal must never inflate demand.
 pub fn classify_result(result: &str) -> OpClass {
@@ -149,11 +151,13 @@ impl MinuteDemand {
             .saturating_add(self.denied_capacity_ops)
     }
 
+    #[cfg(test)]
     /// People demand in operations: accepted plus denied-before-send.
     pub fn people_ops(&self) -> u64 {
         self.accepted_ops.saturating_add(self.denied_capacity_ops)
     }
 
+    #[cfg(test)]
     /// Estimated simultaneous calls in this minute. Known mean latency
     /// spreads attempts over the minute; unknown latency conservatively
     /// assumes full overlap and is flagged as estimated.
@@ -174,6 +178,7 @@ pub fn concurrency_from_rate(attempts_per_min: u64, avg_latency_secs: Option<f64
     }
 }
 
+#[cfg(test)]
 /// Peak overlap of attempts given per-attempt start offsets (seconds) and
 /// durations. Half-open intervals `[start, start + duration)`: an attempt
 /// ending exactly when another starts does not overlap it.
@@ -348,6 +353,7 @@ pub struct CoverageTargets {
 }
 
 impl CoverageTargets {
+    #[cfg(test)]
     /// R56 defaults: 99% subscribers, 95% free, no growth, no headroom.
     pub fn defaults() -> Self {
         Self {

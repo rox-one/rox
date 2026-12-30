@@ -169,6 +169,7 @@ pub fn deterministic_target_uuid(namespace: &str, key: &str) -> Uuid {
     Uuid::from_bytes(bytes)
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone)]
 pub struct AdmissionInput {
     pub user_ai_paused: bool,
@@ -182,6 +183,7 @@ pub struct AdmissionInput {
     pub free_pool_has_active_model: bool,
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum AdmissionDecision {
@@ -190,6 +192,7 @@ pub enum AdmissionDecision {
     Deny { reason: &'static str },
 }
 
+#[cfg(test)]
 /// Dual-barrier admission check: enforces BOTH the user's window allocation (+ boosts)
 /// AND the upstream pool's remaining hard cap, falling back to `pool_free_models`
 /// when configured rather than over-spending or failing closed on window exhaustion.
