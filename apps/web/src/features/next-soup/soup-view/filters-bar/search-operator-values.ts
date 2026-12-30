@@ -8,6 +8,7 @@ import type {
 import { formatLocale, t } from '@app/lib/i18n';
 import { useQuickAccess } from '@core/context/quickAccess';
 import { useUserId } from '@core/context/user';
+import { getShownEmailFor } from '@core/user/displayName';
 import { otherMemberAddresses } from '@core/util/member-address-match';
 import type { ChannelEntity } from '@entity';
 import { useContactRecipientSource } from '@queries/contacts/recipient-source';
@@ -169,5 +170,11 @@ function createSearchPeople(person: SearchOperatorPersonTyping) {
     selfId: () => undefined,
     includeSelf: () => false,
   });
-  return () => (namesPerson() ? toEmailSearchPeople(recipients.items()) : []);
+  return () =>
+    namesPerson()
+      ? toEmailSearchPeople(recipients.items()).map((found) => ({
+          ...found,
+          email: getShownEmailFor(found.id, found.email) ?? '',
+        }))
+      : [];
 }

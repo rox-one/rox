@@ -21,6 +21,17 @@ const inserts = (text: string) =>
   searchOperatorCompletions(text, VALUES).map((row) => row.insert);
 
 describe('searchOperatorCompletions', () => {
+  it("names a person by name when the address shown is not their id's", () => {
+    const from = (email: string) =>
+      searchOperatorCompletions('from:ana', {
+        ...VALUES,
+        people: [{ id: 'macro|ana@example.com', email, name: 'Ana Lima' }],
+      }).map((row) => row.insert);
+    expect(from('ana@rox.one')).toEqual(['from:"Ana Lima"']);
+    expect(from('')).toEqual(['from:"Ana Lima"']);
+    expect(from('ana@example.com')).toEqual(['from:ana@example.com']);
+  });
+
   it('offers operator names for a word that starts one', () => {
     expect(inserts('launch ty')).toEqual(['type:']);
     expect(inserts('in')).toEqual(['inbox:', 'in:']);

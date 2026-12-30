@@ -3,15 +3,19 @@ import type { CombinedRecipientItem } from '@core/user/combinedRecipient';
 import { expect, it, vi } from 'vitest';
 import {
   getRecipientOptionFields,
+  getRecipientOptionLabel,
   getShownRecipientEmail,
   recipientAddresses,
   recipientMatchTier,
   uniqueRecipientMatches,
 } from './recipient-options';
 
+let takesMail = true;
 vi.mock('@core/user/displayName', () => ({
   getShownEmailFor: (id: string, email?: string) =>
     id === 'macro|person@example.com' ? 'lin@rox.one' : email,
+  getShownMailAddress: (id: string) =>
+    id === 'macro|person@example.com' && takesMail ? 'lin@rox.one' : undefined,
 }));
 
 const USER: CombinedRecipientItem<'user'> = {
@@ -64,6 +68,19 @@ it('shows and writes to a directory person by the address they chose, not their 
     'PERSON@example.com',
   ]);
   expect(written[0].id).toBe(USER.id);
+});
+
+it('writes to a person at their own address while the shown one takes no mail', () => {
+  takesMail = false;
+  expect(getShownRecipientEmail(USER)).toBe('lin@rox.one');
+  expect(withShownAddresses([USER] as never)).toEqual([USER]);
+  takesMail = true;
+});
+
+it("announces a person by name, never by their account's address", () => {
+  expect(getRecipientOptionLabel(USER)).toBe('Directory name');
+  const nameless = { ...USER, data: { ...USER.data, name: '' } };
+  expect(getRecipientOptionLabel(nameless)).toBe('lin@rox.one');
 });
 
 it('matches a person by the Rox address they were found by as by their own', () => {

@@ -733,7 +733,7 @@ it('retains who joined and how when a team join arrives through the inbox feed',
       userName: () => undefined,
     })
   ).toEqual({
-    who: 'member@example.com joined',
+    who: 'member joined',
     what: 'Example team',
     body: 'Joined automatically by email domain',
   });

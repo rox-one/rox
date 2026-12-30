@@ -1,6 +1,5 @@
 import type { IUser } from '@core/user/types';
 import { MAX_PEOPLE_BATCH } from '@graphql-cache/people/generated';
-import { Telemetry } from '@rox-one/observability';
 import {
   assertQueryAccount,
   type QueryAccount,
@@ -9,6 +8,7 @@ import {
   assertContactCacheScope,
   readContactCacheScope,
 } from '@queries/contacts/cache-scope';
+import { contactToUser } from '@queries/contacts/directory';
 import { createContactQueryEpoch } from '@queries/contacts/query-epoch';
 import {
   type ContactReferenceReader,
@@ -21,6 +21,7 @@ import {
 } from '@queries/contacts/references';
 import { useContactDirectoryScope } from '@queries/contacts/use-directory';
 import { queryReadyGate } from '@queries/gate';
+import { Telemetry } from '@rox-one/observability';
 import { hashKey, queryOptions, useQuery } from '@tanstack/solid-query';
 import { type Accessor, createMemo, createUniqueId, onCleanup } from 'solid-js';
 import { importContactKeys } from './keys';
@@ -98,7 +99,7 @@ export async function readImportAssignees(
               person: {
                 id: person.userId,
                 email: person.email,
-                name: person.name ?? person.email,
+                name: contactToUser(person).name,
               },
             },
           });

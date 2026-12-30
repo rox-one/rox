@@ -106,6 +106,11 @@ function boundedName(name: UserName, id: string): UserName | undefined {
   if (name.last_name != null && typeof name.last_name !== 'string') return;
   if (name.is_agent !== undefined && typeof name.is_agent !== 'boolean') return;
   if (name.email != null && typeof name.email !== 'string') return;
+  if (
+    name.email_takes_mail !== undefined &&
+    typeof name.email_takes_mail !== 'boolean'
+  )
+    return;
   // A status this client doesn't know reads as none (active), keeping the name.
   const status = Object.values<string>(AccountStatus).includes(
     name.status ?? ''
@@ -121,6 +126,7 @@ function boundedName(name: UserName, id: string): UserName | undefined {
     is_agent: name.is_agent,
     status,
     email: name.email,
+    email_takes_mail: name.email_takes_mail,
   };
 }
 /** Admit only scalar labels for this bounded request; one malformed row cannot

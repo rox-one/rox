@@ -1,6 +1,7 @@
 import { createScreenUserCardAction } from '@app/features/agent-screen/screen-user-action';
 import { createCrmUserCardActions } from '@app/features/crm/crm-user-action';
 import { createBotSettingsUserCardAction } from '@app/features/settings/bot-settings-user-action';
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
@@ -108,7 +109,7 @@ export function useUserCardActions(
       try {
         await navigator.clipboard.writeText(value);
       } catch (error) {
-        toast.failure('Failed to copy to clipboard');
+        toast.failure(t('userCard.copyFailed'));
         throw error;
       }
     },
@@ -140,12 +141,12 @@ export function useUserCardActions(
     const actions: UserCardAction[] = [];
 
     if (email) {
-      actions.push(copyAction('copy-email', 'Copy email', email));
+      actions.push(copyAction('copy-email', t('userCard.copyEmail'), email));
     }
 
     const name = copyableName(displayName, email);
     if (name) {
-      actions.push(copyAction('copy-name', 'Copy name', name));
+      actions.push(copyAction('copy-name', t('userCard.copyName'), name));
     }
 
     actions.push(...contactActions());
@@ -156,7 +157,7 @@ export function useUserCardActions(
     if (canDirectMessage() && userId() !== currentUserId()) {
       actions.push({
         id: 'dm',
-        label: 'DM',
+        label: t('userCard.message'),
         icon: WideChat,
         onSelect: openDirectMessage,
       });
@@ -168,7 +169,7 @@ export function useUserCardActions(
     if (canTreatAsUser()) {
       actions.push({
         id: 'assign-task',
-        label: 'Assign task',
+        label: t('userCard.assignTask'),
         icon: WideTask,
         onSelect: openTaskComposer,
       });

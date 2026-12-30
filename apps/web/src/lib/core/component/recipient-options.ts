@@ -117,9 +117,11 @@ export function getRecipientOptionValue(option: CombinedRecipientItem) {
 export function getRecipientOptionLabel(option: CombinedRecipientItem) {
   return match(option)
     .with(
-      { kind: P.union('user', 'contact', 'custom') },
-      ({ data }) => data.email
+      { kind: 'user' },
+      ({ data }) =>
+        userName(data) ?? getShownEmailFor(data.id, data.email) ?? ''
     )
+    .with({ kind: P.union('contact', 'custom') }, ({ data }) => data.email)
     .with({ kind: 'channel' }, ({ data }) => data.id)
     .with({ kind: 'agent' }, ({ data }) => data.name)
     .exhaustive();

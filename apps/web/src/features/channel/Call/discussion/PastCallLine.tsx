@@ -20,6 +20,7 @@ export function PastCallLine(props: {
         icon={PhoneFillIcon}
         iconClass="text-success"
         actor={callerName(props.message)}
+        actorId={props.message.sender_id}
         verb={props.verb}
         label={`${callerName(props.message)} ${props.verb}`}
         occurredAt={props.at}

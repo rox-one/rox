@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PhoneIcon from '@icon/system/fill/phone-fill.svg';
 import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
@@ -6,7 +7,7 @@ import KeyIcon from '@icon/system/regular/key.svg';
 import PencilIcon from '@icon/system/regular/pencil-simple.svg';
 import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { cn, Tooltip } from '@ui';
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import {
   describeSystemActivity,
@@ -14,6 +15,7 @@ import {
   systemActivityDescription,
 } from '../core/system-activity';
 import { MessageTime } from './MessageTime';
+import { type NamedPerson, PersonName } from './PersonName';
 
 const ACTIVITY_ICONS = {
   renamed: PencilIcon,
@@ -30,10 +32,14 @@ const ACTIVITY_ICONS = {
 export function SystemActivityRow(props: {
   event: SystemActivity;
   actorName: string;
-  participantName: string;
+  /** Everyone the event added or removed. */
+  participants: NamedPerson[];
 }) {
+  const participantName = () =>
+    props.participants.map(({ name }) => name).join(', ') ||
+    t('channelView.aParticipant');
   const description = () =>
-    systemActivityDescription(props.event, props.participantName);
+    systemActivityDescription(props.event, participantName());
   return (
     <SystemActivityLine
       id={props.event.id}
@@ -45,9 +51,11 @@ export function SystemActivityRow(props: {
           : undefined
       }
       actor={props.actorName}
+      actorId={props.event.actorId}
       verb={description().verb}
       subject={description().subject}
-      label={`${props.actorName} ${describeSystemActivity(props.event, props.participantName)}`}
+      subjectPeople={props.participants}
+      label={`${props.actorName} ${describeSystemActivity(props.event, participantName())}`}
       occurredAt={props.event.occurredAt}
       wrap={
         props.event.action.kind === 'participant_added' &&
@@ -67,8 +75,12 @@ export function SystemActivityLine(props: {
   iconClass?: string;
   /** Omitted when nobody is named; the verb then starts the line. */
   actor?: string;
+  /** Whose name `actor` is, when it can open their card. */
+  actorId?: string;
   verb: string;
   subject?: string;
+  /** The people `subject` names, when their names can open their cards. */
+  subjectPeople?: NamedPerson[];
   /** The whole line, for the tooltip shown while it is cut off. */
   label: string;
   occurredAt: string;
@@ -106,7 +118,13 @@ export function SystemActivityLine(props: {
           <Show when={props.actor}>
             {(actor) => (
               <>
-                <span class="font-medium text-ink">{actor()}</span>{' '}
+                <span class="font-medium text-ink">
+                  <Show when={props.actorId} fallback={actor()}>
+                    {(id) => (
+                      <PersonName person={{ id: id(), name: actor() }} />
+                    )}
+                  </Show>
+                </span>{' '}
               </>
             )}
           </Show>
@@ -115,7 +133,18 @@ export function SystemActivityLine(props: {
             {(subject) => (
               <>
                 {' '}
-                <span class="font-medium text-ink">{subject()}</span>
+                <span class="font-medium text-ink">
+                  <Show when={props.subjectPeople?.length} fallback={subject()}>
+                    <For each={props.subjectPeople}>
+                      {(person, index) => (
+                        <>
+                          {index() > 0 ? ', ' : ''}
+                          <PersonName person={person} />
+                        </>
+                      )}
+                    </For>
+                  </Show>
+                </span>
               </>
             )}
           </Show>
