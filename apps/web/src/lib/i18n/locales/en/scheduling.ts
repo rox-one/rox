@@ -18,6 +18,11 @@ export default {
   createWithAgent: 'Create with agent',
   newButton: 'New',
 
+  loadingTabLinks: 'Loading booking links…',
+  loadingTabAvailability: 'Loading availability…',
+  loadingTabBookings: 'Loading bookings…',
+  loadingTabInsights: 'Loading insights…',
+  loadingTabPage: 'Loading booking page…',
   tabLinks: 'Booking links',
   tabLinksDescription:
     'Create a link, set your availability, and let people book time with you.',

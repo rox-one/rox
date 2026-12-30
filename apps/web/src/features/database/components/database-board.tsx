@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isMobile } from '@core/mobile/isMobile';
 import { swallowRestOfTap } from '@core/mobile/swallowRestOfTap';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -168,7 +169,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
   const columns = createMemo((): KanbanBoardColumn[] =>
     lanes().map((group) => ({
       id: group.key,
-      label: `${group.label} lane`,
+      label: t('databaseView.boardLane', { name: group.label }),
       itemIds: group.rows.map((row) => row.rowId),
     }))
   );
@@ -352,8 +353,11 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           {(moved) => (
             <span>
               {moved.name
-                ? `${moved.name} moved to ${moved.lane}.`
-                : `Moved to ${moved.lane}.`}
+                ? t('databaseView.movedNamed', {
+                    name: moved.name,
+                    lane: moved.lane,
+                  })
+                : t('databaseView.movedTo', { lane: moved.lane })}
             </span>
           )}
         </Show>
@@ -384,7 +388,9 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
         }}
       >
         <KanbanBoard.Columns
-          aria-label={`Board grouped by ${props.groupColumn.name}`}
+          aria-label={t('databaseView.boardGroupedBy', {
+            name: props.groupColumn.name,
+          })}
           endColumn={
             props.canEdit && props.groupColumn.writable && props.onAddGroup
               ? () => (
@@ -405,7 +411,9 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                   groups={lanes()}
                   drafts={canAdd() ? laneDrafts(group().key) : []}
                   canSetTitle={canSetTitle()}
-                  titlePlaceholder={titleField()?.name ?? 'Record title'}
+                  titlePlaceholder={
+                    titleField()?.name ?? t('databaseView.recordTitle')
+                  }
                   acceptsRecords={canMove()}
                   canAdd={canAdd()}
                   canMove={canMove()}
@@ -533,8 +541,8 @@ function BoardLane(
         <KanbanHandle
           label={
             props.onLaneOrderChange
-              ? `Reorder ${props.group.label} lane`
-              : `${props.group.label} lane`
+              ? t('databaseView.reorderLane', { name: props.group.label })
+              : t('databaseView.boardLane', { name: props.group.label })
           }
           class="flex min-h-7 min-w-0 w-full items-center gap-2 rounded outline-none focus-visible:ring-2 focus-visible:ring-ink/50"
           onKeyDown={
@@ -585,7 +593,9 @@ function BoardLane(
         empty={
           <Show when={!props.drafts.length}>
             <p class="px-2 py-6 text-center text-xs text-ink-extra-muted">
-              {props.acceptsRecords ? 'Drop a record here' : 'No records'}
+              {props.acceptsRecords
+                ? t('databaseView.dropRecord')
+                : t('databaseView.emptyLane')}
             </p>
           </Show>
         }
@@ -617,12 +627,12 @@ function BoardLane(
                 ref={props.newButtonRef}
                 variant="ghost"
                 size="lg"
-                aria-label="New record"
+                aria-label={t('databaseView.newRecord')}
                 class="justify-start"
                 onClick={props.onStartDraft}
               >
                 <PlusIcon class="size-3.5" />
-                New
+                {t('databaseView.new')}
               </Button>
             </Show>
           </div>
@@ -789,7 +799,8 @@ function BoardCard(props: {
   const renderedTitle = (): JSX.Element => {
     const column = props.titleColumn;
     const value = column ? rowValue(props.row, column.id) : null;
-    if (!column || value === null || value === '') return 'Unnamed';
+    if (!column || value === null || value === '')
+      return t('databaseView.unnamedRecord');
     const mention = cellMention(props.row, column);
     if (mention && props.renderMentionValue)
       return props.renderMentionValue(mention.id, mention.entityType);
@@ -829,7 +840,7 @@ function BoardCard(props: {
                 onClick={(event) => {
                   if (!isOnLink(event)) props.onOpen(props.row.rowId);
                 }}
-                aria-label="Open"
+                aria-label={t('databaseView.open')}
                 aria-labelledby={namedBy('title')}
               >
                 <span
@@ -859,11 +870,14 @@ function BoardCard(props: {
                   size="icon-xs"
                   variant="ghost"
                   id={`${ids}-open`}
-                  aria-label="Open"
+                  aria-label={t('databaseView.open')}
                   aria-labelledby={namedBy('open')}
-                  tooltip={{ content: `Open ${title()}`, disabled: true }}
+                  tooltip={{
+                    content: t('databaseView.openNamed', { name: title() }),
+                    disabled: true,
+                  }}
                   class="touch:size-11"
-                  title="Open record details"
+                  title={t('databaseView.openRecordDetails')}
                   onClick={() => props.onOpen(props.row.rowId)}
                 >
                   <OpenIcon class="size-3.5" />
@@ -888,16 +902,18 @@ function BoardCard(props: {
                     variant="ghost"
                     size="icon-xs"
                     id={`${ids}-move`}
-                    aria-label="Move"
+                    aria-label={t('databaseView.move')}
                     aria-labelledby={namedBy('move')}
                     class="touch:size-11"
-                    title="Move to another group"
+                    title={t('databaseView.moveGroup')}
                   >
                     <DotsIcon class="size-4" />
                   </Dropdown.Trigger>
                   <Dropdown.Content class="min-w-44">
                     <Dropdown.Group>
-                      <Dropdown.GroupLabel>Move to</Dropdown.GroupLabel>
+                      <Dropdown.GroupLabel>
+                        {t('databaseView.moveTo')}
+                      </Dropdown.GroupLabel>
                       <Key each={props.groups} by="key">
                         {(group) => {
                           const current = () => group().key === props.laneId;
@@ -943,11 +959,14 @@ function BoardCard(props: {
                   size="icon-xs"
                   variant="ghost"
                   id={`${ids}-drag`}
-                  aria-label="Drag"
+                  aria-label={t('databaseView.drag')}
                   aria-labelledby={namedBy('drag')}
-                  tooltip={{ content: `Drag ${title()}`, disabled: true }}
+                  tooltip={{
+                    content: t('databaseView.dragNamed', { name: title() }),
+                    disabled: true,
+                  }}
                   class="size-6 touch:size-11 touch-none text-ink-muted"
-                  title="Drag to another group, or use the Move menu"
+                  title={t('databaseView.dragGroup')}
                   tabindex={-1}
                 >
                   <GripIcon class="size-4" />
@@ -1064,9 +1083,9 @@ function NewBoardCard(props: {
         <Show
           when={!props.saving}
           fallback={
-            <div role="status" aria-label="Saving new record">
+            <div role="status" aria-label={t('databaseView.savingNewRecord')}>
               <p class="break-words text-[13px] font-medium leading-5 text-ink opacity-70">
-                {props.title.trim() || 'Unnamed'}
+                {props.title.trim() || t('databaseView.unnamedRecord')}
               </p>
             </div>
           }
@@ -1084,15 +1103,15 @@ function NewBoardCard(props: {
                 }}
                 onBlur={() => props.onCancel(false)}
               >
-                Add record
+                {t('databaseView.addRecord')}
               </button>
             }
           >
             <textarea
               ref={props.ref}
               rows={1}
-              aria-label="New record title"
-              aria-description="Enter to add, Shift+Enter to add and open, Escape to cancel"
+              aria-label={t('databaseView.newRecordTitle')}
+              aria-description={t('databaseView.addRecordKeys')}
               placeholder={`${props.titlePlaceholder}…`}
               value={props.title}
               maxlength={2000}

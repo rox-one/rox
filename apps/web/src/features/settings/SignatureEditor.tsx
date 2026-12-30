@@ -216,7 +216,6 @@ export default function SignatureEditor(props: {
     quill.enable(!props.disabled);
     quill.root.setAttribute('role', 'textbox');
     quill.root.setAttribute('aria-multiline', 'true');
-    quill.root.setAttribute('aria-label', props.label ?? 'Email signature');
     setHtml(props.value);
     quill.on('text-change', () => props.onInput(currentHtml()));
     teardownResizer = setupImageResizer(quill);
@@ -252,6 +251,13 @@ export default function SignatureEditor(props: {
 
   createEffect(() => {
     quill?.enable(!props.disabled);
+  });
+
+  createEffect(() => {
+    quill?.root.setAttribute(
+      'aria-label',
+      props.label ?? t('settingsSignature.editorLabel')
+    );
   });
 
   // Reseed the editor when `props.value` changes. The draft store keeps

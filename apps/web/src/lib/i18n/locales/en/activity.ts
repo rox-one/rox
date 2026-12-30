@@ -104,6 +104,13 @@ export default {
   },
   callStartedVerb: 'started a call',
   callStartedConnector: 'in',
+  callEnded: 'ended a call',
+  callEndedMany: {
+    one: 'ended {{count}} call',
+    other: 'ended {{count}} calls',
+  },
+  callEndedVerb: 'ended a call',
+  callEndedConnector: 'in',
   responded: 'responded',
   respondedMany: {
     one: 'responded {{count}} time',

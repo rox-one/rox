@@ -1,5 +1,6 @@
 import type { EffectiveSet } from '@app/lib/extension-host/core/types';
-import { t } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
+import guideMessages from '@app/lib/i18n/locales/en/extension-guide';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
   safeModeOf,
@@ -9,6 +10,33 @@ import type { ContributionKind } from '@rox-one/extension-sdk';
 import surfacesCatalog from '@rox-one/extension-sdk/surfaces.json';
 import { Badge, Button, Tabs } from '@ui';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
+
+function isGuideMessage(key: string): key is keyof typeof guideMessages {
+  return Object.hasOwn(guideMessages, key);
+}
+
+// SDK prose can change independently. Show the current contract verbatim
+// until its translation has caught up, and never modify the agent report.
+function guideText(key: string, source: string) {
+  const id = key.replace(/[.-]/g, '_');
+  if (!isGuideMessage(id) || guideMessages[id] !== source) return source;
+  return t(`extensionGuide.${id}`);
+}
+
+function runsOn(value: string) {
+  if (value === 'web') return t('extensionGuide.runWeb');
+  if (value === 'server') return t('extensionGuide.runServer');
+  if (value === 'web | server') return t('extensionGuide.runEither');
+  if (value === 'executor') return t('extensionGuide.executor');
+  return value;
+}
+
+function capabilityStatus(status: string) {
+  if (status === 'reserved') return t('extensionGuide.reserved');
+  if (status === 'enforced') return t('extensionGuide.enforced');
+  if (status === 'executor') return t('extensionGuide.executor');
+  return status;
+}
 
 export type GuideSectionTab =
   | 'contributions'
@@ -20,7 +48,7 @@ export type GuideSectionTab =
   | 'holders';
 
 export type ContributionSchemaSpec = {
-  readonly label: string;
+  readonly label: TranslationKey;
   readonly schema: string;
 };
 
@@ -30,100 +58,100 @@ export const CONTRIBUTION_KIND_SCHEMAS: Record<
   ContributionSchemaSpec
 > = {
   panel: {
-    label: 'Panel',
+    label: 'extensionGuide.label_panel',
     schema:
       '{ kind: "panel", id, titleKey, placement: "rail" | "split" | "side-panel", objectTypes?, icon?, handler? | view? }',
   },
   objectAction: {
-    label: 'Object Action',
+    label: 'extensionGuide.label_objectAction',
     schema:
       '{ kind: "objectAction", id, titleKey, objectTypes: ObjectType[], selection: "single" | "multiple", destructive?, icon?, handler }',
   },
   command: {
-    label: 'Command',
+    label: 'extensionGuide.label_command',
     schema:
       '{ kind: "command", id, titleKey, keywordKeys?: MessageKey[], handler }',
   },
   settingsPage: {
-    label: 'Settings Page',
+    label: 'extensionGuide.label_settingsPage',
     schema: '{ kind: "settingsPage", id, titleKey, handler }',
   },
   chatCard: {
-    label: 'Chat Card',
+    label: 'extensionGuide.label_chatCard',
     schema:
       '{ kind: "chatCard", id, tool, render: "view" | "component", handler?, answerSchema? }',
   },
   eventHandler: {
-    label: 'Event Handler',
+    label: 'extensionGuide.label_eventHandler',
     schema:
       '{ kind: "eventHandler", id, events: EventName[], runsOn: "web" | "server", handler }',
   },
   agentTool: {
-    label: 'Agent Tool',
+    label: 'extensionGuide.label_agentTool',
     schema:
       '{ kind: "agentTool", id, titleKey, description, hint: "readonly" | "write" | "destructive", inputSchema, outputSchema?, requires: Capability[], alwaysListed?, limits?, handler }',
   },
   backgroundTask: {
-    label: 'Background Task',
+    label: 'extensionGuide.label_backgroundTask',
     schema:
       '{ kind: "backgroundTask", id, everySeconds: 60..86400, requires: Capability[], handler }',
   },
   executorAdapter: {
-    label: 'Executor Adapter',
+    label: 'extensionGuide.label_executorAdapter',
     schema: '{ kind: "executorAdapter", id, titleKey, scheme, handler }',
   },
   beforeToolCallAdvisor: {
-    label: 'Before-Tool-Call Advisor',
+    label: 'extensionGuide.label_beforeToolCallAdvisor',
     schema:
       '{ kind: "beforeToolCallAdvisor", id, titleKey, toolFilters?: string[], timeoutMs?: 1..500, handler }',
   },
   styleSlot: {
-    label: 'Style Slot',
+    label: 'extensionGuide.label_styleSlot',
     schema:
       '{ kind: "styleSlot", id, titleKey, slot: StyleSlotTarget, allowedTokens: CssTokenName[], tokens? | handler? }',
   },
   sidebarGroup: {
-    label: 'Sidebar Group',
+    label: 'extensionGuide.label_sidebarGroup',
     schema:
       '{ kind: "sidebarGroup", id, titleKey, target: "conversations" | "agents" | "tasks", supportsBulkActions?, handler }',
   },
   slot: {
-    label: 'UI Slot',
+    label: 'extensionGuide.label_slot',
     schema:
       '{ kind: "slot", id, titleKey, slot: SlotId, mode: "additive" | "exclusive", objectTypes?, qualifiers?, handler? | view? }',
   },
   contentTransform: {
-    label: 'Content Transform',
+    label: 'extensionGuide.label_contentTransform',
     schema:
       '{ kind: "contentTransform", id, titleKey, target: TransformTarget, ops: TransformOp[] }',
   },
   composerSource: {
-    label: 'Composer Source',
+    label: 'extensionGuide.label_composerSource',
     schema:
       '{ kind: "composerSource", id, titleKey, role: "mention" | "slash" | "plus" | "banner", handler }',
   },
   documentProvider: {
-    label: 'Document Provider',
+    label: 'extensionGuide.label_documentProvider',
     schema:
-      '{ kind: "documentProvider", id, titleKey, formats: { fileType, version }[], capabilities: ("preview" | "edit" | "create" | "import" | "export" | "templates" | "agentTools")[], agentTools?: LocalId[], handler } — needs compatibility.requires ["documentProvider"] and documents.read; edit/create/import need documents.write',
+      '{ kind: "documentProvider", id, titleKey, formats: { fileType, version }[], capabilities: ("preview" | "edit" | "create" | "import" | "export" | "templates" | "agentTools")[], agentTools?: LocalId[], handler }',
   },
   agentSkill: {
-    label: 'Agent Skill',
+    label: 'extensionGuide.label_agentSkill',
     schema:
       '{ kind: "agentSkill", id, titleKey, name, description, markdown, when?: AgentWhen }',
   },
   agentInstructions: {
-    label: 'Agent Instructions',
+    label: 'extensionGuide.label_agentInstructions',
     schema:
       '{ kind: "agentInstructions", id, titleKey, text, when?: AgentWhen }',
   },
   mcpServer: {
-    label: 'MCP Server',
+    label: 'extensionGuide.label_mcpServer',
     schema:
       '{ kind: "mcpServer", id, titleKey, url: "https://...", connection, when?: AgentWhen }',
   },
   theme: {
-    label: 'Theme',
+    label: 'extensionGuide.label_theme',
     schema:
       '{ kind: "theme", id, labelKey, appearance: "light" | "dark", tokens: Record<"--rox-*", string> }',
   },
@@ -276,17 +304,26 @@ export function PluginGuide() {
                         {item.kind}
                       </span>
                       <Badge size="xs" variant="secondary">
-                        {spec().label}
+                        {t(spec().label)}
                       </Badge>
                       <Badge size="xs" variant="secondary">
-                        {item.runsOn}
+                        {runsOn(item.runsOn)}
                       </Badge>
                     </div>
-                    <p class="text-sm text-ink">{item.summary}</p>
+                    <p class="text-sm text-ink">
+                      {guideText(`summary_${item.kind}`, item.summary)}
+                    </p>
                     <code class="block overflow-x-auto rounded bg-ink/5 px-2 py-1 font-mono text-xs text-ink">
                       {spec().schema}
                     </code>
-                    <p class="text-xs text-ink-muted">{item.fallbackRule}</p>
+                    <Show when={item.kind === 'documentProvider'}>
+                      <p class="text-xs text-ink-muted">
+                        {t('extensionGuide.providerRequirements')}
+                      </p>
+                    </Show>
+                    <p class="text-xs text-ink-muted">
+                      {guideText(`rule_${item.kind}`, item.fallbackRule)}
+                    </p>
                     <pre class="overflow-x-auto rounded bg-ink/5 p-2 font-mono text-xs text-ink">
                       {item.exampleJson}
                     </pre>
@@ -312,16 +349,18 @@ export function PluginGuide() {
                         {slot.id}
                       </span>
                       <Badge size="xs" variant="secondary">
-                        {slot.mode}
+                        {slot.mode === 'exclusive'
+                          ? t('extensionGuide.exclusive')
+                          : t('extensionGuide.additive')}
                       </Badge>
                       <Show when={slot.takesQualifiers}>
                         <Badge size="xs" variant="secondary">
-                          qualified
+                          {t('extensionGuide.qualified')}
                         </Badge>
                       </Show>
                       <Show when={slot.takesObjectTypes}>
                         <Badge size="xs" variant="secondary">
-                          objectTypes
+                          {t('extensionGuide.hasObjectTypes')}
                         </Badge>
                       </Show>
                       <Show when={holder()}>
@@ -332,16 +371,21 @@ export function PluginGuide() {
                         )}
                       </Show>
                     </div>
-                    <p class="text-sm text-ink">{slot.summary}</p>
+                    <p class="text-sm text-ink">
+                      {guideText(`slot_${slot.id}`, slot.summary)}
+                    </p>
                     <code class="block overflow-x-auto rounded bg-ink/5 px-2 py-1 font-mono text-xs text-ink">
-                      props: {slot.propsSummary}
+                      {t('extensionGuide.props')}: {slot.propsSummary}
                     </code>
                     <Show when={slot.requiredCapabilities.length > 0}>
                       <p class="font-mono text-xs text-ink-muted">
-                        requires: {slot.requiredCapabilities.join(', ')}
+                        {t('extensionGuide.requires')}:{' '}
+                        {slot.requiredCapabilities.join(', ')}
                       </p>
                     </Show>
-                    <p class="text-xs text-ink-muted">{slot.fallbackRule}</p>
+                    <p class="text-xs text-ink-muted">
+                      {guideText(`fallback_${slot.mode}`, slot.fallbackRule)}
+                    </p>
                   </article>
                 );
               }}
@@ -362,18 +406,20 @@ export function PluginGuide() {
                       {cap.capability}
                     </span>
                     <Badge size="xs" variant="secondary">
-                      {cap.status}
+                      {capabilityStatus(cap.status)}
                     </Badge>
-                    <Show when={cap.isExecutor}>
+                    <Show when={cap.isExecutor && cap.status !== 'executor'}>
                       <Badge size="xs" variant="secondary">
-                        executor
+                        {t('extensionGuide.executor')}
                       </Badge>
                     </Show>
                   </div>
-                  <p class="text-sm text-ink">{cap.summary}</p>
+                  <p class="text-sm text-ink">
+                    {guideText(`cap_${cap.capability}`, cap.summary)}
+                  </p>
                   <Show when={cap.scopeForms.length > 0}>
                     <p class="font-mono text-xs text-ink-muted">
-                      scopes: {cap.scopeForms.join(', ')}
+                      {t('extensionGuide.scopes')}: {cap.scopeForms.join(', ')}
                     </p>
                   </Show>
                 </article>
@@ -385,10 +431,14 @@ export function PluginGuide() {
         <Match when={section() === 'transforms'}>
           <div class="flex flex-col gap-3" data-guide-panel="transforms">
             <div class="rounded-lg border border-card-line bg-card-fill p-3 text-sm">
-              <p class="text-ink">{surfacesCatalog.transforms.contractRule}</p>
+              <p class="text-ink">
+                {guideText('contract', surfacesCatalog.transforms.contractRule)}
+              </p>
               <p class="mt-1 font-mono text-xs text-ink-muted">
-                ops (max {surfacesCatalog.transforms.maxOpsPerContribution}):{' '}
-                {surfacesCatalog.transforms.operations.join(', ')}
+                {t('extensionGuide.ops', {
+                  limit: surfacesCatalog.transforms.maxOpsPerContribution,
+                })}
+                : {surfacesCatalog.transforms.operations.join(', ')}
               </p>
             </div>
             <For each={surfacesCatalog.transforms.targets}>
@@ -400,12 +450,15 @@ export function PluginGuide() {
                   <span class="font-mono text-sm font-semibold text-ink">
                     {target.target}
                   </span>
-                  <p class="text-sm text-ink">{target.summary}</p>
-                  <p class="font-mono text-xs text-ink-muted">
-                    fields: {target.fields.join(', ')}
+                  <p class="text-sm text-ink">
+                    {guideText(`transform_${target.target}`, target.summary)}
                   </p>
                   <p class="font-mono text-xs text-ink-muted">
-                    requires: {target.requiredCapabilities.join(', ')}
+                    {t('extensionGuide.fields')}: {target.fields.join(', ')}
+                  </p>
+                  <p class="font-mono text-xs text-ink-muted">
+                    {t('extensionGuide.requires')}:{' '}
+                    {target.requiredCapabilities.join(', ')}
                   </p>
                 </article>
               )}
@@ -423,7 +476,7 @@ export function PluginGuide() {
                       {event.name}
                     </span>
                     <Badge size="xs" variant="secondary">
-                      {event.runsOn}
+                      {runsOn(event.runsOn)}
                     </Badge>
                   </div>
                   <code class="font-mono text-xs text-ink-muted">
@@ -440,10 +493,15 @@ export function PluginGuide() {
                       composerSource:{role.role}
                     </span>
                     <Badge size="xs" variant="secondary">
-                      max {role.maxRows} rows / {role.deadlineMs} ms
+                      {t('extensionGuide.rowLimits', {
+                        rows: role.maxRows,
+                        ms: role.deadlineMs,
+                      })}
                     </Badge>
                   </div>
-                  <p class="text-sm text-ink">{role.summary}</p>
+                  <p class="text-sm text-ink">
+                    {guideText(`composer_${role.role}`, role.summary)}
+                  </p>
                 </article>
               )}
             </For>
@@ -453,7 +511,9 @@ export function PluginGuide() {
                   <span class="font-mono text-sm font-semibold text-ink">
                     styleSlot:{styleSlot.slot}
                   </span>
-                  <p class="text-sm text-ink">{styleSlot.summary}</p>
+                  <p class="text-sm text-ink">
+                    {guideText(`style_${styleSlot.slot}`, styleSlot.summary)}
+                  </p>
                   <code class="font-mono text-xs text-ink-muted">
                     {styleSlot.tokenPattern}
                   </code>
@@ -466,7 +526,9 @@ export function PluginGuide() {
                   <span class="font-mono text-sm font-semibold text-ink">
                     sidebarGroup:{sidebar.target}
                   </span>
-                  <p class="text-sm text-ink">{sidebar.summary}</p>
+                  <p class="text-sm text-ink">
+                    {guideText(`sidebar_${sidebar.target}`, sidebar.summary)}
+                  </p>
                 </article>
               )}
             </For>
@@ -476,19 +538,30 @@ export function PluginGuide() {
         <Match when={section() === 'safe-mode'}>
           <div class="flex flex-col gap-3" data-guide-panel="safe-mode">
             <article class="flex flex-col gap-2 rounded-lg border border-card-line bg-card-fill p-3 text-sm">
-              <p class="text-ink">{surfacesCatalog.safeMode.summary}</p>
+              <p class="text-ink">
+                {guideText('safeMode', surfacesCatalog.safeMode.summary)}
+              </p>
               <ul class="flex flex-col gap-1 font-mono text-xs text-ink-muted">
                 <li>
-                  errorBudget: {surfacesCatalog.safeMode.contributionErrorLimit}{' '}
-                  errors / {surfacesCatalog.safeMode.contributionErrorWindowMs}{' '}
-                  ms
+                  {t('extensionGuide.errorBudget', {
+                    limit: surfacesCatalog.safeMode.contributionErrorLimit,
+                    ms: surfacesCatalog.safeMode.contributionErrorWindowMs,
+                  })}
                 </li>
                 <li>
-                  maxTemporaryTtlSeconds:{' '}
-                  {surfacesCatalog.safeMode.temporaryEnableMaxTtlSeconds}
+                  {t('extensionGuide.tempTtl', {
+                    seconds:
+                      surfacesCatalog.safeMode.temporaryEnableMaxTtlSeconds,
+                  })}
                 </li>
-                <li>reasons: {surfacesCatalog.safeMode.reasons.join(', ')}</li>
-                <li>tabParam: {surfacesCatalog.safeMode.tabQueryParam}</li>
+                <li>
+                  {t('extensionGuide.reasons')}:{' '}
+                  {surfacesCatalog.safeMode.reasons.join(', ')}
+                </li>
+                <li>
+                  {t('extensionGuide.tabParam')}:{' '}
+                  {surfacesCatalog.safeMode.tabQueryParam}
+                </li>
               </ul>
             </article>
           </div>

@@ -1,4 +1,4 @@
-import { inEnglish, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { Tooltip } from '@ui';
@@ -6,9 +6,8 @@ import { Show } from 'solid-js';
 import { AuthButton, FormError } from './form-fields';
 import { OtpInput } from './otp-input';
 
-/** The sign-in card stays English in every interface language. */
 const usernameHint = (username: string) =>
-  inEnglish(() => t('deviceSignIn.usernameCodeSent', { username }));
+  t('deviceSignIn.usernameCodeSent', { username });
 
 export function VerifyForm(props: {
   email: string;
@@ -38,7 +37,7 @@ export function VerifyForm(props: {
     >
       <div class="flex flex-col items-center text-center font-['Inter',sans-serif] not-italic">
         <p class="text-[13px] font-light leading-relaxed text-ink-muted">
-          <Show when={props.username} fallback="Enter the 6-digit code sent to">
+          <Show when={props.username} fallback={t('signIn.codeSentTo')}>
             {(username) => usernameHint(username())}
           </Show>
         </p>
@@ -79,9 +78,11 @@ export function VerifyForm(props: {
         <AuthButton
           type="submit"
           disabled={!props.canVerify}
-          aria-label="Verify"
+          aria-label={t('signIn.verify')}
         >
-          <span>{props.verifying ? 'Verifying…' : 'Verify'}</span>
+          <span>
+            {props.verifying ? t('signIn.verifying') : t('signIn.verify')}
+          </span>
           <ArrowRight class="size-5 shrink-0" />
         </AuthButton>
         <div class="flex flex-col items-center gap-1.5 pt-1">
@@ -89,7 +90,7 @@ export function VerifyForm(props: {
             class="text-center font-['Inter',sans-serif] text-[12.5px] font-light not-italic text-ink-muted"
             aria-live="polite"
           >
-            Didn’t get the code? Check Spam or{' '}
+            {t('signIn.checkSpam')}{' '}
             <button
               type="button"
               onClick={() => props.onResend()}
@@ -98,23 +99,23 @@ export function VerifyForm(props: {
               }
               class="font-normal text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink disabled:no-underline disabled:text-ink-extra-muted"
             >
-              <Show when={props.resendIn > 0} fallback="Resend">
-                Resend ({props.resendIn}s)
+              <Show when={props.resendIn > 0} fallback={t('signIn.resend')}>
+                {t('signIn.resendIn', { seconds: props.resendIn })}
               </Show>
             </button>
           </p>
           <AuthButton
             variant="ghost"
             onClick={props.onBack}
-            aria-label="Change email"
+            aria-label={t('signIn.changeEmail')}
             class="h-10 min-h-10 text-[13px]"
           >
             <ArrowLeft class="size-4 shrink-0" />
-            <span>Change email</span>
+            <span>{t('signIn.changeEmail')}</span>
           </AuthButton>
           <Show when={props.offersQrCode}>
             <p class="text-center font-['Inter',sans-serif] text-[12.5px] font-light not-italic leading-relaxed text-ink-muted">
-              {inEnglish(() => t('deviceSignIn.qrInstead'))}
+              {t('deviceSignIn.qrInstead')}
             </p>
           </Show>
         </div>

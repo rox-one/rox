@@ -119,6 +119,7 @@ const mockStoredFile = (fileType: string, name: string, body: string) => {
           documentVersionId: 7,
           fileType,
           owner: 'macro|owner@rox.one',
+          content: { state: 'ready' },
         },
         userAccessLevel: 'view',
       })

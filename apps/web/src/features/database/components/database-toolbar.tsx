@@ -402,8 +402,9 @@ export function createViewControls(props: DatabaseToolbarProps) {
           }}
           body={
             <p class="break-words">
-              “{deleting()?.view.name}” will be deleted for everyone. The table
-              and its records stay.
+              {t('databaseView.deleteViewBody', {
+                name: deleting()?.view.name ?? '',
+              })}
             </p>
           }
         />

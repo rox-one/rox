@@ -1432,14 +1432,26 @@ describe('database board', () => {
         onAddGroup={onAddGroup}
       />
     ));
-    fireEvent.click(screen.getByRole('button', { name: 'New group' }));
-    fireEvent.input(screen.getByRole('textbox', { name: 'New group name' }), {
-      target: { value: 'to DO' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add group' }));
-    expect(screen.getByRole('alert').textContent).toBe(
-      'A group with this name already exists.'
-    );
+    try {
+      setInterfaceLanguage('ru');
+      expect(screen.getByText('To do')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Новая группа' }));
+      expect(
+        screen.getByText('Новая группа для столбца «Status»')
+      ).toBeTruthy();
+      fireEvent.input(
+        screen.getByRole('textbox', { name: 'Название новой группы' }),
+        {
+          target: { value: 'to DO' },
+        }
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Добавить группу' }));
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Группа с таким названием уже есть.'
+      );
+    } finally {
+      setInterfaceLanguage('en');
+    }
     expect(onAddGroup).not.toHaveBeenCalled();
   });
 

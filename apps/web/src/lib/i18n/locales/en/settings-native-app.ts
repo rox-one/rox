@@ -1,5 +1,6 @@
 export default {
   description: 'The version of Rox on this device and its updates.',
+  license: 'License',
   aboutTitle: 'About',
   version: 'Version',
   build: 'Build',

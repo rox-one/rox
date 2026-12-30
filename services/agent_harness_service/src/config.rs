@@ -132,6 +132,10 @@ pub struct Config {
     /// replicas use the independent for_warming lifecycle marker.
     #[rox_config_default(false)]
     pub hide_agent_dm_sessions: bool,
+    /// Offer personal actions to the owner's bot. Off everywhere until the
+    /// recipe lifecycle migration and the owner acceptance tests have run.
+    #[rox_config_default(false)]
+    pub rox_personal_actions_pilot: bool,
     /// Seconds a session's command worker waits for its next command before
     /// it releases the quiet session from memory and exits. Lowered only to
     /// exercise the release end to end.

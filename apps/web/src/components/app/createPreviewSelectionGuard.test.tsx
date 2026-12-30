@@ -2,6 +2,7 @@ import {
   NavigationStack,
   useNavigationStack,
 } from '@app/components/navigation-stack/NavigationStack';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { render } from '@solidjs/testing-library';
 import {
@@ -52,6 +53,7 @@ vi.mock('./previewTarget', () => ({
 }));
 
 beforeEach(() => {
+  setInterfaceLanguage('en');
   const registry = createContentInstanceRegistry();
   splits.opened = 0;
   manager = {

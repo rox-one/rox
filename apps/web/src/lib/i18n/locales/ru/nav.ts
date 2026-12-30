@@ -23,6 +23,11 @@ export default {
   roxCounts:
     '{{stage}} · В работе {{active}} · Ждут решения {{approvals}} · Ошибки {{errors}} · В очереди {{queued}}',
 
+  toggleSidePanel: 'Показать или скрыть боковую панель',
+  backToContent: 'Вернуться к содержимому',
+  itemDetails: 'Сведения об объекте',
+  blockDetails: 'Сведения о блоке',
+  metadata: 'Метаданные',
   navigation: 'Разделы',
   roxHome: 'Rox, на главную',
   account: 'Аккаунт',

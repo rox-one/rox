@@ -159,6 +159,10 @@ function decodeAction(
         })),
       })
     )
+    .with(
+      { __typename: 'GraphqlActivityUnknownAction', tag: 'call_ended' },
+      () => ({ kind: 'call-ended' as const })
+    )
     .with({ __typename: 'GraphqlActivityUnknownAction' }, ({ tag }) => ({
       kind: 'unknown' as const,
       tag,
