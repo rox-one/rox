@@ -501,8 +501,27 @@ fn typecheck_script(
             fi
         "#});
     }
+    // Bun in the dev shell cannot connect to Chrome over CDP. Run these
+    // suites with the image's Bun, keeping lockfile checks on the shell's Bun.
+    let agent_tests = max_parallel == 1
+        && package_checks
+            .iter()
+            .any(|(_, dir, _)| matches!(*dir, "packages/teammate" | "packages/muppet"));
+    if agent_tests {
+        script.push_str(indoc::indoc! {r#"
+            agent_bun=$(nix build --no-link --print-out-paths .#macro-agent-runtime.agentBun) || exit 1
+            test -x "$agent_bun/bin/bun" || exit 1
+        "#});
+    }
     for (name, directory, command) in package_checks {
-        script.push_str(&format!("check '{name}' '{directory}' '{command}'\n"));
+        let prefix = match *directory {
+            "packages/teammate" if agent_tests => r#"PATH="$agent_bun/bin:$PATH" "#,
+            "packages/muppet" if agent_tests => r#"export PATH="$agent_bun/bin:$PATH" && "#,
+            _ => "",
+        };
+        script.push_str(&format!(
+            "check '{name}' '{directory}' '{prefix}{command}'\n"
+        ));
     }
     script.push_str("failed=0\n");
     if max_parallel == 1 {

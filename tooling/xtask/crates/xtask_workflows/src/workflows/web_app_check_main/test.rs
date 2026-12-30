@@ -667,6 +667,19 @@ fn typecheck_runs_its_checks_together_and_fails_on_any() {
 }
 
 #[test]
+fn agent_browser_checks_use_the_image_bun_without_changing_the_lockfile_writer() {
+    let script = typecheck_script(&[], &PACKAGE_TYPECHECKS, 1);
+    assert!(script.contains(".#macro-agent-runtime.agentBun"));
+    assert!(script.contains(
+        r#"'packages/teammate' 'PATH="$agent_bun/bin:$PATH" bun run check && ../../tooling/scripts/starter-agent-lock.sh --check'"#
+    ));
+    assert!(script.contains(
+        r#"'packages/muppet' 'export PATH="$agent_bun/bin:$PATH" && bun run typecheck && bun run test'"#
+    ));
+    assert!(!typecheck_script(&[], &PACKAGE_TYPECHECKS, 4).contains("agent_bun"));
+}
+
+#[test]
 fn every_former_typecheck_step_still_runs() {
     let yaml = web_app_check_main().to_string().expect("workflow yaml");
     let typescript = job(&yaml, "typescript", "generated-code");
