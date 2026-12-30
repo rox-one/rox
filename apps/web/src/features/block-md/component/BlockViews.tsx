@@ -22,7 +22,7 @@ import Table from '@icon/system/regular/table.svg';
 import MindMap from '@icon/system/regular/tree-structure.svg';
 import { Key } from '@solid-primitives/keyed';
 import { createElementSize } from '@solid-primitives/resize-observer';
-import { Button, Dropdown, Input, Tabs } from '@ui';
+import { Button, Dropdown, Input, Skeleton, Tabs } from '@ui';
 import {
   batch,
   createMemo,
@@ -836,7 +836,16 @@ export function BlockViews(props: ViewProps) {
                   count: projection().visible.length - placed().length,
                 })}
               </p>
-              <Suspense>
+              <Suspense
+                fallback={
+                  <Skeleton.Root
+                    label={t('common.loading')}
+                    class="flex min-h-40 grow"
+                  >
+                    <Skeleton.Box class="min-h-40 grow" />
+                  </Skeleton.Root>
+                }
+              >
                 <BlockMap
                   points={placed()}
                   onOpen={props.onOpen}

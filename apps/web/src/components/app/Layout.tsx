@@ -33,6 +33,7 @@ import { StatusBanner } from '@app/features/system-status/components/StatusBanne
 import { useBannerStatus } from '@app/features/system-status/primitives/use-banner-status';
 import { ShowFeatureFlag } from '@app/lib/analytics/posthog';
 import { AdditiveSlot } from '@app/lib/extension-host/views/extension-slot';
+import { t } from '@app/lib/i18n';
 import { mountGlobalFocusListener } from '@app/signal/focus';
 import { CreateChannelModal } from '@channel/CreateChannelModal';
 import { GoToHotkeys } from '@components/app/app-sidebar/sidebar';
@@ -74,7 +75,7 @@ import { useDesktopZoom, useWebZoom } from '@macro/tauri/zoom';
 import { BrowserNotificationModal } from '@notifications';
 import { queryClient } from '@queries/client';
 import { useLocation } from '@solidjs/router';
-import { cn } from '@ui';
+import { cn, Skeleton } from '@ui';
 import {
   createEffect,
   createMemo,
@@ -302,8 +303,10 @@ function NavigationChromeShell(props: {
       >
         <PageContent>
           {/* Route loading must not detach the chrome or mobile
-              navigation; the route draws its own loading state. */}
-          <Suspense>{props.children}</Suspense>
+              navigation; show the pane placeholder only in the route area. */}
+          <Suspense fallback={<Skeleton.Pane label={t('common.loading')} />}>
+            {props.children}
+          </Suspense>
         </PageContent>
       </NavigationLayout>
     </ViewSwitcherContext.Provider>

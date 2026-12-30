@@ -2,7 +2,7 @@ import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { lazyNamed } from '@core/util/lazyNamed';
 import type { DocumentObjectKind } from '@service-storage/client';
-import { Button, Input, OptionSelect } from '@ui';
+import { Button, Input, OptionSelect, Skeleton } from '@ui';
 import {
   createMemo,
   createSignal,
@@ -114,7 +114,11 @@ export function RelationField(props: {
           <Show
             when={picking() === 'here'}
             fallback={
-              <Suspense>
+              <Suspense
+                fallback={
+                  <Skeleton.List label={t('common.loading')} count={3} />
+                }
+              >
                 <SyncedBlockPicker
                   hostDocumentId={props.source.documentId}
                   onPick={add}

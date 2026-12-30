@@ -1,5 +1,6 @@
 // SolidJS UI contributions for `rox.provider-pi`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -179,7 +180,9 @@ export function PiPanel(props: ComponentProps): JSX.Element {
               size="sm"
               checked={Boolean(editsSetting.value())}
               label={props.host.ui.t('setting_allow_edits_label')}
-              onChange={(next: boolean) => void editsSetting.set(next)}
+              onChange={(next: boolean) =>
+                fireAndForget(editsSetting.set(next), 'rox.provider-pi')
+              }
             />
 
             <div class="flex flex-col gap-1">
@@ -198,7 +201,11 @@ export function PiPanel(props: ComponentProps): JSX.Element {
                 )}
                 data-testid="pi-strategy-select"
                 onChange={(opt: StrategyOption | null) => {
-                  if (opt) void strategySetting.set(opt.value);
+                  if (opt)
+                    fireAndForget(
+                      strategySetting.set(opt.value),
+                      'rox.provider-pi'
+                    );
                 }}
               >
                 <Select.Trigger>
@@ -223,7 +230,9 @@ export function PiPanel(props: ComponentProps): JSX.Element {
                 variant="secondary"
                 size="xs"
                 data-testid="pi-compact-btn"
-                onClick={() => void handleCompact()}
+                onClick={() =>
+                  fireAndForget(handleCompact(), 'rox.provider-pi')
+                }
               >
                 {props.host.ui.t('action_compact')}
               </Button>
@@ -231,7 +240,9 @@ export function PiPanel(props: ComponentProps): JSX.Element {
                 variant="outline"
                 size="xs"
                 data-testid="pi-pause-btn"
-                onClick={() => void handleTogglePause()}
+                onClick={() =>
+                  fireAndForget(handleTogglePause(), 'rox.provider-pi')
+                }
               >
                 {isPaused()
                   ? props.host.ui.t('action_resume')
@@ -241,7 +252,7 @@ export function PiPanel(props: ComponentProps): JSX.Element {
                 variant="danger-ghost"
                 size="xs"
                 data-testid="pi-cancel-btn"
-                onClick={() => void handleCancel()}
+                onClick={() => fireAndForget(handleCancel(), 'rox.provider-pi')}
               >
                 {props.host.ui.t('action_cancel')}
               </Button>

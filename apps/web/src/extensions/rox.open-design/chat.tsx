@@ -5,6 +5,7 @@
 // creates the deck document once per call, opens it beside the chat and
 // hands its document id to the agent once as the next input.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ChatCardProps, Host, ObjectRef } from '@rox-one/extension-sdk';
 import { createResource, createSignal, Show } from 'solid-js';
 import { TemplateGallery, type TemplatePick } from './template-gallery';
@@ -58,7 +59,10 @@ export function TemplatePickerCard(
       >
         <p>{t('card_pick_prompt', { topic: topic() })}</p>
         <div class="h-96 border border-edge">
-          <TemplateGallery t={t} onPick={(choice) => void pick(choice)} />
+          <TemplateGallery
+            t={t}
+            onPick={(choice) => fireAndForget(pick(choice), 'rox.open-design')}
+          />
         </div>
       </Show>
     </div>
@@ -229,7 +233,7 @@ export function DeckCard(props: ChatCardProps<unknown, DeckAnswer>) {
           <button
             type="button"
             class="ml-auto shrink-0 font-medium underline"
-            onClick={() => void open(made.ref)}
+            onClick={() => fireAndForget(open(made.ref), 'rox.open-design')}
           >
             {t('card_open_editor')}
           </button>

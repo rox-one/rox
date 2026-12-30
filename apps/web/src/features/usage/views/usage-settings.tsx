@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import { createSignal, Show } from 'solid-js';
@@ -365,7 +366,9 @@ export function UsageSettingsView(props: { context: UsageContext }) {
                       }
                       size="sm"
                       disabled={stats().pending()}
-                      onClick={() => void stats().toggleVisibility()}
+                      onClick={() =>
+                        fireAndForget(stats().toggleVisibility(), 'usage')
+                      }
                     >
                       {visibility() === 'public'
                         ? t('settingsUsage.statsHide')

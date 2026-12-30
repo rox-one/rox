@@ -1,6 +1,7 @@
 import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { debouncedDependent } from '@core/util/debounce';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import {
   infiniteQueryOptions,
@@ -137,12 +138,28 @@ export function ImportedArchives(props: {
         </Show>
         <Show when={!pending() && query.error}>
           <p role="alert" class="px-2 text-xs text-ink-muted">{text('Не удалось загрузить архив.', 'Could not load archives.')}</p>
-          <Button size="sm" variant="ghost" onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              fireAndForget(
+                query.isFetchNextPageError
+                  ? query.fetchNextPage()
+                  : query.refetch(),
+                'agents-view'
+              )
+            }
+          >
             {t('agentWork.retryLoading')}
           </Button>
         </Show>
         <Show when={!pending() && !query.error && query.hasNextPage}>
-          <Button size="sm" variant="ghost" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={query.isFetchingNextPage}
+            onClick={() => fireAndForget(query.fetchNextPage(), 'agents-view')}
+          >
             {t('agentWork.loadMoreActivity')}
           </Button>
         </Show>
@@ -245,7 +262,15 @@ export function ImportedArchiveDetail(props: {
               <Show when={thrownResultErrorHasCode(error(), 'NOT_FOUND')} fallback={
                 <>
                   <p role="alert">{text('Не удалось загрузить диалог.', 'Could not load the conversation.')}</p>
-                  <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>{t('agentWork.retryLoading')}</Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        fireAndForget(query.refetch(), 'agents-view')
+                      }
+                    >
+                      {t('agentWork.retryLoading')}
+                    </Button>
                 </>
               }>
                 <p role="alert">{text('Архивный диалог недоступен.', 'This archived conversation is unavailable.')}</p>
@@ -280,7 +305,7 @@ export function ImportedArchiveDetail(props: {
                   </div>
                 </dl>
                 <p class="text-sm text-ink-muted">{text('Продолжение откроет новый диалог Rox со ссылкой на архив. Архив не изменится.', 'Continuing opens a new Rox conversation linked to this archive. The archive stays unchanged.')}</p>
-                <Button size="sm" loading={starting()} onClick={() => void openContinuation()}>
+                <Button size="sm" loading={starting()} onClick={() => fireAndForget(openContinuation(), 'agents-view')}>
                   {started() ? text('Открыть новый диалог', 'Open new conversation') : text('Продолжить в Rox', 'Continue in Rox')}
                 </Button>
                 <Show when={failed()}>

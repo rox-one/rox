@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { openExternalUrl } from '@core/util/url';
 import {
@@ -93,7 +94,7 @@ function CollectionRows(props: {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => void query.refetch()}
+            onClick={() => fireAndForget(query.refetch(), 'calendar')}
           >
             {t('calendar.icloudRetry')}
           </Button>
@@ -150,16 +151,19 @@ function CollectionRows(props: {
                   disabled={busy() !== null}
                   onClick={() => {
                     const now = Date.now();
-                    void run(item, () =>
-                      throwOnErr(() =>
-                        icloudCalendarClient.sync(
-                          props.connection.id,
-                          item.id,
-                          props.connection.generation,
-                          new Date(now - 90 * 86_400_000).toISOString(),
-                          new Date(now + 180 * 86_400_000).toISOString()
+                    fireAndForget(
+                      run(item, () =>
+                        throwOnErr(() =>
+                          icloudCalendarClient.sync(
+                            props.connection.id,
+                            item.id,
+                            props.connection.generation,
+                            new Date(now - 90 * 86_400_000).toISOString(),
+                            new Date(now + 180 * 86_400_000).toISOString()
+                          )
                         )
-                      )
+                      ),
+                      'calendar'
                     );
                   }}
                 >
@@ -173,15 +177,18 @@ function CollectionRows(props: {
                 checked={item.selected}
                 disabled={busy() !== null}
                 onChange={(selected) =>
-                  void run(item, () =>
-                    throwOnErr(() =>
-                      icloudCalendarClient.select(
-                        props.connection.id,
-                        item.id,
-                        props.connection.generation,
-                        selected
+                  fireAndForget(
+                    run(item, () =>
+                      throwOnErr(() =>
+                        icloudCalendarClient.select(
+                          props.connection.id,
+                          item.id,
+                          props.connection.generation,
+                          selected
+                        )
                       )
-                    )
+                    ),
+                    'calendar'
                   )
                 }
               />
@@ -231,7 +238,7 @@ export function ICloudCalendarSettings() {
     )
   );
   const refresh = () => {
-    void client.invalidateQueries({ queryKey: icloudKey(userId()) });
+    client.invalidateQueries({ queryKey: icloudKey(userId()) });
   };
   const open = (connection: ICloudConnection | 'new') => {
     setEditing(connection);
@@ -325,7 +332,7 @@ export function ICloudCalendarSettings() {
               class="ph-no-capture flex flex-col gap-3 p-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                void save();
+                fireAndForget(save(), 'calendar');
               }}
             >
               <label class="flex flex-col gap-1 text-sm">
@@ -394,7 +401,7 @@ export function ICloudCalendarSettings() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => void connections.refetch()}
+                onClick={() => fireAndForget(connections.refetch(), 'calendar')}
               >
                 {t('calendar.icloudRetry')}
               </Button>
@@ -478,7 +485,7 @@ export function ICloudCalendarSettings() {
                         size="sm"
                         variant="primary"
                         disabled={busy()}
-                        onClick={() => void disconnect()}
+                        onClick={() => fireAndForget(disconnect(), 'calendar')}
                       >
                         {t('calendar.icloudDisconnect')}
                       </Button>

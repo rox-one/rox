@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -58,7 +59,7 @@ export function KeepAwakeStatusSlot(
         variant="ghost"
         disabled={state().status === 'unsupported'}
         data-testid="keep-awake-status-toggle"
-        onClick={() => void handleToggle()}
+        onClick={() => fireAndForget(handleToggle(), 'rox.keep-awake')}
       >
         <Badge
           size="xs"
@@ -281,7 +282,7 @@ export function KeepAwakeSettingsPage(props: ComponentProps): JSX.Element {
           variant={state().status === 'active' ? 'outline' : 'primary'}
           disabled={state().status === 'unsupported'}
           data-testid="keep-awake-toggle-button"
-          onClick={() => void handleToggle()}
+          onClick={() => fireAndForget(handleToggle(), 'rox.keep-awake')}
         >
           {state().status === 'active'
             ? props.host.ui.t('ui_release_lock')

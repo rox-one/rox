@@ -1,6 +1,7 @@
 import { ROUTER_BASE_CONCAT } from '@app/constants/routerBase';
 import { t } from '@app/lib/i18n';
 import { useSettingsState } from '@core/constant/SettingsState';
+import { fireAndForget } from '@core/util/fireAndForget';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, ConfirmDialog, Dialog, Panel } from '@ui';
 import {
@@ -85,7 +86,7 @@ function ConnectStep(props: { setup: AgentSetup; url: string }) {
   const capabilityField = createUniqueId();
   const choose = (id: SetupClient, capability: SetupCapability) => {
     setChosen(id);
-    void props.setup.start({ client: id, capability });
+    fireAndForget(props.setup.start({ client: id, capability }), 'home');
   };
 
   return (
@@ -257,7 +258,7 @@ function RunPanel(props: {
           variant="secondary"
           class="justify-self-start"
           disabled={props.setup.busy()}
-          onClick={() => void props.setup.start({})}
+          onClick={() => fireAndForget(props.setup.start({}), 'home')}
         >
           {setupCopy().renew}
         </Button>
@@ -301,7 +302,7 @@ function RunPanel(props: {
         confirmLabel={setupCopy().undo}
         onConfirm={() => {
           setConfirm(false);
-          void props.setup.rollback(props.run.id);
+          fireAndForget(props.setup.rollback(props.run.id), 'home');
         }}
       />
     </>

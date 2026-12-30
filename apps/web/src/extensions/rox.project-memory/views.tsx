@@ -1,5 +1,6 @@
 // SolidJS views for `rox.project-memory` (B05) built on `@rox-one/extension-sdk/ui`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -780,7 +781,7 @@ export function MemorySettingsPage(props: ComponentProps): JSX.Element {
               label={t('setting_inject-catalog_label')}
               checked={injectCatalog.value()}
               onChange={(checked: boolean) => {
-                void injectCatalog.set(checked);
+                fireAndForget(injectCatalog.set(checked), 'rox.project-memory');
               }}
             />
             <ToggleSwitch
@@ -788,7 +789,10 @@ export function MemorySettingsPage(props: ComponentProps): JSX.Element {
               label={t('setting_agents-may-write_label')}
               checked={agentsMayWrite.value()}
               onChange={(checked: boolean) => {
-                void agentsMayWrite.set(checked);
+                fireAndForget(
+                  agentsMayWrite.set(checked),
+                  'rox.project-memory'
+                );
               }}
             />
             <div class="flex items-end gap-2">
@@ -810,11 +814,9 @@ export function MemorySettingsPage(props: ComponentProps): JSX.Element {
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  void saveNumberSetting(
-                    maxCharsDraft(),
-                    500,
-                    3900,
-                    maxChars.set
+                  fireAndForget(
+                    saveNumberSetting(maxCharsDraft(), 500, 3900, maxChars.set),
+                    'rox.project-memory'
                   )
                 }
               >
@@ -840,11 +842,14 @@ export function MemorySettingsPage(props: ComponentProps): JSX.Element {
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  void saveNumberSetting(
-                    maxResultsDraft(),
-                    5,
-                    100,
-                    maxResults.set
+                  fireAndForget(
+                    saveNumberSetting(
+                      maxResultsDraft(),
+                      5,
+                      100,
+                      maxResults.set
+                    ),
+                    'rox.project-memory'
                   )
                 }
               >
