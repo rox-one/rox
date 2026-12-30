@@ -375,6 +375,27 @@ pub(crate) async fn get_simple_message(
     Ok(row.map(SimpleMessageInfo::from))
 }
 
+/// The stored HTML body of an unsent draft in one of `link_ids`.
+#[tracing::instrument(err, skip_all, fields(message_id = %message_id))]
+pub(crate) async fn draft_body_html(
+    pool: &PgPool,
+    message_id: Uuid,
+    link_ids: &[Uuid],
+) -> Result<Option<String>, sqlx::Error> {
+    let body = sqlx::query_scalar!(
+        r#"
+        SELECT m.body_html_sanitized
+        FROM email_messages m
+        WHERE m.id = $1 AND m.link_id = ANY($2) AND m.is_draft AND NOT m.is_sent
+        "#,
+        message_id,
+        link_ids,
+    )
+    .fetch_optional(pool)
+    .await?;
+    Ok(body.flatten())
+}
+
 /// Those of `message_ids` that are unsent drafts in one of `link_ids`.
 #[tracing::instrument(err, skip_all, fields(email.messages = message_ids.len()))]
 pub(crate) async fn unsent_draft_ids(

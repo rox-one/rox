@@ -2707,6 +2707,19 @@ should keep the original checked states and text, and sending it again should
 produce one marker per item. Copying a checklist from the editor keeps the
 ordinary clipboard export.
 
+## Pictures in drafts an agent writes
+
+In a draft an agent, a routine or an artifact's page saves, a picture from
+another site is stored as a link that carries the picture's description, or the
+site's name without one (`email_core`'s `service/draft/outside_pictures.rs`).
+Pictures attached to the message, files uploaded to Rox, and pictures the draft
+already had when the agent edited it stay. A draft a person writes keeps every
+picture, and so does an email a person confirms and sends.
+
+Check it with the SDK: save a draft with an outside picture, open it in the
+composer, and see the link, with no request to the picture's site. To show the
+picture itself, an agent uploads it to Rox first and uses the address it gets.
+
 ## Email reminders
 
 Email's **Reminders** tab contains original conversations with active snoozes,

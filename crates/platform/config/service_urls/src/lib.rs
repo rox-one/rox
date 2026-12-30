@@ -9,10 +9,12 @@
 //! before falling back to its `local`, `dev`, or `prod` default.
 
 mod endpoints;
+mod static_files;
 #[cfg(test)]
 mod test;
 
 pub use endpoints::*;
+pub use static_files::{StaticFileHosts, StaticFileHostsErr};
 
 use std::{borrow::Cow, fmt, ops::Deref};
 

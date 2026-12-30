@@ -17,13 +17,13 @@ use {
     frecency_outbound::postgres::FrecencyPgStorage,
 };
 
-const PRIMARY_INBOX: Uuid = Uuid::from_u128(0xa1111111_1111_1111_1111_111111111111);
+pub(super) const PRIMARY_INBOX: Uuid = Uuid::from_u128(0xa1111111_1111_1111_1111_111111111111);
 const ALT_INBOX: Uuid = Uuid::from_u128(0xa2222222_2222_2222_2222_222222222222);
 const ALT_THREAD: Uuid = Uuid::from_u128(0xd2222222_0000_0000_0000_000000000002);
 const MESSAGE_IN_PRIMARY: Uuid = Uuid::from_u128(0xe1111111_0000_0000_0000_000000000001);
-const MESSAGE_IN_ALT: Uuid = Uuid::from_u128(0xe2222222_0000_0000_0000_000000000002);
+pub(super) const MESSAGE_IN_ALT: Uuid = Uuid::from_u128(0xe2222222_0000_0000_0000_000000000002);
 
-fn service(
+pub(super) fn service(
     pool: Pool<Postgres>,
 ) -> EmailServiceImpl<
     EmailPgRepo,
@@ -52,7 +52,7 @@ fn service(
     })
 }
 
-fn caller() -> RoxUserIdStr<'static> {
+pub(super) fn caller() -> RoxUserIdStr<'static> {
     RoxUserIdStr::parse_from_str("macro|user1@test.com").unwrap()
 }
 
@@ -63,7 +63,7 @@ fn reply_to(replying_to_id: Uuid) -> SendingInboxRequest<'static> {
     }
 }
 
-fn reply_input(replying_to_id: Uuid) -> CreateDraftInput {
+pub(super) fn reply_input(replying_to_id: Uuid) -> CreateDraftInput {
     CreateDraftInput {
         frozen_signature_html: None,
         draft_generation: 0,
