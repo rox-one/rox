@@ -37,6 +37,7 @@ service_urls = { workspace = true }
 sqlx = { workspace = true }
 sqs_client = { workspace = true, features = ["document", "email", "sfs_delete"] }
 static_file_service_client = { workspace = true }
+sync_service_client = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }

@@ -16,6 +16,7 @@ scheduled Lambdas; use one or the other, not both.
 | `link-attempts` | Sign-in and mailbox link attempts older than a day | the user link cleanup Lambda |
 | `email-attachments` | Queues stored attachment copies whose email is gone and whose file nothing else shows; the email workers erase them | the email SFS delete Lambda |
 | `email-pictures` | Stored pictures of emails and photos of contacts that nothing uses, a day after a first run set them aside | nothing; hosted environments keep them |
+| `message-files` | Uploaded pictures, videos and sounds of deleted messages, and of attachments an edit took away, that nothing else uses | nothing; hosted environments keep them |
 
 Two sweeps are not jobs here:
 
@@ -60,10 +61,40 @@ another mailbox also has stays. Things to know before the first run:
 Don't use `find_unused_sfs_ids` and `cleanup_unused_sfs` for this: they take contact
 photos and signature pictures for unused.
 
+### Files of deleted messages
+
+Deleting a message deletes its attachment rows at once and records the uploaded files in
+`comms_removed_files`. A forwarded message, a document or a profile may show the same file,
+and the static file service can't tell. So `message-files` looks at a file a day later, and
+erases it only when all of this holds:
+
+1. A sender of the deleted messages uploaded it. A message can name any file.
+2. No table names it. The columns come from the database's catalog, so a new one is
+   searched too; the few tables that only record stored bytes are left out by name in
+   `message_files/table_uses.rs`.
+3. No document, whiteboard or description shows it, in trash or not. They are read from the
+   sync service. One without content there was last edited while it was a stored object; it
+   holds every file sent before that edit.
+
+A file that fails the second or third is `held` and looked at again 30 days later; one that
+fails the first is `held` in a preview and then forgotten, and stays. Things to know:
+
+- It reads the whole database once, smallest tables first, and every document. An erasing
+  run does so twice. When no file is due it reads nothing. When the time is up, or a service
+  doesn't answer, it changes nothing and fails.
+- Logs, exports and notifications that name a file hold it for as long as they exist.
+- Earlier versions of a document, and files uploaded as documents (such as an HTML page)
+  that load the file by its address, are not searched.
+- Messages deleted before `comms_removed_files` existed are not recorded there, and their
+  attachment rows remain, so their files stay. Files of a deleted channel, and pictures
+  written into a message's text, are not recorded either.
+
 ## Preview
 
 Without `--execute` the program only counts and lists. Its database sessions are
 read-only, and it opens no connection to the event broker, the queues, or file storage.
+`message-files` is the exception: its preview asks the static file service who uploaded a
+file and reads documents from the sync service. It changes nothing in either.
 
 ```sh
 data_cleanup chats documents projects crm-trash
@@ -72,7 +103,8 @@ data_cleanup chats --list 200 --json
 
 `due` is everything that may be erased now. `held` is old enough but kept: a project with
 an unexpired descendant, a link attempt whose identity link still has to be released, a
-picture whose file can't be told, or an attachment copy whose file something still shows.
+picture whose file can't be told, or an attachment copy or a deleted message's file that
+something still shows.
 The list has ids and dates, never names.
 
 ## Erase
@@ -110,7 +142,10 @@ The program reads the variables the services use, each only by a job that needs 
 | `ENVIRONMENT` | every job with `--execute` |
 | `KAFKA_BROKERS` | `chats`, `documents`, `projects`, `crm-trash` with `--execute` |
 | the AWS settings | `documents` and `email-attachments` with `--execute` |
-| `INTERNAL_AUTH_KEY` | `email-pictures` with `--execute`, to delete files from the static file service |
+| `INTERNAL_AUTH_KEY` | `email-pictures` with `--execute`, to delete files from the static file service; `message-files`, in a preview too, for the static file and sync services |
+
+The addresses of both services follow `ENVIRONMENT`; a self-hosted server sets
+`OVERRIDE_STATIC_FILE_SERVICE_URL` and `OVERRIDE_SYNC_SERVICE_URL`.
 
 ## Timer
 
@@ -138,6 +173,8 @@ they erase nothing and exit with 1, every night. Give that service `--max-second
 (the most allowed) and `TimeoutStartSec=130min`; at 40 µs an email that is about 45 million
 emails for the two jobs together. `email-pictures` erases a picture only on a second run,
 a day after the first.
+
+`message-files` belongs in that service too, on days with little load: it reads every table.
 
 Keep it clear of the backup's time, so a backup holds a day's data before its cleanup.
 Disabling the timer stops all erasing; queued documents and attachments are still erased.

@@ -9688,6 +9688,7 @@ dependencies = [
  "sqlx",
  "sqs_client",
  "static_file_service_client",
+ "sync_service_client",
  "tokio",
  "tracing",
  "tracing-subscriber",

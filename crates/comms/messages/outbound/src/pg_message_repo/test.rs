@@ -9,6 +9,7 @@ use std::sync::Arc;
 const USER: &str = "macro|message-test@example.com";
 
 mod initiative;
+mod removed_files;
 mod schema_drop;
 mod thread_moves;
 

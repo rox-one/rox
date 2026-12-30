@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM comms_attachments\n               WHERE entity_type IN ('static/image', 'static/video', 'static/audio')\n                 AND entity_id = $1\n           ) OR EXISTS (\n               SELECT 1 FROM comms_removed_files WHERE file_id = $2 AND check_at > $3\n           ) AS \"taken_up!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "taken_up!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3d877c2a206f46e3b5e2b5853e56e47abdac66124937112cecb15ce95bb3972a"
+}

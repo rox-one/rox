@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, \"updatedAt\" AT TIME ZONE 'UTC' AS edited_at,\n               \"contentLocation\" IS NOT DISTINCT FROM 'sync_service' AS \"synced!\"\n           FROM \"Document\"\n           WHERE \"contentLocation\" = 'sync_service' OR \"fileType\" IN ('md', 'canvas', 'spreadsheet')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "edited_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "synced!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "d145d33b292946f627f03b89bcb90d48faa8b2f7df8684b9feb9a121975d85fd"
+}

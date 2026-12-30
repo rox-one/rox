@@ -11,4 +11,5 @@ module per endpoint. A new endpoint needs its matching handler in
   the active Notion import: it takes a signed owner token and the inspected
   revision. Ordinary callers use `update_document`.
 - `document_state::current_state` (state-only `/snapshot`, 256 MiB cap) and
-  `version` serve server readers and answer `None` without a room.
+  `version` serve server readers and answer `None` without a room, as does
+  `get_raw::find_raw`, the content as JSON.

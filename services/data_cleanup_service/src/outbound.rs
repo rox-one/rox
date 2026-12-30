@@ -6,6 +6,7 @@ pub mod documents;
 pub mod email_attachments;
 pub mod email_pictures;
 pub mod link_attempts;
+pub mod message_files;
 pub mod notifications;
 pub mod projects;
 pub mod session;

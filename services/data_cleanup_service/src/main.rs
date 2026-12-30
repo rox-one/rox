@@ -19,15 +19,16 @@ use rox_env_var::env_vars;
 use rox_event_broker_outbound::{
     kafka_event_publisher::KafkaEventPublisher, spawner::GlobalSpawner,
 };
-use service_urls::StaticFileServiceUrl;
+use service_urls::{StaticFileServiceUrl, SyncServiceUrl};
 use sqlx::PgPool;
 use static_file_service_client::StaticFileServiceClient;
+use sync_service_client::SyncServiceClient;
 
 use domain::{Bounds, Due, Erased, Job, JobReport, Mode};
 use inbound::Cli;
 use outbound::{
     EventBroker, chats, crm_trash, documents, email_attachments, email_pictures, link_attempts,
-    notifications, projects, session,
+    message_files, notifications, projects, session,
 };
 
 env_vars! {
@@ -174,6 +175,9 @@ async fn due(job: Job, pool: &PgPool, bounds: &Bounds) -> Result<Due, Report> {
         Job::LinkAttempts => link_attempts::due(pool, bounds).await,
         Job::EmailAttachments => email_attachments::due(pool, bounds).await,
         Job::EmailPictures => email_pictures::due(pool, bounds).await,
+        Job::MessageFiles => {
+            message_files::due(pool, &stored_files()?, &document_contents()?, bounds).await
+        }
     }
 }
 
@@ -198,16 +202,27 @@ async fn erase(job: Job, pool: &PgPool, bounds: &Bounds) -> Result<(Erased, bool
                 .sfs_delete_queue(rox_queues::SfsDeleteQueue::new().as_ref());
             email_attachments::erase(pool, &queue, bounds).await?
         }
-        Job::EmailPictures => {
-            let files = StaticFileServiceClient::try_new_without_redirects(
-                InternalAuthKey::new()?.as_ref().to_owned(),
-                StaticFileServiceUrl::new()?.to_string(),
-            )
-            .into_rootcause()?;
-            email_pictures::erase(pool, &files, bounds).await?
+        Job::EmailPictures => email_pictures::erase(pool, &stored_files()?, bounds).await?,
+        Job::MessageFiles => {
+            message_files::erase(pool, &stored_files()?, &document_contents()?, bounds).await?
         }
     };
     Ok((erased, true))
+}
+
+fn stored_files() -> Result<StaticFileServiceClient, Report> {
+    StaticFileServiceClient::try_new_without_redirects(
+        InternalAuthKey::new()?.as_ref().to_owned(),
+        StaticFileServiceUrl::new()?.to_string(),
+    )
+    .into_rootcause()
+}
+
+fn document_contents() -> Result<SyncServiceClient, Report> {
+    Ok(SyncServiceClient::new_without_redirects(
+        InternalAuthKey::new()?.as_ref().to_owned(),
+        SyncServiceUrl::new()?.to_string(),
+    ))
 }
 
 fn event_broker() -> Result<EventBroker, Report> {

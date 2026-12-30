@@ -32,4 +32,6 @@ Lambdas instead (`services/deleted_item_poller_service` and the others in the
   erases leaves only and holds a project with an unexpired descendant.
 - A new column that can hold a static file's URL or id goes into
   `outbound/stored_file_uses.rs`, or `email-pictures` and `email-attachments` erase
-  files it uses.
+  files it uses. `message-files` reads the columns from the catalog instead; a table that
+  only records stored bytes goes into `NOT_USES` in `outbound/message_files/table_uses.rs`,
+  or it holds every file.

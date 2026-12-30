@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 mod historical;
+mod removed_files;
 mod timeline;
 
 #[cfg(test)]
@@ -346,14 +347,9 @@ impl PgMessageRepository {
                     added.push((entity_type, attachment));
                 }
             }
-            sqlx::query!(
-                "DELETE FROM comms_attachments WHERE message_id = $1 AND NOT (id = ANY($2))",
-                id,
-                &retained
-            )
-            .execute(&mut **tx)
-            .await
-            .map_err(database_error)?;
+            if retained.len() < existing.len() {
+                removed_files::remove_attachments_in(tx, &[id], &retained).await?;
+            }
             // These rows share the transaction's created_at, so reads fall back to
             // the id for their order. `now_v7` ids rise in the order they are made.
             for (entity_type, attachment) in added {
@@ -510,8 +506,9 @@ impl PgMessageRepository {
         .map_err(database_error)?
         .ok_or(MessageError::NotFound)?;
         if delete {
-            sqlx::query!("UPDATE comms_messages SET deleted_at = COALESCE(deleted_at, now()), updated_at = now(), content = '' WHERE id = $1 OR thread_id = $1", root_id)
-                .execute(&mut **tx).await.map_err(database_error)?;
+            let messages = sqlx::query_scalar!("UPDATE comms_messages SET deleted_at = COALESCE(deleted_at, now()), updated_at = now(), content = '' WHERE id = $1 OR thread_id = $1 RETURNING id", root_id)
+                .fetch_all(&mut **tx).await.map_err(database_error)?;
+            removed_files::remove_attachments_in(tx, &messages, &[]).await?;
             if matches!(state.anchor, Some(ThreadAnchor::PdfPlaceable { .. })) {
                 sqlx::query!(
                     r#"DELETE FROM "PdfPlaceableCommentAnchor" WHERE root_id = $1"#,
@@ -914,6 +911,7 @@ impl MessageRepository for PgMessageRepository {
         Self::lock_message(&mut tx, parent, id).await?;
         sqlx::query!("UPDATE comms_messages SET content = '', deleted_at = now(), updated_at = now() WHERE id = $1", id)
             .execute(&mut *tx).await.map_err(database_error)?;
+        removed_files::remove_attachments_in(&mut tx, &[id], &[]).await?;
         let message = Self::require_message_in(&mut tx, parent, id).await?;
         tx.commit().await.map_err(database_error)?;
         Ok(message)
