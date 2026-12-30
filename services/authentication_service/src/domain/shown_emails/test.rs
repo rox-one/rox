@@ -22,23 +22,18 @@ impl MailboxAddresses for Mailboxes {
         let asked: Vec<&str> = agents.iter().map(|agent| agent.as_ref()).collect();
         assert_eq!(
             asked,
-            vec![
-                "macro|ada-1@agents.macro.invalid",
-                "macro|bo-2@agents.macro.invalid"
-            ],
+            vec![ADA, BO],
             "only agent teammates' mailboxes are read, in one batch"
         );
 
         Ok(vec![MailboxAddress {
-            agent: RoxUserIdStr::parse_from_str("macro|ada-1@agents.macro.invalid")
-                .unwrap()
-                .into_owned(),
+            agent: RoxUserIdStr::parse_from_str(ADA).unwrap().into_owned(),
             address: "ada@agents.example.com".to_owned(),
         }])
     }
 }
 
-/// Lin is shown by a Rox address; everybody else by their own.
+/// Lin is written to at a Rox address, Grace only has one, Max has no handle.
 struct People {
     unavailable: bool,
 }
@@ -46,21 +41,40 @@ struct People {
 impl PersonAddresses for People {
     type Err = std::io::Error;
 
-    async fn chosen_addresses(
+    async fn rox_addresses(
         &self,
         people: &[String],
-    ) -> Result<HashMap<String, String>, Self::Err> {
+    ) -> Result<HashMap<String, RoxAddress>, Self::Err> {
         if self.unavailable {
             return Err(std::io::Error::other("database down"));
         }
 
         Ok(people
             .iter()
-            .filter(|id| *id == "macro|lin.private@example.com")
-            .map(|id| (id.clone(), "lin@rox.one".to_owned()))
+            .filter_map(|id| {
+                let (address, takes_mail) = match id.as_str() {
+                    LIN => ("lin@rox.one", true),
+                    GRACE => ("grace@rox.one", false),
+                    _ => return None,
+                };
+                let address = address.to_owned();
+                Some((
+                    id.clone(),
+                    RoxAddress {
+                        address,
+                        takes_mail,
+                    },
+                ))
+            })
             .collect())
     }
 }
+
+const LIN: &str = "macro|lin.private@example.com";
+const GRACE: &str = "macro|grace@example.com";
+const MAX: &str = "macro|max@example.com";
+const ADA: &str = "macro|ada-1@agents.macro.invalid";
+const BO: &str = "macro|bo-2@agents.macro.invalid";
 
 fn name(id: &str) -> UserName {
     UserName {
@@ -70,102 +84,114 @@ fn name(id: &str) -> UserName {
         is_agent: false,
         status: AccountStatus::Active,
         email: None,
+        email_takes_mail: false,
         title: None,
     }
 }
 
-#[tokio::test]
-async fn an_agent_shows_its_mailbox_address_and_a_person_their_email() {
-    let shown = ShownEmails::new(
-        Mailboxes { unavailable: false },
-        People { unavailable: false },
-    );
-    let mut names = vec![
-        name("macro|Grace@Example.com"),
-        name("macro|ada-1@agents.macro.invalid"),
-        name("macro|bo-2@agents.macro.invalid"),
-        name("0190c1a2-0000-7000-8000-000000000000"),
-    ];
+fn shown_emails(mailboxes_down: bool, people_down: bool) -> ShownEmails<Mailboxes, People> {
+    ShownEmails::new(
+        Mailboxes {
+            unavailable: mailboxes_down,
+        },
+        People {
+            unavailable: people_down,
+        },
+    )
+}
 
+/// The address each name shows, and whether it takes mail.
+async fn filled(
+    shown: ShownEmails<Mailboxes, People>,
+    mut names: Vec<UserName>,
+) -> Vec<Option<(String, bool)>> {
     shown.fill(&mut names).await;
+    names
+        .into_iter()
+        .map(|name| {
+            let takes_mail = name.email_takes_mail;
+            assert!(name.email.is_some() || !takes_mail);
+            Some((name.email?, takes_mail))
+        })
+        .collect()
+}
 
-    let emails: Vec<Option<&str>> = names.iter().map(|name| name.email.as_deref()).collect();
+fn address(address: &str, takes_mail: bool) -> Option<(String, bool)> {
+    Some((address.to_owned(), takes_mail))
+}
+
+#[tokio::test]
+async fn nobody_is_shown_by_the_address_they_sign_in_with() {
+    let names = ["macro|Lin.Private@Example.com", GRACE, MAX, ADA, BO].map(name);
+    let not_an_account = name("0190c1a2-0000-7000-8000-000000000000");
+
+    let shown = filled(
+        shown_emails(false, false),
+        names.into_iter().chain([not_an_account]).collect(),
+    )
+    .await;
+
     assert_eq!(
-        emails,
+        shown,
         vec![
-            Some("Grace@Example.com"),
-            Some("ada@agents.example.com"),
+            address("lin@rox.one", true),
+            address("grace@rox.one", false),
+            None,
+            address("ada@agents.example.com", true),
             None,
             None,
         ],
-        "a person's email is unchanged, an agent without a mailbox shows none, \
-         and an id that is not an account id shows none"
+        "a person without a handle, an agent without a mailbox and an id that \
+         is not an account id show none"
+    );
+}
+
+#[tokio::test]
+async fn someone_invited_by_address_keeps_it_until_they_have_an_account() {
+    let invited = UserName {
+        status: AccountStatus::NoAccount,
+        ..name("macro|New.Person@example.com")
+    };
+
+    assert_eq!(
+        filled(shown_emails(false, false), vec![invited]).await,
+        vec![address("New.Person@example.com", true)]
     );
 }
 
 #[tokio::test]
 async fn agents_show_no_address_when_mailboxes_cannot_be_read() {
-    let shown = ShownEmails::new(
-        Mailboxes { unavailable: true },
-        People { unavailable: false },
-    );
-
-    let emails = shown
-        .emails(&[
-            "macro|grace@example.com",
-            "macro|ada-1@agents.macro.invalid",
-        ])
-        .await;
-
     assert_eq!(
-        emails,
-        vec![Some("grace@example.com".to_owned()), None],
+        filled(shown_emails(true, false), vec![name(LIN), name(ADA)]).await,
+        vec![address("lin@rox.one", true), None],
         "the names still answer, and the placeholder is never shown"
     );
 }
 
 #[tokio::test]
-async fn a_person_who_chose_a_rox_address_never_shows_the_one_they_sign_in_with() {
-    let shown = ShownEmails::new(
-        Mailboxes { unavailable: false },
-        People { unavailable: false },
-    );
-
-    let emails = shown
-        .emails(&["macro|Lin.Private@example.com", "macro|grace@example.com"])
-        .await;
-
+async fn nobodys_email_is_shown_while_their_address_cannot_be_read() {
     assert_eq!(
-        emails,
-        vec![
-            Some("lin@rox.one".to_owned()),
-            Some("grace@example.com".to_owned()),
-        ]
+        filled(shown_emails(false, true), vec![name(LIN), name(MAX)]).await,
+        vec![None, None]
     );
-}
-
-#[tokio::test]
-async fn nobodys_email_is_shown_while_their_choice_cannot_be_read() {
-    let shown = ShownEmails::new(
-        Mailboxes { unavailable: false },
-        People { unavailable: true },
-    );
-
-    let emails = shown.emails(&["macro|lin.private@example.com"]).await;
-
-    assert_eq!(emails, vec![None]);
 }
 
 #[tokio::test]
 async fn a_chosen_address_never_falls_back_to_the_sign_in_one() {
-    let shown =
-        |unavailable| ShownEmails::new(Mailboxes { unavailable: false }, People { unavailable });
-
     let lin = "macro|Lin.Private@example.com";
-    assert_eq!(
-        shown(false).chosen(lin).await.as_deref(),
-        Some("lin@rox.one")
-    );
-    assert_eq!(shown(false).chosen("macro|max@example.com").await, None);
-    assert_eq!(shown(true).chosen(lin).await, None);
+    let chosen = async |down, id| shown_emails(false, down).chosen(id).await;
+
+    assert_eq!(chosen(false, lin).await.as_deref(), Some("lin@rox.one"));
+    assert_eq!(chosen(false, GRACE).await, None, "she did not choose it");
+    assert_eq!(chosen(false, MAX).await, None);
+    assert_eq!(chosen(true, lin).await, None);
+}
+
+#[tokio::test]
+async fn people_see_their_own_address() {
+    let own = async |id| shown_emails(false, false).own(id).await;
+
+    assert_eq!(own(LIN).await.as_deref(), Some("lin@rox.one"));
+    assert_eq!(own(GRACE).await.as_deref(), Some("grace@example.com"));
+    assert_eq!(own(MAX).await.as_deref(), Some("max@example.com"));
 }

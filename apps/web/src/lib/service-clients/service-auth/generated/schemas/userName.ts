@@ -8,13 +8,20 @@ import type { AccountStatus } from './accountStatus.ts';
 
 export interface UserName {
   /**
-   * The address to show and copy for this account. A person's is the
-   * email their id carries; an agent teammate's is its mailbox address,
-   * and it has none until its mailbox is made. Never an address under
-   * `.invalid`, the placeholder an agent teammate's account is made with.
+   * The address to show and copy for this account. A person's is their Rox
+   * address, and they have none without a handle; an agent teammate's is
+   * its mailbox address, and it has none until its mailbox is made. Someone
+   * invited by address who has no account yet keeps that address. Never the
+   * email another person signs in with, nor an address under `.invalid`,
+   * the placeholder an agent teammate's account is made with.
    * @nullable
    */
   email?: string | null;
+  /**
+   * Whether letters may be addressed to `email`. A person's Rox address
+   * takes mail once they chose to be written to at it.
+   */
+  email_takes_mail?: boolean;
   /** @nullable */
   first_name?: string | null;
   id: string;

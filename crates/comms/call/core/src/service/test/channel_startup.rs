@@ -306,7 +306,7 @@ async fn a_ringing_phone_never_names_a_hidden_address() {
     for (name, shown, expected) in [
         (Some("Lin"), Ok(Some("lin@rox.one")), "Lin"),
         (None, Ok(Some("lin@rox.one")), "lin@rox.one"),
-        (None, Ok(None), "lin.private@example.com"),
+        (None, Ok(None), "Someone"),
         (None, Err(()), "Someone"),
     ] {
         let mut repo = MockCallRepository::new();

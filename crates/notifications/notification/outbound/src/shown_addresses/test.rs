@@ -56,7 +56,7 @@ impl NotificationSender for &'static Sent {
     }
 }
 
-/// Lin is shown by a Rox address, Grace by her own.
+/// Both have a Rox address. Lin chose to be written to at it, Grace did not.
 async fn people(db: &PgPool) {
     for (email, handle, show) in [(LIN, "lin", true), (GRACE, "grace", false)] {
         sqlx::raw_sql(&format!(
@@ -120,13 +120,36 @@ async fn a_letter_never_names_a_hidden_address(db: PgPool) {
     assert_eq!(
         content.body,
         format!("<a href=\"mailto:lin@rox.one\">lin@rox.one</a> and {GRACE}"),
-        "an address nobody hid stays as it is"
+        "a reader's own address stays as it is"
     );
     assert_eq!(content.text.as_deref(), Some("Write to lin@rox.one."));
     assert_eq!(content.from_name.as_deref(), Some("lin@rox.one"));
     assert_eq!(
         content.reply_to.as_ref().map(|to| to.0.email_str()),
         Some("lin@rox.one")
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn an_answer_never_goes_to_a_rox_address_that_takes_no_mail(db: PgPool) {
+    people(&db).await;
+    let sent: &'static Sent = Box::leak(Box::default());
+    let content = EmailContent {
+        subject: format!("{GRACE} invited you"),
+        reply_to: Some(EmailStr::parse_from_str(GRACE).unwrap().into_owned()),
+        ..letter()
+    };
+
+    ShownAddresses::new(sent, db)
+        .send_email(user(LIN), "team_invite", &content)
+        .await
+        .unwrap();
+
+    let letters = sent.letters.lock().unwrap();
+    assert_eq!(letters[0].subject, "grace@rox.one invited you");
+    assert!(
+        letters[0].reply_to.is_none(),
+        "neither the private address nor one that may not reach her"
     );
 }
 

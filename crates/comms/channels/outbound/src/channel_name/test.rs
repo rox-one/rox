@@ -1176,20 +1176,21 @@ async fn list_names(
     )
     .await
     .map_err(|error| anyhow::anyhow!("{error:?}"))?;
-    Ok(names.iter().filter_map(UserName::display_name).collect())
+    let mut names: Vec<String> = names.iter().filter_map(UserName::display_name).collect();
+    names.sort();
+    Ok(names)
 }
 
-/// A person who is shown by their Rox address and has no name is known by its
-/// handle: the login address names no direct chat, and does not find one.
+/// A person with a Rox handle and no name is known by it: the login address names no direct chat, and does not find one.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
-async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
+async fn a_direct_chat_with_a_nameless_person_goes_by_their_handle(
     pool: PgPool,
 ) -> anyhow::Result<()> {
     let hidden = RoxUserIdStr::parse_from_str("macro|login.private@example.org")?.into_owned();
-    let shown_as_is = RoxUserIdStr::parse_from_str("macro|grace@example.org")?.into_owned();
+    let other = RoxUserIdStr::parse_from_str("macro|person@example.org")?.into_owned();
     for (email, handle, shown, chat) in [
         ("login.private@example.org", "lin", true, channel(1)),
-        ("grace@example.org", "gracehandle", false, channel(2)),
+        ("person@example.org", "grace", false, channel(2)),
     ] {
         sqlx::raw_sql(&format!(
             r#"
@@ -1222,8 +1223,8 @@ async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
 
     let names = batch_resolve_channel_names(&pool, &[channel(1), channel(2)], viewer()).await?;
     assert_eq!(names[&channel(1)], "lin");
-    assert_eq!(names[&channel(2)], "grace", "nobody hid this address");
-    assert_eq!(list_names(&pool, &hidden, &shown_as_is).await?, ["lin"]);
+    assert_eq!(names[&channel(2)], "grace");
+    assert_eq!(list_names(&pool, &hidden, &other).await?, ["grace", "lin"]);
 
     // A name left blank is no name.
     sqlx::query(
@@ -1235,14 +1236,14 @@ async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
     .await?;
     let names = batch_resolve_channel_names(&pool, &[channel(1)], viewer()).await?;
     assert_eq!(names[&channel(1)], "lin");
-    assert_eq!(list_names(&pool, &hidden, &shown_as_is).await?, ["lin"]);
+    assert_eq!(list_names(&pool, &hidden, &other).await?, ["grace", "lin"]);
 
     sqlx::query("UPDATE rox_user_info SET first_name = 'Lin', last_name = 'Example'")
         .execute(&pool)
         .await?;
     assert_eq!(
-        list_names(&pool, &hidden, &shown_as_is).await?,
-        ["Lin Example"],
+        list_names(&pool, &hidden, &other).await?,
+        ["Lin Example", "grace"],
         "a name comes first"
     );
     sqlx::query("DELETE FROM rox_user_info")
@@ -1252,6 +1253,7 @@ async fn a_direct_chat_with_a_nameless_person_goes_by_their_shown_address(
     for (term, found) in [
         ("lin", Some(channel(1))),
         ("login", None),
+        ("person", None),
         ("grace", Some(channel(2))),
     ] {
         let patterns = substring_patterns(term);
