@@ -8,6 +8,7 @@ import {
   messageCardRoute,
 } from '@app/features/agent-cards/core/message-card-route';
 import { ExclusiveSlot } from '@app/lib/extension-host/views/extension-slot';
+import { ExternalMedia } from '@core/component/ExternalMedia';
 import { displayImageUrl } from '@core/util/imageProxy';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import type { CodeNode } from '@lexical/code';
@@ -92,6 +93,11 @@ import {
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { replaceCitations } from '../../citationsUtils';
+import {
+  ExternalContent,
+  type ExternalContentPolicy,
+  InertTextContext,
+} from '../../context/ExternalContentContext';
 import { MarkdownHostContext } from '../../context/MarkdownHostContext';
 import { MarkdownImageSourceContext } from '../../context/MarkdownImageSourceContext';
 import '../../styles.css';
@@ -774,7 +780,16 @@ const Image: TypedRenderableEntity<ImageNode> = {
       : undefined;
     const imageSource = useContext(MarkdownImageSourceContext);
     if (!imageSource || image.srcType !== 'url') {
-      return ImageDecorator({ ...image, inline, linked, maxWidth });
+      return (
+        <ExternalMedia
+          kind="image"
+          media={image}
+          alt={image.alt}
+          linked={linked}
+        >
+          {() => ImageDecorator({ ...image, inline, linked, maxWidth })}
+        </ExternalMedia>
+      );
     }
     // If the surface's own source cannot serve it, the image proxy tries
     // next, then the image stays the link a reader can still follow. Each is
@@ -800,25 +815,38 @@ const Image: TypedRenderableEntity<ImageNode> = {
     const source = imageSource(image.url);
     const proxyUrl = displayImageUrl(image.url);
     const shown = { ...image, inline, linked, maxWidth, openOnClick: true };
-    return ImageDecorator({
-      ...shown,
-      source,
-      errorFallback:
-        source.src === proxyUrl
-          ? link
-          : () =>
-              ImageDecorator({
-                ...shown,
-                source: { src: proxyUrl, credentials: false },
-                errorFallback: link,
-              }),
-    });
+    return (
+      <ExternalMedia kind="image" media={image} alt={image.alt} linked={linked}>
+        {() =>
+          ImageDecorator({
+            ...shown,
+            source,
+            errorFallback:
+              source.src === proxyUrl
+                ? link
+                : () =>
+                    ImageDecorator({
+                      ...shown,
+                      source: { src: proxyUrl, credentials: false },
+                      errorFallback: link,
+                    }),
+          })
+        }
+      </ExternalMedia>
+    );
   },
 };
 
 const Video: TypedRenderableEntity<VideoNode> = {
   guard: (node: LexicalNode): node is VideoNode => node.__type === 'video',
-  render: (props) => VideoDecorator(props.node.exportComponentProps()),
+  render: (props) => {
+    const video = props.node.exportComponentProps();
+    return (
+      <ExternalMedia kind="video" media={video}>
+        {() => VideoDecorator(video)}
+      </ExternalMedia>
+    );
+  },
 };
 
 function parseMessageDirective(raw: string):
@@ -1415,11 +1443,13 @@ function Document(
         inert={props.inert}
       >
         <PromptBlocksContext.Provider value={props.promptBlocks ?? true}>
-          <MapRender
-            children={props.rootNode.getChildren()}
-            theme={props.theme}
-            lazy={props.lazy}
-          />
+          <InertTextContext.Provider value={props.inert ?? false}>
+            <MapRender
+              children={props.rootNode.getChildren()}
+              theme={props.theme}
+              lazy={props.lazy}
+            />
+          </InertTextContext.Provider>
         </PromptBlocksContext.Provider>
       </div>
     </>
@@ -1712,6 +1742,8 @@ export function StaticMarkdownContext(props: {
   lazy?: boolean;
   /** The surface outside any block, e.g. a channel in the channels shell. */
   host?: BlockName;
+  /** How the text inside treats addresses outside Rox; see `ExternalContent`. */
+  externalContent?: ExternalContentPolicy;
 }) {
   const mergedTheme = () => {
     if (!props.theme) return baseTheme;
@@ -1731,7 +1763,13 @@ export function StaticMarkdownContext(props: {
       }}
     >
       <MarkdownHostContext.Provider value={props.host}>
-        {props.children}
+        <Show when={props.externalContent} fallback={props.children}>
+          {(policy) => (
+            <ExternalContent policy={policy()}>
+              {props.children}
+            </ExternalContent>
+          )}
+        </Show>
       </MarkdownHostContext.Provider>
     </context.Provider>
   );

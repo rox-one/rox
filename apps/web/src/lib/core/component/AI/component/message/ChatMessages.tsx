@@ -208,7 +208,7 @@ export function ChatMessages(props: ChatMessagesProps) {
     !generatingMessage();
 
   return (
-    <StaticMarkdownContext theme={aiChatTheme}>
+    <StaticMarkdownContext theme={aiChatTheme} externalContent="on-press">
       <div
         class="relative flex flex-col w-full px-2 pt-2 gap-y-6 text-base"
         ref={messagesRef}

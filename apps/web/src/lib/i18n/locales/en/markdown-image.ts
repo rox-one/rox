@@ -37,6 +37,9 @@ export default {
   errorMissing: "This image doesn't exist",
   errorGone: 'This image was deleted',
   errorFallback: "This image couldn't be loaded",
+  // A file from another site, shown once the reader asks for it.
+  loadImage: 'Load image from {{host}}',
+  loadVideo: 'Load video from {{host}}',
   // Comments on an image.
   comment: 'Comment',
   commentCount: {

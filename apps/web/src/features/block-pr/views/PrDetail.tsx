@@ -425,7 +425,7 @@ export function PrDescription(props: {
   return (
     <Show when={description()}>
       {(markdown) => (
-        <StaticMarkdownContext>
+        <StaticMarkdownContext externalContent="automatic">
           <div class="ph-no-capture text-sm wrap-break-word max-w-full overflow-x-auto">
             <StaticMarkdown markdown={markdown()} target="internal" />
           </div>
