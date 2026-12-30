@@ -13,7 +13,6 @@ import {
   useBlockEntityCommands,
 } from '@app/features/next-soup/actions';
 import { AgentDmRuntimeStatus } from '@app/features/runtime-sharing/views/AgentDmRuntimeStatus';
-import { SupportConversationTitle } from '@app/features/support-desk/views/support-conversation';
 import { MemberSupportPeople } from '@app/features/support-desk/views/support-people';
 import { useTeammateSidebar } from '@app/features/teammate-sidebar/context/teammate-sidebar';
 import { useHeaderScreenHarnessId } from '@app/features/teammate-sidebar/primitives/header-screen';
@@ -476,14 +475,10 @@ export function NewChannelBlockAdapter(props: BlockChannelProps) {
   return (
     <SupportConversationBlock
       channelId={blockId}
-      header={(channel) => (
+      showRole={!isTouchDevice()}
+      header={(title) => (
         <SplitHeaderLeft>
-          <HeaderIsland class="shrink">
-            <SupportConversationTitle
-              channel={channel}
-              showRole={!isTouchDevice()}
-            />
-          </HeaderIsland>
+          <HeaderIsland class="shrink">{title}</HeaderIsland>
         </SplitHeaderLeft>
       )}
     >
