@@ -206,6 +206,12 @@ pub(crate) const FUNCTIONAL_TEST_SHARDS: u8 = 2;
 /// under ~10m.
 pub(crate) const PPTX_TEST_SHARDS: u8 = 4;
 
+/// Vitest's main process keeps every file's results, and with passing tests'
+/// console output that outgrew Node's default 4 GB heap: one third of the suite
+/// is enough. Runs also pass `--silent=passed-only`, which drops that output.
+/// The smallest machine these jobs get, GitHub's hosted one, has 16 GB.
+const VITEST_HEAP: (&str, &str) = ("NODE_OPTIONS", "--max-old-space-size=8192");
+
 /// Where each Vitest shard writes its JUnit report.
 const VITEST_JUNIT: xtask_paths::RuntimePath<'static> =
     xtask_paths::runtime_path!("/tmp/main-tests-reports/vitest.xml");
@@ -761,14 +767,12 @@ fn drop_remote_cache_token() -> Step<Run> {
 /// requests' module cache and the local volume WASM package cache (no HTTP
 /// cache, because the remote cache token was dropped in the previous step).
 /// A merge-train batch, or a change to a file most tests import, can select
-/// nearly the whole suite in one unsharded run. Vitest's main process keeps every
-/// file's results, and with passing tests' console output that outgrew Node's
-/// default 4 GB heap; the Mid runner has 32 GB. Passing tests' output is dropped.
+/// nearly the whole suite in one unsharded run, hence [`VITEST_HEAP`].
 fn run_changed_tests() -> Step<Run> {
     with_volume_wasm_pkg_cache(
         Step::new("Test changed files")
             .run("bun run test --changed origin/main --passWithNoTests --silent=passed-only")
-            .add_env(("NODE_OPTIONS", "--max-old-space-size=8192"))
+            .add_env(VITEST_HEAP)
             .add_env((
                 "VITEST_MODULE_CACHE_DIR",
                 vars::VITEST_MODULE_CACHE_VOLUME_DIR,
@@ -1229,8 +1233,9 @@ fn run_tests() -> Step<Run> {
     with_volume_wasm_pkg_cache(
         Step::new("Test")
             .run(
-                r#"bun run test --shard="${SHARD}/${SHARDS}" --reporter=default --reporter=junit --outputFile.junit="$JUNIT""#,
+                r#"bun run test --shard="${SHARD}/${SHARDS}" --silent=passed-only --reporter=default --reporter=junit --outputFile.junit="$JUNIT""#,
             )
+            .add_env(VITEST_HEAP)
             .add_env(("SHARD", matrix::<Num>("shard")))
             .add_env(("SHARDS", TEST_SHARDS.to_string()))
             .add_env(("JUNIT", VITEST_JUNIT.as_str()))

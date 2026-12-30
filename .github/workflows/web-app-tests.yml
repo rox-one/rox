@@ -242,8 +242,9 @@ jobs:
           restore-keys: vitest-modules-${{ matrix.shard }}-
         continue-on-error: true
       - name: Test
-        run: bun run test --shard="${SHARD}/${SHARDS}" --reporter=default --reporter=junit --outputFile.junit="$JUNIT"
+        run: bun run test --shard="${SHARD}/${SHARDS}" --silent=passed-only --reporter=default --reporter=junit --outputFile.junit="$JUNIT"
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           SHARD: ${{ matrix.shard }}
           SHARDS: '3'
           JUNIT: /tmp/main-tests-reports/vitest.xml
