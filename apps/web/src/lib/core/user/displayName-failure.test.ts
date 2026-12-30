@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getDisplayName,
   getDisplayNameParts,
+  isPersonAccount,
   useDisplayName,
 } from './displayName';
 import { emailToRoxId } from './roxId';
@@ -61,6 +62,26 @@ describe('display name compatibility over the scoped query cache', () => {
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
     expect(mocks.getUserNamesWithEmail).toHaveBeenCalledOnce();
     expect(label.labels.at(-1)).toBe('offline');
+  });
+  it('takes an account for a person only once its record says so', async () => {
+    mocks.getUserNamesWithEmail.mockImplementation(
+      async ({ user_ids }: { user_ids: string[] }) =>
+        ok({
+          names: user_ids.map((id) => ({ id, is_agent: id.includes('bot@') })),
+        })
+    );
+    const seen: Record<string, boolean[]> = { person: [], bot: [] };
+    createRoot((dispose) => {
+      cleanups.push(dispose);
+      for (const name of ['person', 'bot']) {
+        const id = emailToRoxId(`${name}@example.com`);
+        createRenderEffect(() => seen[name].push(isPersonAccount(id)));
+      }
+    });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(seen.person[0]).toBe(false);
+    expect(seen.person.at(-1)).toBe(true);
+    expect(seen.bot).not.toContain(true);
   });
   it('retries on a later access after cooldown', async () => {
     const id = 'macro|person@example.com';

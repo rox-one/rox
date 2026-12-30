@@ -15,8 +15,8 @@ import CaretDown from '@icon/system/regular/caret-down.svg';
 import CheckCircle from '@icon/system/regular/check-circle.svg';
 import File from '@icon/system/regular/file.svg';
 import GitCommit from '@icon/system/regular/git-commit.svg';
-import { normalizeGithubMarkdown } from '@rox-one/lexical-core';
 import type { FileDiffMetadata } from '@pierre/diffs';
+import { normalizeGithubMarkdown } from '@rox-one/lexical-core';
 import { Key } from '@solid-primitives/keyed';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Badge, Button, cn, Layer, ToggleSwitch, Tooltip } from '@ui';
@@ -66,7 +66,7 @@ function PrMarkdownContext(props: ParentProps) {
       src
     );
   return (
-    <StaticMarkdownContext>
+    <StaticMarkdownContext externalContent="automatic">
       <MarkdownImageSourceContext.Provider value={imageSource}>
         {props.children}
       </MarkdownImageSourceContext.Provider>

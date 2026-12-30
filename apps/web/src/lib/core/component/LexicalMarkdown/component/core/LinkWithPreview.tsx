@@ -6,6 +6,7 @@ import { openExternalUrl } from '@core/util/url';
 import { debounce } from '@solid-primitives/scheduled';
 import { cn } from '@ui';
 import { createMemo, createSignal, type ParentProps, Show } from 'solid-js';
+import { useExternalContent } from '../../context/ExternalContentContext';
 import { floatWithElement } from '../../directive/floatWithElement';
 import {
   useAppLinkChip,
@@ -42,10 +43,17 @@ function PlainLinkWithPreview(props: LinkWithPreviewProps) {
   const openAppLink = useAppLinkOpener();
   const describeLink = useAppLinkDescriber();
   // Only a web page unfurls: a relative link, such as a path to code, never
-  // goes to the unfurl service.
-  const [unfurlData] = useUnfurl(
-    /^https?:\/\//i.test(props.url) ? props.url : undefined
+  // goes to the unfurl service. Where external content waits for a press the
+  // card shows the address alone, and the press opens the link.
+  const external = useExternalContent();
+  const unfurl = createMemo(() =>
+    useUnfurl(
+      external.automatic && /^https?:\/\//i.test(props.url)
+        ? props.url
+        : undefined
+    )
   );
+  const unfurlData = () => unfurl()[0]();
 
   let linkRef: HTMLAnchorElement | undefined;
 

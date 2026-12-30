@@ -46,6 +46,7 @@ export function HomeWidgetFrame(props: {
       data-testid={`${props.id}-widget`}
       aria-label={title()}
       data-plane={catalog().plane}
+      data-section-tone={catalog().tone}
       class="flex h-full min-w-0 flex-col rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-(--card-padding) shadow-card"
     >
       <header

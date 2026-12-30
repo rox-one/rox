@@ -1,4 +1,5 @@
 import { LinkWithPreview } from '@core/component/LexicalMarkdown/component/core/LinkWithPreview';
+import { ExternalContent } from '@core/component/LexicalMarkdown/context/ExternalContentContext';
 import { findNextAutoLinkMatch } from '@core/component/LexicalMarkdown/plugins/links/linksPlugin';
 import { For } from 'solid-js';
 export function SpreadsheetCellLinks(props: { value: string }) {
@@ -37,13 +38,15 @@ export function SpreadsheetCellLinks(props: { value: string }) {
             onMouseDown={(event) => event.stopPropagation()}
             onDblClick={(event) => event.stopPropagation()}
           >
-            <LinkWithPreview
-              url={part.url}
-              title={part.text}
-              class="underline decoration-current/30 underline-offset-2 hover:decoration-current"
-            >
-              {part.text}
-            </LinkWithPreview>
+            <ExternalContent policy="automatic">
+              <LinkWithPreview
+                url={part.url}
+                title={part.text}
+                class="underline decoration-current/30 underline-offset-2 hover:decoration-current"
+              >
+                {part.text}
+              </LinkWithPreview>
+            </ExternalContent>
           </span>
         ) : (
           part.text

@@ -6,6 +6,7 @@ import Screen from '@icon/system/regular/screencast.svg';
 import Cam from '@icon/system/regular/video-camera.svg';
 import CamOff from '@icon/system/regular/video-camera-slash.svg';
 import { createSignal, For, Show } from 'solid-js';
+import { OPEN } from '../../core/availability';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import { AgentAvatar, Avatar, Fold, PEOPLE, type Person, Pills } from './parts';
@@ -86,7 +87,9 @@ export function CallScene() {
             ref={hint({
               icon: 'call',
               title: 'Звонок «Запуск»',
-              note: 'Начат сегодня в 15:00 · запись и расшифровка онлайн',
+              note: OPEN.callNotes
+                ? 'Начат сегодня в 15:00 · запись и расшифровка онлайн'
+                : 'Начат сегодня в 15:00',
               rows: [
                 ['Начала', 'Анна'],
                 ['Участники', 'Анна, Марк, Лена, Олег'],
@@ -256,10 +259,18 @@ export function CallScene() {
       <div class="rs-call-text">
         <div class="rs-call-tx-head">
           <span>Онлайн-расшифровка</span>
-          <span class="rs-live-pill" aria-label="Живая расшифровка на русском">
-            <i class="rs-rec" aria-hidden="true" />
-            LIVE · RU
-          </span>
+          <Show
+            when={OPEN.callNotes}
+            fallback={<span class="rx-soon">Скоро</span>}
+          >
+            <span
+              class="rs-live-pill"
+              aria-label="Живая расшифровка на русском"
+            >
+              <i class="rs-rec" aria-hidden="true" />
+              LIVE · RU
+            </span>
+          </Show>
         </div>
         <For each={TALK}>
           {(line, index) => (

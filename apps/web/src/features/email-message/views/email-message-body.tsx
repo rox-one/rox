@@ -1,6 +1,7 @@
 import { useTranslation } from '@app/features/message-translation/message-translation';
 import { t } from '@app/lib/i18n';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
+import { ExternalContent } from '@core/component/LexicalMarkdown/context/ExternalContentContext';
 import { channelTheme } from '@core/component/LexicalMarkdown/theme';
 import DotsThree from '@icon/system/regular/dots-three.svg';
 import { Button, cn } from '@ui';
@@ -44,30 +45,32 @@ export function EmailMessageBody(props: EmailMessageBodyProps) {
           'line-clamp-3': !props.isBodyExpanded(),
         }}
       >
-        <Switch>
-          {/* If available, we use body_rox to render "Macro-fied" email content in static markdown with, e.g. correctly styled document mentions. */}
-          <Match when={!showFullHTML() && props.message.body_rox}>
-            {(bodyRox) => {
-              return (
-                <StaticMarkdown
-                  markdown={translation.content() ?? bodyRox()}
-                  theme={channelTheme}
-                  target="internal"
-                  promptBlocks={false}
-                />
-              );
-            }}
-          </Match>
-          <Match when={!props.message.body_html_sanitized}>
-            <StaticMarkdown
-              markdown={translation.content() ?? bodyText()}
-              theme={channelTheme}
-              target="internal"
-              promptBlocks={false}
-            />
-          </Match>
-          <Match when={true}>{host()}</Match>
-        </Switch>
+        <ExternalContent policy="automatic">
+          <Switch>
+            {/* If available, we use body_rox to render "Macro-fied" email content in static markdown with, e.g. correctly styled document mentions. */}
+            <Match when={!showFullHTML() && props.message.body_rox}>
+              {(bodyRox) => {
+                return (
+                  <StaticMarkdown
+                    markdown={translation.content() ?? bodyRox()}
+                    theme={channelTheme}
+                    target="internal"
+                    promptBlocks={false}
+                  />
+                );
+              }}
+            </Match>
+            <Match when={!props.message.body_html_sanitized}>
+              <StaticMarkdown
+                markdown={translation.content() ?? bodyText()}
+                theme={channelTheme}
+                target="internal"
+                promptBlocks={false}
+              />
+            </Match>
+            <Match when={true}>{host()}</Match>
+          </Switch>
+        </ExternalContent>
         <Show when={!showFullHTML() && hasHiddenReplyStructure()}>
           <div class="flex items-center mt-1.5 mb-2">
             <Button

@@ -132,7 +132,7 @@ describe('dynamic-ui declarative widgets', () => {
     );
   });
 
-  it('blocks non-https image urls and allows https images', () => {
+  it('blocks non-https image urls and loads https images on a press', () => {
     render(() => (
       <div>
         <Render
@@ -153,6 +153,8 @@ describe('dynamic-ui declarative widgets', () => {
       </div>
     ));
     expect(screen.getByTestId('dynamic-ui-image-blocked')).toBeTruthy();
+    expect(screen.queryByAltText('Safe chart')).toBeNull();
+    fireEvent.click(screen.getByRole('button'));
     const img = screen.getByAltText('Safe chart') as HTMLImageElement;
     expect(img.getAttribute('src')).toBe('https://example.com/chart.png');
     expect(screen.getByText('Latest run')).toBeTruthy();
