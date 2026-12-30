@@ -118,6 +118,7 @@ struct MockRepository {
     type_disabled_users: HashSet<RoxUserIdStr<'static>>,
     email_unsubscribed: HashSet<RoxUserIdStr<'static>>,
     email_opt_outs_unreadable: bool,
+    email_opt_outs_hang: bool,
     disabled_types: HashMap<&'static str, HashSet<RoxUserIdStr<'static>>>,
     channel_settings: HashMap<RoxUserIdStr<'static>, ChannelNotificationSettings>,
     agent_session_settings:
@@ -151,6 +152,7 @@ impl MockRepository {
             type_disabled_users: HashSet::new(),
             email_unsubscribed: HashSet::new(),
             email_opt_outs_unreadable: false,
+            email_opt_outs_hang: false,
             disabled_types: HashMap::new(),
             channel_settings: HashMap::new(),
             agent_session_settings: HashMap::new(),
@@ -698,6 +700,9 @@ impl NotificationRepository for MockRepository {
     }
 
     async fn is_email_unsubscribed(&self, user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        if self.email_opt_outs_hang {
+            std::future::pending::<()>().await;
+        }
         if self.email_opt_outs_unreadable {
             rootcause::bail!("database unavailable")
         }
@@ -3432,6 +3437,19 @@ async fn an_email_waits_while_the_opt_outs_cannot_be_read() {
     assert_eq!(service.tries(), 0);
     assert!(service.queue.deleted_handles().is_empty());
     assert_eq!(service.deferred().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_slow_opt_out_check_leaves_time_to_send_and_clean_up() {
+    let mut repository = MockRepository::new();
+    repository.email_opt_outs_hang = true;
+    let started = tokio::time::Instant::now();
+
+    let service = poll_one_email(repository, "test_notification").await;
+
+    assert_eq!(service.tries(), 0);
+    assert_eq!(service.deferred().len(), 1);
+    assert!(started.elapsed() < super::egress::DELIVERY_TIMEOUT);
 }
 
 #[tokio::test]

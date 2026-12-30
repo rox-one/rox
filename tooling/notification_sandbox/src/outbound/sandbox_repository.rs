@@ -336,6 +336,10 @@ impl NotificationRepository for SandboxNotificationRepository {
         self.inner.delete_device_by_endpoint(endpoint_arn).await
     }
 
+    async fn is_email_unsubscribed(&self, user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        self.inner.is_email_unsubscribed(user_id).await
+    }
+
     async fn get_users_with_type_disabled<'a>(
         &self,
         notification_event_type: &str,

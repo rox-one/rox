@@ -37,6 +37,10 @@ use std::time::Duration;
 /// Maximum time to wait for a single notification delivery before timing out.
 pub(crate) const DELIVERY_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Maximum time to ask whether the recipient turned an email off. With [`DELIVERY_TIMEOUT`]
+/// it leaves an email time to give its rate limit tickets back.
+const OPT_OUT_TIMEOUT: Duration = Duration::from_secs(5);
+
 /// How long an email that could not be sent waits before each next try. After the last one
 /// it is dropped: a mail provider counts every try, also for an address it always refuses.
 /// Together they outlast most of a provider's daily limit.
@@ -488,19 +492,24 @@ where
         recipient: &RoxUserIdStr<'_>,
     ) -> Result<bool, Report> {
         let recipients = [recipient.copied()];
-        let (type_disabled, unsubscribed) = tokio::try_join!(
-            self.repository
-                .get_users_with_type_disabled(notification_type, &recipients),
-            async {
-                // Security notices reach the person whatever they unsubscribed from.
-                if notification_type == ACCOUNT_MANAGER_NOTICE_EVENT_TYPE {
-                    return Ok(false);
-                }
+        let type_and_address = async {
+            tokio::try_join!(
                 self.repository
-                    .is_email_unsubscribed(recipient.copied())
-                    .await
-            },
-        )?;
+                    .get_users_with_type_disabled(notification_type, &recipients),
+                async {
+                    // Security notices reach the person whatever they unsubscribed from.
+                    if notification_type == ACCOUNT_MANAGER_NOTICE_EVENT_TYPE {
+                        return Ok(false);
+                    }
+                    self.repository
+                        .is_email_unsubscribed(recipient.copied())
+                        .await
+                },
+            )
+        };
+        let (type_disabled, unsubscribed) = tokio::time::timeout(OPT_OUT_TIMEOUT, type_and_address)
+            .await
+            .context("reading a recipient's email opt-outs exceeded timeout")??;
         Ok(unsubscribed || type_disabled.contains(recipient))
     }
 
