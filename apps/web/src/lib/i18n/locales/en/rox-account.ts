@@ -277,6 +277,7 @@ export default {
     'This invite link no longer works. Ask for a new one.',
   teamWorkspaceErrorHandle: 'This team handle is taken or not allowed.',
   teamWorkspaceErrorInTeam: 'You are already in a team.',
+  teamWorkspaceErrorApplicantInactive: "This person's account is not active.",
   teamWorkspaceErrorApplicantInTeam: 'This person is already in another team.',
   teamWorkspaceErrorBilling:
     'This team has a billing account, so applications can’t be approved here. Invite the person by email.',

@@ -83,6 +83,7 @@ impl IntoResponse for TeamHttpError<TeamJoinApplicationError> {
             TeamJoinApplicationError::AlreadyPending
             | TeamJoinApplicationError::AlreadyMember
             | TeamJoinApplicationError::AlreadyInAnotherTeam
+            | TeamJoinApplicationError::ApplicantBusy
             | TeamJoinApplicationError::NotPending(_) => (
                 StatusCode::CONFLICT,
                 Json(ErrorResponse {

@@ -71,12 +71,13 @@ impl PgTeamApplicationsRepo {
             .await
             .map_err(|e| TeamJoinApplicationError::Storage(e.into()))?;
 
-        let team_exists: bool =
-            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM team WHERE id = $1)")
-                .bind(team_id)
-                .fetch_one(&mut *tx)
-                .await
-                .map_err(|e| TeamJoinApplicationError::Storage(e.into()))?;
+        let team_exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM team WHERE id = $1 AND archived_at IS NULL)",
+        )
+        .bind(team_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| TeamJoinApplicationError::Storage(e.into()))?;
         if !team_exists {
             return Err(TeamJoinApplicationError::TeamNotFound);
         }
@@ -269,6 +270,26 @@ impl PgTeamApplicationsRepo {
         .fetch_optional(&mut *tx)
         .await
         .map_err(|e| TeamJoinApplicationError::Storage(e.into()))?;
+
+        // Signup or recovery may hold the account and wait for the team, so do
+        // not wait for it here. The membership trigger takes this same lock.
+        let applicant_status: String = sqlx::query_scalar(
+            "SELECT status FROM accounts WHERE id = $1 FOR NO KEY UPDATE NOWAIT",
+        )
+        .bind(app.account_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(
+            |error| match error.as_database_error().and_then(|db| db.code()) {
+                Some(code) if code == "55P03" => TeamJoinApplicationError::ApplicantBusy,
+                _ => TeamJoinApplicationError::Storage(error.into()),
+            },
+        )?;
+        if applicant_status != "active" {
+            return Err(TeamJoinApplicationError::Forbidden(
+                "the applicant's account is not active".to_owned(),
+            ));
+        }
 
         let applicant_profile_id: Option<String> = sqlx::query_scalar(
             r#"

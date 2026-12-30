@@ -3726,79 +3726,59 @@ where
                         .into_response();
                 }
             }
-            let applicant_user_id = match sqlx::query_scalar::<_, String>(
+            // Someone who joined another way in the meantime keeps their seat
+            // and role; the approval only closes the application.
+            let already_member: bool = match sqlx::query_scalar(
                 r#"
-                SELECT user_profile_id
-                FROM account_user_links
-                WHERE account_id = $1
-                  AND user_profile_id IS NOT NULL
-                ORDER BY is_primary DESC, created_at ASC
-                LIMIT 1
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM account_user_links l
+                    JOIN team_user m ON m.user_id = l.user_profile_id
+                    WHERE l.account_id = $1
+                      AND m.team_id = $2
+                )
                 "#,
             )
             .bind(applicant_account_id)
-            .fetch_optional(&mut *tx)
+            .bind(team_id)
+            .fetch_one(&mut *tx)
             .await
             {
-                Ok(Some(uid)) => uid,
-                Ok(None) => {
-                    return CabinetError::conflict(
-                        "applicant_profile_missing",
-                        "applicant does not have a linked user profile",
-                    )
-                    .into_response();
-                }
-                Err(err) => {
-                    return CabinetError::internal("failed to resolve applicant profile", err)
-                        .into_response();
-                }
-            };
-
-            let existing_team: Option<Uuid> = match sqlx::query_scalar(
-                "SELECT team_id FROM team_user WHERE user_id = $1 FOR UPDATE",
-            )
-            .bind(&applicant_user_id)
-            .fetch_optional(&mut *tx)
-            .await
-            {
-                Ok(t) => t,
+                Ok(member) => member,
                 Err(err) => {
                     return CabinetError::internal("failed to check applicant team", err)
                         .into_response();
                 }
             };
-
-            if existing_team.is_some_and(|tid| tid != team_id) {
-                return CabinetError::conflict(
-                    "applicant_already_in_team",
-                    "applicant already belongs to another team",
-                )
-                .into_response();
-            }
-
-            if let Err(err) = sqlx::query(
-                r#"
-                INSERT INTO team_user (user_id, team_id, team_role)
-                VALUES ($1, $2, 'member'::team_role)
-                ON CONFLICT (user_id, team_id) DO NOTHING
-                "#,
-            )
-            .bind(&applicant_user_id)
-            .bind(team_id)
-            .execute(&mut *tx)
-            .await
-            {
-                if err
-                    .as_database_error()
-                    .is_some_and(|db| db.is_unique_violation())
-                {
-                    return CabinetError::conflict(
-                        "applicant_already_in_team",
-                        "applicant already belongs to another team",
-                    )
-                    .into_response();
+            if !already_member {
+                let refused =
+                    match owner_membership::add_applicant(&mut tx, team_id, applicant_account_id)
+                        .await
+                    {
+                        Ok(true) => None,
+                        Ok(false) => Some(CabinetError::conflict(
+                            "applicant_busy",
+                            "applicant's account is being updated",
+                        )),
+                        Err(ChangeError::Missing) => Some(CabinetError::conflict(
+                            "applicant_profile_missing",
+                            "applicant does not have a linked user profile",
+                        )),
+                        Err(ChangeError::Forbidden) => Some(CabinetError::conflict(
+                            "applicant_inactive",
+                            "applicant's account is not active",
+                        )),
+                        Err(ChangeError::Conflict) => Some(CabinetError::conflict(
+                            "applicant_already_in_team",
+                            "applicant already belongs to another team",
+                        )),
+                        Err(error) => {
+                            Some(CabinetError::internal("failed to add the applicant", error))
+                        }
+                    };
+                if let Some(refused) = refused {
+                    return refused.into_response();
                 }
-                return CabinetError::internal("failed to create member row", err).into_response();
             }
 
             if let Err(err) = sqlx::query(
@@ -5744,6 +5724,47 @@ mod tests {
             StatusCode::FORBIDDEN,
         );
 
+        // A closed account is not seated, and its application stays open.
+        let set_status = "UPDATE accounts SET status = $2 WHERE id = $1";
+        sqlx::query(set_status)
+            .bind(applicant.account_id)
+            .bind("closed")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let closed_approve = app
+            .clone()
+            .oneshot(
+                HttpRequest::post(format!("/account/teams/{team_id}/applications/{app_id}"))
+                    .header("authorization", "Bearer owner")
+                    .header("content-type", "application/json")
+                    .body(Body::from(json!({ "decision": "approve" }).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(closed_approve.status(), StatusCode::CONFLICT);
+        let refusal = read_json(closed_approve).await.to_string();
+        assert!(refusal.contains("applicant_inactive"), "{refusal}");
+        sqlx::query(set_status)
+            .bind(applicant.account_id)
+            .bind("active")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let channel_id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO comms_channels (id, name, channel_type, owner_id, team_id, auto_join_team)
+             VALUES ($1, 'everyone', 'team', $2, $3, true)",
+        )
+        .bind(channel_id)
+        .bind(&owner.user_id)
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
         // Owner approves application -> 200 and application removed from pending list.
         let owner_approve = app
             .clone()
@@ -5760,6 +5781,34 @@ mod tests {
         let after_approve: TeamWorkspaceSnapshot =
             serde_json::from_value(read_json(owner_approve).await).unwrap();
         assert!(after_approve.applications.is_empty());
+        let (seats, members): (i32, i64) = sqlx::query_as(
+            "SELECT seat_count, (SELECT count(*) FROM team_user WHERE team_id = $1) FROM team WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!((i64::from(seats), members), (3, 3));
+        let joined_channel: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM comms_channel_participants
+                            WHERE channel_id = $1 AND user_id = $2 AND left_at IS NULL)",
+        )
+        .bind(channel_id)
+        .bind(&applicant.user_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert!(joined_channel);
+        for cleanup in [
+            "DELETE FROM comms_channel_participants WHERE channel_id = $1",
+            "DELETE FROM comms_channels WHERE id = $1",
+        ] {
+            sqlx::query(cleanup)
+                .bind(channel_id)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
 
         // Owner updates storage contribution -> reflects in GET /account/storage.
         let contrib_resp = app
