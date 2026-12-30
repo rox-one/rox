@@ -3,55 +3,19 @@
 #[cfg(test)]
 mod test;
 
-use service_urls::{StaticFilePublicUrl, StaticFileServiceUrl};
-use url::Url;
+use service_urls::{StaticFileHosts, Url};
 
 use super::*;
 use crate::proposals::RequestedChange;
 
 const OUTSIDE_PICTURE_REFUSAL: &str = "The picture has to be a file uploaded to Rox. Upload the image first, then use the address the upload returns.";
 
-/// The path uploaded files are served under.
-const FILE_PATH: &str = "/file/";
-
-/// Whether `picture` is a file on one of `file_hosts`, is written out in the
-/// address itself, or clears the picture.
-fn is_kept_in_rox(picture: &str, file_hosts: &[Url]) -> bool {
-    if picture.is_empty() {
-        return true;
-    }
-    // Parsed first, so `..` segments are resolved before the comparison.
-    let Ok(picture) = Url::parse(picture) else {
-        return false;
-    };
-    if picture.scheme() == "data" {
-        return true;
-    }
-    file_hosts.iter().any(|host| {
-        let files = format!("{}{FILE_PATH}", host.path().trim_end_matches('/'));
-        picture.origin() == host.origin()
-            && picture.username().is_empty()
-            && picture
-                .path()
-                .strip_prefix(&files)
-                .is_some_and(|id| !id.is_empty() && !id.contains('/'))
-    })
-}
-
-fn file_hosts() -> Result<[Url; 2], BotError> {
-    let parse = |host: String| Url::parse(&host).map_err(|err| BotError::Repo(err.into()));
-    Ok([
-        parse(
-            StaticFilePublicUrl::new()
-                .map_err(|err| BotError::Repo(anyhow::Error::new(err)))?
-                .to_string(),
-        )?,
-        parse(
-            StaticFileServiceUrl::new()
-                .map_err(|err| BotError::Repo(anyhow::Error::new(err)))?
-                .to_string(),
-        )?,
-    ])
+/// Whether `picture` is a file uploaded to Rox, is written out in the address
+/// itself, or clears the picture.
+fn is_kept_in_rox(picture: &str, uploads: &StaticFileHosts) -> bool {
+    picture.is_empty()
+        || Url::parse(picture)
+            .is_ok_and(|address| address.scheme() == "data" || uploads.serve(&address))
 }
 
 /// The bot `change` is about, if it exists yet, and the picture it asks for.
@@ -85,7 +49,9 @@ where
         let Some((bot_id, picture)) = requested_picture(change) else {
             return Ok(());
         };
-        if is_kept_in_rox(picture, &file_hosts()?) {
+        let uploads =
+            StaticFileHosts::for_environment().map_err(|err| BotError::Repo(err.into()))?;
+        if is_kept_in_rox(picture, &uploads) {
             return Ok(());
         }
         if let Some(bot_id) = bot_id {
