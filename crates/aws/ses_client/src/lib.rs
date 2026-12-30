@@ -40,8 +40,9 @@ pub struct SesClient {
 impl SesClient {
     /// Construct from the environment: route to SMTP when `SMTP_HOST` is set,
     /// otherwise SES. `SMTP_USERNAME`/`SMTP_PASSWORD` enable authentication and,
-    /// unless `SMTP_TLS` selects `implicit`/`tls`, STARTTLS. The SES client is
-    /// still passed in (and kept for the SES path) so callers don't branch.
+    /// unless `SMTP_TLS` selects `implicit`/`tls` or `none` (no encryption, for a local
+    /// mail sink), STARTTLS. The SES client is still passed in (and kept for the SES
+    /// path) so callers don't branch.
     pub fn from_env(inner: ses::Client, environment: &str) -> Self {
         let transport = match SmtpHost::new().and_then(|host| host.value().map(str::to_string)) {
             Some(host) if !host.is_empty() => {

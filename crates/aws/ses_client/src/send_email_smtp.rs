@@ -199,7 +199,14 @@ pub struct SmtpEmail<'a> {
 
 impl SmtpConfig {
     /// Send one email. Errors never carry the recipient's address.
-    pub async fn send(&self, email: SmtpEmail<'_>) -> Result<()> {
+    pub fn send<'a>(
+        &'a self,
+        email: SmtpEmail<'a>,
+    ) -> impl Future<Output = Result<()>> + Send + 'a {
+        self.send_in_time(email)
+    }
+
+    async fn send_in_time(&self, email: SmtpEmail<'_>) -> Result<()> {
         let sending = async {
             self.mailer()?
                 .send(message(email)?)

@@ -661,7 +661,10 @@ where
                 self.queue.delete_message(&receipt_handle).await
             } else if let Some(tries) = email_tries {
                 match email_retry_delay(tries) {
-                    Some(delay) => self.queue.defer_message(&receipt_handle, delay).await,
+                    Some(delay) => {
+                        tracing::warn!(tries, retry_in = ?delay, "email not sent, trying again later");
+                        self.queue.defer_message(&receipt_handle, delay).await
+                    }
                     None => {
                         tracing::error!(tries, "giving up on an email that cannot be sent");
                         self.queue.delete_message(&receipt_handle).await
