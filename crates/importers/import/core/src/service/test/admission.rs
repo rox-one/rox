@@ -50,7 +50,7 @@ struct Ledger {
     rows: Vec<ImportEntity>,
     runs: Vec<ImportRun>,
     team_id: Option<Uuid>,
-    roster: Vec<RoxUserIdStr<'static>>,
+    roster: Vec<crate::ports::TeamMember>,
     target: Option<ImportTargetReservation>,
 }
 
@@ -58,7 +58,13 @@ impl Repo {
     pub(in crate::service) fn with_roster(roster: Vec<RoxUserIdStr<'static>>) -> Self {
         Self(Arc::new(Mutex::new(Ledger {
             team_id: Some(Uuid::now_v7()),
-            roster,
+            roster: roster
+                .into_iter()
+                .map(|user_id| crate::ports::TeamMember {
+                    email: user_id.email_str().to_string(),
+                    user_id,
+                })
+                .collect(),
             ..Ledger::default()
         })))
     }
@@ -280,7 +286,7 @@ impl ImportRepo for Repo {
     async fn user_team_id(&self, _: &RoxUserIdStr<'static>) -> Result<Option<Uuid>> {
         Ok(self.0.lock().unwrap().team_id)
     }
-    async fn team_members(&self, team: Uuid) -> Result<Vec<RoxUserIdStr<'static>>> {
+    async fn team_members(&self, team: Uuid) -> Result<Vec<crate::ports::TeamMember>> {
         let ledger = self.0.lock().unwrap();
         assert_eq!(Some(team), ledger.team_id);
         Ok(ledger.roster.clone())

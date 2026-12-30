@@ -18,6 +18,7 @@ use crate::api::search::email_operators::{
 use crate::api::search::search_operators::{
     LeftOut, MailFrom, SearchOperators, TagFilter, TypedConditions, apply_names,
     apply_search_operators, leave_out_names, own_organizer_calendars, reaches_beyond_email,
+    typed_addresses,
 };
 use crate::api::{
     context::SearchHandlerState,
@@ -33,7 +34,7 @@ use opensearch_client::search::model::SearchHit;
 use opensearch_types::SearchEntityType;
 use rox_user_id::{lowercased::Lowercase, user_id::RoxUserId};
 use search_cursor_types::SearchCursor;
-use search_service_core::operator_names::NamedIds;
+use search_service_core::operator_names::{AddressAccounts, NamedIds};
 use search_types::unified::SearchEntityFilters;
 use search_types::{MatchType, SearchOn, SimpleSearchResponse, unified::UnifiedSearchRequest};
 use shared_types::{response::ErrorResponse, user::UserContext};
@@ -133,11 +134,13 @@ fn read_query(
     match_type: MatchType,
     clock: QueryClock,
     user_id: &str,
+    accounts: &AddressAccounts,
 ) -> Result<ReadQuery, SearchError> {
     if terms.len() > MAX_SEARCH_TERMS {
         return Err(SearchError::TooManyTerms);
     }
-    let (mut typed, conditions) = apply_search_operators(filters, terms, match_type, user_id)?;
+    let (mut typed, conditions) =
+        apply_search_operators(filters, terms, match_type, user_id, accounts)?;
     let include_crm = include_crm && typed.operators == 0;
     let LimitedTerms {
         terms,
@@ -629,6 +632,18 @@ async fn search_unified_sources<
 
     let calendar_event_scope = req.calendar_event_scope;
     let mut search_filters = SearchEntityFilters::from(req.filters);
+    // An address narrows by its account's id, so its account is read before
+    // the operators apply. Too many terms are refused below, unread.
+    let typed_addresses = if search_terms.len() > MAX_SEARCH_TERMS {
+        Vec::new()
+    } else {
+        typed_addresses(&search_terms, match_type)
+    };
+    let accounts = ctx
+        .operator_names()
+        .accounts(&typed_addresses)
+        .await
+        .map_err(|error| SearchError::InternalError(anyhow::anyhow!("{error}")))?;
     let read = read_query(
         &mut search_filters,
         include_crm,
@@ -636,6 +651,7 @@ async fn search_unified_sources<
         match_type,
         clock,
         user_id.as_ref(),
+        &accounts,
     )?;
     let name_search_term = read.name_search_term(&terms[0]);
     let channel_name_term = read.channel_name_search_term(&terms[0]);

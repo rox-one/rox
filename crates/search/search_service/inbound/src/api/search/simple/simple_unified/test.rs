@@ -1345,6 +1345,7 @@ fn read(filters: &mut SearchEntityFilters, query: &str) -> Result<ReadQuery, Sea
         MatchType::Partial,
         clock(),
         SEARCHER,
+        &AddressAccounts::default(),
     )
 }
 
@@ -1465,6 +1466,7 @@ fn names_keep_an_or_between_words_as_their_phrase() {
         MatchType::Partial,
         clock(),
         SEARCHER,
+        &AddressAccounts::default(),
     )
     .unwrap();
 
@@ -1604,6 +1606,7 @@ fn query_syntax_keeps_its_or() {
         MatchType::Query,
         clock(),
         SEARCHER,
+        &AddressAccounts::default(),
     )
     .unwrap();
 
@@ -1981,6 +1984,7 @@ fn a_regexp_search_reads_a_minus_as_syntax() {
         MatchType::Regexp,
         clock(),
         SEARCHER,
+        &AddressAccounts::default(),
     )
     .unwrap();
 

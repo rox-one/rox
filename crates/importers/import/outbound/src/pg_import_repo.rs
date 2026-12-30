@@ -10,7 +10,7 @@ use import_core::models::{
     ImportEntity, ImportKind, ImportRun, ImportSource, ImportStatus, Initiator, RunErrorKind,
     RunStatus, ScanCounts,
 };
-use import_core::ports::{HeldWrite, ImportError, ImportRepo, Result};
+use import_core::ports::{HeldWrite, ImportError, ImportRepo, Result, TeamMember};
 use rox_user_id::cowlike::CowLike;
 use rox_user_id::user_id::RoxUserIdStr;
 use sqlx::{PgConnection, PgPool};
@@ -609,15 +609,30 @@ impl ImportRepo for PgImportRepo {
     }
 
     #[tracing::instrument(skip(self), err)]
-    async fn team_members(&self, team_id: Uuid) -> Result<Vec<RoxUserIdStr<'static>>> {
-        let rows = sqlx::query!("SELECT user_id FROM team_user WHERE team_id = $1", team_id,)
-            .fetch_all(&self.pool)
-            .await
-            .map_err(map_sqlx_error)?;
+    async fn team_members(&self, team_id: Uuid) -> Result<Vec<TeamMember>> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT member.user_id, lower(account.email) AS address
+            FROM team_user member
+            LEFT JOIN "User" account ON account.id = member.user_id
+            WHERE member.team_id = $1
+            "#,
+            team_id,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(map_sqlx_error)?;
         let mut members = Vec::with_capacity(rows.len());
         for row in rows {
             match RoxUserIdStr::parse_from_str(&row.user_id).map(|id| id.into_owned()) {
-                Ok(id) => members.push(id),
+                Ok(user_id) => members.push(TeamMember {
+                    // Someone without an account has no row: the id made for
+                    // them is their address.
+                    email: row
+                        .address
+                        .unwrap_or_else(|| user_id.email_str().to_lowercase()),
+                    user_id,
+                }),
                 Err(error) => {
                     tracing::warn!(?error, %team_id, "skipping unparseable team member id");
                 }

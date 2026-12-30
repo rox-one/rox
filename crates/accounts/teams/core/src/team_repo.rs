@@ -276,6 +276,13 @@ pub trait TeamRepository<Provider: stripe_provider::StripeTypes>:
         team_id: &uuid::Uuid,
     ) -> impl Future<Output = Result<Vec<TeamMember<'_>>, TeamError>> + Send;
 
+    /// Every accepted member with the address their account signs in with,
+    /// lowercased, or the one their id is made from when they have no account.
+    fn get_team_member_addresses(
+        &self,
+        team_id: &uuid::Uuid,
+    ) -> impl Future<Output = Result<Vec<(RoxUserIdStr<'static>, String)>, TeamError>> + Send;
+
     /// The members a paying team bills a seat for: everyone, owner included,
     /// except members whose seat is included (agent teammates and agent accounts).
     fn get_billable_team_members(

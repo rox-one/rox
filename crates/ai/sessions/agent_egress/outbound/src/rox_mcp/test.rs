@@ -2,6 +2,7 @@ use super::*;
 use agent_egress_core::model::{AgentSessionId, McpServerSlug};
 use integrations_core::models::Selection;
 use rox_auth::rox_api_token::encode_macro_api_token;
+use rox_db_migrator::ROX_DB_MIGRATIONS;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -375,4 +376,30 @@ async fn an_account_never_reaches_macros_own_server() {
 
     assert!(matches!(refused, Err(EgressError::Unroutable(_))));
     assert_eq!(tokens.minted.load(Ordering::SeqCst), 0);
+}
+
+/// The row is found by the id, whatever address the account signs in with.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_owners_account_is_found_by_its_id(pool: sqlx::PgPool) {
+    let owner = owner();
+    let root = uuid::Uuid::now_v7();
+    sqlx::query!(
+        "INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, 'a', 'account@example.com', 'c')",
+        root,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query!(
+        r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, 'account@example.com', $2)"#,
+        owner.as_ref(),
+        root,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let found = owner_identity(&pool, &owner).await.unwrap();
+
+    assert_eq!(found, (root, owner.as_ref().to_owned()));
 }

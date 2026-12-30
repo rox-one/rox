@@ -1761,6 +1761,37 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
     }
 
     #[tracing::instrument(skip(self), err)]
+    async fn get_team_member_addresses(
+        &self,
+        team_id: &uuid::Uuid,
+    ) -> Result<Vec<(RoxUserIdStr<'static>, String)>, TeamError> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT member.user_id, lower(account.email) AS address
+            FROM team_user member
+            LEFT JOIN "User" account ON account.id = member.user_id
+            WHERE member.team_id = $1
+            "#,
+            team_id,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(team_error)?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let user_id = RoxUserIdStr::parse_from_str(&row.user_id)
+                    .ok()?
+                    .into_owned();
+                let address = row
+                    .address
+                    .unwrap_or_else(|| user_id.email_str().to_lowercase());
+                Some((user_id, address))
+            })
+            .collect())
+    }
+
+    #[tracing::instrument(skip(self), err)]
     async fn get_billable_team_members(
         &self,
         team_id: &uuid::Uuid,

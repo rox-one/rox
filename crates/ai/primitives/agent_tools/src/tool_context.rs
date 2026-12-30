@@ -1002,6 +1002,16 @@ pub fn build_team_repository(pool: sqlx::PgPool) -> Arc<ToolTeamService> {
     Arc::new(TeamRepositoryImpl::new(pool))
 }
 
+/// A team's roster as imports match it.
+pub(crate) fn team_members(
+    members: Vec<(RoxUserIdStr<'static>, String)>,
+) -> Vec<import_core::ports::TeamMember> {
+    members
+        .into_iter()
+        .map(|(user_id, email)| import_core::ports::TeamMember { user_id, email })
+        .collect()
+}
+
 /// Build the import ledger for hosts that run Notion workspace imports: it
 /// tells the agent session presenting a plan's review when the plan is ready
 /// and when its write ends.
@@ -2218,11 +2228,12 @@ impl ToolEntityCreator {
         Ok(created)
     }
 
-    /// The user's team id (when they have one) and its member ids.
+    /// The user's team id (when they have one) and its members with the
+    /// addresses they sign in with.
     pub(crate) async fn team_roster(
         &self,
         user: &RoxUserIdStr<'static>,
-    ) -> (Option<uuid::Uuid>, Vec<RoxUserIdStr<'static>>) {
+    ) -> (Option<uuid::Uuid>, Vec<import_core::ports::TeamMember>) {
         use teams_core::team_repo::TeamRepository as _;
         let team_id = match self.entity_access_service.get_user_team(user).await {
             Ok(team) => team.map(|team| team.team_id),
@@ -2235,14 +2246,12 @@ impl ToolEntityCreator {
         let Some(team_id) = team_id else {
             return (None, Vec::new());
         };
-        match self.team_repository.get_team_members(&team_id).await {
-            Ok(members) => (
-                Some(team_id),
-                members
-                    .into_iter()
-                    .map(|member| rox_user_id::cowlike::CowLike::into_owned(member.user_id))
-                    .collect(),
-            ),
+        match self
+            .team_repository
+            .get_team_member_addresses(&team_id)
+            .await
+        {
+            Ok(members) => (Some(team_id), team_members(members)),
             Err(e) => {
                 tracing::warn!(%team_id, error = ?e, "failed to list team members");
                 (Some(team_id), Vec::new())
@@ -2365,7 +2374,7 @@ impl ToolEntityCreator {
         user: &RoxUserIdStr<'static>,
         task_id: &str,
         properties: &import_core::ports::ImportedTaskProperties,
-        roster: &[RoxUserIdStr<'static>],
+        roster: &[import_core::ports::TeamMember],
         visibility: import_core::ports::ImportVisibility,
     ) -> Option<import_core::ports::TaskImportNoticeReason> {
         use properties_types::api::requests::SetPropertyValue;
@@ -2463,7 +2472,7 @@ impl ToolEntityCreator {
         user: &RoxUserIdStr<'static>,
         task_id: &str,
         email: Option<&str>,
-        roster: &[RoxUserIdStr<'static>],
+        roster: &[import_core::ports::TeamMember],
         visibility: import_core::ports::ImportVisibility,
     ) -> anyhow::Result<Option<import_core::ports::TaskImportNoticeReason>> {
         use properties_types::api::requests::SetPropertyValue;
@@ -2471,7 +2480,8 @@ impl ToolEntityCreator {
         let Some(assignee) = email.and_then(|email| {
             roster
                 .iter()
-                .find(|member| member.email_str().eq_ignore_ascii_case(email))
+                .find(|member| member.email.eq_ignore_ascii_case(email))
+                .map(|member| &member.user_id)
         }) else {
             return Ok(None);
         };

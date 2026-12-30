@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                (SELECT mode FROM bot_action_modes WHERE bot_id = $1 AND action_type = $2)\n                    AS mode,\n                ARRAY(\n                    SELECT lower(email_address)\n                    FROM email_links\n                    WHERE rox_id = $3 AND deleting_at IS NULL\n                ) AS \"inboxes!: Vec<String>\",\n                (SELECT lower(email) FROM \"User\" WHERE id = $3) AS account_email\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mode",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "inboxes!: Vec<String>",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 2,
+        "name": "account_email",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "4a94b335a97070daaa0d70556638694e21ee6c289bbfee7d0b4bd786a9a7e8eb"
+}

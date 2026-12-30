@@ -945,6 +945,13 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for MockTeamRepository {
         async move { Ok(teams) }
     }
 
+    async fn get_team_member_addresses(
+        &self,
+        _team_id: &uuid::Uuid,
+    ) -> Result<Vec<(RoxUserIdStr<'static>, String)>, TeamError> {
+        unimplemented!()
+    }
+
     async fn account_email(
         &self,
         user_id: &RoxUserIdStr<'_>,

@@ -549,13 +549,11 @@ impl import_core::ports::WorkspaceWriter for ToolEntityCreator {
         use teams_core::team_repo::TeamRepository as _;
         // Replay must not clear an omission notice after a failed roster lookup.
         let roster = match self.entity_access_service.get_user_team(user).await? {
-            Some(team) => self
-                .team_repository
-                .get_team_members(&team.team_id)
-                .await?
-                .into_iter()
-                .map(|member| rox_user_id::cowlike::CowLike::into_owned(member.user_id))
-                .collect(),
+            Some(team) => crate::tool_context::team_members(
+                self.team_repository
+                    .get_team_member_addresses(&team.team_id)
+                    .await?,
+            ),
             None => Vec::new(),
         };
         self.apply_task_assignee(
@@ -871,14 +869,7 @@ impl import_core::ports::WorkspaceWriter for ToolEntityCreator {
     #[tracing::instrument(skip(self, user), err)]
     async fn team_members(&self, user: &RoxUserIdStr<'static>) -> anyhow::Result<Vec<TeamMember>> {
         let (_, roster) = self.team_roster(user).await;
-        Ok(roster
-            .into_iter()
-            .map(|user_id| TeamMember {
-                // User ids are lowercased when parsed, so their email is too.
-                email: user_id.email_str().to_string(),
-                user_id,
-            })
-            .collect())
+        Ok(roster)
     }
 }
 

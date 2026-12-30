@@ -57,7 +57,7 @@ use item_filters::{EmailLabelMatch, EmailTextMatch, EmailTextPart};
 use super::email_operators::{name_and_value, names_mail_view, reads_as_email_operator};
 use super::terms::{left_out, names_something};
 use crate::api::search::simple::SearchError;
-use search_service_core::operator_names::{NamedIds, TypedNames};
+use search_service_core::operator_names::{AddressAccounts, NamedIds, TypedNames};
 
 #[cfg(test)]
 mod test;
@@ -233,8 +233,13 @@ enum Name {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Person {
     Me,
-    /// The lowercased user id of the person an address names.
-    User(String),
+    /// The person an address names, lowercased.
+    User {
+        /// Their account's id once [`apply_search_operators`] knows it, else
+        /// the id made from the address.
+        id: String,
+        address: String,
+    },
     /// A name, lowercased: the people it names in the caller's directory,
     /// resolved once the search has its turn.
     Named(String),
@@ -320,7 +325,7 @@ impl Group {
             && self
                 .values
                 .iter()
-                .all(|value| matches!(value, Value::Person(Person::Me | Person::User(_))))
+                .all(|value| matches!(value, Value::Person(Person::Me | Person::User { .. })))
     }
 
     /// Whether this `-from:` joins senders by `OR`, each of whom mail
@@ -398,7 +403,7 @@ impl Group {
         for value in &self.values {
             let id = match value {
                 Value::Person(Person::Me) => user_id.to_lowercase(),
-                Value::Person(Person::User(id)) => id.clone(),
+                Value::Person(Person::User { id, .. }) => id.clone(),
                 _ => continue,
             };
             if !ids.contains(&id) {
@@ -422,11 +427,10 @@ impl Group {
     fn addresses(&self) -> Vec<String> {
         let mut addresses: Vec<String> = Vec::new();
         for value in &self.values {
-            if let Value::Person(Person::User(user_id)) = value {
-                let address = user_address(user_id).to_string();
-                if !addresses.contains(&address) {
-                    addresses.push(address);
-                }
+            if let Value::Person(Person::User { address, .. }) = value
+                && !addresses.contains(address)
+            {
+                addresses.push(address.clone());
             }
         }
         addresses
@@ -475,11 +479,6 @@ fn address(value: &str) -> Option<&str> {
     parsed.ok().map(|_| value)
 }
 
-/// The address of the person `user_id` names.
-fn user_address(user_id: &str) -> &str {
-    user_id.strip_prefix("macro|").unwrap_or(user_id)
-}
-
 /// The person a lowercased `value` names: `me`, an address, or a name
 /// (anything with a letter or digit and no `@`), whose people the caller's
 /// directory says.
@@ -495,7 +494,10 @@ fn person(value: &str) -> Option<Person> {
     }
     let user_id = format!("macro|{}", address(value)?);
     let user_id = RoxUserId::parse_from_str(&user_id).ok()?.lowercase();
-    Some(Person::User(user_id.as_ref().to_string()))
+    Some(Person::User {
+        id: user_id.as_ref().to_string(),
+        address: user_id.email_str().to_string(),
+    })
 }
 
 /// The statuses a lowercased `value` names: a call's (`missed`), or a task's
@@ -1120,29 +1122,66 @@ fn property_filter(definition: Uuid, values: Vec<String>) -> PropertyFilterArg {
     }
 }
 
+/// Whether a search by `match_type` reads operators out of its words.
+fn reads_operators(match_type: MatchType) -> bool {
+    matches!(match_type, MatchType::Exact | MatchType::Partial)
+}
+
+/// The addresses that name people in the operators among `terms`, lowercased
+/// and distinct: their accounts are looked up before
+/// [`apply_search_operators`] narrows a search to them.
+pub(in crate::api::search) fn typed_addresses(
+    terms: &[String],
+    match_type: MatchType,
+) -> Vec<String> {
+    let mut addresses = Vec::new();
+    if !reads_operators(match_type) || !terms.iter().any(|term| term.contains('@')) {
+        return addresses;
+    }
+    for entry in entries(terms.to_vec()) {
+        if let Entry::Operator(group) = entry {
+            for address in group.addresses() {
+                if !addresses.contains(&address) {
+                    addresses.push(address);
+                }
+            }
+        }
+    }
+    addresses
+}
+
 /// Reads the operators out of a search's `terms` when its match type reads
 /// plain words, and applies those that need no lookup to `filters`: the
 /// kinds, task status, priority and assignees, authors, call status,
 /// channel senders and call speakers, and event organizers named by address.
-/// `user_id` is who `me` is. Returns the operators read, with the terms
+/// `user_id` is who `me` is, and `accounts` the accounts of
+/// [`typed_addresses`]. Returns the operators read, with the terms
 /// left, those typed in quotes still in them, and the conditions they add.
 pub(in crate::api::search) fn apply_search_operators(
     filters: &mut SearchEntityFilters,
     terms: Vec<String>,
     match_type: MatchType,
     user_id: &str,
+    accounts: &AddressAccounts,
 ) -> Result<(SearchOperators, TypedConditions), SearchError> {
     let mut conditions = TypedConditions::default();
-    if !matches!(match_type, MatchType::Exact | MatchType::Partial) {
+    if !reads_operators(match_type) {
         let read = SearchOperators {
             terms,
             ..SearchOperators::default()
         };
         return Ok((read, conditions));
     }
-    let read = read_search_operators(terms, Kinds::searched(filters));
+    let mut read = read_search_operators(terms, Kinds::searched(filters));
     if read.operators == 0 {
         return Ok((read, conditions));
+    }
+    for value in read.groups.iter_mut().flat_map(|group| &mut group.values) {
+        if let Value::Person(Person::User { id, address }) = value
+            && let Some(account) = accounts.user_id(address)
+        {
+            *id = account.to_string();
+        }
     }
 
     let names = read.names();
@@ -1438,7 +1477,7 @@ fn apply_mail_sender(
                 }
                 continue;
             }
-            Value::Person(Person::User(user_id)) => user_address(user_id).to_string(),
+            Value::Person(Person::User { address, .. }) => address.clone(),
             Value::Person(Person::Named(name)) => name.clone(),
             _ => continue,
         };
@@ -1541,7 +1580,7 @@ pub(in crate::api::search) fn apply_names(
         let people = group
             .person_names()
             .flat_map(|name| named.people(name))
-            .map(|id| user_address(id));
+            .map(|id| named.person_address(id));
         for address in own.iter().map(String::as_str).chain(people) {
             if !organizers.iter().any(|known| known == address) {
                 organizers.push(address.to_string());
@@ -1624,7 +1663,7 @@ pub(in crate::api::search) fn leave_out_names(
         }
         add_once(
             &mut left_out.organizers,
-            people.iter().map(|id| user_address(id)),
+            people.iter().map(|id| named.person_address(id)),
         );
         if group.names_me() {
             let own = named.own_organizers();

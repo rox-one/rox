@@ -65,6 +65,7 @@ impl PeopleNamingService for Directory {
                 contact: Contact {
                     id: ContactId::for_viewer(&viewer, &user(id)),
                     user_id: user(id),
+                    address: user(id).email_str().to_string(),
                     name: None,
                     lists: Vec::new(),
                 },

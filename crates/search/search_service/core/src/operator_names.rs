@@ -7,6 +7,7 @@
 //! can write, whose events are theirs when they created them.
 //! Each read runs only when a search typed a name it resolves.
 
+use std::collections::HashMap;
 use std::future::Future;
 
 use rootcause::Report;
@@ -103,6 +104,37 @@ pub trait OperatorNameSource: Send + Sync {
         name: &str,
         limit: usize,
     ) -> impl Future<Output = Result<Vec<String>, Report>> + Send;
+
+    /// Lowercased `(address, user id)` pairs of the accounts that sign in
+    /// with `addresses`, which are lowercased.
+    fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> impl Future<Output = Result<Vec<(String, String)>, Report>> + Send;
+
+    /// Lowercased `(user id, address)` pairs of the accounts among
+    /// `user_ids`.
+    fn addresses_of(
+        &self,
+        user_ids: &[String],
+    ) -> impl Future<Output = Result<Vec<(String, String)>, Report>> + Send;
+}
+
+/// The accounts that sign in with the addresses a search typed, lowercased.
+/// An address nobody signs in with is absent.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct AddressAccounts(HashMap<String, String>);
+
+impl AddressAccounts {
+    /// Accounts by address, from `(address, user id)` pairs.
+    pub fn new(accounts: impl IntoIterator<Item = (String, String)>) -> Self {
+        Self(accounts.into_iter().collect())
+    }
+
+    /// The user id of the account that signs in with `address`.
+    pub fn user_id(&self, address: &str) -> Option<&str> {
+        self.0.get(address).map(String::as_str)
+    }
 }
 
 /// The names a search's operators typed.
@@ -135,6 +167,8 @@ pub struct NamedIds {
     inboxes: Vec<(String, Vec<Uuid>)>,
     channels: Vec<(String, Vec<Uuid>)>,
     people: Vec<(String, Vec<String>)>,
+    /// The address each of `people` signs in with, by user id.
+    people_addresses: HashMap<String, String>,
     own_organizers: OwnOrganizers,
 }
 
@@ -167,6 +201,15 @@ impl NamedIds {
         ids_named(&self.people, name)
     }
 
+    /// The address the named person `user_id` signs in with. Someone without
+    /// an account has none stored: the id made for them is their address.
+    pub fn person_address<'a>(&'a self, user_id: &'a str) -> &'a str {
+        self.people_addresses.get(user_id).map_or_else(
+            || user_id.strip_prefix("macro|").unwrap_or(user_id),
+            String::as_str,
+        )
+    }
+
     /// The organizers of the events the caller made, lowercased and
     /// distinct, when the search asked for them.
     pub fn own_organizers(&self) -> &OwnOrganizers {
@@ -187,6 +230,7 @@ impl NamedIds {
             inboxes,
             channels,
             people: Vec::new(),
+            people_addresses: HashMap::new(),
             own_organizers: OwnOrganizers::default(),
         }
     }
@@ -232,6 +276,22 @@ fn distinct(names: &[String]) -> Vec<String> {
 pub struct OperatorNamesService<S>(pub S);
 
 impl<S: OperatorNameSource> OperatorNamesService<S> {
+    /// The accounts that sign in with `addresses`, which are lowercased.
+    #[tracing::instrument(
+        name = "search.resolve_operator_addresses",
+        skip_all,
+        fields(search.addresses = addresses.len()),
+        err
+    )]
+    pub async fn accounts(&self, addresses: &[String]) -> Result<AddressAccounts, Report> {
+        if addresses.is_empty() {
+            return Ok(AddressAccounts::default());
+        }
+        Ok(AddressAccounts::new(
+            self.0.accounts_by_address(addresses).await?,
+        ))
+    }
+
     /// Looks up every name in `names`, ignoring case, among what `user` can
     /// search.
     #[tracing::instrument(
@@ -344,11 +404,24 @@ impl<S: OperatorNameSource> OperatorNamesService<S> {
 
         let (tags, inboxes, own_organizers, channels, people) =
             tokio::try_join!(tags, inboxes, own_organizers, channels, people)?;
+        let mut people_ids: Vec<String> = people.iter().flat_map(|(_, ids)| ids.clone()).collect();
+        people_ids.sort_unstable();
+        people_ids.dedup();
+        let people_addresses = if people_ids.is_empty() {
+            HashMap::new()
+        } else {
+            self.0
+                .addresses_of(&people_ids)
+                .await?
+                .into_iter()
+                .collect()
+        };
         Ok(NamedIds {
             tags,
             inboxes,
             channels,
             people,
+            people_addresses,
             own_organizers,
         })
     }

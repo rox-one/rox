@@ -2,6 +2,7 @@
 
 use crate::ToolChannelMessagesService;
 use import_core::models::ImportTargetReservation;
+use import_core::ports::TeamMember;
 use rox_user_id::user_id::RoxUserIdStr;
 use uuid::Uuid;
 
@@ -14,7 +15,7 @@ pub(crate) async fn create_channel(
     name: &str,
     target: &ImportTargetReservation,
     participant_emails: &[String],
-    roster: &[RoxUserIdStr<'static>],
+    roster: &[TeamMember],
 ) -> anyhow::Result<Uuid> {
     // Preserve onboarding's best-effort team roster matching, not archive's raw
     // email mapping. Unknown collaborators and bots are not invited here.
@@ -23,8 +24,8 @@ pub(crate) async fn create_channel(
         .filter_map(|email| {
             roster
                 .iter()
-                .find(|member| member.email_str().eq_ignore_ascii_case(email))
-                .cloned()
+                .find(|member| member.email.eq_ignore_ascii_case(email))
+                .map(|member| member.user_id.clone())
         })
         .collect();
     let ensured = service

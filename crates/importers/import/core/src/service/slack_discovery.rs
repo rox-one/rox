@@ -8,7 +8,7 @@ use crate::models::{
 };
 use crate::ports::{
     CanonicalImportRepo, EntityCreator, ImportRepo, SlackSourceError, SlackWorkspaceSession,
-    SlackWorkspaceSource,
+    SlackWorkspaceSource, TeamMember,
 };
 use crate::service::ImportMcpTools;
 use integrations_core::service::McpConnectionsService;
@@ -112,7 +112,7 @@ impl SlackDirectory {
 pub(super) struct SlackBatch<Sess> {
     /// The batch's import job, which its Slack reads are audited as.
     job: String,
-    state: Option<Option<(Sess, SlackDirectory, Vec<RoxUserIdStr<'static>>)>>,
+    state: Option<Option<(Sess, SlackDirectory, Vec<TeamMember>)>>,
 }
 
 impl<Sess> SlackBatch<Sess> {
@@ -190,7 +190,7 @@ pub(super) async fn resolve_members(
     session: &impl SlackWorkspaceSession,
     directory: &SlackDirectory,
     channel: &SlackConversationId,
-    roster: &[RoxUserIdStr<'static>],
+    roster: &[TeamMember],
 ) -> Result<ResolvedMembers, SlackSourceError> {
     let mut resolved = ResolvedMembers {
         participants: Vec::new(),
@@ -216,7 +216,7 @@ pub(super) async fn resolve_members(
             if let Some(email) = &user.email
                 && roster
                     .iter()
-                    .any(|member| member.email_str().eq_ignore_ascii_case(email))
+                    .any(|member| member.email.eq_ignore_ascii_case(email))
             {
                 resolved.participants.push(SlackParticipant {
                     name: user.display_name.clone(),
@@ -342,7 +342,7 @@ async fn enrich_slack<R, S, C, W, N: Send + Sync + 'static>(
     service: &ImportServiceImpl<R, S, C, W, N>,
     user: &RoxUserIdStr<'static>,
     session: &W::Session,
-    roster: &[RoxUserIdStr<'static>],
+    roster: &[TeamMember],
     mut staged: Vec<(SlackConversationId, SlackChannelMeta)>,
 ) -> Result<(), SlackSourceError>
 where

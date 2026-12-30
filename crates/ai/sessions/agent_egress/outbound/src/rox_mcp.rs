@@ -402,12 +402,7 @@ impl RoxApiTokenSigner {
         // owner with no row is a session created wrong, which is ours to fix,
         // not something the sandbox can retry its way out of.
         let (fusion_root_id, rox_user_id) =
-            rox_db_client::user::get::get_user_rox_user_id_and_id_by_email(
-                &self.pool,
-                owner.email_str(),
-            )
-            .await
-            .map_err(|error| {
+            owner_identity(&self.pool, owner).await.map_err(|error| {
                 EgressError::Internal(rootcause::report!(
                     "session owner has no user row to mint a token for: {error}"
                 ))
@@ -538,4 +533,18 @@ impl RoxApiTokens for RoxApiTokenSigner {
         )
         .await
     }
+}
+
+/// The FusionAuth root id and the stored Macro user id of `owner`'s account.
+async fn owner_identity(
+    pool: &sqlx::PgPool,
+    owner: &RoxUserIdStr<'_>,
+) -> Result<(uuid::Uuid, String), sqlx::Error> {
+    sqlx::query!(
+        r#"SELECT rox_user_id AS "rox_user_id!", id FROM "User" WHERE id = $1"#,
+        owner.as_ref(),
+    )
+    .map(|row| (row.rox_user_id, row.id))
+    .fetch_one(pool)
+    .await
 }

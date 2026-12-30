@@ -588,6 +588,22 @@ async fn choosing_do_it_grants_the_owners_addresses_until_it_is_taken_back(pool:
     );
 }
 
+/// The address is the account's: the one an id holds may be nobody's.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_owners_address_is_their_accounts_not_the_one_in_the_id(pool: PgPool) {
+    let rig = rig(pool).await;
+    sqlx::query!(
+        r#"UPDATE "User" SET email = 'account@example.com' WHERE id = $1"#,
+        OWNER,
+    )
+    .execute(&rig.pool)
+    .await
+    .unwrap();
+    rig.set(ActionType::SendEmail, ActionMode::DoIt).await;
+    assert!(rig.runs(&email_to("account@example.com")).await);
+    rig.asked(&email_to("owner@example.com")).await;
+}
+
 /// Doing it "if I asked" needs the owner's own turn, not one that runs with
 /// their name.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
