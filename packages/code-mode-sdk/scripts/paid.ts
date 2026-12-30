@@ -50,11 +50,14 @@ export const OTHER_PAYMENT_OPERATIONS: ReadonlySet<string> = new Set([
   'auth.createAiCreditCheckout',
   'auth.initGmailLink',
   'auth.initOutlookLink',
+  // Both ends of mailbox linking check the plan's inbox limit.
+  'auth.initYandexLink',
   'auth.patchTeamMemberPlan',
   'auth.purchaseAiCredits',
   'auth.updateAiBillingAutoReload',
   'auth.updateAiBillingOverage',
   'email.imapConnect',
+  'email.imapYandexFinish',
   'email.initUser',
   'scheduled-action.activateScheduledActionTemplate',
   'scheduled-action.confirmScheduledActionSponsorship',
@@ -64,6 +67,9 @@ export const OTHER_PAYMENT_OPERATIONS: ReadonlySet<string> = new Set([
   'scheduled-action.setScheduledActionEnabled',
   'scheduled-action.spawnSubRoutine',
   'scheduled-action.startScheduledActionDryRun',
+  // A trial can use credit, but only the owner in the app can start it.
+  // The route rejects code-mode requests before admitting a run.
+  'scheduled-action.startScheduledActionTrial',
   'scheduled-action.updateScheduledAction',
 ]);
 
