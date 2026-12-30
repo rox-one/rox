@@ -84,6 +84,7 @@ const mocks = vi.hoisted(() => ({
   getBatchChannelPreviews: vi.fn(),
   updateExternalChatPermissions: vi.fn(),
   getDocumentPermissions: vi.fn(),
+  getDocumentText: vi.fn(),
   getDatabasePermissions: vi.fn(),
   updateDatabasePermissions: vi.fn(),
   getPipelinePermissions: vi.fn(),
@@ -217,6 +218,7 @@ vi.mock('@service-storage/client', () => ({
   storageServiceClient: {
     getBatchChannelPreviews: mocks.getBatchChannelPreviews,
     getDocumentPermissions: mocks.getDocumentPermissions,
+    getDocumentText: mocks.getDocumentText,
     editDocument: mocks.editDocument,
     projects: {
       getPermissions: mocks.getProjectPermissions,
@@ -2177,6 +2179,9 @@ describe('localization and web publishing', () => {
     vi.stubGlobal('fetch', fetchSpy);
     try {
       mocks.inBlock = false;
+      mocks.getDocumentText.mockResolvedValue(
+        ok('Ask <m-user-mention>{"email":"john@example.com"}</m-user-mention>')
+      );
       mocks.getDocumentPermissions.mockResolvedValue(
         ok({
           linkShare: null,
@@ -2218,6 +2223,7 @@ describe('localization and web publishing', () => {
         entityId: 'doc-pub',
         slug: 'launch-plan-2027',
         customTitle: 'Public Launch Plan',
+        contentSnapshot: 'Ask john',
         showOnProfile: true,
       });
       expect(mocks.graphqlShare).toHaveBeenCalledWith('document', 'doc-pub', {

@@ -450,7 +450,7 @@ export default {
   // Publishing & custom domains
   publishSectionTitle: 'Publish to web',
   publishSectionDesc:
-    'Share this page at your public @handle URL or a verified custom domain.',
+    'Share a copy of this page at your public @handle URL or a verified custom domain. Later edits show after you save changes here.',
   publishButton: 'Publish to web',
   publishUpdateButton: 'Save changes',
   unpublishButton: 'Unpublish',
@@ -478,6 +478,7 @@ export default {
   publishPrivateProfileHint:
     'Your profile is currently private. Turn on Public profile in Account settings so visitors can open this page.',
   publishSavedNotice: 'Page published.',
+  publishSettingsSavedNotice: 'Page settings saved.',
   publishUnpublishedNotice: 'Page unpublished. The public URL now returns 404.',
   publishErrorNotice: 'Could not update publishing settings. Please try again.',
   publishProfilePagesSection: 'Published pages & artifacts',

@@ -548,12 +548,16 @@ pub struct PublishPageInput {
     pub custom_title: String,
     /// Optional short description.
     pub description: Option<String>,
-    /// Optional rendered text/markdown snapshot.
+    /// Text or markdown copy visitors read. Omitted keeps the stored copy, an
+    /// empty string clears it.
     pub content_snapshot: Option<String>,
     /// Whether to list this page on the owner's public profile (defaults to `true`).
     pub show_on_profile: Option<bool>,
     /// Optional custom publication domain ID owned by the caller.
     pub custom_domain_id: Option<Uuid>,
+    /// Saves the settings of this existing page, slug included, and leaves it
+    /// published or unpublished as it is. Omitted publishes.
+    pub page_id: Option<Uuid>,
 }
 
 /// Input payload for registering a custom publication domain.
@@ -605,6 +609,8 @@ pub struct PagePublicationOutcome {
 /// Verifies `_rox-verify.<hostname>` DNS TXT records for custom domains.
 pub trait DnsTxtVerifier: Send + Sync {
     /// Returns `Ok(true)` iff `_rox-verify.<hostname>` contains `expected_value`.
+    /// `Ok(false)` means DNS answered without it; a lookup that got no answer
+    /// is an error.
     fn verify_txt_record<'a>(
         &'a self,
         hostname: &'a str,
@@ -853,6 +859,8 @@ pub enum ProfileAuditAction {
     ChannelUnpublished,
     /// Page explicitly published or updated.
     PagePublished,
+    /// Page settings saved without publishing it.
+    PageUpdated,
     /// Page immediately unpublished.
     PageUnpublished,
     /// Custom publication domain created.
@@ -1150,6 +1158,10 @@ pub trait PublicProfileStore: Send + Sync {
     ) -> StoreFuture<'a, Option<PublishedPageRecord>>;
 
     /// Publishes or updates a page and increments `public_profiles.version`.
+    ///
+    /// On an existing page of the same entity, a `content_snapshot` of `None`
+    /// keeps the stored copy and a `published_at` of `None` keeps whether and
+    /// since when the page is public.
     fn publish_page<'a>(
         &'a self,
         record: PublishedPageRecord,
@@ -2829,7 +2841,7 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
         let content_snapshot = input
             .content_snapshot
             .as_deref()
-            .and_then(|value| sanitize_text(value, MAX_PAGE_SNAPSHOT_LEN, true));
+            .map(|value| sanitize_text(value, MAX_PAGE_SNAPSHOT_LEN, true).unwrap_or_default());
         let entity_kind = sanitize_entity_kind(input.entity_kind.as_deref());
         let show_on_profile = input.show_on_profile.unwrap_or(true);
 
@@ -2847,10 +2859,26 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
         }
 
         let now = Utc::now();
+        let edited = match input.page_id {
+            Some(page_id) => Some(
+                self.store
+                    .list_owner_pages(owner)
+                    .await?
+                    .into_iter()
+                    .find(|page| page.id == page_id)
+                    .ok_or(PublicProfileError::NotFound)?,
+            ),
+            None => None,
+        };
+        let publishes = edited.is_none();
+        let (id, entity_id) = edited.map_or_else(
+            || (Uuid::now_v7(), input.entity_id),
+            |page| (page.id, page.entity_id),
+        );
         let record = PublishedPageRecord {
-            id: Uuid::now_v7(),
+            id,
             owner,
-            entity_id: input.entity_id,
+            entity_id,
             entity_kind,
             slug: slug.clone(),
             custom_title,
@@ -2858,7 +2886,7 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
             content_snapshot,
             show_on_profile,
             custom_domain_id: input.custom_domain_id,
-            published_at: Some(now),
+            published_at: publishes.then_some(now),
             unpublished_at: None,
             created_at: now,
             updated_at: now,
@@ -2869,7 +2897,11 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
             .record_audit_event(ProfileAuditEvent {
                 owner,
                 actor_account_id: actor.account_id,
-                action: ProfileAuditAction::PagePublished,
+                action: if publishes {
+                    ProfileAuditAction::PagePublished
+                } else {
+                    ProfileAuditAction::PageUpdated
+                },
                 profile_version: outcome.profile_version,
                 channel_slug: Some(slug),
                 occurred_at: now,
@@ -3029,10 +3061,26 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
 
         let txt_host = format!("_rox-verify.{}", existing.hostname);
         let expected_value = format!("rox-verify={}", existing.verification_token);
-        let verified = verifier
+        let verified = match verifier
             .verify_txt_record(&existing.hostname, &expected_value)
             .await
-            .unwrap_or(false);
+        {
+            Ok(verified) => verified,
+            // No answer says nothing about the record, so a verified domain
+            // stays online.
+            Err(error) => {
+                tracing::warn!(?error, %domain_id, "custom domain TXT lookup got no answer");
+                return Ok(VerifyCustomDomainResponse {
+                    domain: existing,
+                    verified: false,
+                    txt_host,
+                    expected_value,
+                    cname_target: CUSTOM_DOMAIN_CNAME_TARGET.to_owned(),
+                    message: "DNS could not be checked right now. Nothing changed, try again."
+                        .to_owned(),
+                });
+            }
+        };
 
         let now = Utc::now();
         let status = if verified {
@@ -3702,18 +3750,18 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
                 .values()
                 .find(|p| p.owner == record.owner && p.slug == record.slug)
                 .map(|p| (p.id, p.entity_id, p.created_at));
-            let existing_by_entity = record.entity_id.and_then(|eid| {
-                guard
-                    .pages
-                    .values()
-                    .find(|p| p.owner == record.owner && p.entity_id == Some(eid))
-                    .map(|p| (p.id, p.created_at))
-            });
+            let existing_page = guard
+                .pages
+                .values()
+                .find(|p| {
+                    p.owner == record.owner
+                        && (p.id == record.id
+                            || (p.entity_id.is_some() && p.entity_id == record.entity_id))
+                })
+                .map(|p| (p.id, p.created_at));
 
-            if let (Some((slug_id, _, _)), Some((entity_row_id, _))) =
-                (existing_by_slug, existing_by_entity)
-            {
-                if slug_id != entity_row_id {
+            if let (Some((slug_id, _, _)), Some((page_id, _))) = (existing_by_slug, existing_page) {
+                if slug_id != page_id {
                     return Err(PublicProfileError::VersionConflict {
                         expected: 0,
                         actual: 1,
@@ -3732,15 +3780,26 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
                 }
             }
 
-            if let Some((existing_id, created_at)) = existing_by_entity {
+            if let Some((existing_id, created_at)) = existing_page {
                 record.id = existing_id;
                 record.created_at = created_at;
             } else if let Some((existing_id, _, created_at)) = existing_by_slug {
                 record.id = existing_id;
                 record.created_at = created_at;
             }
-            record.published_at = Some(now);
-            record.unpublished_at = None;
+            let stored = guard
+                .pages
+                .get(&record.id)
+                .filter(|page| page.entity_id == record.entity_id);
+            if let Some(stored) = stored {
+                if record.content_snapshot.is_none() {
+                    record.content_snapshot = stored.content_snapshot.clone();
+                }
+                if record.published_at.is_none() {
+                    record.published_at = stored.published_at;
+                    record.unpublished_at = stored.unpublished_at;
+                }
+            }
             record.updated_at = now;
             guard.pages.insert(record.id, record.clone());
             let profile_version = bump_in_memory_profile_version(&mut guard, record.owner, now);
@@ -4770,6 +4829,17 @@ mod tests {
             }
         }
 
+        struct DnsOutage;
+        impl DnsTxtVerifier for DnsOutage {
+            fn verify_txt_record<'a>(
+                &'a self,
+                _hostname: &'a str,
+                _expected_value: &'a str,
+            ) -> StoreFuture<'a, bool> {
+                Box::pin(async { Err(PublicProfileError::Storage("no answer".to_owned())) })
+            }
+        }
+
         let store = Arc::new(InMemoryPublicProfileStore::new());
         let service = Arc::new(PublicProfileService::new(Arc::clone(&store)));
         let alice_id = Uuid::now_v7();
@@ -4853,6 +4923,7 @@ mod tests {
                     content_snapshot: Some("# Roadmap\n\nShip publishing.".to_owned()),
                     show_on_profile: Some(true),
                     custom_domain_id: Some(domain.id),
+                    page_id: None,
                 },
             )
             .await
@@ -4873,6 +4944,7 @@ mod tests {
                     content_snapshot: Some("Demo".to_owned()),
                     show_on_profile: Some(false),
                     custom_domain_id: None,
+                    page_id: None,
                 },
             )
             .await
@@ -4921,6 +4993,7 @@ mod tests {
                     content_snapshot: Some("# Plan 2027".to_owned()),
                     show_on_profile: Some(true),
                     custom_domain_id: Some(domain.id),
+                    page_id: None,
                 },
             )
             .await
@@ -4943,9 +5016,55 @@ mod tests {
             "Plan 2027"
         );
 
+        // Saving settings keeps the text; a DNS outage keeps the domain online.
+        let settings = |title: &str| PublishPageInput {
+            entity_id: None,
+            entity_kind: Some("document".to_owned()),
+            slug: "plan-2027".to_owned(),
+            custom_title: title.to_owned(),
+            description: None,
+            content_snapshot: None,
+            show_on_profile: Some(true),
+            custom_domain_id: Some(domain.id),
+            page_id: Some(page.id),
+        };
+        service
+            .publish_page(&alice_actor, alice_owner, settings("Plan"))
+            .await
+            .unwrap();
+        let unchecked = service
+            .verify_custom_domain(&alice_actor, alice_owner, domain.id, &DnsOutage)
+            .await
+            .unwrap();
+        assert!(!unchecked.verified);
+        let saved = service
+            .get_public_domain_page("notes.alice.example", "plan-2027")
+            .await
+            .unwrap()
+            .page;
+        assert_eq!(saved.title, "Plan");
+        assert_eq!(saved.content_snapshot.as_deref(), Some("# Plan 2027"));
+
         // Unpublishing immediately revokes both profile listing and direct/domain routes.
         service
             .unpublish_page(&alice_actor, alice_owner, "plan-2027")
+            .await
+            .unwrap();
+        // Editing an unpublished page does not publish it again, and only the
+        // owner's own pages can be edited.
+        let unknown = PublishPageInput {
+            page_id: Some(Uuid::now_v7()),
+            ..settings("Plan")
+        };
+        assert_eq!(
+            service
+                .publish_page(&alice_actor, alice_owner, unknown)
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
+        service
+            .publish_page(&alice_actor, alice_owner, settings("Plan"))
             .await
             .unwrap();
         assert_eq!(

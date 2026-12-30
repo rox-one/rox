@@ -351,6 +351,7 @@ function flattenMarkdown(
  * format's `<m-*>` JSON tags. Each tag uses a small subset of these.
  */
 type MentionTagPayload = {
+  content?: string;
   prompt?: string;
   title?: string;
   documentId?: string;
@@ -397,6 +398,52 @@ function documentRefToEmbeddingText(data: MentionTagPayload): string {
   const channelMessageId = data.blockParams?.channel_message_id;
   const suffix = channelMessageId ? `#${channelMessageId}` : '';
   return `[${name}](${blockName}:${data.documentId}${suffix})`;
+}
+
+/** Cuts every email address in a name to the part before its `@`. */
+const withoutEmailDomain = (name: string) =>
+  name.replace(/([^\s@()<>]+)@[^\s@()<>]+\.[^\s@()<>]+/g, '$1');
+
+/**
+ * Flattens internal markdown to text that strangers may read: people are
+ * named without their email address, documents, sessions and pull requests
+ * without their ids, pictures keep only their description, and quoted mail,
+ * quoted messages and videos are left out. What the author typed stays.
+ */
+export function markdownToPublicText(markdown: string): string {
+  let text = markdown
+    .replace(/<m-agent-context\b[^>]*>.*?<\/m-agent-context>/gs, '')
+    .replace(/<m-email-thread-embed>.*?<\/m-email-thread-embed>/gs, '')
+    .replace(/<m-snapshot>.*?<\/m-snapshot>/gs, (tag) =>
+      withoutEmailDomain(parseSnapshots(tag))
+    );
+  const tags: Record<string, (data: MentionTagPayload) => string> = {
+    'm-reply-target': () => '',
+    'm-video': () => '',
+    'm-image': (data) => data.alt || '',
+    'm-inline-image': (data) => data.alt || '',
+    'm-pr-mention': (data) => data.label || '',
+    'm-booking-link-mention': (data) => data.label || '',
+    'm-agent-session-mention': (data) => data.label || '',
+    'm-user-mention': (data) =>
+      withoutEmailDomain(userMentionDisplayText(data)),
+    'm-contact-mention': (data) =>
+      withoutEmailDomain(data.name || data.emailOrDomain || ''),
+    'm-document-mention': (data) => withoutEmailDomain(data.documentName || ''),
+    'm-document-card': (data) => withoutEmailDomain(data.documentName || ''),
+    'm-link': (data) => {
+      if (!data.url || /^mailto:/i.test(data.url)) return data.text || '';
+      return `[${data.text || data.url}](${data.url})`;
+    },
+    // Pasted text is shown as it is: tags written in it must not be read.
+    'm-paste': (data) => (data.content || '').replace(/<(\/?)m-/g, '<$1 m-'),
+  };
+  for (const [tag, render] of Object.entries(tags)) {
+    text = replaceJsonTag(text, tag, render);
+  }
+  return markdownToEmbeddingText(parseDateMentions(text))
+    .replace(/!\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+    .replace(/\[([^\]\n]*)\]\(mailto:[^)\n]*\)/gi, '$1');
 }
 
 /** Snapshot payloads may be base64-encoded (or raw JSON for backward compat). */

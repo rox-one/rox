@@ -981,21 +981,19 @@ impl PublicProfileStore for PgPublicProfileStore {
             .await
             .map_err(map_sqlx_err)?;
 
-            let existing_by_entity = if let Some(eid) = record.entity_id {
-                sqlx::query(
-                    "SELECT id FROM published_pages \
-                     WHERE owner_kind = $1 AND owner_id = $2 AND entity_id = $3 \
-                     LIMIT 1",
-                )
-                .bind(record.owner.kind.as_str())
-                .bind(record.owner.id)
-                .bind(eid)
-                .fetch_optional(&mut *tx)
-                .await
-                .map_err(map_sqlx_err)?
-            } else {
-                None
-            };
+            let existing_page = sqlx::query(
+                "SELECT id FROM published_pages \
+                 WHERE owner_kind = $1 AND owner_id = $2 AND (id = $3 OR entity_id = $4) \
+                 ORDER BY id = $3 DESC \
+                 LIMIT 1",
+            )
+            .bind(record.owner.kind.as_str())
+            .bind(record.owner.id)
+            .bind(record.id)
+            .bind(record.entity_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(map_sqlx_err)?;
 
             let slug_row_id: Option<Uuid> = existing_by_slug
                 .as_ref()
@@ -1004,17 +1002,18 @@ impl PublicProfileStore for PgPublicProfileStore {
                 .map_err(map_sqlx_err)?;
             let slug_entity_id: Option<Uuid> = existing_by_slug
                 .as_ref()
-                .map(|r| r.try_get("entity_id"))
+                .map(|r| r.try_get::<Option<Uuid>, _>("entity_id"))
                 .transpose()
-                .map_err(map_sqlx_err)?;
-            let entity_row_id: Option<Uuid> = existing_by_entity
+                .map_err(map_sqlx_err)?
+                .flatten();
+            let page_row_id: Option<Uuid> = existing_page
                 .as_ref()
                 .map(|r| r.try_get("id"))
                 .transpose()
                 .map_err(map_sqlx_err)?;
 
-            if let (Some(sid), Some(eid)) = (slug_row_id, entity_row_id)
-                && sid != eid
+            if let (Some(sid), Some(pid)) = (slug_row_id, page_row_id)
+                && sid != pid
             {
                 tx.rollback().await.map_err(map_sqlx_err)?;
                 return Err(PublicProfileError::VersionConflict {
@@ -1033,19 +1032,19 @@ impl PublicProfileStore for PgPublicProfileStore {
                 });
             }
 
-            let page_row = if let Some(existing_id) = entity_row_id {
+            let page_row = if let Some(existing_id) = page_row_id {
                 sqlx::query(
                     "UPDATE published_pages \
                      SET entity_kind = $2, \
                          slug = $3, \
                          custom_title = $4, \
                          description = $5, \
-                         content_snapshot = $6, \
+                         content_snapshot = COALESCE($6, content_snapshot), \
                          show_on_profile = $7, \
                          custom_domain_id = $8, \
-                         published_at = $9, \
-                         unpublished_at = NULL, \
-                         updated_at = $9 \
+                         published_at = COALESCE($9, published_at), \
+                         unpublished_at = CASE WHEN $9::timestamptz IS NULL THEN unpublished_at END, \
+                         updated_at = $10 \
                      WHERE id = $1 \
                      RETURNING id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
                                description, content_snapshot, show_on_profile, custom_domain_id, \
@@ -1059,6 +1058,7 @@ impl PublicProfileStore for PgPublicProfileStore {
                 .bind(&record.content_snapshot)
                 .bind(record.show_on_profile)
                 .bind(record.custom_domain_id)
+                .bind(record.published_at)
                 .bind(now)
                 .fetch_one(&mut *tx)
                 .await
@@ -1069,13 +1069,15 @@ impl PublicProfileStore for PgPublicProfileStore {
                          id, owner_kind, owner_id, entity_id, entity_kind, slug, custom_title, \
                          description, content_snapshot, show_on_profile, custom_domain_id, \
                          published_at, unpublished_at, created_at, updated_at \
-                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $12, $12) \
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $13, $13) \
                      ON CONFLICT (owner_kind, owner_id, slug) DO UPDATE \
                      SET entity_id = EXCLUDED.entity_id, \
                          entity_kind = EXCLUDED.entity_kind, \
                          custom_title = EXCLUDED.custom_title, \
                          description = EXCLUDED.description, \
-                         content_snapshot = EXCLUDED.content_snapshot, \
+                         content_snapshot = COALESCE(EXCLUDED.content_snapshot, \
+                             CASE WHEN published_pages.entity_id IS NOT DISTINCT FROM EXCLUDED.entity_id \
+                                  THEN published_pages.content_snapshot END), \
                          show_on_profile = EXCLUDED.show_on_profile, \
                          custom_domain_id = EXCLUDED.custom_domain_id, \
                          published_at = EXCLUDED.published_at, \
@@ -1096,6 +1098,7 @@ impl PublicProfileStore for PgPublicProfileStore {
                 .bind(&record.content_snapshot)
                 .bind(record.show_on_profile)
                 .bind(record.custom_domain_id)
+                .bind(record.published_at)
                 .bind(now)
                 .fetch_one(&mut *tx)
                 .await

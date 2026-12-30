@@ -269,9 +269,13 @@ impl channels_core::public_profiles::DnsTxtVerifier for DohDnsTxtVerifier {
         hostname: &'a str,
         expected_value: &'a str,
     ) -> channels_core::public_profiles::StoreFuture<'a, bool> {
+        use channels_core::public_profiles::PublicProfileError;
+
         Box::pin(async move {
+            let no_answer =
+                |reason: &str| PublicProfileError::Storage(format!("DNS lookup: {reason}"));
             let Some(client) = &self.client else {
-                return Ok(false);
+                return Err(no_answer("no client"));
             };
             let lookup_name = format!("_rox-verify.{hostname}");
             let response = match client
@@ -282,28 +286,37 @@ impl channels_core::public_profiles::DnsTxtVerifier for DohDnsTxtVerifier {
                 .await
             {
                 Ok(resp) if resp.status().is_success() => resp,
-                _ => return Ok(false),
+                _ => return Err(no_answer("request failed")),
             };
-            let Ok(text) = response.text().await else {
-                return Ok(false);
-            };
-            let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else {
-                return Ok(false);
-            };
-            let matched = json
-                .get("Answer")
-                .and_then(|v| v.as_array())
-                .into_iter()
-                .flatten()
-                .filter(|entry| entry.get("type").and_then(|v| v.as_u64()) == Some(16))
-                .filter_map(|entry| entry.get("data").and_then(|v| v.as_str()))
-                .any(|raw| {
-                    let unquoted = raw.trim().trim_matches('"').replace("\" \"", "");
-                    unquoted == expected_value
-                });
-            Ok(matched)
+            let text = response
+                .text()
+                .await
+                .map_err(|_| no_answer("unreadable response"))?;
+            txt_answer_contains(&text, expected_value).ok_or_else(|| no_answer("no DNS answer"))
         })
     }
+}
+
+/// Whether a DNS-over-HTTPS JSON response holds a TXT record equal to
+/// `expected_value`. `None` when DNS did not answer: anything but the statuses
+/// "no error" (0) and "no such name" (3).
+fn txt_answer_contains(body: &str, expected_value: &str) -> Option<bool> {
+    let json = serde_json::from_str::<serde_json::Value>(body).ok()?;
+    if !matches!(json.get("Status")?.as_u64()?, 0 | 3) {
+        return None;
+    }
+    Some(
+        json.get("Answer")
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry.get("type").and_then(|v| v.as_u64()) == Some(16))
+            .filter_map(|entry| entry.get("data").and_then(|v| v.as_str()))
+            .any(|raw| {
+                let unquoted = raw.trim().trim_matches('"').replace("\" \"", "");
+                unquoted == expected_value
+            }),
+    )
 }
 
 fn api_router(state: ApiContext) -> Router {
@@ -682,6 +695,22 @@ mod p2_4_tests {
             .expect("resp");
         assert_eq!(ok_resp.status(), StatusCode::OK);
         assert_eq!(hits.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn txt_answers_tell_a_missing_record_from_no_answer() {
+        let found = r#"{"Status":0,"Answer":[{"type":16,"data":"\"rox-verify=rox-1\""}]}"#;
+        assert_eq!(txt_answer_contains(found, "rox-verify=rox-1"), Some(true));
+        assert_eq!(txt_answer_contains(found, "rox-verify=rox-2"), Some(false));
+        for missing in [r#"{"Status":0}"#, r#"{"Status":3}"#] {
+            assert_eq!(
+                txt_answer_contains(missing, "rox-verify=rox-1"),
+                Some(false)
+            );
+        }
+        for no_answer in [r#"{"Status":2}"#, "{}", "<html>"] {
+            assert_eq!(txt_answer_contains(no_answer, "rox-verify=rox-1"), None);
+        }
     }
 
     #[tokio::test]
