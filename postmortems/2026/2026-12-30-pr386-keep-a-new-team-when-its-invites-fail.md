@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 386
 title: "fix(onboarding): keep a new team when its invites fail"
 date: 2026-12-30
 area: onboarding
@@ -24,7 +24,7 @@ source: written
 
 # Keep a new team when its invites fail
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#386](https://github.com/rox-one/rox/pull/386)
 
 ## Symptom
 
