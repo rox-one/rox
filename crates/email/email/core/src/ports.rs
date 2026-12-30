@@ -380,6 +380,13 @@ pub trait EmailRepo: Send + Sync + 'static {
         link_ids: &[Uuid],
     ) -> impl Future<Output = Result<Option<SimpleMessageInfo>, Self::Err>> + Send;
 
+    /// The stored HTML body of an unsent draft in one of `link_ids`.
+    fn draft_body_html(
+        &self,
+        message_id: Uuid,
+        link_ids: &[Uuid],
+    ) -> impl Future<Output = Result<Option<String>, Self::Err>> + Send;
+
     /// Those of `message_ids` that are unsent drafts in one of `link_ids`.
     fn unsent_draft_ids(
         &self,

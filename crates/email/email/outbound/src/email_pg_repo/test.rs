@@ -3,6 +3,7 @@ mod attachment_filter;
 mod crm_scope_dynamic_query;
 mod crm_team_read;
 mod draft;
+mod draft_pictures;
 mod dynamic_query;
 mod folders;
 mod imap_sender_name;
