@@ -18,7 +18,7 @@ import { renderWithFakeAuth } from '../tests/render';
 import { AuthView, type SignupJourneySlots } from './auth-view';
 
 /** Sign-in also takes a username, so its field says so. */
-const EMAIL_FIELD = 
+const EMAIL_FIELD =
   /^(name@company\.com|Email or username|Почта или имя пользователя)$/;
 beforeEach(() => setInterfaceLanguage('en'));
 afterAll(() => setInterfaceLanguage('ru'));

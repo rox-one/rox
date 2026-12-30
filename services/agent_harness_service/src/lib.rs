@@ -1615,7 +1615,9 @@ pub async fn run() -> anyhow::Result<()> {
     if config.rox_personal_actions_pilot {
         inmem_engine = inmem_engine.with_personal_actions(
             extensions::inbound::personal_action_tools::PersonalActionSource::new(
-                pool.clone(), routine_extension_tools.clone(), bot_id::ROX_NEW_BOT_ID.as_uuid(),
+                pool.clone(),
+                routine_extension_tools.clone(),
+                bot_id::ROX_NEW_BOT_ID.as_uuid(),
             ),
         );
     }
