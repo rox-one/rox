@@ -181,7 +181,9 @@ fn filter_css_declarations(declarations: &str) -> String {
             let value_lower = value.to_ascii_lowercase();
             // Escapes (`\75 rl(`) could smuggle url() past a substring check,
             // so any backslash disqualifies the declaration outright.
+            // `image-set("…")` names an address without url().
             let value_is_inert = !value_lower.contains("url(")
+                && !value_lower.contains("image-set(")
                 && !value_lower.contains("expression(")
                 && !value_lower.contains('\\');
             (SAFE_CSS_PROPERTIES.contains(property.as_str()) && value_is_inert)
