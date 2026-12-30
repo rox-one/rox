@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 378
 title: "fix(publishing): let an owner add a domain that a stranger claimed without proof"
 date: 2026-12-30
 area: publishing
@@ -21,7 +21,7 @@ source: written
 
 # Hold a domain only by proof
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#378](https://github.com/rox-one/rox/pull/378)
 
 ## Symptom
 
