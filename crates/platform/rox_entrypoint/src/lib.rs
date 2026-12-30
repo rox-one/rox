@@ -74,6 +74,32 @@ fn rust_log_filter(value: Option<&str>) -> EnvFilter {
     rust_log_builder().parse_lossy(value.unwrap_or(""))
 }
 
+/// Install plain stderr logging once for a CLI that reserves stdout for its result.
+/// Missing or invalid `RUST_LOG` uses the command's default filter. This does
+/// not initialize service hooks or telemetry exporters.
+pub fn init_cli_stderr(default_filter: &str) {
+    cli_subscriber(RustLog::new().as_deref(), default_filter, std::io::stderr)
+        .init_with_log_bridge();
+}
+
+fn cli_subscriber<W>(
+    rust_log: Option<&str>,
+    default_filter: &str,
+    writer: W,
+) -> impl tracing::Subscriber + Send + Sync + 'static
+where
+    W: for<'a> tracing_subscriber::fmt::MakeWriter<'a> + Send + Sync + 'static,
+{
+    let filter = rust_log
+        .and_then(|value| EnvFilter::try_new(value).ok())
+        .unwrap_or_else(|| EnvFilter::new(default_filter));
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(HashedEmails(writer))
+        .with_ansi(false)
+        .finish()
+}
+
 /// Build an [`EnvFilter`] for the OpenTelemetry span exporter from `OTEL_TRACE_FILTER`.
 ///
 /// Traces are filtered independently of `RUST_LOG` so that lowering log verbosity (e.g.

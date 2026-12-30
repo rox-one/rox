@@ -47,15 +47,7 @@ const EXIT_REFUSED: u8 = 3;
 #[tokio::main]
 async fn main() -> ExitCode {
     let cli = Cli::parse();
-    // Not `rox_entrypoint`: it logs to stdout, and stdout is the report.
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,data_cleanup=info")),
-        )
-        .with_writer(std::io::stderr)
-        .with_ansi(false)
-        .init();
+    rox_entrypoint::init_cli_stderr("warn,data_cleanup=info");
 
     match run(&cli).await {
         Ok(code) => code,

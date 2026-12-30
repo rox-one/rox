@@ -13600,6 +13600,7 @@
       "crates/platform/http/rox_cors",
       "crates/platform/http/rox_tower_layers",
       "crates/platform/http/upstream_error",
+      "crates/platform/rox_entrypoint",
       "crates/platform/telemetry/genai_telemetry",
       "crates/projects/folder",
       "crates/projects/folder/core",
