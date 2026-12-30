@@ -1,5 +1,4 @@
 import { t } from '@app/lib/i18n';
-import { toast } from '@core/component/Toast/Toast';
 import { debouncedDependent } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
@@ -15,6 +14,7 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { tellChangeFailed } from './change-failed';
 import { QueryNotice } from './QueryNotice';
 import type {
   ContactItem,
@@ -195,10 +195,6 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
     );
   };
 
-  const showFailure = (signal: AbortSignal) => {
-    if (!signal.aborted) toast.failure(t('roxAccount.contactsChangeFailed'));
-  };
-
   const handleSaveNote = async (contact: ContactItem) => {
     if (busy()) return;
     setBusy(true);
@@ -213,7 +209,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         updateLocalContact(updated);
       }
     } catch {
-      showFailure(req.context.signal);
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -236,7 +232,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         setTagDraft('');
       }
     } catch {
-      showFailure(req.context.signal);
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -257,7 +253,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         updateLocalContact(updated);
       }
     } catch {
-      showFailure(req.context.signal);
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -281,7 +277,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         else updateLocalContact(updated);
       }
     } catch {
-      showFailure(req.context.signal);
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -304,7 +300,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         );
       }
     } catch {
-      showFailure(req.context.signal);
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);

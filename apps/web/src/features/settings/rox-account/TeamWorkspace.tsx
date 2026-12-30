@@ -16,6 +16,7 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { QueryNotice } from './QueryNotice';
 import type { TeamWorkspaceSnapshot } from './types';
 import { formatBytes, projectSafeTeamWorkspace } from './types';
 
@@ -243,6 +244,10 @@ export function TeamWorkspace() {
           <div role="status" class="text-sm text-ink-muted">
             {t('roxAccount.statusLoading')}
           </div>
+        </Show>
+
+        <Show when={query.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
         </Show>
 
         <Show when={query.data()}>

@@ -197,6 +197,9 @@ export default {
   inferenceKeysClaimButton: 'Claim key',
   inferenceKeysClaimedOnceNotice:
     'Shown once in memory only. Never saved to localStorage, URL, or analytics.',
+  inferenceKeysClaimFailed: 'Could not show the key. Try again.',
+  inferenceKeysClaimNeedsPasskey:
+    'Add a passkey in Sign-in & Devices first, then claim the key.',
   inferenceKeysHideSecret: 'Dismiss secret',
   inferenceKeysRotateButton: 'Rotate',
   inferenceKeysRevokeButton: 'Revoke',
@@ -309,7 +312,7 @@ export default {
   contactsAcceptFriend: 'Accept request',
   contactsDeclineFriend: 'Decline',
   contactsCancelRequest: 'Cancel request',
-  contactsChangeFailed: 'Could not save the change. Try again.',
+  changeFailed: 'Could not save the change. Try again.',
   contactsRemoveFriend: 'Remove friend',
   contactsMessage: 'Message',
   contactsReport: 'Report',

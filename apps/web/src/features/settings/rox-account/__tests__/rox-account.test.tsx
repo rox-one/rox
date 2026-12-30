@@ -29,6 +29,7 @@ import { createMobileSettingsState } from '../../context/mobile-settings';
 import { MobileSettingsSheet } from '../../MobileSettingsSheet';
 import {
   createHttpRoxAccountClient,
+  PasskeyNotConfirmedError,
   type RoxAccountClient,
   type ScopeRequestContext,
 } from '../api';
@@ -1148,6 +1149,80 @@ describe('T22: Inference Keys, App API Keys separation, and one-time claim secur
     fireEvent.click(screen.getByRole('tab', { name: 'Acme Studio' }));
     expect(screen.queryByText('rox_inf_SECRET_ONE_TIME_VALUE_9999')).toBeNull();
   });
+
+  it('says why a key was not shown and that a load failed', async () => {
+    const failure = vi.spyOn(toast, 'failure');
+    const claimInferenceKey = vi
+      .fn()
+      .mockRejectedValueOnce(new PasskeyNotConfirmedError('Passkey refused'))
+      .mockRejectedValueOnce(new Error('503'));
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ claimInferenceKey })}
+      >
+        <InferenceKeys />
+      </AccountScopeProvider>
+    ));
+    const claim = await screen.findByRole('button', { name: 'Получить ключ' });
+    fireEvent.click(claim);
+    await waitFor(() =>
+      expect(failure).toHaveBeenLastCalledWith('Passkey refused')
+    );
+    expect(claimInferenceKey.mock.calls[0]?.[2]).toBe(
+      ACCOUNT_ALICE.externalSignInEmail
+    );
+    fireEvent.click(claim);
+    await waitFor(() =>
+      expect(failure).toHaveBeenLastCalledWith(
+        'Не удалось показать ключ. Попробуйте ещё раз.'
+      )
+    );
+    cleanup();
+
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({
+          fetchInferenceKeys: async () => {
+            throw new Error('503');
+          },
+        })}
+      >
+        <InferenceKeys />
+      </AccountScopeProvider>
+    ));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    failure.mockRestore();
+  });
+
+  it('lends storage in the decimal gigabytes the plans use', async () => {
+    const updateStorageContribution = vi.fn(
+      makeClient().updateStorageContribution
+    );
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ updateStorageContribution })}
+      >
+        <StorageDrive />
+      </AccountScopeProvider>
+    ));
+    const share = await screen.findByRole('spinbutton');
+    const saveShare = async (typed: string | undefined) => {
+      updateStorageContribution.mockClear();
+      if (typed) fireEvent.input(share, { target: { value: typed } });
+      const save = screen.getByRole('button', { name: 'Обновить вклад' });
+      await waitFor(() => expect(save.hasAttribute('disabled')).toBe(false));
+      fireEvent.click(save);
+      await waitFor(() => expect(updateStorageContribution).toHaveBeenCalled());
+      return updateStorageContribution.mock.calls[0]?.[1];
+    };
+    // An untouched share is sent as it is stored, not as it is shown.
+    expect(await saveShare(undefined)).toBe(100 * 1024 ** 3);
+    expect(await saveShare('4.1')).toBe(4_100_000_000);
+    expect(await saveShare('5000')).toBe(1e12);
+  });
 });
 
 describe('T22: Inference Usage states (unavailable vs zero vs disabled vs ready) & safe export', () => {
@@ -2033,7 +2108,11 @@ describe('RX-14 audit regressions: HTTP claim contract & least-privilege derived
     );
 
     const httpClient = createHttpRoxAccountClient();
-    const backendClaim = await httpClient.claimInferenceKey(ctx, 'key-http-1');
+    const backendClaim = await httpClient.claimInferenceKey(
+      ctx,
+      'key-http-1',
+      'alice@example.com'
+    );
     expect(backendClaim).toEqual({
       secret: 'rox_inf_BACKEND_PLAINTEXT_ONCE_1234',
       key: claimedKey,
@@ -2050,11 +2129,82 @@ describe('RX-14 audit regressions: HTTP claim contract & least-privilege derived
       )
     );
 
-    const legacyClaim = await httpClient.claimInferenceKey(ctx, 'key-http-1');
+    const legacyClaim = await httpClient.claimInferenceKey(
+      ctx,
+      'key-http-1',
+      'alice@example.com'
+    );
     expect(legacyClaim).toEqual({
       secret: 'rox_inf_LEGACY_TEST_SECRET_5678',
       key: claimedKey,
     });
+  });
+
+  it('confirms with a passkey when the service wants it again, then claims', async () => {
+    const respond = (body: unknown, status = 200) =>
+      mockBridge.platformFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify(body), { status })
+      );
+    const bytes = new Uint8Array([1, 2, 3]).buffer;
+    const getCredential = vi.fn().mockResolvedValue({
+      id: 'credential-1',
+      type: 'public-key',
+      response: {
+        clientDataJSON: bytes,
+        authenticatorData: bytes,
+        signature: bytes,
+      },
+    });
+    vi.stubGlobal('PublicKeyCredential', class {});
+    vi.stubGlobal('navigator', { credentials: { get: getCredential } });
+    mockBridge.platformFetch.mockClear();
+    const claim = () =>
+      createHttpRoxAccountClient().claimInferenceKey(
+        {
+          accountId: 'acct-alice',
+          scopeKind: 'personal',
+          signal: new AbortController().signal,
+        },
+        'key-http-1',
+        'alice@example.com'
+      );
+    const calledPaths = () =>
+      mockBridge.platformFetch.mock.calls.map(
+        ([url]) => String(url).match(/(claim|lookup|challenge|assert)$/)?.[0]
+      );
+
+    try {
+      respond({ code: 'reauth_required' }, 403);
+      respond({ stored: true });
+      respond({ challenge: 'AQID', attempt_id: 'attempt-1' });
+      respond({ ok: true });
+      respond({ key: { id: 'key-http-1' }, plaintextKeyOnce: 'rox_inf_ONCE' });
+      expect((await claim()).secret).toBe('rox_inf_ONCE');
+      expect(calledPaths()).toEqual([
+        'claim',
+        'lookup',
+        'challenge',
+        'assert',
+        'claim',
+      ]);
+
+      mockBridge.platformFetch.mockClear();
+      getCredential.mockRejectedValueOnce(new Error('cancelled'));
+      respond({ code: 'reauth_required' }, 403);
+      respond({ stored: true });
+      respond({ challenge: 'AQID', attempt_id: 'attempt-2' });
+      await expect(claim()).rejects.toBeInstanceOf(PasskeyNotConfirmedError);
+      expect(calledPaths()).toEqual(['claim', 'lookup', 'challenge']);
+
+      // Without a passkey there is nothing to ask the browser for.
+      mockBridge.platformFetch.mockClear();
+      respond({ code: 'reauth_required' }, 403);
+      respond({ stored: false });
+      await expect(claim()).rejects.toThrow('Сначала добавьте passkey');
+      expect(calledPaths()).toEqual(['claim', 'lookup']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('defaults derived team role to member and grants admin/owner only when explicitly assigned', () => {
@@ -2346,7 +2496,11 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
       })
     );
 
-    const claimed = await httpClient.claimInferenceKey(ctx, 'key-rotated-99');
+    const claimed = await httpClient.claimInferenceKey(
+      ctx,
+      'key-rotated-99',
+      'alice@example.com'
+    );
     expect(claimed).toEqual({
       secret: 'ROX_rot_PLAINTEXT_SECRET_ONCE',
       key: {

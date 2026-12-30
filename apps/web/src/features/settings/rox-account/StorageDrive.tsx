@@ -2,7 +2,7 @@ import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import {
   SettingsCard,
   SettingsPage,
@@ -14,13 +14,17 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { tellChangeFailed } from './change-failed';
 import { QueryNotice } from './QueryNotice';
 import { StorageMeter } from './StorageMeter';
 import { formatSecurityDate } from './session-display';
 import type { StoragePersonalSnapshot } from './types';
 import { formatBytes } from './types';
 
-const GIB = 1024 * 1024 * 1024;
+/** Decimal, like the plan quotas and `formatBytes`. */
+const GB = 1_000_000_000;
+/** The most the service takes: a whole personal disk. */
+const MAX_SHARE_GB = 1000;
 
 export function StorageDrive() {
   const scope = useAccountScope();
@@ -32,22 +36,24 @@ export function StorageDrive() {
     { enabled: isPersonalScope }
   );
 
-  const [consentedGiBDraft, setConsentedGiBDraft] = useScopedDraft(() => 0);
+  const [shareDraft, setShareDraft] = useScopedDraft<number | undefined>(
+    () => undefined
+  );
   const [simulateLeave, setSimulateLeave] = useScopedDraft(() => false);
   const [busy, setBusy] = createSignal(false);
 
-  createEffect(() => {
-    const loaded = query.data();
-    if (!loaded) return;
-    setConsentedGiBDraft(Math.round(loaded.consentedCapBytes / GIB));
-  });
+  /** The saved share stays exact to the byte until the person edits it. */
+  const shareBytes = () => {
+    const draft = shareDraft();
+    return draft === undefined
+      ? (query.data()?.consentedCapBytes ?? 0)
+      : Math.round(draft * GB);
+  };
 
   const projectedDeficitBytes = createMemo(() => {
     const loaded = query.data();
     if (!loaded) return 0;
-    const effectiveMyShare = simulateLeave()
-      ? 0
-      : Math.max(0, consentedGiBDraft()) * GIB;
+    const effectiveMyShare = simulateLeave() ? 0 : shareBytes();
     const projectedPool =
       loaded.teamBaseQuotaBytes +
       loaded.teamOtherMembersContributionBytes +
@@ -62,14 +68,14 @@ export function StorageDrive() {
     try {
       const updated = await scope
         .client()
-        .updateStorageContribution(
-          req.context,
-          Math.max(0, consentedGiBDraft()) * GIB
-        );
+        .updateStorageContribution(req.context, shareBytes());
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         query.mutateLocal(updated);
+        setShareDraft(undefined);
         setSimulateLeave(false);
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -85,6 +91,8 @@ export function StorageDrive() {
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         query.mutateLocal(updated);
       }
+    } catch {
+      tellChangeFailed(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -148,77 +156,91 @@ export function StorageDrive() {
                 </SettingsCard>
               </SettingsSection>
 
-              <SettingsSection
-                title={t('roxAccount.storageContributionSection')}
-                description={t('roxAccount.storageContributionDesc')}
-              >
-                <SettingsCard>
-                  <SettingsRow
-                    stackOnNarrow
-                    label={t('roxAccount.storageContributionLabel')}
-                  >
-                    <div class="flex flex-wrap items-center gap-2">
-                      <input
-                        type="number"
-                        min={0}
-                        max={1024}
-                        aria-label={t('roxAccount.storageContributionLabel')}
-                        class="settings-input w-28"
-                        value={consentedGiBDraft()}
-                        onInput={(event) => {
-                          setSimulateLeave(false);
-                          setConsentedGiBDraft(
-                            Number(event.currentTarget.value) || 0
-                          );
-                        }}
-                      />
-                      <span class="text-sm text-ink-muted">
-                        {t('roxAccount.storageGigabytes')}
+              <Show when={scope.activeTeam() || data().consentedCapBytes > 0}>
+                <SettingsSection
+                  title={t('roxAccount.storageContributionSection')}
+                  description={t('roxAccount.storageContributionDesc')}
+                >
+                  <SettingsCard>
+                    <SettingsRow
+                      stackOnNarrow
+                      label={t('roxAccount.storageContributionLabel')}
+                    >
+                      <div class="flex flex-wrap items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={MAX_SHARE_GB}
+                          aria-label={t('roxAccount.storageContributionLabel')}
+                          class="settings-input w-28"
+                          step="any"
+                          value={
+                            shareDraft() ??
+                            Number((shareBytes() / GB).toFixed(2))
+                          }
+                          onInput={(event) => {
+                            setSimulateLeave(false);
+                            const typed =
+                              Number(event.currentTarget.value) || 0;
+                            const share = Math.min(
+                              MAX_SHARE_GB,
+                              Math.max(0, typed)
+                            );
+                            setShareDraft(share);
+                            // An unchanged draft would leave the typed number.
+                            if (share !== typed) {
+                              event.currentTarget.value = String(share);
+                            }
+                          }}
+                        />
+                        <span class="text-sm text-ink-muted">
+                          {t('roxAccount.storageGigabytes')}
+                        </span>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy()}
+                          onClick={() =>
+                            fireAndForget(
+                              handleSaveContribution(),
+                              'rox-storage-contribution'
+                            )
+                          }
+                        >
+                          {t('roxAccount.storageSaveContribution')}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSimulateLeave((prev) => !prev)}
+                        >
+                          {t('roxAccount.storageSimulateLeave')}
+                        </Button>
+                      </div>
+                    </SettingsRow>
+                    <div
+                      role="status"
+                      class={
+                        projectedDeficitBytes() > 0
+                          ? 'bg-alert-bg px-4 py-2.5 text-sm text-alert-ink'
+                          : 'px-4 py-2.5 text-sm text-ink-muted'
+                      }
+                    >
+                      <span class="font-medium">
+                        {t('roxAccount.storageContributionPreviewTitle')}:{' '}
                       </span>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={busy()}
-                        onClick={() =>
-                          fireAndForget(
-                            handleSaveContribution(),
-                            'rox-storage-contribution'
-                          )
-                        }
-                      >
-                        {t('roxAccount.storageSaveContribution')}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSimulateLeave((prev) => !prev)}
-                      >
-                        {t('roxAccount.storageSimulateLeave')}
-                      </Button>
+                      {projectedDeficitBytes() > 0
+                        ? t('roxAccount.storageContributionPreviewDeficit', {
+                            deficit: formatBytes(
+                              projectedDeficitBytes(),
+                              formatLocale()
+                            ),
+                          })
+                        : t('roxAccount.storageContributionPreviewSafe')}
                     </div>
-                  </SettingsRow>
-                  <div
-                    role="status"
-                    class={
-                      projectedDeficitBytes() > 0
-                        ? 'bg-alert-bg px-4 py-2.5 text-sm text-alert-ink'
-                        : 'px-4 py-2.5 text-sm text-ink-muted'
-                    }
-                  >
-                    <span class="font-medium">
-                      {t('roxAccount.storageContributionPreviewTitle')}:{' '}
-                    </span>
-                    {projectedDeficitBytes() > 0
-                      ? t('roxAccount.storageContributionPreviewDeficit', {
-                          deficit: formatBytes(
-                            projectedDeficitBytes(),
-                            formatLocale()
-                          ),
-                        })
-                      : t('roxAccount.storageContributionPreviewSafe')}
-                  </div>
-                </SettingsCard>
-              </SettingsSection>
+                  </SettingsCard>
+                </SettingsSection>
+              </Show>
 
               <SettingsSection title={t('roxAccount.storageLargeFilesSection')}>
                 <SettingsCard>
