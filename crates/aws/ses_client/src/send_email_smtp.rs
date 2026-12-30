@@ -3,6 +3,7 @@
 //! credentials and/or TLS are configured.
 
 use std::fmt::{self, Formatter};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use lettre::message::{Mailbox, MultiPart};
@@ -13,10 +14,13 @@ use nom::bytes::complete::{tag, take_until};
 use nom::error::Error as NomError;
 use nom::sequence::preceded;
 
+/// Longest wait for one mail to be handed over, connection and login included.
+const SEND_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// How the SMTP connection is encrypted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SmtpTls {
-    /// No TLS (local Mailpit only).
+    /// No TLS (a local mail sink only).
     Plaintext,
     /// Connect in plaintext, then upgrade with STARTTLS (e.g. Resend on 587).
     StartTls,
@@ -26,7 +30,7 @@ pub(crate) enum SmtpTls {
 
 /// SMTP transport settings: host/port plus optional credentials and TLS mode.
 #[derive(Clone)]
-pub(crate) struct SmtpConfig {
+pub struct SmtpConfig {
     host: String,
     port: u16,
     username: Option<String>,
@@ -35,6 +39,27 @@ pub(crate) struct SmtpConfig {
 }
 
 impl SmtpConfig {
+    /// Settings for a relay that needs a login. `None` unless the host, the
+    /// username and the password are all there, so a host on its own never
+    /// turns SMTP on. `tls` is an `SMTP_TLS` value; unset means STARTTLS.
+    pub fn with_login(
+        host: Option<&str>,
+        port: u16,
+        username: Option<&str>,
+        password: Option<&str>,
+        tls: Option<&str>,
+    ) -> Option<Self> {
+        let [host, username, password] =
+            [host, username, password].map(|value| value.filter(|value| !value.is_empty()));
+        Some(Self::new(
+            host?.to_owned(),
+            port,
+            Some(username?.to_owned()),
+            Some(password?.to_owned()),
+            tls,
+        ))
+    }
+
     /// Build settings from the raw env values. Credentials require both a
     /// username and a password; unless `SMTP_TLS` says otherwise, their
     /// presence selects STARTTLS, while their absence keeps the plaintext
@@ -136,8 +161,84 @@ fn parse_tls(value: Option<&str>) -> Option<SmtpTls> {
         {
             Some(SmtpTls::Implicit)
         }
+        // Sends the login in the clear, so it is never a fallback.
+        Some(value) if value.eq_ignore_ascii_case("none") => Some(SmtpTls::Plaintext),
         _ => None,
     }
+}
+
+/// One email for [`SmtpConfig::send`].
+#[derive(Clone, Copy)]
+pub struct SmtpEmail<'a> {
+    /// The From address, bare or with a display name.
+    pub from: &'a str,
+    /// A display name for a bare `from` address.
+    pub from_name: Option<&'a str>,
+    /// The recipient's address.
+    pub to: &'a str,
+    /// Where replies go, when not to the From address.
+    pub reply_to: Option<&'a str>,
+    /// The subject line.
+    pub subject: &'a str,
+    /// The HTML body.
+    pub html: &'a str,
+    /// The plain-text body; made from `html` when absent.
+    pub text: Option<&'a str>,
+}
+
+impl SmtpConfig {
+    /// Send one email. Errors never carry the recipient's address.
+    pub async fn send(&self, email: SmtpEmail<'_>) -> Result<()> {
+        let sending = async {
+            self.mailer()?
+                .send(message(email)?)
+                .await
+                .map_err(|error| anyhow::anyhow!(without_addresses(&error, email)))
+                .context("sending via SMTP")
+        };
+        tokio::time::timeout(SEND_TIMEOUT, sending)
+            .await
+            .context("the SMTP server took too long")??;
+        Ok(())
+    }
+}
+
+/// The error and its causes. A server often repeats the address it refuses.
+fn without_addresses(error: &lettre::transport::smtp::Error, email: SmtpEmail<'_>) -> String {
+    let mut text = error.to_string();
+    let mut cause = std::error::Error::source(error);
+    while let Some(error) = cause {
+        text.push_str(": ");
+        text.push_str(&error.to_string());
+        cause = error.source();
+    }
+    [Some(email.to), email.reply_to]
+        .into_iter()
+        .flatten()
+        .fold(text, |text, address| text.replace(address, "<address>"))
+}
+
+fn message(email: SmtpEmail<'_>) -> Result<Message> {
+    let mut from = mailbox(email.from).context("parsing from address")?;
+    if let Some(name) = email.from_name {
+        from.name = Some(name.to_owned());
+    }
+    let mut builder = Message::builder()
+        .from(from)
+        .to(mailbox(email.to).context("parsing to address")?)
+        .subject(email.subject);
+    if let Some(reply_to) = email.reply_to {
+        builder = builder.reply_to(mailbox(reply_to).context("parsing reply-to address")?);
+    }
+    let text = email
+        .text
+        .map_or_else(|| html_to_plain_text(email.html), str::to_owned);
+    builder
+        .multipart(MultiPart::alternative_plain_html(
+            text,
+            email.html.to_owned(),
+        ))
+        .context("building SMTP message")
 }
 
 /// Send a multipart plain+HTML email over SMTP using the configured auth/TLS mode.
@@ -148,35 +249,24 @@ pub(crate) async fn send_email_smtp(
     subject: &str,
     content: &str,
 ) -> Result<()> {
-    let from = mailbox(from_email).context("parsing from address")?;
-    let to = mailbox(to_email).context("parsing to address")?;
-    let plain = html_to_plain_text(content);
-
-    let email = Message::builder()
-        .from(from)
-        .to(to)
-        .subject(subject)
-        .multipart(MultiPart::alternative_plain_html(
-            plain,
-            content.to_string(),
-        ))
-        .context("building SMTP message")?;
-
     config
-        .mailer()?
-        .send(email)
+        .send(SmtpEmail {
+            from: from_email,
+            from_name: None,
+            to: to_email,
+            reply_to: None,
+            subject,
+            html: content,
+            text: None,
+        })
         .await
-        .context("sending via SMTP")?;
-    Ok(())
 }
 
 fn mailbox(email: &str) -> Result<Mailbox> {
     if let Ok(parsed) = email.parse::<Mailbox>() {
         return Ok(parsed);
     }
-    let address: Address = email
-        .parse()
-        .with_context(|| format!("invalid email '{email}'"))?;
+    let address: Address = email.parse().context("invalid email address")?;
     Ok(Mailbox::new(None, address))
 }
 
@@ -304,6 +394,81 @@ mod tests {
         assert_eq!(config(None, None, Some("starttls")).tls, SmtpTls::StartTls);
         assert_eq!(config(None, None, Some("implicit")).tls, SmtpTls::Implicit);
         assert_eq!(config(None, None, Some("TLS")).tls, SmtpTls::Implicit);
+        assert_eq!(
+            config(Some("a"), Some("b"), Some("none")).tls,
+            SmtpTls::Plaintext
+        );
+    }
+
+    #[test]
+    fn a_login_relay_needs_the_host_and_both_halves_of_the_login() {
+        let relay =
+            |host, username, password| SmtpConfig::with_login(host, 587, username, password, None);
+        let (host, user, key) = (Some("smtp.example.com"), Some("resend"), Some("api-key"));
+        for (host, username, password) in [
+            (None, user, key),
+            (host, None, None),
+            (host, user, None),
+            (host, None, key),
+            (host, user, Some("")),
+            (host, Some(""), key),
+            (Some(""), user, key),
+        ] {
+            assert!(relay(host, username, password).is_none());
+        }
+        let config = relay(host, user, key).expect("complete settings");
+        assert_eq!(config.tls, SmtpTls::StartTls);
+        assert!(config.credentials().is_some());
+    }
+
+    fn email<'a>() -> SmtpEmail<'a> {
+        SmtpEmail {
+            from: "no-reply@rox.one",
+            from_name: None,
+            to: "bob@example.com",
+            reply_to: None,
+            subject: "Subject",
+            html: "<p>From the HTML</p>",
+            text: None,
+        }
+    }
+
+    fn formatted(email: SmtpEmail<'_>) -> String {
+        String::from_utf8(message(email).expect("message").formatted()).expect("UTF-8")
+    }
+
+    #[test]
+    fn a_message_carries_the_sender_name_reply_address_and_text_part() {
+        let mail = formatted(SmtpEmail {
+            from_name: Some("Alice Example (via Rox)"),
+            reply_to: Some("alice@example.com"),
+            text: Some("Written text"),
+            ..email()
+        });
+        // "Alice Example (via Rox)", encoded because of the parentheses.
+        assert!(mail.contains(
+            "From: =?utf-8?b?QWxpY2UgRXhhbXBsZSAodmlhIFJveCk=?= <no-reply@rox.one>"
+        ));
+        assert!(mail.contains("Reply-To: alice@example.com"));
+        assert!(mail.contains("Written text"));
+        assert!(mail.contains("<p>From the HTML</p>"));
+    }
+
+    #[test]
+    fn a_message_without_a_text_part_gets_one_from_its_html() {
+        let mail = formatted(email());
+        assert!(!mail.contains("Reply-To"));
+        assert_eq!(mail.matches("From the HTML").count(), 2);
+    }
+
+    #[test]
+    fn a_sender_name_cannot_add_headers() {
+        let mail = formatted(SmtpEmail {
+            from_name: Some("Eve\r\nBcc: victim@example.com"),
+            subject: "Hi\r\nBcc: victim@example.com",
+            ..email()
+        });
+        assert!(!mail.contains("\nBcc:"));
     }
 
     #[test]

@@ -5,7 +5,7 @@ mod send_email_smtp;
 use aws_sdk_sesv2 as ses;
 #[allow(unused_imports)]
 use mockall::automock;
-use send_email_smtp::SmtpConfig;
+pub use send_email_smtp::{SmtpConfig, SmtpEmail};
 
 rox_env_var::maybe_env_vars! {
     struct SmtpHost;
