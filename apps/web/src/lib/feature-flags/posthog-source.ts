@@ -6,6 +6,7 @@ import type { FeatureFlagSource } from './source';
 /** The parts of posthog-js that flags use. */
 type PostHogFlags = {
   __loaded: boolean;
+  config?: { advanced_disable_flags?: boolean };
   featureFlags?: { getFlags(): string[] };
   isFeatureEnabled(
     key: string,
@@ -27,10 +28,12 @@ export function createPostHogFlagSource(
   // The SDK is not reactive: each answer bumps this so reads re-run, including
   // answers that leave the enabled flag list unchanged.
   const [answers, setAnswers] = createSignal(undefined, { equals: false });
-  // A build that never starts PostHog (no API key, or the Vite dev server)
-  // never fetches flags, so no answer will come: it starts where an
-  // unreachable PostHog ends up, every flag off.
-  const started = posthog.__loaded;
+  // A build that never starts PostHog (no API key, or the Vite dev server) or
+  // starts it for events alone (a self-hosted site) never fetches flags, so no
+  // answer will come: it starts where an unreachable PostHog ends up, every
+  // flag off.
+  const started =
+    posthog.__loaded && posthog.config?.advanced_disable_flags !== true;
   // Distinguishes "flags not fetched yet" from "no flags enabled": both leave
   // the flag list empty, but destructive flag-off fallbacks (e.g.
   // RedirectSplit) must not fire before the answer arrives. Set even on
