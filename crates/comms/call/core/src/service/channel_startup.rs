@@ -227,8 +227,8 @@ impl<
     }
 }
 
-/// What a ringing phone calls the caller: their name, else the address they
-/// show. A failed read must not reveal an address the caller hides.
+/// What a ringing phone calls the caller: their name, else their Rox address.
+/// Never the address they sign in with, which only they may see.
 pub(super) async fn caller_name<R: CallRepository>(repo: &R, user_id: RoxUserIdStr<'_>) -> String {
     let name = repo.get_user_display_name(user_id.copied()).await;
     if let Some(name) = name.ok().flatten() {
@@ -236,7 +236,7 @@ pub(super) async fn caller_name<R: CallRepository>(repo: &R, user_id: RoxUserIdS
     }
     match repo.get_user_shown_address(user_id.copied()).await {
         Ok(Some(address)) => address,
-        Ok(None) => user_id.email_str().to_string(),
+        Ok(None) => "Someone".to_string(),
         Err(error) => {
             let error: anyhow::Error = error.into();
             tracing::error!(?error, "failed to read the caller's shown address");

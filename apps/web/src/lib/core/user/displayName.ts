@@ -57,7 +57,8 @@ function getUserNameItem(id: RoxId): UserNameItem {
     lastName: value.name?.last_name ?? undefined,
     isAgent: value.name?.is_agent,
     status: value.name?.status,
-    email: value.name?.email,
+    email: value.name?.shown_email,
+    mailAddress: value.name?.email,
   };
 }
 function display(
@@ -68,7 +69,7 @@ function display(
   // Until the server names an address to show, only the part before the `@` of
   // the ID's address stands in: for an agent teammate it is its name as it was
   // invited, and a person's login address may not be theirs to show.
-  const shown = shownEmail(id, item);
+  const shown = shownEmail(item);
   const email = shown ?? roxIdToEmail(id);
   const fallback =
     options?.emailFallback === 'local-part' || !shown
@@ -92,7 +93,7 @@ export function getDisplayName(
 export function getShownEmail(
   id: RoxId | undefined | null
 ): string | undefined {
-  return id ? shownEmail(id, getUserNameItem(id)) : undefined;
+  return id ? shownEmail(getUserNameItem(id)) : undefined;
 }
 
 /**
@@ -108,6 +109,19 @@ export function getShownEmailFor(
   if (roxId) return getShownEmail(roxId);
   if (!email || isPlaceholderAddress(email)) return undefined;
   return email;
+}
+
+/**
+ * The shown address when letters may go to it: an agent's mailbox, or the Rox
+ * address of a person who chose to be written to there. Someone shown by an
+ * address that takes no mail yet is still written to at their account's.
+ */
+export function getShownMailAddress(
+  id: string | undefined | null
+): string | undefined {
+  const roxId = id ? tryRoxId(id) : undefined;
+  if (!roxId) return undefined;
+  return shownEmail({ email: getUserNameItem(roxId).mailAddress });
 }
 
 /** Agent metadata shares the same bounded, account-scoped name value owner. */
@@ -156,6 +170,18 @@ export function getDisplayNameParts(
     fullName: display(item, id, options),
   };
 }
+/**
+ * The name to write an account by where its address would otherwise stand,
+ * once the names say that its address is not the one to show.
+ */
+export function hiddenAddressName(userId: string): string | undefined {
+  const id = tryRoxId(userId);
+  if (!id) return undefined;
+  const { firstName, lastName, fullName } = getDisplayNameParts(id);
+  const shown = getShownEmail(id);
+  if (shown?.toLowerCase() === roxIdToEmail(id).toLowerCase()) return undefined;
+  return firstName || lastName ? fullName : undefined;
+}
 function useUserNameItem(id: RoxId) {
   getUserNameItem(id);
   const controls = userNameCache().control(id);
@@ -178,7 +204,8 @@ function useUserNameItem(id: RoxId) {
           last_name: value.lastName,
           is_agent: value.isAgent,
           status: value.status,
-          email: value.email,
+          email: value.mailAddress,
+          shown_email: value.email,
         });
     },
   };

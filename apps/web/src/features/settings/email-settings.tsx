@@ -407,7 +407,7 @@ function EmailSignatures() {
               </Suspense>
               <Show when={aliases(link).length > 0}>
                 <p class="ml-6 text-sm text-ink-muted touch:ml-4">
-                  Aliases without a signature use the inbox's.
+                  {t('settingsMail.aliasFallback')}
                 </p>
               </Show>
               <For each={aliases(link)}>

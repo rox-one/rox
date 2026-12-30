@@ -417,12 +417,13 @@ data unless authorized.
 
 ## User cards
 
-Avatar and user-mention cards open on hover on pointer devices and as a bottom
-sheet on touch devices. With a keyboard on a touch device, Tab to the trigger and
+Avatar, sender-name and user-mention cards open on hover on pointer devices and as
+a bottom sheet on touch devices. They name people by their Rox address, never by
+the email they sign in with. With a keyboard on a touch device, Tab to the trigger and
 press Enter or Space; verify focus enters the sheet and returns to the opener
-after dismissal or copying, including after reopening. DM, Open contact, Assign
+after dismissal or copying, including after reopening. Message, Open contact, Assign
 task, and Settings should leave focus in their destination when the sheet closes.
-On pointer devices, avatars should stay out of the Tab order while still opening
+On pointer devices, avatars and sender names should stay out of the Tab order while still opening
 their cards on hover. Copy email/name confirms only after the clipboard
 write succeeds: the hover card shows a checkmark, while the sheet closes. A failed
 write shows failure feedback and leaves the card open for retry.

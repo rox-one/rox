@@ -1,15 +1,15 @@
-//! Reads the addresses people chose to be shown by.
+//! Reads people's Rox addresses.
 
 use std::collections::HashMap;
 
 use sqlx::PgPool;
 
-use crate::domain::shown_emails::PersonAddresses;
+use crate::domain::shown_emails::{PersonAddresses, RoxAddress};
 
 #[cfg(test)]
 mod test;
 
-/// [`PersonAddresses`] over the `person_shown_addresses` view.
+/// [`PersonAddresses`] over account links and the `person_rox_addresses` view.
 pub struct PgPersonAddresses(PgPool);
 
 impl PgPersonAddresses {
@@ -22,17 +22,30 @@ impl PgPersonAddresses {
 impl PersonAddresses for PgPersonAddresses {
     type Err = sqlx::Error;
 
-    async fn chosen_addresses(
+    async fn rox_addresses(
         &self,
         people: &[String],
-    ) -> Result<HashMap<String, String>, sqlx::Error> {
-        let rows = sqlx::query_as::<_, (String, String)>(
-            "SELECT user_profile_id, address FROM person_shown_addresses
-             WHERE user_profile_id = ANY($1)",
+    ) -> Result<HashMap<String, Option<RoxAddress>>, sqlx::Error> {
+        let rows = sqlx::query_as::<_, (String, Option<String>, Option<bool>)>(
+            // The link outlives the person's `User` row, so a deleted account is
+            // still told from an address nobody signed up with.
+            "SELECT link.user_profile_id, own.address, own.takes_mail
+             FROM account_user_links link
+             LEFT JOIN person_rox_addresses own ON own.user_profile_id = link.user_profile_id
+             WHERE link.user_profile_id = ANY($1)",
         )
         .bind(people)
         .fetch_all(&self.0)
         .await?;
-        Ok(rows.into_iter().collect())
+        Ok(rows
+            .into_iter()
+            .map(|(id, address, takes_mail)| {
+                let own = address.map(|address| RoxAddress {
+                    address,
+                    takes_mail: takes_mail.unwrap_or(false),
+                });
+                (id, own)
+            })
+            .collect())
     }
 }

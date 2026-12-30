@@ -81,9 +81,9 @@ export default {
     'Private by default. Only you can view a private profile.',
   profileHideWarning:
     'Hiding your profile does not revoke separately granted invitations, access links, or team memberships.',
-  profileShowRoxEmailLabel: 'Show everyone my @rox.one address',
+  profileShowRoxEmailLabel: 'Receive mail at my @rox.one address',
   profileShowRoxEmailNotice:
-    'People see it on your profile, in the app, in emails and in notifications instead of your sign-in address. When off, it can still be guessed from your @handle.',
+    'Your public page shows the address, and letters written to you in Rox go to it. In the app people always see it instead of your sign-in address.',
   profileAllowIndexingLabel: 'Allow search engine indexing',
   profileAllowIndexingDesc:
     'Defaults to noindex so search engines do not index your page.',
@@ -336,6 +336,7 @@ export default {
   securityPasskeyCount: 'Passkeys: {{count}}',
   securitySessionCount: 'Signed-in devices: {{count}}',
   heroDiskLabel: 'Drive',
+  heroTokensLabel: 'Tokens in 30 days',
   storageUsedOf: '{{used}} of {{total}}',
   storageOfTotal: 'of {{total}}',
   storageMeterLabel: 'Storage used',

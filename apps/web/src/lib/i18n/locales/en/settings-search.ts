@@ -6,6 +6,7 @@ export default {
   listAndEmailShortcuts: 'List and email shortcuts',
   emailAccounts: 'Email accounts',
   importMail: 'Import mail',
+  emailThreadOrder: 'Email thread order',
   emailRowStyle: 'Email row style',
   markEmailAsReadWhen: 'Mark email as read when opened',
   emailSignatures: 'Email signatures',
@@ -60,6 +61,8 @@ export default {
   publicProfileDmPolicyAnd: 'Public profile, DM policy, and indexing',
   passkeysActiveSessionsAndRecovery: 'Passkeys, active sessions, and recovery',
   personal1TbDriveAnd: 'Personal 1 TB drive and team storage contribution',
+  tokensYouAndYourTeam:
+    'Tokens you and your team used, by day, model, and work',
   modelApiKeysFor: 'Model API keys for https://api.rox.one/v1',
   modelTokenUsageLatencyAnd: 'Model token usage, latency, and export',
   organizationProfileJoinApplicationsAnd:

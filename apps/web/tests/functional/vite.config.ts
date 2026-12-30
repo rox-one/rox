@@ -161,6 +161,10 @@ export default defineConfig(async (environment) => {
           ),
           routineTaskPlan: resolve(directory, 'routine-task-plan/index.html'),
           channelOpenLarge: resolve(directory, 'channel-open-large/index.html'),
+          channelSenderCard: resolve(
+            directory,
+            'channel-sender-card/index.html'
+          ),
           settingsNavigation: resolve(
             directory,
             'settings-navigation/index.html'
@@ -194,6 +198,7 @@ export default defineConfig(async (environment) => {
           ),
           taskTree: resolve(directory, 'task-tree/index.html'),
           teamConsumption: resolve(directory, 'team-consumption/index.html'),
+          tokenUsage: resolve(directory, 'token-usage/index.html'),
         },
       },
     },

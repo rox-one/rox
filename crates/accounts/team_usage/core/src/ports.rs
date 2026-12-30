@@ -6,6 +6,9 @@ use rox_user_id::user_id::RoxUserIdStr;
 use uuid::Uuid;
 
 use crate::models::{MemberUsage, TeamUsage, TeamUsageError};
+use crate::recent::{
+    OwnRecentConsumption, RecentAmount, RecentPeriod, TeamRecentConsumption, TeamRecentRows,
+};
 use crate::report::{ReportPeriod, ReportRows, TeamConsumption, TeamConsumptionError};
 
 /// Whose usage to read.
@@ -76,4 +79,42 @@ pub trait TeamConsumptionService: Send + Sync + 'static {
         period: ReportPeriod,
         now: DateTime<Utc>,
     ) -> impl Future<Output = Result<TeamConsumption, TeamConsumptionError>> + Send;
+}
+
+/// Outbound port that reads what was consumed lately.
+pub trait RecentConsumptionRepo: Send + Sync + 'static {
+    /// The error type returned by repository operations.
+    type Err: std::error::Error + Send + Sync + 'static;
+
+    /// What `person` used in `period`, on any team or none.
+    fn own(
+        &self,
+        person: &RoxUserIdStr<'static>,
+        period: RecentPeriod,
+    ) -> impl Future<Output = Result<Vec<RecentAmount>, ReadReportError<Self::Err>>> + Send;
+
+    /// What everyone used in `period` while they were on `team_id`, and
+    /// nothing they used outside it.
+    fn team(
+        &self,
+        team_id: Uuid,
+        period: RecentPeriod,
+    ) -> impl Future<Output = Result<TeamRecentRows, ReadReportError<Self::Err>>> + Send;
+}
+
+/// Inbound service port: recent consumption for drivers (HTTP).
+pub trait RecentConsumptionService: Send + Sync + 'static {
+    /// What `person`, who must be the caller, consumed in `period`.
+    fn own_consumption(
+        &self,
+        person: RoxUserIdStr<'static>,
+        period: RecentPeriod,
+    ) -> impl Future<Output = Result<OwnRecentConsumption, TeamConsumptionError>> + Send;
+
+    /// What the receipt's team consumed in `period`.
+    fn team_consumption(
+        &self,
+        team: EntityAccessReceipt<OwnerTeamRole>,
+        period: RecentPeriod,
+    ) -> impl Future<Output = Result<TeamRecentConsumption, TeamConsumptionError>> + Send;
 }

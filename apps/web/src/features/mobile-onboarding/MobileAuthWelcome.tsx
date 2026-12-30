@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { useNavigate } from '@solidjs/router';
 import { Button, Surface } from '@ui';
@@ -24,10 +25,10 @@ export function MobileAuthWelcome() {
           <div class="flex flex-col items-center gap-3 px-6 py-10 text-center sm:px-8">
             <RoxMark state="intro" class="size-20" />
             <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
-              Welcome to Rox
+              {t('signIn.welcome', { name: 'Rox' })}
             </h1>
             <p class="max-w-xs font-[Inter_Variable] text-sm font-normal leading-5 text-ink-muted">
-              Your mail, docs, tasks, and AI agents in one calm workspace.
+              {t('signIn.mobileIntro')}
             </p>
           </div>
           <div class="flex flex-col gap-3 px-6 pb-8 sm:px-8">
@@ -36,7 +37,7 @@ export function MobileAuthWelcome() {
               size="xl"
               onClick={() => navigate('/onboarding')}
             >
-              Create new account
+              {t('signIn.newAccount')}
             </Button>
             <Button
               variant="secondary"
@@ -44,7 +45,7 @@ export function MobileAuthWelcome() {
               class="border border-edge-muted"
               onClick={() => navigate('/login')}
             >
-              Log into existing account
+              {t('signIn.existingAccount')}
             </Button>
           </div>
         </Surface>

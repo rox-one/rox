@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   gtag: vi.fn(),
   fbq: vi.fn(),
   metaHost: 'localhost',
+  localOnly: false,
 }));
 
 vi.mock('./metaHost', () => ({
@@ -34,7 +35,9 @@ vi.mock('@core/mobile/isTouchDevice', () => ({
 }));
 vi.mock('@core/constant/featureFlags', () => ({
   DEV_MODE_ENV: false,
-  LOCAL_ONLY: false,
+  get LOCAL_ONLY() {
+    return mocks.localOnly;
+  },
   PROD_MODE_ENV: true,
 }));
 vi.mock('posthog-js', () => ({
@@ -64,6 +67,7 @@ beforeEach(() => {
   vi.stubGlobal('fbq', mocks.fbq);
   mocks.platform = 'web';
   mocks.touch = false;
+  mocks.localOnly = false;
   mocks.groups = {};
   mocks.distinctId = 'anon-id';
   mocks.identified = false;
@@ -187,6 +191,48 @@ describe('Meta pixel platform support', () => {
     analytics.identify('user', { email: 'user@example.com' });
 
     expect(mocks.fbq).not.toHaveBeenCalled();
+  });
+});
+
+describe('self-hosted release, a local-only bundle that keeps DEV', () => {
+  beforeEach(() => {
+    vi.stubEnv('DEV', true);
+    mocks.localOnly = true;
+  });
+
+  it('reports to PostHog when built with a key, labelled local', async () => {
+    vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
+    vi.stubEnv('VITE_POSTHOG_HOST', 'https://analytics.example');
+    const { analytics } = await import('./analytics');
+
+    expect(mocks.init).toHaveBeenCalledTimes(1);
+    const { before_send: beforeSend, advanced_disable_flags: flagsOff } =
+      mocks.init.mock.calls[0][1];
+    expect(flagsOff).toBe(true);
+    const automatic = beforeSend({ event: '$autocapture', properties: {} });
+    expect(automatic.properties).toMatchObject({
+      env: 'LOCAL',
+      rox_environment: 'local',
+    });
+
+    analytics.pageView('calendar');
+    expect(mocks.capture).toHaveBeenCalledWith(
+      '$pageview',
+      expect.objectContaining({ rox_environment: 'local' })
+    );
+    expect(hasMetaPixel()).toBe(false);
+    expect(mocks.gtag).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing when built without a key', async () => {
+    const { analytics } = await import('./analytics');
+
+    analytics.pageView('calendar');
+    analytics.identify('macro|person@example.com', {});
+
+    expect(mocks.init).not.toHaveBeenCalled();
+    expect(mocks.capture).not.toHaveBeenCalled();
+    expect(mocks.identify).not.toHaveBeenCalled();
   });
 });
 

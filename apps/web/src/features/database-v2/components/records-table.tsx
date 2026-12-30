@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PushPinIcon from '@icon/system/regular/push-pin.svg';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { TruncatedText } from '@ui';
@@ -138,7 +139,7 @@ export function RecordsTable(props: RecordsTableProps) {
                   <Show when={pinned(index())}>
                     <PushPinIcon
                       class="size-3 shrink-0"
-                      aria-label="Pinned"
+                      aria-label={t('databaseView.pinned')}
                       role="img"
                     />
                   </Show>

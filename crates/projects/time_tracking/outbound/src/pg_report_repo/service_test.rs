@@ -343,7 +343,7 @@ async fn an_export_lists_the_visible_entries_of_the_scope(pool: PgPool) -> anyho
     assert_eq!(lines[0], "Date,Person,Task,Minutes,Hours,Note,Source");
     assert_eq!(
         lines[1],
-        "2026-11-02,author@example.com,Write the brief,60,1.00,Outline,typed"
+        "2026-11-02,penny@rox.one,Write the brief,60,1.00,Outline,typed"
     );
     assert!(export.csv.contains("'=Review the brief"));
     assert!(export.csv.contains("'-edits"));

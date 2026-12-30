@@ -6,7 +6,6 @@ area: "ui"
 crates: []
 paths:
   - "apps/web/src/components/app/sidebar-next/top-nav-bar.tsx"
-  - "apps/web/src/lib/i18n/locales/ru/entity-actions.ts"
   - "apps/web/tests/functional/button-group-focus.spec.ts"
 severity: user-facing
 source: written
@@ -50,9 +49,6 @@ Pick the elements to measure by what they are, not by being a child.
 
 A corner radius in `button-group-focus.spec.ts` was compared with a fixed 8 px
 and failed when the site look made it 10 px. It is now compared with the group.
-
-The same run showed a Russian label for linking a task to GitHub cut short in
-its row, caught by `tests/ui/i18n`. The label is shorter now.
 
 ## Prior art
 

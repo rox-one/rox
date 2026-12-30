@@ -73,9 +73,9 @@ export default {
     'По умолчанию профиль закрыт. Закрытый профиль видите только вы.',
   profileHideWarning:
     'Скрытие профиля не отзывает отдельно выданные приглашения, ссылки доступа и членство в командах.',
-  profileShowRoxEmailLabel: 'Показывать всем адрес @rox.one',
+  profileShowRoxEmailLabel: 'Получать письма на адрес @rox.one',
   profileShowRoxEmailNotice:
-    'Его увидят в профиле, приложении, письмах и уведомлениях вместо адреса входа. Если выключить, адрес всё равно можно угадать по вашему @handle.',
+    'Адрес появится на публичной странице, и письма вам из Rox пойдут на него. В приложении люди всегда видят его вместо адреса входа.',
   profileAllowIndexingLabel: 'Разрешить индексацию поисковиками',
   profileAllowIndexingDesc:
     'По умолчанию установлено noindex — поисковики не индексируют страницу.',
@@ -317,6 +317,7 @@ export default {
   securityPasskeyCount: 'Ключей passkey: {{count}}',
   securitySessionCount: 'Устройств со входом: {{count}}',
   heroDiskLabel: 'Диск',
+  heroTokensLabel: 'Токены за 30 дней',
   storageUsedOf: '{{used}} из {{total}}',
   storageOfTotal: 'из {{total}}',
   storageMeterLabel: 'Занятое место',

@@ -1,4 +1,5 @@
 export default {
+  editorLabel: 'Подпись письма',
   noSaved: 'Подпись не сохранена.',
   writeHint: 'Напишите её в редакторе или вставьте HTML.',
   updateOnDesktop: 'Изменить подпись можно на компьютере.',

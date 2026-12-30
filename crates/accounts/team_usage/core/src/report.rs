@@ -135,7 +135,7 @@ pub struct DayConsumption {
 
 /// What a consumption was spent on.
 #[derive(
-    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, utoipa::ToSchema,
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, utoipa::ToSchema,
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ConsumedResource {
@@ -305,7 +305,7 @@ impl Sums {
     }
 }
 
-fn most_used_first(used: &Consumption) -> std::cmp::Reverse<(u64, u64)> {
+pub(crate) fn most_used_first(used: &Consumption) -> std::cmp::Reverse<(u64, u64)> {
     std::cmp::Reverse((used.cost_nano_usd, used.calls))
 }
 

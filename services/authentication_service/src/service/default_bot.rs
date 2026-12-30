@@ -56,8 +56,7 @@ impl<Languages: UserLanguageService, Bots: DefaultBotRecords> UserLanguageServic
         user_id: &RoxUserIdStr<'_>,
         language: Option<Language>,
     ) -> Result<(), UserLanguageError> {
-        let names_bot =
-            language.is_some() && self.languages.get_language(user_id).await?.is_none();
+        let names_bot = language.is_some() && self.languages.get_language(user_id).await?.is_none();
         self.languages.set_language(user_id, language).await?;
         if let (true, Some(chosen)) = (names_bot, language) {
             // The language is saved. The owner can still rename their bot.

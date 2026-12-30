@@ -1,3 +1,6 @@
+/** The public stats site. It is another site and takes no trace headers. */
+export const PUBLIC_STATS_ORIGIN = 'https://stats.rox.one';
+
 /** What the public stats site shows of the person's username. */
 export type PublicStatsVisibility = 'public' | 'masked';
 

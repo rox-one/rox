@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import { agentInitial } from './agent-initial';
 import { getInitialsFromName, shownEmail } from './displayName';
-import { emailToRoxId, type RoxId } from './roxId';
 
 it("draws an agent's avatar with one letter, even for a name of several words", () => {
   expect(agentInitial('ada')).toBe('A');
@@ -44,22 +43,14 @@ it('leaves people with their two initials', () => {
 });
 
 it("shows an agent teammate's mailbox address, never its placeholder", () => {
-  const agent = emailToRoxId('timmy-2994fc@agents.macro.invalid') as RoxId;
-
-  expect(shownEmail(agent, { email: 'timmy@agents.example.com' })).toBe(
+  expect(shownEmail({ email: 'timmy@agents.example.com' })).toBe(
     'timmy@agents.example.com'
   );
   // No mailbox yet, a name not read yet, or a server that serves the
   // placeholder: nothing to show or copy.
-  expect(shownEmail(agent, { email: null })).toBeUndefined();
-  expect(shownEmail(agent, undefined)).toBeUndefined();
+  expect(shownEmail({ email: null })).toBeUndefined();
+  expect(shownEmail(undefined)).toBeUndefined();
   expect(
-    shownEmail(agent, { email: 'timmy-2994fc@agents.macro.INVALID' })
+    shownEmail({ email: 'timmy-2994fc@agents.macro.INVALID' })
   ).toBeUndefined();
-});
-
-it("shows a person's email as their id carries it", () => {
-  const person = emailToRoxId('Ada@Example.com') as RoxId;
-
-  expect(shownEmail(person, undefined)).toBe('Ada@Example.com');
 });

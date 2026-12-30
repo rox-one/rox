@@ -210,7 +210,7 @@ fn a_summary_without_a_second_grouping_has_no_rows() {
 fn entry(note: Option<&str>, minutes: u16) -> ExportEntry {
     ExportEntry {
         date: day(23),
-        user_id: user(ANA),
+        person: "ana@rox.one".to_string(),
         task_id: "t1".to_string(),
         minutes,
         note: note.map(str::to_owned),
@@ -236,8 +236,8 @@ fn an_export_writes_one_row_per_entry_with_hours() {
     assert_eq!(
         export.csv,
         "Date,Person,Task,Minutes,Hours,Note,Source\n\
-         2026-11-23,ana@example.com,Design review,90,1.50,\"Kickoff, with notes\",typed\n\
-         2026-11-23,ana@example.com,Design review,20,0.33,,typed\n"
+         2026-11-23,ana@rox.one,Design review,90,1.50,\"Kickoff, with notes\",typed\n\
+         2026-11-23,ana@rox.one,Design review,20,0.33,,typed\n"
     );
     assert_eq!(export.rows, 2);
     assert!(export.complete);

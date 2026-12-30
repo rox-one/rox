@@ -1,9 +1,9 @@
-import { formatLocale } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 
 /** Short enough for a phone's one line: the time today, the day before. */
 export function shortTime(value: string | null): string {
-  if (!value) return '';
-  const at = new Date(value);
+  const at = value ? new Date(value) : null;
+  if (!at || Number.isNaN(at.getTime())) return t('agentRequests.unknownTime');
   const today = new Date().toDateString() === at.toDateString();
   return new Intl.DateTimeFormat(
     formatLocale(),

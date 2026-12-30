@@ -20,6 +20,8 @@ export const authKeys = createQueryKeys('auth', {
     session,
   ],
   macroAccount: (userId: string) => [userId],
+  ownConsumption: (userId: string, window: string) => [userId, window],
+  publicStatsRow: (userId: string) => [userId],
   userInfo: null,
   userLanguage: null,
   userName: (

@@ -1,12 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import {
-  getDisplayName,
-  idToEmail,
-  isAgentAccount,
-  tryRoxId,
-} from '@core/user';
+import { getDisplayName, isAgentAccount, tryRoxId } from '@core/user';
 import { useSendMessageToPeople } from '@core/util/channels';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@rox-one/observability';
@@ -25,7 +20,7 @@ type PendingDirectMessageProps = {
 };
 
 function recipientName(recipientId: string) {
-  return getDisplayName(tryRoxId(recipientId)) || idToEmail(recipientId);
+  return getDisplayName(tryRoxId(recipientId)) || t('channelsUi.unknownPerson');
 }
 
 /** The DM's avatar and name, as a created DM's header shows them. */

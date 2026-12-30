@@ -1,4 +1,5 @@
 import { DATABASES_DOCS_URL } from '@app/constants/docs-links';
+import { t } from '@app/lib/i18n';
 import { openExternalUrl } from '@core/util/url';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import UploadIcon from '@icon/system/regular/upload.svg';
@@ -23,11 +24,6 @@ export type TableEndBlockProps = TableEndActions & {
   space: number;
 };
 
-const ADD_RECORDS = 'Add a record or bring them in from a CSV';
-
-const hiddenBy = (filters: number) =>
-  `Hidden by ${filters} ${filters === 1 ? 'filter' : 'filters'}`;
-
 /**
  * What follows a table's last row: the end block, the empty table or no
  * results. Each button shows only when its host can do what it says.
@@ -38,13 +34,19 @@ export function TableEndBlock(props: TableEndBlockProps) {
     <Switch>
       <Match when={props.end.kind === 'no-columns'}>
         <Block>
-          <p class="text-sm text-ink-muted">Add a column to get started</p>
+          <p class="text-sm text-ink-muted">
+            {t('databaseView.startWithColumn')}
+          </p>
         </Block>
       </Match>
       <Match when={props.end.kind === 'empty'}>
         <Block visual={visual()}>
-          <h2 class="text-base font-semibold text-ink">No records yet</h2>
-          <p class="text-sm text-ink-muted">{ADD_RECORDS}</p>
+          <h2 class="text-base font-semibold text-ink">
+            {t('databaseView.noRecords')}
+          </h2>
+          <p class="text-sm text-ink-muted">
+            {t('databaseView.addRecordsHint')}
+          </p>
           <Actions>
             <NewRecord onClick={props.onNewRecord} />
             <ImportCsv onClick={props.onImportCsv} />
@@ -54,15 +56,19 @@ export function TableEndBlock(props: TableEndBlockProps) {
             size="sm"
             onClick={() => openExternalUrl(DATABASES_DOCS_URL)}
           >
-            Learn how databases work
+            {t('databaseView.learnDatabases')}
           </Button>
         </Block>
       </Match>
       <Match when={props.end.kind === 'no-results' && props.end}>
         {(end) => (
           <Block>
-            <h2 class="text-base font-semibold text-ink">No matches</h2>
-            <p class="text-sm text-ink-muted">{hiddenBy(end().filters)}</p>
+            <h2 class="text-base font-semibold text-ink">
+              {t('databaseView.noMatches')}
+            </h2>
+            <p class="text-sm text-ink-muted">
+              {t('databaseView.hiddenByFilters', { count: end().filters })}
+            </p>
             <Actions>
               <ClearFilters onClick={props.onClearFilters} />
             </Actions>
@@ -79,7 +85,9 @@ export function TableEndBlock(props: TableEndBlockProps) {
       >
         {(end) => (
           <Block>
-            <p class="text-sm text-ink-muted">{hiddenBy(end().filters)}</p>
+            <p class="text-sm text-ink-muted">
+              {t('databaseView.hiddenByFilters', { count: end().filters })}
+            </p>
             <Actions>
               <NewRecord onClick={props.onNewRecord} />
               <ClearFilters onClick={props.onClearFilters} />
@@ -93,7 +101,9 @@ export function TableEndBlock(props: TableEndBlockProps) {
         }
       >
         <Block visual={visual()}>
-          <p class="text-sm text-ink-muted">{ADD_RECORDS}</p>
+          <p class="text-sm text-ink-muted">
+            {t('databaseView.addRecordsHint')}
+          </p>
           <Actions>
             <NewRecord onClick={props.onNewRecord} />
             <ImportCsv onClick={props.onImportCsv} />
@@ -128,7 +138,7 @@ function NewRecord(props: { onClick?: () => void }) {
   return (
     <Show when={props.onClick}>
       <PillButton tone="cta" icon={PlusIcon} onClick={props.onClick}>
-        New record
+        {t('databaseView.newRecord')}
       </PillButton>
     </Show>
   );
@@ -138,7 +148,7 @@ function ImportCsv(props: { onClick?: () => void }) {
   return (
     <Show when={props.onClick}>
       <PillButton tone="subtle" icon={UploadIcon} onClick={props.onClick}>
-        Import CSV
+        {t('databaseView.importCsv')}
       </PillButton>
     </Show>
   );
@@ -148,7 +158,7 @@ function ClearFilters(props: { onClick?: () => void }) {
   return (
     <Show when={props.onClick}>
       <PillButton tone="subtle" onClick={props.onClick}>
-        Clear filters
+        {t('databaseView.clearFilters')}
       </PillButton>
     </Show>
   );

@@ -1,5 +1,5 @@
 import { CollapsibleSection } from '@app/components/view-shell/CollapsibleSection';
-import { interfaceLanguage, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import { usePreference } from '@app/preferences/use-preference';
 import { useMaybeBlockAliasedName } from '@core/block';
 import { Resize, ResizeZoneContext } from '@core/component/Resize/Resize';
@@ -162,7 +162,7 @@ function Root(
       hotkey: ']',
       scopeId: splitPanel.splitHotkeyScope,
       hotkeyToken: TOKENS.block.toggleSidePanel,
-      description: 'Toggle Side Panel',
+      description: () => t('nav.toggleSidePanel'),
       keyDownHandler: () => {
         if (!hasSections()) return false;
         toggle();
@@ -441,7 +441,7 @@ function SidePanelLayoutInner(
                       onClick={() => props.setIsOpen(false)}
                     >
                       <ArrowLeft class="size-4" />
-                      Back to content
+                      {t('nav.backToContent')}
                     </Button>
                   </div>
                   <SidePanelOutlet
@@ -466,7 +466,7 @@ function SidePanelLayoutInner(
         >
           <MobileDrawer.Portal>
             <MobileDrawer.Overlay />
-            <MobileDrawer.Content aria-label="Item details">
+            <MobileDrawer.Content aria-label={t('nav.itemDetails')}>
               <MobileDrawer.Handle />
               <MobileDrawer.ScrollBody>
                 <SidePanelOutlet
@@ -501,7 +501,7 @@ function SidePanelLayoutInner(
           >
             <Show when={showFloating()}>
               <aside
-                aria-label="Block details"
+                aria-label={t('nav.blockDetails')}
                 inert={!showFloating()}
                 class="absolute flex max-w-full flex-col overflow-hidden rounded-xl border border-edge-frame bg-surface shadow-xl pointer-events-auto"
                 style={{
@@ -554,15 +554,7 @@ function Toggle(
     if (unseen() > 0) return large() ? 'md' : 'sm';
     return large() ? 'icon-md' : 'icon-sm';
   };
-  const isRu = () => interfaceLanguage() === 'ru';
   const label = () => {
-    if (isRu()) {
-      if (open()) return 'Скрыть подробности';
-      if (unseen() === 0) return 'Показать подробности';
-      if (unseen() === 1)
-        return 'Показать подробности, 1 непросмотренный элемент';
-      return `Показать подробности, непросмотренных элементов: ${unseen()}`;
-    }
     if (open()) return t('entityActions.hideDetails');
     if (unseen() === 0) return t('entityActions.showDetails');
     return t('entityActions.showDetailsUnseen', { count: unseen() });
@@ -755,12 +747,14 @@ function Footer(props: ParentProps) {
   onMount(() => {
     ctx.register({
       id: 'metadata-footer',
-      title: 'Metadata',
+      get title() {
+        return t('nav.metadata');
+      },
       defaultOpen: false,
       footer: true,
       component: () => (
         <section
-          aria-label="Details"
+          aria-label={t('entityActions.details')}
           class="border-b border-edge-muted p-3 text-xs leading-relaxed text-ink-muted"
         >
           <Suspense fallback={<Skeleton.Section label={t('common.loading')} />}>

@@ -4,6 +4,7 @@ import { UserIcon } from '@core/component/UserIcon';
 import { useUserId } from '@core/context/user';
 import OpenIcon from '@icon/system/regular/arrow-square-out.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
+import TokensIcon from '@icon/system/regular/chart-bar.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import MailIcon from '@icon/system/regular/envelope-simple.svg';
 import GlobeIcon from '@icon/system/regular/globe.svg';
@@ -116,6 +117,8 @@ export function ProfileHero(props: {
   overview: OverviewSnapshot;
   /** The editable profile once it has loaded; it follows a save at once. */
   profile?: ProfilePrivacySnapshot;
+  /** What they used lately, or that it is still being read. */
+  tokens?: JSX.Element;
   onNavigateTab?: (tab: OverviewTab) => void;
 }) {
   let root!: HTMLDivElement;
@@ -218,7 +221,7 @@ export function ProfileHero(props: {
               </Show>
             </div>
 
-            <div class="grid gap-2 @[620px]:grid-cols-3">
+            <div class="grid gap-2 @[620px]:grid-cols-2">
               <Fact
                 icon={ShieldIcon}
                 label={t('roxAccount.overviewPasskeyLabel')}
@@ -250,6 +253,16 @@ export function ProfileHero(props: {
                 })}
                 onOpen={() => props.onNavigateTab?.('Drive Storage')}
               />
+              <Show when={props.tokens}>
+                {(tokens) => (
+                  <Fact
+                    icon={TokensIcon}
+                    label={t('roxAccount.heroTokensLabel')}
+                    value={tokens()}
+                    onOpen={() => props.onNavigateTab?.('Token Usage')}
+                  />
+                )}
+              </Show>
             </div>
           </div>
         </div>

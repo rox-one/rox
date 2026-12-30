@@ -19,9 +19,9 @@ fn user(email: &str) -> RoxUserIdStr<'static> {
         .into_owned()
 }
 
-/// Lin is shown by a Rox address, Grace by her own.
+/// Both have a Rox handle. Lin chose to be written to at it, Grace did not.
 async fn people(db: &PgPool) {
-    for (email, handle, show) in [(LIN, "lin", true), (GRACE, "grace", false)] {
+    for (email, handle, show) in [(LIN, "lin", true), (GRACE, "gracehandle", false)] {
         sqlx::raw_sql(&format!(
             r#"
             WITH person AS (
@@ -149,7 +149,12 @@ async fn a_push_names_people_by_the_address_they_show(db: PgPool) {
 
     assert_eq!(
         titles,
-        ["lin", "Reply from lin", "grace", "Reply from grace",]
+        [
+            "lin",
+            "Reply from lin",
+            "gracehandle",
+            "Reply from gracehandle",
+        ]
     );
 }
 

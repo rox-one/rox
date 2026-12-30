@@ -6,6 +6,7 @@ export default {
   listAndEmailShortcuts: 'Клавиши для списков и почты',
   emailAccounts: 'Почтовые аккаунты',
   importMail: 'Импорт почты',
+  emailThreadOrder: 'Порядок писем в цепочке',
   emailRowStyle: 'Вид строк почты',
   markEmailAsReadWhen: 'Отмечать письма прочитанными при открытии',
   emailSignatures: 'Подписи писем',
@@ -61,6 +62,8 @@ export default {
   passkeysActiveSessionsAndRecovery:
     'Ключи доступа, активные сеансы и восстановление',
   personal1TbDriveAnd: 'Личный диск на 1 ТБ и вклад в хранилище команды',
+  tokensYouAndYourTeam:
+    'Токены: ваш расход и расход команды по дням, моделям и видам работы',
   modelApiKeysFor: 'API-ключи моделей для https://api.rox.one/v1',
   modelTokenUsageLatencyAnd: 'Расход токенов, задержка и выгрузка',
   organizationProfileJoinApplicationsAnd:

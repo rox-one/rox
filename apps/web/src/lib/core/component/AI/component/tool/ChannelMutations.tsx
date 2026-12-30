@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
+import { idToDisplayName } from '@core/user';
 import Hash from '@icon/system/regular/hash.svg';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import ShareNetwork from '@icon/system/regular/share-network.svg';
@@ -50,7 +51,7 @@ function ChannelPreview(props: { channelId: string }) {
 }
 
 function displayParticipant(id: string) {
-  return id.startsWith('macro|') ? id.slice('macro|'.length) : id;
+  return id.startsWith('macro|') ? idToDisplayName(id) : id;
 }
 
 const createChannelHandler = createToolRenderer({

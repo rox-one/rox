@@ -148,6 +148,16 @@ describe('PostHog flag source', () => {
     expect(source.read('enable-gantt')).toBeUndefined();
   });
 
+  it('answers at once in a build that starts PostHog for events alone', () => {
+    const { posthog } = fakePostHog();
+    const source = createPostHogFlagSource({
+      ...posthog,
+      config: { advanced_disable_flags: true },
+    });
+    expect(source.loaded()).toBe(true);
+    expect(source.read('enable-gantt')).toBeUndefined();
+  });
+
   it('marks an unreachable PostHog loaded and keeps its last answer', async () => {
     const { posthog, answer } = fakePostHog();
     const source = createPostHogFlagSource(posthog);

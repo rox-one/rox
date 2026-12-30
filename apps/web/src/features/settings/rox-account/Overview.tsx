@@ -20,6 +20,7 @@ type LoadBots = (signal: AbortSignal) => Promise<BotsToday>;
 export type OverviewTab =
   | 'Security & Devices'
   | 'Drive Storage'
+  | 'Token Usage'
   | 'Inference Keys'
   | 'Email';
 

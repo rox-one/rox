@@ -391,8 +391,10 @@ pub struct ReportTask {
 pub struct ExportEntry {
     /// The logger's calendar day.
     pub date: NaiveDate,
-    /// Who logged it.
-    pub user_id: RoxUserIdStr<'static>,
+    /// Who logged it, as others are shown them: their Rox address, or without a
+    /// handle the part of their id before the "@". Never the email they sign in
+    /// with.
+    pub person: String,
     /// The task document.
     pub task_id: String,
     /// Length in whole minutes.
@@ -434,7 +436,7 @@ fn safe_cell(value: &str) -> String {
 fn export_record(entry: &ExportEntry, task_names: &HashMap<&str, &str>) -> [String; 7] {
     [
         entry.date.to_string(),
-        entry.user_id.email_str().to_owned(),
+        safe_cell(&entry.person),
         task_names
             .get(entry.task_id.as_str())
             .copied()

@@ -32,6 +32,8 @@ type BaseUserName = {
   status?: AccountStatus;
   /** The address the server says to show; see `getShownEmail`. */
   email?: string | null;
+  /** The address letters may be sent to; see `getShownMailAddress`. */
+  mailAddress?: string | null;
 };
 
 type UserNameLoading = { loading: true } & BaseUserName;

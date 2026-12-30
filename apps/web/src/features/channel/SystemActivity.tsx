@@ -44,14 +44,10 @@ export function SystemActivity(props: {
   channelId: string;
   event: SystemActivityEvent;
 }) {
-  const participant = () =>
+  const participants = () =>
     match(props.event.action)
-      .with({ kind: 'participant_added' }, ({ participants }) =>
-        participants.map(name).join(', ')
-      )
-      .with({ kind: 'participant_removed' }, ({ participant }) =>
-        name(participant)
-      )
+      .with({ kind: 'participant_added' }, ({ participants }) => participants)
+      .with({ kind: 'participant_removed' }, ({ participant }) => [participant])
       .with(
         { kind: 'renamed' },
         { kind: 'picture_changed' },
@@ -59,9 +55,10 @@ export function SystemActivity(props: {
         { kind: 'unknown' },
         { kind: 'access_requested' },
         { kind: 'agent_requested' },
-        () => t('channelView.aParticipant')
+        () => []
       )
-      .exhaustive();
+      .exhaustive()
+      .map((id) => ({ id, name: name(id) }));
   const accessRequest = () =>
     props.event.action.kind === 'access_requested'
       ? props.event.action
@@ -76,7 +73,7 @@ export function SystemActivity(props: {
         <SystemActivityRow
           event={props.event}
           actorName={name(props.event.actorId)}
-          participantName={participant()}
+          participants={participants()}
         />
       }
     >
@@ -146,6 +143,7 @@ function AccessRequestActivity(props: {
     <AccessRequestActivityRow
       eventId={props.event.id}
       occurredAt={props.event.occurredAt}
+      requesterId={props.event.actorId}
       requesterName={requesterName(props.event.actorId, props.requesterName)}
       requesterEmail={requesterEmail()}
       outcome={outcome()}

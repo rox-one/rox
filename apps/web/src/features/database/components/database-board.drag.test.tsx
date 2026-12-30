@@ -1,4 +1,5 @@
 import '../tests/board-layout';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -16,6 +17,7 @@ let scrollOffset = 0;
 // lane's cards stack from y = 60, 100 apart and 80 tall.
 beforeEach(() => {
   scrollOffset = 0;
+  setInterfaceLanguage('en');
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {

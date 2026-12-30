@@ -51,6 +51,9 @@ const TABS = [
     get label() {
       return t('scheduling.tabLinks');
     },
+    get loading() {
+      return t('scheduling.loadingTabLinks');
+    },
     icon: LinkIcon,
     get description() {
       return t('scheduling.tabLinksDescription');
@@ -60,6 +63,9 @@ const TABS = [
     value: 'availability' as const,
     get label() {
       return t('scheduling.tabAvailability');
+    },
+    get loading() {
+      return t('scheduling.loadingTabAvailability');
     },
     icon: ClockIcon,
     get description() {
@@ -71,6 +77,9 @@ const TABS = [
     get label() {
       return t('scheduling.tabBookings');
     },
+    get loading() {
+      return t('scheduling.loadingTabBookings');
+    },
     icon: CalendarIcon,
     get description() {
       return t('scheduling.tabBookingsDescription');
@@ -81,6 +90,9 @@ const TABS = [
     get label() {
       return t('scheduling.tabInsights');
     },
+    get loading() {
+      return t('scheduling.loadingTabInsights');
+    },
     icon: ChartIcon,
     get description() {
       return t('scheduling.tabInsightsDescription');
@@ -90,6 +102,9 @@ const TABS = [
     value: 'page' as const,
     get label() {
       return t('scheduling.tabPage');
+    },
+    get loading() {
+      return t('scheduling.loadingTabPage');
     },
     icon: PageIcon,
     get description() {
@@ -697,7 +712,7 @@ export function BookingWorkspaceView(props: {
               >
                 <Show when={current.source.loading()}>
                   <p role="status" class="py-8 text-sm text-ink-muted">
-                    Loading {tab().label.toLowerCase()}…
+                    {tab().loading}
                   </p>
                 </Show>
                 <Show when={current.error() || current.source.error()}>

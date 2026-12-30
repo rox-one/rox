@@ -73,10 +73,12 @@ import type {
   GenericSuccessResponse,
   GetLegacyUserPermissionsResponse,
   GetNamesWithEmailRequestBody,
+  GetOwnConsumptionParams,
   GetProfilePicturesRequestBody,
   GetTeamAgentCostsParams,
   GetTeamConsumptionParams,
   GetTeamInvitesParams,
+  GetTeamRecentConsumptionParams,
   GetUserInfo,
   GetUserLinkExistsParams,
   GithubLinkStatusResponse,
@@ -110,6 +112,7 @@ import type {
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
   OwnerTimeZone,
+  OwnRecentConsumption,
   PasskeySignInChallenge,
   PasskeySignInRequest,
   PasswordlessCallbackParams,
@@ -192,6 +195,7 @@ import type {
   TeamInviteLinkTokenRequest,
   TeamInvitesResponse,
   TeamMember,
+  TeamRecentConsumption,
   TeamUsage,
   TeamWithMembers,
   ToggleAutoJoinDomainResponse,
@@ -7715,6 +7719,98 @@ export const getTeamConsumption = async (
   } as getTeamConsumptionResponse;
 };
 
+export type getTeamRecentConsumptionResponse200 = {
+  data: TeamRecentConsumption;
+  status: 200;
+};
+
+export type getTeamRecentConsumptionResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type getTeamRecentConsumptionResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getTeamRecentConsumptionResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getTeamRecentConsumptionResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getTeamRecentConsumptionResponse503 = {
+  data: ErrorResponse;
+  status: 503;
+};
+
+export type getTeamRecentConsumptionResponseSuccess =
+  getTeamRecentConsumptionResponse200 & {
+    headers: Headers;
+  };
+export type getTeamRecentConsumptionResponseError = (
+  | getTeamRecentConsumptionResponse400
+  | getTeamRecentConsumptionResponse401
+  | getTeamRecentConsumptionResponse403
+  | getTeamRecentConsumptionResponse500
+  | getTeamRecentConsumptionResponse503
+) & {
+  headers: Headers;
+};
+
+export type getTeamRecentConsumptionResponse =
+  | getTeamRecentConsumptionResponseSuccess
+  | getTeamRecentConsumptionResponseError;
+
+export const getGetTeamRecentConsumptionUrl = (
+  params: GetTeamRecentConsumptionParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/team/consumption/recent?${stringifiedParams}`
+    : `/team/consumption/recent`;
+};
+
+/**
+ * @summary What the caller's own team consumed lately, by hour or day, by resource and
+by person. Only the team's owner, signed in themselves, gets it: it names
+people and what each of them used.
+ */
+export const getTeamRecentConsumption = async (
+  params: GetTeamRecentConsumptionParams,
+  options?: RequestInit
+): Promise<getTeamRecentConsumptionResponse> => {
+  const res = await fetch(getGetTeamRecentConsumptionUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getTeamRecentConsumptionResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getTeamRecentConsumptionResponse;
+};
+
 export type patchTeamCrmSettingsResponse200 = {
   data: PatchTeamCrmSettingsResponse;
   status: 200;
@@ -10889,6 +10985,93 @@ export const agentSetup = async (
     status: res.status,
     headers: res.headers,
   } as agentSetupResponse;
+};
+
+export type getOwnConsumptionResponse200 = {
+  data: OwnRecentConsumption;
+  status: 200;
+};
+
+export type getOwnConsumptionResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type getOwnConsumptionResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getOwnConsumptionResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getOwnConsumptionResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getOwnConsumptionResponse503 = {
+  data: ErrorResponse;
+  status: 503;
+};
+
+export type getOwnConsumptionResponseSuccess = getOwnConsumptionResponse200 & {
+  headers: Headers;
+};
+export type getOwnConsumptionResponseError = (
+  | getOwnConsumptionResponse400
+  | getOwnConsumptionResponse401
+  | getOwnConsumptionResponse403
+  | getOwnConsumptionResponse500
+  | getOwnConsumptionResponse503
+) & {
+  headers: Headers;
+};
+
+export type getOwnConsumptionResponse =
+  | getOwnConsumptionResponseSuccess
+  | getOwnConsumptionResponseError;
+
+export const getGetOwnConsumptionUrl = (params: GetOwnConsumptionParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/user/consumption?${stringifiedParams}`
+    : `/user/consumption`;
+};
+
+/**
+ * @summary What the caller consumed lately, by hour or day and by resource, with cost
+at model prices. It counts their usage on every team and on none. Only the
+person themselves gets it, not a program with their credential.
+ */
+export const getOwnConsumption = async (
+  params: GetOwnConsumptionParams,
+  options?: RequestInit
+): Promise<getOwnConsumptionResponse> => {
+  const res = await fetch(getGetOwnConsumptionUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getOwnConsumptionResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getOwnConsumptionResponse;
 };
 
 export type getDailyBriefResponse200 = {

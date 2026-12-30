@@ -1,4 +1,5 @@
 import { UserIcon } from '@core/component/UserIcon';
+import { getShownEmailFor } from '@core/user/displayName';
 import type { IUser } from '@core/user/types';
 import { Popover } from '@kobalte/core/popover';
 import { PropertyEntitySelector } from '@property/editors/selectors/PropertyEntitySelector';
@@ -17,9 +18,9 @@ export function ImportAssigneePicker(props: {
   const label = () => {
     const person = props.person;
     if (!person) return 'Unassigned';
-    return person.name && person.name !== person.email
-      ? `${person.name} (${person.email})`
-      : person.email;
+    const email = getShownEmailFor(person.id, person.email);
+    const name = person.name || email || '';
+    return email && email !== name ? `${name} (${email})` : name;
   };
   return (
     <Popover
@@ -39,7 +40,7 @@ export function ImportAssigneePicker(props: {
           {(person) => (
             <UserIcon
               id={person().id}
-              name={person().name || person().email}
+              name={label()}
               size="sm"
               showTooltip={false}
               suppressClick

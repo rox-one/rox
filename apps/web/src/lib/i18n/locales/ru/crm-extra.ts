@@ -96,6 +96,7 @@ export default {
   stageRequirements: 'Требования этапов',
   addDeal: 'Добавить сделку',
   addContact: 'Добавить контакт',
+  useSuggestedCompany: 'Выбрать компанию «{{name}}»',
   exportPrepareFailed: 'Не удалось подготовить экспорт. Повторите попытку.',
   importedCompanies: 'Импортированные компании',
   csvTooLarge: 'Выберите CSV меньше 5 МБ.',

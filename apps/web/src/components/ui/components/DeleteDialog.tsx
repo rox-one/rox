@@ -74,8 +74,7 @@ export function DeleteDialog(props: DeleteDialogProps) {
                   for={confirmationInputId}
                   class="text-sm leading-5 text-ink-muted"
                 >
-                  Type <span class="font-medium text-ink">{phrase()}</span> to
-                  confirm.
+                  {t('settingsTeam.deleteConfirm', { phrase: phrase() })}
                 </label>
                 <Input
                   id={confirmationInputId}
