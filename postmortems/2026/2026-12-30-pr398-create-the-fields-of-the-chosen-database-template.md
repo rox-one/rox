@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 398
 title: "fix(drive): create the fields of the chosen database template"
 date: 2026-12-30
 area: web
@@ -23,7 +23,7 @@ source: written
 
 # fix(drive): create the fields of the chosen database template
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#398](https://github.com/rox-one/rox/pull/398)
 
 ## Symptom
 
