@@ -245,6 +245,7 @@ where
         else {
             return Ok(None);
         };
+        self.check_programs_picture(&user, &change).await?;
         let Some(held) = self.held(&user, change).await? else {
             return Ok(None);
         };

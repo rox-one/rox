@@ -668,3 +668,45 @@ fn a_selection_survives_storage() {
         change
     );
 }
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn programs_give_bots_only_pictures_kept_in_rox(pool: PgPool) -> anyhow::Result<()> {
+    const OUTSIDE: &str = "https://pictures.example/a.png";
+    let host = service_urls::StaticFilePublicUrl::new()?.to_string();
+    let inside = format!("{}/file/a", host.trim_end_matches('/'));
+    let bots = service(&pool);
+    let owner = user_id(USER_OWNER);
+    let webhook = bots.create_bot(owner.clone(), create_req("alerts")).await?;
+    let picture = |url: &str| PatchBotRequest {
+        name: None,
+        handle: None,
+        description: None,
+        avatar_url: Some(url.to_owned()),
+        has_agent: None,
+    };
+    let ask = async |caller, url: &str| {
+        let patch = picture(url);
+        let change = RequestedChange::Profile(webhook.id, &patch);
+        bots.hold_for_owner(user_id(USER_OWNER), caller, change)
+            .await
+    };
+
+    assert!(matches!(
+        ask(PROGRAM, OUTSIDE).await,
+        Err(BotError::BadRequest(_))
+    ));
+    assert!(ask(PROGRAM, &inside).await?.is_none());
+    let mut new_bot = create_req("news");
+    new_bot.avatar_url = Some(OUTSIDE.to_owned());
+    assert!(matches!(
+        bots.hold_for_owner(owner.clone(), PROGRAM, RequestedChange::CreateBot(&new_bot))
+            .await,
+        Err(BotError::BadRequest(_))
+    ));
+
+    // The owner may, and a program that repeats what is there changes nothing.
+    assert!(ask(BotCaller::Owner, OUTSIDE).await?.is_none());
+    bots.patch_bot(owner, webhook.id, picture(OUTSIDE)).await?;
+    assert!(ask(PROGRAM, OUTSIDE).await?.is_none());
+    Ok(())
+}
