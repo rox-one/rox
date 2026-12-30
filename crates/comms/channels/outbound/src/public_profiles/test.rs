@@ -90,3 +90,54 @@ async fn saving_page_settings_keeps_the_text_and_the_publication(pool: PgPool) {
         assert_eq!(again.content_snapshot.as_deref(), Some(""));
     }
 }
+
+/// A claim without proof blocks nobody, and a proven one takes the hostname
+/// over from the owner who had it.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_hostname_belongs_to_the_claim_that_was_proven_last(pool: PgPool) {
+    let store = PgPublicProfileStore::new(pool);
+    let now = Utc::now();
+    let claim = |owner| CustomDomainRecord {
+        id: Uuid::now_v7(),
+        owner,
+        hostname: "notes.example.com".to_owned(),
+        verification_token: "token".to_owned(),
+        status: CustomDomainStatus::PendingDns,
+        root_page_slug: None,
+        verified_at: None,
+        created_at: now,
+        updated_at: now,
+    };
+    let first = ProfileOwner::account(Uuid::now_v7());
+    let second = ProfileOwner::account(Uuid::now_v7());
+
+    let first_claim = store.create_custom_domain(claim(first)).await.unwrap();
+    let second_claim = store.create_custom_domain(claim(second)).await.unwrap();
+    assert!(matches!(
+        store.create_custom_domain(claim(first)).await,
+        Err(PublicProfileError::VersionConflict { .. })
+    ));
+    let serving = || async {
+        let domain = store.get_verified_custom_domain("notes.example.com").await;
+        domain.unwrap().map(|domain| domain.id)
+    };
+    assert_eq!(serving().await, None);
+
+    for (owner, domain_id) in [(first, first_claim.id), (second, second_claim.id)] {
+        store
+            .set_custom_domain_status(
+                owner,
+                domain_id,
+                CustomDomainStatus::Verified,
+                Some(now),
+                now,
+            )
+            .await
+            .unwrap();
+        assert_eq!(serving().await, Some(domain_id));
+    }
+    let displaced = store.get_custom_domain_by_id(first_claim.id).await.unwrap();
+    let displaced = displaced.unwrap();
+    assert_eq!(displaced.status, CustomDomainStatus::Failed);
+    assert_ne!(displaced.verification_token, first_claim.verification_token);
+}

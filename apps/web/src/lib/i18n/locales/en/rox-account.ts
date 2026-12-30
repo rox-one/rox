@@ -494,7 +494,7 @@ export default {
   domainsEmpty: 'No custom domains added yet.',
   domainsHostnameInvalid:
     'Enter a valid domain like notes.example.com (no rox.one, localhost, or IP addresses).',
-  domainsConflictError: 'This domain is already registered.',
+  domainsConflictError: 'You have already added this domain.',
   domainsCreateError: 'Could not add custom domain.',
   domainsStatusPending: 'Pending DNS',
   domainsStatusVerified: 'Verified',

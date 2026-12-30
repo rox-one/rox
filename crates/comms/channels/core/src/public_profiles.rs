@@ -1188,13 +1188,15 @@ pub trait PublicProfileStore: Send + Sync {
         domain_id: Uuid,
     ) -> StoreFuture<'a, Option<CustomDomainRecord>>;
 
-    /// Finds a custom domain by normalized hostname.
-    fn get_custom_domain_by_hostname<'a>(
+    /// Finds the verified claim on a normalized hostname. Claims without proof
+    /// are never returned, because several owners may hold one.
+    fn get_verified_custom_domain<'a>(
         &'a self,
         hostname: &'a str,
     ) -> StoreFuture<'a, Option<CustomDomainRecord>>;
 
-    /// Inserts a new custom publication domain.
+    /// Inserts a new claim on a hostname. Conflicts only with a claim of the
+    /// same owner.
     fn create_custom_domain<'a>(
         &'a self,
         record: CustomDomainRecord,
@@ -1210,6 +1212,9 @@ pub trait PublicProfileStore: Send + Sync {
     ) -> StoreFuture<'a, CustomDomainRecord>;
 
     /// Updates a custom domain's verification status and `verified_at`.
+    /// Verifying a claim fails any other verified claim on the hostname: the
+    /// newest DNS proof decides who serves it. The failed claim gets a new
+    /// token, so its old record can't take the hostname back.
     fn set_custom_domain_status<'a>(
         &'a self,
         owner: ProfileOwner,
@@ -1226,6 +1231,10 @@ pub trait PublicProfileStore: Send + Sync {
         domain_id: Uuid,
         now: DateTime<Utc>,
     ) -> StoreFuture<'a, bool>;
+}
+
+fn new_verification_token() -> String {
+    format!("rox-{}", Uuid::new_v4().simple())
 }
 
 /// Validates and normalizes a public channel slug (`[a-z0-9][a-z0-9_-]{0,63}`, not `"join"`).
@@ -2605,12 +2614,9 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
             parse_custom_hostname(raw_hostname).map_err(|_| PublicProfileError::NotFound)?;
         let domain = self
             .store
-            .get_custom_domain_by_hostname(&hostname)
+            .get_verified_custom_domain(&hostname)
             .await?
             .ok_or(PublicProfileError::NotFound)?;
-        if domain.status != CustomDomainStatus::Verified {
-            return Err(PublicProfileError::NotFound);
-        }
 
         let owner_handle = self
             .store
@@ -2736,12 +2742,9 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
 
         let domain = self
             .store
-            .get_custom_domain_by_hostname(&hostname)
+            .get_verified_custom_domain(&hostname)
             .await?
             .ok_or(PublicProfileError::NotFound)?;
-        if domain.status != CustomDomainStatus::Verified {
-            return Err(PublicProfileError::NotFound);
-        }
 
         let owner_handle = self
             .store
@@ -2970,11 +2973,9 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
                 "at most {MAX_CUSTOM_DOMAINS} custom domains are allowed"
             )));
         }
-        if self
-            .store
-            .get_custom_domain_by_hostname(&hostname)
-            .await?
-            .is_some()
+        if existing_domains
+            .iter()
+            .any(|domain| domain.hostname == hostname)
         {
             return Err(PublicProfileError::VersionConflict {
                 expected: 0,
@@ -2987,7 +2988,7 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
             id: Uuid::now_v7(),
             owner,
             hostname,
-            verification_token: format!("rox-{}", Uuid::new_v4().simple()),
+            verification_token: new_verification_token(),
             status: CustomDomainStatus::PendingDns,
             root_page_slug,
             verified_at: None,
@@ -3883,7 +3884,7 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
         })
     }
 
-    fn get_custom_domain_by_hostname<'a>(
+    fn get_verified_custom_domain<'a>(
         &'a self,
         hostname: &'a str,
     ) -> StoreFuture<'a, Option<CustomDomainRecord>> {
@@ -3895,7 +3896,7 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
             Ok(guard
                 .custom_domains
                 .values()
-                .find(|d| d.hostname == hostname)
+                .find(|d| d.hostname == hostname && d.status == CustomDomainStatus::Verified)
                 .cloned())
         })
     }
@@ -3912,7 +3913,7 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
             if guard
                 .custom_domains
                 .values()
-                .any(|d| d.hostname == record.hostname)
+                .any(|d| d.owner == record.owner && d.hostname == record.hostname)
             {
                 return Err(PublicProfileError::VersionConflict {
                     expected: 0,
@@ -3968,7 +3969,21 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
             domain.status = status;
             domain.verified_at = verified_at;
             domain.updated_at = now;
-            Ok(domain.clone())
+            let updated = domain.clone();
+            if status == CustomDomainStatus::Verified {
+                for other in guard.custom_domains.values_mut() {
+                    if other.id != domain_id
+                        && other.hostname == updated.hostname
+                        && other.status == CustomDomainStatus::Verified
+                    {
+                        other.status = CustomDomainStatus::Failed;
+                        other.verified_at = None;
+                        other.verification_token = new_verification_token();
+                        other.updated_at = now;
+                    }
+                }
+            }
+            Ok(updated)
         })
     }
 
@@ -4893,6 +4908,25 @@ mod tests {
                 .unwrap_err(),
             PublicProfileError::Forbidden
         );
+
+        // Another owner's claim on the hostname, even a proven one, does not
+        // stop Alice from proving hers.
+        let bob_owner = ProfileOwner::account(bob_id);
+        let bob_claim = service
+            .create_custom_domain(
+                &bob_actor,
+                bob_owner,
+                CreateCustomDomainInput {
+                    hostname: "notes.alice.example".to_owned(),
+                    root_page_slug: None,
+                },
+            )
+            .await
+            .unwrap();
+        service
+            .verify_custom_domain(&bob_actor, bob_owner, bob_claim.id, &StaticVerifier(true))
+            .await
+            .unwrap();
 
         // Verify domain fails gracefully when DNS returns false, then succeeds when true.
         let failed = service
