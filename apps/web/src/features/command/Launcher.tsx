@@ -522,10 +522,13 @@ export function runCreateAction(
         loading: true,
         createFn: async () => {
           if (options.databaseStart) {
-            const filled = await createDatabaseWithColumns({
-              start: options.databaseStart,
-              source,
-            });
+            const start = options.databaseStart;
+            // Two writes and a read: long enough to look like nothing happened.
+            const filled = await toast.promise(
+              (async () =>
+                await createDatabaseWithColumns({ start, source }))(),
+              { loading: t('create.creatingDatabase') }
+            );
             if (filled.isErr()) {
               toast.failure(t('create.couldNotCreateDatabase'));
               return;

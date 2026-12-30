@@ -528,4 +528,5 @@ export default {
     'Some template properties are no longer available and were not applied.',
   couldNotAddDatabaseFields:
     'The database was created, but its template fields may be missing',
+  creatingDatabase: 'Creating the database…',
 };

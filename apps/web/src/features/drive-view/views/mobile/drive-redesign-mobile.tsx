@@ -28,6 +28,7 @@ import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import DotsIcon from '@icon/system/regular/dots-three.svg';
 import FilePlusIcon from '@icon/system/regular/file-plus.svg';
 import FolderPlusIcon from '@icon/system/regular/folder-plus.svg';
+import LayoutIcon from '@icon/system/regular/layout.svg';
 import ListIcon from '@icon/system/regular/list.svg';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
@@ -1558,6 +1559,18 @@ export function DriveRedesignMobileWorkspace(props: { tour?: JSX.Element }) {
                               <EntityIcon targetType="database" size="fill" />
                             </span>
                             <span>{t('drive.kindDatabase')}</span>
+                          </MobileDrawer.Item>
+                          <MobileDrawer.Item
+                            onClick={() => {
+                              setCreateSheetOpen(false);
+                              host.openDatabaseTemplates();
+                            }}
+                          >
+                            <LayoutIcon
+                              class="size-5 shrink-0 text-ink-muted"
+                              aria-hidden="true"
+                            />
+                            <span>{t('drive.databaseFromTemplate')}</span>
                           </MobileDrawer.Item>
                           <MobileDrawer.Item
                             onClick={() => {

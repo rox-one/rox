@@ -14,6 +14,7 @@ import CubeIcon from '@icon/system/regular/cube.svg';
 import FileIcon from '@icon/system/regular/file.svg';
 import FolderIcon from '@icon/system/regular/folder.svg';
 import FolderPlusIcon from '@icon/system/regular/folder-plus.svg';
+import LayoutIcon from '@icon/system/regular/layout.svg';
 import UploadIcon from '@icon/system/regular/upload-simple.svg';
 import { ContextMenu } from '@kobalte/core/context-menu';
 import { Dropdown } from '@ui';
@@ -108,15 +109,25 @@ function DriveCreateMenuItems(props: { onStartInlineFolder: () => void }) {
       <Dropdown.Group>
         <For each={options()}>
           {(option) => (
-            <CreateMenuItem
-              icon={option.icon ?? FileIcon}
-              title={option.label}
-              description={t(
-                CREATION_DESCRIPTIONS[option.blockName] ??
-                  'create.guideInThisFolder'
-              )}
-              onSelect={() => host.createNewItem(option.blockName)}
-            />
+            <>
+              <CreateMenuItem
+                icon={option.icon ?? FileIcon}
+                title={option.label}
+                description={t(
+                  CREATION_DESCRIPTIONS[option.blockName] ??
+                    'create.guideInThisFolder'
+                )}
+                onSelect={() => host.createNewItem(option.blockName)}
+              />
+              <Show when={option.blockName === 'database'}>
+                <CreateMenuItem
+                  icon={LayoutIcon}
+                  title={t('drive.databaseFromTemplate')}
+                  description={t('drive.databaseFromTemplateHint')}
+                  onSelect={host.openDatabaseTemplates}
+                />
+              </Show>
+            </>
           )}
         </For>
       </Dropdown.Group>

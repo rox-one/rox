@@ -1,31 +1,51 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { t } from '@app/lib/i18n';
 
 export const documentsTour = defineViewTour({
   id: 'documents',
-  title: 'Documents',
+  get title() {
+    return t('drive.tourTitle');
+  },
   connector: { kind: 'mcp', label: 'Notion', apps: ['notion'] },
-  video: { youtubeId: 'V8wE8Hq5_qw', title: 'Rox Docs', duration: '1:09' },
+  video: {
+    youtubeId: 'V8wE8Hq5_qw',
+    get title() {
+      return t('drive.tourVideoTitle');
+    },
+    duration: '1:09',
+  },
   steps: [
     {
       target: VIEW_SHELL_TOUR.aside,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the Documents sidebar to continue',
-      title: 'A place for your ideas',
-      description:
-        'Create a document or bring your existing files into Rox. Search and filter to find them again.',
+      get entryLabel() {
+        return t('drive.tourSidebarEntry');
+      },
+      get title() {
+        return t('drive.tourIdeasTitle');
+      },
+      get description() {
+        return t('drive.tourIdeasText');
+      },
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'Connect the context',
-      description:
-        'In a document, type @ to mention people or link related work.',
+      get title() {
+        return t('drive.tourContextTitle');
+      },
+      get description() {
+        return t('drive.tourContextText');
+      },
     },
     {
       target: VIEW_SHELL_TOUR.topBar,
-      title: 'Think together',
-      description:
-        'Share a document and use comments to keep feedback close to the work.',
+      get title() {
+        return t('drive.tourTogetherTitle');
+      },
+      get description() {
+        return t('drive.tourTogetherText');
+      },
     },
   ],
 });

@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type {
   AuthSession,
   PasskeyLookup,
+  SendCodeResult,
   VerifyCodeResult,
 } from '../context/auth-context';
 import { formatPasskeyError } from '../queries/auth-requests';
@@ -50,7 +51,9 @@ function setup() {
   const verified = vi.fn();
   const context = {
     session: (): AuthSession => ({ t: 'signed-out' }),
-    sendEmailCode: vi.fn(async () => ({ t: 'code-sent' as const })),
+    sendEmailCode: vi.fn<() => Promise<SendCodeResult>>(async () => ({
+      t: 'code-sent',
+    })),
     // The server consumes a successful code before local cleanup runs.
     verifyEmailCode: vi
       .fn<() => Promise<VerifyCodeResult>>()
@@ -95,6 +98,28 @@ it('sends a mixed-case address in lowercase and returns from the passkey step', 
     expect(login.step()).toBe('email');
     expect(login.createdAccount()).toBe(true);
     expect(completeLogin).not.toHaveBeenCalled();
+  } finally {
+    dispose();
+  }
+});
+
+it('lets the person change an address that is taken, also one chosen before the email', async () => {
+  const { login, dispose, context } = setup();
+  try {
+    context.sendEmailCode.mockResolvedValueOnce({ t: 'handle-taken' });
+    login.setHandle('ada');
+    login.submitEmail();
+    await pending.at(-1);
+    expect(login.step()).toBe('address');
+    expect(login.sendError()).toBe(
+      'This address is already taken. Choose another one.'
+    );
+    expect(login.createdAccount()).toBe(false);
+    login.setHandle('ada.l');
+    login.submitAddress();
+    await pending.at(-1);
+    expect(login.step()).toBe('verify');
+    expect(login.sendError()).toBeUndefined();
   } finally {
     dispose();
   }

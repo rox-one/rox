@@ -1,7 +1,7 @@
 import { createDeviceApproval } from '@app/features/device-sign-in/primitives/device-approval';
 import { t } from '@app/lib/i18n';
 import english from '@app/lib/i18n/locales/en/sign-in';
-import { isAllowedHandle } from '@core/constant/mailbox-handle';
+import { isAllowedHandle, mailboxAddress } from '@core/constant/mailbox-handle';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, onCleanup } from 'solid-js';
 import type {
@@ -11,6 +11,7 @@ import type {
 } from '../context/auth-context';
 import { isCompleteCode, RESEND_AFTER_SECONDS } from '../core/email-code';
 import { typedUsername, usernameAddress } from '../core/username';
+import { fireOnboardingConfetti } from '../motion/confetti';
 import { pushOnboardingToast } from '../motion/onboarding-toast-stack';
 
 export type LoginStep =
@@ -334,6 +335,7 @@ export function createEmailLogin(
       setSendError(t('signIn.handleError'));
       return false;
     }
+    const resending = step() === 'verify';
     resetAttempt();
     setSending(true);
     setSendError();
@@ -364,6 +366,16 @@ export function createEmailLogin(
           setCode('');
           setStep('verify');
           startResendCountdown();
+          if (withHandle && !resending) {
+            fireOnboardingConfetti();
+            pushOnboardingToast(
+              t('signIn.handleSelected', { handle: chosen }),
+              t('signIn.addressSelected', {
+                address: mailboxAddress(chosen),
+                handle: chosen,
+              })
+            );
+          }
           pushOnboardingToast(
             t('signIn.codeSent'),
             name
@@ -380,6 +392,12 @@ export function createEmailLogin(
           return false;
         case 'handle-required':
           setSendError();
+          setStep('address');
+          return false;
+        case 'handle-taken':
+          // The address may have been chosen before the email step, so open
+          // the step where it can be changed.
+          setSendError(t('signIn.handleTaken'));
           setStep('address');
           return false;
         case 'signed-in':

@@ -1,3 +1,4 @@
+import type { TemplateStart } from '@app/features/database/core/database-templates';
 import type { EntityData, ProjectEntity } from '@entity';
 import type { Favorite } from '@service-storage/generated/schemas/favorite';
 import { type Accessor, createContext, useContext } from 'solid-js';
@@ -47,7 +48,12 @@ export type DriveRedesignHostActions = {
   /** Copies an entity's link to the clipboard. */
   copyLink: (entity: EntityData) => Promise<void>;
   /** Creates a new entity (document, database, form, etc.), filing databases/forms into the open folder. */
-  createNewItem: (blockName: string) => void;
+  createNewItem: (
+    blockName: string,
+    options?: { databaseStart?: TemplateStart }
+  ) => void;
+  /** Shows the database templates to start a new database from. */
+  openDatabaseTemplates: () => void;
   /** Runs the latest undo entry (Cmd+Z) and surfaces user feedback. */
   undoLatestWithToast: () => Promise<void>;
   /** Returns whether the current user owns / can rename or trash this entity. */

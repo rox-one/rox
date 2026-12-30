@@ -7,6 +7,10 @@ Opening **Ctrl-K** refreshes database discovery so a database created by AI or
 another client appears without reloading. **All** and **Documents** categories
 match its name, including databases with no view history.
 
+In Drive, **New → Database from a template** opens a dialog with four ready-made
+sets of fields (sales, goals, hiring, content). A notice shows while the fields
+are added, and says so when they could not be. The phone's create menu has it too.
+
 Creating from Home immediately shows the table selector with its **+** menu, **Database
 actions**, and **AI** in the top bar; no reload is needed to use them.
 In a document, `/database` opens a picker over a local placeholder instead of
