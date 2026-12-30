@@ -98,7 +98,7 @@ async fn passwordless_login_audits_at_the_committing_client_function() {
     let audit = Arc::new(CountingLoginAudit::default());
 
     login_client(server.uri(), audit.clone())
-        .complete_passwordless_login("code")
+        .complete_passwordless_login("code", None)
         .await
         .unwrap();
 

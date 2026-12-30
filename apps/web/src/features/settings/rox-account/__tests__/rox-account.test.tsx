@@ -1840,6 +1840,46 @@ describe('T22: RU/EN localization, keyboard navigation, Contacts directory, Over
     expect(addPasskey).toHaveBeenCalledTimes(1);
   });
 
+  it('says when other devices could not be signed out or listed', async () => {
+    const revokeOtherSessions = vi.fn().mockRejectedValueOnce(new Error('503'));
+    const listed = await makeClient().fetchSecurityDevices({
+      accountId: ACCOUNT_ALICE.accountId,
+      scopeKind: 'personal',
+      signal: new AbortController().signal,
+    });
+    const fetchSecurityDevices = vi
+      .fn()
+      .mockResolvedValueOnce({ ...listed, sessionsUnavailable: true })
+      .mockResolvedValue(listed);
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ fetchSecurityDevices, revokeOtherSessions })}
+      >
+        <SecurityDevices />
+      </AccountScopeProvider>
+    ));
+    const signOutOthers = await screen.findByRole('button', {
+      name: 'Завершить остальные сессии',
+    });
+    expect(
+      screen.getByText(/Не удалось загрузить другие устройства/)
+    ).toBeTruthy();
+
+    fireEvent.click(signOutOthers);
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Не удалось подтвердить завершение сессии'
+    );
+    expect(screen.getByText('iPhone Safari')).toBeTruthy();
+
+    revokeOtherSessions.mockResolvedValueOnce(undefined);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Завершить остальные сессии' })
+    );
+    await waitFor(() => expect(screen.queryByText('iPhone Safari')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('protects the last passkey in SecurityDevices and displays forwarding status in RoxMail', async () => {
     const client = makeClient();
     render(() => (

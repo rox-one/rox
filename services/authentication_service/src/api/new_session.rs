@@ -101,6 +101,7 @@ pub(in crate::api) async fn start_session(
     db: &PgPool,
     auth_client: &FusionAuthClient,
     email: &str,
+    device_name: Option<&str>,
 ) -> Result<UserTokensResponse, NewSessionError> {
     let span = tracing::Span::current();
 
@@ -136,7 +137,9 @@ pub(in crate::api) async fn start_session(
         let code = auth_client
             .start_passwordless_login(email, default_redirect_url().as_str(), None)
             .await?;
-        auth_client.complete_passwordless_login(&code).await
+        auth_client
+            .complete_passwordless_login(&code, device_name)
+            .await
     }
     .await
     .map_err(|error| {

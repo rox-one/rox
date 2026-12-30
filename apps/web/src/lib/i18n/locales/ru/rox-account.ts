@@ -116,6 +116,12 @@ export default {
   securitySessionLastActive: 'Последняя активность: {{date}}',
   securityRevokeSession: 'Завершить сессию',
   securityRevokeOtherSessions: 'Завершить остальные сессии',
+  securitySessionsDesc:
+    'Здесь видны и подключённые приложения, и устройства, с которых вы вышли меньше месяца назад. Завершённая сессия может проработать ещё до часа.',
+  securitySessionsUnavailable:
+    'Не удалось загрузить другие устройства. Обновите страницу или войдите заново.',
+  securityRevokeSessionFailed:
+    'Не удалось подтвердить завершение сессии. Проверьте список и попробуйте ещё раз.',
   securityRecoveryDesc:
     'Сохраните резервный passkey на втором устройстве для безопасного восстановления.',
   securityRecoveryReady: 'Резервный ключ настроен',

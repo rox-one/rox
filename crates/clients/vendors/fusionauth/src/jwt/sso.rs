@@ -2,14 +2,32 @@ use uuid::Uuid;
 
 use crate::{AuthedClient, Result, error::FusionAuthClientError};
 
-/// The fields of a refresh token that tell an SSO session apart. The rest
-/// (including the token itself) is left unread.
+/// What a refresh token says about the session it keeps. The token itself is
+/// left unread.
 #[derive(serde::Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
-struct RefreshTokenSummary {
-    id: Uuid,
+pub(crate) struct RefreshTokenSummary {
+    pub(crate) id: Uuid,
     /// Absent for an SSO session.
-    application_id: Option<Uuid>,
+    pub(crate) application_id: Option<Uuid>,
+    /// Milliseconds since the epoch.
+    pub(crate) insert_instant: Option<i64>,
+    #[serde(default)]
+    pub(crate) meta_data: RefreshTokenMetaData,
+}
+
+#[derive(serde::Deserialize, Debug, Default)]
+pub(crate) struct RefreshTokenMetaData {
+    #[serde(default)]
+    pub(crate) device: RefreshTokenDevice,
+}
+
+#[derive(serde::Deserialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RefreshTokenDevice {
+    pub(crate) name: Option<String>,
+    /// Milliseconds since the epoch.
+    pub(crate) last_accessed_instant: Option<i64>,
 }
 
 #[derive(serde::Deserialize, Debug)]
@@ -19,15 +37,16 @@ struct RefreshTokensResponse {
     refresh_tokens: Vec<RefreshTokenSummary>,
 }
 
-/// Ids of the user's SSO sessions: FusionAuth keeps each one (the
-/// `fusionauth.sso` cookie) as a refresh token with no application.
+/// The user's refresh tokens: one for each device signed in to an application,
+/// and one with no application for each SSO session (the `fusionauth.sso`
+/// cookie). FusionAuth answers the newest 1,000.
 /// https://fusionauth.io/docs/apis/jwt/retrieve-refresh-tokens
 /// Valid responses: 200, 401, 500, 503
-pub(crate) async fn sso_session_ids(
+pub(crate) async fn refresh_tokens(
     client: &AuthedClient,
     base_url: &str,
     user_id: &str,
-) -> Result<Vec<Uuid>> {
+) -> Result<Vec<RefreshTokenSummary>> {
     let res = client
         .client()
         .get(format!("{base_url}/api/jwt/refresh"))
@@ -45,12 +64,7 @@ pub(crate) async fn sso_session_ids(
         .await
         .map_err(FusionAuthClientError::transport)?;
 
-    Ok(body
-        .refresh_tokens
-        .into_iter()
-        .filter(|token| token.application_id.is_none())
-        .map(|token| token.id)
-        .collect())
+    Ok(body.refresh_tokens)
 }
 
 /// Revokes one refresh token by id. A token FusionAuth does not know counts as

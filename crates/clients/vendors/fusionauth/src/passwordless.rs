@@ -44,6 +44,19 @@ struct PasswordlessLoginCompleteRequest<'a> {
     pub application_id: Cow<'a, str>,
     /// The code for the passwordless login
     pub code: Cow<'a, str>,
+    /// The device the refresh token is for
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta_data: Option<PasswordlessLoginMetaData<'a>>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Debug)]
+struct PasswordlessLoginMetaData<'a> {
+    device: PasswordlessLoginDevice<'a>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Debug)]
+struct PasswordlessLoginDevice<'a> {
+    name: Cow<'a, str>,
 }
 
 /// The state returned in the passwordless login response.
@@ -226,10 +239,12 @@ impl FusionAuthClient {
     }
 
     /// Completes the passwordless login flow with the given code.
+    /// `device_name` tells the person's sessions apart later.
     #[tracing::instrument(skip_all, level = tracing::Level::TRACE)]
     pub async fn complete_passwordless_login(
         &self,
         code: &str,
+        device_name: Option<&str>,
     ) -> Result<PasswordlessLoginCompleteResponse> {
         let response = complete(
             &self.auth_client,
@@ -237,6 +252,11 @@ impl FusionAuthClient {
             PasswordlessLoginCompleteRequest {
                 application_id: Cow::Borrowed(&self.client_id),
                 code: Cow::Borrowed(code),
+                meta_data: device_name.map(|name| PasswordlessLoginMetaData {
+                    device: PasswordlessLoginDevice {
+                        name: Cow::Borrowed(name),
+                    },
+                }),
             },
         )
         .await?;

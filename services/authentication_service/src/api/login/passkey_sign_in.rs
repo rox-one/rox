@@ -22,6 +22,7 @@ use crate::{
     api::{
         context::ApiContext,
         new_session::{set_session_cookies, start_session},
+        utils::device_name,
     },
     service::{
         owner_reporting::{SIGNIN_ATTEMPT, SIGNIN_REFUSED, SIGNIN_SUCCESS},
@@ -164,14 +165,19 @@ pub(in crate::api) async fn handler(
             );
             refusal.into_response()
         })?;
-    let tokens = start_session(&ctx.db, &ctx.auth_client, &owner.email)
-        .await
-        .map_err(|error| {
-            span.record("outcome", "session_failed");
-            let reason = Some(error.refusal_reason());
-            note_signin(&ctx.db, SOURCE, SIGNIN_REFUSED, account_id, reason);
-            error.into_response()
-        })?;
+    let tokens = start_session(
+        &ctx.db,
+        &ctx.auth_client,
+        &owner.email,
+        device_name(&headers),
+    )
+    .await
+    .map_err(|error| {
+        span.record("outcome", "session_failed");
+        let reason = Some(error.refusal_reason());
+        note_signin(&ctx.db, SOURCE, SIGNIN_REFUSED, account_id, reason);
+        error.into_response()
+    })?;
     record_passkey_stepups(
         &ctx.db,
         &headers,
