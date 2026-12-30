@@ -7,20 +7,14 @@ export function Words(props: { text: string }) {
       {(word, index) => (
         <>
           {index() > 0 && ' '}
-          <span class="rx-word" style={{ '--i': index() }}>
-            {word}
-          </span>
+          <span class="rx-word">{word}</span>
         </>
       )}
     </For>
   );
 }
 
-/** The heading of a page. Its words settle into place one after another. */
+/** The heading is visible from the first paint. */
 export function PageHeading(props: { text: string }) {
-  return (
-    <h1>
-      <Words text={props.text} />
-    </h1>
-  );
+  return <h1>{props.text}</h1>;
 }

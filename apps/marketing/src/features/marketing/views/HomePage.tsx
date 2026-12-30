@@ -1,20 +1,11 @@
-import {
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js';
+import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
 import { DownloadButton } from '../components/DownloadButton';
-import { animateHome } from '../components/home/animateHome';
 import { LinkedObjects } from '../components/home/LinkedObjects';
 import { ModelCards } from '../components/home/ModelCards';
 import { StatsStrip } from '../components/home/StatsStrip';
 import { ModuleTile } from '../components/ModuleTile';
-import { PageHeading, Words } from '../components/PageHeading';
-import { RoxAppIcon } from '../components/RoxAppIcon';
+import { Words } from '../components/PageHeading';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { OPEN } from '../core/availability';
@@ -70,7 +61,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
         {' { Rox } '}
         <Key>from</Key> <Text>'@rox-one/sdk'</Text>
         {';\n\n'}
-        <Note>// ключ берётся из ROX_API_KEY</Note>
+        <Note>{'// ключ берётся из ROX_API_KEY'}</Note>
         {'\n'}
         <Key>const</Key>
         {' rox = '}
@@ -168,8 +159,6 @@ function CodePanel() {
   );
 }
 
-const HEADING = 'Универсальное пространство для тебя, агентов и твоей команды';
-
 /** The home page of the website. It is static, so it paints from the HTML. */
 export function HomePage() {
   setPageSeo({
@@ -180,21 +169,23 @@ export function HomePage() {
     lang: 'ru',
   });
   let page!: HTMLElement;
-  onMount(() => {
-    followPointer(page);
-    onCleanup(animateHome(page));
-  });
+  onMount(() => followPointer(page));
   return (
     <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
-        <span class="rx-hero-icon">
-          <RoxAppIcon size={58} />
-        </span>
-        <PageHeading text={HEADING} />
+        <img
+          class="rx-hero-icon"
+          src="/rox-still.svg"
+          alt=""
+          width="48"
+          height="48"
+        />
+        <h1>
+          Вся работа команды. <span>Вместе с ИИ‑агентами.</span>
+        </h1>
         <p>
-          Почта, чаты, звонки, задачи и документы в одном приложении — с
-          бесплатной безлимитной моделью и агентским harness, который снижает
-          затраты на ИИ на 70%+ при сохранении качества.
+          Почта, чаты, задачи и документы в одном месте. Агент соберёт контекст
+          и подготовит ответ, а вы проверите источники.
         </p>
         <div class="rx-home-actions">
           <SignupButton event="hero" big />
@@ -202,6 +193,13 @@ export function HomePage() {
             <DownloadButton />
           </Show>
         </div>
+      </section>
+
+      <section class="rx-section" aria-labelledby="rx-linked">
+        <h2 id="rx-linked" class="rx-sr-only">
+          Как работает Rox
+        </h2>
+        <LinkedObjects />
       </section>
 
       <section class="rx-section" aria-label="Rox в цифрах">
@@ -230,15 +228,14 @@ export function HomePage() {
         </div>
       </section>
 
-      <section class="rx-section rx-chapter" aria-labelledby="rx-linked">
-        <h2 id="rx-linked">
+      <section class="rx-section rx-chapter" aria-labelledby="rx-connections">
+        <h2 id="rx-connections">
           <Words text="Письмо, задача, звонок и документ" />{' '}
           <span class="rx-quiet">
             <Words text="знают друг о друге" />
           </span>
         </h2>
         <div class="rx-bento">
-          <LinkedObjects />
           <div class="rx-points">
             <For each={POINTS}>
               {(point) => (

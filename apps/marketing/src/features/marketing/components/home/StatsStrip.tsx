@@ -50,6 +50,7 @@ export function StatsStrip() {
   onMount(() => {
     const cancelled = new AbortController();
     const load = async () => {
+      if (document.hidden) return;
       try {
         const response = await fetch(
           `${STATS_URL}/api/v1/stats/overview?window=24h`,
@@ -92,7 +93,6 @@ export function StatsStrip() {
       target="_blank"
       rel="noopener noreferrer"
     >
-      <i class="rx-stats-dot" />
       <Show
         when={figures()}
         fallback={
@@ -102,13 +102,21 @@ export function StatsStrip() {
         }
       >
         {(known) => (
-          <For each={items(known())}>
-            {(item) => (
-              <span class="rx-stats-figure">
-                <b>{item.value}</b> {item.name}
-              </span>
-            )}
-          </For>
+          <>
+            <Show
+              when={!known().isModelled}
+              fallback={<small>Расчётные данные</small>}
+            >
+              <i class="rx-stats-dot" aria-hidden="true" />
+            </Show>
+            <For each={items(known())}>
+              {(item) => (
+                <span class="rx-stats-figure">
+                  <b>{item.value}</b> {item.name}
+                </span>
+              )}
+            </For>
+          </>
         )}
       </Show>
       <span class="rx-stats-more">Статистика</span>

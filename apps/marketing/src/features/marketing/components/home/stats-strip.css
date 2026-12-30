@@ -38,16 +38,6 @@
   margin-right: -12px;
   border-radius: 999px;
   background: var(--rx-good);
-  animation: rx-stats-beat 2.6s ease-out infinite;
-}
-@keyframes rx-stats-beat {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rx-good) 50%, transparent);
-  }
-  70%,
-  to {
-    box-shadow: 0 0 0 8px transparent;
-  }
 }
 .rx-stats-words {
   color: var(--rx-muted);

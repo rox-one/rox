@@ -70,8 +70,7 @@
     0 0 0 1px rgb(20 22 25 / 5%),
     0 18px 36px -18px rgb(12 13 15 / 22%);
 }
-.rx-word,
-.rx-letter {
+.rx-word {
   display: inline-block;
 }
 .rx-tile::before {
@@ -91,16 +90,10 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The heading is painted at once and only settles into place: hiding it
-     first would delay the moment the page counts as shown. */
-  h1 .rx-word {
-    animation: rx-word 900ms var(--rx-spring) backwards;
-    animation-delay: calc(var(--i) * 45ms);
-  }
-  .rx-hero > :is(p, .rx-button, small) {
+  .rx-page:not(.rx-home) .rx-hero > :is(p, .rx-button, small) {
     animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
   }
-  .rx-hero-icon {
+  .rx-page:not(.rx-home) .rx-hero-icon {
     animation: rx-pop 900ms var(--rx-spring) backwards;
   }
   /* The end state stays in place where scroll timelines are missing. */
@@ -115,13 +108,6 @@
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
     }
-  }
-}
-@keyframes rx-word {
-  from {
-    opacity: 0.12;
-    filter: blur(6px);
-    transform: translateY(0.4em) rotate(2deg);
   }
 }
 @keyframes rx-settle {

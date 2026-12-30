@@ -1,139 +1,47 @@
 import {
-  drawIcon,
-  lean,
-  magnet,
-  revealWords,
-  type Stop,
-  stopAll,
-  whenSeen,
-  withAnime,
-} from '../../primitives/motion';
+  type Accessor,
+  createEffect,
+  createSignal,
+  onCleanup,
+  untrack,
+} from 'solid-js';
+import { withAnime, withSprings } from '../../primitives/motion';
 
-const all = <Kind extends Element>(root: Element, selector: string) =>
-  Array.from(root.querySelectorAll<Kind>(selector));
-
-/** Splits a word into letters the first time the pointer comes to it. */
-function lettersOf(word: HTMLElement): readonly HTMLElement[] {
-  if (!word.firstElementChild) {
-    const letters = Array.from(word.textContent ?? '', (letter) => {
-      const span = document.createElement('span');
-      span.className = 'rx-letter';
-      span.textContent = letter;
-      return span;
-    });
-    word.replaceChildren(...letters);
-  }
-  return Array.from(word.children) as HTMLElement[];
-}
-
-/** A wave runs through the letters from the one under the pointer. */
-function rippleHeading(heading: HTMLElement): Stop {
-  if (!window.matchMedia('(hover: hover)').matches) return () => {};
-  return withAnime(({ animate, stagger }) => {
-    const vivid = getComputedStyle(heading).getPropertyValue('--rx-vivid');
-    const waves = new Map<HTMLElement, ReturnType<typeof animate>>();
-    const enter = (event: PointerEvent) => {
-      const word =
-        event.target instanceof Element &&
-        event.target.closest<HTMLElement>('.rx-word');
-      if (!word || (waves.has(word) && !waves.get(word)?.completed)) return;
-      const letters = lettersOf(word);
-      const box = word.getBoundingClientRect();
-      const from = Math.round(
-        ((event.clientX - box.left) / box.width) * (letters.length - 1)
-      );
-      waves.set(
-        word,
-        animate([...letters], {
-          y: [0, '-0.09em', 0],
-          color: [vivid, vivid, getComputedStyle(heading).color],
-          duration: 720,
-          delay: stagger(34, {
-            from: Math.max(0, Math.min(letters.length - 1, from)),
-          }),
-          ease: 'inOutSine',
-          // The letters take the color of the theme again.
-          onComplete: () => {
-            for (const letter of letters) letter.removeAttribute('style');
-          },
-        })
-      );
-    };
-    heading.addEventListener('pointerover', enter);
-    return () => {
-      heading.removeEventListener('pointerover', enter);
-      for (const wave of waves.values()) wave.revert();
-    };
-  });
-}
-
-/** The code sample appears piece by piece, the way it would be written. */
-function writeCode(panel: HTMLElement): Stop {
-  return withAnime(({ animate, stagger, utils }) => {
-    // What is already on the screen stays as it is.
-    if (panel.getBoundingClientRect().top < window.innerHeight) return;
-    const pieces = all<HTMLElement>(panel, 'pre code > span');
-    utils.set(pieces, { opacity: 0 });
-    let writing: ReturnType<typeof animate> | undefined;
-    const show = () => {
-      for (const piece of pieces) piece.style.removeProperty('opacity');
-    };
-    const stopSeen = whenSeen(
-      panel,
-      () => {
-        writing = animate(pieces, {
-          opacity: [0, 1],
-          duration: 260,
-          delay: stagger(110),
-          ease: 'outQuad',
-          onComplete: show,
-        });
-      },
-      { once: true }
-    );
-    return () => {
-      stopSeen();
-      writing?.pause();
-      show();
-    };
-  });
-}
-
-/** The icon of a card draws itself when the card comes in and under a mouse. */
-function drawCardIcon(card: HTMLElement): Stop {
-  const icon = card.querySelector<SVGElement>('h3 svg');
-  if (!icon) return () => {};
-  let stop: Stop = () => {};
-  const draw = () => {
-    stop();
-    stop = drawIcon(icon);
-  };
-  const enter = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse') draw();
-  };
-  card.addEventListener('pointerenter', enter);
-  const stopSeen = whenSeen(card, draw, { once: true });
-  return () => {
-    card.removeEventListener('pointerenter', enter);
-    stopSeen();
-    stop();
-  };
-}
-
-/** Everything on the home page that moves by code. */
-export function animateHome(page: HTMLElement): Stop {
-  const hero = page.querySelector<HTMLElement>('.rx-hero');
-  const heading = page.querySelector<HTMLElement>('h1');
-  const icon = page.querySelector<HTMLElement>('.rx-hero-icon');
-  const code = page.querySelector<HTMLElement>('.rx-code');
-  return stopAll(
-    ...(hero && icon ? [lean(icon, hero)] : []),
-    ...(heading ? [rippleHeading(heading)] : []),
-    ...(code ? [writeCode(code)] : []),
-    ...all<HTMLElement>(page, '.rx-button-big').map((button) => magnet(button)),
-    ...all<HTMLElement>(page, '.rx-tile').map(drawCardIcon),
-    ...all<HTMLElement>(page, 'h2').map((title) =>
-      revealWords(all<HTMLElement>(title, '.rx-word'))
-    )
+/** CSS positions the selection even before Motion arrives. Retarget the same
+    spring on rapid changes. Only the background moves, never a hit target. */
+export function followSelection(mark: HTMLElement, selected: Accessor<number>) {
+  const [move, setMove] = createSignal<(index: number) => void>();
+  onCleanup(
+    withSprings(({ springValue }) => {
+      const position = springValue<number>(untrack(selected), {
+        stiffness: 500,
+        damping: 39,
+        mass: 0.85,
+      });
+      const paint = (index: number) => {
+        mark.style.transform = `translateX(${100 * index}%)`;
+      };
+      paint(position.get());
+      const stop = position.on('change', paint);
+      setMove(() => (index: number) => position.set(index));
+      return () => {
+        stop();
+        position.destroy();
+        mark.style.removeProperty('transform');
+      };
+    })
   );
+  createEffect(() => move()?.(selected()));
+}
+
+/** The path has a normalized length of one. Drawing it never gates a step. */
+export function drawConnection(path: SVGPathElement) {
+  return withAnime(({ animate }) => {
+    const drawing = animate(path, {
+      strokeDashoffset: [1, 0],
+      duration: 380,
+      ease: 'outQuad',
+    });
+    return () => drawing.revert();
+  });
 }
