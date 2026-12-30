@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   begin,
   combineOutcomes,
@@ -8,6 +9,8 @@ import {
   settle,
   take,
 } from './undo-stack';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('the database undo stack', () => {
   it('pushes each committed batch, and a new edit forgets what could be redone', () => {

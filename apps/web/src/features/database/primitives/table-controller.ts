@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   createAutomaticReloadHold,
   holdPageForEdit,
@@ -120,7 +121,11 @@ export function createTableController(
 
   async function save(
     mutation: DatabaseRowMutation,
-    { label = 'change', option, createIntentId }: DatabaseSaveRequest = {}
+    {
+      label = t('databaseEditor.saveLabelChange'),
+      option,
+      createIntentId,
+    }: DatabaseSaveRequest = {}
   ): Promise<DatabaseSave> {
     const completed = createIntentId && completedCreates().get(createIntentId);
     if (completed) return ok(completed);

@@ -3,6 +3,7 @@
  * checkbox as 0 or 1, and a JSON array for a multi-valued cell.
  */
 
+import { t } from '@app/lib/i18n';
 import type { ColumnDetail } from '@service-storage/generated/schemas/columnDetail';
 import { match } from 'ts-pattern';
 import type {
@@ -21,6 +22,13 @@ import type { DatabaseRow } from './table';
  * becomes an option of its own.
  */
 export const UNAVAILABLE_OPTION = 'Unavailable option';
+
+/** An option's label as people read it; the stand-in above stays English in values. */
+export function optionText(label: string): string {
+  return label === UNAVAILABLE_OPTION
+    ? t('databaseEditor.unavailableOption')
+    : label;
+}
 
 function listed(values: string[], multi: boolean): DatabaseCellValue {
   return multi ? JSON.stringify(values) : (values[0] ?? null);

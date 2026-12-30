@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { MentionsMenu } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/MentionsMenu';
 import type { EntityItem, UserItem } from '@core/context/quickAccess';
 import type { PropertyEntitySelector } from '@property/editors/selectors/PropertyEntitySelector';
@@ -8,7 +9,15 @@ import {
   createSignal,
   Show,
 } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { DatabaseMentionPickerProps } from '../database-shared/cell-editors';
 import {
   databaseMentionFromItem,
@@ -18,6 +27,8 @@ import {
   DatabaseMentionPicker,
   DatabaseMentionValue,
 } from './database-mentions';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const nativeMenu = vi.hoisted(() =>
   vi.fn<(props: ComponentProps<typeof MentionsMenu>) => void>()

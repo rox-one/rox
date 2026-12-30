@@ -3,6 +3,7 @@
  * board can group by is offered: created in the same batch as the board.
  */
 
+import { t } from '@app/lib/i18n';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';
 import type { ViewQuery } from '@service-storage/generated/schemas/viewQuery';
 import type { DatabaseOp } from '../../../lib/core/database-sql/generated/types';
@@ -16,7 +17,11 @@ export type BoardGrouping =
   | { kind: 'new-status' };
 
 /** The Status column's options, in lane order. */
-export const STATUS_OPTIONS = ['To do', 'In progress', 'Done'] as const;
+export const statusOptions = () => [
+  t('databaseEditor.statusTodo'),
+  t('databaseEditor.statusInProgress'),
+  t('databaseEditor.statusDone'),
+];
 
 /** The ids minted for a new Status column and each of its options. */
 export type MintedStatusColumn = {
@@ -29,9 +34,10 @@ export function statusColumnName(
   columns: readonly DatabaseViewColumn[]
 ): string {
   const taken = columns.map((column) => column.name);
-  let name = 'Status';
+  const base = t('databaseEditor.statusColumn');
+  let name = base;
   for (let suffix = 2; isDatabaseNameTaken(name, taken); suffix++)
-    name = `Status ${suffix}`;
+    name = `${base} ${suffix}`;
   return name;
 }
 
@@ -50,7 +56,7 @@ function statusColumnOp(
         source: 'new',
         name: statusColumnName(columns),
         type: { type: 'select', multi: false },
-        options: STATUS_OPTIONS.map((label, index) => ({
+        options: statusOptions().map((label, index) => ({
           id: status.options[index],
           label,
         })),

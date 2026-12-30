@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -7,8 +8,10 @@ import {
 } from '@solidjs/testing-library';
 import { errAsync, okAsync } from 'neverthrow';
 import { createSignal, Show } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CsvImportDialog } from './csv-import-dialog';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('../../../lib/core/mobile/isMobile', () => ({ isMobile: () => false }));
 afterEach(cleanup);

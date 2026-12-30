@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 import { Show } from 'solid-js';
 
@@ -5,7 +6,7 @@ import { Show } from 'solid-js';
 export function DatabaseGridSkeleton() {
   return (
     <Skeleton.Table
-      label="Loading records"
+      label={t('databaseView.loadingRecords')}
       class="rounded-lg border border-edge-frame"
       rows={3}
       columns={2}
@@ -20,12 +21,16 @@ export function DatabaseGridSkeleton() {
  */
 export function DatabaseCardSkeleton(props: { collapsed?: boolean }) {
   return (
-    <div role="region" aria-label="Database" class="my-2 overflow-hidden">
-      <Skeleton.Root label="Loading database">
+    <div
+      role="region"
+      aria-label={t('databaseEditor.database')}
+      class="my-2 overflow-hidden"
+    >
+      <Skeleton.Root label={t('databaseEditor.loadingDatabase')}>
         <div class="flex min-h-10 min-w-0 items-center gap-2 py-1">
           <Skeleton.Box radius="sm" class="size-4" />
           <span class="min-w-0 flex-1 truncate text-sm font-semibold">
-            Database
+            {t('databaseEditor.database')}
           </span>
         </div>
         <Show when={!props.collapsed}>

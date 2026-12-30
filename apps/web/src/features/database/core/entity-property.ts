@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isFrozenCompanyDealDefinition } from '@property/utils/company-deal-fields';
 import type { DataType } from '@service-properties/generated/schemas/dataType';
 import type { EntityType } from '@service-properties/generated/schemas/entityType';
@@ -71,7 +72,7 @@ export function defaultEntityPropertyColumnName(
   propertyName: string,
   existingNames: readonly string[]
 ): string {
-  const cleanProperty = propertyName.trim() || 'Property';
+  const cleanProperty = propertyName.trim() || t('databaseEditor.property');
   if (!isDatabaseNameTaken(cleanProperty, existingNames)) return cleanProperty;
 
   const cleanSource = sourceColumnName.trim();
@@ -162,7 +163,7 @@ export function entityPropertyLinkLabel(
   }
   return targetPropertyName
     ? `${source.name} → ${targetPropertyName}`
-    : `From ${source.name}`;
+    : t('databaseEditor.fromColumn', { name: source.name });
 }
 
 /** Short header warning text when the target property definition is unavailable. */
@@ -170,10 +171,10 @@ export function entityPropertyStatusMessage(
   status: EntityPropertyTargetStatus | undefined
 ): string | undefined {
   if (status === 'deleted') {
-    return 'Source property was deleted. Edit the property link or delete this column.';
+    return t('databaseEditor.propertyDeleted');
   }
   if (status === 'restricted') {
-    return 'You do not have access to this property definition.';
+    return t('databaseEditor.propertyNoAccess');
   }
   return undefined;
 }

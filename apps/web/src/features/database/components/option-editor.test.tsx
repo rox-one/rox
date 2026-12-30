@@ -1,8 +1,19 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { okAsync } from 'neverthrow';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { OptionEditor } from './option-editor';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 beforeEach(() => {
   // JSDOM reports an empty animation name; presence expects CSS's default none.

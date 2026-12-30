@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -7,12 +8,22 @@ import {
 } from '@solidjs/testing-library';
 import { okAsync } from 'neverthrow';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type {
   DatabaseCellValue,
   DatabaseViewColumn,
 } from '../core/database-view';
 import { DatabaseRelationCell } from './database-relation-cell';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const column: DatabaseViewColumn = {
   id: 'customer',

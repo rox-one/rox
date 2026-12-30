@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { queryClient } from '@queries/client';
 import type { DatabaseWebhookResponse } from '@service-storage/generated/schemas/databaseWebhookResponse';
 import type { TableDetail } from '@service-storage/generated/schemas/tableDetail';
@@ -10,10 +11,12 @@ import {
 } from '@solidjs/testing-library';
 import { onlineManager, QueryClientProvider } from '@tanstack/solid-query';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toast } from '../../../lib/core/component/Toast/Toast';
 import { databaseWebhookKeys } from '../queries/keys';
 import { WebhooksDialog } from './WebhooksDialog';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),

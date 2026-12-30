@@ -127,7 +127,7 @@ export function createViewControls(props: DatabaseToolbarProps) {
     name: (view: DatabaseView) => view.name,
     rename: (view, name) => props.onRenameView(view, name),
     failureMessage: (failure: DatabaseOpFailure) =>
-      databaseOpMessage(failure, 'this view'),
+      databaseOpMessage(failure, 'view'),
     emptyName: {
       message: t('databaseView.enterViewName'),
       onBlur: 'keep-editing',
@@ -140,7 +140,7 @@ export function createViewControls(props: DatabaseToolbarProps) {
   const setViewError = viewRename.setError;
   const reportViewFailure = (failure: DatabaseOpFailure) => {
     if (props.onViewFailure) props.onViewFailure(failure);
-    else setViewError(databaseOpMessage(failure, 'this view'));
+    else setViewError(databaseOpMessage(failure, 'view'));
   };
   const createView = async (kind: NewView['layout']) => {
     if (creating() || !props.canEdit) return;

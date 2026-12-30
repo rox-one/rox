@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DatabaseTitle } from './database-title';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 

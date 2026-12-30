@@ -1,10 +1,13 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { queryClient } from '@queries/client';
 import { render, waitFor } from '@solidjs/testing-library';
 import { QueryClientProvider } from '@tanstack/solid-query';
 import { okAsync } from 'neverthrow';
-import { expect, it, vi } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 import { tableDeleteConsequence } from '../../database/core/forms-usage';
 import { useFormsOverTables } from './forms-usage';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 // The storage client's imports reach the realtime connection.
 vi.hoisted(() => {

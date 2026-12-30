@@ -1,7 +1,9 @@
+import { t } from '@app/lib/i18n';
 import { debounce } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { onMount } from 'solid-js';
 
+/** The stored name of a database nobody named; compared, so never translated. */
 const UNTITLED = 'Untitled database';
 /** How long typing pauses before the name is saved. */
 const RENAME_DELAY_MS = 400;
@@ -72,11 +74,11 @@ export function DatabaseDraftTitle(props: {
     <input
       ref={input}
       type="text"
-      aria-label="Database name"
+      aria-label={t('databaseEditor.databaseName')}
       autocomplete="off"
       data-1p-ignore
       class="field-sizing-content w-full min-w-0 truncate bg-transparent text-[15px] leading-5 font-semibold outline-none placeholder:text-ink-placeholder"
-      placeholder={UNTITLED}
+      placeholder={t('databaseEditor.untitledDatabase')}
       onInput={() => rename()}
       onBlur={() => exit('blur')}
       onKeyDown={(event) => {

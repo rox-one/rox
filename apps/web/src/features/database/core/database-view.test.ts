@@ -1,10 +1,12 @@
-// @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   type DatabaseViewColumn,
   isBoardGroupColumn,
   resolveCellMentionOpener,
 } from './database-view';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('resolveCellMentionOpener', () => {
   const openDocument = () => 'doc';

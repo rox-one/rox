@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { DatabaseDetail } from '@service-storage/generated/schemas/databaseDetail';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { databaseSearchStatements } from './database-search';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const partyPlanner: DatabaseDetail = {
   database: {

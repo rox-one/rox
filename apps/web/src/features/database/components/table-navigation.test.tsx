@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { DatabaseOpsError } from '@service-storage/databases';
 import {
   cleanup,
@@ -8,9 +9,19 @@ import {
 } from '@solidjs/testing-library';
 import { err, errAsync, okAsync, type Result, ResultAsync } from 'neverthrow';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { CreateTable, TableCreationResult } from '../core/table-creation';
 import { TableNavigation } from './table-navigation';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('../../../lib/core/mobile/isMobile', () => ({ isMobile: () => false }));
 class ResizeObserverMock implements ResizeObserver {

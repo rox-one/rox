@@ -1,4 +1,5 @@
 import { Gantt } from '@app/components/gantt/gantt';
+import { t } from '@app/lib/i18n';
 import DotsIcon from '@icon/system/regular/dots-three.svg';
 import { TagDot } from '@ui';
 import { createUniqueId, For, type JSX, Show } from 'solid-js';
@@ -70,7 +71,7 @@ export function TimelineBarTrailing(props: {
         type="button"
         id={`${ids}-more`}
         data-timeline-record={props.rowId}
-        aria-label="More actions for"
+        aria-label={t('databaseEditor.moreActionsFor')}
         aria-labelledby={`${ids}-more ${ids}-name`}
         class="mr-0.5 hidden size-5 shrink-0 items-center justify-center rounded text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-current touch:inline-flex"
         onClick={(event) => props.onMenu(event.currentTarget)}

@@ -1,9 +1,12 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { UndoOutcome } from '@service-storage/generated/schemas/undoOutcome';
 import { okAsync } from 'neverthrow';
 import { createRoot } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseOp } from '../../../lib/core/database-sql/generated/types';
 import { createDatabaseUndo } from './undo-controller';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('the database undo controller', () => {
   it('undoes the viewer’s last batch, redoes it, and offers Undo on a deletion', async () => {

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import XIcon from '@icon/system/regular/x.svg';
 import { Popover } from '@kobalte/core/popover';
 import { Button } from '@ui/components/Button';
@@ -54,7 +55,9 @@ export function ToolbarPopover(props: {
             {props.children}
           </div>
           <Popover.CloseButton
-            aria-label={`Close ${props.label.toLowerCase()}`}
+            aria-label={t('databaseEditor.closeNamed', {
+              name: props.label.toLowerCase(),
+            })}
             class="absolute right-3 top-3 rounded p-1 text-ink-muted hover:bg-hover focus-visible:ring-2 focus-visible:ring-ink/50"
           >
             <XIcon class="size-3.5" />

@@ -187,7 +187,7 @@ export function SortPanel(props: {
             setSort([...sort(), { column: column.id, direction: 'ascending' }]);
         }}
       >
-        <PlusIcon class="size-3.5" /> Add sort
+        <PlusIcon class="size-3.5" /> {t('databaseEditor.addSort')}
       </Button>
     </div>
   );

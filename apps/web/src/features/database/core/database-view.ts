@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { Formula } from '@core/database-sql/generated/types';
 import type { DataType } from '@service-storage/generated/schemas/dataType';
 import type { DatabaseEntityType } from './column-inference';
@@ -111,7 +112,8 @@ export function databaseCellValues(
 ): DatabaseCellValue[] {
   if (column.relation)
     return relatedRowIds(value).map(
-      (id) => column.relation?.labels?.[id] ?? 'Unavailable record'
+      (id) =>
+        column.relation?.labels?.[id] ?? t('databaseEditor.unavailableRecord')
     );
   if (column.isMultiSelect && typeof value === 'string') {
     try {

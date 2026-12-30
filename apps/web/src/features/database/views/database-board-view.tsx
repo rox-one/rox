@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { DatabaseOpsError } from '@service-storage/databases';
 import type { ViewLayout } from '@service-storage/generated/schemas/viewLayout';
@@ -113,7 +114,7 @@ export function DatabaseBoardView(props: DatabaseBoardViewProps) {
         fallback={
           <div class="flex flex-1 flex-col items-start px-5 py-8">
             <p class="text-sm text-ink-muted">
-              Choose a single Select or Person column to group cards.
+              {t('databaseEditor.boardNeedsColumn')}
             </p>
             <Show when={props.onViewChange}>
               {(changeView) => (
@@ -125,7 +126,7 @@ export function DatabaseBoardView(props: DatabaseBoardViewProps) {
                     changeView()({ layout: { kind: 'table', columns: [] } })
                   }
                 >
-                  Open table
+                  {t('databaseEditor.openTable')}
                 </Button>
               )}
             </Show>
@@ -236,7 +237,7 @@ function GroupedBoard(
       })
       .mapErr((failure) => {
         forget(move);
-        toast.failure(databaseOpMessage(failure, 'this card'));
+        toast.failure(databaseOpMessage(failure, 'card'));
       })
       .match(
         () => true,
@@ -383,8 +384,8 @@ function GroupedBoard(
         </Match>
         <Match when={laidOut()?.isErr()}>
           <DatabaseLoadFailure
-            title="This board could not be laid out"
-            message="Refresh the table, then try again."
+            title={t('databaseEditor.boardLayoutFailed')}
+            message={t('databaseEditor.refreshThenRetry')}
             onRetry={() => {
               props.source.refresh();
             }}
@@ -407,16 +408,10 @@ function GroupedBoard(
           event.preventDefault();
           queueMicrotask(() => boardControls?.focusCard(drop.row));
         }}
-        title="Remove sort to arrange cards manually?"
-        confirmLabel="Remove sort"
+        title={t('databaseEditor.removeSortTitle')}
+        confirmLabel={t('databaseView.removeSort')}
         onConfirm={removeSortAndMove}
-        body={
-          <p>
-            This board is sorted, so its cards keep the sort’s order. Without
-            the sort, cards show in the order you arrange them, starting with
-            this one where you dropped it.
-          </p>
-        }
+        body={<p>{t('databaseEditor.removeSortBody')}</p>}
       />
     </>
   );

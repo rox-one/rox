@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { queryClient } from '@queries/client';
 import { databasesKeys } from '@queries/storage/keys';
 import type { ColumnDetail } from '@service-storage/generated/schemas/columnDetail';
@@ -6,6 +7,7 @@ import { err, errAsync, ok, okAsync } from 'neverthrow';
 import {
   afterEach,
   assert,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -13,6 +15,8 @@ import {
   vi,
 } from 'vitest';
 import { createTableWithName } from './create-table';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const transport = vi.hoisted(() => ({
   applyOps: vi.fn(),

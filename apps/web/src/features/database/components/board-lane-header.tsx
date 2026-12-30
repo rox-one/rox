@@ -97,7 +97,7 @@ function LaneName(props: { option: EditableOption }) {
     name: (current: EditableOption) => current.option.label,
     rename: (current, label) =>
       current.editing.update(current.column.id, current.option.id, { label }),
-    failureMessage: (failure) => databaseOpMessage(failure, 'this group'),
+    failureMessage: (failure) => databaseOpMessage(failure, 'group'),
     emptyName: {
       get message() {
         return t('databaseView.enterGroupName');
@@ -233,7 +233,7 @@ function LaneColor(props: { option: EditableOption; children: JSX.Element }) {
                   color: color.color,
                 })
                 .mapErr((failure) =>
-                  setError(databaseOpMessage(failure, 'this group'))
+                  setError(databaseOpMessage(failure, 'group'))
                 );
             }}
           />
@@ -278,7 +278,7 @@ function LaneMenu(props: {
     setPending(false);
     result.match(
       () => setConfirming(false),
-      (failure) => toast.failure(databaseOpMessage(failure, 'this group'))
+      (failure) => toast.failure(databaseOpMessage(failure, 'group'))
     );
   }
   return (

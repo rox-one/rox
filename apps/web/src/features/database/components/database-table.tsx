@@ -1401,7 +1401,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                                     {props.renderCell(row, column, {
                                       get emptyLabel() {
                                         return newRowCell()
-                                          ? '+ New row'
+                                          ? t('databaseEditor.addRowCell')
                                           : undefined;
                                       },
                                       get wrap() {
@@ -1703,10 +1703,13 @@ function TopEdgeInView(props: {
 
 function PresenceTag(props: { user: DatabaseCellPresence }) {
   const viewing = () => props.user.canEdit === false;
-  const label = () =>
-    `${presenceName(props.user.userId)} is ${
-      props.user.editing ? 'editing' : viewing() ? 'viewing' : 'here'
-    }`;
+  const label = () => {
+    const name = presenceName(props.user.userId);
+    if (props.user.editing)
+      return t('databaseEditor.presenceEditing', { name });
+    if (viewing()) return t('databaseEditor.presenceViewing', { name });
+    return t('databaseEditor.presenceHere', { name });
+  };
   return (
     <span
       role="note"

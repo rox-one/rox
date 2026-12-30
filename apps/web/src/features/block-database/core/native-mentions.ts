@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { MentionBucketId } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/MentionsMenuController';
 import type { MentionItem } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
 import type { EntityBucket } from '@core/context/quickAccess';
@@ -35,13 +36,17 @@ export function databaseMentionFromItem(
     .with({ kind: 'entity' }, ({ bucket, data }) => {
       const entityType = ENTITY_TYPE_OF_BUCKET[bucket];
       return entityType
-        ? { id: data.id, entityType, label: data.name || 'Unnamed' }
+        ? {
+            id: data.id,
+            entityType,
+            label: data.name || t('databaseView.unnamedRecord'),
+          }
         : undefined;
     })
     .with({ kind: 'databaseRow' }, ({ data }) => ({
       id: data.id,
       entityType: 'DATABASE_ROW',
-      label: data.title || 'Untitled row',
+      label: data.title || t('viewMenus.untitledRow'),
     }))
     .otherwise(() => undefined);
 }

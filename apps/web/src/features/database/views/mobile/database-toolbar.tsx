@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { triggerFocusNewElement } from '@core/directive/focusInput';
 import { isMobile } from '@core/mobile/isMobile';
 import MoreIcon from '@icon/system/regular/dots-three.svg';
@@ -67,7 +68,7 @@ export function MobileDatabaseToolbar(
             <Show when={props.canEdit}>
               <Dropdown placement="bottom-end">
                 <Dropdown.Trigger
-                  aria-label="View actions"
+                  aria-label={t('databaseEditor.viewActions')}
                   size="icon-md"
                   variant="ghost"
                   class="shrink-0"
@@ -95,7 +96,7 @@ export function MobileDatabaseToolbar(
                               // iOS raises the keyboard only for a focus
                               // inside the tap; the field mounts after it.
                               triggerFocusNewElement(
-                                'input[aria-label="View name"]',
+                                `input[aria-label="${t('databaseView.viewName')}"]`,
                                 { touchOnly: true }
                               );
                               const view = selected();
@@ -103,7 +104,7 @@ export function MobileDatabaseToolbar(
                             }}
                           >
                             <RenameIcon class="size-4" />
-                            Rename view
+                            {t('databaseView.renameView')}
                           </Dropdown.Item>
                           <Dropdown.Item
                             onSelect={() => {
@@ -112,7 +113,7 @@ export function MobileDatabaseToolbar(
                             }}
                           >
                             <TrashIcon class="size-4" />
-                            Delete view
+                            {t('databaseView.deleteView')}
                           </Dropdown.Item>
                         </Dropdown.Group>
                         <Dropdown.Separator class="my-1 border-t border-edge-divider" />
@@ -120,7 +121,9 @@ export function MobileDatabaseToolbar(
                     )}
                   </Show>
                   <Dropdown.Group>
-                    <Dropdown.GroupLabel>New view</Dropdown.GroupLabel>
+                    <Dropdown.GroupLabel>
+                      {t('databaseView.newView')}
+                    </Dropdown.GroupLabel>
                     {views.newViewItems()}
                   </Dropdown.Group>
                 </Dropdown.Content>

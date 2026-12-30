@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, Skeleton } from '@ui';
@@ -12,9 +13,9 @@ import { createRequestComposer } from '../../access-requests/primitives/request-
 export function DatabaseEmbedUnavailable(props: { onRetry: () => void }) {
   return (
     <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-3 text-sm text-ink-muted">
-      <p role="status">This database is unavailable.</p>
+      <p role="status">{t('databaseEditor.unavailable')}</p>
       <Button variant="ghost" size="sm" onClick={props.onRetry}>
-        Retry
+        {t('common.retry')}
       </Button>
     </div>
   );
@@ -70,7 +71,10 @@ export function DatabaseEmbedAccess(props: {
   return (
     <Switch fallback={<DatabaseEmbedUnavailable onRetry={props.onRetry} />}>
       <Match when={source.loading()}>
-        <Skeleton.Root label="Loading access request" class="px-3 py-3">
+        <Skeleton.Root
+          label={t('databaseEditor.loadingAccessRequest')}
+          class="px-3 py-3"
+        >
           <Skeleton.Line size="sm" class="w-36" />
         </Skeleton.Root>
       </Match>
@@ -78,7 +82,7 @@ export function DatabaseEmbedAccess(props: {
         <div class="px-3 py-2">
           <Show when={denied() && composer.pending()}>
             <span role="status" class="text-sm font-medium text-ink-muted">
-              Access requested
+              {t('databaseEditor.accessRequested')}
             </span>
           </Show>
           <AccessRequestError source={source} />
@@ -86,11 +90,11 @@ export function DatabaseEmbedAccess(props: {
       </Match>
       <Match when={denied()}>
         <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-3 text-sm">
-          <p class="text-ink-muted">You don’t have access to this database.</p>
+          <p class="text-ink-muted">{t('databaseEditor.noAccess')}</p>
           <Switch>
             <Match when={composer.pending()}>
               <span role="status" class="font-medium text-ink-muted">
-                Access requested
+                {t('databaseEditor.accessRequested')}
               </span>
             </Match>
             <Match when={composer.levels().includes('view')}>
@@ -103,13 +107,18 @@ export function DatabaseEmbedAccess(props: {
                     disabled={!canSend()}
                     onClick={() => fireAndForget(send(), 'access-requests')}
                   >
-                    {source.busy() ? 'Requesting access…' : 'Request access'}
+                    {source.busy()
+                      ? t('databaseEditor.requestingAccess')
+                      : t('databaseEditor.requestAccess')}
                   </Button>
                 }
               >
                 <span role="status" class="text-xs text-ink-muted">
-                  You can request access again after{' '}
-                  {new Date(composer.retryAfter()!).toLocaleString()}.
+                  {t('databaseEditor.accessRetryAfter', {
+                    date: new Date(composer.retryAfter()!).toLocaleString(
+                      formatLocale()
+                    ),
+                  })}
                 </span>
               </Show>
             </Match>

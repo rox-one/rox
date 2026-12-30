@@ -1,6 +1,7 @@
 /** A table's typed views as the grid, board and timeline draw them, and the layouts new views start with. */
 
 import { moveBeside } from '@app/components/list/columns/move-beside';
+import { t } from '@app/lib/i18n';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';
 import type { ViewColumn } from '@service-storage/generated/schemas/viewColumn';
 import type { ViewLayout } from '@service-storage/generated/schemas/viewLayout';
@@ -122,7 +123,7 @@ export function allRecordsView(table: {
     id: table.id,
     databaseId: table.database_id,
     tableId: table.id,
-    name: 'All records',
+    name: t('databaseView.allRecords'),
     // The first key of an empty list: the engine reads only minted keys.
     position: '80',
     query: { filter: null, sort: [] },
@@ -215,7 +216,9 @@ export function laneLabel(
   groupColumn: DatabaseViewColumn,
   lane: LaneKey
 ): string {
-  const empty = `No ${groupColumn.name.toLocaleLowerCase()}`;
+  const empty = t('databaseEditor.noValueFor', {
+    name: groupColumn.name.toLocaleLowerCase(),
+  });
   return match(lane)
     .with(
       { kind: 'option' },

@@ -1,6 +1,7 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { ViewLayout } from '@service-storage/generated/schemas/viewLayout';
 import { err, ok } from 'neverthrow';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseViewColumn } from './database-view';
 import { readViewSelection } from './view-selection';
 import {
@@ -19,6 +20,8 @@ import {
   withoutColumn,
   wrapsText,
 } from './views';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const name: DatabaseViewColumn = {
   id: 'name',

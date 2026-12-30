@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MenuScrollArea } from '@core/component/ScrollArea';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowBendDownRightIcon from '@icon/system/regular/arrow-bend-down-right.svg';
@@ -213,7 +214,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
         <span class="min-w-0 flex-1 truncate">{definition.displayName}</span>
         <Show when={isPersonalPropertyDefinition(definition)}>
           <span class="shrink-0 rounded bg-hover px-1.5 py-0.5 text-[10px] font-normal text-ink-muted">
-            Personal
+            {t('databaseEditor.personal')}
           </span>
         </Show>
         <Show when={selected()}>
@@ -236,7 +237,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
           <Button
             variant="ghost"
             size="icon-xl"
-            aria-label="Back"
+            aria-label={t('common.back')}
             onClick={() => {
               if (props.mode === 'edit' && showSourceStep()) {
                 setPickingSource(false);
@@ -257,10 +258,10 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
         <ArrowBendDownRightIcon class="size-4 shrink-0 text-ink-muted" />
         <span class="min-w-0 flex-1 truncate">
           {props.mode === 'edit'
-            ? 'Edit property link'
+            ? t('databaseView.editPropertyLink')
             : showSourceStep()
-              ? 'Choose source column'
-              : 'New entity property column'}
+              ? t('databaseEditor.chooseSourceColumn')
+              : t('databaseEditor.newEntityProperty')}
         </span>
       </div>
 
@@ -285,7 +286,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
                       size="xs"
                       onClick={() => setPickingSource(true)}
                     >
-                      Change
+                      {t('databaseEditor.change')}
                     </Button>
                   </Show>
                 </div>
@@ -296,8 +297,8 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
               <SearchIcon class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-muted" />
               <input
                 type="search"
-                aria-label="Search properties"
-                placeholder="Search properties…"
+                aria-label={t('databaseEditor.searchProperties')}
+                placeholder={t('databaseEditor.searchPropertiesPlaceholder')}
                 value={search()}
                 class={inputClasses({
                   size: props.sheet ? 'md' : 'sm',
@@ -315,14 +316,14 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
               const list = (
                 <div
                   role="listbox"
-                  aria-label="Entity properties"
+                  aria-label={t('databaseEditor.entityProperties')}
                   class="flex flex-col gap-2"
                 >
                   <Show
                     when={!catalog.loading()}
                     fallback={
                       <Skeleton.List
-                        label="Loading properties"
+                        label={t('databaseEditor.loadingProperties')}
                         count={4}
                         class="p-1"
                       />
@@ -336,15 +337,15 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
                       fallback={
                         <p class="px-2 py-3 text-center text-ink-muted">
                           {search().trim()
-                            ? 'No matching properties.'
-                            : 'No properties available for this column.'}
+                            ? t('databaseEditor.noMatchingProperties')
+                            : t('databaseEditor.noProperties')}
                         </p>
                       }
                     >
                       <Show when={grouped().custom.length > 0}>
                         <div class="flex flex-col gap-0.5">
                           <span class="px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                            Custom properties
+                            {t('databaseEditor.customProperties')}
                           </span>
                           <For each={grouped().custom}>
                             {renderDefinitionRow}
@@ -354,7 +355,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
                       <Show when={grouped().system.length > 0}>
                         <div class="flex flex-col gap-0.5">
                           <span class="px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                            System properties
+                            {t('databaseEditor.systemProperties')}
                           </span>
                           <For each={grouped().system}>
                             {renderDefinitionRow}
@@ -379,18 +380,20 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
               }
             >
               <p class="rounded-md bg-hover/50 px-2.5 py-1.5 text-ink-muted">
-                Personal property — only you will see its values.
+                {t('databaseEditor.personalPropertyNote')}
               </p>
             </Show>
 
             <Show when={props.mode === 'create'}>
               <label class="flex flex-col gap-1">
-                <span class="text-ink-muted">Column name</span>
+                <span class="text-ink-muted">
+                  {t('databaseView.columnName')}
+                </span>
                 <input
-                  aria-label="Column name"
+                  aria-label={t('databaseView.columnName')}
                   maxlength={200}
                   value={name()}
-                  placeholder="Column name"
+                  placeholder={t('databaseView.columnName')}
                   class={inputClasses({ size: props.sheet ? 'md' : 'sm' })}
                   onInput={(event) => {
                     setNameEdited(true);
@@ -409,7 +412,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
 
             <div class="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={props.onCancel}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 variant="primary"
@@ -418,26 +421,22 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
                 onClick={() => fireAndForget(save(), 'database')}
               >
                 {pending()
-                  ? 'Saving…'
+                  ? t('databaseView.saving')
                   : props.mode === 'create'
-                    ? 'Add column'
-                    : 'Save'}
+                    ? t('databaseView.addColumn')
+                    : t('databaseEditor.save')}
               </Button>
             </div>
           </>
         }
       >
         <div class="flex flex-col gap-1">
-          <p class="text-ink-muted">
-            Pick an entity column whose property you want to show live in this
-            table.
-          </p>
+          <p class="text-ink-muted">{t('databaseEditor.pickEntityColumn')}</p>
           <Show
             when={sourceColumns().length > 0}
             fallback={
               <p class="rounded-md bg-hover/50 px-2.5 py-2 text-ink-muted">
-                Add a Documents, Tasks, Projects, Companies, or Contacts column
-                first.
+                {t('databaseEditor.entityColumnFirst')}
               </p>
             }
           >
@@ -468,7 +467,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
         </div>
         <div class="flex justify-end">
           <Button variant="ghost" size="sm" onClick={props.onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         </div>
       </Show>
@@ -550,8 +549,8 @@ export function EntityPropertyColumnPopover(props: {
         <Popover.Content
           aria-label={
             props.column.entityProperty
-              ? `${props.column.name} property link`
-              : 'New entity property column'
+              ? t('databaseEditor.propertyLinkFor', { name: props.column.name })
+              : t('databaseEditor.newEntityProperty')
           }
           onFocusOutside={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => {

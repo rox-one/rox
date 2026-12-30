@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { queryClient } from '@queries/client';
@@ -13,8 +14,18 @@ import {
 import { QueryObserver } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
 import { createSignal, onCleanup } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { TableTabs } from './TableTabs';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('@core/mobile/isMobile', () => ({ isMobile: () => false }));
 vi.mock('@core/util/fetchWithToken', () => ({ fetchWithToken: vi.fn() }));

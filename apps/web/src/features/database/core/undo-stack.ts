@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { SkippedCell } from '@service-storage/generated/schemas/skippedCell';
 import type { UndoOutcome } from '@service-storage/generated/schemas/undoOutcome';
 import type { UndoRefusal } from '@service-storage/generated/schemas/undoRefusal';
@@ -127,9 +128,9 @@ export function destructiveLabel(
       options += 1;
   }
   if (columns > 0)
-    return columns === 1 ? 'Column deleted' : `${columns} columns deleted`;
-  if (rows > 0) return rows === 1 ? 'Row deleted' : `${rows} rows deleted`;
+    return t('databaseEditor.columnsDeleted', { count: columns });
+  if (rows > 0) return t('databaseEditor.rowsDeleted', { count: rows });
   if (options > 0)
-    return options === 1 ? 'Option deleted' : `${options} options deleted`;
+    return t('databaseEditor.optionsDeleted', { count: options });
   return undefined;
 }
