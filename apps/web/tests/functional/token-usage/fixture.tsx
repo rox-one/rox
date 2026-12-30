@@ -26,7 +26,10 @@ const phone = params.has('phone');
 setInterfaceLanguage(params.get('lang') === 'ru' ? 'ru' : 'en');
 const theme = params.get('theme') ?? 'Rox Light';
 applyTheme(
-  (DEFAULT_THEMES.find(({ id, name }) => id === theme || name === theme) ?? DEFAULT_THEMES[0]).id
+  (
+    DEFAULT_THEMES.find(({ id, name }) => id === theme || name === theme) ??
+    DEFAULT_THEMES[0]
+  ).id
 );
 
 // Everything else comes over HTTP, which the spec answers with invented data.
