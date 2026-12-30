@@ -36,6 +36,10 @@ function offline(root: string): string[] {
     '--ro-bind',
     '/',
     '/',
+    // A regular bind is nodev. Bun needs usable devices (including
+    // /dev/urandom) and writable shared memory during startup.
+    '--dev',
+    '/dev',
     '--bind',
     root,
     root,
@@ -70,7 +74,7 @@ test.skipIf(missing)(
         ],
         {
           cwd: project,
-          env: { PATH: process.env.PATH ?? '', HOME: home },
+          env: { PATH: process.env.PATH ?? '', HOME: home, TMPDIR: root },
           stdout: 'pipe',
           stderr: 'pipe',
         }

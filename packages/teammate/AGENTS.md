@@ -11,7 +11,9 @@ source from each agent's image. An agent's own repository, rendered from
 
 After the root `bun install` and `bun run build` in `packages/sdk`:
 `bun run check` here and in `../starter-agent` (typecheck, tests, scenarios),
-`just check` for Biome. The Pi brain's `offline.test.ts` needs `unshare` and `strace`.
+`just check` for Biome. The Pi brain's `offline.test.ts` needs `strace` and a working
+network namespace via `unshare` or `bwrap`. Run the Chromium suites with the image's
+Bun (`macro-agent-runtime.agentBun`) and the standalone lockfile check with the dev shell's Bun.
 
 ## Gotchas
 
