@@ -1,4 +1,4 @@
-use super::DbContactsRepository;
+use super::{DbContactsRepository, current_ids::current_ids};
 use contacts_core::models::list::{ContactList, InboxSource};
 use contacts_core::ports::ContactListRepository;
 use rootcause::Report;
@@ -27,8 +27,10 @@ impl ContactListRepository for DbContactsRepository {
             return Ok(Vec::new());
         }
 
-        let users = id_strings(users);
-        let peers = id_strings(peers);
+        let users = current_ids(&self.db, users).await?;
+        let peers = current_ids(&self.db, peers).await?;
+        let users = id_strings(&users);
+        let peers = id_strings(&peers);
         let rows = sqlx::query_file!(
             "src/repository/lists/record_interactions.sql",
             &users as &[&str],
@@ -65,7 +67,9 @@ impl ContactListRepository for DbContactsRepository {
         }
 
         let list = ContactList::from(inbox.provider);
-        let contacts = id_strings(contacts);
+        // A mailbox knows people by address, so these ids are built from one.
+        let contacts = current_ids(&self.db, contacts).await?;
+        let contacts = id_strings(&contacts);
         let rows = sqlx::query_file!(
             "src/repository/lists/record_inbox_contacts.sql",
             inbox.owner.as_ref(),
@@ -93,6 +97,11 @@ impl ContactListRepository for DbContactsRepository {
         owner: &RoxUserIdStr<'static>,
         contact: &RoxUserIdStr<'static>,
     ) -> Result<bool, Report> {
+        // Someone is invited by address, whether or not they have an account.
+        let contact = current_ids(&self.db, std::slice::from_ref(contact)).await?;
+        let Some(contact) = contact.first() else {
+            return Ok(false);
+        };
         let added = sqlx::query_file_scalar!(
             "src/repository/lists/record_invite.sql",
             owner.as_ref(),

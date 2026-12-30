@@ -114,6 +114,7 @@ fn person(viewer: &str, email: &str) -> PersonMatch {
         contact: Contact {
             id: ContactId::for_viewer(&user(viewer), &user(email)),
             user_id: user(email),
+            address: email.to_owned(),
             name: None,
             lists: Vec::new(),
         },

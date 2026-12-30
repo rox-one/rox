@@ -5596,7 +5596,7 @@ type GraphqlContact {
 	"""
 	userId: ID!
 	"""
-	Email address derived from the target user identifier.
+	Email address of the person's account, or the one they were added by without an account.
 	"""
 	email: String!
 	"""

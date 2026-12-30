@@ -7,6 +7,7 @@ fn search_has_cache_matching_semantics_and_a_byte_bound() {
     let user_id = RoxUserIdStr::try_from_email("person@example.com").unwrap();
     let contact = Contact {
         id: ContactId::for_viewer(&viewer, &user_id),
+        address: user_id.email_str().to_owned(),
         user_id,
         name: Some("CAFÉ Plan 100%_".into()),
         lists: Vec::new(),
@@ -29,6 +30,7 @@ fn reference_predicates_match_before_limiting_without_inventing_local_part_names
     let user_id = RoxUserIdStr::try_from_email("person@example.com").unwrap();
     let mut contact = Contact {
         id: ContactId::for_viewer(&viewer, &user_id),
+        address: user_id.email_str().to_owned(),
         user_id,
         name: Some("Sam Example".into()),
         lists: Vec::new(),

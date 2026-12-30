@@ -283,3 +283,38 @@ async fn a_nameless_person_is_named_by_their_rox_handle(pool: PgPool) {
         assert_eq!(name.as_deref(), expected, "{email}");
     }
 }
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "fixtures", scripts("directory_names"))
+)]
+async fn a_person_is_named_by_the_address_of_their_account_not_by_their_id(pool: PgPool) {
+    const ACCOUNT: &str = "macro|01980000-0000-7000-8000-00000000000a@people.rox.internal";
+    sqlx::query(
+        "INSERT INTO rox_user (id, username, email, stripe_customer_id)
+         VALUES ('00000000-0000-4000-8000-00000000010a', 'external', 'external@example.com',
+                 'cus_fixture_external')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"INSERT INTO "User" (id, email, rox_user_id)
+           VALUES ($1, 'External@example.com', '00000000-0000-4000-8000-00000000010a')"#,
+    )
+    .bind(ACCOUNT)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let names = DbContactNames::new(pool)
+        .contact_names(
+            RoxUserIdStr::try_from_email("first@example.com").unwrap(),
+            &[RoxUserIdStr::try_from(ACCOUNT.to_owned()).unwrap()],
+        )
+        .await
+        .unwrap();
+    assert_eq!(names.len(), 1);
+    assert_eq!(names[0].display_name().as_deref(), Some("First Private"));
+    assert_eq!(names[0].address, "external@example.com");
+}

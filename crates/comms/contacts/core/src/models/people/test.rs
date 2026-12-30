@@ -35,6 +35,7 @@ fn contact(email: &str, name: Option<&str>) -> Contact {
     let user_id = rox_user_id::user_id::RoxUserIdStr::try_from_email(email).unwrap();
     Contact {
         id: super::super::contact::ContactId::for_viewer(&viewer, &user_id),
+        address: user_id.email_str().to_owned(),
         user_id,
         name: name.map(str::to_owned),
         lists: Vec::new(),

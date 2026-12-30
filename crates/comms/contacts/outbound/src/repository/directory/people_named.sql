@@ -83,7 +83,8 @@ candidates AS MATERIALIZED (
 profiles AS MATERIALIZED (
     SELECT
         c.id,
-        substr(c.id, length('macro|') + 1) AS email,
+        -- Someone without an account has only the address in their id.
+        COALESCE(lower(u.email), substr(c.id, length('macro|') + 1)) AS email,
         c.is_teammate,
         c.lists,
         CASE
@@ -169,6 +170,7 @@ named AS (
 )
 SELECT
     n.id AS "user_id!",
+    n.email AS "address!",
     n.is_teammate AS "is_teammate!",
     n.is_agent AS "is_agent!",
     n.lists AS "lists!",

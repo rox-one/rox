@@ -67,7 +67,8 @@ profiles AS (
             ELSE 3
         END AS list_group,
         COALESCE(u."isAgent", FALSE) AS is_agent,
-        substr(c.id, length('macro|') + 1) AS email,
+        -- Someone without an account has only the address in their id.
+        COALESCE(lower(u.email), substr(c.id, length('macro|') + 1)) AS email,
         -- Empty profile fields count as missing, so the address-book label
         -- still names the person.
         NULLIF(NULLIF(mui.first_name, 'N/A'), '') AS first_name,
@@ -100,6 +101,7 @@ ranked AS (
 -- otherwise the viewer's own address-book label, read only for the page.
 SELECT
     r.id AS "user_id!",
+    r.email AS "address!",
     r.is_teammate AS "is_teammate!",
     r.is_agent AS "is_agent!",
     r.lists AS "lists!",

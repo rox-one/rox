@@ -66,15 +66,10 @@ impl ContactSearch {
         match self.predicate {
             ContactPredicate::Subsequence => self.matches_subsequence(contact),
             ContactPredicate::Exact | ContactPredicate::FirstName | ContactPredicate::AnyName => {
-                let full_name = normalize_text(
-                    contact
-                        .name
-                        .as_deref()
-                        .unwrap_or(contact.user_id.email_str()),
-                );
+                let full_name = normalize_text(contact.name.as_deref().unwrap_or(&contact.address));
                 let exact = self.query == full_name
                     || self.query == contact.user_id.as_ref()
-                    || self.query == contact.user_id.email_str();
+                    || self.query == contact.address;
                 let first = full_name.split_whitespace().next() == Some(self.query.as_str());
                 (matches!(
                     self.predicate,
@@ -90,12 +85,8 @@ impl ContactSearch {
 
     fn matches_subsequence(&self, contact: &Contact) -> bool {
         let text = match &contact.name {
-            Some(name) => format!("{name} | {}", contact.user_id.email_str()),
-            None => {
-                let email = contact.user_id.email_str();
-                let label = email.split('@').next().unwrap_or(email);
-                format!("{label} | {email}")
-            }
+            Some(name) => format!("{name} | {}", contact.address),
+            None => format!("{} | {}", contact.local_part(), contact.address),
         };
         let text = normalize_text(&text);
         self.query

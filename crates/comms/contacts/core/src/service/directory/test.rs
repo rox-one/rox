@@ -147,6 +147,7 @@ impl ContactNameReader for Arc<Names> {
         Ok(vec![
             ContactName {
                 user_id: RoxUserIdStr::try_from_email("known@example.com").unwrap(),
+                address: "known@example.com".into(),
                 first_name: Some(
                     if viewer.email_str() == "first@example.com" {
                         "First"
@@ -159,6 +160,7 @@ impl ContactNameReader for Arc<Names> {
             },
             ContactName {
                 user_id: RoxUserIdStr::try_from_email("outside@example.com").unwrap(),
+                address: "outside@example.com".into(),
                 first_name: Some("Not in the directory".into()),
                 last_name: None,
             },

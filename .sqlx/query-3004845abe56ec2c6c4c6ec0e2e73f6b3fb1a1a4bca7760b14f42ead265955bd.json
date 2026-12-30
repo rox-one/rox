@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The requested ids whose address belongs to an account with another id, and\n-- that id. One probe of User_lower_email_idx per id (at most 510); OFFSET 0\n-- keeps it a probe when the statistics of \"User\" are stale. An id stored with\n-- capitals folds to the requested one, so it is not listed.\nSELECT\n    requested.id AS \"requested!\",\n    lower(account.id COLLATE \"C\") AS \"current!\"\nFROM unnest($1::text[]) AS requested (id)\nCROSS JOIN LATERAL (\n    SELECT \"User\".id\n    FROM \"User\"\n    WHERE lower(\"User\".email) = substr(requested.id, length('macro|') + 1)\n    ORDER BY \"User\".id\n    LIMIT 1 OFFSET 0\n) AS account\nWHERE lower(account.id COLLATE \"C\") <> requested.id COLLATE \"C\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "requested!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "current!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "3004845abe56ec2c6c4c6ec0e2e73f6b3fb1a1a4bca7760b14f42ead265955bd"
+}

@@ -17,7 +17,7 @@ pub struct GraphqlContact {
     id: ID,
     /// Target user identifier, also used for people who have not joined Macro.
     user_id: ID,
-    /// Email address derived from the target user identifier.
+    /// Email address of the person's account, or the one they were added by without an account.
     email: String,
     /// Macro profile name, then this viewer's address-book name; null means use email fallback.
     name: Option<String>,
@@ -31,7 +31,7 @@ impl From<Contact> for GraphqlContact {
     fn from(contact: Contact) -> Self {
         Self {
             id: contact.id.as_uuid().into(),
-            email: contact.user_id.email_str().to_owned(),
+            email: contact.address,
             user_id: contact.user_id.to_string().into(),
             name: contact.name,
             lists: contact
