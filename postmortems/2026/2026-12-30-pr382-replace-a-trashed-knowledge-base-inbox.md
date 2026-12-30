@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 382
 title: "fix(kb): replace a Knowledge Base Inbox whose folder is in the trash"
 date: 2026-12-30
 area: kb
@@ -21,7 +21,7 @@ source: written
 
 # Replace a Knowledge Base Inbox whose folder is in the trash
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#382](https://github.com/rox-one/rox/pull/382)
 
 ## Symptom
 
