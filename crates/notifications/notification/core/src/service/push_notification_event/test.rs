@@ -301,6 +301,13 @@ impl NotificationRepository for MockNotifRepo {
     ) -> Result<Vec<String>, Report> {
         unimplemented!()
     }
+    async fn is_email_unsubscribed(
+        &self,
+        _user_id: rox_user_id::user_id::RoxUserIdStr<'_>,
+    ) -> Result<bool, Report> {
+        unimplemented!()
+    }
+
     async fn get_users_with_type_disabled<'a>(
         &self,
         _: &str,

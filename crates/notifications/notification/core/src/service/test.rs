@@ -116,6 +116,8 @@ struct MockRepository {
     muted_users: HashSet<RoxUserIdStr<'static>>,
     unsubscribed_users: HashSet<RoxUserIdStr<'static>>,
     type_disabled_users: HashSet<RoxUserIdStr<'static>>,
+    email_unsubscribed: HashSet<RoxUserIdStr<'static>>,
+    email_opt_outs_unreadable: bool,
     disabled_types: HashMap<&'static str, HashSet<RoxUserIdStr<'static>>>,
     channel_settings: HashMap<RoxUserIdStr<'static>, ChannelNotificationSettings>,
     agent_session_settings:
@@ -147,6 +149,8 @@ impl MockRepository {
             muted_users: HashSet::new(),
             unsubscribed_users: HashSet::new(),
             type_disabled_users: HashSet::new(),
+            email_unsubscribed: HashSet::new(),
+            email_opt_outs_unreadable: false,
             disabled_types: HashMap::new(),
             channel_settings: HashMap::new(),
             agent_session_settings: HashMap::new(),
@@ -693,6 +697,13 @@ impl NotificationRepository for MockRepository {
         Ok(())
     }
 
+    async fn is_email_unsubscribed(&self, user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        if self.email_opt_outs_unreadable {
+            rootcause::bail!("database unavailable")
+        }
+        Ok(self.email_unsubscribed.contains(&user_id))
+    }
+
     async fn get_users_with_type_disabled<'a>(
         &self,
         notification_event_type: &str,
@@ -1011,6 +1022,10 @@ impl NotificationRepository for std::sync::Arc<MockRepository> {
 
     async fn delete_device_by_endpoint(&self, endpoint_arn: &str) -> Result<(), Report> {
         (**self).delete_device_by_endpoint(endpoint_arn).await
+    }
+
+    async fn is_email_unsubscribed(&self, user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        (**self).is_email_unsubscribed(user_id).await
     }
 
     async fn get_users_with_type_disabled<'a>(
@@ -3358,6 +3373,65 @@ fn each_queued_email_has_its_own_send_key() {
     });
     assert!(ann.is_some());
     assert_ne!(ann, bob);
+}
+
+/// Polls one queued email of `notification_type` with the opt-outs in `repository`.
+async fn poll_one_email(repository: MockRepository, notification_type: &str) -> EmailEgress {
+    let mut message = queued_email("waiting", chrono::Duration::hours(1), two_a_day("ann"));
+    let NotificationChannel::Email(email) = message.body.into_inner() else {
+        unreachable!("queued_email makes an email");
+    };
+    message.body = QueueMessage::new_test(
+        notification_type.to_string(),
+        NotificationChannel::Email(email),
+    );
+    let mut service = email_egress(false, vec![message]);
+    service.repository = repository;
+    service.poll_and_deliver().await;
+    service
+}
+
+#[tokio::test]
+async fn an_email_already_queued_is_not_sent_after_its_type_is_turned_off() {
+    let repository = MockRepository::new()
+        .with_disabled_type("test_notification", test_user_id("user@example.com"));
+
+    let service = poll_one_email(repository, "test_notification").await;
+
+    assert_eq!(service.tries(), 0);
+    assert_eq!(service.queue.deleted_handles(), ["waiting"]);
+    assert!(service.rate_limiter.repo.counts.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn an_unsubscribed_address_gets_no_email_but_security_notices() {
+    let unsubscribed = || {
+        let mut repository = MockRepository::new();
+        repository
+            .email_unsubscribed
+            .insert(test_user_id("user@example.com"));
+        repository
+    };
+
+    let service = poll_one_email(unsubscribed(), "test_notification").await;
+    assert_eq!(service.tries(), 0);
+    assert_eq!(service.queue.deleted_handles(), ["waiting"]);
+
+    let notice = crate::models::ACCOUNT_MANAGER_NOTICE_EVENT_TYPE;
+    let service = poll_one_email(unsubscribed(), notice).await;
+    assert_eq!(service.tries(), 1);
+}
+
+#[tokio::test]
+async fn an_email_waits_while_the_opt_outs_cannot_be_read() {
+    let mut repository = MockRepository::new();
+    repository.email_opt_outs_unreadable = true;
+
+    let service = poll_one_email(repository, "test_notification").await;
+
+    assert_eq!(service.tries(), 0);
+    assert!(service.queue.deleted_handles().is_empty());
+    assert_eq!(service.deferred().len(), 1);
 }
 
 #[tokio::test]

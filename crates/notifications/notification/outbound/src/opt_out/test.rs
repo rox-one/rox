@@ -83,3 +83,29 @@ async fn unsubscribe_email_stores_the_lowercase_address_once(pool: PgPool) -> Re
 
     Ok(())
 }
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn an_unsubscribed_address_is_read_by_delivery(pool: PgPool) -> Result<(), Report> {
+    // An account can sign in with another address than its id holds.
+    sqlx::raw_sql(
+        r#"
+        INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES
+            ('00000000-0000-0000-0000-0000000000c1', 'moved', 'New@example.com', 'cus_moved');
+        INSERT INTO "User" (id, email, rox_user_id) VALUES
+            ('macro|old@example.com', 'New@example.com', '00000000-0000-0000-0000-0000000000c1');
+        "#,
+    )
+    .execute(&pool)
+    .await?;
+    let repo = PgOptOutRepository(pool.clone());
+    assert!(!pool.is_email_unsubscribed(user("ann@example.com")).await?);
+    assert!(!pool.is_email_unsubscribed(user("old@example.com")).await?);
+
+    repo.unsubscribe_email(email("Ann@Example.com")).await?;
+    repo.unsubscribe_email(email("new@example.com")).await?;
+
+    assert!(pool.is_email_unsubscribed(user("ann@example.com")).await?);
+    assert!(pool.is_email_unsubscribed(user("old@example.com")).await?);
+    assert!(!pool.is_email_unsubscribed(user("bob@example.com")).await?);
+    Ok(())
+}

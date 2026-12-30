@@ -322,6 +322,13 @@ pub trait NotificationRepository: Send + Sync + 'static {
         endpoint_arn: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
 
+    /// Whether the address this user gets letters at is unsubscribed from
+    /// notification email.
+    fn is_email_unsubscribed(
+        &self,
+        user_id: RoxUserIdStr<'_>,
+    ) -> impl Future<Output = Result<bool, Report>> + Send;
+
     /// Get users (from the given set) who have disabled the specified notification type.
     fn get_users_with_type_disabled<'a>(
         &self,
