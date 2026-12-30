@@ -26,8 +26,9 @@ async fn seed_team(pool: &PgPool, crm_enabled: bool) -> Uuid {
         .execute(pool)
         .await
         .unwrap();
-        sqlx::query(r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, $1, $2)"#)
+        sqlx::query(r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, $2, $3)"#)
             .bind(user_id)
+            .bind(user_id.trim_start_matches("macro|"))
             .bind(rox_user_id)
             .execute(pool)
             .await
@@ -221,6 +222,49 @@ async fn never_matches_the_teams_own_members(pool: PgPool) {
         linked_ids(&pool, call_record_id, SystemPropertyKey::Companies)
             .await
             .is_empty()
+    );
+}
+
+/// Ids need not hold the person's address: the account does.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn people_match_by_their_accounts_address(pool: PgPool) {
+    let team_id = seed_team(&pool, true).await;
+    let globex = insert_company(&pool, team_id, "globex.example.com", false).await;
+    insert_company(&pool, team_id, "acme.example.com", false).await;
+    let grace = insert_contact(&pool, globex, "grace@globex.example.com").await;
+    let guest = "macro|7c1a4f52-5a0e-4a55-8f43-0d6a1f0f1c11@people.example.com";
+    let rox_user_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, $2, $2, $3)",
+    )
+    .bind(rox_user_id)
+    .bind("grace@globex.example.com")
+    .bind(format!("stripe_{rox_user_id}"))
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, $2, $3)"#)
+        .bind(guest)
+        .bind("Grace@Globex.example.com")
+        .bind(rox_user_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let call_record_id = Uuid::now_v7();
+
+    // The teammate is still told from a customer at the same domain.
+    linker(&pool)
+        .link_call_record(call_record_id, &people(&[MEMBER, TEAMMATE, guest], &[]))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        linked_ids(&pool, call_record_id, SystemPropertyKey::Companies).await,
+        vec![globex.to_string()]
+    );
+    assert_eq!(
+        linked_ids(&pool, call_record_id, SystemPropertyKey::Contacts).await,
+        vec![grace.to_string()]
     );
 }
 

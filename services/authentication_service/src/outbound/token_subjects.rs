@@ -12,12 +12,12 @@ impl TokenSubjects for PgTokenSubjects {
         &self,
         user: &RoxUserIdStr<'static>,
     ) -> Result<Option<TokenSubject>, rootcause::Report> {
-        let (fusion_user_id, rox_user_id) =
-            match rox_db_client::user::get::get_user_rox_user_id_and_id_by_email(
-                &self.0,
-                user.email_str(),
-            )
+        let address = rox_db_client::user::get::sign_in_address(&self.0, user.as_ref())
             .await
+            .map_err(|error| rootcause::report!(error).into_dynamic())?;
+        let (fusion_user_id, rox_user_id) =
+            match rox_db_client::user::get::get_user_rox_user_id_and_id_by_email(&self.0, &address)
+                .await
             {
                 Ok(found) => found,
                 Err(sqlx::Error::RowNotFound) => return Ok(None),

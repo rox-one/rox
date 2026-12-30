@@ -115,10 +115,16 @@ pub(in crate::api) async fn authorize(
         return Err(refusal(StatusCode::BAD_REQUEST, "invalid code challenge"));
     }
 
+    let email = rox_db_client::user::get::sign_in_address(&ctx.db, user.rox_user_id.as_ref())
+        .await
+        .map_err(|error| {
+            tracing::error!(error = ?error, "unable to read the account's address");
+            refusal(StatusCode::INTERNAL_SERVER_ERROR, "unable to read account")
+        })?;
     let code = issue_code(
         &ctx.rox_cache_client,
         &Grant {
-            email: user.rox_user_id.email_str().to_owned(),
+            email,
             code_challenge: request.code_challenge,
         },
     )

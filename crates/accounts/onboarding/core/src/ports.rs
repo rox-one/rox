@@ -34,6 +34,12 @@ pub trait OnboardingRepo: Send + Sync + 'static {
         user: &RoxUserIdStr<'static>,
     ) -> impl Future<Output = Result<Option<OnboardingRow>>> + Send;
 
+    /// The address the user signs in with.
+    fn sign_in_address(
+        &self,
+        user: &RoxUserIdStr<'static>,
+    ) -> impl Future<Output = Result<String>> + Send;
+
     /// Mark the flow completed (idempotent; keeps the earliest completion).
     fn complete(
         &self,

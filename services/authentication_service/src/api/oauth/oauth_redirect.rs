@@ -170,27 +170,41 @@ pub async fn handler(
 
     let decoded_user_id = decode_macro_access_token_allow_expired(&access_token, &ctx.jwt_args);
 
-    let just_signed_up = match decoded_user_id.as_ref() {
-        Ok(user_id) => {
-            append_signed_up_param_if_new_user(
-                &ctx.rox_cache_client,
-                user_id.email_str(),
-                &mut redirect_url,
-            )
+    // Without the address none of the steps below that need it can run; the
+    // person is signed in all the same.
+    let address = match decoded_user_id.as_ref() {
+        Ok(user_id) => rox_db_client::user::get::sign_in_address(&ctx.db, user_id.as_ref())
             .await
+            .inspect_err(|error| {
+                tracing::error!(error = ?error, "unable to read the account's address");
+            })
+            .ok(),
+        Err(_) => None,
+    };
+
+    let just_signed_up = match address.as_deref() {
+        Some(address) => {
+            append_signed_up_param_if_new_user(&ctx.rox_cache_client, address, &mut redirect_url)
+                .await
         }
-        Err(_) => false,
+        None => false,
     };
 
     let agent_signup = state.as_ref().is_some_and(|state| state.is_agent);
     if let Ok(user_id) = decoded_user_id.as_ref() {
-        if just_signed_up && agent_signup {
-            mark_sso_signup_as_agent(&ctx, user_id.email_str()).await;
+        if just_signed_up
+            && agent_signup
+            && let Some(address) = address.as_deref()
+        {
+            mark_sso_signup_as_agent(&ctx, address).await;
         }
         // A provider just verified this address, so a person is signing in,
         // unless they came through the agent signup page.
-        if !just_signed_up && !agent_signup {
-            revert_unconfirmed_agent(&ctx, user_id.as_ref(), user_id.email_str()).await;
+        if !just_signed_up
+            && !agent_signup
+            && let Some(address) = address.as_deref()
+        {
+            revert_unconfirmed_agent(&ctx, user_id.as_ref(), address).await;
         }
         match crate::service::activation::converge_pending_sso_account_if_handle_ready(
             &ctx.db,

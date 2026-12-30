@@ -46,6 +46,17 @@ impl TryFrom<OnboardingDbRow> for OnboardingRow {
 }
 
 impl OnboardingRepo for PgOnboardingRepo {
+    #[tracing::instrument(skip_all, err)]
+    async fn sign_in_address(&self, user: &RoxUserIdStr<'static>) -> Result<String> {
+        let stored =
+            sqlx::query_scalar!(r#"SELECT email FROM "User" WHERE id = $1"#, user.as_ref())
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(db_error)?;
+        // Without an account row, the id is all there is.
+        Ok(stored.unwrap_or_else(|| user.email_str().to_owned()))
+    }
+
     #[tracing::instrument(skip(self), err)]
     async fn ensure_row(&self, user: &RoxUserIdStr<'static>) -> Result<OnboardingRow> {
         // One round trip: insert-or-noop, returning the current row either

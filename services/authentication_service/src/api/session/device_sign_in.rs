@@ -182,7 +182,10 @@ async fn person(ctx: &ApiContext, caller: Caller, headers: &HeaderMap) -> Result
             "only you can sign a device in, not a program",
         ));
     }
-    let account_id = resolve_or_ensure_account_id_for_email(&ctx.db, user.rox_user_id.email_str())
+    let address = rox_db_client::user::get::sign_in_address(&ctx.db, user.rox_user_id.as_ref())
+        .await
+        .map_err(storage_failed)?;
+    let account_id = resolve_or_ensure_account_id_for_email(&ctx.db, &address)
         .await
         .map_err(storage_failed)?
         .ok_or_else(|| refusal(StatusCode::NOT_FOUND, "account not found"))?;
@@ -192,11 +195,10 @@ async fn person(ctx: &ApiContext, caller: Caller, headers: &HeaderMap) -> Result
     })
 }
 
-fn email_of(owner: &Owner) -> &str {
-    owner
-        .user_id
-        .strip_prefix("macro|")
-        .unwrap_or(&owner.user_id)
+async fn email_of(ctx: &ApiContext, owner: &Owner) -> Result<String, Response> {
+    rox_db_client::user::get::sign_in_address(&ctx.db, &owner.user_id)
+        .await
+        .map_err(storage_failed)
 }
 
 /// Tells the person's open apps that a request came or went. They also look
@@ -245,7 +247,7 @@ pub(in crate::api) async fn create_link(
     let owner = person(&ctx, caller, &headers).await?;
     let provider = ctx
         .auth_client
-        .lookup_identity_provider(&email_of(&owner).to_lowercase())
+        .lookup_identity_provider(&email_of(&ctx, &owner).await?)
         .await
         .map_err(|_| {
             tracing::error!("unable to look up identity providers");
@@ -376,9 +378,14 @@ pub(in crate::api) async fn ask_by_email_code(
     let expired = || refusal(StatusCode::UNAUTHORIZED, CODE_NEEDED);
     let token = registration_session_token(&cookies).ok_or_else(expired)?;
     let held = held_session(&token).await?;
+    let account_id = held.account_id.ok_or_else(expired)?;
+    let user_id = rox_db_client::user::get::user_id_by_address(&ctx.db, &held.email)
+        .await
+        .map_err(storage_failed)?
+        .ok_or_else(expired)?;
     let owner = Owner {
-        account_id: held.account_id.ok_or_else(expired)?,
-        user_id: format!("macro|{}", held.email),
+        account_id,
+        user_id,
     };
     let device = NewDevice {
         secret_hash: hash(&token),
@@ -563,7 +570,7 @@ pub(in crate::api) async fn complete(
                 RequestKind::Link => start_session(
                     &ctx.db,
                     &ctx.auth_client,
-                    email_of(&owner),
+                    &email_of(&ctx, &owner).await?,
                     device_name(&headers),
                 )
                 .await

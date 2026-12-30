@@ -61,13 +61,15 @@ pub struct PgMemberDirectory(PgPool);
 impl MemberDirectory for PgMemberDirectory {
     async fn fusion_user_id(&self, user: &RoxUserIdStr<'_>) -> Result<String> {
         let fusion_user_id = sqlx::query_scalar!(
-            r#"SELECT u.id FROM "User" u JOIN rox_user m ON m.id = u.rox_user_id WHERE lower(m.email) = lower($1)"#,
-            user.email_str(),
+            r#"SELECT rox_user_id AS "rox_user_id!" FROM "User" WHERE id = $1"#,
+            user.as_ref(),
         )
         .fetch_optional(&self.0)
         .await
         .map_err(|error| EnterpriseError::Storage(error.into()))?;
-        fusion_user_id.ok_or(EnterpriseError::UnknownUser)
+        fusion_user_id
+            .map(|id| id.to_string())
+            .ok_or(EnterpriseError::UnknownUser)
     }
 }
 

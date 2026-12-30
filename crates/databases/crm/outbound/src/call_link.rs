@@ -52,12 +52,6 @@ impl<S: SystemPropertiesService> PgCallCrmLinker<S> {
             .iter()
             .map(|user_id| user_id.to_string().to_lowercase())
             .collect();
-        let emails: Vec<String> = people
-            .user_ids
-            .iter()
-            .map(|user_id| user_id.email_str().to_string())
-            .chain(people.invitee_emails.iter().cloned())
-            .collect();
 
         // Contacts are found from the address index, then read by id: the
         // `OFFSET 0` fences keep the planner from starting at every contact
@@ -70,7 +64,12 @@ impl<S: SystemPropertiesService> PgCallCrmLinker<S> {
                 WHERE LOWER(tu.user_id) = ANY($1)
             ),
             people AS (
-                SELECT DISTINCT LOWER(email) AS email
+                -- Someone without an account has only the address in their id.
+                SELECT LOWER(COALESCE(u.email, SPLIT_PART(person.id, '|', 2))) AS email
+                FROM UNNEST($1::text[]) AS person (id)
+                LEFT JOIN "User" u ON u.id = person.id
+                UNION
+                SELECT LOWER(email)
                 FROM UNNEST($2::text[]) AS email
                 WHERE STRPOS(email, '@') > 0
             ),
@@ -80,7 +79,8 @@ impl<S: SystemPropertiesService> PgCallCrmLinker<S> {
                 CROSS JOIN people p
                 WHERE NOT EXISTS (
                     SELECT 1 FROM team_user tu
-                    WHERE tu.team_id = t.team_id AND LOWER(tu.user_id) = 'macro|' || p.email
+                    JOIN "User" member ON member.id = tu.user_id
+                    WHERE tu.team_id = t.team_id AND LOWER(member.email) = p.email
                 )
             )
             SELECT co.id AS "company_id?", NULL::uuid AS "contact_id?"
@@ -110,7 +110,7 @@ impl<S: SystemPropertiesService> PgCallCrmLinker<S> {
               AND company.visibility IS DISTINCT FROM 'private'
             "#,
             &user_ids,
-            &emails,
+            &people.invitee_emails,
         )
         .fetch_all(&self.pool)
         .await?;

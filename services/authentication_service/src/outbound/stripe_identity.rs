@@ -35,15 +35,25 @@ impl PgStripeIdentity {
         .transpose()
     }
 
-    /// Whether the account exists.
-    #[tracing::instrument(skip(self, user), err)]
-    pub async fn user_exists(&self, user: &RoxUserIdStr<'_>) -> anyhow::Result<bool> {
-        Ok(sqlx::query_scalar!(
-            r#"SELECT EXISTS (SELECT 1 FROM "User" WHERE id = $1) AS "exists!""#,
-            user.as_ref(),
-        )
-        .fetch_one(&self.pool)
-        .await?)
+    /// The account that signs in with `address`.
+    #[tracing::instrument(skip_all, err)]
+    pub async fn user_for_address(
+        &self,
+        address: &str,
+    ) -> anyhow::Result<Option<RoxUserIdStr<'static>>> {
+        rox_db_client::user::get::user_id_by_address(&self.pool, address)
+            .await?
+            .map(|id| {
+                RoxUserIdStr::try_from(id)
+                    .map_err(|error| anyhow::anyhow!("stored user id is invalid: {error:?}"))
+            })
+            .transpose()
+    }
+
+    /// The address the account signs in with.
+    #[tracing::instrument(skip_all, err)]
+    pub async fn sign_in_address(&self, user: &RoxUserIdStr<'_>) -> anyhow::Result<String> {
+        Ok(rox_db_client::user::get::sign_in_address(&self.pool, user.as_ref()).await?)
     }
 
     /// Records that the account has used its trial.
