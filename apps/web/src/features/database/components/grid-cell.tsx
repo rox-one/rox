@@ -1541,7 +1541,10 @@ function DateCell(props: GridCellProps) {
       return `relative inline-flex h-auto w-full min-w-0 items-center justify-start rounded px-2.5 py-1.5 text-left text-[13px] leading-5 font-normal whitespace-nowrap outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/50 ${look.property ? 'min-h-8' : 'min-h-9 border border-transparent'} ${look.ink ? 'text-ink' : 'text-ink-muted'}`;
     },
     get 'aria-label'() {
-      return `${props.column.name}: ${label() || props.emptyLabel || t('databaseEditor.empty')}. ${t('databaseView.clickToEdit')}`;
+      return t('databaseEditor.editCell', {
+        column: props.column.name,
+        value: label() || props.emptyLabel || t('databaseEditor.empty'),
+      });
     },
     onKeyDown: (event: KeyboardEvent) => {
       if (isComposingKey(event) || keys.tabFromTrigger(event)) return;

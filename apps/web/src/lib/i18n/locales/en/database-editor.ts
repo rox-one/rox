@@ -394,4 +394,5 @@ export default {
   columnNamed: '{{name}} column',
   linkCopied: 'Link copied',
   csvImported: 'CSV imported',
+  editCell: '{{column}}: {{value}}. Click to edit',
 };

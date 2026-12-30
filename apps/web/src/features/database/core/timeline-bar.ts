@@ -3,6 +3,7 @@
  * names, and the option color it is tinted by.
  */
 
+import type { ClockFormat } from '@app/components/date-time-range/clock-format';
 import { toGanttDay } from '@app/components/gantt/gantt-date';
 import {
   formatGanttTime,
@@ -23,15 +24,19 @@ import type { TimelineLayout } from './timeline';
 import { laneLabel } from './views';
 
 /**
- * A timed bar's times: `9:30 AM – 4 PM` within one day, or
- * `Oct 9, 10:30 AM → Oct 13, 5 PM` across days. All-day bars show none; their
- * place on the chart is their dates.
+ * A timed bar's times: `9:30am – 4pm` within one day, or
+ * `Oct 9, 10:30am → Oct 13, 5pm` across days. All-day bars show none; their
+ * place on the chart is their dates. `clock` is the account's 12- or 24-hour
+ * setting, the one the table's cells follow.
  */
-export function timelineBarTime(range: CellTimeRange): string | undefined {
+export function timelineBarTime(
+  range: CellTimeRange,
+  clock: ClockFormat
+): string | undefined {
   if (range.allDay) return undefined;
   return toGanttDay(range.start) === toGanttDay(range.end)
-    ? `${formatGanttTime(range.start, formatLocale())} – ${formatGanttTime(range.end, formatLocale())}`
-    : formatGanttTimeRange(range, undefined, formatLocale());
+    ? `${formatGanttTime(range.start, formatLocale(), clock)} – ${formatGanttTime(range.end, formatLocale(), clock)}`
+    : formatGanttTimeRange(range, undefined, formatLocale(), clock);
 }
 
 /** One field a bar shows: its text, and its options' colors when it holds options. */

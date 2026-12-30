@@ -447,4 +447,5 @@ export default {
   columnNamed: 'Столбец «{{name}}»',
   linkCopied: 'Ссылка скопирована',
   csvImported: 'CSV импортирован',
+  editCell: '{{column}}: {{value}} (нажмите, чтобы изменить)',
 };

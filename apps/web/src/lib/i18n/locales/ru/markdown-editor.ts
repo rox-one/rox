@@ -173,7 +173,7 @@ export default {
   viewBoard: 'Доска',
   viewKanban: 'Канбан',
   viewCalendar: 'Календарь',
-  viewTimeline: 'Хронология',
+  viewTimeline: 'Шкала времени',
   viewColumns: 'Колонки по',
   viewChooseColumns: 'Выберите свойство для колонок',
   viewDateField: 'Свойство с датой',
