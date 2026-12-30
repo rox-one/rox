@@ -32,7 +32,8 @@ export function redactPrivatePageTokens(value: string): string {
  * People read loses its agent id and person key, as the harness's own spans
  * do. A link to a bot's live screen (`*.browser.run`) loses all of its address:
  * whoever has it sees the bot's browser. A computer's pairing code goes too:
- * until it expires, any account that has it can take the computer.
+ * until it expires, any account that has it can take the computer. So does the
+ * code of a QR code that signs a new device in.
  */
 export function redactLinkTokens(value: string): string {
   return redactPrivatePageTokens(value)
@@ -47,6 +48,7 @@ export function redactLinkTokens(value: string): string {
       /((?:[?&]|%(?:25)*(?:3F|26))pair(?:=|%(?:25)*3D))[^&%#\s"']+/gi,
       '$1:pairingCode'
     )
+    .replace(/((?:\/|%2F)link-device(?:#|%23))[^\s"']+/gi, '$1:deviceCode')
     .replace(/(\/harness-pairings\/)[^/?#\s"']+/g, '$1:pairingCode')
     .replace(
       /((?:https?|wss?):\/\/(?:[\w-]+\.)*browser\.run)[/?#][^\s"'<>]*/gi,

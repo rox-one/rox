@@ -96,6 +96,11 @@ vi.mock('@queries/team/teams', () => ({
   }),
 }));
 
+// Its own feature, with its own requests and tests.
+vi.mock('@app/features/device-sign-in/connect-device-settings', () => ({
+  ConnectDeviceSettings: () => null,
+}));
+
 vi.mock('@core/component/UserIcon', () => ({ UserIcon: () => null }));
 
 vi.mock('@core/mobile/virtualKeyboard', () => ({

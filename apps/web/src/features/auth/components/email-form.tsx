@@ -1,11 +1,18 @@
+import { inEnglish, t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { Show } from 'solid-js';
 import { entryCopy } from './entry-copy';
 import { AuthButton, FormError, FormInput } from './form-fields';
 
+/** The sign-in card stays English in every interface language. */
+const emailOrUsername = () =>
+  inEnglish(() => t('deviceSignIn.emailOrUsername'));
+
 export function EmailForm(props: {
   email: string;
+  /** Sign-in also takes a username; a new account needs an address. */
+  acceptsUsername: boolean;
   password: string;
   passwordRequired: boolean;
   sending: boolean;
@@ -26,8 +33,13 @@ export function EmailForm(props: {
     >
       <FormInput
         id="email"
-        type="email"
-        placeholder="name@company.com"
+        type={props.acceptsUsername ? 'text' : 'email'}
+        inputMode="email"
+        autocomplete={props.acceptsUsername ? 'username' : 'email'}
+        label={props.acceptsUsername ? emailOrUsername() : undefined}
+        placeholder={
+          props.acceptsUsername ? emailOrUsername() : 'name@company.com'
+        }
         value={props.email}
         onInput={props.onEmailInput}
       />

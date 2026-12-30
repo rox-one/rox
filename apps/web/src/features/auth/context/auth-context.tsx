@@ -1,3 +1,8 @@
+import type {
+  NewDeviceStatus,
+  ScannedDeviceSource,
+  SignedInDeviceSource,
+} from '@app/features/device-sign-in/context/device-sign-in-source';
 import type { AppEvents } from '@app/lib/analytics/app-events';
 import { type Accessor, createContext, useContext } from 'solid-js';
 
@@ -35,7 +40,13 @@ export type SendCodeResult =
 export type VerifyCodeResult =
   | { t: 'verified' }
   /** OTP proved the email, but a passkey ceremony is required before session tokens are issued. */
-  | { t: 'pending-passkey'; mode: 'enroll' | 'assert'; attemptId?: string }
+  | {
+      t: 'pending-passkey';
+      mode: 'enroll' | 'assert';
+      attemptId?: string;
+      /** The account's own address; a person who typed a username has another. */
+      email?: string;
+    }
   | { t: 'invalid-code' }
   /** Too many attempts for this address; the code itself may be right. */
   | { t: 'rate-limited' }
@@ -75,6 +86,8 @@ export type AuthContext = {
     handle?: string;
     password?: string;
     isAgent: boolean;
+    /** Never creates an account, and never tells whether one exists. */
+    existingAccountOnly?: boolean;
   }): Promise<SendCodeResult>;
   verifyEmailCode(input: {
     email: string;
@@ -104,6 +117,15 @@ export type AuthContext = {
     start(): Promise<BrowserSignInResult>;
     cancel(): void;
   };
+  /** Lets this device in from one that is signed in, in place of a passkey. */
+  deviceApproval: {
+    /** After a right emailed code. The number both devices show, if asked. */
+    ask(): Promise<string | undefined>;
+    check(): Promise<NewDeviceStatus | undefined>;
+    scanned: ScannedDeviceSource;
+  };
+  /** On a computer: connects a phone to the account that was just made. */
+  connectPhone?: SignedInDeviceSource;
   /** Issues the code that signs the desktop app in, or nothing if refused. */
   authorizeDesktopSignIn(input: {
     challenge: string;

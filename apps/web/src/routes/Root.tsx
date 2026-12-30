@@ -30,6 +30,7 @@ import { QuickAccessProvider } from '@core/context/quickAccess';
 import {
   createSteadyIsAuthenticated,
   UserContextProvider,
+  useUserId,
   useUserInfo,
 } from '@core/context/user';
 import { useHotKeyRoot } from '@core/hotkey/hotkeys';
@@ -38,6 +39,7 @@ import { IpadUnsupportedDialog } from '@core/mobile/IpadUnsupportedDialog';
 import { formatTabTitle, tabTitleSignal } from '@core/signal/tabTitle';
 import { setCookie } from '@core/util/cookies';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazyNamed } from '@core/util/lazyNamed';
 import { licenseChannel } from '@core/util/licenseUpdateBroadcastChannel';
 import { isDesktopPlatform, isTauri } from '@core/util/platform';
 import { transformShortIdInUrlPathname } from '@core/util/url';
@@ -83,6 +85,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  Suspense,
   Switch,
 } from 'solid-js';
 import { observeGuestMotion } from '../lib/tauri/desktop-activity';
@@ -91,6 +94,11 @@ import { AppRouterView } from './app-router-view';
 import { WelcomePage } from './pages';
 
 import { useSyncLoginCookie } from './use-sync-login-cookie';
+
+const NewDevicePrompt = lazyNamed(
+  () => import('@app/features/device-sign-in/new-device-prompt'),
+  'NewDevicePrompt'
+);
 
 const rootPreload: RoutePreloadFunc = async (args) => {
   // Before any await: the desktop link's ad parameters have to be stored
@@ -320,6 +328,7 @@ export function Root() {
                   <IosPushNotificationModal />
                   <IpadUnsupportedDialog />
                   <GlobalShareInboxConflictDialog />
+                  <NewDeviceQuestions />
                   <ChannelDirectoryProvider
                     directory={createAppChannelDirectory()}
                   >
@@ -359,6 +368,18 @@ export function Root() {
         </AnalyticsContextProvider>
       </MetaProvider>
     </MaybeTauriProvider>
+  );
+}
+
+/** Outside the app's chrome: a new account may still be in onboarding. */
+function NewDeviceQuestions() {
+  const userId = useUserId();
+  return (
+    <Show when={userId()}>
+      <Suspense fallback={null}>
+        <NewDevicePrompt />
+      </Suspense>
+    </Show>
   );
 }
 

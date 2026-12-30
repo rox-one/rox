@@ -62,6 +62,7 @@ use crate::{
         context::{ApiContext, AuthorizationService},
         inference_keys::{AccountIdResolver, PgAccountIdResolver},
     },
+    outbound::device_sign_in::end_all_requests,
     service::{
         account_state::{self, AccountState},
         activation::record_team_created_outbox_in_tx,
@@ -2137,6 +2138,12 @@ where
         Ok(c) => c,
         Err(err) => return err.into_response(),
     };
+
+    // First, or a device that was just let in could still get a session after
+    // the others ended.
+    if let Err(err) = end_all_requests(&state.db, caller.account_id).await {
+        return CabinetError::internal("failed to end device sign-ins", err).into_response();
+    }
 
     if let Some(login_sessions) = &state.login_sessions
         && let Err(err) =

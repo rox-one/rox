@@ -276,6 +276,18 @@ export type ClaimHandleResponse = {
     handle: string;
 };
 
+export type ClaimedDeviceLink = {
+    expires_at: string;
+    /**
+     * The number both devices show.
+     */
+    match_code: string;
+    /**
+     * Only this device knows it; [`complete`] asks for it.
+     */
+    secret: string;
+};
+
 /**
  * Explicit remote environment for future Codex sessions.
  */
@@ -384,6 +396,14 @@ export type CodexLoginStart = {
  * Device authorization state visible to its initiating user.
  */
 export type CodexLoginState = 'pending' | 'connected' | 'expired' | 'failed';
+
+export type CompleteDeviceSignInRequest = {
+    /**
+     * The secret from the claimed QR code. A device that used an emailed
+     * code leaves it out: its registration session cookie names it.
+     */
+    secret?: string | null;
+};
 
 /**
  * Request payload for `POST /auth/registration/complete`.
@@ -1107,6 +1127,57 @@ export type DesktopSignInTokenRequest = {
     code_verifier: string;
 };
 
+export type DeviceLink = {
+    /**
+     * One-time code for the QR code.
+     */
+    code: string;
+    expires_at: string;
+    /**
+     * The request the new device will make by claiming the code.
+     */
+    request_id: string;
+};
+
+export type DeviceLinkCode = {
+    /**
+     * The code read from the QR code.
+     */
+    code: string;
+};
+
+/**
+ * Whom a QR code signs in, so nobody joins a stranger's account unaware.
+ */
+export type DeviceLinkOwner = {
+    display_name: string;
+    handle?: string | null;
+};
+
+export type DeviceRequest = {
+    created_at: string;
+    expires_at: string;
+    id: string;
+    /**
+     * The number both devices show.
+     */
+    match_code: string;
+    /**
+     * The new device's `User-Agent`, as it sent it.
+     */
+    user_agent?: string | null;
+};
+
+export type DeviceRequests = {
+    requests: Array<DeviceRequest>;
+};
+
+export type DeviceSignInState = {
+    status: DeviceSignInStatus;
+};
+
+export type DeviceSignInStatus = 'waiting' | 'signed_in' | 'declined' | 'expired';
+
 /**
  * Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.
  */
@@ -1123,6 +1194,14 @@ export type DisableMemberReport = {
      * Server-side harness registrations and their token records revoked by this action.
      */
     server_records_revoked: number;
+};
+
+export type EmailCodeDeviceRequest = {
+    expires_at: string;
+    /**
+     * The number both devices show.
+     */
+    match_code: string;
 };
 
 /**
@@ -6902,6 +6981,187 @@ export type DesktopSignInTokenResponses = {
 };
 
 export type DesktopSignInTokenResponse = DesktopSignInTokenResponses[keyof DesktopSignInTokenResponses];
+
+export type CompleteDeviceSignInData = {
+    body: CompleteDeviceSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/session/device/complete';
+};
+
+export type CompleteDeviceSignInErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    502: ErrorResponse;
+};
+
+export type CompleteDeviceSignInError = CompleteDeviceSignInErrors[keyof CompleteDeviceSignInErrors];
+
+export type CompleteDeviceSignInResponses = {
+    200: DeviceSignInState;
+};
+
+export type CompleteDeviceSignInResponse = CompleteDeviceSignInResponses[keyof CompleteDeviceSignInResponses];
+
+export type AskDeviceSignInData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/device/email_code';
+};
+
+export type AskDeviceSignInErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type AskDeviceSignInError = AskDeviceSignInErrors[keyof AskDeviceSignInErrors];
+
+export type AskDeviceSignInResponses = {
+    200: EmailCodeDeviceRequest;
+};
+
+export type AskDeviceSignInResponse = AskDeviceSignInResponses[keyof AskDeviceSignInResponses];
+
+export type CreateDeviceLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/device/link';
+};
+
+export type CreateDeviceLinkErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type CreateDeviceLinkError = CreateDeviceLinkErrors[keyof CreateDeviceLinkErrors];
+
+export type CreateDeviceLinkResponses = {
+    200: DeviceLink;
+};
+
+export type CreateDeviceLinkResponse = CreateDeviceLinkResponses[keyof CreateDeviceLinkResponses];
+
+export type ClaimDeviceLinkData = {
+    body: DeviceLinkCode;
+    path?: never;
+    query?: never;
+    url: '/session/device/link/claim';
+};
+
+export type ClaimDeviceLinkErrors = {
+    410: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ClaimDeviceLinkError = ClaimDeviceLinkErrors[keyof ClaimDeviceLinkErrors];
+
+export type ClaimDeviceLinkResponses = {
+    200: ClaimedDeviceLink;
+};
+
+export type ClaimDeviceLinkResponse = ClaimDeviceLinkResponses[keyof ClaimDeviceLinkResponses];
+
+export type ReadDeviceLinkData = {
+    body: DeviceLinkCode;
+    path?: never;
+    query?: never;
+    url: '/session/device/link/owner';
+};
+
+export type ReadDeviceLinkErrors = {
+    410: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ReadDeviceLinkError = ReadDeviceLinkErrors[keyof ReadDeviceLinkErrors];
+
+export type ReadDeviceLinkResponses = {
+    200: DeviceLinkOwner;
+};
+
+export type ReadDeviceLinkResponse = ReadDeviceLinkResponses[keyof ReadDeviceLinkResponses];
+
+export type ListDeviceSignInsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/device/requests';
+};
+
+export type ListDeviceSignInsErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListDeviceSignInsError = ListDeviceSignInsErrors[keyof ListDeviceSignInsErrors];
+
+export type ListDeviceSignInsResponses = {
+    200: DeviceRequests;
+};
+
+export type ListDeviceSignInsResponse = ListDeviceSignInsResponses[keyof ListDeviceSignInsResponses];
+
+export type ApproveDeviceSignInData = {
+    body?: never;
+    path: {
+        /**
+         * The waiting request
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/session/device/requests/{id}/approve';
+};
+
+export type ApproveDeviceSignInErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ApproveDeviceSignInError = ApproveDeviceSignInErrors[keyof ApproveDeviceSignInErrors];
+
+export type ApproveDeviceSignInResponses = {
+    204: void;
+};
+
+export type ApproveDeviceSignInResponse = ApproveDeviceSignInResponses[keyof ApproveDeviceSignInResponses];
+
+export type DeclineDeviceSignInData = {
+    body?: never;
+    path: {
+        /**
+         * The waiting request
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/session/device/requests/{id}/decline';
+};
+
+export type DeclineDeviceSignInErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeclineDeviceSignInError = DeclineDeviceSignInErrors[keyof DeclineDeviceSignInErrors];
+
+export type DeclineDeviceSignInResponses = {
+    204: void;
+};
+
+export type DeclineDeviceSignInResponse = DeclineDeviceSignInResponses[keyof DeclineDeviceSignInResponses];
 
 export type SessionLoginData = {
     body?: never;

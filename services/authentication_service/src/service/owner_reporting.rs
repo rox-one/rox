@@ -80,6 +80,9 @@ pub const SOURCE_STALE_AFTER: Duration = Duration::from_secs(15 * 60);
 pub const WAU_DAYS: i64 = 7;
 pub const MAU_DAYS: i64 = 30;
 
+/// Sign-ins that a signed-in device confirmed for a new one.
+pub const SOURCE_DEVICE_APPROVAL: &str = "device_approval";
+
 /// Ingest sources allowed in `source`. Anything else is rejected so reports
 /// can attribute every fact to a known origin (R64, source gaps).
 pub const ALLOWED_SOURCES: &[&str] = &[
@@ -87,6 +90,7 @@ pub const ALLOWED_SOURCES: &[&str] = &[
     "passkey_register",
     "passkey_assert",
     "passkey_sign_in",
+    SOURCE_DEVICE_APPROVAL,
     "presence_beacon",
     "inference_gateway",
     "owner_backfill",

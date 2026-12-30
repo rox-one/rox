@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Stepper } from '@ui/components/Stepper';
 import {
@@ -9,6 +10,7 @@ import {
   Switch,
 } from 'solid-js';
 import { AddressForm } from '../components/address-form';
+import { DeviceApprovalForm } from '../components/device-approval-form';
 import { EmailForm } from '../components/email-form';
 import { LoginCard } from '../components/login-card';
 import { LoginPicker } from '../components/login-picker';
@@ -34,6 +36,7 @@ import {
   createSessionIdentity,
   redeemSessionToken,
 } from '../primitives/session';
+import { PhoneOffer } from './phone-offer';
 
 /** What desktop sign-up hands onboarding's opening slides. */
 export type SignupJourneySlots = {
@@ -99,6 +102,8 @@ export function AuthView(props: {
   onMount(() => context.pageView(props.intent));
 
   const user = () => {
+    // The page after sign-in waits until the phone offer is answered.
+    if (login.offeringPhone()) return undefined;
     const session = context.session();
     return session.t === 'signed-in' ? session.user : undefined;
   };
@@ -121,16 +126,19 @@ export function AuthView(props: {
                   transition={Stepper.transitions.scale}
                 >
                   <Stepper.Step>
-                    <EmailStep login={login} />
+                    <EmailStep login={login} intent={props.intent} />
                   </Stepper.Step>
                   <Stepper.Step>
                     <AddressStep login={login} />
                   </Stepper.Step>
                   <Stepper.Step>
-                    <VerifyStep login={login} />
+                    <VerifyStep login={login} intent={props.intent} />
                   </Stepper.Step>
                   <Stepper.Step>
                     <PasskeyStep login={login} browser={browser} />
+                  </Stepper.Step>
+                  <Stepper.Step>
+                    <PhoneStep login={login} />
                   </Stepper.Step>
                 </Stepper>
               </Show>
@@ -175,16 +183,19 @@ export function AuthView(props: {
               />
             </Stepper.Step>
             <Stepper.Step>
-              <EmailStep login={login} />
+              <EmailStep login={login} intent={props.intent} />
             </Stepper.Step>
             <Stepper.Step>
               <AddressStep login={login} />
             </Stepper.Step>
             <Stepper.Step>
-              <VerifyStep login={login} />
+              <VerifyStep login={login} intent={props.intent} />
             </Stepper.Step>
             <Stepper.Step>
               <PasskeyStep login={login} browser={browser} />
+            </Stepper.Step>
+            <Stepper.Step>
+              <PhoneStep login={login} />
             </Stepper.Step>
           </Stepper>
         </LoginCard>
@@ -213,6 +224,7 @@ const STEP_INDEX = {
   address: 2,
   verify: 3,
   passkey: 4,
+  phone: 5,
 } as const satisfies Record<LoginStep, number>;
 
 const JOURNEY_STEP = {
@@ -221,11 +233,13 @@ const JOURNEY_STEP = {
   address: 1,
   verify: 2,
   passkey: 3,
+  phone: 4,
 } as const satisfies Record<LoginStep, number>;
 
-function EmailStep(props: { login: EmailLogin }) {
+function EmailStep(props: { login: EmailLogin; intent: AuthIntent }) {
   return (
     <EmailForm
+      acceptsUsername={props.intent === 'login'}
       email={props.login.email()}
       password={props.login.password()}
       passwordRequired={props.login.passwordRequired()}
@@ -253,9 +267,24 @@ function AddressStep(props: { login: EmailLogin }) {
 }
 
 function PasskeyStep(props: { login: EmailLogin; browser: BrowserSignIn }) {
+  const context = useAuthContext();
+  const alternative = () => {
+    if (props.browser.available())
+      return {
+        label: t('deviceSignIn.continueInBrowser'),
+        busy: props.browser.phase() === 'waiting',
+        onStart: props.browser.start,
+      };
+    // The phone apps cannot use the site's passkeys.
+    if (!context.signInWithPasskey) return undefined;
+    return {
+      label: t('deviceSignIn.usePasskey'),
+      busy: props.login.passkeyBusy(),
+      onStart: props.login.submitPasskey,
+    };
+  };
   return (
-    <Show
-      when={props.browser.available()}
+    <Switch
       fallback={
         <PasskeyForm
           mode={props.login.passkeyKind()}
@@ -266,19 +295,46 @@ function PasskeyStep(props: { login: EmailLogin; browser: BrowserSignIn }) {
         />
       }
     >
-      <PasskeyInBrowser
-        phase={props.browser.phase()}
-        onStart={props.browser.start}
-        onBack={props.login.back}
-      />
+      <Match when={props.login.approval().t !== 'idle'}>
+        <DeviceApprovalForm
+          state={props.login.approval()}
+          alternative={alternative()}
+          error={props.login.passkeyError()}
+          onBack={props.login.back}
+        />
+      </Match>
+      <Match when={props.browser.available()}>
+        <PasskeyInBrowser
+          phase={props.browser.phase()}
+          onStart={props.browser.start}
+          onBack={props.login.back}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
+function PhoneStep(props: { login: EmailLogin }) {
+  const context = useAuthContext();
+  return (
+    <Show when={props.login.offeringPhone() && context.connectPhone}>
+      {(source) => (
+        <PhoneOffer
+          source={source()}
+          leaving={props.login.passkeyBusy()}
+          onLeave={props.login.leavePhoneOffer}
+        />
+      )}
     </Show>
   );
 }
 
-function VerifyStep(props: { login: EmailLogin }) {
+function VerifyStep(props: { login: EmailLogin; intent: AuthIntent }) {
   return (
     <VerifyForm
       email={props.login.email()}
+      username={props.login.username()}
+      offersQrCode={props.intent === 'login'}
       code={props.login.code()}
       verifying={props.login.verifying()}
       canVerify={props.login.canVerify()}
