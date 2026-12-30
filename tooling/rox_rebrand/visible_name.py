@@ -98,6 +98,7 @@ SOURCE_SKIPPED: tuple[str, ...] = (
     # These check that the older name is gone, or that it is still recognised.
     "services/document_storage_service/src/rpc/starter_docs/test.rs",
     "crates/calendar/calendar_events/core/src/ics/test.rs",
+    "crates/comms/messages/core/src/service/test/guest_chat.rs",
     "crates/ai/folds/agent_fold/core/src/test/harness.rs",
     # Variants of an enum printed by name.
     "crates/ai/folds/agent_fold/cli/src/bin/fold_jsonl/",
