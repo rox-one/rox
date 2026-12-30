@@ -24,6 +24,11 @@ vi.mock('./use-channel-participants', () => ({
     retry: async () => {},
   }),
 }));
+vi.mock('@core/user/util', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  idToShownEmail: (id: string) =>
+    id === 'macro|seller@example.com' ? 'seller@rox.one' : '',
+}));
 vi.mock('@queries/team/teams', () => ({
   useCurrentTeamQuery: () => ({
     get isPending() {
@@ -67,9 +72,10 @@ it('keeps CRM/channel rosters scoped and delegates discussion people to bounded 
       'macro|seller@example.com',
       'macro|owner@example.com',
     ]);
-    expect(mentionPeopleMembers(participants())[0]?.email).toBe(
-      'seller@example.com'
-    );
+    // The address shown, never the one they sign in with.
+    expect(
+      mentionPeopleMembers(participants()).map((user) => user.email)
+    ).toEqual(['seller@rox.one', '']);
 
     setParent({ type: 'crm_contact', id: 'contact' });
     expect(ids()).toEqual([

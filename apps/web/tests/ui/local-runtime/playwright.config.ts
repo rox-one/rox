@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+import { englishInterface } from '../../english';
 
 const webDirectory = fileURLToPath(new URL('../../../', import.meta.url));
 const port = process.env.LOCAL_RUNTIME_BROWSER_PORT ?? '3098';
@@ -28,6 +29,7 @@ export default defineConfig({
       : 'line',
   use: {
     baseURL: `http://localhost:${port}`,
+    storageState: englishInterface(`http://localhost:${port}`),
     headless: true,
     viewport: { width: 1280, height: 800 },
     contextOptions: { reducedMotion: 'reduce' },

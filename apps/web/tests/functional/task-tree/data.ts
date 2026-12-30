@@ -27,15 +27,18 @@ export const TASK_PEOPLE: Record<
 > = {
   grandchild: { creator: 'macro|viewer@example.com', assignees: [] },
   'child-two': {
-    creator: 'macro|robin.longname@example.com',
-    assignees: ['macro|robin.longname@example.com'],
+    creator: 'macro|robin.with-a-rather-long-name@example.com',
+    assignees: ['macro|robin.with-a-rather-long-name@example.com'],
   },
   parent: {
     creator: 'macro|pat@example.com',
-    assignees: ['macro|pat@example.com', 'macro|robin.longname@example.com'],
+    assignees: [
+      'macro|pat@example.com',
+      'macro|robin.with-a-rather-long-name@example.com',
+    ],
   },
   orphan: {
-    creator: 'macro|robin.longname@example.com',
+    creator: 'macro|robin.with-a-rather-long-name@example.com',
     assignees: ['macro|viewer@example.com'],
   },
   'child-one': { creator: 'macro|viewer@example.com', assignees: [] },

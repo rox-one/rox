@@ -80,11 +80,11 @@ it('charges a raised seat now and keeps Billing on the roster', async () => {
     'Member · Pro',
   ]);
 
-  choose('lee@example.com', /^Max/);
-  expect(await screen.findByText('Move lee@example.com to Max?')).toBeTruthy();
+  choose('lee', /^Max/);
+  expect(await screen.findByText('Move lee to Max?')).toBeTruthy();
   expect(
     screen.getByText(
-      "lee@example.com moves from Pro to Max now. The team's card is charged today for the difference, prorated for the rest of this billing period."
+      "lee moves from Pro to Max now. The team's card is charged today for the difference, prorated for the rest of this billing period."
     )
   ).toBeTruthy();
   expect(
@@ -111,10 +111,10 @@ it('leaves a seat as it was when the raise is canceled', async () => {
     </LabProviders>
   ));
 
-  choose('lee@example.com', /^Business/);
+  choose('lee', /^Business/);
   fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   await waitFor(() =>
-    expect(screen.queryByText('Move lee@example.com to Business?')).toBeNull()
+    expect(screen.queryByText('Move lee to Business?')).toBeNull()
   );
   expect(summaries()[3]).toBe('Member · Pro');
   expect(lab.events()).toEqual([]);
@@ -128,7 +128,7 @@ it("warns that a trialing team's first seat above Pro ends the trial", async () 
     </LabProviders>
   ));
 
-  choose('lee@example.com', /^Business/);
+  choose('lee', /^Business/);
   expect(
     await screen.findByText("This ends the team's free trial")
   ).toBeTruthy();
@@ -141,8 +141,8 @@ it("warns that a trialing team's first seat above Pro ends the trial", async () 
   );
 
   // The trial is over: the next raise only prorates.
-  choose('ada@example.com', /^Max/);
-  expect(await screen.findByText('Move ada@example.com to Max?')).toBeTruthy();
+  choose('ada', /^Max/);
+  expect(await screen.findByText('Move ada to Max?')).toBeTruthy();
 });
 
 it('schedules a lowered seat for renewal and applies it then', async () => {
@@ -153,7 +153,7 @@ it('schedules a lowered seat for renewal and applies it then', async () => {
     </LabProviders>
   ));
 
-  choose('sam@example.com', /^Pro/);
+  choose('sam', /^Pro/);
   await waitFor(() =>
     expect(summaries()[1]).toBe('Admin · Business · Pro at renewal')
   );
@@ -174,7 +174,7 @@ it('removes a member after confirming and bills one seat fewer', async () => {
     </LabProviders>
   ));
 
-  choose('ada@example.com', /Remove from team/);
+  choose('ada', /Remove from team/);
   fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
   await waitFor(() => expect(summaries()).toHaveLength(3));
   expect(lab.notice()).toBe(

@@ -716,10 +716,10 @@ test.describe('columns of people', () => {
 
     // A name the column cuts short shows in full on hover.
     await cell(page, 'orphan', 'createdBy')
-      .getByText('robin.longname@example.com')
+      .getByText('robin.with-a-rather-long-name')
       .hover();
     await expect(page.getByRole('tooltip')).toHaveText(
-      'robin.longname@example.com'
+      'robin.with-a-rather-long-name'
     );
 
     // One drag from the default width to below the breakpoint.

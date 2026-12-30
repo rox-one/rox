@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+import { englishInterface } from '../../english';
 
 const webDirectory = fileURLToPath(new URL('../../../', import.meta.url));
 const port = process.env.DATABASE_GRID_TEST_PORT ?? '3049';
@@ -23,6 +24,7 @@ export default defineConfig({
       : 'line',
   use: {
     baseURL: `http://localhost:${port}`,
+    storageState: englishInterface(`http://localhost:${port}`),
     headless: true,
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,

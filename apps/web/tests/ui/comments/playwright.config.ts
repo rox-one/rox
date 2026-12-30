@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+import { englishInterface } from '../../english';
 
 const webDirectory = fileURLToPath(new URL('../../../', import.meta.url));
 const port = process.env.COMMENTS_TEST_PORT ?? '3529';
@@ -24,6 +25,7 @@ export default defineConfig({
       : 'line',
   use: {
     baseURL: `http://localhost:${port}`,
+    storageState: englishInterface(`http://localhost:${port}`),
     headless: true,
     viewport: { width: 1280, height: 900 },
     trace: 'retain-on-failure',

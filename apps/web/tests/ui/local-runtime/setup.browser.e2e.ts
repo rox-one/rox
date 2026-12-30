@@ -26,9 +26,7 @@ test('shows where setup is while it links the computer', async ({ page }) => {
     name: 'Run agents on this computer',
   });
   await expect(dialog.getByText('Found Claude Code')).toBeVisible();
-  await expect(
-    dialog.getByText('Linking this computer to your account…')
-  ).toBeVisible();
+  await expect(dialog.getByText('Waiting for you to confirm…')).toBeVisible();
   await expect(
     dialog.locator('li[aria-current="step"]', {
       hasText: 'Connect this computer',
@@ -165,7 +163,9 @@ test('composes and copies the agent-driven setup prompt across OS, Nix, and cust
   await section.getByRole('button', { name: 'Copy prompt' }).click();
   await expect(section.locator('[data-copy-feedback=""]')).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain('https://github.com/rox-one/rox/releases/latest/download/macrod-install.ps1');
+  expect(copied).toContain(
+    'https://github.com/rox-one/rox/releases/latest/download/macrod-install.ps1'
+  );
   expect(copied).toContain('Use ~/work as workspace');
 });
 

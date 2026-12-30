@@ -34,11 +34,11 @@ describe('pipeline tool values', () => {
     expect(formatFieldValue(200, 'USD')).toBe('USD 200');
     expect(formatFieldValue(null, 'EUR')).toBe('empty');
   });
-  it('shows people by email and lists joined', () => {
-    expect(formatFieldValue('macro|sam@acme.com')).toBe('sam@acme.com');
-    expect(formatFieldValue(['macro|a@x.com', 'macro|b@x.com'])).toBe(
-      'a@x.com, b@x.com'
-    );
+  it('shows people by name, never by their sign-in email, and lists joined', () => {
+    expect(formatFieldValue('macro|sam@example.com')).toBe('sam');
+    expect(
+      formatFieldValue(['macro|a@example.com', 'macro|b@example.com'])
+    ).toBe('a, b');
     expect(formatFieldValue(null)).toBe('empty');
     expect(formatFieldValue(true)).toBe('true');
   });

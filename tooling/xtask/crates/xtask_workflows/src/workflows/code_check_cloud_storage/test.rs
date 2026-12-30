@@ -392,7 +392,7 @@ fn test_postgres_keeps_its_data_in_shared_memory_across_a_restart() {
     let service = serde_json::to_value(postgres_service()).unwrap();
     let options = service["options"].as_str().unwrap();
     assert!(
-        options.contains("-v /dev/shm/pgdata:/var/lib/postgresql/data"),
+        options.ends_with("-v /dev/shm/pgdata:/var/lib/postgresql"),
         "{options}"
     );
     assert!(!options.contains("--tmpfs"), "{options}");
