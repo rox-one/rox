@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sfs_id FROM email_attachments_sfs\n           WHERE attachment_id IS NOT NULL AND sfs_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sfs_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8571fe339ceae89d5de486ceb05ba0d0a5b07a691dd74b00aea9f803033f2db7"
+}

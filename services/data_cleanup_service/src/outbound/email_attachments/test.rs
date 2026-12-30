@@ -76,3 +76,70 @@ async fn a_refused_one_does_not_stop_the_next(pool: PgPool) {
     let run = erase(&pool, &queue, &bounds(10)).await.unwrap();
     assert_eq!((run.queued, run.failed), (1, vec![FIRST.to_string()]));
 }
+
+/// Give the two orphans known files, and return them.
+async fn name_files(pool: &PgPool) -> [Uuid; 2] {
+    let files = [Uuid::from_u128(0xa1), Uuid::from_u128(0xa2)];
+    for (row, file) in [FIRST, SECOND].into_iter().zip(files) {
+        sqlx::query("UPDATE email_attachments_sfs SET sfs_id = $2 WHERE id = $1")
+            .bind(row)
+            .bind(file)
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+    files
+}
+
+async fn assert_first_is_held(pool: &PgPool) {
+    let before = due(pool, &bounds(10)).await.unwrap();
+    assert_eq!((before.count, before.held), (1, 1));
+    assert_eq!(ids(&before), [SECOND.to_string()]);
+    let queue = FakeQueue::default();
+    erase(pool, &queue, &bounds(10)).await.unwrap();
+    assert_eq!(*queue.queued.lock().unwrap(), [SECOND]);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn holds_a_file_another_attachment_uses(pool: PgPool) {
+    seed(&pool).await;
+    let [used, _] = name_files(&pool).await;
+    sqlx::query("UPDATE email_attachments_sfs SET sfs_id = $1 WHERE attachment_id IS NOT NULL")
+        .bind(used)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_first_is_held(&pool).await;
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn holds_a_file_an_email_shows(pool: PgPool) {
+    seed(&pool).await;
+    let [used, _] = name_files(&pool).await;
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO email_messages (id, thread_id, link_id, body_html_sanitized)
+         VALUES ($1, $1, $1, $2)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(format!("<img src=\"https://files.example/file/{used}\">"))
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    assert_first_is_held(&pool).await;
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn decides_nothing_when_the_time_is_up(pool: PgPool) {
+    seed(&pool).await;
+    let late = Bounds {
+        stop_at: std::time::Instant::now(),
+        ..bounds(10)
+    };
+    assert!(due(&pool, &late).await.is_err());
+}

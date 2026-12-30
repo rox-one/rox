@@ -1,8 +1,8 @@
-//! Where a stored picture may still be used.
+//! Where a stored file of an email may still be used.
 //!
 //! Every column that email, contacts, chat messages and profiles show a stored
-//! file from is read here. A new one must be added, or this job erases pictures
-//! it uses. Rich documents and AI chats are not searched: a picture pasted from
+//! file from is read here. A new one must be added, or the jobs erase files it
+//! uses. Rich documents and AI chats are not searched: a picture pasted from
 //! an email there doesn't outlive the email. Files are compared by id, because
 //! the host in a stored URL depends on when it was written.
 
@@ -14,7 +14,6 @@ use rootcause::Report;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::StoredPicture;
 use crate::domain::Bounds;
 
 /// Emails read at once. Each can hold megabytes of HTML.
@@ -30,7 +29,7 @@ pub(super) fn file_ids(text: &str) -> impl Iterator<Item = Uuid> {
         .filter_map(|id| Uuid::parse_str(id.as_str()).ok())
 }
 
-fn drop_named(files: &mut HashMap<Uuid, StoredPicture>, text: &str) {
+fn drop_named<T>(files: &mut HashMap<Uuid, T>, text: &str) {
     for file in file_ids(text) {
         files.remove(&file);
     }
@@ -44,11 +43,11 @@ struct Text {
 
 /// Remove every file that is still used from `files`. `false` when the run's
 /// time was up first, so what is left was not looked for everywhere.
-#[tracing::instrument(name = "data_cleanup.find_used_pictures", skip_all, fields(candidates = files.len(), unused = tracing::field::Empty), err)]
-pub(super) async fn drop_used(
+#[tracing::instrument(name = "data_cleanup.find_used_files", skip_all, fields(candidates = files.len(), unused = tracing::field::Empty), err)]
+pub(super) async fn drop_used<T>(
     pool: &PgPool,
     bounds: &Bounds,
-    files: &mut HashMap<Uuid, StoredPicture>,
+    files: &mut HashMap<Uuid, T>,
 ) -> Result<bool, Report> {
     if files.is_empty() {
         return Ok(true);
@@ -61,10 +60,10 @@ pub(super) async fn drop_used(
     Ok(finished)
 }
 
-async fn drop_used_by_emails(
+async fn drop_used_by_emails<T>(
     pool: &PgPool,
     bounds: &Bounds,
-    files: &mut HashMap<Uuid, StoredPicture>,
+    files: &mut HashMap<Uuid, T>,
 ) -> Result<bool, Report> {
     let mut after = Uuid::nil();
     while !files.is_empty() {
@@ -87,10 +86,10 @@ async fn drop_used_by_emails(
     Ok(true)
 }
 
-async fn drop_used_by_contacts(
+async fn drop_used_by_contacts<T>(
     pool: &PgPool,
     bounds: &Bounds,
-    files: &mut HashMap<Uuid, StoredPicture>,
+    files: &mut HashMap<Uuid, T>,
 ) -> Result<bool, Report> {
     let mut after = Uuid::nil();
     while !files.is_empty() {
@@ -113,10 +112,10 @@ async fn drop_used_by_contacts(
     Ok(true)
 }
 
-async fn drop_used_by_chat_messages(
+async fn drop_used_by_chat_messages<T>(
     pool: &PgPool,
     bounds: &Bounds,
-    files: &mut HashMap<Uuid, StoredPicture>,
+    files: &mut HashMap<Uuid, T>,
 ) -> Result<bool, Report> {
     let mut after = Uuid::nil();
     while !files.is_empty() {
@@ -153,9 +152,9 @@ macro_rules! drop_used_in {
 }
 
 /// Signatures, unsent and sending email, address books, and profile pictures.
-async fn drop_used_in_small_tables(
+async fn drop_used_in_small_tables<T>(
     pool: &PgPool,
-    files: &mut HashMap<Uuid, StoredPicture>,
+    files: &mut HashMap<Uuid, T>,
 ) -> Result<(), Report> {
     drop_used_in!(
         pool,
@@ -175,7 +174,7 @@ async fn drop_used_in_small_tables(
         r#"SELECT avatar_public_url AS "text!" FROM public_profiles WHERE avatar_public_url IS NOT NULL"#,
         r#"SELECT profile_picture_id::text AS "text!" FROM comms_channels WHERE profile_picture_id IS NOT NULL"#,
         r#"SELECT custom_logo_file_id::text AS "text!" FROM crm_companies WHERE custom_logo_file_id IS NOT NULL"#,
-        r#"SELECT entity_id AS "text!" FROM comms_attachments WHERE entity_type IN ('static/image', 'static/video')"#,
+        r#"SELECT entity_id AS "text!" FROM comms_attachments WHERE entity_type IN ('static/image', 'static/video', 'static/audio')"#,
         r#"SELECT concat_ws(' ', cover_file_id, logo_file_id) AS "text!" FROM forms"#,
     );
     Ok(())
