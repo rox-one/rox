@@ -21,7 +21,7 @@ paths:
   - "services/authentication_service/src/service/owner_membership.rs"
   - "services/authentication_service/src/service/owner_services.rs"
   - "services/authentication_service/src/service/owner_services/test.rs"
-severity: latent
+severity: internal
 source: written
 ---
 
