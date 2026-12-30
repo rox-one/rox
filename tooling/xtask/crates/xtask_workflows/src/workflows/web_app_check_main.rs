@@ -490,6 +490,17 @@ fn typecheck_script(
             " &\n  heavy_pid=\"$!\""
         },
     ));
+    if max_parallel == 1 {
+        // Hosted Ubuntu can resolve "chromium" to a snap launcher without
+        // a working browser. Keep Chrome's sandbox and the real CDP tests.
+        script.push_str(indoc::indoc! {r#"
+            if chrome=$(command -v google-chrome) && [ -x "$chrome" ]; then
+              browser_bin=$(mktemp -d "$RUNNER_TEMP/chrome.XXXXXXXX") || exit 1
+              ln -s "$chrome" "$browser_bin/chromium" || exit 1
+              export PATH="$browser_bin:$PATH"
+            fi
+        "#});
+    }
     for (name, directory, command) in package_checks {
         script.push_str(&format!("check '{name}' '{directory}' '{command}'\n"));
     }

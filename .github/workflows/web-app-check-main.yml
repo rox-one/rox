@@ -486,6 +486,11 @@ jobs:
             ) &
             pids+=("$!")
           }
+          if chrome=$(command -v google-chrome) && [ -x "$chrome" ]; then
+            browser_bin=$(mktemp -d "$RUNNER_TEMP/chrome.XXXXXXXX") || exit 1
+            ln -s "$chrome" "$browser_bin/chromium" || exit 1
+            export PATH="$browser_bin:$PATH"
+          fi
           check 'Check Teammate' 'packages/teammate' 'bun run check && ../../tooling/scripts/starter-agent-lock.sh --check'
           check 'Check Starter Agent' 'packages/starter-agent' 'bun run check'
           check 'Check Agent Runtime' 'packages/muppet' 'bun run typecheck && bun run test'
