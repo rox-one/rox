@@ -4,6 +4,8 @@
  * document_storage_service
  * OpenAPI spec version: 0.1.0
  */
+import type { ExtensionCrashReport } from './extensionCrashReport.ts';
+import type { ExtensionDependencyEdge } from './extensionDependencyEdge.ts';
 import type { ExtensionHealthStatus } from './extensionHealthStatus.ts';
 import type { ExtensionLastError } from './extensionLastError.ts';
 import type { ExtensionLastOperation } from './extensionLastOperation.ts';
@@ -18,15 +20,32 @@ import type { ExtensionUpdateAvailability } from './extensionUpdateAvailability.
  */
 export interface ExtensionInstallHealth {
   /**
+   * Last recorded activation duration in milliseconds.
+   * @minimum 0
+   * @nullable
+   */
+  activationMs?: number | null;
+  /** Live activation state (`active`, `disabled`, `safe_mode`, `waiting_dependency`, `failed`, `suspended`). */
+  activationState?: string;
+  /**
    * Active release.
    * @nullable
    */
   activeVersion?: string | null;
   availableUpdate?: null | ExtensionUpdateAvailability;
+  /**
+   * Last recorded bundle chunk size in bytes.
+   * @minimum 0
+   * @nullable
+   */
+  chunkBytes?: number | null;
+  /** Directed dependency edges with satisfaction status. */
+  dependencyEdges?: ExtensionDependencyEdge[];
   /** Enabled flag. */
   enabled: boolean;
   /** Install id. */
   installId: string;
+  lastCrashReport?: null | ExtensionCrashReport;
   lastError?: null | ExtensionLastError;
   lastOperation?: null | ExtensionLastOperation;
   /** Lease counts. */
@@ -44,6 +63,8 @@ export interface ExtensionInstallHealth {
   registrations: ExtensionRegistrationCounts;
   /** Restart need. */
   restartPending: ExtensionRestartScope;
+  /** Durable state stored in Postgres (`installed`, `needs_attention`, `removed`). */
+  savedState?: string;
   /** Durable row state: `installing`, `installed`, `needs_attention`, `removing`, `removed`. */
   state: string;
   /** Health status. */

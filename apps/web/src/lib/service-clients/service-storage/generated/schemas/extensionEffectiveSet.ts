@@ -6,6 +6,7 @@
  */
 import type { ExtensionEffectiveIdentity } from './extensionEffectiveIdentity.ts';
 import type { ExtensionEffectivePackage } from './extensionEffectivePackage.ts';
+import type { ExtensionEffectiveSetDisabledContributions } from './extensionEffectiveSetDisabledContributions.ts';
 import type { ExtensionEffectiveSetSlotHolders } from './extensionEffectiveSetSlotHolders.ts';
 import type { ExtensionSafeMode } from './extensionSafeMode.ts';
 
@@ -14,6 +15,8 @@ import type { ExtensionSafeMode } from './extensionSafeMode.ts';
  * and packages denied by team policy are excluded.
  */
 export interface ExtensionEffectiveSet {
+  /** Per-package contribution ids disabled by the user (U26), keyed by package id. */
+  disabledContributions?: ExtensionEffectiveSetDisabledContributions;
   /** Identity the effective set was resolved for. */
   identity: ExtensionEffectiveIdentity;
   /** Enabled, policy-admitted packages sorted by package id. */

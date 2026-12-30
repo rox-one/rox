@@ -370,6 +370,91 @@ export const getUsageHandler = async (
   } as getUsageHandlerResponse;
 };
 
+export type listAiUsageLedgerResponse200 = {
+  data: UsageLedgerResponse;
+  status: 200;
+};
+
+export type listAiUsageLedgerResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type listAiUsageLedgerResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type listAiUsageLedgerResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type listAiUsageLedgerResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type listAiUsageLedgerResponseSuccess = listAiUsageLedgerResponse200 & {
+  headers: Headers;
+};
+export type listAiUsageLedgerResponseError = (
+  | listAiUsageLedgerResponse400
+  | listAiUsageLedgerResponse401
+  | listAiUsageLedgerResponse403
+  | listAiUsageLedgerResponse500
+) & {
+  headers: Headers;
+};
+
+export type listAiUsageLedgerResponse =
+  | listAiUsageLedgerResponseSuccess
+  | listAiUsageLedgerResponseError;
+
+export const getListAiUsageLedgerUrl = (params?: ListAiUsageLedgerParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/ai-usage/ledger?${stringifiedParams}`
+    : `/ai-usage/ledger`;
+};
+
+/**
+ * Authorized via `UserOrInternal`: permits direct user sessions, user API
+ * keys, code-mode `ScopedMacroApiJwt`, agent teammates using their own user
+ * API key, explicit account-manager grants (matching `/ai-billing/summary`),
+ * and internal services acting for a verified user. Rejects bot and harness
+ * credentials with `403 Forbidden`, and unauthenticated or identityless
+ * internal callers with `401 Unauthorized`.
+ * @summary List one page of the authenticated caller's own AI usage ledger.
+ */
+export const listAiUsageLedger = async (
+  params?: ListAiUsageLedgerParams,
+  options?: RequestInit
+): Promise<listAiUsageLedgerResponse> => {
+  const res = await fetch(getListAiUsageLedgerUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAiUsageLedgerResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listAiUsageLedgerResponse;
+};
+
 export type getChatsForAttachmentHandlerResponse200 = {
   data: GetChatsForAttachmentResponse;
   status: 200;
@@ -1992,6 +2077,130 @@ export const browseConnectorCatalog = async (
     status: res.status,
     headers: res.headers,
   } as browseConnectorCatalogResponse;
+};
+
+export type listPreviousAppsResponse200 = {
+  data: PreviousApp[];
+  status: 200;
+};
+
+export type listPreviousAppsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listPreviousAppsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type listPreviousAppsResponseSuccess = listPreviousAppsResponse200 & {
+  headers: Headers;
+};
+export type listPreviousAppsResponseError = (
+  | listPreviousAppsResponse401
+  | listPreviousAppsResponse500
+) & {
+  headers: Headers;
+};
+
+export type listPreviousAppsResponse =
+  | listPreviousAppsResponseSuccess
+  | listPreviousAppsResponseError;
+
+export const getListPreviousAppsUrl = () => {
+  return `/connectors/previous`;
+};
+
+/**
+ * @summary The apps the user connected through a setup Macro no longer runs and
+has not connected again, by name. Those connections are listed nowhere
+else; one the user has connected again is deleted here.
+ */
+export const listPreviousApps = async (
+  options?: RequestInit
+): Promise<listPreviousAppsResponse> => {
+  const res = await fetch(getListPreviousAppsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPreviousAppsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listPreviousAppsResponse;
+};
+
+export type forgetPreviousAppsResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type forgetPreviousAppsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type forgetPreviousAppsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type forgetPreviousAppsResponseSuccess =
+  forgetPreviousAppsResponse204 & {
+    headers: Headers;
+  };
+export type forgetPreviousAppsResponseError = (
+  | forgetPreviousAppsResponse401
+  | forgetPreviousAppsResponse500
+) & {
+  headers: Headers;
+};
+
+export type forgetPreviousAppsResponse =
+  | forgetPreviousAppsResponseSuccess
+  | forgetPreviousAppsResponseError;
+
+export const getForgetPreviousAppsUrl = () => {
+  return `/connectors/previous`;
+};
+
+/**
+ * @summary Stop listing the user's previous apps: their old connections are
+deleted, revoking nothing.
+ */
+export const forgetPreviousApps = async (
+  options?: RequestInit
+): Promise<forgetPreviousAppsResponse> => {
+  const res = await fetch(getForgetPreviousAppsUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: forgetPreviousAppsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as forgetPreviousAppsResponse;
 };
 
 export type removeConnectorResponse200 = {
@@ -6180,6 +6389,97 @@ export const startManagedConnectorConnect = async (
   } as startManagedConnectorConnectResponse;
 };
 
+export type translateMessageResponse200 = {
+  data: TranslateResponse;
+  status: 200;
+};
+
+export type translateMessageResponse400 = {
+  data: TranslationErrorBody;
+  status: 400;
+};
+
+export type translateMessageResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type translateMessageResponse404 = {
+  data: TranslationErrorBody;
+  status: 404;
+};
+
+export type translateMessageResponse413 = {
+  data: TranslationErrorBody;
+  status: 413;
+};
+
+export type translateMessageResponse429 = {
+  data: void;
+  status: 429;
+};
+
+export type translateMessageResponse500 = {
+  data: void;
+  status: 500;
+};
+
+export type translateMessageResponse502 = {
+  data: TranslationErrorBody;
+  status: 502;
+};
+
+export type translateMessageResponse503 = {
+  data: TranslationErrorBody;
+  status: 503;
+};
+
+export type translateMessageResponseSuccess = translateMessageResponse200 & {
+  headers: Headers;
+};
+export type translateMessageResponseError = (
+  | translateMessageResponse400
+  | translateMessageResponse401
+  | translateMessageResponse404
+  | translateMessageResponse413
+  | translateMessageResponse429
+  | translateMessageResponse500
+  | translateMessageResponse502
+  | translateMessageResponse503
+) & {
+  headers: Headers;
+};
+
+export type translateMessageResponse =
+  | translateMessageResponseSuccess
+  | translateMessageResponseError;
+
+export const getTranslateMessageUrl = () => {
+  return `/translate`;
+};
+
+/**
+ * @summary Translate a stored message to an app locale: Markdown or sanitized HTML in the message's own format, or null when it is already in the target language.
+ */
+export const translateMessage = async (
+  translateRequest: TranslateRequest,
+  options?: RequestInit
+): Promise<translateMessageResponse> => {
+  const res = await fetch(getTranslateMessageUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', translateRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: translateMessageResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as translateMessageResponse;
+};
+
 export type fetchWebPageResponse200 = {
   data: WebFetchResponse;
   status: 200;
@@ -6354,304 +6654,4 @@ export const searchWeb = async (
     status: res.status,
     headers: res.headers,
   } as searchWebResponse;
-};
-
-export type listAiUsageLedgerResponse200 = {
-  data: UsageLedgerResponse;
-  status: 200;
-};
-
-export type listAiUsageLedgerResponse400 = {
-  data: ErrorResponse;
-  status: 400;
-};
-
-export type listAiUsageLedgerResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type listAiUsageLedgerResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
-export type listAiUsageLedgerResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type listAiUsageLedgerResponseSuccess = listAiUsageLedgerResponse200 & {
-  headers: Headers;
-};
-export type listAiUsageLedgerResponseError = (
-  | listAiUsageLedgerResponse400
-  | listAiUsageLedgerResponse401
-  | listAiUsageLedgerResponse403
-  | listAiUsageLedgerResponse500
-) & {
-  headers: Headers;
-};
-
-export type listAiUsageLedgerResponse =
-  | listAiUsageLedgerResponseSuccess
-  | listAiUsageLedgerResponseError;
-
-export const getListAiUsageLedgerUrl = (params?: ListAiUsageLedgerParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/ai-usage/ledger?${stringifiedParams}`
-    : `/ai-usage/ledger`;
-};
-
-/**
- * Authorized via `UserOrInternal`: permits direct user sessions, user API
- * keys, code-mode `ScopedMacroApiJwt`, agent teammates using their own user
- * API key, explicit account-manager grants (matching `/ai-billing/summary`),
- * and internal services acting for a verified user. Rejects bot and harness
- * credentials with `403 Forbidden`, and unauthenticated or identityless
- * internal callers with `401 Unauthorized`.
- * @summary List one page of the authenticated caller's own AI usage ledger.
- */
-export const listAiUsageLedger = async (
-  params?: ListAiUsageLedgerParams,
-  options?: RequestInit
-): Promise<listAiUsageLedgerResponse> => {
-  const res = await fetch(getListAiUsageLedgerUrl(params), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: listAiUsageLedgerResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as listAiUsageLedgerResponse;
-};
-
-export type listPreviousAppsResponse200 = {
-  data: PreviousApp[];
-  status: 200;
-};
-
-export type listPreviousAppsResponse401 = {
-  data: string;
-  status: 401;
-};
-
-export type listPreviousAppsResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type listPreviousAppsResponseSuccess = listPreviousAppsResponse200 & {
-  headers: Headers;
-};
-export type listPreviousAppsResponseError = (
-  | listPreviousAppsResponse401
-  | listPreviousAppsResponse500
-) & {
-  headers: Headers;
-};
-
-export type listPreviousAppsResponse =
-  | listPreviousAppsResponseSuccess
-  | listPreviousAppsResponseError;
-
-export const getListPreviousAppsUrl = () => {
-  return `/connectors/previous`;
-};
-
-/**
- * @summary The apps the user connected through a setup Macro no longer runs and
-has not connected again, by name. Those connections are listed nowhere
-else; one the user has connected again is deleted here.
- */
-export const listPreviousApps = async (
-  options?: RequestInit
-): Promise<listPreviousAppsResponse> => {
-  const res = await fetch(getListPreviousAppsUrl(), {
-    ...options,
-    method: 'GET',
-  });
-
-  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: listPreviousAppsResponse['data'] = body
-    ? contentType.includes('json')
-      ? JSON.parse(body)
-      : body
-    : body !== null && contentType && !contentType.includes('json')
-      ? body
-      : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as listPreviousAppsResponse;
-};
-
-export type forgetPreviousAppsResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type forgetPreviousAppsResponse401 = {
-  data: string;
-  status: 401;
-};
-
-export type forgetPreviousAppsResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type forgetPreviousAppsResponseSuccess =
-  forgetPreviousAppsResponse204 & {
-    headers: Headers;
-  };
-export type forgetPreviousAppsResponseError = (
-  | forgetPreviousAppsResponse401
-  | forgetPreviousAppsResponse500
-) & {
-  headers: Headers;
-};
-
-export type forgetPreviousAppsResponse =
-  | forgetPreviousAppsResponseSuccess
-  | forgetPreviousAppsResponseError;
-
-export const getForgetPreviousAppsUrl = () => {
-  return `/connectors/previous`;
-};
-
-/**
- * @summary Stop listing the user's previous apps: their old connections are
-deleted, revoking nothing.
- */
-export const forgetPreviousApps = async (
-  options?: RequestInit
-): Promise<forgetPreviousAppsResponse> => {
-  const res = await fetch(getForgetPreviousAppsUrl(), {
-    ...options,
-    method: 'DELETE',
-  });
-
-  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: forgetPreviousAppsResponse['data'] = body
-    ? contentType.includes('json')
-      ? JSON.parse(body)
-      : body
-    : undefined;
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as forgetPreviousAppsResponse;
-};
-
-export type translateMessageResponse200 = {
-  data: TranslateResponse;
-  status: 200;
-};
-
-export type translateMessageResponse400 = {
-  data: TranslationErrorBody;
-  status: 400;
-};
-
-export type translateMessageResponse401 = {
-  data: void;
-  status: 401;
-};
-
-export type translateMessageResponse404 = {
-  data: TranslationErrorBody;
-  status: 404;
-};
-
-export type translateMessageResponse413 = {
-  data: TranslationErrorBody;
-  status: 413;
-};
-
-export type translateMessageResponse429 = {
-  data: void;
-  status: 429;
-};
-
-export type translateMessageResponse500 = {
-  data: void;
-  status: 500;
-};
-
-export type translateMessageResponse502 = {
-  data: TranslationErrorBody;
-  status: 502;
-};
-
-export type translateMessageResponse503 = {
-  data: TranslationErrorBody;
-  status: 503;
-};
-
-export type translateMessageResponseSuccess = translateMessageResponse200 & {
-  headers: Headers;
-};
-export type translateMessageResponseError = (
-  | translateMessageResponse400
-  | translateMessageResponse401
-  | translateMessageResponse404
-  | translateMessageResponse413
-  | translateMessageResponse429
-  | translateMessageResponse500
-  | translateMessageResponse502
-  | translateMessageResponse503
-) & {
-  headers: Headers;
-};
-
-export type translateMessageResponse =
-  | translateMessageResponseSuccess
-  | translateMessageResponseError;
-
-export const getTranslateMessageUrl = () => {
-  return `/translate`;
-};
-
-/**
- * @summary Translate a stored message to an app locale: Markdown or sanitized HTML in the message's own format, or null when it is already in the target language.
- */
-export const translateMessage = async (
-  translateRequest: TranslateRequest,
-  options?: RequestInit
-): Promise<translateMessageResponse> => {
-  const res = await fetch(getTranslateMessageUrl(), {
-    ...options,
-    ...jsonRequestOptions('POST', translateRequest, options?.headers),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: translateMessageResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as translateMessageResponse;
 };

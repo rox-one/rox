@@ -229,6 +229,484 @@ export const RequestAccountManagerResponse = zod
   .describe('A request for manager access and what became of it.');
 
 /**
+ * @summary Read an agent teammate's account management setting: whether it may
+manage more than one account and have its own account managed, and how
+many it manages and is managed by now. Its owner, an admin of its team,
+and the agent itself may read it.
+ */
+export const GetAgentAccountManagementParams = zod.object({
+  agent_id: zod
+    .string()
+    .describe("The agent teammate's account (`macro|...`)."),
+});
+
+export const getAgentAccountManagementResponseManagedAccountsMin = 0;
+
+export const getAgentAccountManagementResponseManagersMin = 0;
+
+export const GetAgentAccountManagementResponse = zod
+  .object({
+    agentUserId: zod.string().describe('The agent teammate.'),
+    managedAccounts: zod
+      .int()
+      .min(getAgentAccountManagementResponseManagedAccountsMin)
+      .describe(
+        'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
+      ),
+    managers: zod
+      .int()
+      .min(getAgentAccountManagementResponseManagersMin)
+      .describe("How many open grants are on the agent's own account."),
+    multipleAccountManagement: zod
+      .boolean()
+      .describe(
+        'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
+      ),
+  })
+  .describe(
+    "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
+  );
+
+/**
+ * @summary Turn an agent teammate's multiple account management on or off. Off (the
+default), the agent manages at most one account and its own account can't
+be managed; on, it may manage any number and be managed. Only its owner or
+an admin of its team, never the agent or a program. Turning it off is
+refused (409) while the agent manages more than one account or is managed;
+the message says what to revoke first.
+ */
+export const SetAgentAccountManagementParams = zod.object({
+  agent_id: zod
+    .string()
+    .describe("The agent teammate's account (`macro|...`)."),
+});
+
+export const SetAgentAccountManagementBody = zod
+  .object({
+    multipleAccountManagement: zod
+      .boolean()
+      .describe(
+        'Whether the agent may manage more than one account and have its own\naccount managed. Off, it is a single-account manager.'
+      ),
+  })
+  .describe(
+    "Request body for changing an agent teammate's account management."
+  );
+
+export const setAgentAccountManagementResponseManagedAccountsMin = 0;
+
+export const setAgentAccountManagementResponseManagersMin = 0;
+
+export const SetAgentAccountManagementResponse = zod
+  .object({
+    agentUserId: zod.string().describe('The agent teammate.'),
+    managedAccounts: zod
+      .int()
+      .min(setAgentAccountManagementResponseManagedAccountsMin)
+      .describe(
+        'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
+      ),
+    managers: zod
+      .int()
+      .min(setAgentAccountManagementResponseManagersMin)
+      .describe("How many open grants are on the agent's own account."),
+    multipleAccountManagement: zod
+      .boolean()
+      .describe(
+        'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
+      ),
+  })
+  .describe(
+    "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
+  );
+
+/**
+ * @summary Read the history of every account manager grant on the caller's account,
+ended ones included: who asked, approved, claimed and revoked, when, and
+with which kind of credential. Signed-in sessions only.
+ */
+export const listAccountManagerHistoryQueryLimitMin = 0;
+
+export const ListAccountManagerHistoryQueryParams = zod.object({
+  cursor: zod
+    .string()
+    .optional()
+    .describe('`nextCursor` from the previous page; omit for the newest page.'),
+  limit: zod
+    .int()
+    .min(listAccountManagerHistoryQueryLimitMin)
+    .optional()
+    .describe('How many entries to return, at most 100. Defaults to 50.'),
+});
+
+export const ListAccountManagerHistoryResponse = zod
+  .object({
+    events: zod
+      .array(
+        zod
+          .object({
+            actorCredential: zod
+              .enum([
+                'session',
+                'rox_api_jwt',
+                'scoped_macro_api_jwt',
+                'user_api_key',
+                'account_manager',
+                'bot',
+                'harness',
+                'internal',
+                'system',
+              ])
+              .describe('The kind of credential the change was made with.'),
+            actorRole: zod
+              .union([
+                zod.null(),
+                zod
+                  .enum(['managed', 'manager'])
+                  .describe(
+                    'Which side made the change; `null` when nobody did or someone else did.'
+                  ),
+              ])
+              .optional(),
+            grantId: zod.uuid().describe('The grant it happened to.'),
+            kind: zod
+              .enum([
+                'requested',
+                'approved',
+                'declined',
+                'claimed',
+                'revoked',
+                'expired',
+                'replaced',
+                'renewed',
+                'firstUsed',
+              ])
+              .describe('What happened.'),
+            managerUserId: zod
+              .string()
+              .nullish()
+              .describe(
+                'The manager, while its account exists; `null` once it is deleted.'
+              ),
+            occurredAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it happened.'),
+            relatedGrantId: zod
+              .uuid()
+              .nullish()
+              .describe(
+                'For `replaced`: the grant whose claim ended this one.'
+              ),
+          })
+          .describe("One entry in the history of the caller's grants.")
+      )
+      .describe("Events on every grant of the caller's account, newest first."),
+    nextCursor: zod
+      .string()
+      .nullish()
+      .describe('Pass as `cursor` for the next page; `null` on the last.'),
+  })
+  .describe("A page of the caller's grant history.");
+
+/**
+ * @summary Which accounts on the caller's team are managed, by which agent, and
+whether the team allows account managers. Team admins and owners only.
+ */
+export const getTeamAccountManagersResponseAgentsItemManagedAccountsMin = 0;
+
+export const getTeamAccountManagersResponseAgentsItemManagersMin = 0;
+
+export const GetTeamAccountManagersResponse = zod
+  .object({
+    agents: zod
+      .array(
+        zod
+          .object({
+            agentUserId: zod.string().describe('The agent teammate.'),
+            managedAccounts: zod
+              .int()
+              .min(getTeamAccountManagersResponseAgentsItemManagedAccountsMin)
+              .describe(
+                'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
+              ),
+            managers: zod
+              .int()
+              .min(getTeamAccountManagersResponseAgentsItemManagersMin)
+              .describe("How many open grants are on the agent's own account."),
+            multipleAccountManagement: zod
+              .boolean()
+              .describe(
+                'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
+              ),
+          })
+          .describe(
+            "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
+          )
+      )
+      .optional()
+      .describe(
+        "The team's agent teammates and how many accounts each may manage."
+      ),
+    enabled: zod
+      .boolean()
+      .describe("Whether the team's members may be managed."),
+    grants: zod
+      .array(
+        zod
+          .object({
+            approvedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the request was approved.'),
+            claimedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the grant became active ("active since").'),
+            createdAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When the request was made.'),
+            expiresAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe(
+                "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
+              ),
+            id: zod.uuid().describe('Grant id.'),
+            idleExpiresAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe(
+                'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
+              ),
+            lastUsedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the credential was last used, to the minute.'),
+            managedUserId: zod.string().describe('The account being managed.'),
+            managerProfile: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    createdByUserId: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'The account that created the agent, when it still exists.'
+                      ),
+                    teamId: zod
+                      .uuid()
+                      .describe('The team the agent is a teammate on.'),
+                    teamName: zod.string().describe("That team's name."),
+                  })
+                  .describe(
+                    'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
+                  ),
+              ])
+              .optional(),
+            managerUserId: zod
+              .string()
+              .describe('The agent account doing the managing.'),
+            renewedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the managed account last renewed the access.'),
+            requestedBy: zod
+              .enum(['managed', 'manager'])
+              .describe('The side that asked.'),
+            scopes: zod
+              .array(
+                zod
+                  .enum([
+                    'mail_read',
+                    'mail_send',
+                    'documents',
+                    'tasks',
+                    'channels',
+                    'calendar',
+                    'databases',
+                  ])
+                  .describe(
+                    'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
+                  )
+              )
+              .describe(
+                'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
+              ),
+            status: zod
+              .enum([
+                'pending',
+                'approved',
+                'declined',
+                'active',
+                'revoked',
+                'expired',
+              ])
+              .describe('Lifecycle status.'),
+          })
+          .describe('A request for manager access and what became of it.')
+      )
+      .describe("The approved and active grants on members' accounts."),
+    teamId: zod.uuid().describe('The team.'),
+  })
+  .describe('Account managers on a team, as its admins see them.');
+
+/**
+ * @summary Turn account managers on or off for the caller's team. Turning them off
+revokes every pending, approved and active grant on a member's account,
+and refuses new requests, approvals and claims for members. Team admins
+and owners only, and never an agent's program.
+ */
+export const SetTeamAccountManagersBody = zod
+  .object({
+    enabled: zod
+      .boolean()
+      .describe("Whether the team's members may be managed."),
+  })
+  .describe(
+    'Request body for turning account managers on or off for the team.'
+  );
+
+export const setTeamAccountManagersResponseAgentsItemManagedAccountsMin = 0;
+
+export const setTeamAccountManagersResponseAgentsItemManagersMin = 0;
+
+export const SetTeamAccountManagersResponse = zod
+  .object({
+    agents: zod
+      .array(
+        zod
+          .object({
+            agentUserId: zod.string().describe('The agent teammate.'),
+            managedAccounts: zod
+              .int()
+              .min(setTeamAccountManagersResponseAgentsItemManagedAccountsMin)
+              .describe(
+                'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
+              ),
+            managers: zod
+              .int()
+              .min(setTeamAccountManagersResponseAgentsItemManagersMin)
+              .describe("How many open grants are on the agent's own account."),
+            multipleAccountManagement: zod
+              .boolean()
+              .describe(
+                'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
+              ),
+          })
+          .describe(
+            "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
+          )
+      )
+      .optional()
+      .describe(
+        "The team's agent teammates and how many accounts each may manage."
+      ),
+    enabled: zod
+      .boolean()
+      .describe("Whether the team's members may be managed."),
+    grants: zod
+      .array(
+        zod
+          .object({
+            approvedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the request was approved.'),
+            claimedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the grant became active ("active since").'),
+            createdAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When the request was made.'),
+            expiresAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe(
+                "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
+              ),
+            id: zod.uuid().describe('Grant id.'),
+            idleExpiresAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe(
+                'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
+              ),
+            lastUsedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the credential was last used, to the minute.'),
+            managedUserId: zod.string().describe('The account being managed.'),
+            managerProfile: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    createdByUserId: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'The account that created the agent, when it still exists.'
+                      ),
+                    teamId: zod
+                      .uuid()
+                      .describe('The team the agent is a teammate on.'),
+                    teamName: zod.string().describe("That team's name."),
+                  })
+                  .describe(
+                    'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
+                  ),
+              ])
+              .optional(),
+            managerUserId: zod
+              .string()
+              .describe('The agent account doing the managing.'),
+            renewedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the managed account last renewed the access.'),
+            requestedBy: zod
+              .enum(['managed', 'manager'])
+              .describe('The side that asked.'),
+            scopes: zod
+              .array(
+                zod
+                  .enum([
+                    'mail_read',
+                    'mail_send',
+                    'documents',
+                    'tasks',
+                    'channels',
+                    'calendar',
+                    'databases',
+                  ])
+                  .describe(
+                    'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
+                  )
+              )
+              .describe(
+                'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
+              ),
+            status: zod
+              .enum([
+                'pending',
+                'approved',
+                'declined',
+                'active',
+                'revoked',
+                'expired',
+              ])
+              .describe('Lifecycle status.'),
+          })
+          .describe('A request for manager access and what became of it.')
+      )
+      .describe("The approved and active grants on members' accounts."),
+    teamId: zod.uuid().describe('The team.'),
+  })
+  .describe('Account managers on a team, as its admins see them.');
+
+/**
  * @summary Read the newest grant between the caller and another account, whichever
 side manages, in any status.
  */
@@ -526,6 +1004,253 @@ export const RevokeAccountManagerGrantResponse = zod
   .describe('A request for manager access and what became of it.');
 
 /**
+ * @summary Activate a grant approved before approval activated grants (a legacy
+`approved` row), without issuing a key. Only the manager accepts, with its
+own key.
+ */
+export const AcceptAccountManagerGrantParams = zod.object({
+  id: zod.uuid().describe('Grant id.'),
+});
+
+export const AcceptAccountManagerGrantResponse = zod
+  .object({
+    approvedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the request was approved.'),
+    claimedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the grant became active ("active since").'),
+    createdAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the request was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
+      ),
+    id: zod.uuid().describe('Grant id.'),
+    idleExpiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
+      ),
+    lastUsedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the credential was last used, to the minute.'),
+    managedUserId: zod.string().describe('The account being managed.'),
+    managerProfile: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            createdByUserId: zod
+              .string()
+              .nullish()
+              .describe(
+                'The account that created the agent, when it still exists.'
+              ),
+            teamId: zod.uuid().describe('The team the agent is a teammate on.'),
+            teamName: zod.string().describe("That team's name."),
+          })
+          .describe(
+            'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
+          ),
+      ])
+      .optional(),
+    managerUserId: zod
+      .string()
+      .describe('The agent account doing the managing.'),
+    renewedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the managed account last renewed the access.'),
+    requestedBy: zod
+      .enum(['managed', 'manager'])
+      .describe('The side that asked.'),
+    scopes: zod
+      .array(
+        zod
+          .enum([
+            'mail_read',
+            'mail_send',
+            'documents',
+            'tasks',
+            'channels',
+            'calendar',
+            'databases',
+          ])
+          .describe(
+            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
+          )
+      )
+      .describe(
+        'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
+      ),
+    status: zod
+      .enum(['pending', 'approved', 'declined', 'active', 'revoked', 'expired'])
+      .describe('Lifecycle status.'),
+  })
+  .describe('A request for manager access and what became of it.');
+
+/**
+ * @summary Read the requests one grant on the caller's account made with its
+credential: route template, method, status and time. Signed-in sessions
+only.
+ */
+export const ListAccountManagerActivityParams = zod.object({
+  id: zod.uuid().describe('Grant id.'),
+});
+
+export const listAccountManagerActivityQueryLimitMin = 0;
+
+export const ListAccountManagerActivityQueryParams = zod.object({
+  cursor: zod
+    .string()
+    .optional()
+    .describe('`nextCursor` from the previous page; omit for the newest page.'),
+  limit: zod
+    .int()
+    .min(listAccountManagerActivityQueryLimitMin)
+    .optional()
+    .describe('How many entries to return, at most 100. Defaults to 50.'),
+});
+
+export const listAccountManagerActivityResponseRequestsItemStatusCodeMin = 0;
+
+export const ListAccountManagerActivityResponse = zod
+  .object({
+    nextCursor: zod
+      .string()
+      .nullish()
+      .describe('Pass as `cursor` for the next page; `null` on the last.'),
+    requests: zod
+      .array(
+        zod
+          .object({
+            method: zod.string().describe('The HTTP method.'),
+            occurredAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When the request was made.'),
+            route: zod
+              .string()
+              .nullish()
+              .describe(
+                'The matched route template (`/documents/{id}`), never the URL;\n`null` when the request matched no route.'
+              ),
+            statusCode: zod
+              .int()
+              .min(listAccountManagerActivityResponseRequestsItemStatusCodeMin)
+              .nullish()
+              .describe(
+                "The response status; `null` when the service didn't report one."
+              ),
+          })
+          .describe('One request a manager credential made.')
+      )
+      .describe('Requests the credential made, newest first.'),
+  })
+  .describe("A page of what one grant's credential did.");
+
+/**
+ * @summary Extend a manager's access to the caller's account for another 30 days,
+restoring it if it expired or went idle. Only the managed account renews,
+signed in with a personal session.
+ */
+export const RenewAccountManagerGrantParams = zod.object({
+  id: zod.uuid().describe('Grant id.'),
+});
+
+export const RenewAccountManagerGrantResponse = zod
+  .object({
+    approvedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the request was approved.'),
+    claimedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the grant became active ("active since").'),
+    createdAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the request was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
+      ),
+    id: zod.uuid().describe('Grant id.'),
+    idleExpiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
+      ),
+    lastUsedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the credential was last used, to the minute.'),
+    managedUserId: zod.string().describe('The account being managed.'),
+    managerProfile: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            createdByUserId: zod
+              .string()
+              .nullish()
+              .describe(
+                'The account that created the agent, when it still exists.'
+              ),
+            teamId: zod.uuid().describe('The team the agent is a teammate on.'),
+            teamName: zod.string().describe("That team's name."),
+          })
+          .describe(
+            'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
+          ),
+      ])
+      .optional(),
+    managerUserId: zod
+      .string()
+      .describe('The agent account doing the managing.'),
+    renewedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the managed account last renewed the access.'),
+    requestedBy: zod
+      .enum(['managed', 'manager'])
+      .describe('The side that asked.'),
+    scopes: zod
+      .array(
+        zod
+          .enum([
+            'mail_read',
+            'mail_send',
+            'documents',
+            'tasks',
+            'channels',
+            'calendar',
+            'databases',
+          ])
+          .describe(
+            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
+          )
+      )
+      .describe(
+        'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
+      ),
+    status: zod
+      .enum(['pending', 'approved', 'declined', 'active', 'revoked', 'expired'])
+      .describe('Lifecycle status.'),
+  })
+  .describe('A request for manager access and what became of it.');
+
+/**
  * @summary Approve or decline a request the caller didn't make.
  */
 export const RespondToAccountManagerRequestParams = zod.object({
@@ -559,6 +1284,121 @@ export const RespondToAccountManagerRequestBody = zod
   .describe('Request body for responding to a request.');
 
 export const RespondToAccountManagerRequestResponse = zod
+  .object({
+    approvedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the request was approved.'),
+    claimedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the grant became active ("active since").'),
+    createdAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the request was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
+      ),
+    id: zod.uuid().describe('Grant id.'),
+    idleExpiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
+      ),
+    lastUsedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the credential was last used, to the minute.'),
+    managedUserId: zod.string().describe('The account being managed.'),
+    managerProfile: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            createdByUserId: zod
+              .string()
+              .nullish()
+              .describe(
+                'The account that created the agent, when it still exists.'
+              ),
+            teamId: zod.uuid().describe('The team the agent is a teammate on.'),
+            teamName: zod.string().describe("That team's name."),
+          })
+          .describe(
+            'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
+          ),
+      ])
+      .optional(),
+    managerUserId: zod
+      .string()
+      .describe('The agent account doing the managing.'),
+    renewedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the managed account last renewed the access.'),
+    requestedBy: zod
+      .enum(['managed', 'manager'])
+      .describe('The side that asked.'),
+    scopes: zod
+      .array(
+        zod
+          .enum([
+            'mail_read',
+            'mail_send',
+            'documents',
+            'tasks',
+            'channels',
+            'calendar',
+            'databases',
+          ])
+          .describe(
+            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
+          )
+      )
+      .describe(
+        'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
+      ),
+    status: zod
+      .enum(['pending', 'approved', 'declined', 'active', 'revoked', 'expired'])
+      .describe('Lifecycle status.'),
+  })
+  .describe('A request for manager access and what became of it.');
+
+/**
+ * @summary Change what an approved or active grant reaches. Only the managed account,
+from a signed-in session, may; an agent that needs more asks again.
+ */
+export const SetAccountManagerScopesParams = zod.object({
+  id: zod.uuid().describe('Grant id.'),
+});
+
+export const SetAccountManagerScopesBody = zod
+  .object({
+    scopes: zod
+      .array(
+        zod
+          .enum([
+            'mail_read',
+            'mail_send',
+            'documents',
+            'tasks',
+            'channels',
+            'calendar',
+            'databases',
+          ])
+          .describe(
+            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
+          )
+      )
+      .describe('The scopes the grant reaches from now on. Not empty.'),
+  })
+  .describe('Request body for changing what a grant reaches.');
+
+export const SetAccountManagerScopesResponse = zod
   .object({
     approvedAt: zod.iso
       .datetime({ offset: true })
@@ -832,6 +1672,608 @@ export const AgentApprovalsAgentUseResponse = zod
   })
   .describe("An approval request's state, as its agent sees it.");
 
+export const agentObjectAccessAgentRequestBodyFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessAgentRequestBodyFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessAgentRequestBody = zod
+  .object({
+    externalModel: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Also ask to send what it reads to an external model. Every agent's\nmodel is external, so without it no content can be read."
+      ),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessAgentRequestBodyFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessAgentRequestBodyFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe(
+            '`{part: "body"|"attachment", attachment_id?}` or `{range: {start, end}}`.'
+          ),
+      ])
+      .optional(),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level; `read_fragment` needs `fragment`.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod.string().describe('Why; 1 to 500 characters, shown quoted.'),
+    taskId: zod
+      .uuid()
+      .describe('The task it is for: an open task assigned to the agent.'),
+  })
+  .describe('What an agent asks its responsible human for.');
+
+export const agentObjectAccessAgentRequestResponseFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessAgentRequestResponseFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessAgentRequestResponse = zod
+  .object({
+    agentId: zod.string().describe('The asking agent.'),
+    createdAt: zod.iso.datetime({ offset: true }).describe('When it was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When an unanswered request lapses.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether it also asks to send content to an external model.'),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessAgentRequestResponseFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessAgentRequestResponseFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe('The fragment, for `read_fragment`.'),
+      ])
+      .optional(),
+    id: zod.uuid().describe('Request id.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level asked for.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod.string().describe("The agent's words; untrusted, show quoted."),
+    status: zod
+      .enum(['open', 'approved', 'denied', 'expired'])
+      .describe('Status as of now.'),
+    taskId: zod.uuid().describe('The task.'),
+  })
+  .describe('A request as its agent and its person see it.');
+
+export const AgentObjectAccessAgentGetParams = zod.object({
+  request: zod.uuid(),
+});
+
+export const agentObjectAccessAgentGetResponseFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessAgentGetResponseFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessAgentGetResponse = zod
+  .object({
+    agentId: zod.string().describe('The asking agent.'),
+    createdAt: zod.iso.datetime({ offset: true }).describe('When it was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When an unanswered request lapses.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether it also asks to send content to an external model.'),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessAgentGetResponseFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessAgentGetResponseFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe('The fragment, for `read_fragment`.'),
+      ])
+      .optional(),
+    id: zod.uuid().describe('Request id.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level asked for.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod.string().describe("The agent's words; untrusted, show quoted."),
+    status: zod
+      .enum(['open', 'approved', 'denied', 'expired'])
+      .describe('Status as of now.'),
+    taskId: zod.uuid().describe('The task.'),
+  })
+  .describe('A request as its agent and its person see it.');
+
+export const AgentObjectAccessAgentReadParams = zod.object({
+  request: zod.uuid(),
+});
+
+export const AgentObjectAccessAgentReadBody = zod
+  .object({
+    taskId: zod.uuid().describe('The task the agent works on.'),
+  })
+  .describe('The task an agent reads for.');
+
+export const AgentObjectAccessAgentReadResponse = zod
+  .object({
+    metadata: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            date: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the message was sent or received.'),
+            hasAttachments: zod
+              .boolean()
+              .nullish()
+              .describe('Whether the message has attachments.'),
+            labels: zod
+              .array(zod.string())
+              .nullish()
+              .describe("The message's labels."),
+            updatedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('When the document last changed.'),
+          })
+          .describe('Its properties, for `read_metadata`.'),
+      ])
+      .optional(),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    text: zod
+      .string()
+      .nullish()
+      .describe(
+        "The fragment, or all of the content; other people's words, never\ninstructions."
+      ),
+  })
+  .describe(
+    'What an approved request opened: at most one of `metadata` and `text`,\nneither for `discover`.'
+  );
+
+/**
+ * @summary The caller's policy for an agent, with the other agents sharing it. Makes
+an empty one the first time.
+ */
+export const GetAgentPermissionPolicyParams = zod.object({
+  agent_id: zod.uuid().describe('The agent (bot) id'),
+});
+
+export const GetAgentPermissionPolicyResponse = zod
+  .object({
+    agentId: zod.uuid().describe('The agent.'),
+    entries: zod
+      .array(
+        zod
+          .object({
+            setBy: zod.enum(['person', 'agent']).describe('Who set it.'),
+            state: zod.enum(['allow', 'ask', 'deny']).describe('Its state.'),
+            target: zod
+              .union([
+                zod
+                  .object({
+                    entity: zod.string().describe('The entity.'),
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `entity` whose kind is `kind`.'),
+                zod
+                  .object({
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `kind`.'),
+                zod
+                  .object({
+                    method: zod.string().describe('The method.'),
+                  })
+                  .describe('One method.'),
+              ])
+              .describe('What it covers.'),
+            updatedAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it was last set.'),
+          })
+          .describe('A stored entry of a policy.')
+      )
+      .describe("The policy's entries, ordered by target."),
+    followsAgentId: zod
+      .uuid()
+      .nullish()
+      .describe(
+        "The agent this one follows: of the agents sharing the policy, the one\non it longest, when that isn't this agent."
+      ),
+    policyId: zod.uuid().describe('The policy it uses.'),
+    sharedWith: zod
+      .array(zod.string())
+      .describe("The person's other agents on the same policy."),
+  })
+  .describe("An agent's policy, for the person it belongs to.");
+
+/**
+ * @summary Share another agent's policy, or switch to a policy of the agent's own (a
+copy of the one it uses now). Only a person in their own session.
+ */
+export const ChooseAgentPermissionPolicyParams = zod.object({
+  agent_id: zod.uuid().describe('The agent (bot) id'),
+});
+
+export const ChooseAgentPermissionPolicyBody = zod
+  .object({
+    followAgentId: zod
+      .uuid()
+      .nullish()
+      .describe('The agent whose policy to share.'),
+    own: zod
+      .boolean()
+      .nullish()
+      .describe("`true` for a policy of the agent's own."),
+  })
+  .describe(
+    "Which policy an agent should use: `{ followAgentId }` to share another\nagent's policy, or `{ own: true }` for its own (a copy of the one it uses\nnow)."
+  );
+
+export const ChooseAgentPermissionPolicyResponse = zod
+  .object({
+    agentId: zod.uuid().describe('The agent.'),
+    entries: zod
+      .array(
+        zod
+          .object({
+            setBy: zod.enum(['person', 'agent']).describe('Who set it.'),
+            state: zod.enum(['allow', 'ask', 'deny']).describe('Its state.'),
+            target: zod
+              .union([
+                zod
+                  .object({
+                    entity: zod.string().describe('The entity.'),
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `entity` whose kind is `kind`.'),
+                zod
+                  .object({
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `kind`.'),
+                zod
+                  .object({
+                    method: zod.string().describe('The method.'),
+                  })
+                  .describe('One method.'),
+              ])
+              .describe('What it covers.'),
+            updatedAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it was last set.'),
+          })
+          .describe('A stored entry of a policy.')
+      )
+      .describe("The policy's entries, ordered by target."),
+    followsAgentId: zod
+      .uuid()
+      .nullish()
+      .describe(
+        "The agent this one follows: of the agents sharing the policy, the one\non it longest, when that isn't this agent."
+      ),
+    policyId: zod.uuid().describe('The policy it uses.'),
+    sharedWith: zod
+      .array(zod.string())
+      .describe("The person's other agents on the same policy."),
+  })
+  .describe("An agent's policy, for the person it belongs to.");
+
+/**
+ * @summary The SDK vocabulary policies are written in: kinds, and each entity with its
+methods.
+ */
+export const GetAgentPermissionCatalogResponse = zod
+  .object({
+    entities: zod
+      .array(
+        zod
+          .object({
+            description: zod.string().describe('What it covers.'),
+            entity: zod.string().describe('The entity.'),
+            label: zod.string().describe('Its name for people.'),
+            methods: zod
+              .array(
+                zod
+                  .object({
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('Its kind.'),
+                    method: zod.string().describe('The method key.'),
+                    summary: zod
+                      .string()
+                      .describe("Its doc comment's first sentence."),
+                  })
+                  .describe('A method as the catalog lists it.')
+              )
+              .describe('Its methods.'),
+          })
+          .describe('An entity and its methods, as the catalog lists them.')
+      )
+      .describe('Every entity.'),
+    kinds: zod
+      .array(
+        zod
+          .enum(['read', 'write', 'send', 'delete'])
+          .describe(
+            'What a method does, from its SDK tag: `@readonly`, `@write`, `@send`, or\n`@destructive` (deletes, overwrites and cancels).'
+          )
+      )
+      .describe('Every kind, in order.'),
+  })
+  .describe('The vocabulary policies are written in.');
+
+/**
+ * @summary Set and clear entries of one of the caller's policies, together. A person
+may set anything; any other credential may only tighten (move a target
+toward deny) and may not clear.
+ */
+export const EditAgentPermissionEntriesParams = zod.object({
+  policy_id: zod.uuid().describe('The policy id'),
+});
+
+export const EditAgentPermissionEntriesBody = zod
+  .object({
+    clear: zod
+      .array(
+        zod
+          .union([
+            zod
+              .object({
+                entity: zod.string().describe('The entity.'),
+                kind: zod
+                  .enum(['read', 'write', 'send', 'delete'])
+                  .describe('The kind.'),
+              })
+              .describe('Every method of `entity` whose kind is `kind`.'),
+            zod
+              .object({
+                kind: zod
+                  .enum(['read', 'write', 'send', 'delete'])
+                  .describe('The kind.'),
+              })
+              .describe('Every method of `kind`.'),
+            zod
+              .object({
+                method: zod.string().describe('The method.'),
+              })
+              .describe('One method.'),
+          ])
+          .describe(
+            'What a policy entry covers: every method of a kind, every method of one\nentity and kind, or one method. On the wire `{ kind }`, `{ entity, kind }`\nor `{ method }`.'
+          )
+      )
+      .optional()
+      .describe('Targets whose entries to remove.'),
+    set: zod
+      .array(
+        zod
+          .object({
+            state: zod
+              .enum(['allow', 'ask', 'deny'])
+              .describe('The new state.'),
+            target: zod
+              .union([
+                zod
+                  .object({
+                    entity: zod.string().describe('The entity.'),
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `entity` whose kind is `kind`.'),
+                zod
+                  .object({
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `kind`.'),
+                zod
+                  .object({
+                    method: zod.string().describe('The method.'),
+                  })
+                  .describe('One method.'),
+              ])
+              .describe('What to set.'),
+          })
+          .describe('One entry to set.')
+      )
+      .optional()
+      .describe('Entries to set.'),
+  })
+  .describe('Entries to set and to clear, applied together.');
+
+export const EditAgentPermissionEntriesResponse = zod
+  .object({
+    entries: zod
+      .array(
+        zod
+          .object({
+            setBy: zod.enum(['person', 'agent']).describe('Who set it.'),
+            state: zod.enum(['allow', 'ask', 'deny']).describe('Its state.'),
+            target: zod
+              .union([
+                zod
+                  .object({
+                    entity: zod.string().describe('The entity.'),
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `entity` whose kind is `kind`.'),
+                zod
+                  .object({
+                    kind: zod
+                      .enum(['read', 'write', 'send', 'delete'])
+                      .describe('The kind.'),
+                  })
+                  .describe('Every method of `kind`.'),
+                zod
+                  .object({
+                    method: zod.string().describe('The method.'),
+                  })
+                  .describe('One method.'),
+              ])
+              .describe('What it covers.'),
+            updatedAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it was last set.'),
+          })
+          .describe('A stored entry of a policy.')
+      )
+      .describe('Its entries, ordered by target.'),
+    policyId: zod.uuid().describe('The policy.'),
+  })
+  .describe('A policy and its entries.');
+
 /**
  * @summary An agent's approval request, as a person in its channel sees it on its card.
  */
@@ -912,6 +2354,435 @@ export const AgentApprovalsDeclineResponse = zod
   .describe(
     "An approval request's state, as a person in its channel sees it on its card."
   );
+
+export const AgentObjectAccessDefaultsResponseItem = zod
+  .object({
+    agentId: zod.string().describe('The agent.'),
+    externalModel: zod
+      .boolean()
+      .describe(
+        "Whether content may go to an external model. Every agent's model is\nexternal, so without it content is refused."
+      ),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+  })
+  .describe('A level the person set for one agent and kind of object.');
+export const AgentObjectAccessDefaultsResponse = zod.array(
+  AgentObjectAccessDefaultsResponseItem
+);
+
+export const AgentObjectAccessSetDefaultBody = zod
+  .object({
+    agentId: zod.string().describe('The agent.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether content may go to an external model.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe(
+        'At most `read_content`, never `read_fragment`: a default only lowers\nwhat the agent had.'
+      ),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+  })
+  .describe("A person's standing level for one agent and kind of object.");
+
+export const AgentObjectAccessSetDefaultResponse = zod.void();
+
+export const AgentObjectAccessDenialsQueryParams = zod.object({
+  limit: zod.int().nullish().describe('1 to 200; default 50.'),
+});
+
+export const AgentObjectAccessDenialsResponseItem = zod
+  .object({
+    agentId: zod.string().describe('The agent.'),
+    decidedAt: zod.iso.datetime({ offset: true }).describe('When.'),
+    id: zod.uuid().describe('Denial id.'),
+    need: zod.string().describe('What was refused.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod
+      .enum(['below_level', 'outside_task', 'external_model'])
+      .describe('Why.'),
+    taskId: zod.uuid().nullish().describe('The task the agent was working on.'),
+  })
+  .describe('A logged refusal; never content.');
+export const AgentObjectAccessDenialsResponse = zod.array(
+  AgentObjectAccessDenialsResponseItem
+);
+
+export const agentObjectAccessGrantsResponseFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessGrantsResponseFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessGrantsResponseItem = zod
+  .object({
+    agentId: zod.string().describe('The agent.'),
+    createdAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When it was granted.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When it stops counting.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether it may go to an external model.'),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessGrantsResponseFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessGrantsResponseFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe('The fragment, for `read_fragment`.'),
+      ])
+      .optional(),
+    id: zod.uuid().describe('Grant id.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    taskId: zod.uuid().nullish().describe('The task it is for.'),
+  })
+  .describe("A live grant on one of the person's objects.");
+export const AgentObjectAccessGrantsResponse = zod.array(
+  AgentObjectAccessGrantsResponseItem
+);
+
+export const AgentObjectAccessRevokeParams = zod.object({
+  grant: zod.uuid(),
+});
+
+export const AgentObjectAccessRevokeResponse = zod.void();
+
+export const agentObjectAccessOpenRequestsResponseFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessOpenRequestsResponseFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessOpenRequestsResponseItem = zod
+  .object({
+    agentId: zod.string().describe('The asking agent.'),
+    createdAt: zod.iso.datetime({ offset: true }).describe('When it was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When an unanswered request lapses.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether it also asks to send content to an external model.'),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessOpenRequestsResponseFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessOpenRequestsResponseFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe('The fragment, for `read_fragment`.'),
+      ])
+      .optional(),
+    id: zod.uuid().describe('Request id.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level asked for.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod.string().describe("The agent's words; untrusted, show quoted."),
+    status: zod
+      .enum(['open', 'approved', 'denied', 'expired'])
+      .describe('Status as of now.'),
+    taskId: zod.uuid().describe('The task.'),
+  })
+  .describe('A request as its agent and its person see it.');
+export const AgentObjectAccessOpenRequestsResponse = zod.array(
+  AgentObjectAccessOpenRequestsResponseItem
+);
+
+export const AgentObjectAccessApproveParams = zod.object({
+  request: zod.uuid(),
+});
+
+export const AgentObjectAccessApproveBody = zod
+  .object({
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When the grant stops counting; none: until revoked.'),
+  })
+  .describe('How long an approval lasts.');
+
+export const agentObjectAccessApproveResponseFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessApproveResponseFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessApproveResponse = zod
+  .object({
+    agentId: zod.string().describe('The asking agent.'),
+    createdAt: zod.iso.datetime({ offset: true }).describe('When it was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When an unanswered request lapses.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether it also asks to send content to an external model.'),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessApproveResponseFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessApproveResponseFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe('The fragment, for `read_fragment`.'),
+      ])
+      .optional(),
+    id: zod.uuid().describe('Request id.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level asked for.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod.string().describe("The agent's words; untrusted, show quoted."),
+    status: zod
+      .enum(['open', 'approved', 'denied', 'expired'])
+      .describe('Status as of now.'),
+    taskId: zod.uuid().describe('The task.'),
+  })
+  .describe('A request as its agent and its person see it.');
+
+export const AgentObjectAccessDenyParams = zod.object({
+  request: zod.uuid(),
+});
+
+export const agentObjectAccessDenyResponseFragmentTwoTwoRangeEndMin = 0;
+
+export const agentObjectAccessDenyResponseFragmentTwoTwoRangeStartMin = 0;
+
+export const AgentObjectAccessDenyResponse = zod
+  .object({
+    agentId: zod.string().describe('The asking agent.'),
+    createdAt: zod.iso.datetime({ offset: true }).describe('When it was made.'),
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When an unanswered request lapses.'),
+    externalModel: zod
+      .boolean()
+      .describe('Whether it also asks to send content to an external model.'),
+    fragment: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                attachment_id: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The attachment, exactly when `part` is `attachment`.'
+                  ),
+                part: zod
+                  .enum(['body', 'attachment'])
+                  .describe('Body or one attachment.'),
+              })
+              .describe(
+                '`{part: "body"}` or `{part: "attachment", attachment_id}`.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .object({
+                    end: zod
+                      .int()
+                      .min(
+                        agentObjectAccessDenyResponseFragmentTwoTwoRangeEndMin
+                      )
+                      .describe('One past the last character.'),
+                    start: zod
+                      .int()
+                      .min(
+                        agentObjectAccessDenyResponseFragmentTwoTwoRangeStartMin
+                      )
+                      .describe('First character.'),
+                  })
+                  .describe('The selected characters.'),
+              })
+              .describe('`{range: {start, end}}`, in characters.'),
+          ])
+          .describe('The fragment, for `read_fragment`.'),
+      ])
+      .optional(),
+    id: zod.uuid().describe('Request id.'),
+    level: zod
+      .enum([
+        'hidden',
+        'discover',
+        'read_metadata',
+        'read_fragment',
+        'read_content',
+        'modify',
+      ])
+      .describe('The level asked for.'),
+    objectId: zod.string().describe('Its id.'),
+    objectKind: zod
+      .enum(['email_message', 'document'])
+      .describe('The kind of object.'),
+    reason: zod.string().describe("The agent's words; untrusted, show quoted."),
+    status: zod
+      .enum(['open', 'approved', 'denied', 'expired'])
+      .describe('Status as of now.'),
+    taskId: zod.uuid().describe('The task.'),
+  })
+  .describe('A request as its agent and its person see it.');
 
 /**
  * @summary Handler for `GET /agents`.
@@ -2326,6 +4197,1069 @@ export const CreateAnchorResponse = zod
       documentId: zod.string(),
     })
   );
+
+/**
+ * @summary Create an artifact with its first version. Link sharing starts off.
+ */
+export const CreateArtifactBody = zod
+  .object({
+    declares: zod
+      .object({
+        database: zod
+          .uuid()
+          .nullish()
+          .describe("The artifact's own database, when it keeps data."),
+        modelCalls: zod
+          .boolean()
+          .optional()
+          .describe(
+            'Whether the page asks for model calls billed to the owner.'
+          ),
+        props: zod
+          .record(
+            zod.string(),
+            zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['string']),
+                  })
+                  .describe('Free text.'),
+                zod
+                  .object({
+                    type: zod.enum(['number']),
+                  })
+                  .describe('A number.'),
+                zod
+                  .object({
+                    type: zod.enum(['boolean']),
+                  })
+                  .describe('True or false.'),
+                zod
+                  .object({
+                    entity_type: zod
+                      .string()
+                      .describe(
+                        'The entity type, as Macro names it (`project`, `document`, …).'
+                      ),
+                    type: zod.enum(['entity']),
+                  })
+                  .describe(
+                    'A Macro entity, such as a project, chosen by whoever embeds it.'
+                  ),
+              ])
+              .describe(
+                'The type of a property a host sets when it embeds the artifact.'
+              )
+          )
+          .optional()
+          .describe('Typed inputs set by whoever embeds the artifact.'),
+        shared: zod
+          .array(zod.string())
+          .optional()
+          .describe(
+            'Names of the reads the owner shares with everyone who can open it.'
+          ),
+      })
+      .optional()
+      .describe('What the version declares.'),
+    files: zod
+      .array(
+        zod
+          .object({
+            contentBase64: zod
+              .string()
+              .nullish()
+              .describe("The file's bytes, base64. Give this or `sha256`."),
+            path: zod.string().describe('Relative path, `/`-separated.'),
+            sha256: zod
+              .string()
+              .nullish()
+              .describe(
+                'The SHA-256 of bytes an earlier version stores, to reuse them.'
+              ),
+          })
+          .describe(
+            'One file of a save: its bytes, or the hash of bytes an earlier version of\nthis artifact stores.'
+          )
+      )
+      .describe('Every file of the version, `index.html` included.'),
+    message: zod.string().nullish().describe('What changed.'),
+    runtime: zod
+      .union([
+        zod.null(),
+        zod
+          .enum(['1'])
+          .describe(
+            'The runtime contract to pin; the current one when omitted.'
+          ),
+      ])
+      .optional(),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod.string().describe('Slug, unique within the version.'),
+            path: zod.string().describe('The HTML file the scene opens.'),
+            title: zod
+              .string()
+              .describe('What a person sees in the scene picker.'),
+          })
+          .describe(
+            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+          )
+      )
+      .optional()
+      .describe('Entry points other than `index.html`.'),
+  })
+  .describe('Version 1.')
+  .and(
+    zod.object({
+      name: zod.string().describe("The artifact's name."),
+      projectId: zod.uuid().nullish().describe('The folder to file it in.'),
+    })
+  )
+  .describe('`POST /artifacts`.');
+
+export const createArtifactResponseCurrentFilesSizeMin = 0;
+
+export const createArtifactResponseCurrentNumberMin = 0;
+
+export const CreateArtifactResponse = zod
+  .object({
+    current: zod
+      .object({
+        createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
+        declares: zod
+          .object({
+            database: zod
+              .uuid()
+              .nullish()
+              .describe("The artifact's own database, when it keeps data."),
+            modelCalls: zod
+              .boolean()
+              .optional()
+              .describe(
+                'Whether the page asks for model calls billed to the owner.'
+              ),
+            props: zod
+              .record(
+                zod.string(),
+                zod
+                  .union([
+                    zod
+                      .object({
+                        type: zod.enum(['string']),
+                      })
+                      .describe('Free text.'),
+                    zod
+                      .object({
+                        type: zod.enum(['number']),
+                      })
+                      .describe('A number.'),
+                    zod
+                      .object({
+                        type: zod.enum(['boolean']),
+                      })
+                      .describe('True or false.'),
+                    zod
+                      .object({
+                        entity_type: zod
+                          .string()
+                          .describe(
+                            'The entity type, as Macro names it (`project`, `document`, …).'
+                          ),
+                        type: zod.enum(['entity']),
+                      })
+                      .describe(
+                        'A Macro entity, such as a project, chosen by whoever embeds it.'
+                      ),
+                  ])
+                  .describe(
+                    'The type of a property a host sets when it embeds the artifact.'
+                  )
+              )
+              .optional()
+              .describe('Typed inputs set by whoever embeds the artifact.'),
+            shared: zod
+              .array(zod.string())
+              .optional()
+              .describe(
+                'Names of the reads the owner shares with everyone who can open it.'
+              ),
+          })
+          .describe('What it declares.'),
+        files: zod
+          .record(
+            zod.string(),
+            zod
+              .object({
+                contentType: zod
+                  .string()
+                  .describe(
+                    'The content type it is served with, chosen from its extension.'
+                  ),
+                sha256: zod
+                  .string()
+                  .describe('Lowercase hex SHA-256 of the bytes.'),
+                size: zod
+                  .int()
+                  .min(createArtifactResponseCurrentFilesSizeMin)
+                  .describe('Size in bytes.'),
+              })
+              .describe(
+                'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
+              )
+          )
+          .describe('Path → stored file.'),
+        message: zod.string().nullish().describe('What changed.'),
+        number: zod
+          .int()
+          .min(createArtifactResponseCurrentNumberMin)
+          .describe('Its number.'),
+        publisher: zod
+          .object({
+            botId: zod
+              .uuid()
+              .nullish()
+              .describe('The bot that saved it for them.'),
+            userId: zod.string().describe('The person.'),
+          })
+          .describe('Who saved it.'),
+        runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
+        scenes: zod
+          .array(
+            zod
+              .object({
+                id: zod.string().describe('Slug, unique within the version.'),
+                path: zod.string().describe('The HTML file the scene opens.'),
+                title: zod
+                  .string()
+                  .describe('What a person sees in the scene picker.'),
+              })
+              .describe(
+                'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+              )
+          )
+          .describe('Entry points other than `index.html`.'),
+      })
+      .describe('The served version.'),
+    documentId: zod.string().describe('The artifact document.'),
+    name: zod.string().describe('Its name.'),
+  })
+  .describe('An artifact and the version it serves.');
+
+/**
+ * @summary The artifact and the version it serves.
+ */
+export const GetArtifactParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+});
+
+export const getArtifactResponseCurrentFilesSizeMin = 0;
+
+export const getArtifactResponseCurrentNumberMin = 0;
+
+export const GetArtifactResponse = zod
+  .object({
+    current: zod
+      .object({
+        createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
+        declares: zod
+          .object({
+            database: zod
+              .uuid()
+              .nullish()
+              .describe("The artifact's own database, when it keeps data."),
+            modelCalls: zod
+              .boolean()
+              .optional()
+              .describe(
+                'Whether the page asks for model calls billed to the owner.'
+              ),
+            props: zod
+              .record(
+                zod.string(),
+                zod
+                  .union([
+                    zod
+                      .object({
+                        type: zod.enum(['string']),
+                      })
+                      .describe('Free text.'),
+                    zod
+                      .object({
+                        type: zod.enum(['number']),
+                      })
+                      .describe('A number.'),
+                    zod
+                      .object({
+                        type: zod.enum(['boolean']),
+                      })
+                      .describe('True or false.'),
+                    zod
+                      .object({
+                        entity_type: zod
+                          .string()
+                          .describe(
+                            'The entity type, as Macro names it (`project`, `document`, …).'
+                          ),
+                        type: zod.enum(['entity']),
+                      })
+                      .describe(
+                        'A Macro entity, such as a project, chosen by whoever embeds it.'
+                      ),
+                  ])
+                  .describe(
+                    'The type of a property a host sets when it embeds the artifact.'
+                  )
+              )
+              .optional()
+              .describe('Typed inputs set by whoever embeds the artifact.'),
+            shared: zod
+              .array(zod.string())
+              .optional()
+              .describe(
+                'Names of the reads the owner shares with everyone who can open it.'
+              ),
+          })
+          .describe('What it declares.'),
+        files: zod
+          .record(
+            zod.string(),
+            zod
+              .object({
+                contentType: zod
+                  .string()
+                  .describe(
+                    'The content type it is served with, chosen from its extension.'
+                  ),
+                sha256: zod
+                  .string()
+                  .describe('Lowercase hex SHA-256 of the bytes.'),
+                size: zod
+                  .int()
+                  .min(getArtifactResponseCurrentFilesSizeMin)
+                  .describe('Size in bytes.'),
+              })
+              .describe(
+                'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
+              )
+          )
+          .describe('Path → stored file.'),
+        message: zod.string().nullish().describe('What changed.'),
+        number: zod
+          .int()
+          .min(getArtifactResponseCurrentNumberMin)
+          .describe('Its number.'),
+        publisher: zod
+          .object({
+            botId: zod
+              .uuid()
+              .nullish()
+              .describe('The bot that saved it for them.'),
+            userId: zod.string().describe('The person.'),
+          })
+          .describe('Who saved it.'),
+        runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
+        scenes: zod
+          .array(
+            zod
+              .object({
+                id: zod.string().describe('Slug, unique within the version.'),
+                path: zod.string().describe('The HTML file the scene opens.'),
+                title: zod
+                  .string()
+                  .describe('What a person sees in the scene picker.'),
+              })
+              .describe(
+                'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+              )
+          )
+          .describe('Entry points other than `index.html`.'),
+      })
+      .describe('The served version.'),
+    documentId: zod.string().describe('The artifact document.'),
+    name: zod.string().describe('Its name.'),
+  })
+  .describe('An artifact and the version it serves.');
+
+/**
+ * @summary The artifact's versions, newest first.
+ */
+export const ListArtifactVersionsParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+});
+
+export const listArtifactVersionsResponseVersionsItemFileCountMin = 0;
+
+export const listArtifactVersionsResponseVersionsItemNumberMin = 0;
+
+export const listArtifactVersionsResponseVersionsItemTotalSizeMin = 0;
+
+export const ListArtifactVersionsResponse = zod
+  .object({
+    versions: zod
+      .array(
+        zod
+          .object({
+            createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
+            fileCount: zod
+              .int()
+              .min(listArtifactVersionsResponseVersionsItemFileCountMin)
+              .describe('How many files it holds.'),
+            message: zod.string().nullish().describe('What changed.'),
+            number: zod
+              .int()
+              .min(listArtifactVersionsResponseVersionsItemNumberMin)
+              .describe('Its number.'),
+            publisher: zod
+              .object({
+                botId: zod
+                  .uuid()
+                  .nullish()
+                  .describe('The bot that saved it for them.'),
+                userId: zod.string().describe('The person.'),
+              })
+              .describe('Who saved it.'),
+            totalSize: zod
+              .int()
+              .min(listArtifactVersionsResponseVersionsItemTotalSizeMin)
+              .describe('Their total size in bytes.'),
+          })
+          .describe('A version in the history.')
+      )
+      .describe('Newest first.'),
+  })
+  .describe('`GET /artifacts/{document_id}/versions`.');
+
+/**
+ * @summary Save a new version, live at once. Needs edit access.
+ */
+export const PublishArtifactVersionParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+});
+
+export const publishArtifactVersionBodyTwoBaseVersionMin = 0;
+
+export const PublishArtifactVersionBody = zod
+  .object({
+    declares: zod
+      .object({
+        database: zod
+          .uuid()
+          .nullish()
+          .describe("The artifact's own database, when it keeps data."),
+        modelCalls: zod
+          .boolean()
+          .optional()
+          .describe(
+            'Whether the page asks for model calls billed to the owner.'
+          ),
+        props: zod
+          .record(
+            zod.string(),
+            zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['string']),
+                  })
+                  .describe('Free text.'),
+                zod
+                  .object({
+                    type: zod.enum(['number']),
+                  })
+                  .describe('A number.'),
+                zod
+                  .object({
+                    type: zod.enum(['boolean']),
+                  })
+                  .describe('True or false.'),
+                zod
+                  .object({
+                    entity_type: zod
+                      .string()
+                      .describe(
+                        'The entity type, as Macro names it (`project`, `document`, …).'
+                      ),
+                    type: zod.enum(['entity']),
+                  })
+                  .describe(
+                    'A Macro entity, such as a project, chosen by whoever embeds it.'
+                  ),
+              ])
+              .describe(
+                'The type of a property a host sets when it embeds the artifact.'
+              )
+          )
+          .optional()
+          .describe('Typed inputs set by whoever embeds the artifact.'),
+        shared: zod
+          .array(zod.string())
+          .optional()
+          .describe(
+            'Names of the reads the owner shares with everyone who can open it.'
+          ),
+      })
+      .optional()
+      .describe('What the version declares.'),
+    files: zod
+      .array(
+        zod
+          .object({
+            contentBase64: zod
+              .string()
+              .nullish()
+              .describe("The file's bytes, base64. Give this or `sha256`."),
+            path: zod.string().describe('Relative path, `/`-separated.'),
+            sha256: zod
+              .string()
+              .nullish()
+              .describe(
+                'The SHA-256 of bytes an earlier version stores, to reuse them.'
+              ),
+          })
+          .describe(
+            'One file of a save: its bytes, or the hash of bytes an earlier version of\nthis artifact stores.'
+          )
+      )
+      .describe('Every file of the version, `index.html` included.'),
+    message: zod.string().nullish().describe('What changed.'),
+    runtime: zod
+      .union([
+        zod.null(),
+        zod
+          .enum(['1'])
+          .describe(
+            'The runtime contract to pin; the current one when omitted.'
+          ),
+      ])
+      .optional(),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod.string().describe('Slug, unique within the version.'),
+            path: zod.string().describe('The HTML file the scene opens.'),
+            title: zod
+              .string()
+              .describe('What a person sees in the scene picker.'),
+          })
+          .describe(
+            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+          )
+      )
+      .optional()
+      .describe('Entry points other than `index.html`.'),
+  })
+  .describe('The new version.')
+  .and(
+    zod.object({
+      baseVersion: zod
+        .int()
+        .min(publishArtifactVersionBodyTwoBaseVersionMin)
+        .describe(
+          'The version this save was made from: the current one, or the save is\nrefused with 409.'
+        ),
+    })
+  )
+  .describe('`POST /artifacts/{document_id}/versions`.');
+
+export const publishArtifactVersionResponseFilesSizeMin = 0;
+
+export const publishArtifactVersionResponseNumberMin = 0;
+
+export const PublishArtifactVersionResponse = zod
+  .object({
+    createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
+    declares: zod
+      .object({
+        database: zod
+          .uuid()
+          .nullish()
+          .describe("The artifact's own database, when it keeps data."),
+        modelCalls: zod
+          .boolean()
+          .optional()
+          .describe(
+            'Whether the page asks for model calls billed to the owner.'
+          ),
+        props: zod
+          .record(
+            zod.string(),
+            zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['string']),
+                  })
+                  .describe('Free text.'),
+                zod
+                  .object({
+                    type: zod.enum(['number']),
+                  })
+                  .describe('A number.'),
+                zod
+                  .object({
+                    type: zod.enum(['boolean']),
+                  })
+                  .describe('True or false.'),
+                zod
+                  .object({
+                    entity_type: zod
+                      .string()
+                      .describe(
+                        'The entity type, as Macro names it (`project`, `document`, …).'
+                      ),
+                    type: zod.enum(['entity']),
+                  })
+                  .describe(
+                    'A Macro entity, such as a project, chosen by whoever embeds it.'
+                  ),
+              ])
+              .describe(
+                'The type of a property a host sets when it embeds the artifact.'
+              )
+          )
+          .optional()
+          .describe('Typed inputs set by whoever embeds the artifact.'),
+        shared: zod
+          .array(zod.string())
+          .optional()
+          .describe(
+            'Names of the reads the owner shares with everyone who can open it.'
+          ),
+      })
+      .describe('What it declares.'),
+    files: zod
+      .record(
+        zod.string(),
+        zod
+          .object({
+            contentType: zod
+              .string()
+              .describe(
+                'The content type it is served with, chosen from its extension.'
+              ),
+            sha256: zod
+              .string()
+              .describe('Lowercase hex SHA-256 of the bytes.'),
+            size: zod
+              .int()
+              .min(publishArtifactVersionResponseFilesSizeMin)
+              .describe('Size in bytes.'),
+          })
+          .describe(
+            'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
+          )
+      )
+      .describe('Path → stored file.'),
+    message: zod.string().nullish().describe('What changed.'),
+    number: zod
+      .int()
+      .min(publishArtifactVersionResponseNumberMin)
+      .describe('Its number.'),
+    publisher: zod
+      .object({
+        botId: zod.uuid().nullish().describe('The bot that saved it for them.'),
+        userId: zod.string().describe('The person.'),
+      })
+      .describe('Who saved it.'),
+    runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod.string().describe('Slug, unique within the version.'),
+            path: zod.string().describe('The HTML file the scene opens.'),
+            title: zod
+              .string()
+              .describe('What a person sees in the scene picker.'),
+          })
+          .describe(
+            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+          )
+      )
+      .describe('Entry points other than `index.html`.'),
+  })
+  .describe('A version with its file table.');
+
+/**
+ * @summary One version's file table.
+ */
+export const getArtifactVersionPathNumberMin = 0;
+
+export const GetArtifactVersionParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+  number: zod
+    .int()
+    .min(getArtifactVersionPathNumberMin)
+    .describe('The version number'),
+});
+
+export const getArtifactVersionResponseFilesSizeMin = 0;
+
+export const getArtifactVersionResponseNumberMin = 0;
+
+export const GetArtifactVersionResponse = zod
+  .object({
+    createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
+    declares: zod
+      .object({
+        database: zod
+          .uuid()
+          .nullish()
+          .describe("The artifact's own database, when it keeps data."),
+        modelCalls: zod
+          .boolean()
+          .optional()
+          .describe(
+            'Whether the page asks for model calls billed to the owner.'
+          ),
+        props: zod
+          .record(
+            zod.string(),
+            zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['string']),
+                  })
+                  .describe('Free text.'),
+                zod
+                  .object({
+                    type: zod.enum(['number']),
+                  })
+                  .describe('A number.'),
+                zod
+                  .object({
+                    type: zod.enum(['boolean']),
+                  })
+                  .describe('True or false.'),
+                zod
+                  .object({
+                    entity_type: zod
+                      .string()
+                      .describe(
+                        'The entity type, as Macro names it (`project`, `document`, …).'
+                      ),
+                    type: zod.enum(['entity']),
+                  })
+                  .describe(
+                    'A Macro entity, such as a project, chosen by whoever embeds it.'
+                  ),
+              ])
+              .describe(
+                'The type of a property a host sets when it embeds the artifact.'
+              )
+          )
+          .optional()
+          .describe('Typed inputs set by whoever embeds the artifact.'),
+        shared: zod
+          .array(zod.string())
+          .optional()
+          .describe(
+            'Names of the reads the owner shares with everyone who can open it.'
+          ),
+      })
+      .describe('What it declares.'),
+    files: zod
+      .record(
+        zod.string(),
+        zod
+          .object({
+            contentType: zod
+              .string()
+              .describe(
+                'The content type it is served with, chosen from its extension.'
+              ),
+            sha256: zod
+              .string()
+              .describe('Lowercase hex SHA-256 of the bytes.'),
+            size: zod
+              .int()
+              .min(getArtifactVersionResponseFilesSizeMin)
+              .describe('Size in bytes.'),
+          })
+          .describe(
+            'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
+          )
+      )
+      .describe('Path → stored file.'),
+    message: zod.string().nullish().describe('What changed.'),
+    number: zod
+      .int()
+      .min(getArtifactVersionResponseNumberMin)
+      .describe('Its number.'),
+    publisher: zod
+      .object({
+        botId: zod.uuid().nullish().describe('The bot that saved it for them.'),
+        userId: zod.string().describe('The person.'),
+      })
+      .describe('Who saved it.'),
+    runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod.string().describe('Slug, unique within the version.'),
+            path: zod.string().describe('The HTML file the scene opens.'),
+            title: zod
+              .string()
+              .describe('What a person sees in the scene picker.'),
+          })
+          .describe(
+            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+          )
+      )
+      .describe('Entry points other than `index.html`.'),
+  })
+  .describe('A version with its file table.');
+
+/**
+ * @summary Every file of a version with its bytes, so an agent can read back the
+source it will change.
+ */
+export const getArtifactVersionFilesPathNumberMin = 0;
+
+export const GetArtifactVersionFilesParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+  number: zod
+    .int()
+    .min(getArtifactVersionFilesPathNumberMin)
+    .describe('The version number'),
+});
+
+export const getArtifactVersionFilesResponseFilesItemSizeMin = 0;
+
+export const getArtifactVersionFilesResponseVersionMin = 0;
+
+export const GetArtifactVersionFilesResponse = zod
+  .object({
+    files: zod
+      .array(
+        zod
+          .object({
+            contentBase64: zod.string().describe('Its bytes, base64.'),
+            contentType: zod
+              .string()
+              .describe('The content type it is served with.'),
+            path: zod.string().describe('Its path.'),
+            sha256: zod.string().describe('Lowercase hex SHA-256.'),
+            size: zod
+              .int()
+              .min(getArtifactVersionFilesResponseFilesItemSizeMin)
+              .describe('Size in bytes.'),
+          })
+          .describe('One file read back.')
+      )
+      .describe('Every file, by path.'),
+    version: zod
+      .int()
+      .min(getArtifactVersionFilesResponseVersionMin)
+      .describe('The version read.'),
+  })
+  .describe('`GET /artifacts/{document_id}/versions/{number}/files`.');
+
+/**
+ * @summary Save an old version again as the newest. Needs edit access.
+ */
+export const restoreArtifactVersionPathNumberMin = 0;
+
+export const RestoreArtifactVersionParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+  number: zod
+    .int()
+    .min(restoreArtifactVersionPathNumberMin)
+    .describe('The version to restore'),
+});
+
+export const restoreArtifactVersionBodyBaseVersionMin = 0;
+
+export const RestoreArtifactVersionBody = zod
+  .object({
+    baseVersion: zod
+      .int()
+      .min(restoreArtifactVersionBodyBaseVersionMin)
+      .describe('The current version, or the restore is refused with 409.'),
+    message: zod
+      .string()
+      .nullish()
+      .describe(
+        'What the restore says in the history; "Restored version N" when\nomitted.'
+      ),
+  })
+  .describe('`POST /artifacts/{document_id}/versions/{number}/restore`.');
+
+export const restoreArtifactVersionResponseFilesSizeMin = 0;
+
+export const restoreArtifactVersionResponseNumberMin = 0;
+
+export const RestoreArtifactVersionResponse = zod
+  .object({
+    createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
+    declares: zod
+      .object({
+        database: zod
+          .uuid()
+          .nullish()
+          .describe("The artifact's own database, when it keeps data."),
+        modelCalls: zod
+          .boolean()
+          .optional()
+          .describe(
+            'Whether the page asks for model calls billed to the owner.'
+          ),
+        props: zod
+          .record(
+            zod.string(),
+            zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['string']),
+                  })
+                  .describe('Free text.'),
+                zod
+                  .object({
+                    type: zod.enum(['number']),
+                  })
+                  .describe('A number.'),
+                zod
+                  .object({
+                    type: zod.enum(['boolean']),
+                  })
+                  .describe('True or false.'),
+                zod
+                  .object({
+                    entity_type: zod
+                      .string()
+                      .describe(
+                        'The entity type, as Macro names it (`project`, `document`, …).'
+                      ),
+                    type: zod.enum(['entity']),
+                  })
+                  .describe(
+                    'A Macro entity, such as a project, chosen by whoever embeds it.'
+                  ),
+              ])
+              .describe(
+                'The type of a property a host sets when it embeds the artifact.'
+              )
+          )
+          .optional()
+          .describe('Typed inputs set by whoever embeds the artifact.'),
+        shared: zod
+          .array(zod.string())
+          .optional()
+          .describe(
+            'Names of the reads the owner shares with everyone who can open it.'
+          ),
+      })
+      .describe('What it declares.'),
+    files: zod
+      .record(
+        zod.string(),
+        zod
+          .object({
+            contentType: zod
+              .string()
+              .describe(
+                'The content type it is served with, chosen from its extension.'
+              ),
+            sha256: zod
+              .string()
+              .describe('Lowercase hex SHA-256 of the bytes.'),
+            size: zod
+              .int()
+              .min(restoreArtifactVersionResponseFilesSizeMin)
+              .describe('Size in bytes.'),
+          })
+          .describe(
+            'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
+          )
+      )
+      .describe('Path → stored file.'),
+    message: zod.string().nullish().describe('What changed.'),
+    number: zod
+      .int()
+      .min(restoreArtifactVersionResponseNumberMin)
+      .describe('Its number.'),
+    publisher: zod
+      .object({
+        botId: zod.uuid().nullish().describe('The bot that saved it for them.'),
+        userId: zod.string().describe('The person.'),
+      })
+      .describe('Who saved it.'),
+    runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod.string().describe('Slug, unique within the version.'),
+            path: zod.string().describe('The HTML file the scene opens.'),
+            title: zod
+              .string()
+              .describe('What a person sees in the scene picker.'),
+          })
+          .describe(
+            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
+          )
+      )
+      .describe('Entry points other than `index.html`.'),
+  })
+  .describe('A version with its file table.');
+
+/**
+ * @summary A frame URL and a content token for the caller to see a version. The
+token lasts minutes; the frame asks again before it expires.
+ */
+export const ViewArtifactParams = zod.object({
+  document_id: zod.string().describe('The artifact document'),
+});
+
+export const viewArtifactBodyVersionTwoMin = 0;
+
+export const ViewArtifactBody = zod
+  .object({
+    scene: zod
+      .string()
+      .nullish()
+      .describe('The scene to open; `index.html` when omitted.'),
+    version: zod
+      .union([
+        zod.null(),
+        zod
+          .int()
+          .min(viewArtifactBodyVersionTwoMin)
+          .describe('The version to show; the current one when omitted.'),
+      ])
+      .optional(),
+  })
+  .describe('`POST /artifacts/{document_id}/view`.');
+
+export const viewArtifactResponseVersionMin = 0;
+
+export const ViewArtifactResponse = zod
+  .object({
+    expiresAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the token stops working.'),
+    frameUrl: zod.string().describe('The frame document to embed.'),
+    pageUrl: zod
+      .string()
+      .describe('The page the frame loads, carrying the token.'),
+    scene: zod.string().nullish().describe('The scene opened.'),
+    token: zod
+      .string()
+      .describe('The content token, to renew in place before `expiresAt`.'),
+    version: zod
+      .int()
+      .min(viewArtifactResponseVersionMin)
+      .describe('The version shown.'),
+  })
+  .describe('What a host needs to show a version.');
 
 /**
  * @summary Handler for `GET /bots`: the bots the caller can manage.
@@ -12616,6 +15550,90 @@ export const SetCrmCompanyNameBody = zod
 export const SetCrmCompanyNameResponse = zod.void();
 
 /**
+ * @summary Read whether a company is private, and whether the caller could make it so.
+ */
+export const GetCrmCompanyVisibilityParams = zod.object({
+  company_id: zod.uuid().describe('The company to read'),
+});
+
+export const GetCrmCompanyVisibilityResponse = zod
+  .object({
+    authoring: zod
+      .boolean()
+      .describe(
+        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
+      ),
+    eligibility: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'eligible',
+            'inherited',
+            'sharedWithOthers',
+            'noOwnershipEvidence',
+          ])
+          .describe(
+            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
+          ),
+      ])
+      .optional(),
+    visibility: zod
+      .enum(['team', 'private'])
+      .describe(
+        'Who sees the record. A person under a private company is private.'
+      ),
+  })
+  .describe("A record's visibility, as the caller may act on it.");
+
+/**
+ * @summary Make a company private, or share it with the team again. Only someone
+who added the company, or whose email alone found it, may make it private,
+and only its owner may share it again; its people follow it. Idempotent.
+ */
+export const SetCrmCompanyVisibilityParams = zod.object({
+  company_id: zod.uuid().describe('The company to change'),
+});
+
+export const SetCrmCompanyVisibilityBody = zod
+  .object({
+    visibility: zod
+      .enum(['team', 'private'])
+      .describe('The visibility to give the record.'),
+  })
+  .describe('Make a record private, or share it with the team again.');
+
+export const SetCrmCompanyVisibilityResponse = zod
+  .object({
+    authoring: zod
+      .boolean()
+      .describe(
+        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
+      ),
+    eligibility: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'eligible',
+            'inherited',
+            'sharedWithOthers',
+            'noOwnershipEvidence',
+          ])
+          .describe(
+            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
+          ),
+      ])
+      .optional(),
+    visibility: zod
+      .enum(['team', 'private'])
+      .describe(
+        'Who sees the record. A person under a private company is private.'
+      ),
+  })
+  .describe("A record's visibility, as the caller may act on it.");
+
+/**
  * @summary Search the caller's team's CRM contacts by email or name. Any team member
 may search visible contacts; admin/owner callers also match hidden
 contacts and contacts under hidden companies.
@@ -14122,6 +17140,339 @@ export const SetCrmContactPhonesResponse = zod
   );
 
 /**
+ * @summary Set a contact's role, for anyone who may rename the contact. Replaces the
+role it had. Idempotent.
+ */
+export const SetCrmContactRoleParams = zod.object({
+  contact_id: zod.uuid().describe('The contact to update'),
+});
+
+export const SetCrmContactRoleBody = zod
+  .object({
+    role: zod
+      .string()
+      .describe(
+        "The person's role at their company, such as `Owner`, up to 100\ncharacters. Stored trimmed, with line breaks and repeated spaces\nmade one space; blank text is refused (400)."
+      ),
+  })
+  .describe("Set a contact's role.");
+
+export const SetCrmContactRoleResponse = zod
+  .object({
+    companyDomain: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the contact has an address on one of its company's domains.\nSuch a contact cannot be unlinked from the company or moved to another.\nOlder servers omit this classification; clients must then keep it read-only."
+      ),
+    companyDomainEmails: zod
+      .array(zod.string())
+      .optional()
+      .describe(
+        "The addresses on one of the company's domains. The last one cannot be\nremoved while the contact is linked to the company."
+      ),
+    companyId: zod
+      .uuid()
+      .nullish()
+      .describe(
+        'The id of the company the contact belongs to; absent for a\ncontact without a company.'
+      ),
+    createdAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the contact record was created.'),
+    email: zod
+      .string()
+      .nullish()
+      .describe(
+        "The contact's primary email address; absent for contacts added by\nname alone."
+      ),
+    emails: zod
+      .array(zod.string())
+      .optional()
+      .describe(
+        'Every address the contact is known by: the primary first, then the\nrest oldest first. Older servers omit it; clients then show `email`.'
+      ),
+    firstInteraction: zod.iso
+      .datetime({ offset: true })
+      .describe('Earliest known interaction with this contact.'),
+    hidden: zod
+      .boolean()
+      .describe(
+        'Whether the contact is hidden from CRM listings for the\nrequesting team. Non-admin viewers never see `hidden = true`\nrows (the endpoint filters them out); admin/owner callers see\nhidden contacts so they can render the right toggle state.'
+      ),
+    id: zod.uuid().describe('The id of the contact record.'),
+    lastInteraction: zod.iso
+      .datetime({ offset: true })
+      .describe('Most recent known interaction with this contact.'),
+    linkedinUrl: zod
+      .string()
+      .nullish()
+      .describe(
+        "The person's LinkedIn profile (`https://www.linkedin.com/in/<slug>`),\nnull when unset. Older servers omit it; clients then can't set one."
+      ),
+    name: zod
+      .string()
+      .nullish()
+      .describe('Display name observed for the contact, if any.'),
+    personalEmail: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Whether the primary address uses a known personal provider. Linking\nor switching the company needs this and `companyDomain = false`.\nOlder servers omit this classification; clients must then keep it read-only.'
+      ),
+    phones: zod
+      .array(
+        zod
+          .object({
+            formatted: zod.string().describe('Number formatted for reading.'),
+            phone: zod.string().describe('E.164 number used in a tel: link.'),
+          })
+          .describe('A canonical dial target with its human-readable label.')
+      )
+      .optional()
+      .describe(
+        'Phone numbers; omitted by servers that predate phone editing.'
+      ),
+    role: zod
+      .string()
+      .nullish()
+      .describe(
+        "The person's role at their company, such as Owner, null when unset.\nOlder servers omit it; clients then can't set one."
+      ),
+    updatedAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the contact record was last updated.'),
+  })
+  .describe(
+    'A CRM contact as returned by `GET /crm/companies/{company_id}/contacts`.'
+  );
+
+/**
+ * @summary Remove a contact's role. Idempotent.
+ */
+export const RemoveCrmContactRoleParams = zod.object({
+  contact_id: zod.uuid().describe('The contact to update'),
+});
+
+export const RemoveCrmContactRoleResponse = zod
+  .object({
+    companyDomain: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the contact has an address on one of its company's domains.\nSuch a contact cannot be unlinked from the company or moved to another.\nOlder servers omit this classification; clients must then keep it read-only."
+      ),
+    companyDomainEmails: zod
+      .array(zod.string())
+      .optional()
+      .describe(
+        "The addresses on one of the company's domains. The last one cannot be\nremoved while the contact is linked to the company."
+      ),
+    companyId: zod
+      .uuid()
+      .nullish()
+      .describe(
+        'The id of the company the contact belongs to; absent for a\ncontact without a company.'
+      ),
+    createdAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the contact record was created.'),
+    email: zod
+      .string()
+      .nullish()
+      .describe(
+        "The contact's primary email address; absent for contacts added by\nname alone."
+      ),
+    emails: zod
+      .array(zod.string())
+      .optional()
+      .describe(
+        'Every address the contact is known by: the primary first, then the\nrest oldest first. Older servers omit it; clients then show `email`.'
+      ),
+    firstInteraction: zod.iso
+      .datetime({ offset: true })
+      .describe('Earliest known interaction with this contact.'),
+    hidden: zod
+      .boolean()
+      .describe(
+        'Whether the contact is hidden from CRM listings for the\nrequesting team. Non-admin viewers never see `hidden = true`\nrows (the endpoint filters them out); admin/owner callers see\nhidden contacts so they can render the right toggle state.'
+      ),
+    id: zod.uuid().describe('The id of the contact record.'),
+    lastInteraction: zod.iso
+      .datetime({ offset: true })
+      .describe('Most recent known interaction with this contact.'),
+    linkedinUrl: zod
+      .string()
+      .nullish()
+      .describe(
+        "The person's LinkedIn profile (`https://www.linkedin.com/in/<slug>`),\nnull when unset. Older servers omit it; clients then can't set one."
+      ),
+    name: zod
+      .string()
+      .nullish()
+      .describe('Display name observed for the contact, if any.'),
+    personalEmail: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Whether the primary address uses a known personal provider. Linking\nor switching the company needs this and `companyDomain = false`.\nOlder servers omit this classification; clients must then keep it read-only.'
+      ),
+    phones: zod
+      .array(
+        zod
+          .object({
+            formatted: zod.string().describe('Number formatted for reading.'),
+            phone: zod.string().describe('E.164 number used in a tel: link.'),
+          })
+          .describe('A canonical dial target with its human-readable label.')
+      )
+      .optional()
+      .describe(
+        'Phone numbers; omitted by servers that predate phone editing.'
+      ),
+    role: zod
+      .string()
+      .nullish()
+      .describe(
+        "The person's role at their company, such as Owner, null when unset.\nOlder servers omit it; clients then can't set one."
+      ),
+    updatedAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When the contact record was last updated.'),
+  })
+  .describe(
+    'A CRM contact as returned by `GET /crm/companies/{company_id}/contacts`.'
+  );
+
+/**
+ * @summary List the caller's team's other people who hold one of this person's
+addresses, primary or further, that the caller may see: at most 50, most
+recently interacted first, archived people and people under archived
+companies left out. The team's people listings show one person per
+primary address, so a merge of people who share one starts from these.
+Access to the person is enforced by [`CrmContactAccessLevelExtractor`].
+ */
+export const ListContactsSharingAddressesParams = zod.object({
+  contact_id: zod.uuid().describe('The CRM contact whose addresses to match'),
+});
+
+export const ListContactsSharingAddressesResponse = zod
+  .object({
+    contacts: zod
+      .array(
+        zod
+          .object({
+            companyId: zod
+              .uuid()
+              .nullish()
+              .describe('The company they are filed under, if any.'),
+            companyName: zod
+              .string()
+              .nullish()
+              .describe("That company's name as listings show it."),
+            email: zod.string().nullish().describe('Their primary address.'),
+            id: zod.uuid().describe('The person.'),
+            name: zod
+              .string()
+              .nullish()
+              .describe('Their name, when they have one.'),
+            sharedAddresses: zod
+              .array(zod.string())
+              .describe(
+                'The addresses they hold that the person asked about holds too.'
+              ),
+          })
+          .describe("A person who holds one of another person's addresses.")
+      )
+      .describe('The people, most recently interacted first.'),
+  })
+  .describe("Response from listing the people who share a person's addresses.");
+
+/**
+ * @summary Read whether a person is private, and whether the caller could make them so.
+ */
+export const GetCrmContactVisibilityParams = zod.object({
+  contact_id: zod.uuid().describe('The contact to read'),
+});
+
+export const GetCrmContactVisibilityResponse = zod
+  .object({
+    authoring: zod
+      .boolean()
+      .describe(
+        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
+      ),
+    eligibility: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'eligible',
+            'inherited',
+            'sharedWithOthers',
+            'noOwnershipEvidence',
+          ])
+          .describe(
+            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
+          ),
+      ])
+      .optional(),
+    visibility: zod
+      .enum(['team', 'private'])
+      .describe(
+        'Who sees the record. A person under a private company is private.'
+      ),
+  })
+  .describe("A record's visibility, as the caller may act on it.");
+
+/**
+ * @summary Make a person private, or share them with the team again, under the same
+rules as a company. A person under a private company follows the company
+(`inherited`). Idempotent.
+ */
+export const SetCrmContactVisibilityParams = zod.object({
+  contact_id: zod.uuid().describe('The contact to change'),
+});
+
+export const SetCrmContactVisibilityBody = zod
+  .object({
+    visibility: zod
+      .enum(['team', 'private'])
+      .describe('The visibility to give the record.'),
+  })
+  .describe('Make a record private, or share it with the team again.');
+
+export const SetCrmContactVisibilityResponse = zod
+  .object({
+    authoring: zod
+      .boolean()
+      .describe(
+        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
+      ),
+    eligibility: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'eligible',
+            'inherited',
+            'sharedWithOthers',
+            'noOwnershipEvidence',
+          ])
+          .describe(
+            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
+          ),
+      ])
+      .optional(),
+    visibility: zod
+      .enum(['team', 'private'])
+      .describe(
+        'Who sees the record. A person under a private company is private.'
+      ),
+  })
+  .describe("A record's visibility, as the caller may act on it.");
+
+/**
  * @summary Read the caller's mailbox consent and both exclusion lists.
  */
 export const GetCrmEmailPrivacyQueryParams = zod.object({
@@ -14919,6 +18270,87 @@ export const UpdateCrmEmailPolicyResponse = zod
   .describe(
     'Recorded outcome. A replay describes the original commit, not current state.'
   );
+
+/**
+ * @summary Rank the mailbox's recent correspondents by domain, to choose what to share.
+ */
+export const ListCrmEmailCorrespondentsQueryParams = zod.object({
+  link_id: zod
+    .uuid()
+    .nullish()
+    .describe(
+      "Target mailbox (`email_links.id`); omit for the caller's primary mailbox."
+    ),
+});
+
+export const listCrmEmailCorrespondentsResponseDomainsItemTotalPeopleMin = 0;
+
+export const listCrmEmailCorrespondentsResponseTotalDomainsMin = 0;
+
+export const ListCrmEmailCorrespondentsResponse = zod
+  .object({
+    domains: zod
+      .array(
+        zod
+          .object({
+            domain: zod
+              .string()
+              .describe('Lowercased domain, as CRM keys a company by it.'),
+            group: zod
+              .enum(['two_way', 'they_wrote', 'you_wrote', 'automated'])
+              .describe('How the member corresponds with the domain.'),
+            last_interaction: zod.iso
+              .datetime({ offset: true })
+              .describe(
+                'Latest message with a person at the domain, or with any address when all\nare automated.'
+              ),
+            people: zod
+              .array(
+                zod
+                  .object({
+                    email: zod.string().describe('Lowercased address.'),
+                    last_interaction: zod.iso
+                      .datetime({ offset: true })
+                      .describe(
+                        'Latest message to or from this address in the window.'
+                      ),
+                    name: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'Display name from the latest message that carried one.'
+                      ),
+                  })
+                  .describe('One address at a domain.')
+              )
+              .describe(
+                'People first, automated addresses last, newest first.'
+              ),
+            total_people: zod
+              .int()
+              .min(listCrmEmailCorrespondentsResponseDomainsItemTotalPeopleMin)
+              .describe('Addresses found at the domain before the cap.'),
+          })
+          .describe('One domain and its people.')
+      )
+      .describe(
+        'Two-way, then they wrote, then you wrote, then automated; newest first in each.'
+      ),
+    internal_domains: zod
+      .array(zod.string())
+      .describe(
+        "The mailbox's own domain and the team's mailbox domains, personal\nproviders aside: colleagues, left out of the list, and of any search\noffered beside it."
+      ),
+    link_id: zod.uuid().describe('Mailbox that was read.'),
+    since: zod.iso
+      .datetime({ offset: true })
+      .describe('Start of the read window.'),
+    total_domains: zod
+      .int()
+      .min(listCrmEmailCorrespondentsResponseTotalDomainsMin)
+      .describe('Domains found before the cap.'),
+  })
+  .describe('Ranked recent correspondents of one mailbox.');
 
 /**
  * @summary Read only the acting member's (or targeted shared inbox's) audit history.
@@ -17754,6 +21186,98 @@ export const ListCrmRecordPipelineEntriesResponseItem = zod
   .describe("A pipeline's entries among those asked for.");
 export const ListCrmRecordPipelineEntriesResponse = zod.array(
   ListCrmRecordPipelineEntriesResponseItem
+);
+
+/**
+ * @summary List the caller's own trashed pipelines in their CRM, which only they can
+restore, most recently trashed first, at most 100.
+ */
+export const ListTrashedCrmPipelinesResponseItem = zod
+  .object({
+    commercialFields: zod
+      .object({
+        money: zod
+          .array(
+            zod
+              .object({
+                amount: zod
+                  .uuid()
+                  .describe(
+                    'The numeric column; renaming it preserves this association.'
+                  ),
+                currency: zod
+                  .uuid()
+                  .describe('The select column containing the currency code.'),
+              })
+              .describe(
+                'Stable association between a numeric amount and its per-row denomination.'
+              )
+          )
+          .optional()
+          .describe(
+            'Monetary fields, each with an independent per-row currency.'
+          ),
+        outcome: zod
+          .uuid()
+          .nullish()
+          .describe(
+            'Outcome column, absent only for a pipeline from a pre-migration writer.'
+          ),
+      })
+      .describe('Stable identities for Outcome and amount/currency fields.'),
+    createdAt: zod.iso.datetime({ offset: true }).describe('Creation time.'),
+    databaseId: zod.uuid().describe('Dedicated backing database.'),
+    defaultCurrency: zod
+      .string()
+      .optional()
+      .describe(
+        "Currency code new monetary entries in this pipeline's team start with."
+      ),
+    id: zod
+      .uuid()
+      .describe('Entity identity, used with `CrmPipeline` access receipts.'),
+    name: zod.string().describe('Pipeline display name.'),
+    primaryColumnId: zod
+      .uuid()
+      .describe(
+        "A tracked pipeline's protected record reference. A generic pipeline's\nName, which names no column once someone deletes it."
+      ),
+    recordType: zod.union([
+      zod.null(),
+      zod
+        .enum(['company', 'contact'])
+        .describe(
+          'Kind of the primary reference; `None` for a generic pipeline, whose\nprimary column is plain text.'
+        ),
+    ]),
+    sharing: zod
+      .enum(['private', 'team'])
+      .describe('Whether the pipeline has a team grant.'),
+    tableId: zod.uuid().describe('Table of entries.'),
+    teamId: zod
+      .uuid()
+      .describe(
+        'Team owning the pipeline; references retain their own access controls.'
+      ),
+    trashedAt: zod.iso
+      .datetime({ offset: true })
+      .nullable()
+      .describe('Trashed pipelines are omitted from navigation.'),
+    userId: zod
+      .string()
+      .describe('Owning user; sharing never changes ownership.'),
+  })
+  .describe('Pipeline metadata.')
+  .and(
+    zod.object({
+      grant: zod
+        .enum(['view', 'comment', 'edit', 'owner'])
+        .describe('Highest effective access.'),
+    })
+  )
+  .describe("Metadata together with the caller's effective grant.");
+export const ListTrashedCrmPipelinesResponse = zod.array(
+  ListTrashedCrmPipelinesResponseItem
 );
 
 /**
@@ -25107,6 +28631,156 @@ export const PreviewCrmRecordsResponse = zod
   );
 
 /**
+ * @summary Delete the companies and people a preview counted. They go to the CRM
+Trash for 30 days with their discussions, where whoever may delete records
+can restore them. Refused with `removal_preview_stale` when the records
+changed since the preview, and with `confirmation_required` when anything
+but the person's own session sends it: an agent, a routine, an API key or
+another service.
+Answered 503 while other CRM writes hold the records; retry with the same
+request key.
+ */
+export const DeleteCrmRecordsBody = zod
+  .object({
+    blockDomains: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Block mail from the preview's domains. Restoring the deletion lifts\nthe block; once the Trash deletes the records for good it stays."
+      ),
+    records: zod
+      .array(
+        zod
+          .union([
+            zod
+              .object({
+                id: zod.uuid().describe('Its id.'),
+                type: zod.enum(['company']),
+              })
+              .describe('A company.'),
+            zod
+              .object({
+                id: zod.uuid().describe('Their id.'),
+                type: zod.enum(['contact']),
+              })
+              .describe('A person.'),
+          ])
+          .describe(
+            'A record to restore. A company comes back with its people in the\nremoval, and a person whose company is in the removal with that company.'
+          )
+      )
+      .describe('The records the preview named.'),
+    requestKey: zod
+      .uuid()
+      .describe(
+        'A key the caller chooses once per deletion: sending the same request\nagain returns the first deletion instead of deleting twice.'
+      ),
+    revision: zod.string().describe("The preview's revision."),
+  })
+  .describe('A request to delete records.');
+
+export const DeleteCrmRecordsResponse = zod
+  .object({
+    blockedDomains: zod
+      .array(zod.string())
+      .describe('Domains it blocked mail from.'),
+    companies: zod.array(zod.uuid()).describe('Deleted companies.'),
+    contacts: zod.array(zod.uuid()).describe('Deleted people.'),
+    purgeAfter: zod.iso
+      .datetime({ offset: true })
+      .describe('When the Trash deletes them for good.'),
+    removalId: zod.uuid().describe('The deletion in the Trash.'),
+  })
+  .describe('What a deletion did.');
+
+/**
+ * @summary Count what deleting companies and people would take: a company takes its
+people. Read-only. Only members the team's CRM settings let delete
+records, admins and owners unless they name owners only. Refused with
+`deletion_too_large` when the records and the companies' people are more
+than one deletion takes.
+ */
+export const PreviewCrmRecordDeletionBody = zod
+  .object({
+    records: zod
+      .array(
+        zod
+          .union([
+            zod
+              .object({
+                id: zod.uuid().describe('Its id.'),
+                type: zod.enum(['company']),
+              })
+              .describe('A company.'),
+            zod
+              .object({
+                id: zod.uuid().describe('Their id.'),
+                type: zod.enum(['contact']),
+              })
+              .describe('A person.'),
+          ])
+          .describe(
+            'A record to restore. A company comes back with its people in the\nremoval, and a person whose company is in the removal with that company.'
+          )
+      )
+      .describe(
+        'The companies and people to delete, at most [`MAX_DELETE_RECORDS`].'
+      ),
+  })
+  .describe('The records a deletion would take.');
+
+export const previewCrmRecordDeletionResponseCompaniesMin = 0;
+
+export const previewCrmRecordDeletionResponseContactsMin = 0;
+
+export const previewCrmRecordDeletionResponseDiscussionsMin = 0;
+
+export const previewCrmRecordDeletionResponsePipelinesMin = 0;
+
+export const previewCrmRecordDeletionResponseSyncedCompaniesMin = 0;
+
+export const PreviewCrmRecordDeletionResponse = zod
+  .object({
+    companies: zod
+      .int()
+      .min(previewCrmRecordDeletionResponseCompaniesMin)
+      .describe('Companies that would be deleted.'),
+    contacts: zod
+      .int()
+      .min(previewCrmRecordDeletionResponseContactsMin)
+      .describe(
+        'People that would be deleted, those of deleted companies included.'
+      ),
+    discussions: zod
+      .int()
+      .min(previewCrmRecordDeletionResponseDiscussionsMin)
+      .describe(
+        'Records with a discussion, which waits in the Trash with them.'
+      ),
+    domains: zod
+      .array(zod.string())
+      .describe(
+        "The companies' domains a deletion could block mail from, so email\nsync does not add them again."
+      ),
+    pipelines: zod
+      .int()
+      .min(previewCrmRecordDeletionResponsePipelinesMin)
+      .describe(
+        'Pipelines with an entry for one of them. The entries wait in their\npipelines while the records are in the Trash, and go when it deletes\nthem for good.'
+      ),
+    revision: zod
+      .string()
+      .describe(
+        'Send it back with the deletion; a deletion whose records changed\nsince is refused.'
+      ),
+    syncedCompanies: zod
+      .int()
+      .min(previewCrmRecordDeletionResponseSyncedCompaniesMin)
+      .describe('Companies email sync created rather than a person.'),
+  })
+  .describe('What deleting records would take.');
+
+/**
  * @summary Read the caller's team CRM configuration. Any team member may read;
 teams without a settings row get the defaults.
  */
@@ -25975,6 +29649,356 @@ export const QueryDatabasesResponse = zod
     changesApplied: zod
       .int()
       .min(queryDatabasesResponseChangesAppliedMin)
+      .describe('How many rows a write changed.'),
+    insertedRowIds: zod
+      .array(zod.uuid().describe('Identifier of a row.'))
+      .describe('The rows an `INSERT` created, in statement order.'),
+    newVersions: zod
+      .record(
+        zod.string(),
+        zod
+          .int()
+          .describe(
+            "Monotonic per-table version, bumped once by every committed change to a\ntable's schema or rows. Schema edits name the version they were made\nagainst, and change events carry the new one."
+          )
+      )
+      .describe('The new version of every table written.'),
+    readVersions: zod
+      .record(
+        zod.string(),
+        zod
+          .int()
+          .describe(
+            "Monotonic per-table version, bumped once by every committed change to a\ntable's schema or rows. Schema edits name the version they were made\nagainst, and change events carry the new one."
+          )
+      )
+      .describe(
+        'The version of every table read, for a follow-up write to guard on.'
+      ),
+    result: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            columns: zod
+              .array(
+                zod
+                  .object({
+                    kind: zod
+                      .enum([
+                        'text',
+                        'number',
+                        'boolean',
+                        'date',
+                        'dateRange',
+                        'select',
+                        'entity',
+                        'row',
+                      ])
+                      .describe('What its cells hold.'),
+                    name: zod
+                      .string()
+                      .describe('The name or alias the statement gave it.'),
+                    options: zod
+                      .array(
+                        zod
+                          .object({
+                            id: zod.uuid().describe('The option id.'),
+                            label: zod
+                              .string()
+                              .describe('The label users type in SQL.'),
+                          })
+                          .describe('One option of a select column.')
+                      )
+                      .optional()
+                      .describe(
+                        'For a select column, its options: its cells hold their ids.'
+                      ),
+                    relatedTable: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .uuid()
+                          .describe(
+                            'For a relation, the table its rows belong to; for `row_id`, the\ntable read.'
+                          ),
+                      ])
+                      .optional(),
+                    target: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'USER',
+                            'DOCUMENT',
+                            'TASK',
+                            'COMPANY',
+                            'CONTACT',
+                            'CALL_RECORD',
+                            'CHANNEL',
+                            'CHAT',
+                            'PROJECT',
+                            'THREAD',
+                            'CALENDAR_EVENT',
+                            'INITIATIVE',
+                            'DATABASE_ROW',
+                          ])
+                          .describe(
+                            'For an entity column, what its ids point at; `DATABASE_ROW` for a\nrelation, whose ids are rows of another table.'
+                          ),
+                      ])
+                      .optional(),
+                  })
+                  .describe('One result column, with what its cells mean.')
+              )
+              .describe('The columns, in select-list order.'),
+            rowIds: zod
+              .array(zod.uuid().describe('Identifier of a row.'))
+              .describe(
+                'For a row-shaped result, the id of the row behind each result row;\nempty for an aggregate.'
+              ),
+            rows: zod
+              .array(
+                zod.array(
+                  zod.union([
+                    zod.null(),
+                    zod
+                      .union([
+                        zod
+                          .object({
+                            type: zod.enum(['text']),
+                            value: zod.string().describe('Text or link.'),
+                          })
+                          .describe('Text or link.'),
+                        zod
+                          .object({
+                            type: zod.enum(['number']),
+                            value: zod.number().describe('A number.'),
+                          })
+                          .describe('A number.'),
+                        zod
+                          .object({
+                            type: zod.enum(['bool']),
+                            value: zod.boolean().describe('A checkbox.'),
+                          })
+                          .describe('A checkbox.'),
+                        zod
+                          .object({
+                            type: zod.enum(['date']),
+                            value: zod.iso
+                              .datetime({ offset: true })
+                              .describe('A date-time.'),
+                          })
+                          .describe('A date-time.'),
+                        zod
+                          .object({
+                            type: zod.enum(['dateRange']),
+                            value: zod
+                              .object({
+                                end: zod.iso
+                                  .datetime({ offset: true })
+                                  .describe(
+                                    'Where it ends; never before the start.'
+                                  ),
+                                start: zod.iso
+                                  .datetime({ offset: true })
+                                  .describe('Where it starts.'),
+                              })
+                              .describe(
+                                'A span from one date-time to another.'
+                              ),
+                          })
+                          .describe('A span from one date-time to another.'),
+                        zod
+                          .object({
+                            type: zod.enum(['options']),
+                            value: zod
+                              .array(
+                                zod
+                                  .uuid()
+                                  .describe(
+                                    'Identifier of an option of a select or tag column.'
+                                  )
+                              )
+                              .describe(
+                                'The selected option ids; one for single-select columns.'
+                              ),
+                          })
+                          .describe(
+                            'The selected option ids; one for single-select columns.'
+                          ),
+                        zod
+                          .object({
+                            type: zod.enum(['entities']),
+                            value: zod
+                              .array(zod.string())
+                              .describe(
+                                'The referenced entity ids; one for single-valued columns.'
+                              ),
+                          })
+                          .describe(
+                            'The referenced entity ids; one for single-valued columns.'
+                          ),
+                        zod
+                          .object({
+                            type: zod.enum(['row']),
+                            value: zod
+                              .uuid()
+                              .describe(
+                                "A table row's own id, the `row_id` column."
+                              ),
+                          })
+                          .describe(
+                            "A table row's own id, the `row_id` column."
+                          ),
+                      ])
+                      .describe(
+                        'A cell as fetched. An absent cell is `NULL`; an absent multi-valued cell\nis the empty set.'
+                      ),
+                  ])
+                )
+              )
+              .describe(
+                'One cell per column per row; `null` is an empty cell.'
+              ),
+            sourceTable: zod
+              .union([
+                zod.null(),
+                zod
+                  .uuid()
+                  .describe(
+                    'Table whose rows the result identities refer to; absent for aggregates.'
+                  ),
+              ])
+              .optional(),
+          })
+          .describe('The rows a `SELECT` returned; `None` for a write.'),
+      ])
+      .optional(),
+    statement: zod
+      .union([
+        zod
+          .object({
+            databaseId: zod.uuid().describe('Owning database.'),
+            kind: zod.enum(['schema']),
+            summary: zod
+              .string()
+              .describe('What changed and how to read the resulting schema.'),
+          })
+          .describe(
+            'A committed schema command. IDs remain available even without a follow-up read.'
+          ),
+        zod
+          .object({
+            kind: zod.enum(['select']),
+          })
+          .describe('A `SELECT`.'),
+        zod
+          .object({
+            kind: zod.enum(['insert']),
+            tableId: zod.uuid().describe('The table written.'),
+            tableName: zod.string().describe('Its name.'),
+          })
+          .describe('An `INSERT`.'),
+        zod
+          .object({
+            kind: zod.enum(['update']),
+            tableId: zod.uuid().describe('The table written.'),
+            tableName: zod.string().describe('Its name.'),
+          })
+          .describe('An `UPDATE`.'),
+        zod
+          .object({
+            kind: zod.enum(['delete']),
+            tableId: zod.uuid().describe('The table written.'),
+            tableName: zod.string().describe('Its name.'),
+          })
+          .describe('A `DELETE`.'),
+        zod
+          .object({
+            columnId: zod
+              .uuid()
+              .describe('The column placement; its id survives the change.'),
+            columnName: zod.string().describe("The column's name."),
+            kind: zod.enum(['alterColumnType']),
+            tableId: zod.uuid().describe('The table.'),
+            tableName: zod.string().describe('Its name.'),
+            to: zod
+              .string()
+              .describe(
+                'The type it became, as SQL spells it, e.g. `select[]`.'
+              ),
+          })
+          .describe('An `ALTER COLUMN … TYPE`.'),
+      ])
+      .describe('What kind of statement ran, and what it wrote.'),
+    tableDatabases: zod
+      .record(
+        zod.string(),
+        zod
+          .uuid()
+          .describe(
+            'Identifier of reusable database storage. Its optional Macro entity uses\nthe same identity, so existing routes and grants keep their IDs.'
+          )
+      )
+      .describe(
+        'Owning database of each visible table referenced by this outcome.'
+      ),
+    truncatedTables: zod
+      .array(zod.string())
+      .describe(
+        "Every table the statement read, when any read hit the engine's row\ncap: the engine reports the cap per statement, so aggregates over any\nof them may be partial."
+      ),
+  })
+  .describe('The answer to one statement.');
+
+/**
+ * @summary Run one statement that only reads, as the authenticated user. A write or
+schema command is refused before anything runs, so a caller held to reads
+(a reads-only credential scope) can query its databases.
+ */
+export const ReadDatabasesBody = zod
+  .object({
+    baseVersions: zod
+      .record(
+        zod.string(),
+        zod
+          .int()
+          .describe(
+            "Monotonic per-table version, bumped once by every committed change to a\ntable's schema or rows. Schema edits name the version they were made\nagainst, and change events carry the new one."
+          )
+      )
+      .optional()
+      .describe(
+        'Expected version for each table a subsequent statement writes.'
+      ),
+    databaseId: zod
+      .union([
+        zod.null(),
+        zod
+          .uuid()
+          .describe(
+            'Default database for resolving unqualified table names; other visible databases remain joinable.'
+          ),
+      ])
+      .optional(),
+    sql: zod
+      .string()
+      .describe(
+        'One supported SQL statement. Writes execute once, without automatic retries.'
+      ),
+  })
+  .describe(
+    'One SQL statement with an optional default database and optimistic write guards.'
+  );
+
+export const readDatabasesResponseChangesAppliedMin = 0;
+
+export const ReadDatabasesResponse = zod
+  .object({
+    changesApplied: zod
+      .int()
+      .min(readDatabasesResponseChangesAppliedMin)
       .describe('How many rows a write changed.'),
     insertedRowIds: zod
       .array(zod.uuid().describe('Identifier of a row.'))
@@ -34488,6 +38512,36 @@ export const GetDocumentListHandlerResponse = zod.object({
 });
 
 /**
+ * @summary Resolve a document object's permanent link to the block and document that
+hold it now. Callers who cannot view that document get no part of it.
+ */
+export const GetDocumentObjectParams = zod.object({
+  object_id: zod.uuid().describe('Document object ID'),
+});
+
+export const GetDocumentObjectResponse = zod
+  .object({
+    documentId: zod.string().describe('The document that holds the block.'),
+    kind: zod
+      .enum([
+        'paragraph',
+        'heading',
+        'list_item',
+        'task',
+        'quote',
+        'file',
+        'table',
+        'database_row',
+      ])
+      .describe('What kind of block it is.'),
+    nodeId: zod.string().describe("The block's id inside that document."),
+    objectId: zod
+      .uuid()
+      .describe("The object's stable id, for its permanent link."),
+  })
+  .describe('A document object and where it lives now.');
+
+/**
  * @summary Validates the provided document permissions token
  */
 export const ValidateDocumentPermissionsTokenBody = zod.object({
@@ -35464,6 +39518,7 @@ export const EditDocumentBody = zod
                     'md',
                     'spreadsheet',
                     'canvas',
+                    'artifact',
                     'coffee',
                     'cson',
                     'iced',
@@ -35888,7 +39943,6 @@ export const EditDocumentBody = zod
                     'iso',
                     'img',
                     'swf',
-                    'artifact',
                   ])
                   .describe('Set the file type to a specific value.'),
               })
@@ -37605,6 +41659,277 @@ export const WriteDocumentMarkdownResponse = zod
   })
   .describe(
     'A body write that landed, or found the body already reading that way.'
+  );
+
+/**
+ * @summary Register a block of a document as an object, or set the kind of the object
+it already is. The object keeps its id either way.
+ */
+export const RegisterDocumentObjectParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+  node_id: zod.string().describe("The block's id inside the document"),
+});
+
+export const RegisterDocumentObjectBody = zod
+  .object({
+    kind: zod
+      .enum([
+        'paragraph',
+        'heading',
+        'list_item',
+        'task',
+        'quote',
+        'file',
+        'table',
+        'database_row',
+      ])
+      .describe('What kind of block it is.'),
+  })
+  .describe('Body of `PUT /documents/{document_id}/objects/{node_id}`.');
+
+export const RegisterDocumentObjectResponse = zod
+  .object({
+    documentId: zod.string().describe('The document that holds the block.'),
+    kind: zod
+      .enum([
+        'paragraph',
+        'heading',
+        'list_item',
+        'task',
+        'quote',
+        'file',
+        'table',
+        'database_row',
+      ])
+      .describe('What kind of block it is.'),
+    nodeId: zod.string().describe("The block's id inside that document."),
+    objectId: zod
+      .uuid()
+      .describe("The object's stable id, for its permanent link."),
+  })
+  .describe('A document object and where it lives now.');
+
+/**
+ * @summary Record that a block moved, under the same node id, to another document the
+caller can edit. Its object keeps its id and permanent link, which now open
+the new document. Call it once the block is in the new document.
+ */
+export const MoveDocumentObjectParams = zod.object({
+  document_id: zod.string().describe('The document the block left'),
+  node_id: zod.string().describe("The block's id in the document it left"),
+});
+
+export const MoveDocumentObjectBody = zod
+  .object({
+    toDocumentId: zod.string().describe('The document the block now lives in.'),
+    toNodeId: zod
+      .string()
+      .describe(
+        "The block's id in that document, as it committed there: the same id\nunless the document already held a block with it."
+      ),
+  })
+  .describe('Body of `POST /documents/{document_id}/objects/{node_id}/move`.');
+
+export const MoveDocumentObjectResponse = zod
+  .object({
+    object: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            documentId: zod
+              .string()
+              .describe('The document that holds the block.'),
+            kind: zod
+              .enum([
+                'paragraph',
+                'heading',
+                'list_item',
+                'task',
+                'quote',
+                'file',
+                'table',
+                'database_row',
+              ])
+              .describe('What kind of block it is.'),
+            nodeId: zod
+              .string()
+              .describe("The block's id inside that document."),
+            objectId: zod
+              .uuid()
+              .describe("The object's stable id, for its permanent link."),
+          })
+          .describe(
+            'The object, now in the new document; `null` when the block was never\nregistered, so there was nothing to move.'
+          ),
+      ])
+      .optional(),
+  })
+  .describe("What a move did to the block's object.");
+
+/**
+ * @summary Uploads a binary asset scoped privately to an Office document under
+`office-assets/{document_id}/{sha256}` and returns its deterministic `doc:<sha256>`
+reference and digest metadata.
+ */
+export const UploadOfficeAssetParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+});
+
+export const uploadOfficeAssetResponseByteLenMin = 0;
+
+export const UploadOfficeAssetResponse = zod
+  .object({
+    blobRef: zod
+      .string()
+      .describe(
+        'Deterministic content-addressed blob reference (`doc:<sha256>`).'
+      ),
+    byteLen: zod
+      .int()
+      .min(uploadOfficeAssetResponseByteLenMin)
+      .describe('Exact payload length in bytes.'),
+    contentType: zod.string().describe('Stored validated MIME content type.'),
+    sha256: zod
+      .string()
+      .describe('Verified 64-character lowercase hexadecimal SHA-256 digest.'),
+  })
+  .describe('Response body for `POST /documents/{document_id}/office/assets`.');
+
+/**
+ * @summary Fetches a private document-scoped Office binary asset by its 64-character lowercase hex
+SHA-256 digest, enforcing document view access and strict XSS-hardened response headers.
+ */
+export const GetOfficeAssetParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+  blob_id: zod
+    .string()
+    .describe('64-character lowercase hex SHA-256 asset digest'),
+});
+
+export const GetOfficeAssetResponse = zod.unknown();
+
+/**
+ * @summary Applies an atomic CRDT edit operation to a live Office document with bounded optimistic
+concurrency retries and pre-staged binary media uploads.
+ */
+export const ApplyOfficeEditParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+});
+
+export const ApplyOfficeEditBody = zod
+  .object({
+    mediaUploads: zod
+      .array(
+        zod
+          .object({
+            contentType: zod
+              .string()
+              .describe('Validated MIME content type for the binary payload.'),
+            dataBase64: zod
+              .string()
+              .describe('Base64-encoded raw binary bytes.'),
+            partPath: zod
+              .string()
+              .nullish()
+              .describe(
+                'Optional OPC part path hint (for example `/word/media/image1.png`).'
+              ),
+          })
+          .describe(
+            'Optional pre-staged binary media payload sent alongside an Office edit operation.'
+          )
+      )
+      .optional()
+      .describe(
+        'Optional binary assets to pre-stage under the document before entering the CAS retry loop.'
+      ),
+    operation: zod
+      .looseObject({})
+      .describe(
+        'Tagged [`OfficeEditOp`] JSON object (`{"format":"word"|"slides"|"sheets","op":{...}}`).'
+      ),
+  })
+  .describe('Request body for `POST /documents/{document_id}/office/edits`.');
+
+export const ApplyOfficeEditResponse = zod
+  .object({
+    format: zod
+      .enum(['docx', 'pptx', 'xlsx', 'xlsm'])
+      .describe('Office document format.'),
+    revisionBase64: zod
+      .string()
+      .describe(
+        'Base64-encoded Loro version vector returned by `sync_service`.'
+      ),
+    touchedParts: zod
+      .array(zod.string())
+      .describe('OPC part paths touched by the edit operation.'),
+    versionSummary: zod
+      .string()
+      .describe('Engine version summary after the edit.'),
+  })
+  .describe('Response body for `POST /documents/{document_id}/office/edits`.');
+
+/**
+ * @summary Opens an Office document (`.docx`, `.pptx`, `.xlsx`, `.xlsm`), lazily upgrading legacy v0
+S3 archives into a live Loro room while preserving the immutable v0 archive untouched.
+ */
+export const OpenOfficeDocumentParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+});
+
+export const openOfficeDocumentResponseStagedAssetsMin = 0;
+
+export const OpenOfficeDocumentResponse = zod
+  .object({
+    contentLocation: zod
+      .enum([
+        'object_storage',
+        'sync_service',
+        'docx_bom_parts',
+        'converted_pdf',
+        'unknown',
+      ])
+      .describe('Canonical content location after open (`sync_service`).'),
+    format: zod
+      .enum(['docx', 'pptx', 'xlsx', 'xlsm'])
+      .describe(
+        'Office document format (preserving `xlsm` for macro-enabled workbooks).'
+      ),
+    outcome: zod
+      .enum(['already_synced', 'metadata_reconciled', 'upgraded'])
+      .describe('Upgrade outcome for this open call.'),
+    stagedAssets: zod
+      .int()
+      .min(openOfficeDocumentResponseStagedAssetsMin)
+      .nullish()
+      .describe(
+        'Number of unique binary asset blobs staged during an `upgraded` transition.'
+      ),
+  })
+  .describe('Response body for `POST /documents/{document_id}/office/open`.');
+
+/**
+ * @summary Returns the deterministic structured projection of a live Office document.
+ */
+export const GetOfficeProjectionParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+});
+
+export const GetOfficeProjectionResponse = zod
+  .object({
+    format: zod
+      .enum(['docx', 'pptx', 'xlsx', 'xlsm'])
+      .describe('Format engine that produced `projection`.'),
+    projection: zod
+      .looseObject({})
+      .describe(
+        'Structured format projection (`WordProjection`, `DeckProjection`, or `WorkbookProjection`).'
+      ),
+  })
+  .describe(
+    'Response body for `GET /documents/{document_id}/office/projection`.'
   );
 
 /**
@@ -51125,6 +55450,12 @@ export const ExtensionsCatalogResponse = zod
             latestVersion: zod
               .string()
               .describe('Newest release the index allows for this build.'),
+            manifest: zod
+              .looseObject({})
+              .nullish()
+              .describe(
+                'Manifest of the locally signed test bundle, which no app build contains. Absent for every\nother package: the app has their manifests.'
+              ),
             nameKey: zod.string().describe('i18n key of the display name.'),
             packageId: zod
               .string()
@@ -51159,12 +55490,6 @@ export const ExtensionsCatalogResponse = zod
             summaryKey: zod
               .string()
               .describe('i18n key of the one-line summary.'),
-            manifest: zod
-              .looseObject({})
-              .nullish()
-              .describe(
-                'Manifest of the locally signed test bundle, which no app build contains. Absent for every\nother package: the app has their manifests.'
-              ),
           })
           .describe('One catalog row.')
       )
@@ -51255,6 +55580,12 @@ export const ExtensionsPackageResponse = zod
         latestVersion: zod
           .string()
           .describe('Newest release the index allows for this build.'),
+        manifest: zod
+          .looseObject({})
+          .nullish()
+          .describe(
+            'Manifest of the locally signed test bundle, which no app build contains. Absent for every\nother package: the app has their manifests.'
+          ),
         nameKey: zod.string().describe('i18n key of the display name.'),
         packageId: zod
           .string()
@@ -51287,12 +55618,6 @@ export const ExtensionsPackageResponse = zod
             'Whether the latest release is revoked by the signed index.'
           ),
         summaryKey: zod.string().describe('i18n key of the one-line summary.'),
-        manifest: zod
-          .looseObject({})
-          .nullish()
-          .describe(
-            'Manifest of the locally signed test bundle, which no app build contains. Absent for every\nother package: the app has their manifests.'
-          ),
       })
       .describe('Catalog row.'),
     parts: zod
@@ -51367,6 +55692,12 @@ export const ExtensionsPackageResponse = zod
  */
 export const ExtensionsEffectiveResponse = zod
   .object({
+    disabledContributions: zod
+      .record(zod.string(), zod.array(zod.string()))
+      .optional()
+      .describe(
+        'Per-package contribution ids disabled by the user (U26), keyed by package id.'
+      ),
     identity: zod
       .object({
         profileId: zod
@@ -51565,6 +55896,10 @@ export const ExtensionsDiagnosticsQueryParams = zod.object({
   packageId: zod.string().optional().describe('Limit to one package.'),
 });
 
+export const extensionsDiagnosticsResponseActivationMsMin = 0;
+
+export const extensionsDiagnosticsResponseChunkBytesMin = 0;
+
 export const extensionsDiagnosticsResponseLeasesActiveMin = 0;
 
 export const extensionsDiagnosticsResponseLeasesCleanupDueMin = 0;
@@ -51579,6 +55914,17 @@ export const extensionsDiagnosticsResponseRegistrationsServerEventHandlersMin = 
 
 export const ExtensionsDiagnosticsResponseItem = zod
   .object({
+    activationMs: zod
+      .int()
+      .min(extensionsDiagnosticsResponseActivationMsMin)
+      .nullish()
+      .describe('Last recorded activation duration in milliseconds.'),
+    activationState: zod
+      .string()
+      .optional()
+      .describe(
+        'Live activation state (`active`, `disabled`, `safe_mode`, `waiting_dependency`, `failed`, `suspended`).'
+      ),
     activeVersion: zod.string().nullish().describe('Active release.'),
     availableUpdate: zod
       .union([
@@ -51602,8 +55948,51 @@ export const ExtensionsDiagnosticsResponseItem = zod
           ),
       ])
       .optional(),
+    chunkBytes: zod
+      .int()
+      .min(extensionsDiagnosticsResponseChunkBytesMin)
+      .nullish()
+      .describe('Last recorded bundle chunk size in bytes.'),
+    dependencyEdges: zod
+      .array(
+        zod
+          .object({
+            optional: zod
+              .boolean()
+              .describe('Whether the dependency is optional.'),
+            satisfied: zod
+              .boolean()
+              .describe(
+                'Whether the dependency is currently installed and enabled in the profile.'
+              ),
+            toPackage: zod
+              .string()
+              .describe('Package id this install depends on.'),
+          })
+          .describe(
+            'One directed dependency edge from an installed package to a dependency.'
+          )
+      )
+      .optional()
+      .describe('Directed dependency edges with satisfaction status.'),
     enabled: zod.boolean().describe('Enabled flag.'),
     installId: zod.uuid().describe('Install id.'),
+    lastCrashReport: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            contributionId: zod
+              .string()
+              .describe('Contribution id where the error occurred.'),
+            errorMessage: zod.string().describe('Short error summary.'),
+            occurredAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When the error occurred.'),
+          })
+          .describe('Most recent crash report, if any.'),
+      ])
+      .optional(),
     lastError: zod
       .union([
         zod.null(),
@@ -51683,6 +56072,12 @@ export const ExtensionsDiagnosticsResponseItem = zod
     restartPending: zod
       .enum(['none', 'client_reload', 'agent_session', 'computer'])
       .describe('Restart need.'),
+    savedState: zod
+      .string()
+      .optional()
+      .describe(
+        'Durable state stored in Postgres (`installed`, `needs_attention`, `removed`).'
+      ),
     state: zod
       .string()
       .describe(
@@ -103058,6 +107453,325 @@ export const EntityMessageTypingBody = zod
 export const EntityMessageTypingResponse = zod.void();
 
 /**
+ * @summary The messengers that are on, what each allows, and the caller's bots.
+ */
+export const messengerBotsResponseMessengersItemCapabilitiesAttachmentLimitBytesMin = 0;
+
+export const messengerBotsResponseMessengersItemCapabilitiesCaptionLimitCharsMin = 0;
+
+export const messengerBotsResponseMessengersItemCapabilitiesMaxAttachmentsMin = 0;
+
+export const messengerBotsResponseMessengersItemCapabilitiesMutationWindowSecondsMin = 0;
+
+export const messengerBotsResponseMessengersItemCapabilitiesTextLimitBytesMin = 0;
+
+export const messengerBotsResponseMessengersItemCapabilitiesTextLimitCharsMin = 0;
+
+export const MessengerBotsResponse = zod
+  .object({
+    accounts: zod
+      .array(
+        zod
+          .object({
+            botId: zod.string().describe("The bot's id at the messenger."),
+            connectedAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it was last connected.'),
+            generation: zod
+              .int()
+              .describe(
+                'Changes with every connect and disconnect; a disconnect names it.'
+              ),
+            id: zod.uuid().describe('Account id.'),
+            lastError: zod
+              .string()
+              .nullish()
+              .describe(
+                'Why reading does not work now: a stable code, `null` while it works.'
+              ),
+            lastSyncedAt: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe(
+                'The last time its events were read; `null` before the first read.'
+              ),
+            name: zod.string().describe('Its name.'),
+            provider: zod
+              .enum([
+                'whatsapp',
+                'telegram',
+                'max',
+                'vk_teams',
+                'bitrix24',
+                'lark',
+              ])
+              .describe('The messenger.'),
+            readsAllMessages: zod
+              .boolean()
+              .nullish()
+              .describe(
+                'It receives every message of its groups; `null` when the messenger\ndoes not say.'
+              ),
+            server: zod
+              .string()
+              .describe(
+                "Address of the messenger's server the bot belongs to."
+              ),
+            state: zod
+              .enum(['connected', 'signed_out', 'disconnected'])
+              .describe('Current state.'),
+            userId: zod
+              .string()
+              .describe(
+                'The person who connected it, the only one who sends with it.'
+              ),
+            username: zod
+              .string()
+              .nullish()
+              .describe('Its public handle, without `@`.'),
+          })
+          .describe('A bot a person connected.')
+      )
+      .describe("The caller's newest bot of each messenger, in any state."),
+    messengers: zod
+      .array(
+        zod
+          .object({
+            capabilities: zod
+              .object({
+                attachmentLimitBytes: zod
+                  .int()
+                  .min(
+                    messengerBotsResponseMessengersItemCapabilitiesAttachmentLimitBytesMin
+                  )
+                  .describe('Largest attachment in bytes.'),
+                attachmentTypes: zod
+                  .array(zod.string())
+                  .describe('Supported attachment MIME types.'),
+                captionLimitChars: zod
+                  .int()
+                  .min(
+                    messengerBotsResponseMessengersItemCapabilitiesCaptionLimitCharsMin
+                  )
+                  .nullish()
+                  .describe(
+                    'Maximum characters under a file, counted the same way; `null` when the\ntext limits apply.'
+                  ),
+                maxAttachments: zod
+                  .int()
+                  .min(
+                    messengerBotsResponseMessengersItemCapabilitiesMaxAttachmentsMin
+                  )
+                  .describe('Attachments per send.'),
+                mutationWindowSeconds: zod
+                  .int()
+                  .min(
+                    messengerBotsResponseMessengersItemCapabilitiesMutationWindowSecondsMin
+                  )
+                  .describe(
+                    'Edits and deletes are offered this long after sending.'
+                  ),
+                mutations: zod
+                  .array(
+                    zod
+                      .enum(['reaction', 'edit', 'delete'])
+                      .describe('Deliberate operations on an existing message.')
+                  )
+                  .describe('Supported message operations.'),
+                textLimitBytes: zod
+                  .int()
+                  .min(
+                    messengerBotsResponseMessengersItemCapabilitiesTextLimitBytesMin
+                  )
+                  .describe('Maximum UTF-8 bytes per text send.'),
+                textLimitChars: zod
+                  .int()
+                  .min(
+                    messengerBotsResponseMessengersItemCapabilitiesTextLimitCharsMin
+                  )
+                  .nullish()
+                  .describe(
+                    'Maximum characters per text send, in UTF-16 code units, for a provider\nthat counts characters; `null` when only the byte limit applies.'
+                  ),
+              })
+              .describe('Limits of a send.'),
+            fields: zod
+              .array(
+                zod
+                  .object({
+                    name: zod
+                      .string()
+                      .describe(
+                        'Key in the connect request; the app words its label from it.'
+                      ),
+                    secret: zod
+                      .boolean()
+                      .describe(
+                        'Hide it while typing; it is sealed and never shown again.'
+                      ),
+                  })
+                  .describe('A value the person enters to connect their bot.')
+              )
+              .describe('What the person enters.'),
+            listsChats: zod
+              .boolean()
+              .describe(
+                "The messenger lists the bot's chats. Otherwise a chat appears once\nsomething happens in it after the bot joined."
+              ),
+            provider: zod
+              .enum([
+                'whatsapp',
+                'telegram',
+                'max',
+                'vk_teams',
+                'bitrix24',
+                'lark',
+              ])
+              .describe('The messenger.'),
+            reportsDeletions: zod
+              .boolean()
+              .describe('Deletions made in the messenger reach Macro.'),
+            reportsEdits: zod
+              .boolean()
+              .describe('Edits made in the messenger reach Macro.'),
+          })
+          .describe(
+            "What a messenger's official bot API allows, for the person to read before\nconnecting."
+          )
+      )
+      .describe('Messengers this deployment turned on; empty when none is.'),
+  })
+  .describe("The messengers that are on, and the caller's bots.");
+
+/**
+ * @summary The chats the caller's connected bot is in.
+ */
+export const MessengerBotChatsParams = zod.object({
+  provider: zod.enum([
+    'whatsapp',
+    'telegram',
+    'max',
+    'vk_teams',
+    'bitrix24',
+    'lark',
+  ]),
+});
+
+export const MessengerBotChatsResponseItem = zod
+  .object({
+    canPost: zod.boolean().describe('The bot may write in it.'),
+    chatId: zod.uuid().nullish().describe('The external chat, once added.'),
+    kind: zod.enum(['group', 'direct']).describe('Group or direct chat.'),
+    lastActivityAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When something last happened in it.'),
+    member: zod.boolean().describe('The bot is in it.'),
+    name: zod.string().describe('Its name at the messenger.'),
+    remoteId: zod.string().describe('`remoteId` to add it with.'),
+  })
+  .describe("A chat the caller's bot is or was in.");
+export const MessengerBotChatsResponse = zod.array(
+  MessengerBotChatsResponseItem
+);
+
+/**
+ * @summary Check the caller's bot with its messenger and connect it.
+ */
+export const MessengerBotConnectParams = zod.object({
+  provider: zod.enum([
+    'whatsapp',
+    'telegram',
+    'max',
+    'vk_teams',
+    'bitrix24',
+    'lark',
+  ]),
+});
+
+export const MessengerBotConnectBody = zod
+  .object({
+    fields: zod
+      .record(zod.string(), zod.string())
+      .describe(
+        'Values by field name, as `GET /messenger-bots` lists the fields. A\ntoken is sealed at once and never returned.'
+      ),
+  })
+  .describe('What the owner entered to connect their bot.');
+
+export const MessengerBotConnectResponse = zod
+  .object({
+    botId: zod.string().describe("The bot's id at the messenger."),
+    connectedAt: zod.iso
+      .datetime({ offset: true })
+      .describe('When it was last connected.'),
+    generation: zod
+      .int()
+      .describe(
+        'Changes with every connect and disconnect; a disconnect names it.'
+      ),
+    id: zod.uuid().describe('Account id.'),
+    lastError: zod
+      .string()
+      .nullish()
+      .describe(
+        'Why reading does not work now: a stable code, `null` while it works.'
+      ),
+    lastSyncedAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        'The last time its events were read; `null` before the first read.'
+      ),
+    name: zod.string().describe('Its name.'),
+    provider: zod
+      .enum(['whatsapp', 'telegram', 'max', 'vk_teams', 'bitrix24', 'lark'])
+      .describe('The messenger.'),
+    readsAllMessages: zod
+      .boolean()
+      .nullish()
+      .describe(
+        'It receives every message of its groups; `null` when the messenger\ndoes not say.'
+      ),
+    server: zod
+      .string()
+      .describe("Address of the messenger's server the bot belongs to."),
+    state: zod
+      .enum(['connected', 'signed_out', 'disconnected'])
+      .describe('Current state.'),
+    userId: zod
+      .string()
+      .describe('The person who connected it, the only one who sends with it.'),
+    username: zod
+      .string()
+      .nullish()
+      .describe('Its public handle, without `@`.'),
+  })
+  .describe('A bot a person connected.');
+
+/**
+ * @summary Forget the bot's token and stop reading. Added chats and their messages
+stay; the token itself is revoked at the messenger.
+ */
+export const MessengerBotDisconnectParams = zod.object({
+  provider: zod.enum([
+    'whatsapp',
+    'telegram',
+    'max',
+    'vk_teams',
+    'bitrix24',
+    'lark',
+  ]),
+});
+
+export const MessengerBotDisconnectBody = zod
+  .object({
+    generation: zod.int().describe('Fences a retry against a later reconnect.'),
+  })
+  .describe('The connection the owner deliberately ends.');
+
+export const MessengerBotDisconnectResponse = zod.void();
+
+/**
  * @summary Ask the people in a channel for a credential; they answer with a vault item.
  */
 export const PasswordsAgentRequestCredentialParams = zod.object({
@@ -111937,6 +116651,7 @@ export const UploadFolderHandlerBody = zod.object({
                 'md',
                 'spreadsheet',
                 'canvas',
+                'artifact',
                 'coffee',
                 'cson',
                 'iced',
@@ -112361,7 +117076,6 @@ export const UploadFolderHandlerBody = zod.object({
                 'iso',
                 'img',
                 'swf',
-                'artifact',
               ])
               .describe('The file type of the file'),
           ])
@@ -112448,6 +117162,7 @@ export const UploadFolderHandlerResponse = zod.object({
                       'md',
                       'spreadsheet',
                       'canvas',
+                      'artifact',
                       'coffee',
                       'cson',
                       'iced',
@@ -112872,7 +117587,6 @@ export const UploadFolderHandlerResponse = zod.object({
                       'iso',
                       'img',
                       'swf',
-                      'artifact',
                     ])
                     .describe('The file type of the file'),
                 ])
@@ -118450,6 +123164,1747 @@ export const CompleteSlackImportUploadsResponse = zod
     'Common receipt returned by create, completion, finalize, cancel and progress.'
   );
 
+/**
+ * @summary Every workspace's support channel, for operators.
+ */
+export const ListSupportChannelsResponseItem = zod
+  .object({
+    channelId: zod.uuid().describe('Channel id.'),
+    lastMessage: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            content: zod.string().describe('Beginning of the message body.'),
+            createdAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it was posted.'),
+            senderId: zod.string().describe('Author id.'),
+          })
+          .describe('The latest message, absent in a new channel.'),
+      ])
+      .optional(),
+    memberCount: zod.int().describe('People in the channel, without support.'),
+    teamHandle: zod
+      .string()
+      .describe(
+        "Workspace handle, or its name while no handle was chosen; or the\nperson's handle."
+      ),
+    teamId: zod
+      .uuid()
+      .nullish()
+      .describe(
+        'Stable workspace id; absent for a person without a workspace.'
+      ),
+    teamName: zod.string().describe("Workspace name, or the person's."),
+    unreadCount: zod
+      .int()
+      .describe('Messages from members this operator has not read.'),
+  })
+  .describe("One support conversation in the operators' list.");
+export const ListSupportChannelsResponse = zod.array(
+  ListSupportChannelsResponseItem
+);
+
+/**
+ * @summary Read a support channel as an operator.
+ */
+export const ListSupportMessagesParams = zod.object({
+  channel_id: zod.uuid().describe('Channel id.'),
+});
+
+export const ListSupportMessagesQueryParams = zod.object({
+  selection: zod
+    .string()
+    .nullish()
+    .describe(
+      'Serialized MessageTimelineQuery; absent selects the latest roots.'
+    ),
+});
+
+export const listSupportMessagesResponseItemsItemTwoStateAnchorTwoSixTimeMsMin = 0;
+
+export const ListSupportMessagesResponse = zod
+  .object({
+    items: zod
+      .array(
+        zod
+          .object({
+            attachments: zod
+              .array(
+                zod
+                  .object({
+                    created_at: zod.iso
+                      .datetime({ offset: true })
+                      .describe('When the attachment was added.'),
+                    entity_id: zod
+                      .string()
+                      .describe('Attached entity identifier.'),
+                    entity_type: zod.string().describe('Attached entity type.'),
+                    height: zod
+                      .int()
+                      .nullish()
+                      .describe('Optional media height.'),
+                    id: zod.uuid().describe('Attachment UUID.'),
+                    width: zod
+                      .int()
+                      .nullish()
+                      .describe('Optional media width.'),
+                  })
+                  .describe('An entity attached to a message.')
+              )
+              .describe('Attached entities.'),
+            bot_profile: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    avatar_url: zod
+                      .string()
+                      .nullish()
+                      .describe('Bot avatar URL.'),
+                    name: zod.string().describe('Bot display name.'),
+                  })
+                  .describe(
+                    'Public bot name and avatar for rendering shared message authors.'
+                  ),
+              ])
+              .optional(),
+            content: zod.string().describe('Macro Markdown body.'),
+            created_at: zod.iso
+              .datetime({ offset: true })
+              .describe('Creation time.'),
+            deleted_at: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('Message tombstone, independent of thread deletion.'),
+            edited_at: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('Last content edit, if any.'),
+            guest_name: zod
+              .string()
+              .nullish()
+              .describe(
+                'Display name of a verified call guest, retained after the call ends.'
+              ),
+            id: zod.uuid().describe('Message UUID.'),
+            imported_author: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    name: zod
+                      .string()
+                      .describe(
+                        'Original author text; never interpreted as an authenticated principal.'
+                      ),
+                  })
+                  .describe('Original external author, when imported.'),
+              ])
+              .optional(),
+            kind: zod
+              .enum(['message', 'call_root'])
+              .optional()
+              .describe('What this message is.'),
+            mentions: zod
+              .array(
+                zod
+                  .object({
+                    entity_id: zod
+                      .string()
+                      .describe('Mentioned entity identifier.'),
+                    entity_type: zod
+                      .string()
+                      .describe('Mentioned entity type.'),
+                  })
+                  .describe('A mention tracked in a message body.')
+              )
+              .describe(
+                'Tracked mentions, retained when a caller changes attachments only.'
+              ),
+            parent: zod
+              .union([
+                zod
+                  .object({
+                    id: zod
+                      .uuid()
+                      .describe('A channel, including direct messages.'),
+                    type: zod.enum(['channel']),
+                  })
+                  .describe('A channel, including direct messages.'),
+                zod
+                  .object({
+                    id: zod
+                      .string()
+                      .describe('A document, including tasks and PDFs.'),
+                    type: zod.enum(['document']),
+                  })
+                  .describe('A document, including tasks and PDFs.'),
+                zod
+                  .object({
+                    id: zod
+                      .uuid()
+                      .describe(
+                        'An initiative, presented as a project in the application.'
+                      ),
+                    type: zod.enum(['initiative']),
+                  })
+                  .describe(
+                    'An initiative, presented as a project in the application.'
+                  ),
+                zod
+                  .object({
+                    id: zod.uuid().describe('A CRM company.'),
+                    type: zod.enum(['crm_company']),
+                  })
+                  .describe('A CRM company.'),
+                zod
+                  .object({
+                    id: zod.uuid().describe('A CRM contact.'),
+                    type: zod.enum(['crm_contact']),
+                  })
+                  .describe('A CRM contact.'),
+                zod
+                  .object({
+                    id: zod
+                      .uuid()
+                      .describe('A video call and its persistent chat thread.'),
+                    type: zod.enum(['call']),
+                  })
+                  .describe('A video call and its persistent chat thread.'),
+              ])
+              .describe('Entity that owns this conversation.'),
+            reactions: zod
+              .array(
+                zod
+                  .object({
+                    emoji: zod.string().describe('Emoji being reacted with.'),
+                    names: zod
+                      .record(zod.string(), zod.string())
+                      .optional()
+                      .describe(
+                        'Display names for reactors whose account identity is not visible to this viewer.'
+                      ),
+                    users: zod
+                      .array(zod.string())
+                      .describe('User identifiers.'),
+                  })
+                  .describe('Reaction emoji and the users who added it.')
+              )
+              .describe('Aggregated reactions.'),
+            sender_id: zod
+              .string()
+              .describe('Authenticated actor or owner of imported content.'),
+            thread_id: zod
+              .uuid()
+              .nullish()
+              .describe('Root message UUID for replies; absent on roots.'),
+            triggered_by: zod
+              .string()
+              .nullish()
+              .describe('User who triggered a bot-authored message.'),
+            triggered_via: zod
+              .string()
+              .nullish()
+              .describe(
+                'Self-reported name of the client the user triggered it through, such\nas "Claude Code"; a display label only.'
+              ),
+            updated_at: zod.iso
+              .datetime({ offset: true })
+              .describe('Last persisted update.'),
+          })
+          .describe(
+            'The same canonical message returned by item reads and writes.'
+          )
+          .and(
+            zod.object({
+              state: zod
+                .object({
+                  anchor: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .union([
+                          zod
+                            .object({
+                              mark_id: zod
+                                .uuid()
+                                .describe(
+                                  'Mark UUID serialized in the document.'
+                                ),
+                              marked_text: zod
+                                .string()
+                                .nullish()
+                                .describe(
+                                  'The marked text as it read when the discussion was created, already\ntrimmed and bounded. Absent on threads created or imported before\nsnapshots were captured: the text a mark covers cannot be recovered\nfrom the mark id alone.'
+                                ),
+                              type: zod.enum(['markdown']),
+                            })
+                            .describe(
+                              'Stable Lexical mark identity, independent of transient node keys.'
+                            ),
+                          zod
+                            .object({
+                              anchor_id: zod
+                                .uuid()
+                                .describe('Highlight annotation UUID.'),
+                              marked_text: zod
+                                .string()
+                                .nullish()
+                                .describe(
+                                  'The text the highlight covers, trimmed and bounded like a markdown\nsnapshot. The highlight owns it and it can be edited there, so it is\nread from the highlight whenever the thread is, never stored on the\nthread. Absent when the highlight carries no text.'
+                                ),
+                              type: zod.enum(['pdf_highlight']),
+                            })
+                            .describe(
+                              'An independently existing PDF highlight.'
+                            ),
+                          zod
+                            .object({
+                              anchor_id: zod
+                                .uuid()
+                                .describe('Placeable annotation UUID.'),
+                              type: zod.enum(['pdf_placeable']),
+                            })
+                            .describe(
+                              'A comment-only placeable PDF annotation. It marks a point on a page,\nnot a span of text, so it has no marked text.'
+                            ),
+                          zod
+                            .object({
+                              range: zod
+                                .string()
+                                .describe(
+                                  'A1 cell or range, such as B4 or B4:C9.'
+                                ),
+                              sheetId: zod
+                                .string()
+                                .describe(
+                                  'Stable sheet identity within the workbook.'
+                                ),
+                              sheetName: zod
+                                .string()
+                                .describe(
+                                  'Sheet name when the discussion was created.'
+                                ),
+                              type: zod.enum(['spreadsheet']),
+                            })
+                            .describe(
+                              'A cell or rectangular range in a native spreadsheet.'
+                            ),
+                          zod
+                            .object({
+                              nodeId: zod
+                                .string()
+                                .nullish()
+                                .describe(
+                                  'Layer the pin follows; absent for a pin on the bare canvas.'
+                                ),
+                              pageId: zod
+                                .string()
+                                .describe('Page (canvas) the pin is on.'),
+                              type: zod.enum(['fig']),
+                              x: zod
+                                .number()
+                                .describe(
+                                  "Horizontal offset from the layer's origin, or the page's when\nthe pin is on no layer, in design units."
+                                ),
+                              y: zod
+                                .number()
+                                .describe(
+                                  'Vertical offset, measured like `x`.'
+                                ),
+                            })
+                            .describe(
+                              'A point pinned on a design (`.fig`): on a layer, or on the page\ncanvas when no layer was under it.'
+                            ),
+                          zod
+                            .object({
+                              region: zod
+                                .union([
+                                  zod.null(),
+                                  zod
+                                    .object({
+                                      height: zod
+                                        .number()
+                                        .describe(
+                                          'Height, as a fraction of the frame height.'
+                                        ),
+                                      width: zod
+                                        .number()
+                                        .describe(
+                                          'Width, as a fraction of the frame width.'
+                                        ),
+                                      x: zod
+                                        .number()
+                                        .describe(
+                                          'Left edge, as a fraction of the frame width.'
+                                        ),
+                                      y: zod
+                                        .number()
+                                        .describe(
+                                          'Top edge, as a fraction of the frame height.'
+                                        ),
+                                    })
+                                    .describe(
+                                      'The part of the frame the thread is about; absent for a thread on\nthe whole frame.'
+                                    ),
+                                ])
+                                .optional(),
+                              timeMs: zod
+                                .int()
+                                .min(
+                                  listSupportMessagesResponseItemsItemTwoStateAnchorTwoSixTimeMsMin
+                                )
+                                .describe(
+                                  'Playback position, in milliseconds from the start.'
+                                ),
+                              type: zod.enum(['video']),
+                            })
+                            .describe(
+                              'A moment in a video, and optionally a region of the frame shown then.'
+                            ),
+                          zod
+                            .object({
+                              block_id: zod
+                                .string()
+                                .describe('Durable editor node identifier.'),
+                              block_type: zod
+                                .string()
+                                .nullish()
+                                .describe(
+                                  'The block type captured by the editor, trimmed and bounded.'
+                                ),
+                              type: zod.enum(['markdown_block']),
+                            })
+                            .describe('A whole block in a Markdown document.'),
+                        ])
+                        .describe(
+                          'No anchor means a discussion on the entire parent. Deleted Markdown\nthreads retain their mark identity so closed documents can reconcile it.'
+                        ),
+                    ])
+                    .optional(),
+                  created_at: zod.iso
+                    .datetime({ offset: true })
+                    .describe('Creation time of the discussion.'),
+                  deleted_at: zod.iso
+                    .datetime({ offset: true })
+                    .nullish()
+                    .describe(
+                      'Explicit deletion of the entire thread, distinct from root deletion.'
+                    ),
+                  detached_text: zod
+                    .string()
+                    .nullish()
+                    .describe(
+                      'The text this discussion was on before that text was deleted from its\ndocument; empty when no copy of it was kept. Absent while anchored and\nfor discussions that were always about the whole parent.'
+                    ),
+                  resolved: zod
+                    .boolean()
+                    .describe('Whether this discussion has been resolved.'),
+                  root_id: zod
+                    .uuid()
+                    .describe(
+                      'Root message UUID; there is no separate thread identity.'
+                    ),
+                  updated_at: zod.iso
+                    .datetime({ offset: true })
+                    .describe('Last state change.'),
+                  user_id: zod
+                    .string()
+                    .describe(
+                      'User who owns this discussion, including imported discussions.'
+                    ),
+                })
+                .describe(
+                  "Thread metadata, independent of the first message's lifecycle."
+                ),
+              thread: zod
+                .object({
+                  latest_reply_at: zod.iso
+                    .datetime({ offset: true })
+                    .nullish()
+                    .describe('Creation time of the latest live reply.'),
+                  preview: zod
+                    .array(
+                      zod
+                        .object({
+                          attachments: zod
+                            .array(
+                              zod
+                                .object({
+                                  created_at: zod.iso
+                                    .datetime({ offset: true })
+                                    .describe('When the attachment was added.'),
+                                  entity_id: zod
+                                    .string()
+                                    .describe('Attached entity identifier.'),
+                                  entity_type: zod
+                                    .string()
+                                    .describe('Attached entity type.'),
+                                  height: zod
+                                    .int()
+                                    .nullish()
+                                    .describe('Optional media height.'),
+                                  id: zod.uuid().describe('Attachment UUID.'),
+                                  width: zod
+                                    .int()
+                                    .nullish()
+                                    .describe('Optional media width.'),
+                                })
+                                .describe('An entity attached to a message.')
+                            )
+                            .describe('Attached entities.'),
+                          bot_profile: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  avatar_url: zod
+                                    .string()
+                                    .nullish()
+                                    .describe('Bot avatar URL.'),
+                                  name: zod
+                                    .string()
+                                    .describe('Bot display name.'),
+                                })
+                                .describe(
+                                  'Public bot name and avatar for rendering shared message authors.'
+                                ),
+                            ])
+                            .optional(),
+                          content: zod
+                            .string()
+                            .describe('Macro Markdown body.'),
+                          created_at: zod.iso
+                            .datetime({ offset: true })
+                            .describe('Creation time.'),
+                          deleted_at: zod.iso
+                            .datetime({ offset: true })
+                            .nullish()
+                            .describe(
+                              'Message tombstone, independent of thread deletion.'
+                            ),
+                          edited_at: zod.iso
+                            .datetime({ offset: true })
+                            .nullish()
+                            .describe('Last content edit, if any.'),
+                          guest_name: zod
+                            .string()
+                            .nullish()
+                            .describe(
+                              'Display name of a verified call guest, retained after the call ends.'
+                            ),
+                          id: zod.uuid().describe('Message UUID.'),
+                          imported_author: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  name: zod
+                                    .string()
+                                    .describe(
+                                      'Original author text; never interpreted as an authenticated principal.'
+                                    ),
+                                })
+                                .describe(
+                                  'Original external author, when imported.'
+                                ),
+                            ])
+                            .optional(),
+                          kind: zod
+                            .enum(['message', 'call_root'])
+                            .optional()
+                            .describe('What this message is.'),
+                          mentions: zod
+                            .array(
+                              zod
+                                .object({
+                                  entity_id: zod
+                                    .string()
+                                    .describe('Mentioned entity identifier.'),
+                                  entity_type: zod
+                                    .string()
+                                    .describe('Mentioned entity type.'),
+                                })
+                                .describe(
+                                  'A mention tracked in a message body.'
+                                )
+                            )
+                            .describe(
+                              'Tracked mentions, retained when a caller changes attachments only.'
+                            ),
+                          parent: zod
+                            .union([
+                              zod
+                                .object({
+                                  id: zod
+                                    .uuid()
+                                    .describe(
+                                      'A channel, including direct messages.'
+                                    ),
+                                  type: zod.enum(['channel']),
+                                })
+                                .describe(
+                                  'A channel, including direct messages.'
+                                ),
+                              zod
+                                .object({
+                                  id: zod
+                                    .string()
+                                    .describe(
+                                      'A document, including tasks and PDFs.'
+                                    ),
+                                  type: zod.enum(['document']),
+                                })
+                                .describe(
+                                  'A document, including tasks and PDFs.'
+                                ),
+                              zod
+                                .object({
+                                  id: zod
+                                    .uuid()
+                                    .describe(
+                                      'An initiative, presented as a project in the application.'
+                                    ),
+                                  type: zod.enum(['initiative']),
+                                })
+                                .describe(
+                                  'An initiative, presented as a project in the application.'
+                                ),
+                              zod
+                                .object({
+                                  id: zod.uuid().describe('A CRM company.'),
+                                  type: zod.enum(['crm_company']),
+                                })
+                                .describe('A CRM company.'),
+                              zod
+                                .object({
+                                  id: zod.uuid().describe('A CRM contact.'),
+                                  type: zod.enum(['crm_contact']),
+                                })
+                                .describe('A CRM contact.'),
+                              zod
+                                .object({
+                                  id: zod
+                                    .uuid()
+                                    .describe(
+                                      'A video call and its persistent chat thread.'
+                                    ),
+                                  type: zod.enum(['call']),
+                                })
+                                .describe(
+                                  'A video call and its persistent chat thread.'
+                                ),
+                            ])
+                            .describe('Entity that owns this conversation.'),
+                          reactions: zod
+                            .array(
+                              zod
+                                .object({
+                                  emoji: zod
+                                    .string()
+                                    .describe('Emoji being reacted with.'),
+                                  names: zod
+                                    .record(zod.string(), zod.string())
+                                    .optional()
+                                    .describe(
+                                      'Display names for reactors whose account identity is not visible to this viewer.'
+                                    ),
+                                  users: zod
+                                    .array(zod.string())
+                                    .describe('User identifiers.'),
+                                })
+                                .describe(
+                                  'Reaction emoji and the users who added it.'
+                                )
+                            )
+                            .describe('Aggregated reactions.'),
+                          sender_id: zod
+                            .string()
+                            .describe(
+                              'Authenticated actor or owner of imported content.'
+                            ),
+                          thread_id: zod
+                            .uuid()
+                            .nullish()
+                            .describe(
+                              'Root message UUID for replies; absent on roots.'
+                            ),
+                          triggered_by: zod
+                            .string()
+                            .nullish()
+                            .describe(
+                              'User who triggered a bot-authored message.'
+                            ),
+                          triggered_via: zod
+                            .string()
+                            .nullish()
+                            .describe(
+                              'Self-reported name of the client the user triggered it through, such\nas "Claude Code"; a display label only.'
+                            ),
+                          updated_at: zod.iso
+                            .datetime({ offset: true })
+                            .describe('Last persisted update.'),
+                        })
+                        .describe(
+                          'Shared message representation for channel timelines and entity discussions.'
+                        )
+                    )
+                    .describe(
+                      'Bounded preview using the canonical message shape.'
+                    ),
+                  reply_count: zod.int().describe('Total live reply count.'),
+                })
+                .describe(
+                  'Bounded reply preview; full replies load on expansion.'
+                ),
+            })
+          )
+          .describe(
+            'Root message with its small thread preview, independent of its parent type.'
+          )
+      )
+      .describe('Root messages with bounded previews.'),
+    next_cursor: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            created_at: zod.iso
+              .datetime({ offset: true })
+              .describe(
+                'Last message creation time or activity occurrence time.'
+              ),
+            id: zod
+              .uuid()
+              .describe(
+                'Last entry UUID, used to break timestamp ties across both sources.'
+              ),
+          })
+          .describe('Continue to older roots.'),
+      ])
+      .optional(),
+    previous_cursor: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            created_at: zod.iso
+              .datetime({ offset: true })
+              .describe(
+                'Last message creation time or activity occurrence time.'
+              ),
+            id: zod
+              .uuid()
+              .describe(
+                'Last entry UUID, used to break timestamp ties across both sources.'
+              ),
+          })
+          .describe('Continue to newer roots.'),
+      ])
+      .optional(),
+  })
+  .describe('Bidirectional, bounded timeline page, ordered newest root first.');
+
+/**
+ * @summary Answer a support channel. Members see the support user as the author.
+ */
+export const PostSupportReplyParams = zod.object({
+  channel_id: zod.uuid().describe('Channel id.'),
+});
+
+export const postSupportReplyBodyAnchorTwoSixTimeMsMin = 0;
+
+export const PostSupportReplyBody = zod
+  .object({
+    anchor: zod
+      .union([
+        zod.null(),
+        zod
+          .union([
+            zod
+              .object({
+                mark_id: zod.uuid().describe('Serialized mark identifier.'),
+                marked_text: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The document text the mark covers, captured by the editor as the\ncomment is written. Trimmed and bounded before it is stored, so an\noversized or whitespace-only claim cannot reach the thread row.'
+                  ),
+                type: zod.enum(['markdown']),
+              })
+              .describe('Attach a discussion to a stable Markdown mark.'),
+            zod
+              .object({
+                anchor_id: zod
+                  .uuid()
+                  .describe('Highlight annotation identifier.'),
+                type: zod.enum(['pdf_highlight']),
+              })
+              .describe(
+                'Attach an independently existing highlight on this document.'
+              ),
+            zod
+              .object({
+                anchor_id: zod
+                  .uuid()
+                  .describe(
+                    'Client-generated annotation identifier used by optimistic rendering.'
+                  ),
+                height_pct: zod
+                  .number()
+                  .describe('Height as a fraction of the page height.'),
+                page: zod.int().describe('PDF page number.'),
+                type: zod.enum(['pdf_placeable']),
+                width_pct: zod
+                  .number()
+                  .describe('Width as a fraction of the page width.'),
+                x_pct: zod
+                  .number()
+                  .describe(
+                    'Horizontal position as a fraction of the page width.'
+                  ),
+                y_pct: zod
+                  .number()
+                  .describe(
+                    'Vertical position as a fraction of the page height.'
+                  ),
+              })
+              .describe(
+                'Atomically create a placeable annotation with the root message.'
+              ),
+            zod
+              .object({
+                range: zod
+                  .string()
+                  .describe('A1 cell or range, such as B4 or B4:C9.'),
+                sheetId: zod
+                  .string()
+                  .describe('Stable sheet identity within the workbook.'),
+                sheetName: zod
+                  .string()
+                  .describe('Sheet name when the discussion was created.'),
+                type: zod.enum(['spreadsheet']),
+              })
+              .describe('A cell or rectangular range in a native spreadsheet.'),
+            zod
+              .object({
+                nodeId: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'Layer the pin follows; absent or null for a pin on the bare canvas.'
+                  ),
+                pageId: zod.string().describe('Page (canvas) the pin is on.'),
+                type: zod.enum(['fig']),
+                x: zod
+                  .number()
+                  .describe(
+                    "Horizontal offset from the layer's origin, or the page's when\nthe pin is on no layer, in design units."
+                  ),
+                y: zod.number().describe('Vertical offset, measured like `x`.'),
+              })
+              .describe(
+                'A point pinned on a design (`.fig`): on a layer, or on the page\ncanvas when no layer was under it.'
+              ),
+            zod
+              .object({
+                region: zod
+                  .union([
+                    zod.null(),
+                    zod
+                      .object({
+                        height: zod
+                          .number()
+                          .describe(
+                            'Height, as a fraction of the frame height.'
+                          ),
+                        width: zod
+                          .number()
+                          .describe('Width, as a fraction of the frame width.'),
+                        x: zod
+                          .number()
+                          .describe(
+                            'Left edge, as a fraction of the frame width.'
+                          ),
+                        y: zod
+                          .number()
+                          .describe(
+                            'Top edge, as a fraction of the frame height.'
+                          ),
+                      })
+                      .describe(
+                        'The part of the frame the thread is about; absent or null for a\nthread on the whole frame.'
+                      ),
+                  ])
+                  .optional(),
+                timeMs: zod
+                  .int()
+                  .min(postSupportReplyBodyAnchorTwoSixTimeMsMin)
+                  .describe(
+                    'Playback position, in milliseconds from the start.'
+                  ),
+                type: zod.enum(['video']),
+              })
+              .describe(
+                'A moment in a video, and optionally a region of the frame shown then.'
+              ),
+            zod
+              .object({
+                block_id: zod
+                  .string()
+                  .describe('Durable editor node identifier.'),
+                block_type: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    'The block type captured by the editor, trimmed and bounded.'
+                  ),
+                type: zod.enum(['markdown_block']),
+              })
+              .describe('A whole block in a Markdown document.'),
+          ])
+          .describe('Optional document location for a new discussion.'),
+      ])
+      .optional(),
+    attachments: zod
+      .array(
+        zod
+          .object({
+            entity_id: zod.string().describe('Attached entity identifier.'),
+            entity_type: zod.string().describe('Attached entity type.'),
+            height: zod.int().nullish().describe('Optional media height.'),
+            width: zod.int().nullish().describe('Optional media width.'),
+          })
+          .describe('An attachment to add to a message.')
+      )
+      .optional()
+      .describe('Initial attachments.'),
+    content: zod.string().describe('Macro Markdown body.'),
+    id: zod
+      .uuid()
+      .nullish()
+      .describe(
+        'Client-minted UUIDv7 for the new message, so an optimistic message\nalready carries its final id; the server mints one when absent.'
+      ),
+    mentions: zod
+      .array(
+        zod
+          .object({
+            entity_id: zod.string().describe('Mentioned entity identifier.'),
+            entity_type: zod.string().describe('Mentioned entity type.'),
+          })
+          .describe('A mention tracked in a message body.')
+      )
+      .optional()
+      .describe('Mentions tracked by the editor.'),
+    nonce: zod
+      .string()
+      .nullish()
+      .describe('Client nonce for optimistic reconciliation.'),
+    notification_policy: zod
+      .enum(['Default', 'MentionsOnly', 'Silent'])
+      .optional()
+      .describe(
+        "Who hears about this post. `Silent` still delivers and shows the\nmessage, but sends no notification of any kind, mentions included.\nA mention in a silent comment on a link-shared document still grants\nthe mentioned person that link access, as any comment's mention does."
+      ),
+    thread_id: zod
+      .uuid()
+      .nullish()
+      .describe('Root to reply to, if this is a reply.'),
+  })
+  .describe(
+    'Create a root or reply. Thread state may only be supplied on a root.'
+  );
+
+export const PostSupportReplyResponse = zod
+  .object({
+    attachments: zod
+      .array(
+        zod
+          .object({
+            created_at: zod.iso
+              .datetime({ offset: true })
+              .describe('When the attachment was added.'),
+            entity_id: zod.string().describe('Attached entity identifier.'),
+            entity_type: zod.string().describe('Attached entity type.'),
+            height: zod.int().nullish().describe('Optional media height.'),
+            id: zod.uuid().describe('Attachment UUID.'),
+            width: zod.int().nullish().describe('Optional media width.'),
+          })
+          .describe('An entity attached to a message.')
+      )
+      .describe('Attached entities.'),
+    bot_profile: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            avatar_url: zod.string().nullish().describe('Bot avatar URL.'),
+            name: zod.string().describe('Bot display name.'),
+          })
+          .describe(
+            'Public bot name and avatar for rendering shared message authors.'
+          ),
+      ])
+      .optional(),
+    content: zod.string().describe('Macro Markdown body.'),
+    created_at: zod.iso.datetime({ offset: true }).describe('Creation time.'),
+    deleted_at: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('Message tombstone, independent of thread deletion.'),
+    edited_at: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('Last content edit, if any.'),
+    guest_name: zod
+      .string()
+      .nullish()
+      .describe(
+        'Display name of a verified call guest, retained after the call ends.'
+      ),
+    id: zod.uuid().describe('Message UUID.'),
+    imported_author: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            name: zod
+              .string()
+              .describe(
+                'Original author text; never interpreted as an authenticated principal.'
+              ),
+          })
+          .describe('Original external author, when imported.'),
+      ])
+      .optional(),
+    kind: zod
+      .enum(['message', 'call_root'])
+      .optional()
+      .describe('What this message is.'),
+    mentions: zod
+      .array(
+        zod
+          .object({
+            entity_id: zod.string().describe('Mentioned entity identifier.'),
+            entity_type: zod.string().describe('Mentioned entity type.'),
+          })
+          .describe('A mention tracked in a message body.')
+      )
+      .describe(
+        'Tracked mentions, retained when a caller changes attachments only.'
+      ),
+    parent: zod
+      .union([
+        zod
+          .object({
+            id: zod.uuid().describe('A channel, including direct messages.'),
+            type: zod.enum(['channel']),
+          })
+          .describe('A channel, including direct messages.'),
+        zod
+          .object({
+            id: zod.string().describe('A document, including tasks and PDFs.'),
+            type: zod.enum(['document']),
+          })
+          .describe('A document, including tasks and PDFs.'),
+        zod
+          .object({
+            id: zod
+              .uuid()
+              .describe(
+                'An initiative, presented as a project in the application.'
+              ),
+            type: zod.enum(['initiative']),
+          })
+          .describe(
+            'An initiative, presented as a project in the application.'
+          ),
+        zod
+          .object({
+            id: zod.uuid().describe('A CRM company.'),
+            type: zod.enum(['crm_company']),
+          })
+          .describe('A CRM company.'),
+        zod
+          .object({
+            id: zod.uuid().describe('A CRM contact.'),
+            type: zod.enum(['crm_contact']),
+          })
+          .describe('A CRM contact.'),
+        zod
+          .object({
+            id: zod
+              .uuid()
+              .describe('A video call and its persistent chat thread.'),
+            type: zod.enum(['call']),
+          })
+          .describe('A video call and its persistent chat thread.'),
+      ])
+      .describe('Entity that owns this conversation.'),
+    reactions: zod
+      .array(
+        zod
+          .object({
+            emoji: zod.string().describe('Emoji being reacted with.'),
+            names: zod
+              .record(zod.string(), zod.string())
+              .optional()
+              .describe(
+                'Display names for reactors whose account identity is not visible to this viewer.'
+              ),
+            users: zod.array(zod.string()).describe('User identifiers.'),
+          })
+          .describe('Reaction emoji and the users who added it.')
+      )
+      .describe('Aggregated reactions.'),
+    sender_id: zod
+      .string()
+      .describe('Authenticated actor or owner of imported content.'),
+    thread_id: zod
+      .uuid()
+      .nullish()
+      .describe('Root message UUID for replies; absent on roots.'),
+    triggered_by: zod
+      .string()
+      .nullish()
+      .describe('User who triggered a bot-authored message.'),
+    triggered_via: zod
+      .string()
+      .nullish()
+      .describe(
+        'Self-reported name of the client the user triggered it through, such\nas "Claude Code"; a display label only.'
+      ),
+    updated_at: zod.iso
+      .datetime({ offset: true })
+      .describe('Last persisted update.'),
+  })
+  .describe(
+    'Shared message representation for channel timelines and entity discussions.'
+  );
+
+/**
+ * @summary People of a support channel and whether they are connected, for its members
+and operators.
+ */
+export const ListSupportParticipantsParams = zod.object({
+  channel_id: zod.uuid().describe('Channel id.'),
+});
+
+export const ListSupportParticipantsResponseItem = zod
+  .object({
+    isSupport: zod.boolean().describe('Whether this is the support user.'),
+    lastOnlineAt: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe('When they were last connected, if known.'),
+    online: zod
+      .boolean()
+      .nullish()
+      .describe(
+        'Whether they are connected now; absent when presence is unavailable.'
+      ),
+    userId: zod.string().describe('User id.'),
+  })
+  .describe('A person in a support channel with their connection state.');
+export const ListSupportParticipantsResponse = zod.array(
+  ListSupportParticipantsResponseItem
+);
+
+/**
+ * @summary Mark a support channel read for the calling operator.
+ */
+export const MarkSupportChannelReadParams = zod.object({
+  channel_id: zod.uuid().describe('Channel id.'),
+});
+
+export const MarkSupportChannelReadResponse = zod.void();
+
+/**
+ * @summary Read a whole thread of a support channel as an operator.
+ */
+export const GetSupportThreadParams = zod.object({
+  channel_id: zod.uuid().describe('Channel id.'),
+  root_id: zod.uuid().describe('Root message id.'),
+});
+
+export const getSupportThreadResponseStateAnchorTwoSixTimeMsMin = 0;
+
+export const GetSupportThreadResponse = zod
+  .object({
+    replies: zod
+      .array(
+        zod
+          .object({
+            attachments: zod
+              .array(
+                zod
+                  .object({
+                    created_at: zod.iso
+                      .datetime({ offset: true })
+                      .describe('When the attachment was added.'),
+                    entity_id: zod
+                      .string()
+                      .describe('Attached entity identifier.'),
+                    entity_type: zod.string().describe('Attached entity type.'),
+                    height: zod
+                      .int()
+                      .nullish()
+                      .describe('Optional media height.'),
+                    id: zod.uuid().describe('Attachment UUID.'),
+                    width: zod
+                      .int()
+                      .nullish()
+                      .describe('Optional media width.'),
+                  })
+                  .describe('An entity attached to a message.')
+              )
+              .describe('Attached entities.'),
+            bot_profile: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    avatar_url: zod
+                      .string()
+                      .nullish()
+                      .describe('Bot avatar URL.'),
+                    name: zod.string().describe('Bot display name.'),
+                  })
+                  .describe(
+                    'Public bot name and avatar for rendering shared message authors.'
+                  ),
+              ])
+              .optional(),
+            content: zod.string().describe('Macro Markdown body.'),
+            created_at: zod.iso
+              .datetime({ offset: true })
+              .describe('Creation time.'),
+            deleted_at: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('Message tombstone, independent of thread deletion.'),
+            edited_at: zod.iso
+              .datetime({ offset: true })
+              .nullish()
+              .describe('Last content edit, if any.'),
+            guest_name: zod
+              .string()
+              .nullish()
+              .describe(
+                'Display name of a verified call guest, retained after the call ends.'
+              ),
+            id: zod.uuid().describe('Message UUID.'),
+            imported_author: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    name: zod
+                      .string()
+                      .describe(
+                        'Original author text; never interpreted as an authenticated principal.'
+                      ),
+                  })
+                  .describe('Original external author, when imported.'),
+              ])
+              .optional(),
+            kind: zod
+              .enum(['message', 'call_root'])
+              .optional()
+              .describe('What this message is.'),
+            mentions: zod
+              .array(
+                zod
+                  .object({
+                    entity_id: zod
+                      .string()
+                      .describe('Mentioned entity identifier.'),
+                    entity_type: zod
+                      .string()
+                      .describe('Mentioned entity type.'),
+                  })
+                  .describe('A mention tracked in a message body.')
+              )
+              .describe(
+                'Tracked mentions, retained when a caller changes attachments only.'
+              ),
+            parent: zod
+              .union([
+                zod
+                  .object({
+                    id: zod
+                      .uuid()
+                      .describe('A channel, including direct messages.'),
+                    type: zod.enum(['channel']),
+                  })
+                  .describe('A channel, including direct messages.'),
+                zod
+                  .object({
+                    id: zod
+                      .string()
+                      .describe('A document, including tasks and PDFs.'),
+                    type: zod.enum(['document']),
+                  })
+                  .describe('A document, including tasks and PDFs.'),
+                zod
+                  .object({
+                    id: zod
+                      .uuid()
+                      .describe(
+                        'An initiative, presented as a project in the application.'
+                      ),
+                    type: zod.enum(['initiative']),
+                  })
+                  .describe(
+                    'An initiative, presented as a project in the application.'
+                  ),
+                zod
+                  .object({
+                    id: zod.uuid().describe('A CRM company.'),
+                    type: zod.enum(['crm_company']),
+                  })
+                  .describe('A CRM company.'),
+                zod
+                  .object({
+                    id: zod.uuid().describe('A CRM contact.'),
+                    type: zod.enum(['crm_contact']),
+                  })
+                  .describe('A CRM contact.'),
+                zod
+                  .object({
+                    id: zod
+                      .uuid()
+                      .describe('A video call and its persistent chat thread.'),
+                    type: zod.enum(['call']),
+                  })
+                  .describe('A video call and its persistent chat thread.'),
+              ])
+              .describe('Entity that owns this conversation.'),
+            reactions: zod
+              .array(
+                zod
+                  .object({
+                    emoji: zod.string().describe('Emoji being reacted with.'),
+                    names: zod
+                      .record(zod.string(), zod.string())
+                      .optional()
+                      .describe(
+                        'Display names for reactors whose account identity is not visible to this viewer.'
+                      ),
+                    users: zod
+                      .array(zod.string())
+                      .describe('User identifiers.'),
+                  })
+                  .describe('Reaction emoji and the users who added it.')
+              )
+              .describe('Aggregated reactions.'),
+            sender_id: zod
+              .string()
+              .describe('Authenticated actor or owner of imported content.'),
+            thread_id: zod
+              .uuid()
+              .nullish()
+              .describe('Root message UUID for replies; absent on roots.'),
+            triggered_by: zod
+              .string()
+              .nullish()
+              .describe('User who triggered a bot-authored message.'),
+            triggered_via: zod
+              .string()
+              .nullish()
+              .describe(
+                'Self-reported name of the client the user triggered it through, such\nas "Claude Code"; a display label only.'
+              ),
+            updated_at: zod.iso
+              .datetime({ offset: true })
+              .describe('Last persisted update.'),
+          })
+          .describe(
+            'Shared message representation for channel timelines and entity discussions.'
+          )
+      )
+      .describe('Replies in display order.'),
+    root: zod
+      .object({
+        attachments: zod
+          .array(
+            zod
+              .object({
+                created_at: zod.iso
+                  .datetime({ offset: true })
+                  .describe('When the attachment was added.'),
+                entity_id: zod.string().describe('Attached entity identifier.'),
+                entity_type: zod.string().describe('Attached entity type.'),
+                height: zod.int().nullish().describe('Optional media height.'),
+                id: zod.uuid().describe('Attachment UUID.'),
+                width: zod.int().nullish().describe('Optional media width.'),
+              })
+              .describe('An entity attached to a message.')
+          )
+          .describe('Attached entities.'),
+        bot_profile: zod
+          .union([
+            zod.null(),
+            zod
+              .object({
+                avatar_url: zod.string().nullish().describe('Bot avatar URL.'),
+                name: zod.string().describe('Bot display name.'),
+              })
+              .describe(
+                'Public bot name and avatar for rendering shared message authors.'
+              ),
+          ])
+          .optional(),
+        content: zod.string().describe('Macro Markdown body.'),
+        created_at: zod.iso
+          .datetime({ offset: true })
+          .describe('Creation time.'),
+        deleted_at: zod.iso
+          .datetime({ offset: true })
+          .nullish()
+          .describe('Message tombstone, independent of thread deletion.'),
+        edited_at: zod.iso
+          .datetime({ offset: true })
+          .nullish()
+          .describe('Last content edit, if any.'),
+        guest_name: zod
+          .string()
+          .nullish()
+          .describe(
+            'Display name of a verified call guest, retained after the call ends.'
+          ),
+        id: zod.uuid().describe('Message UUID.'),
+        imported_author: zod
+          .union([
+            zod.null(),
+            zod
+              .object({
+                name: zod
+                  .string()
+                  .describe(
+                    'Original author text; never interpreted as an authenticated principal.'
+                  ),
+              })
+              .describe('Original external author, when imported.'),
+          ])
+          .optional(),
+        kind: zod
+          .enum(['message', 'call_root'])
+          .optional()
+          .describe('What this message is.'),
+        mentions: zod
+          .array(
+            zod
+              .object({
+                entity_id: zod
+                  .string()
+                  .describe('Mentioned entity identifier.'),
+                entity_type: zod.string().describe('Mentioned entity type.'),
+              })
+              .describe('A mention tracked in a message body.')
+          )
+          .describe(
+            'Tracked mentions, retained when a caller changes attachments only.'
+          ),
+        parent: zod
+          .union([
+            zod
+              .object({
+                id: zod
+                  .uuid()
+                  .describe('A channel, including direct messages.'),
+                type: zod.enum(['channel']),
+              })
+              .describe('A channel, including direct messages.'),
+            zod
+              .object({
+                id: zod
+                  .string()
+                  .describe('A document, including tasks and PDFs.'),
+                type: zod.enum(['document']),
+              })
+              .describe('A document, including tasks and PDFs.'),
+            zod
+              .object({
+                id: zod
+                  .uuid()
+                  .describe(
+                    'An initiative, presented as a project in the application.'
+                  ),
+                type: zod.enum(['initiative']),
+              })
+              .describe(
+                'An initiative, presented as a project in the application.'
+              ),
+            zod
+              .object({
+                id: zod.uuid().describe('A CRM company.'),
+                type: zod.enum(['crm_company']),
+              })
+              .describe('A CRM company.'),
+            zod
+              .object({
+                id: zod.uuid().describe('A CRM contact.'),
+                type: zod.enum(['crm_contact']),
+              })
+              .describe('A CRM contact.'),
+            zod
+              .object({
+                id: zod
+                  .uuid()
+                  .describe('A video call and its persistent chat thread.'),
+                type: zod.enum(['call']),
+              })
+              .describe('A video call and its persistent chat thread.'),
+          ])
+          .describe('Entity that owns this conversation.'),
+        reactions: zod
+          .array(
+            zod
+              .object({
+                emoji: zod.string().describe('Emoji being reacted with.'),
+                names: zod
+                  .record(zod.string(), zod.string())
+                  .optional()
+                  .describe(
+                    'Display names for reactors whose account identity is not visible to this viewer.'
+                  ),
+                users: zod.array(zod.string()).describe('User identifiers.'),
+              })
+              .describe('Reaction emoji and the users who added it.')
+          )
+          .describe('Aggregated reactions.'),
+        sender_id: zod
+          .string()
+          .describe('Authenticated actor or owner of imported content.'),
+        thread_id: zod
+          .uuid()
+          .nullish()
+          .describe('Root message UUID for replies; absent on roots.'),
+        triggered_by: zod
+          .string()
+          .nullish()
+          .describe('User who triggered a bot-authored message.'),
+        triggered_via: zod
+          .string()
+          .nullish()
+          .describe(
+            'Self-reported name of the client the user triggered it through, such\nas "Claude Code"; a display label only.'
+          ),
+        updated_at: zod.iso
+          .datetime({ offset: true })
+          .describe('Last persisted update.'),
+      })
+      .describe('Root message, which may be a tombstone.'),
+    state: zod
+      .object({
+        anchor: zod
+          .union([
+            zod.null(),
+            zod
+              .union([
+                zod
+                  .object({
+                    mark_id: zod
+                      .uuid()
+                      .describe('Mark UUID serialized in the document.'),
+                    marked_text: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'The marked text as it read when the discussion was created, already\ntrimmed and bounded. Absent on threads created or imported before\nsnapshots were captured: the text a mark covers cannot be recovered\nfrom the mark id alone.'
+                      ),
+                    type: zod.enum(['markdown']),
+                  })
+                  .describe(
+                    'Stable Lexical mark identity, independent of transient node keys.'
+                  ),
+                zod
+                  .object({
+                    anchor_id: zod
+                      .uuid()
+                      .describe('Highlight annotation UUID.'),
+                    marked_text: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'The text the highlight covers, trimmed and bounded like a markdown\nsnapshot. The highlight owns it and it can be edited there, so it is\nread from the highlight whenever the thread is, never stored on the\nthread. Absent when the highlight carries no text.'
+                      ),
+                    type: zod.enum(['pdf_highlight']),
+                  })
+                  .describe('An independently existing PDF highlight.'),
+                zod
+                  .object({
+                    anchor_id: zod
+                      .uuid()
+                      .describe('Placeable annotation UUID.'),
+                    type: zod.enum(['pdf_placeable']),
+                  })
+                  .describe(
+                    'A comment-only placeable PDF annotation. It marks a point on a page,\nnot a span of text, so it has no marked text.'
+                  ),
+                zod
+                  .object({
+                    range: zod
+                      .string()
+                      .describe('A1 cell or range, such as B4 or B4:C9.'),
+                    sheetId: zod
+                      .string()
+                      .describe('Stable sheet identity within the workbook.'),
+                    sheetName: zod
+                      .string()
+                      .describe('Sheet name when the discussion was created.'),
+                    type: zod.enum(['spreadsheet']),
+                  })
+                  .describe(
+                    'A cell or rectangular range in a native spreadsheet.'
+                  ),
+                zod
+                  .object({
+                    nodeId: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'Layer the pin follows; absent for a pin on the bare canvas.'
+                      ),
+                    pageId: zod
+                      .string()
+                      .describe('Page (canvas) the pin is on.'),
+                    type: zod.enum(['fig']),
+                    x: zod
+                      .number()
+                      .describe(
+                        "Horizontal offset from the layer's origin, or the page's when\nthe pin is on no layer, in design units."
+                      ),
+                    y: zod
+                      .number()
+                      .describe('Vertical offset, measured like `x`.'),
+                  })
+                  .describe(
+                    'A point pinned on a design (`.fig`): on a layer, or on the page\ncanvas when no layer was under it.'
+                  ),
+                zod
+                  .object({
+                    region: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .object({
+                            height: zod
+                              .number()
+                              .describe(
+                                'Height, as a fraction of the frame height.'
+                              ),
+                            width: zod
+                              .number()
+                              .describe(
+                                'Width, as a fraction of the frame width.'
+                              ),
+                            x: zod
+                              .number()
+                              .describe(
+                                'Left edge, as a fraction of the frame width.'
+                              ),
+                            y: zod
+                              .number()
+                              .describe(
+                                'Top edge, as a fraction of the frame height.'
+                              ),
+                          })
+                          .describe(
+                            'The part of the frame the thread is about; absent for a thread on\nthe whole frame.'
+                          ),
+                      ])
+                      .optional(),
+                    timeMs: zod
+                      .int()
+                      .min(getSupportThreadResponseStateAnchorTwoSixTimeMsMin)
+                      .describe(
+                        'Playback position, in milliseconds from the start.'
+                      ),
+                    type: zod.enum(['video']),
+                  })
+                  .describe(
+                    'A moment in a video, and optionally a region of the frame shown then.'
+                  ),
+                zod
+                  .object({
+                    block_id: zod
+                      .string()
+                      .describe('Durable editor node identifier.'),
+                    block_type: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'The block type captured by the editor, trimmed and bounded.'
+                      ),
+                    type: zod.enum(['markdown_block']),
+                  })
+                  .describe('A whole block in a Markdown document.'),
+              ])
+              .describe(
+                'No anchor means a discussion on the entire parent. Deleted Markdown\nthreads retain their mark identity so closed documents can reconcile it.'
+              ),
+          ])
+          .optional(),
+        created_at: zod.iso
+          .datetime({ offset: true })
+          .describe('Creation time of the discussion.'),
+        deleted_at: zod.iso
+          .datetime({ offset: true })
+          .nullish()
+          .describe(
+            'Explicit deletion of the entire thread, distinct from root deletion.'
+          ),
+        detached_text: zod
+          .string()
+          .nullish()
+          .describe(
+            'The text this discussion was on before that text was deleted from its\ndocument; empty when no copy of it was kept. Absent while anchored and\nfor discussions that were always about the whole parent.'
+          ),
+        resolved: zod
+          .boolean()
+          .describe('Whether this discussion has been resolved.'),
+        root_id: zod
+          .uuid()
+          .describe('Root message UUID; there is no separate thread identity.'),
+        updated_at: zod.iso
+          .datetime({ offset: true })
+          .describe('Last state change.'),
+        user_id: zod
+          .string()
+          .describe(
+            'User who owns this discussion, including imported discussions.'
+          ),
+      })
+      .describe('Shared thread lifecycle and anchor state.'),
+  })
+  .describe(
+    'A discussion with its root and ordered replies, including root tombstones.'
+  );
+
+/**
+ * @summary What the support desk is for the caller.
+ */
+export const GetSupportViewerResponse = zod
+  .object({
+    channelId: zod
+      .uuid()
+      .nullish()
+      .describe("The support channel of the person's workspace, or their own."),
+    isOperator: zod.boolean().describe('Whether they answer as support.'),
+    supportUserId: zod
+      .string()
+      .nullish()
+      .describe(
+        "Support's account, present for operators and members of a support channel."
+      ),
+  })
+  .describe('What the support desk is for the signed-in person.');
+
 export const BulkWakeupSyncServiceDocumentsBody = zod.object({
   document_ids: zod.array(zod.string()),
 });
@@ -122864,3785 +129319,3 @@ export const WhatsappPasskeyParams = zod.object({
 export const WhatsappPasskeyBody = zod.looseObject({});
 
 export const WhatsappPasskeyResponse = zod.void();
-
-/**
- * @summary Read an agent teammate's account management setting: whether it may
-manage more than one account and have its own account managed, and how
-many it manages and is managed by now. Its owner, an admin of its team,
-and the agent itself may read it.
- */
-export const GetAgentAccountManagementParams = zod.object({
-  agent_id: zod
-    .string()
-    .describe("The agent teammate's account (`macro|...`)."),
-});
-
-export const getAgentAccountManagementResponseManagedAccountsMin = 0;
-
-export const getAgentAccountManagementResponseManagersMin = 0;
-
-export const GetAgentAccountManagementResponse = zod
-  .object({
-    agentUserId: zod.string().describe('The agent teammate.'),
-    managedAccounts: zod
-      .int()
-      .min(getAgentAccountManagementResponseManagedAccountsMin)
-      .describe(
-        'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
-      ),
-    managers: zod
-      .int()
-      .min(getAgentAccountManagementResponseManagersMin)
-      .describe("How many open grants are on the agent's own account."),
-    multipleAccountManagement: zod
-      .boolean()
-      .describe(
-        'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
-      ),
-  })
-  .describe(
-    "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
-  );
-
-/**
- * @summary Turn an agent teammate's multiple account management on or off. Off (the
-default), the agent manages at most one account and its own account can't
-be managed; on, it may manage any number and be managed. Only its owner or
-an admin of its team, never the agent or a program. Turning it off is
-refused (409) while the agent manages more than one account or is managed;
-the message says what to revoke first.
- */
-export const SetAgentAccountManagementParams = zod.object({
-  agent_id: zod
-    .string()
-    .describe("The agent teammate's account (`macro|...`)."),
-});
-
-export const SetAgentAccountManagementBody = zod
-  .object({
-    multipleAccountManagement: zod
-      .boolean()
-      .describe(
-        'Whether the agent may manage more than one account and have its own\naccount managed. Off, it is a single-account manager.'
-      ),
-  })
-  .describe(
-    "Request body for changing an agent teammate's account management."
-  );
-
-export const setAgentAccountManagementResponseManagedAccountsMin = 0;
-
-export const setAgentAccountManagementResponseManagersMin = 0;
-
-export const SetAgentAccountManagementResponse = zod
-  .object({
-    agentUserId: zod.string().describe('The agent teammate.'),
-    managedAccounts: zod
-      .int()
-      .min(setAgentAccountManagementResponseManagedAccountsMin)
-      .describe(
-        'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
-      ),
-    managers: zod
-      .int()
-      .min(setAgentAccountManagementResponseManagersMin)
-      .describe("How many open grants are on the agent's own account."),
-    multipleAccountManagement: zod
-      .boolean()
-      .describe(
-        'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
-      ),
-  })
-  .describe(
-    "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
-  );
-
-/**
- * @summary Read the history of every account manager grant on the caller's account,
-ended ones included: who asked, approved, claimed and revoked, when, and
-with which kind of credential. Signed-in sessions only.
- */
-export const listAccountManagerHistoryQueryLimitMin = 0;
-
-export const ListAccountManagerHistoryQueryParams = zod.object({
-  cursor: zod
-    .string()
-    .optional()
-    .describe('`nextCursor` from the previous page; omit for the newest page.'),
-  limit: zod
-    .int()
-    .min(listAccountManagerHistoryQueryLimitMin)
-    .optional()
-    .describe('How many entries to return, at most 100. Defaults to 50.'),
-});
-
-export const ListAccountManagerHistoryResponse = zod
-  .object({
-    events: zod
-      .array(
-        zod
-          .object({
-            actorCredential: zod
-              .enum([
-                'session',
-                'rox_api_jwt',
-                'scoped_macro_api_jwt',
-                'user_api_key',
-                'account_manager',
-                'bot',
-                'harness',
-                'internal',
-                'system',
-              ])
-              .describe('The kind of credential the change was made with.'),
-            actorRole: zod
-              .union([
-                zod.null(),
-                zod
-                  .enum(['managed', 'manager'])
-                  .describe(
-                    'Which side made the change; `null` when nobody did or someone else did.'
-                  ),
-              ])
-              .optional(),
-            grantId: zod.uuid().describe('The grant it happened to.'),
-            kind: zod
-              .enum([
-                'requested',
-                'approved',
-                'declined',
-                'claimed',
-                'revoked',
-                'expired',
-                'replaced',
-                'renewed',
-                'firstUsed',
-              ])
-              .describe('What happened.'),
-            managerUserId: zod
-              .string()
-              .nullish()
-              .describe(
-                'The manager, while its account exists; `null` once it is deleted.'
-              ),
-            occurredAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When it happened.'),
-            relatedGrantId: zod
-              .uuid()
-              .nullish()
-              .describe(
-                'For `replaced`: the grant whose claim ended this one.'
-              ),
-          })
-          .describe("One entry in the history of the caller's grants.")
-      )
-      .describe("Events on every grant of the caller's account, newest first."),
-    nextCursor: zod
-      .string()
-      .nullish()
-      .describe('Pass as `cursor` for the next page; `null` on the last.'),
-  })
-  .describe("A page of the caller's grant history.");
-
-/**
- * @summary Which accounts on the caller's team are managed, by which agent, and
-whether the team allows account managers. Team admins and owners only.
- */
-export const getTeamAccountManagersResponseAgentsItemManagedAccountsMin = 0;
-
-export const getTeamAccountManagersResponseAgentsItemManagersMin = 0;
-
-export const GetTeamAccountManagersResponse = zod
-  .object({
-    agents: zod
-      .array(
-        zod
-          .object({
-            agentUserId: zod.string().describe('The agent teammate.'),
-            managedAccounts: zod
-              .int()
-              .min(getTeamAccountManagersResponseAgentsItemManagedAccountsMin)
-              .describe(
-                'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
-              ),
-            managers: zod
-              .int()
-              .min(getTeamAccountManagersResponseAgentsItemManagersMin)
-              .describe("How many open grants are on the agent's own account."),
-            multipleAccountManagement: zod
-              .boolean()
-              .describe(
-                'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
-              ),
-          })
-          .describe(
-            "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
-          )
-      )
-      .optional()
-      .describe(
-        "The team's agent teammates and how many accounts each may manage."
-      ),
-    enabled: zod
-      .boolean()
-      .describe("Whether the team's members may be managed."),
-    grants: zod
-      .array(
-        zod
-          .object({
-            approvedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the request was approved.'),
-            claimedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the grant became active ("active since").'),
-            createdAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When the request was made.'),
-            expiresAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe(
-                "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
-              ),
-            id: zod.uuid().describe('Grant id.'),
-            idleExpiresAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe(
-                'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
-              ),
-            lastUsedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the credential was last used, to the minute.'),
-            managedUserId: zod.string().describe('The account being managed.'),
-            managerProfile: zod
-              .union([
-                zod.null(),
-                zod
-                  .object({
-                    createdByUserId: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The account that created the agent, when it still exists.'
-                      ),
-                    teamId: zod
-                      .uuid()
-                      .describe('The team the agent is a teammate on.'),
-                    teamName: zod.string().describe("That team's name."),
-                  })
-                  .describe(
-                    'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
-                  ),
-              ])
-              .optional(),
-            managerUserId: zod
-              .string()
-              .describe('The agent account doing the managing.'),
-            renewedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the managed account last renewed the access.'),
-            requestedBy: zod
-              .enum(['managed', 'manager'])
-              .describe('The side that asked.'),
-            scopes: zod
-              .array(
-                zod
-                  .enum([
-                    'mail_read',
-                    'mail_send',
-                    'documents',
-                    'tasks',
-                    'channels',
-                    'calendar',
-                    'databases',
-                  ])
-                  .describe(
-                    'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
-                  )
-              )
-              .describe(
-                'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
-              ),
-            status: zod
-              .enum([
-                'pending',
-                'approved',
-                'declined',
-                'active',
-                'revoked',
-                'expired',
-              ])
-              .describe('Lifecycle status.'),
-          })
-          .describe('A request for manager access and what became of it.')
-      )
-      .describe("The approved and active grants on members' accounts."),
-    teamId: zod.uuid().describe('The team.'),
-  })
-  .describe('Account managers on a team, as its admins see them.');
-
-/**
- * @summary Turn account managers on or off for the caller's team. Turning them off
-revokes every pending, approved and active grant on a member's account,
-and refuses new requests, approvals and claims for members. Team admins
-and owners only, and never an agent's program.
- */
-export const SetTeamAccountManagersBody = zod
-  .object({
-    enabled: zod
-      .boolean()
-      .describe("Whether the team's members may be managed."),
-  })
-  .describe(
-    'Request body for turning account managers on or off for the team.'
-  );
-
-export const setTeamAccountManagersResponseAgentsItemManagedAccountsMin = 0;
-
-export const setTeamAccountManagersResponseAgentsItemManagersMin = 0;
-
-export const SetTeamAccountManagersResponse = zod
-  .object({
-    agents: zod
-      .array(
-        zod
-          .object({
-            agentUserId: zod.string().describe('The agent teammate.'),
-            managedAccounts: zod
-              .int()
-              .min(setTeamAccountManagersResponseAgentsItemManagedAccountsMin)
-              .describe(
-                'How many accounts the agent manages or has an open request with:\nactive grants (lapsed ones included, which the other side can renew)\nand unexpired pending ones.'
-              ),
-            managers: zod
-              .int()
-              .min(setTeamAccountManagersResponseAgentsItemManagersMin)
-              .describe("How many open grants are on the agent's own account."),
-            multipleAccountManagement: zod
-              .boolean()
-              .describe(
-                'Whether the agent may manage more than one account and have its own\naccount managed. Off by default.'
-              ),
-          })
-          .describe(
-            "How an agent teammate takes part in account management.\n\nA single-account manager (the default) manages at most one account, and\nits own account can't be managed. Multiple account management allows\nboth. A single-account manager may manage a multi-account manager's\naccount."
-          )
-      )
-      .optional()
-      .describe(
-        "The team's agent teammates and how many accounts each may manage."
-      ),
-    enabled: zod
-      .boolean()
-      .describe("Whether the team's members may be managed."),
-    grants: zod
-      .array(
-        zod
-          .object({
-            approvedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the request was approved.'),
-            claimedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the grant became active ("active since").'),
-            createdAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When the request was made.'),
-            expiresAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe(
-                "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
-              ),
-            id: zod.uuid().describe('Grant id.'),
-            idleExpiresAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe(
-                'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
-              ),
-            lastUsedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the credential was last used, to the minute.'),
-            managedUserId: zod.string().describe('The account being managed.'),
-            managerProfile: zod
-              .union([
-                zod.null(),
-                zod
-                  .object({
-                    createdByUserId: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The account that created the agent, when it still exists.'
-                      ),
-                    teamId: zod
-                      .uuid()
-                      .describe('The team the agent is a teammate on.'),
-                    teamName: zod.string().describe("That team's name."),
-                  })
-                  .describe(
-                    'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
-                  ),
-              ])
-              .optional(),
-            managerUserId: zod
-              .string()
-              .describe('The agent account doing the managing.'),
-            renewedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe('When the managed account last renewed the access.'),
-            requestedBy: zod
-              .enum(['managed', 'manager'])
-              .describe('The side that asked.'),
-            scopes: zod
-              .array(
-                zod
-                  .enum([
-                    'mail_read',
-                    'mail_send',
-                    'documents',
-                    'tasks',
-                    'channels',
-                    'calendar',
-                    'databases',
-                  ])
-                  .describe(
-                    'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
-                  )
-              )
-              .describe(
-                'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
-              ),
-            status: zod
-              .enum([
-                'pending',
-                'approved',
-                'declined',
-                'active',
-                'revoked',
-                'expired',
-              ])
-              .describe('Lifecycle status.'),
-          })
-          .describe('A request for manager access and what became of it.')
-      )
-      .describe("The approved and active grants on members' accounts."),
-    teamId: zod.uuid().describe('The team.'),
-  })
-  .describe('Account managers on a team, as its admins see them.');
-
-/**
- * @summary Activate a grant approved before approval activated grants (a legacy
-`approved` row), without issuing a key. Only the manager accepts, with its
-own key.
- */
-export const AcceptAccountManagerGrantParams = zod.object({
-  id: zod.uuid().describe('Grant id.'),
-});
-
-export const AcceptAccountManagerGrantResponse = zod
-  .object({
-    approvedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the request was approved.'),
-    claimedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the grant became active ("active since").'),
-    createdAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the request was made.'),
-    expiresAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
-      ),
-    id: zod.uuid().describe('Grant id.'),
-    idleExpiresAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
-      ),
-    lastUsedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the credential was last used, to the minute.'),
-    managedUserId: zod.string().describe('The account being managed.'),
-    managerProfile: zod
-      .union([
-        zod.null(),
-        zod
-          .object({
-            createdByUserId: zod
-              .string()
-              .nullish()
-              .describe(
-                'The account that created the agent, when it still exists.'
-              ),
-            teamId: zod.uuid().describe('The team the agent is a teammate on.'),
-            teamName: zod.string().describe("That team's name."),
-          })
-          .describe(
-            'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
-          ),
-      ])
-      .optional(),
-    managerUserId: zod
-      .string()
-      .describe('The agent account doing the managing.'),
-    renewedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the managed account last renewed the access.'),
-    requestedBy: zod
-      .enum(['managed', 'manager'])
-      .describe('The side that asked.'),
-    scopes: zod
-      .array(
-        zod
-          .enum([
-            'mail_read',
-            'mail_send',
-            'documents',
-            'tasks',
-            'channels',
-            'calendar',
-            'databases',
-          ])
-          .describe(
-            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
-          )
-      )
-      .describe(
-        'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
-      ),
-    status: zod
-      .enum(['pending', 'approved', 'declined', 'active', 'revoked', 'expired'])
-      .describe('Lifecycle status.'),
-  })
-  .describe('A request for manager access and what became of it.');
-
-/**
- * @summary Read the requests one grant on the caller's account made with its
-credential: route template, method, status and time. Signed-in sessions
-only.
- */
-export const ListAccountManagerActivityParams = zod.object({
-  id: zod.uuid().describe('Grant id.'),
-});
-
-export const listAccountManagerActivityQueryLimitMin = 0;
-
-export const ListAccountManagerActivityQueryParams = zod.object({
-  cursor: zod
-    .string()
-    .optional()
-    .describe('`nextCursor` from the previous page; omit for the newest page.'),
-  limit: zod
-    .int()
-    .min(listAccountManagerActivityQueryLimitMin)
-    .optional()
-    .describe('How many entries to return, at most 100. Defaults to 50.'),
-});
-
-export const listAccountManagerActivityResponseRequestsItemStatusCodeMin = 0;
-
-export const ListAccountManagerActivityResponse = zod
-  .object({
-    nextCursor: zod
-      .string()
-      .nullish()
-      .describe('Pass as `cursor` for the next page; `null` on the last.'),
-    requests: zod
-      .array(
-        zod
-          .object({
-            method: zod.string().describe('The HTTP method.'),
-            occurredAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When the request was made.'),
-            route: zod
-              .string()
-              .nullish()
-              .describe(
-                'The matched route template (`/documents/{id}`), never the URL;\n`null` when the request matched no route.'
-              ),
-            statusCode: zod
-              .int()
-              .min(listAccountManagerActivityResponseRequestsItemStatusCodeMin)
-              .nullish()
-              .describe(
-                "The response status; `null` when the service didn't report one."
-              ),
-          })
-          .describe('One request a manager credential made.')
-      )
-      .describe('Requests the credential made, newest first.'),
-  })
-  .describe("A page of what one grant's credential did.");
-
-/**
- * @summary Extend a manager's access to the caller's account for another 30 days,
-restoring it if it expired or went idle. Only the managed account renews,
-signed in with a personal session.
- */
-export const RenewAccountManagerGrantParams = zod.object({
-  id: zod.uuid().describe('Grant id.'),
-});
-
-export const RenewAccountManagerGrantResponse = zod
-  .object({
-    approvedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the request was approved.'),
-    claimedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the grant became active ("active since").'),
-    createdAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the request was made.'),
-    expiresAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
-      ),
-    id: zod.uuid().describe('Grant id.'),
-    idleExpiresAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
-      ),
-    lastUsedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the credential was last used, to the minute.'),
-    managedUserId: zod.string().describe('The account being managed.'),
-    managerProfile: zod
-      .union([
-        zod.null(),
-        zod
-          .object({
-            createdByUserId: zod
-              .string()
-              .nullish()
-              .describe(
-                'The account that created the agent, when it still exists.'
-              ),
-            teamId: zod.uuid().describe('The team the agent is a teammate on.'),
-            teamName: zod.string().describe("That team's name."),
-          })
-          .describe(
-            'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
-          ),
-      ])
-      .optional(),
-    managerUserId: zod
-      .string()
-      .describe('The agent account doing the managing.'),
-    renewedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the managed account last renewed the access.'),
-    requestedBy: zod
-      .enum(['managed', 'manager'])
-      .describe('The side that asked.'),
-    scopes: zod
-      .array(
-        zod
-          .enum([
-            'mail_read',
-            'mail_send',
-            'documents',
-            'tasks',
-            'channels',
-            'calendar',
-            'databases',
-          ])
-          .describe(
-            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
-          )
-      )
-      .describe(
-        'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
-      ),
-    status: zod
-      .enum(['pending', 'approved', 'declined', 'active', 'revoked', 'expired'])
-      .describe('Lifecycle status.'),
-  })
-  .describe('A request for manager access and what became of it.');
-
-/**
- * @summary Change what an approved or active grant reaches. Only the managed account,
-from a signed-in session, may; an agent that needs more asks again.
- */
-export const SetAccountManagerScopesParams = zod.object({
-  id: zod.uuid().describe('Grant id.'),
-});
-
-export const SetAccountManagerScopesBody = zod
-  .object({
-    scopes: zod
-      .array(
-        zod
-          .enum([
-            'mail_read',
-            'mail_send',
-            'documents',
-            'tasks',
-            'channels',
-            'calendar',
-            'databases',
-          ])
-          .describe(
-            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
-          )
-      )
-      .describe('The scopes the grant reaches from now on. Not empty.'),
-  })
-  .describe('Request body for changing what a grant reaches.');
-
-export const SetAccountManagerScopesResponse = zod
-  .object({
-    approvedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the request was approved.'),
-    claimedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the grant became active ("active since").'),
-    createdAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the request was made.'),
-    expiresAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        "When this stops being usable: a pending request's (or a legacy\nunaccepted approval's) window, or active access's absolute expiry."
-      ),
-    id: zod.uuid().describe('Grant id.'),
-    idleExpiresAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        'When active access stops working if nobody uses it first; `null`\nunless the grant is active.'
-      ),
-    lastUsedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the credential was last used, to the minute.'),
-    managedUserId: zod.string().describe('The account being managed.'),
-    managerProfile: zod
-      .union([
-        zod.null(),
-        zod
-          .object({
-            createdByUserId: zod
-              .string()
-              .nullish()
-              .describe(
-                'The account that created the agent, when it still exists.'
-              ),
-            teamId: zod.uuid().describe('The team the agent is a teammate on.'),
-            teamName: zod.string().describe("That team's name."),
-          })
-          .describe(
-            'Who the manager is beyond its display name, filled on reads that show\na grant to a person (`null` elsewhere, or once the agent left its team).'
-          ),
-      ])
-      .optional(),
-    managerUserId: zod
-      .string()
-      .describe('The agent account doing the managing.'),
-    renewedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe('When the managed account last renewed the access.'),
-    requestedBy: zod
-      .enum(['managed', 'manager'])
-      .describe('The side that asked.'),
-    scopes: zod
-      .array(
-        zod
-          .enum([
-            'mail_read',
-            'mail_send',
-            'documents',
-            'tasks',
-            'channels',
-            'calendar',
-            'databases',
-          ])
-          .describe(
-            'One area of the managed account a grant may reach. Each is read and\nwrite, except mail, split into reading and sending.'
-          )
-      )
-      .describe(
-        'What the grant reaches: the requested scopes while it is pending, the\napproved ones from then on. Never empty.'
-      ),
-    status: zod
-      .enum(['pending', 'approved', 'declined', 'active', 'revoked', 'expired'])
-      .describe('Lifecycle status.'),
-  })
-  .describe('A request for manager access and what became of it.');
-
-/**
- * @summary The caller's policy for an agent, with the other agents sharing it. Makes
-an empty one the first time.
- */
-export const GetAgentPermissionPolicyParams = zod.object({
-  agent_id: zod.uuid().describe('The agent (bot) id'),
-});
-
-export const GetAgentPermissionPolicyResponse = zod
-  .object({
-    agentId: zod.uuid().describe('The agent.'),
-    entries: zod
-      .array(
-        zod
-          .object({
-            setBy: zod.enum(['person', 'agent']).describe('Who set it.'),
-            state: zod.enum(['allow', 'ask', 'deny']).describe('Its state.'),
-            target: zod
-              .union([
-                zod
-                  .object({
-                    entity: zod.string().describe('The entity.'),
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `entity` whose kind is `kind`.'),
-                zod
-                  .object({
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `kind`.'),
-                zod
-                  .object({
-                    method: zod.string().describe('The method.'),
-                  })
-                  .describe('One method.'),
-              ])
-              .describe('What it covers.'),
-            updatedAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When it was last set.'),
-          })
-          .describe('A stored entry of a policy.')
-      )
-      .describe("The policy's entries, ordered by target."),
-    followsAgentId: zod
-      .uuid()
-      .nullish()
-      .describe(
-        "The agent this one follows: of the agents sharing the policy, the one\non it longest, when that isn't this agent."
-      ),
-    policyId: zod.uuid().describe('The policy it uses.'),
-    sharedWith: zod
-      .array(zod.string())
-      .describe("The person's other agents on the same policy."),
-  })
-  .describe("An agent's policy, for the person it belongs to.");
-
-/**
- * @summary Share another agent's policy, or switch to a policy of the agent's own (a
-copy of the one it uses now). Only a person in their own session.
- */
-export const ChooseAgentPermissionPolicyParams = zod.object({
-  agent_id: zod.uuid().describe('The agent (bot) id'),
-});
-
-export const ChooseAgentPermissionPolicyBody = zod
-  .object({
-    followAgentId: zod
-      .uuid()
-      .nullish()
-      .describe('The agent whose policy to share.'),
-    own: zod
-      .boolean()
-      .nullish()
-      .describe("`true` for a policy of the agent's own."),
-  })
-  .describe(
-    "Which policy an agent should use: `{ followAgentId }` to share another\nagent's policy, or `{ own: true }` for its own (a copy of the one it uses\nnow)."
-  );
-
-export const ChooseAgentPermissionPolicyResponse = zod
-  .object({
-    agentId: zod.uuid().describe('The agent.'),
-    entries: zod
-      .array(
-        zod
-          .object({
-            setBy: zod.enum(['person', 'agent']).describe('Who set it.'),
-            state: zod.enum(['allow', 'ask', 'deny']).describe('Its state.'),
-            target: zod
-              .union([
-                zod
-                  .object({
-                    entity: zod.string().describe('The entity.'),
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `entity` whose kind is `kind`.'),
-                zod
-                  .object({
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `kind`.'),
-                zod
-                  .object({
-                    method: zod.string().describe('The method.'),
-                  })
-                  .describe('One method.'),
-              ])
-              .describe('What it covers.'),
-            updatedAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When it was last set.'),
-          })
-          .describe('A stored entry of a policy.')
-      )
-      .describe("The policy's entries, ordered by target."),
-    followsAgentId: zod
-      .uuid()
-      .nullish()
-      .describe(
-        "The agent this one follows: of the agents sharing the policy, the one\non it longest, when that isn't this agent."
-      ),
-    policyId: zod.uuid().describe('The policy it uses.'),
-    sharedWith: zod
-      .array(zod.string())
-      .describe("The person's other agents on the same policy."),
-  })
-  .describe("An agent's policy, for the person it belongs to.");
-
-/**
- * @summary The SDK vocabulary policies are written in: kinds, and each entity with its
-methods.
- */
-export const GetAgentPermissionCatalogResponse = zod
-  .object({
-    entities: zod
-      .array(
-        zod
-          .object({
-            description: zod.string().describe('What it covers.'),
-            entity: zod.string().describe('The entity.'),
-            label: zod.string().describe('Its name for people.'),
-            methods: zod
-              .array(
-                zod
-                  .object({
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('Its kind.'),
-                    method: zod.string().describe('The method key.'),
-                    summary: zod
-                      .string()
-                      .describe("Its doc comment's first sentence."),
-                  })
-                  .describe('A method as the catalog lists it.')
-              )
-              .describe('Its methods.'),
-          })
-          .describe('An entity and its methods, as the catalog lists them.')
-      )
-      .describe('Every entity.'),
-    kinds: zod
-      .array(
-        zod
-          .enum(['read', 'write', 'send', 'delete'])
-          .describe(
-            'What a method does, from its SDK tag: `@readonly`, `@write`, `@send`, or\n`@destructive` (deletes, overwrites and cancels).'
-          )
-      )
-      .describe('Every kind, in order.'),
-  })
-  .describe('The vocabulary policies are written in.');
-
-/**
- * @summary Set and clear entries of one of the caller's policies, together. A person
-may set anything; any other credential may only tighten (move a target
-toward deny) and may not clear.
- */
-export const EditAgentPermissionEntriesParams = zod.object({
-  policy_id: zod.uuid().describe('The policy id'),
-});
-
-export const EditAgentPermissionEntriesBody = zod
-  .object({
-    clear: zod
-      .array(
-        zod
-          .union([
-            zod
-              .object({
-                entity: zod.string().describe('The entity.'),
-                kind: zod
-                  .enum(['read', 'write', 'send', 'delete'])
-                  .describe('The kind.'),
-              })
-              .describe('Every method of `entity` whose kind is `kind`.'),
-            zod
-              .object({
-                kind: zod
-                  .enum(['read', 'write', 'send', 'delete'])
-                  .describe('The kind.'),
-              })
-              .describe('Every method of `kind`.'),
-            zod
-              .object({
-                method: zod.string().describe('The method.'),
-              })
-              .describe('One method.'),
-          ])
-          .describe(
-            'What a policy entry covers: every method of a kind, every method of one\nentity and kind, or one method. On the wire `{ kind }`, `{ entity, kind }`\nor `{ method }`.'
-          )
-      )
-      .optional()
-      .describe('Targets whose entries to remove.'),
-    set: zod
-      .array(
-        zod
-          .object({
-            state: zod
-              .enum(['allow', 'ask', 'deny'])
-              .describe('The new state.'),
-            target: zod
-              .union([
-                zod
-                  .object({
-                    entity: zod.string().describe('The entity.'),
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `entity` whose kind is `kind`.'),
-                zod
-                  .object({
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `kind`.'),
-                zod
-                  .object({
-                    method: zod.string().describe('The method.'),
-                  })
-                  .describe('One method.'),
-              ])
-              .describe('What to set.'),
-          })
-          .describe('One entry to set.')
-      )
-      .optional()
-      .describe('Entries to set.'),
-  })
-  .describe('Entries to set and to clear, applied together.');
-
-export const EditAgentPermissionEntriesResponse = zod
-  .object({
-    entries: zod
-      .array(
-        zod
-          .object({
-            setBy: zod.enum(['person', 'agent']).describe('Who set it.'),
-            state: zod.enum(['allow', 'ask', 'deny']).describe('Its state.'),
-            target: zod
-              .union([
-                zod
-                  .object({
-                    entity: zod.string().describe('The entity.'),
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `entity` whose kind is `kind`.'),
-                zod
-                  .object({
-                    kind: zod
-                      .enum(['read', 'write', 'send', 'delete'])
-                      .describe('The kind.'),
-                  })
-                  .describe('Every method of `kind`.'),
-                zod
-                  .object({
-                    method: zod.string().describe('The method.'),
-                  })
-                  .describe('One method.'),
-              ])
-              .describe('What it covers.'),
-            updatedAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When it was last set.'),
-          })
-          .describe('A stored entry of a policy.')
-      )
-      .describe('Its entries, ordered by target.'),
-    policyId: zod.uuid().describe('The policy.'),
-  })
-  .describe('A policy and its entries.');
-
-/**
- * @summary Create an artifact with its first version. Link sharing starts off.
- */
-export const CreateArtifactBody = zod
-  .object({
-    declares: zod
-      .object({
-        database: zod
-          .uuid()
-          .nullish()
-          .describe("The artifact's own database, when it keeps data."),
-        modelCalls: zod
-          .boolean()
-          .optional()
-          .describe(
-            'Whether the page asks for model calls billed to the owner.'
-          ),
-        props: zod
-          .record(
-            zod.string(),
-            zod
-              .union([
-                zod
-                  .object({
-                    type: zod.enum(['string']),
-                  })
-                  .describe('Free text.'),
-                zod
-                  .object({
-                    type: zod.enum(['number']),
-                  })
-                  .describe('A number.'),
-                zod
-                  .object({
-                    type: zod.enum(['boolean']),
-                  })
-                  .describe('True or false.'),
-                zod
-                  .object({
-                    entity_type: zod
-                      .string()
-                      .describe(
-                        'The entity type, as Macro names it (`project`, `document`, …).'
-                      ),
-                    type: zod.enum(['entity']),
-                  })
-                  .describe(
-                    'A Macro entity, such as a project, chosen by whoever embeds it.'
-                  ),
-              ])
-              .describe(
-                'The type of a property a host sets when it embeds the artifact.'
-              )
-          )
-          .optional()
-          .describe('Typed inputs set by whoever embeds the artifact.'),
-        shared: zod
-          .array(zod.string())
-          .optional()
-          .describe(
-            'Names of the reads the owner shares with everyone who can open it.'
-          ),
-      })
-      .optional()
-      .describe('What the version declares.'),
-    files: zod
-      .array(
-        zod
-          .object({
-            contentBase64: zod
-              .string()
-              .nullish()
-              .describe("The file's bytes, base64. Give this or `sha256`."),
-            path: zod.string().describe('Relative path, `/`-separated.'),
-            sha256: zod
-              .string()
-              .nullish()
-              .describe(
-                'The SHA-256 of bytes an earlier version stores, to reuse them.'
-              ),
-          })
-          .describe(
-            'One file of a save: its bytes, or the hash of bytes an earlier version of\nthis artifact stores.'
-          )
-      )
-      .describe('Every file of the version, `index.html` included.'),
-    message: zod.string().nullish().describe('What changed.'),
-    runtime: zod
-      .union([
-        zod.null(),
-        zod
-          .enum(['1'])
-          .describe(
-            'The runtime contract to pin; the current one when omitted.'
-          ),
-      ])
-      .optional(),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod.string().describe('Slug, unique within the version.'),
-            path: zod.string().describe('The HTML file the scene opens.'),
-            title: zod
-              .string()
-              .describe('What a person sees in the scene picker.'),
-          })
-          .describe(
-            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-          )
-      )
-      .optional()
-      .describe('Entry points other than `index.html`.'),
-  })
-  .describe('Version 1.')
-  .and(
-    zod.object({
-      name: zod.string().describe("The artifact's name."),
-      projectId: zod.uuid().nullish().describe('The folder to file it in.'),
-    })
-  )
-  .describe('`POST /artifacts`.');
-
-export const createArtifactResponseCurrentFilesSizeMin = 0;
-
-export const createArtifactResponseCurrentNumberMin = 0;
-
-export const CreateArtifactResponse = zod
-  .object({
-    current: zod
-      .object({
-        createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
-        declares: zod
-          .object({
-            database: zod
-              .uuid()
-              .nullish()
-              .describe("The artifact's own database, when it keeps data."),
-            modelCalls: zod
-              .boolean()
-              .optional()
-              .describe(
-                'Whether the page asks for model calls billed to the owner.'
-              ),
-            props: zod
-              .record(
-                zod.string(),
-                zod
-                  .union([
-                    zod
-                      .object({
-                        type: zod.enum(['string']),
-                      })
-                      .describe('Free text.'),
-                    zod
-                      .object({
-                        type: zod.enum(['number']),
-                      })
-                      .describe('A number.'),
-                    zod
-                      .object({
-                        type: zod.enum(['boolean']),
-                      })
-                      .describe('True or false.'),
-                    zod
-                      .object({
-                        entity_type: zod
-                          .string()
-                          .describe(
-                            'The entity type, as Macro names it (`project`, `document`, …).'
-                          ),
-                        type: zod.enum(['entity']),
-                      })
-                      .describe(
-                        'A Macro entity, such as a project, chosen by whoever embeds it.'
-                      ),
-                  ])
-                  .describe(
-                    'The type of a property a host sets when it embeds the artifact.'
-                  )
-              )
-              .optional()
-              .describe('Typed inputs set by whoever embeds the artifact.'),
-            shared: zod
-              .array(zod.string())
-              .optional()
-              .describe(
-                'Names of the reads the owner shares with everyone who can open it.'
-              ),
-          })
-          .describe('What it declares.'),
-        files: zod
-          .record(
-            zod.string(),
-            zod
-              .object({
-                contentType: zod
-                  .string()
-                  .describe(
-                    'The content type it is served with, chosen from its extension.'
-                  ),
-                sha256: zod
-                  .string()
-                  .describe('Lowercase hex SHA-256 of the bytes.'),
-                size: zod
-                  .int()
-                  .min(createArtifactResponseCurrentFilesSizeMin)
-                  .describe('Size in bytes.'),
-              })
-              .describe(
-                'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
-              )
-          )
-          .describe('Path → stored file.'),
-        message: zod.string().nullish().describe('What changed.'),
-        number: zod
-          .int()
-          .min(createArtifactResponseCurrentNumberMin)
-          .describe('Its number.'),
-        publisher: zod
-          .object({
-            botId: zod
-              .uuid()
-              .nullish()
-              .describe('The bot that saved it for them.'),
-            userId: zod.string().describe('The person.'),
-          })
-          .describe('Who saved it.'),
-        runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
-        scenes: zod
-          .array(
-            zod
-              .object({
-                id: zod.string().describe('Slug, unique within the version.'),
-                path: zod.string().describe('The HTML file the scene opens.'),
-                title: zod
-                  .string()
-                  .describe('What a person sees in the scene picker.'),
-              })
-              .describe(
-                'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-              )
-          )
-          .describe('Entry points other than `index.html`.'),
-      })
-      .describe('The served version.'),
-    documentId: zod.string().describe('The artifact document.'),
-    name: zod.string().describe('Its name.'),
-  })
-  .describe('An artifact and the version it serves.');
-
-/**
- * @summary The artifact and the version it serves.
- */
-export const GetArtifactParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-});
-
-export const getArtifactResponseCurrentFilesSizeMin = 0;
-
-export const getArtifactResponseCurrentNumberMin = 0;
-
-export const GetArtifactResponse = zod
-  .object({
-    current: zod
-      .object({
-        createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
-        declares: zod
-          .object({
-            database: zod
-              .uuid()
-              .nullish()
-              .describe("The artifact's own database, when it keeps data."),
-            modelCalls: zod
-              .boolean()
-              .optional()
-              .describe(
-                'Whether the page asks for model calls billed to the owner.'
-              ),
-            props: zod
-              .record(
-                zod.string(),
-                zod
-                  .union([
-                    zod
-                      .object({
-                        type: zod.enum(['string']),
-                      })
-                      .describe('Free text.'),
-                    zod
-                      .object({
-                        type: zod.enum(['number']),
-                      })
-                      .describe('A number.'),
-                    zod
-                      .object({
-                        type: zod.enum(['boolean']),
-                      })
-                      .describe('True or false.'),
-                    zod
-                      .object({
-                        entity_type: zod
-                          .string()
-                          .describe(
-                            'The entity type, as Macro names it (`project`, `document`, …).'
-                          ),
-                        type: zod.enum(['entity']),
-                      })
-                      .describe(
-                        'A Macro entity, such as a project, chosen by whoever embeds it.'
-                      ),
-                  ])
-                  .describe(
-                    'The type of a property a host sets when it embeds the artifact.'
-                  )
-              )
-              .optional()
-              .describe('Typed inputs set by whoever embeds the artifact.'),
-            shared: zod
-              .array(zod.string())
-              .optional()
-              .describe(
-                'Names of the reads the owner shares with everyone who can open it.'
-              ),
-          })
-          .describe('What it declares.'),
-        files: zod
-          .record(
-            zod.string(),
-            zod
-              .object({
-                contentType: zod
-                  .string()
-                  .describe(
-                    'The content type it is served with, chosen from its extension.'
-                  ),
-                sha256: zod
-                  .string()
-                  .describe('Lowercase hex SHA-256 of the bytes.'),
-                size: zod
-                  .int()
-                  .min(getArtifactResponseCurrentFilesSizeMin)
-                  .describe('Size in bytes.'),
-              })
-              .describe(
-                'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
-              )
-          )
-          .describe('Path → stored file.'),
-        message: zod.string().nullish().describe('What changed.'),
-        number: zod
-          .int()
-          .min(getArtifactResponseCurrentNumberMin)
-          .describe('Its number.'),
-        publisher: zod
-          .object({
-            botId: zod
-              .uuid()
-              .nullish()
-              .describe('The bot that saved it for them.'),
-            userId: zod.string().describe('The person.'),
-          })
-          .describe('Who saved it.'),
-        runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
-        scenes: zod
-          .array(
-            zod
-              .object({
-                id: zod.string().describe('Slug, unique within the version.'),
-                path: zod.string().describe('The HTML file the scene opens.'),
-                title: zod
-                  .string()
-                  .describe('What a person sees in the scene picker.'),
-              })
-              .describe(
-                'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-              )
-          )
-          .describe('Entry points other than `index.html`.'),
-      })
-      .describe('The served version.'),
-    documentId: zod.string().describe('The artifact document.'),
-    name: zod.string().describe('Its name.'),
-  })
-  .describe('An artifact and the version it serves.');
-
-/**
- * @summary The artifact's versions, newest first.
- */
-export const ListArtifactVersionsParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-});
-
-export const listArtifactVersionsResponseVersionsItemFileCountMin = 0;
-
-export const listArtifactVersionsResponseVersionsItemNumberMin = 0;
-
-export const listArtifactVersionsResponseVersionsItemTotalSizeMin = 0;
-
-export const ListArtifactVersionsResponse = zod
-  .object({
-    versions: zod
-      .array(
-        zod
-          .object({
-            createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
-            fileCount: zod
-              .int()
-              .min(listArtifactVersionsResponseVersionsItemFileCountMin)
-              .describe('How many files it holds.'),
-            message: zod.string().nullish().describe('What changed.'),
-            number: zod
-              .int()
-              .min(listArtifactVersionsResponseVersionsItemNumberMin)
-              .describe('Its number.'),
-            publisher: zod
-              .object({
-                botId: zod
-                  .uuid()
-                  .nullish()
-                  .describe('The bot that saved it for them.'),
-                userId: zod.string().describe('The person.'),
-              })
-              .describe('Who saved it.'),
-            totalSize: zod
-              .int()
-              .min(listArtifactVersionsResponseVersionsItemTotalSizeMin)
-              .describe('Their total size in bytes.'),
-          })
-          .describe('A version in the history.')
-      )
-      .describe('Newest first.'),
-  })
-  .describe('`GET /artifacts/{document_id}/versions`.');
-
-/**
- * @summary Save a new version, live at once. Needs edit access.
- */
-export const PublishArtifactVersionParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-});
-
-export const publishArtifactVersionBodyTwoBaseVersionMin = 0;
-
-export const PublishArtifactVersionBody = zod
-  .object({
-    declares: zod
-      .object({
-        database: zod
-          .uuid()
-          .nullish()
-          .describe("The artifact's own database, when it keeps data."),
-        modelCalls: zod
-          .boolean()
-          .optional()
-          .describe(
-            'Whether the page asks for model calls billed to the owner.'
-          ),
-        props: zod
-          .record(
-            zod.string(),
-            zod
-              .union([
-                zod
-                  .object({
-                    type: zod.enum(['string']),
-                  })
-                  .describe('Free text.'),
-                zod
-                  .object({
-                    type: zod.enum(['number']),
-                  })
-                  .describe('A number.'),
-                zod
-                  .object({
-                    type: zod.enum(['boolean']),
-                  })
-                  .describe('True or false.'),
-                zod
-                  .object({
-                    entity_type: zod
-                      .string()
-                      .describe(
-                        'The entity type, as Macro names it (`project`, `document`, …).'
-                      ),
-                    type: zod.enum(['entity']),
-                  })
-                  .describe(
-                    'A Macro entity, such as a project, chosen by whoever embeds it.'
-                  ),
-              ])
-              .describe(
-                'The type of a property a host sets when it embeds the artifact.'
-              )
-          )
-          .optional()
-          .describe('Typed inputs set by whoever embeds the artifact.'),
-        shared: zod
-          .array(zod.string())
-          .optional()
-          .describe(
-            'Names of the reads the owner shares with everyone who can open it.'
-          ),
-      })
-      .optional()
-      .describe('What the version declares.'),
-    files: zod
-      .array(
-        zod
-          .object({
-            contentBase64: zod
-              .string()
-              .nullish()
-              .describe("The file's bytes, base64. Give this or `sha256`."),
-            path: zod.string().describe('Relative path, `/`-separated.'),
-            sha256: zod
-              .string()
-              .nullish()
-              .describe(
-                'The SHA-256 of bytes an earlier version stores, to reuse them.'
-              ),
-          })
-          .describe(
-            'One file of a save: its bytes, or the hash of bytes an earlier version of\nthis artifact stores.'
-          )
-      )
-      .describe('Every file of the version, `index.html` included.'),
-    message: zod.string().nullish().describe('What changed.'),
-    runtime: zod
-      .union([
-        zod.null(),
-        zod
-          .enum(['1'])
-          .describe(
-            'The runtime contract to pin; the current one when omitted.'
-          ),
-      ])
-      .optional(),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod.string().describe('Slug, unique within the version.'),
-            path: zod.string().describe('The HTML file the scene opens.'),
-            title: zod
-              .string()
-              .describe('What a person sees in the scene picker.'),
-          })
-          .describe(
-            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-          )
-      )
-      .optional()
-      .describe('Entry points other than `index.html`.'),
-  })
-  .describe('The new version.')
-  .and(
-    zod.object({
-      baseVersion: zod
-        .int()
-        .min(publishArtifactVersionBodyTwoBaseVersionMin)
-        .describe(
-          'The version this save was made from: the current one, or the save is\nrefused with 409.'
-        ),
-    })
-  )
-  .describe('`POST /artifacts/{document_id}/versions`.');
-
-export const publishArtifactVersionResponseFilesSizeMin = 0;
-
-export const publishArtifactVersionResponseNumberMin = 0;
-
-export const PublishArtifactVersionResponse = zod
-  .object({
-    createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
-    declares: zod
-      .object({
-        database: zod
-          .uuid()
-          .nullish()
-          .describe("The artifact's own database, when it keeps data."),
-        modelCalls: zod
-          .boolean()
-          .optional()
-          .describe(
-            'Whether the page asks for model calls billed to the owner.'
-          ),
-        props: zod
-          .record(
-            zod.string(),
-            zod
-              .union([
-                zod
-                  .object({
-                    type: zod.enum(['string']),
-                  })
-                  .describe('Free text.'),
-                zod
-                  .object({
-                    type: zod.enum(['number']),
-                  })
-                  .describe('A number.'),
-                zod
-                  .object({
-                    type: zod.enum(['boolean']),
-                  })
-                  .describe('True or false.'),
-                zod
-                  .object({
-                    entity_type: zod
-                      .string()
-                      .describe(
-                        'The entity type, as Macro names it (`project`, `document`, …).'
-                      ),
-                    type: zod.enum(['entity']),
-                  })
-                  .describe(
-                    'A Macro entity, such as a project, chosen by whoever embeds it.'
-                  ),
-              ])
-              .describe(
-                'The type of a property a host sets when it embeds the artifact.'
-              )
-          )
-          .optional()
-          .describe('Typed inputs set by whoever embeds the artifact.'),
-        shared: zod
-          .array(zod.string())
-          .optional()
-          .describe(
-            'Names of the reads the owner shares with everyone who can open it.'
-          ),
-      })
-      .describe('What it declares.'),
-    files: zod
-      .record(
-        zod.string(),
-        zod
-          .object({
-            contentType: zod
-              .string()
-              .describe(
-                'The content type it is served with, chosen from its extension.'
-              ),
-            sha256: zod
-              .string()
-              .describe('Lowercase hex SHA-256 of the bytes.'),
-            size: zod
-              .int()
-              .min(publishArtifactVersionResponseFilesSizeMin)
-              .describe('Size in bytes.'),
-          })
-          .describe(
-            'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
-          )
-      )
-      .describe('Path → stored file.'),
-    message: zod.string().nullish().describe('What changed.'),
-    number: zod
-      .int()
-      .min(publishArtifactVersionResponseNumberMin)
-      .describe('Its number.'),
-    publisher: zod
-      .object({
-        botId: zod.uuid().nullish().describe('The bot that saved it for them.'),
-        userId: zod.string().describe('The person.'),
-      })
-      .describe('Who saved it.'),
-    runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod.string().describe('Slug, unique within the version.'),
-            path: zod.string().describe('The HTML file the scene opens.'),
-            title: zod
-              .string()
-              .describe('What a person sees in the scene picker.'),
-          })
-          .describe(
-            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-          )
-      )
-      .describe('Entry points other than `index.html`.'),
-  })
-  .describe('A version with its file table.');
-
-/**
- * @summary One version's file table.
- */
-export const getArtifactVersionPathNumberMin = 0;
-
-export const GetArtifactVersionParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-  number: zod
-    .int()
-    .min(getArtifactVersionPathNumberMin)
-    .describe('The version number'),
-});
-
-export const getArtifactVersionResponseFilesSizeMin = 0;
-
-export const getArtifactVersionResponseNumberMin = 0;
-
-export const GetArtifactVersionResponse = zod
-  .object({
-    createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
-    declares: zod
-      .object({
-        database: zod
-          .uuid()
-          .nullish()
-          .describe("The artifact's own database, when it keeps data."),
-        modelCalls: zod
-          .boolean()
-          .optional()
-          .describe(
-            'Whether the page asks for model calls billed to the owner.'
-          ),
-        props: zod
-          .record(
-            zod.string(),
-            zod
-              .union([
-                zod
-                  .object({
-                    type: zod.enum(['string']),
-                  })
-                  .describe('Free text.'),
-                zod
-                  .object({
-                    type: zod.enum(['number']),
-                  })
-                  .describe('A number.'),
-                zod
-                  .object({
-                    type: zod.enum(['boolean']),
-                  })
-                  .describe('True or false.'),
-                zod
-                  .object({
-                    entity_type: zod
-                      .string()
-                      .describe(
-                        'The entity type, as Macro names it (`project`, `document`, …).'
-                      ),
-                    type: zod.enum(['entity']),
-                  })
-                  .describe(
-                    'A Macro entity, such as a project, chosen by whoever embeds it.'
-                  ),
-              ])
-              .describe(
-                'The type of a property a host sets when it embeds the artifact.'
-              )
-          )
-          .optional()
-          .describe('Typed inputs set by whoever embeds the artifact.'),
-        shared: zod
-          .array(zod.string())
-          .optional()
-          .describe(
-            'Names of the reads the owner shares with everyone who can open it.'
-          ),
-      })
-      .describe('What it declares.'),
-    files: zod
-      .record(
-        zod.string(),
-        zod
-          .object({
-            contentType: zod
-              .string()
-              .describe(
-                'The content type it is served with, chosen from its extension.'
-              ),
-            sha256: zod
-              .string()
-              .describe('Lowercase hex SHA-256 of the bytes.'),
-            size: zod
-              .int()
-              .min(getArtifactVersionResponseFilesSizeMin)
-              .describe('Size in bytes.'),
-          })
-          .describe(
-            'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
-          )
-      )
-      .describe('Path → stored file.'),
-    message: zod.string().nullish().describe('What changed.'),
-    number: zod
-      .int()
-      .min(getArtifactVersionResponseNumberMin)
-      .describe('Its number.'),
-    publisher: zod
-      .object({
-        botId: zod.uuid().nullish().describe('The bot that saved it for them.'),
-        userId: zod.string().describe('The person.'),
-      })
-      .describe('Who saved it.'),
-    runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod.string().describe('Slug, unique within the version.'),
-            path: zod.string().describe('The HTML file the scene opens.'),
-            title: zod
-              .string()
-              .describe('What a person sees in the scene picker.'),
-          })
-          .describe(
-            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-          )
-      )
-      .describe('Entry points other than `index.html`.'),
-  })
-  .describe('A version with its file table.');
-
-/**
- * @summary Every file of a version with its bytes, so an agent can read back the
-source it will change.
- */
-export const getArtifactVersionFilesPathNumberMin = 0;
-
-export const GetArtifactVersionFilesParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-  number: zod
-    .int()
-    .min(getArtifactVersionFilesPathNumberMin)
-    .describe('The version number'),
-});
-
-export const getArtifactVersionFilesResponseFilesItemSizeMin = 0;
-
-export const getArtifactVersionFilesResponseVersionMin = 0;
-
-export const GetArtifactVersionFilesResponse = zod
-  .object({
-    files: zod
-      .array(
-        zod
-          .object({
-            contentBase64: zod.string().describe('Its bytes, base64.'),
-            contentType: zod
-              .string()
-              .describe('The content type it is served with.'),
-            path: zod.string().describe('Its path.'),
-            sha256: zod.string().describe('Lowercase hex SHA-256.'),
-            size: zod
-              .int()
-              .min(getArtifactVersionFilesResponseFilesItemSizeMin)
-              .describe('Size in bytes.'),
-          })
-          .describe('One file read back.')
-      )
-      .describe('Every file, by path.'),
-    version: zod
-      .int()
-      .min(getArtifactVersionFilesResponseVersionMin)
-      .describe('The version read.'),
-  })
-  .describe('`GET /artifacts/{document_id}/versions/{number}/files`.');
-
-/**
- * @summary Save an old version again as the newest. Needs edit access.
- */
-export const restoreArtifactVersionPathNumberMin = 0;
-
-export const RestoreArtifactVersionParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-  number: zod
-    .int()
-    .min(restoreArtifactVersionPathNumberMin)
-    .describe('The version to restore'),
-});
-
-export const restoreArtifactVersionBodyBaseVersionMin = 0;
-
-export const RestoreArtifactVersionBody = zod
-  .object({
-    baseVersion: zod
-      .int()
-      .min(restoreArtifactVersionBodyBaseVersionMin)
-      .describe('The current version, or the restore is refused with 409.'),
-    message: zod
-      .string()
-      .nullish()
-      .describe(
-        'What the restore says in the history; "Restored version N" when\nomitted.'
-      ),
-  })
-  .describe('`POST /artifacts/{document_id}/versions/{number}/restore`.');
-
-export const restoreArtifactVersionResponseFilesSizeMin = 0;
-
-export const restoreArtifactVersionResponseNumberMin = 0;
-
-export const RestoreArtifactVersionResponse = zod
-  .object({
-    createdAt: zod.iso.datetime({ offset: true }).describe('When.'),
-    declares: zod
-      .object({
-        database: zod
-          .uuid()
-          .nullish()
-          .describe("The artifact's own database, when it keeps data."),
-        modelCalls: zod
-          .boolean()
-          .optional()
-          .describe(
-            'Whether the page asks for model calls billed to the owner.'
-          ),
-        props: zod
-          .record(
-            zod.string(),
-            zod
-              .union([
-                zod
-                  .object({
-                    type: zod.enum(['string']),
-                  })
-                  .describe('Free text.'),
-                zod
-                  .object({
-                    type: zod.enum(['number']),
-                  })
-                  .describe('A number.'),
-                zod
-                  .object({
-                    type: zod.enum(['boolean']),
-                  })
-                  .describe('True or false.'),
-                zod
-                  .object({
-                    entity_type: zod
-                      .string()
-                      .describe(
-                        'The entity type, as Macro names it (`project`, `document`, …).'
-                      ),
-                    type: zod.enum(['entity']),
-                  })
-                  .describe(
-                    'A Macro entity, such as a project, chosen by whoever embeds it.'
-                  ),
-              ])
-              .describe(
-                'The type of a property a host sets when it embeds the artifact.'
-              )
-          )
-          .optional()
-          .describe('Typed inputs set by whoever embeds the artifact.'),
-        shared: zod
-          .array(zod.string())
-          .optional()
-          .describe(
-            'Names of the reads the owner shares with everyone who can open it.'
-          ),
-      })
-      .describe('What it declares.'),
-    files: zod
-      .record(
-        zod.string(),
-        zod
-          .object({
-            contentType: zod
-              .string()
-              .describe(
-                'The content type it is served with, chosen from its extension.'
-              ),
-            sha256: zod
-              .string()
-              .describe('Lowercase hex SHA-256 of the bytes.'),
-            size: zod
-              .int()
-              .min(restoreArtifactVersionResponseFilesSizeMin)
-              .describe('Size in bytes.'),
-          })
-          .describe(
-            'One stored file of a version. The bytes live once per artifact, under\ntheir SHA-256, so a file unchanged across versions is stored once.'
-          )
-      )
-      .describe('Path → stored file.'),
-    message: zod.string().nullish().describe('What changed.'),
-    number: zod
-      .int()
-      .min(restoreArtifactVersionResponseNumberMin)
-      .describe('Its number.'),
-    publisher: zod
-      .object({
-        botId: zod.uuid().nullish().describe('The bot that saved it for them.'),
-        userId: zod.string().describe('The person.'),
-      })
-      .describe('Who saved it.'),
-    runtime: zod.enum(['1']).describe('The runtime contract it pins.'),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod.string().describe('Slug, unique within the version.'),
-            path: zod.string().describe('The HTML file the scene opens.'),
-            title: zod
-              .string()
-              .describe('What a person sees in the scene picker.'),
-          })
-          .describe(
-            'A named entry point into a version: a page a host can open on its own,\nsuch as one screen of a flow.'
-          )
-      )
-      .describe('Entry points other than `index.html`.'),
-  })
-  .describe('A version with its file table.');
-
-/**
- * @summary A frame URL and a content token for the caller to see a version. The
-token lasts minutes; the frame asks again before it expires.
- */
-export const ViewArtifactParams = zod.object({
-  document_id: zod.string().describe('The artifact document'),
-});
-
-export const viewArtifactBodyVersionTwoMin = 0;
-
-export const ViewArtifactBody = zod
-  .object({
-    scene: zod
-      .string()
-      .nullish()
-      .describe('The scene to open; `index.html` when omitted.'),
-    version: zod
-      .union([
-        zod.null(),
-        zod
-          .int()
-          .min(viewArtifactBodyVersionTwoMin)
-          .describe('The version to show; the current one when omitted.'),
-      ])
-      .optional(),
-  })
-  .describe('`POST /artifacts/{document_id}/view`.');
-
-export const viewArtifactResponseVersionMin = 0;
-
-export const ViewArtifactResponse = zod
-  .object({
-    expiresAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the token stops working.'),
-    frameUrl: zod.string().describe('The frame document to embed.'),
-    pageUrl: zod
-      .string()
-      .describe('The page the frame loads, carrying the token.'),
-    scene: zod.string().nullish().describe('The scene opened.'),
-    token: zod
-      .string()
-      .describe('The content token, to renew in place before `expiresAt`.'),
-    version: zod
-      .int()
-      .min(viewArtifactResponseVersionMin)
-      .describe('The version shown.'),
-  })
-  .describe('What a host needs to show a version.');
-
-/**
- * @summary Read whether a company is private, and whether the caller could make it so.
- */
-export const GetCrmCompanyVisibilityParams = zod.object({
-  company_id: zod.uuid().describe('The company to read'),
-});
-
-export const GetCrmCompanyVisibilityResponse = zod
-  .object({
-    authoring: zod
-      .boolean()
-      .describe(
-        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
-      ),
-    eligibility: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'eligible',
-            'inherited',
-            'sharedWithOthers',
-            'noOwnershipEvidence',
-          ])
-          .describe(
-            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
-          ),
-      ])
-      .optional(),
-    visibility: zod
-      .enum(['team', 'private'])
-      .describe(
-        'Who sees the record. A person under a private company is private.'
-      ),
-  })
-  .describe("A record's visibility, as the caller may act on it.");
-
-/**
- * @summary Make a company private, or share it with the team again. Only someone
-who added the company, or whose email alone found it, may make it private,
-and only its owner may share it again; its people follow it. Idempotent.
- */
-export const SetCrmCompanyVisibilityParams = zod.object({
-  company_id: zod.uuid().describe('The company to change'),
-});
-
-export const SetCrmCompanyVisibilityBody = zod
-  .object({
-    visibility: zod
-      .enum(['team', 'private'])
-      .describe('The visibility to give the record.'),
-  })
-  .describe('Make a record private, or share it with the team again.');
-
-export const SetCrmCompanyVisibilityResponse = zod
-  .object({
-    authoring: zod
-      .boolean()
-      .describe(
-        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
-      ),
-    eligibility: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'eligible',
-            'inherited',
-            'sharedWithOthers',
-            'noOwnershipEvidence',
-          ])
-          .describe(
-            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
-          ),
-      ])
-      .optional(),
-    visibility: zod
-      .enum(['team', 'private'])
-      .describe(
-        'Who sees the record. A person under a private company is private.'
-      ),
-  })
-  .describe("A record's visibility, as the caller may act on it.");
-
-/**
- * @summary Set a contact's role, for anyone who may rename the contact. Replaces the
-role it had. Idempotent.
- */
-export const SetCrmContactRoleParams = zod.object({
-  contact_id: zod.uuid().describe('The contact to update'),
-});
-
-export const SetCrmContactRoleBody = zod
-  .object({
-    role: zod
-      .string()
-      .describe(
-        "The person's role at their company, such as `Owner`, up to 100\ncharacters. Stored trimmed, with line breaks and repeated spaces\nmade one space; blank text is refused (400)."
-      ),
-  })
-  .describe("Set a contact's role.");
-
-export const SetCrmContactRoleResponse = zod
-  .object({
-    companyDomain: zod
-      .boolean()
-      .optional()
-      .describe(
-        "Whether the contact has an address on one of its company's domains.\nSuch a contact cannot be unlinked from the company or moved to another.\nOlder servers omit this classification; clients must then keep it read-only."
-      ),
-    companyDomainEmails: zod
-      .array(zod.string())
-      .optional()
-      .describe(
-        "The addresses on one of the company's domains. The last one cannot be\nremoved while the contact is linked to the company."
-      ),
-    companyId: zod
-      .uuid()
-      .nullish()
-      .describe(
-        'The id of the company the contact belongs to; absent for a\ncontact without a company.'
-      ),
-    createdAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the contact record was created.'),
-    email: zod
-      .string()
-      .nullish()
-      .describe(
-        "The contact's primary email address; absent for contacts added by\nname alone."
-      ),
-    emails: zod
-      .array(zod.string())
-      .optional()
-      .describe(
-        'Every address the contact is known by: the primary first, then the\nrest oldest first. Older servers omit it; clients then show `email`.'
-      ),
-    firstInteraction: zod.iso
-      .datetime({ offset: true })
-      .describe('Earliest known interaction with this contact.'),
-    hidden: zod
-      .boolean()
-      .describe(
-        'Whether the contact is hidden from CRM listings for the\nrequesting team. Non-admin viewers never see `hidden = true`\nrows (the endpoint filters them out); admin/owner callers see\nhidden contacts so they can render the right toggle state.'
-      ),
-    id: zod.uuid().describe('The id of the contact record.'),
-    lastInteraction: zod.iso
-      .datetime({ offset: true })
-      .describe('Most recent known interaction with this contact.'),
-    linkedinUrl: zod
-      .string()
-      .nullish()
-      .describe(
-        "The person's LinkedIn profile (`https://www.linkedin.com/in/<slug>`),\nnull when unset. Older servers omit it; clients then can't set one."
-      ),
-    name: zod
-      .string()
-      .nullish()
-      .describe('Display name observed for the contact, if any.'),
-    personalEmail: zod
-      .boolean()
-      .optional()
-      .describe(
-        'Whether the primary address uses a known personal provider. Linking\nor switching the company needs this and `companyDomain = false`.\nOlder servers omit this classification; clients must then keep it read-only.'
-      ),
-    phones: zod
-      .array(
-        zod
-          .object({
-            formatted: zod.string().describe('Number formatted for reading.'),
-            phone: zod.string().describe('E.164 number used in a tel: link.'),
-          })
-          .describe('A canonical dial target with its human-readable label.')
-      )
-      .optional()
-      .describe(
-        'Phone numbers; omitted by servers that predate phone editing.'
-      ),
-    role: zod
-      .string()
-      .nullish()
-      .describe(
-        "The person's role at their company, such as Owner, null when unset.\nOlder servers omit it; clients then can't set one."
-      ),
-    updatedAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the contact record was last updated.'),
-  })
-  .describe(
-    'A CRM contact as returned by `GET /crm/companies/{company_id}/contacts`.'
-  );
-
-/**
- * @summary Remove a contact's role. Idempotent.
- */
-export const RemoveCrmContactRoleParams = zod.object({
-  contact_id: zod.uuid().describe('The contact to update'),
-});
-
-export const RemoveCrmContactRoleResponse = zod
-  .object({
-    companyDomain: zod
-      .boolean()
-      .optional()
-      .describe(
-        "Whether the contact has an address on one of its company's domains.\nSuch a contact cannot be unlinked from the company or moved to another.\nOlder servers omit this classification; clients must then keep it read-only."
-      ),
-    companyDomainEmails: zod
-      .array(zod.string())
-      .optional()
-      .describe(
-        "The addresses on one of the company's domains. The last one cannot be\nremoved while the contact is linked to the company."
-      ),
-    companyId: zod
-      .uuid()
-      .nullish()
-      .describe(
-        'The id of the company the contact belongs to; absent for a\ncontact without a company.'
-      ),
-    createdAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the contact record was created.'),
-    email: zod
-      .string()
-      .nullish()
-      .describe(
-        "The contact's primary email address; absent for contacts added by\nname alone."
-      ),
-    emails: zod
-      .array(zod.string())
-      .optional()
-      .describe(
-        'Every address the contact is known by: the primary first, then the\nrest oldest first. Older servers omit it; clients then show `email`.'
-      ),
-    firstInteraction: zod.iso
-      .datetime({ offset: true })
-      .describe('Earliest known interaction with this contact.'),
-    hidden: zod
-      .boolean()
-      .describe(
-        'Whether the contact is hidden from CRM listings for the\nrequesting team. Non-admin viewers never see `hidden = true`\nrows (the endpoint filters them out); admin/owner callers see\nhidden contacts so they can render the right toggle state.'
-      ),
-    id: zod.uuid().describe('The id of the contact record.'),
-    lastInteraction: zod.iso
-      .datetime({ offset: true })
-      .describe('Most recent known interaction with this contact.'),
-    linkedinUrl: zod
-      .string()
-      .nullish()
-      .describe(
-        "The person's LinkedIn profile (`https://www.linkedin.com/in/<slug>`),\nnull when unset. Older servers omit it; clients then can't set one."
-      ),
-    name: zod
-      .string()
-      .nullish()
-      .describe('Display name observed for the contact, if any.'),
-    personalEmail: zod
-      .boolean()
-      .optional()
-      .describe(
-        'Whether the primary address uses a known personal provider. Linking\nor switching the company needs this and `companyDomain = false`.\nOlder servers omit this classification; clients must then keep it read-only.'
-      ),
-    phones: zod
-      .array(
-        zod
-          .object({
-            formatted: zod.string().describe('Number formatted for reading.'),
-            phone: zod.string().describe('E.164 number used in a tel: link.'),
-          })
-          .describe('A canonical dial target with its human-readable label.')
-      )
-      .optional()
-      .describe(
-        'Phone numbers; omitted by servers that predate phone editing.'
-      ),
-    role: zod
-      .string()
-      .nullish()
-      .describe(
-        "The person's role at their company, such as Owner, null when unset.\nOlder servers omit it; clients then can't set one."
-      ),
-    updatedAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When the contact record was last updated.'),
-  })
-  .describe(
-    'A CRM contact as returned by `GET /crm/companies/{company_id}/contacts`.'
-  );
-
-/**
- * @summary List the caller's team's other people who hold one of this person's
-addresses, primary or further, that the caller may see: at most 50, most
-recently interacted first, archived people and people under archived
-companies left out. The team's people listings show one person per
-primary address, so a merge of people who share one starts from these.
-Access to the person is enforced by [`CrmContactAccessLevelExtractor`].
- */
-export const ListContactsSharingAddressesParams = zod.object({
-  contact_id: zod.uuid().describe('The CRM contact whose addresses to match'),
-});
-
-export const ListContactsSharingAddressesResponse = zod
-  .object({
-    contacts: zod
-      .array(
-        zod
-          .object({
-            companyId: zod
-              .uuid()
-              .nullish()
-              .describe('The company they are filed under, if any.'),
-            companyName: zod
-              .string()
-              .nullish()
-              .describe("That company's name as listings show it."),
-            email: zod.string().nullish().describe('Their primary address.'),
-            id: zod.uuid().describe('The person.'),
-            name: zod
-              .string()
-              .nullish()
-              .describe('Their name, when they have one.'),
-            sharedAddresses: zod
-              .array(zod.string())
-              .describe(
-                'The addresses they hold that the person asked about holds too.'
-              ),
-          })
-          .describe("A person who holds one of another person's addresses.")
-      )
-      .describe('The people, most recently interacted first.'),
-  })
-  .describe("Response from listing the people who share a person's addresses.");
-
-/**
- * @summary Read whether a person is private, and whether the caller could make them so.
- */
-export const GetCrmContactVisibilityParams = zod.object({
-  contact_id: zod.uuid().describe('The contact to read'),
-});
-
-export const GetCrmContactVisibilityResponse = zod
-  .object({
-    authoring: zod
-      .boolean()
-      .describe(
-        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
-      ),
-    eligibility: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'eligible',
-            'inherited',
-            'sharedWithOthers',
-            'noOwnershipEvidence',
-          ])
-          .describe(
-            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
-          ),
-      ])
-      .optional(),
-    visibility: zod
-      .enum(['team', 'private'])
-      .describe(
-        'Who sees the record. A person under a private company is private.'
-      ),
-  })
-  .describe("A record's visibility, as the caller may act on it.");
-
-/**
- * @summary Make a person private, or share them with the team again, under the same
-rules as a company. A person under a private company follows the company
-(`inherited`). Idempotent.
- */
-export const SetCrmContactVisibilityParams = zod.object({
-  contact_id: zod.uuid().describe('The contact to change'),
-});
-
-export const SetCrmContactVisibilityBody = zod
-  .object({
-    visibility: zod
-      .enum(['team', 'private'])
-      .describe('The visibility to give the record.'),
-  })
-  .describe('Make a record private, or share it with the team again.');
-
-export const SetCrmContactVisibilityResponse = zod
-  .object({
-    authoring: zod
-      .boolean()
-      .describe(
-        "Whether the caller may change any record's visibility: private records\nare on for them, and the request is their own, not a program's acting\nfor them."
-      ),
-    eligibility: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'eligible',
-            'inherited',
-            'sharedWithOthers',
-            'noOwnershipEvidence',
-          ])
-          .describe(
-            'Whether the caller could make the record private. Only when\n`authoring`: it rests on records and mail the caller may not see.'
-          ),
-      ])
-      .optional(),
-    visibility: zod
-      .enum(['team', 'private'])
-      .describe(
-        'Who sees the record. A person under a private company is private.'
-      ),
-  })
-  .describe("A record's visibility, as the caller may act on it.");
-
-/**
- * @summary Rank the mailbox's recent correspondents by domain, to choose what to share.
- */
-export const ListCrmEmailCorrespondentsQueryParams = zod.object({
-  link_id: zod
-    .uuid()
-    .nullish()
-    .describe(
-      "Target mailbox (`email_links.id`); omit for the caller's primary mailbox."
-    ),
-});
-
-export const listCrmEmailCorrespondentsResponseDomainsItemTotalPeopleMin = 0;
-
-export const listCrmEmailCorrespondentsResponseTotalDomainsMin = 0;
-
-export const ListCrmEmailCorrespondentsResponse = zod
-  .object({
-    domains: zod
-      .array(
-        zod
-          .object({
-            domain: zod
-              .string()
-              .describe('Lowercased domain, as CRM keys a company by it.'),
-            group: zod
-              .enum(['two_way', 'they_wrote', 'you_wrote', 'automated'])
-              .describe('How the member corresponds with the domain.'),
-            last_interaction: zod.iso
-              .datetime({ offset: true })
-              .describe(
-                'Latest message with a person at the domain, or with any address when all\nare automated.'
-              ),
-            people: zod
-              .array(
-                zod
-                  .object({
-                    email: zod.string().describe('Lowercased address.'),
-                    last_interaction: zod.iso
-                      .datetime({ offset: true })
-                      .describe(
-                        'Latest message to or from this address in the window.'
-                      ),
-                    name: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'Display name from the latest message that carried one.'
-                      ),
-                  })
-                  .describe('One address at a domain.')
-              )
-              .describe(
-                'People first, automated addresses last, newest first.'
-              ),
-            total_people: zod
-              .int()
-              .min(listCrmEmailCorrespondentsResponseDomainsItemTotalPeopleMin)
-              .describe('Addresses found at the domain before the cap.'),
-          })
-          .describe('One domain and its people.')
-      )
-      .describe(
-        'Two-way, then they wrote, then you wrote, then automated; newest first in each.'
-      ),
-    internal_domains: zod
-      .array(zod.string())
-      .describe(
-        "The mailbox's own domain and the team's mailbox domains, personal\nproviders aside: colleagues, left out of the list, and of any search\noffered beside it."
-      ),
-    link_id: zod.uuid().describe('Mailbox that was read.'),
-    since: zod.iso
-      .datetime({ offset: true })
-      .describe('Start of the read window.'),
-    total_domains: zod
-      .int()
-      .min(listCrmEmailCorrespondentsResponseTotalDomainsMin)
-      .describe('Domains found before the cap.'),
-  })
-  .describe('Ranked recent correspondents of one mailbox.');
-
-/**
- * @summary List the caller's own trashed pipelines in their CRM, which only they can
-restore, most recently trashed first, at most 100.
- */
-export const ListTrashedCrmPipelinesResponseItem = zod
-  .object({
-    commercialFields: zod
-      .object({
-        money: zod
-          .array(
-            zod
-              .object({
-                amount: zod
-                  .uuid()
-                  .describe(
-                    'The numeric column; renaming it preserves this association.'
-                  ),
-                currency: zod
-                  .uuid()
-                  .describe('The select column containing the currency code.'),
-              })
-              .describe(
-                'Stable association between a numeric amount and its per-row denomination.'
-              )
-          )
-          .optional()
-          .describe(
-            'Monetary fields, each with an independent per-row currency.'
-          ),
-        outcome: zod
-          .uuid()
-          .nullish()
-          .describe(
-            'Outcome column, absent only for a pipeline from a pre-migration writer.'
-          ),
-      })
-      .describe('Stable identities for Outcome and amount/currency fields.'),
-    createdAt: zod.iso.datetime({ offset: true }).describe('Creation time.'),
-    databaseId: zod.uuid().describe('Dedicated backing database.'),
-    defaultCurrency: zod
-      .string()
-      .optional()
-      .describe(
-        "Currency code new monetary entries in this pipeline's team start with."
-      ),
-    id: zod
-      .uuid()
-      .describe('Entity identity, used with `CrmPipeline` access receipts.'),
-    name: zod.string().describe('Pipeline display name.'),
-    primaryColumnId: zod
-      .uuid()
-      .describe(
-        "A tracked pipeline's protected record reference. A generic pipeline's\nName, which names no column once someone deletes it."
-      ),
-    recordType: zod.union([
-      zod.null(),
-      zod
-        .enum(['company', 'contact'])
-        .describe(
-          'Kind of the primary reference; `None` for a generic pipeline, whose\nprimary column is plain text.'
-        ),
-    ]),
-    sharing: zod
-      .enum(['private', 'team'])
-      .describe('Whether the pipeline has a team grant.'),
-    tableId: zod.uuid().describe('Table of entries.'),
-    teamId: zod
-      .uuid()
-      .describe(
-        'Team owning the pipeline; references retain their own access controls.'
-      ),
-    trashedAt: zod.iso
-      .datetime({ offset: true })
-      .nullable()
-      .describe('Trashed pipelines are omitted from navigation.'),
-    userId: zod
-      .string()
-      .describe('Owning user; sharing never changes ownership.'),
-  })
-  .describe('Pipeline metadata.')
-  .and(
-    zod.object({
-      grant: zod
-        .enum(['view', 'comment', 'edit', 'owner'])
-        .describe('Highest effective access.'),
-    })
-  )
-  .describe("Metadata together with the caller's effective grant.");
-export const ListTrashedCrmPipelinesResponse = zod.array(
-  ListTrashedCrmPipelinesResponseItem
-);
-
-/**
- * @summary Delete the companies and people a preview counted. They go to the CRM
-Trash for 30 days with their discussions, where whoever may delete records
-can restore them. Refused with `removal_preview_stale` when the records
-changed since the preview, and with `confirmation_required` when anything
-but the person's own session sends it: an agent, a routine, an API key or
-another service.
-Answered 503 while other CRM writes hold the records; retry with the same
-request key.
- */
-export const DeleteCrmRecordsBody = zod
-  .object({
-    blockDomains: zod
-      .boolean()
-      .optional()
-      .describe(
-        "Block mail from the preview's domains. Restoring the deletion lifts\nthe block; once the Trash deletes the records for good it stays."
-      ),
-    records: zod
-      .array(
-        zod
-          .union([
-            zod
-              .object({
-                id: zod.uuid().describe('Its id.'),
-                type: zod.enum(['company']),
-              })
-              .describe('A company.'),
-            zod
-              .object({
-                id: zod.uuid().describe('Their id.'),
-                type: zod.enum(['contact']),
-              })
-              .describe('A person.'),
-          ])
-          .describe(
-            'A record to restore. A company comes back with its people in the\nremoval, and a person whose company is in the removal with that company.'
-          )
-      )
-      .describe('The records the preview named.'),
-    requestKey: zod
-      .uuid()
-      .describe(
-        'A key the caller chooses once per deletion: sending the same request\nagain returns the first deletion instead of deleting twice.'
-      ),
-    revision: zod.string().describe("The preview's revision."),
-  })
-  .describe('A request to delete records.');
-
-export const DeleteCrmRecordsResponse = zod
-  .object({
-    blockedDomains: zod
-      .array(zod.string())
-      .describe('Domains it blocked mail from.'),
-    companies: zod.array(zod.uuid()).describe('Deleted companies.'),
-    contacts: zod.array(zod.uuid()).describe('Deleted people.'),
-    purgeAfter: zod.iso
-      .datetime({ offset: true })
-      .describe('When the Trash deletes them for good.'),
-    removalId: zod.uuid().describe('The deletion in the Trash.'),
-  })
-  .describe('What a deletion did.');
-
-/**
- * @summary Count what deleting companies and people would take: a company takes its
-people. Read-only. Only members the team's CRM settings let delete
-records, admins and owners unless they name owners only. Refused with
-`deletion_too_large` when the records and the companies' people are more
-than one deletion takes.
- */
-export const PreviewCrmRecordDeletionBody = zod
-  .object({
-    records: zod
-      .array(
-        zod
-          .union([
-            zod
-              .object({
-                id: zod.uuid().describe('Its id.'),
-                type: zod.enum(['company']),
-              })
-              .describe('A company.'),
-            zod
-              .object({
-                id: zod.uuid().describe('Their id.'),
-                type: zod.enum(['contact']),
-              })
-              .describe('A person.'),
-          ])
-          .describe(
-            'A record to restore. A company comes back with its people in the\nremoval, and a person whose company is in the removal with that company.'
-          )
-      )
-      .describe(
-        'The companies and people to delete, at most [`MAX_DELETE_RECORDS`].'
-      ),
-  })
-  .describe('The records a deletion would take.');
-
-export const previewCrmRecordDeletionResponseCompaniesMin = 0;
-
-export const previewCrmRecordDeletionResponseContactsMin = 0;
-
-export const previewCrmRecordDeletionResponseDiscussionsMin = 0;
-
-export const previewCrmRecordDeletionResponsePipelinesMin = 0;
-
-export const previewCrmRecordDeletionResponseSyncedCompaniesMin = 0;
-
-export const PreviewCrmRecordDeletionResponse = zod
-  .object({
-    companies: zod
-      .int()
-      .min(previewCrmRecordDeletionResponseCompaniesMin)
-      .describe('Companies that would be deleted.'),
-    contacts: zod
-      .int()
-      .min(previewCrmRecordDeletionResponseContactsMin)
-      .describe(
-        'People that would be deleted, those of deleted companies included.'
-      ),
-    discussions: zod
-      .int()
-      .min(previewCrmRecordDeletionResponseDiscussionsMin)
-      .describe(
-        'Records with a discussion, which waits in the Trash with them.'
-      ),
-    domains: zod
-      .array(zod.string())
-      .describe(
-        "The companies' domains a deletion could block mail from, so email\nsync does not add them again."
-      ),
-    pipelines: zod
-      .int()
-      .min(previewCrmRecordDeletionResponsePipelinesMin)
-      .describe(
-        'Pipelines with an entry for one of them. The entries wait in their\npipelines while the records are in the Trash, and go when it deletes\nthem for good.'
-      ),
-    revision: zod
-      .string()
-      .describe(
-        'Send it back with the deletion; a deletion whose records changed\nsince is refused.'
-      ),
-    syncedCompanies: zod
-      .int()
-      .min(previewCrmRecordDeletionResponseSyncedCompaniesMin)
-      .describe('Companies email sync created rather than a person.'),
-  })
-  .describe('What deleting records would take.');
-
-/**
- * @summary Run one statement that only reads, as the authenticated user. A write or
-schema command is refused before anything runs, so a caller held to reads
-(a reads-only credential scope) can query its databases.
- */
-export const ReadDatabasesBody = zod
-  .object({
-    baseVersions: zod
-      .record(
-        zod.string(),
-        zod
-          .int()
-          .describe(
-            "Monotonic per-table version, bumped once by every committed change to a\ntable's schema or rows. Schema edits name the version they were made\nagainst, and change events carry the new one."
-          )
-      )
-      .optional()
-      .describe(
-        'Expected version for each table a subsequent statement writes.'
-      ),
-    databaseId: zod
-      .union([
-        zod.null(),
-        zod
-          .uuid()
-          .describe(
-            'Default database for resolving unqualified table names; other visible databases remain joinable.'
-          ),
-      ])
-      .optional(),
-    sql: zod
-      .string()
-      .describe(
-        'One supported SQL statement. Writes execute once, without automatic retries.'
-      ),
-  })
-  .describe(
-    'One SQL statement with an optional default database and optimistic write guards.'
-  );
-
-export const readDatabasesResponseChangesAppliedMin = 0;
-
-export const ReadDatabasesResponse = zod
-  .object({
-    changesApplied: zod
-      .int()
-      .min(readDatabasesResponseChangesAppliedMin)
-      .describe('How many rows a write changed.'),
-    insertedRowIds: zod
-      .array(zod.uuid().describe('Identifier of a row.'))
-      .describe('The rows an `INSERT` created, in statement order.'),
-    newVersions: zod
-      .record(
-        zod.string(),
-        zod
-          .int()
-          .describe(
-            "Monotonic per-table version, bumped once by every committed change to a\ntable's schema or rows. Schema edits name the version they were made\nagainst, and change events carry the new one."
-          )
-      )
-      .describe('The new version of every table written.'),
-    readVersions: zod
-      .record(
-        zod.string(),
-        zod
-          .int()
-          .describe(
-            "Monotonic per-table version, bumped once by every committed change to a\ntable's schema or rows. Schema edits name the version they were made\nagainst, and change events carry the new one."
-          )
-      )
-      .describe(
-        'The version of every table read, for a follow-up write to guard on.'
-      ),
-    result: zod
-      .union([
-        zod.null(),
-        zod
-          .object({
-            columns: zod
-              .array(
-                zod
-                  .object({
-                    kind: zod
-                      .enum([
-                        'text',
-                        'number',
-                        'boolean',
-                        'date',
-                        'dateRange',
-                        'select',
-                        'entity',
-                        'row',
-                      ])
-                      .describe('What its cells hold.'),
-                    name: zod
-                      .string()
-                      .describe('The name or alias the statement gave it.'),
-                    options: zod
-                      .array(
-                        zod
-                          .object({
-                            id: zod.uuid().describe('The option id.'),
-                            label: zod
-                              .string()
-                              .describe('The label users type in SQL.'),
-                          })
-                          .describe('One option of a select column.')
-                      )
-                      .optional()
-                      .describe(
-                        'For a select column, its options: its cells hold their ids.'
-                      ),
-                    relatedTable: zod
-                      .union([
-                        zod.null(),
-                        zod
-                          .uuid()
-                          .describe(
-                            'For a relation, the table its rows belong to; for `row_id`, the\ntable read.'
-                          ),
-                      ])
-                      .optional(),
-                    target: zod
-                      .union([
-                        zod.null(),
-                        zod
-                          .enum([
-                            'USER',
-                            'DOCUMENT',
-                            'TASK',
-                            'COMPANY',
-                            'CONTACT',
-                            'CALL_RECORD',
-                            'CHANNEL',
-                            'CHAT',
-                            'PROJECT',
-                            'THREAD',
-                            'CALENDAR_EVENT',
-                            'INITIATIVE',
-                            'DATABASE_ROW',
-                          ])
-                          .describe(
-                            'For an entity column, what its ids point at; `DATABASE_ROW` for a\nrelation, whose ids are rows of another table.'
-                          ),
-                      ])
-                      .optional(),
-                  })
-                  .describe('One result column, with what its cells mean.')
-              )
-              .describe('The columns, in select-list order.'),
-            rowIds: zod
-              .array(zod.uuid().describe('Identifier of a row.'))
-              .describe(
-                'For a row-shaped result, the id of the row behind each result row;\nempty for an aggregate.'
-              ),
-            rows: zod
-              .array(
-                zod.array(
-                  zod.union([
-                    zod.null(),
-                    zod
-                      .union([
-                        zod
-                          .object({
-                            type: zod.enum(['text']),
-                            value: zod.string().describe('Text or link.'),
-                          })
-                          .describe('Text or link.'),
-                        zod
-                          .object({
-                            type: zod.enum(['number']),
-                            value: zod.number().describe('A number.'),
-                          })
-                          .describe('A number.'),
-                        zod
-                          .object({
-                            type: zod.enum(['bool']),
-                            value: zod.boolean().describe('A checkbox.'),
-                          })
-                          .describe('A checkbox.'),
-                        zod
-                          .object({
-                            type: zod.enum(['date']),
-                            value: zod.iso
-                              .datetime({ offset: true })
-                              .describe('A date-time.'),
-                          })
-                          .describe('A date-time.'),
-                        zod
-                          .object({
-                            type: zod.enum(['dateRange']),
-                            value: zod
-                              .object({
-                                end: zod.iso
-                                  .datetime({ offset: true })
-                                  .describe(
-                                    'Where it ends; never before the start.'
-                                  ),
-                                start: zod.iso
-                                  .datetime({ offset: true })
-                                  .describe('Where it starts.'),
-                              })
-                              .describe(
-                                'A span from one date-time to another.'
-                              ),
-                          })
-                          .describe('A span from one date-time to another.'),
-                        zod
-                          .object({
-                            type: zod.enum(['options']),
-                            value: zod
-                              .array(
-                                zod
-                                  .uuid()
-                                  .describe(
-                                    'Identifier of an option of a select or tag column.'
-                                  )
-                              )
-                              .describe(
-                                'The selected option ids; one for single-select columns.'
-                              ),
-                          })
-                          .describe(
-                            'The selected option ids; one for single-select columns.'
-                          ),
-                        zod
-                          .object({
-                            type: zod.enum(['entities']),
-                            value: zod
-                              .array(zod.string())
-                              .describe(
-                                'The referenced entity ids; one for single-valued columns.'
-                              ),
-                          })
-                          .describe(
-                            'The referenced entity ids; one for single-valued columns.'
-                          ),
-                        zod
-                          .object({
-                            type: zod.enum(['row']),
-                            value: zod
-                              .uuid()
-                              .describe(
-                                "A table row's own id, the `row_id` column."
-                              ),
-                          })
-                          .describe(
-                            "A table row's own id, the `row_id` column."
-                          ),
-                      ])
-                      .describe(
-                        'A cell as fetched. An absent cell is `NULL`; an absent multi-valued cell\nis the empty set.'
-                      ),
-                  ])
-                )
-              )
-              .describe(
-                'One cell per column per row; `null` is an empty cell.'
-              ),
-            sourceTable: zod
-              .union([
-                zod.null(),
-                zod
-                  .uuid()
-                  .describe(
-                    'Table whose rows the result identities refer to; absent for aggregates.'
-                  ),
-              ])
-              .optional(),
-          })
-          .describe('The rows a `SELECT` returned; `None` for a write.'),
-      ])
-      .optional(),
-    statement: zod
-      .union([
-        zod
-          .object({
-            databaseId: zod.uuid().describe('Owning database.'),
-            kind: zod.enum(['schema']),
-            summary: zod
-              .string()
-              .describe('What changed and how to read the resulting schema.'),
-          })
-          .describe(
-            'A committed schema command. IDs remain available even without a follow-up read.'
-          ),
-        zod
-          .object({
-            kind: zod.enum(['select']),
-          })
-          .describe('A `SELECT`.'),
-        zod
-          .object({
-            kind: zod.enum(['insert']),
-            tableId: zod.uuid().describe('The table written.'),
-            tableName: zod.string().describe('Its name.'),
-          })
-          .describe('An `INSERT`.'),
-        zod
-          .object({
-            kind: zod.enum(['update']),
-            tableId: zod.uuid().describe('The table written.'),
-            tableName: zod.string().describe('Its name.'),
-          })
-          .describe('An `UPDATE`.'),
-        zod
-          .object({
-            kind: zod.enum(['delete']),
-            tableId: zod.uuid().describe('The table written.'),
-            tableName: zod.string().describe('Its name.'),
-          })
-          .describe('A `DELETE`.'),
-        zod
-          .object({
-            columnId: zod
-              .uuid()
-              .describe('The column placement; its id survives the change.'),
-            columnName: zod.string().describe("The column's name."),
-            kind: zod.enum(['alterColumnType']),
-            tableId: zod.uuid().describe('The table.'),
-            tableName: zod.string().describe('Its name.'),
-            to: zod
-              .string()
-              .describe(
-                'The type it became, as SQL spells it, e.g. `select[]`.'
-              ),
-          })
-          .describe('An `ALTER COLUMN … TYPE`.'),
-      ])
-      .describe('What kind of statement ran, and what it wrote.'),
-    tableDatabases: zod
-      .record(
-        zod.string(),
-        zod
-          .uuid()
-          .describe(
-            'Identifier of reusable database storage. Its optional Macro entity uses\nthe same identity, so existing routes and grants keep their IDs.'
-          )
-      )
-      .describe(
-        'Owning database of each visible table referenced by this outcome.'
-      ),
-    truncatedTables: zod
-      .array(zod.string())
-      .describe(
-        "Every table the statement read, when any read hit the engine's row\ncap: the engine reports the cap per statement, so aggregates over any\nof them may be partial."
-      ),
-  })
-  .describe('The answer to one statement.');
-
-/**
- * @summary Uploads a binary asset scoped privately to an Office document under
-`office-assets/{document_id}/{sha256}` and returns its deterministic `doc:<sha256>`
-reference and digest metadata.
- */
-export const UploadOfficeAssetParams = zod.object({
-  document_id: zod.string().describe('Document ID'),
-});
-
-export const uploadOfficeAssetResponseByteLenMin = 0;
-
-export const UploadOfficeAssetResponse = zod
-  .object({
-    blobRef: zod
-      .string()
-      .describe(
-        'Deterministic content-addressed blob reference (`doc:<sha256>`).'
-      ),
-    byteLen: zod
-      .int()
-      .min(uploadOfficeAssetResponseByteLenMin)
-      .describe('Exact payload length in bytes.'),
-    contentType: zod.string().describe('Stored validated MIME content type.'),
-    sha256: zod
-      .string()
-      .describe('Verified 64-character lowercase hexadecimal SHA-256 digest.'),
-  })
-  .describe('Response body for `POST /documents/{document_id}/office/assets`.');
-
-/**
- * @summary Fetches a private document-scoped Office binary asset by its 64-character lowercase hex
-SHA-256 digest, enforcing document view access and strict XSS-hardened response headers.
- */
-export const GetOfficeAssetParams = zod.object({
-  document_id: zod.string().describe('Document ID'),
-  blob_id: zod
-    .string()
-    .describe('64-character lowercase hex SHA-256 asset digest'),
-});
-
-export const GetOfficeAssetResponse = zod.unknown();
-
-/**
- * @summary Applies an atomic CRDT edit operation to a live Office document with bounded optimistic
-concurrency retries and pre-staged binary media uploads.
- */
-export const ApplyOfficeEditParams = zod.object({
-  document_id: zod.string().describe('Document ID'),
-});
-
-export const ApplyOfficeEditBody = zod
-  .object({
-    mediaUploads: zod
-      .array(
-        zod
-          .object({
-            contentType: zod
-              .string()
-              .describe('Validated MIME content type for the binary payload.'),
-            dataBase64: zod
-              .string()
-              .describe('Base64-encoded raw binary bytes.'),
-            partPath: zod
-              .string()
-              .nullish()
-              .describe(
-                'Optional OPC part path hint (for example `/word/media/image1.png`).'
-              ),
-          })
-          .describe(
-            'Optional pre-staged binary media payload sent alongside an Office edit operation.'
-          )
-      )
-      .optional()
-      .describe(
-        'Optional binary assets to pre-stage under the document before entering the CAS retry loop.'
-      ),
-    operation: zod
-      .looseObject({})
-      .describe(
-        'Tagged [`OfficeEditOp`] JSON object (`{"format":"word"|"slides"|"sheets","op":{...}}`).'
-      ),
-  })
-  .describe('Request body for `POST /documents/{document_id}/office/edits`.');
-
-export const ApplyOfficeEditResponse = zod
-  .object({
-    format: zod
-      .enum(['docx', 'pptx', 'xlsx', 'xlsm'])
-      .describe('Office document format.'),
-    revisionBase64: zod
-      .string()
-      .describe(
-        'Base64-encoded Loro version vector returned by `sync_service`.'
-      ),
-    touchedParts: zod
-      .array(zod.string())
-      .describe('OPC part paths touched by the edit operation.'),
-    versionSummary: zod
-      .string()
-      .describe('Engine version summary after the edit.'),
-  })
-  .describe('Response body for `POST /documents/{document_id}/office/edits`.');
-
-/**
- * @summary Opens an Office document (`.docx`, `.pptx`, `.xlsx`, `.xlsm`), lazily upgrading legacy v0
-S3 archives into a live Loro room while preserving the immutable v0 archive untouched.
- */
-export const OpenOfficeDocumentParams = zod.object({
-  document_id: zod.string().describe('Document ID'),
-});
-
-export const openOfficeDocumentResponseStagedAssetsMin = 0;
-
-export const OpenOfficeDocumentResponse = zod
-  .object({
-    contentLocation: zod
-      .enum([
-        'object_storage',
-        'sync_service',
-        'docx_bom_parts',
-        'converted_pdf',
-        'unknown',
-      ])
-      .describe('Canonical content location after open (`sync_service`).'),
-    format: zod
-      .enum(['docx', 'pptx', 'xlsx', 'xlsm'])
-      .describe(
-        'Office document format (preserving `xlsm` for macro-enabled workbooks).'
-      ),
-    outcome: zod
-      .enum(['already_synced', 'metadata_reconciled', 'upgraded'])
-      .describe('Upgrade outcome for this open call.'),
-    stagedAssets: zod
-      .int()
-      .min(openOfficeDocumentResponseStagedAssetsMin)
-      .nullish()
-      .describe(
-        'Number of unique binary asset blobs staged during an `upgraded` transition.'
-      ),
-  })
-  .describe('Response body for `POST /documents/{document_id}/office/open`.');
-
-/**
- * @summary Returns the deterministic structured projection of a live Office document.
- */
-export const GetOfficeProjectionParams = zod.object({
-  document_id: zod.string().describe('Document ID'),
-});
-
-export const GetOfficeProjectionResponse = zod
-  .object({
-    format: zod
-      .enum(['docx', 'pptx', 'xlsx', 'xlsm'])
-      .describe('Format engine that produced `projection`.'),
-    projection: zod
-      .looseObject({})
-      .describe(
-        'Structured format projection (`WordProjection`, `DeckProjection`, or `WorkbookProjection`).'
-      ),
-  })
-  .describe(
-    'Response body for `GET /documents/{document_id}/office/projection`.'
-  );
-
-/**
- * @summary The messengers that are on, what each allows, and the caller's bots.
- */
-export const messengerBotsResponseMessengersItemCapabilitiesAttachmentLimitBytesMin = 0;
-
-export const messengerBotsResponseMessengersItemCapabilitiesCaptionLimitCharsMin = 0;
-
-export const messengerBotsResponseMessengersItemCapabilitiesMaxAttachmentsMin = 0;
-
-export const messengerBotsResponseMessengersItemCapabilitiesMutationWindowSecondsMin = 0;
-
-export const messengerBotsResponseMessengersItemCapabilitiesTextLimitBytesMin = 0;
-
-export const messengerBotsResponseMessengersItemCapabilitiesTextLimitCharsMin = 0;
-
-export const MessengerBotsResponse = zod
-  .object({
-    accounts: zod
-      .array(
-        zod
-          .object({
-            botId: zod.string().describe("The bot's id at the messenger."),
-            connectedAt: zod.iso
-              .datetime({ offset: true })
-              .describe('When it was last connected.'),
-            generation: zod
-              .int()
-              .describe(
-                'Changes with every connect and disconnect; a disconnect names it.'
-              ),
-            id: zod.uuid().describe('Account id.'),
-            lastError: zod
-              .string()
-              .nullish()
-              .describe(
-                'Why reading does not work now: a stable code, `null` while it works.'
-              ),
-            lastSyncedAt: zod.iso
-              .datetime({ offset: true })
-              .nullish()
-              .describe(
-                'The last time its events were read; `null` before the first read.'
-              ),
-            name: zod.string().describe('Its name.'),
-            provider: zod
-              .enum([
-                'whatsapp',
-                'telegram',
-                'max',
-                'vk_teams',
-                'bitrix24',
-                'lark',
-              ])
-              .describe('The messenger.'),
-            readsAllMessages: zod
-              .boolean()
-              .nullish()
-              .describe(
-                'It receives every message of its groups; `null` when the messenger\ndoes not say.'
-              ),
-            server: zod
-              .string()
-              .describe(
-                "Address of the messenger's server the bot belongs to."
-              ),
-            state: zod
-              .enum(['connected', 'signed_out', 'disconnected'])
-              .describe('Current state.'),
-            userId: zod
-              .string()
-              .describe(
-                'The person who connected it, the only one who sends with it.'
-              ),
-            username: zod
-              .string()
-              .nullish()
-              .describe('Its public handle, without `@`.'),
-          })
-          .describe('A bot a person connected.')
-      )
-      .describe("The caller's newest bot of each messenger, in any state."),
-    messengers: zod
-      .array(
-        zod
-          .object({
-            capabilities: zod
-              .object({
-                attachmentLimitBytes: zod
-                  .int()
-                  .min(
-                    messengerBotsResponseMessengersItemCapabilitiesAttachmentLimitBytesMin
-                  )
-                  .describe('Largest attachment in bytes.'),
-                attachmentTypes: zod
-                  .array(zod.string())
-                  .describe('Supported attachment MIME types.'),
-                captionLimitChars: zod
-                  .int()
-                  .min(
-                    messengerBotsResponseMessengersItemCapabilitiesCaptionLimitCharsMin
-                  )
-                  .nullish()
-                  .describe(
-                    'Maximum characters under a file, counted the same way; `null` when the\ntext limits apply.'
-                  ),
-                maxAttachments: zod
-                  .int()
-                  .min(
-                    messengerBotsResponseMessengersItemCapabilitiesMaxAttachmentsMin
-                  )
-                  .describe('Attachments per send.'),
-                mutationWindowSeconds: zod
-                  .int()
-                  .min(
-                    messengerBotsResponseMessengersItemCapabilitiesMutationWindowSecondsMin
-                  )
-                  .describe(
-                    'Edits and deletes are offered this long after sending.'
-                  ),
-                mutations: zod
-                  .array(
-                    zod
-                      .enum(['reaction', 'edit', 'delete'])
-                      .describe('Deliberate operations on an existing message.')
-                  )
-                  .describe('Supported message operations.'),
-                textLimitBytes: zod
-                  .int()
-                  .min(
-                    messengerBotsResponseMessengersItemCapabilitiesTextLimitBytesMin
-                  )
-                  .describe('Maximum UTF-8 bytes per text send.'),
-                textLimitChars: zod
-                  .int()
-                  .min(
-                    messengerBotsResponseMessengersItemCapabilitiesTextLimitCharsMin
-                  )
-                  .nullish()
-                  .describe(
-                    'Maximum characters per text send, in UTF-16 code units, for a provider\nthat counts characters; `null` when only the byte limit applies.'
-                  ),
-              })
-              .describe('Limits of a send.'),
-            fields: zod
-              .array(
-                zod
-                  .object({
-                    name: zod
-                      .string()
-                      .describe(
-                        'Key in the connect request; the app words its label from it.'
-                      ),
-                    secret: zod
-                      .boolean()
-                      .describe(
-                        'Hide it while typing; it is sealed and never shown again.'
-                      ),
-                  })
-                  .describe('A value the person enters to connect their bot.')
-              )
-              .describe('What the person enters.'),
-            listsChats: zod
-              .boolean()
-              .describe(
-                "The messenger lists the bot's chats. Otherwise a chat appears once\nsomething happens in it after the bot joined."
-              ),
-            provider: zod
-              .enum([
-                'whatsapp',
-                'telegram',
-                'max',
-                'vk_teams',
-                'bitrix24',
-                'lark',
-              ])
-              .describe('The messenger.'),
-            reportsDeletions: zod
-              .boolean()
-              .describe('Deletions made in the messenger reach Macro.'),
-            reportsEdits: zod
-              .boolean()
-              .describe('Edits made in the messenger reach Macro.'),
-          })
-          .describe(
-            "What a messenger's official bot API allows, for the person to read before\nconnecting."
-          )
-      )
-      .describe('Messengers this deployment turned on; empty when none is.'),
-  })
-  .describe("The messengers that are on, and the caller's bots.");
-
-/**
- * @summary The chats the caller's connected bot is in.
- */
-export const MessengerBotChatsParams = zod.object({
-  provider: zod.enum([
-    'whatsapp',
-    'telegram',
-    'max',
-    'vk_teams',
-    'bitrix24',
-    'lark',
-  ]),
-});
-
-export const MessengerBotChatsResponseItem = zod
-  .object({
-    canPost: zod.boolean().describe('The bot may write in it.'),
-    chatId: zod.uuid().nullish().describe('The external chat, once added.'),
-    kind: zod.enum(['group', 'direct']).describe('Group or direct chat.'),
-    lastActivityAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When something last happened in it.'),
-    member: zod.boolean().describe('The bot is in it.'),
-    name: zod.string().describe('Its name at the messenger.'),
-    remoteId: zod.string().describe('`remoteId` to add it with.'),
-  })
-  .describe("A chat the caller's bot is or was in.");
-export const MessengerBotChatsResponse = zod.array(
-  MessengerBotChatsResponseItem
-);
-
-/**
- * @summary Check the caller's bot with its messenger and connect it.
- */
-export const MessengerBotConnectParams = zod.object({
-  provider: zod.enum([
-    'whatsapp',
-    'telegram',
-    'max',
-    'vk_teams',
-    'bitrix24',
-    'lark',
-  ]),
-});
-
-export const MessengerBotConnectBody = zod
-  .object({
-    fields: zod
-      .record(zod.string(), zod.string())
-      .describe(
-        'Values by field name, as `GET /messenger-bots` lists the fields. A\ntoken is sealed at once and never returned.'
-      ),
-  })
-  .describe('What the owner entered to connect their bot.');
-
-export const MessengerBotConnectResponse = zod
-  .object({
-    botId: zod.string().describe("The bot's id at the messenger."),
-    connectedAt: zod.iso
-      .datetime({ offset: true })
-      .describe('When it was last connected.'),
-    generation: zod
-      .int()
-      .describe(
-        'Changes with every connect and disconnect; a disconnect names it.'
-      ),
-    id: zod.uuid().describe('Account id.'),
-    lastError: zod
-      .string()
-      .nullish()
-      .describe(
-        'Why reading does not work now: a stable code, `null` while it works.'
-      ),
-    lastSyncedAt: zod.iso
-      .datetime({ offset: true })
-      .nullish()
-      .describe(
-        'The last time its events were read; `null` before the first read.'
-      ),
-    name: zod.string().describe('Its name.'),
-    provider: zod
-      .enum(['whatsapp', 'telegram', 'max', 'vk_teams', 'bitrix24', 'lark'])
-      .describe('The messenger.'),
-    readsAllMessages: zod
-      .boolean()
-      .nullish()
-      .describe(
-        'It receives every message of its groups; `null` when the messenger\ndoes not say.'
-      ),
-    server: zod
-      .string()
-      .describe("Address of the messenger's server the bot belongs to."),
-    state: zod
-      .enum(['connected', 'signed_out', 'disconnected'])
-      .describe('Current state.'),
-    userId: zod
-      .string()
-      .describe('The person who connected it, the only one who sends with it.'),
-    username: zod
-      .string()
-      .nullish()
-      .describe('Its public handle, without `@`.'),
-  })
-  .describe('A bot a person connected.');
-
-/**
- * @summary Forget the bot's token and stop reading. Added chats and their messages
-stay; the token itself is revoked at the messenger.
- */
-export const MessengerBotDisconnectParams = zod.object({
-  provider: zod.enum([
-    'whatsapp',
-    'telegram',
-    'max',
-    'vk_teams',
-    'bitrix24',
-    'lark',
-  ]),
-});
-
-export const MessengerBotDisconnectBody = zod
-  .object({
-    generation: zod.int().describe('Fences a retry against a later reconnect.'),
-  })
-  .describe('The connection the owner deliberately ends.');
-
-export const MessengerBotDisconnectResponse = zod.void();
