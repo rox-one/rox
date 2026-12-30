@@ -17,6 +17,7 @@ import {
   onMount,
   Show,
 } from 'solid-js';
+import { useHomeWidgetParts } from '../context/home-widget-parts';
 import {
   WidgetCatalog,
   WidgetControls,
@@ -178,6 +179,8 @@ function EditBanner(props: {
 /** Home's widget grid, its edit mode and the activity panel beside it. */
 export function HomeBentoView(props: HomeBentoViewProps) {
   const layout = useHomeLayout();
+  const widgets = useHomeWidgetParts();
+  const canDrag = () => widgets().draggable && layout.editing();
   const [draggedId, setDraggedId] = createSignal<HomeWidgetId>();
   const [targetId, setTargetId] = createSignal<HomeWidgetId>();
   const [announcement, setAnnouncement] = createSignal('');
@@ -270,9 +273,10 @@ export function HomeBentoView(props: HomeBentoViewProps) {
         <main
           class="min-h-0 flex-1 overflow-y-auto px-4 py-3 touch:pb-[calc(max(var(--safe-bottom,0px),var(--mobile-content-inset-bottom,0px))+16px)]"
           onDragOver={(event) => {
-            if (draggedId()) event.preventDefault();
+            if (canDrag() && draggedId()) event.preventDefault();
           }}
           onDrop={(event) => {
+            if (!canDrag() || !draggedId()) return;
             event.preventDefault();
             drop();
           }}
@@ -307,15 +311,16 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                     <div
                       data-testid={`bento-slot-${id}`}
                       data-span={span()}
-                      draggable={layout.editing()}
+                      draggable={canDrag()}
                       onDragStart={(event) => {
+                        if (!canDrag()) return;
                         setDraggedId(id);
                         if (!event.dataTransfer) return;
                         event.dataTransfer.effectAllowed = 'move';
                         event.dataTransfer.setData('text/plain', id);
                       }}
                       onDragOver={() => {
-                        if (draggedId()) setTargetId(id);
+                        if (canDrag() && draggedId()) setTargetId(id);
                       }}
                       onDragEnd={endDrag}
                       class={cn(
@@ -329,7 +334,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                     >
                       <Show when={layout.editing()}>
                         <WidgetControls
-                          draggable
+                          draggable={canDrag()}
                           id={id}
                           span={span()}
                           first={index() === 0}

@@ -3,9 +3,8 @@ import { type TranslationKey, t } from '@app/lib/i18n';
 import type { HotkeyToken } from '@core/hotkey/tokens';
 import { TOKENS } from '@core/hotkey/tokens';
 import { getActiveCommandByToken, runCommand } from '@core/hotkey/utils';
-import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Hotkey } from '@ui/components/Hotkey';
-import { For, Show } from 'solid-js';
+import { For } from 'solid-js';
 import { HomeWidgetFrame } from '../HomeWidgetFrame';
 
 /** Global shortcuts; the keys shown are the ones the app has registered. */
@@ -34,32 +33,23 @@ function runShortcut(token: HotkeyToken) {
 export function ShortcutsWidget() {
   return (
     <HomeWidgetFrame id="shortcuts">
-      <Show
-        when={!isTouchDevice()}
-        fallback={
-          <p class="px-2 py-2 text-sm text-ink-muted">
-            {t('home.shortcutsTouch')}
-          </p>
-        }
-      >
-        <ul class="flex flex-col">
-          <For each={SHORTCUTS}>
-            {(item) => (
-              <li>
-                <button
-                  type="button"
-                  disabled={!runnableCommand(item.token)}
-                  onClick={() => runShortcut(item.token)}
-                  class="flex min-h-8 w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-sm text-ink outline-none enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus disabled:text-ink-disabled"
-                >
-                  <span class="min-w-0 wrap-break-word">{t(item.label)}</span>
-                  <Hotkey token={item.token} theme="subtle" />
-                </button>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
+      <ul class="flex flex-col">
+        <For each={SHORTCUTS}>
+          {(item) => (
+            <li>
+              <button
+                type="button"
+                disabled={!runnableCommand(item.token)}
+                onClick={() => runShortcut(item.token)}
+                class="flex min-h-8 w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-sm text-ink outline-none enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus disabled:text-ink-disabled"
+              >
+                <span class="min-w-0 wrap-break-word">{t(item.label)}</span>
+                <Hotkey token={item.token} theme="subtle" />
+              </button>
+            </li>
+          )}
+        </For>
+      </ul>
     </HomeWidgetFrame>
   );
 }
@@ -67,20 +57,9 @@ export function ShortcutsWidget() {
 export function VideoLessonsWidget() {
   return (
     <HomeWidgetFrame id="video-lessons">
-      <Show
-        when={!isTouchDevice()}
-        fallback={
-          <p class="px-2 py-2 text-sm text-ink-muted">
-            {t('home.videosTouch')}
-          </p>
-        }
-      >
-        <div class="flex flex-col gap-2">
-          <For each={HOME_LESSONS}>
-            {(id) => <TutorialCard tutorial={id} />}
-          </For>
-        </div>
-      </Show>
+      <div class="flex flex-col gap-2">
+        <For each={HOME_LESSONS}>{(id) => <TutorialCard tutorial={id} />}</For>
+      </div>
     </HomeWidgetFrame>
   );
 }

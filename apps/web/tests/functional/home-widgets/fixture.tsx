@@ -1,9 +1,12 @@
 import '../../../src/index.css';
 import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
+import { HomeWidgetPartsProvider } from '@app/features/home/context/home-widget-parts';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
 import { ConnectedMailAssistantWidget } from '@app/features/home/mail-assistant';
 import { ConnectedSessionReviewWidget } from '@app/features/home/session-review';
+import { homeWidgets } from '@app/features/home/views/home-widgets';
+import { mobileHomeWidgets } from '@app/features/home/views/mobile/home-widgets';
 import { MobileSettingsProvider } from '@app/features/settings/context/mobile-settings';
 import { macroDarkTheme } from '@app/features/theme/themes/rox-dark';
 import { macroLightTheme } from '@app/features/theme/themes/rox-light';
@@ -20,6 +23,7 @@ import type {
 import { ToastRegion } from '@core/component/Toast/ToastRegion';
 import { EmailLinksContextProvider } from '@core/context/emailLinks';
 import { UserContextProvider } from '@core/context/user';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { BlockOrchestrator } from '@core/orchestrator';
 import { authKeys } from '@queries/auth/keys';
 import { queryClient } from '@queries/client';
@@ -99,7 +103,13 @@ function App() {
           <UserContextProvider>
             <EmailLinksContextProvider>
               <MobileSettingsProvider>
-                <HomeWidgetsFixture />
+                <HomeWidgetPartsProvider
+                  value={() =>
+                    isTouchDevice() ? mobileHomeWidgets : homeWidgets
+                  }
+                >
+                  <HomeWidgetsFixture />
+                </HomeWidgetPartsProvider>
               </MobileSettingsProvider>
             </EmailLinksContextProvider>
           </UserContextProvider>

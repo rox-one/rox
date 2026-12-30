@@ -12,20 +12,23 @@ import type {
   HomeWidgetId,
 } from '@app/features/home/bento/types';
 import { AskRoxWidget } from '@app/features/home/bento/widgets/AskRoxWidget';
-import {
-  ShortcutsWidget,
-  VideoLessonsWidget,
-} from '@app/features/home/bento/widgets/LearningWidgets';
 import { StatusWidget } from '@app/features/home/bento/widgets/StatusWidget';
+import {
+  HomeWidgetPartsProvider,
+  useHomeWidgetParts,
+} from '@app/features/home/context/home-widget-parts';
+import { homeWidgets } from '@app/features/home/views/home-widgets';
+import { mobileHomeWidgets } from '@app/features/home/views/mobile/home-widgets';
 import { macroDarkTheme } from '@app/features/theme/themes/rox-dark';
 import { macroLightTheme } from '@app/features/theme/themes/rox-light';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { setInterfaceLanguage, t } from '@app/lib/i18n';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { queryClient } from '@queries/client';
 import type { FeedPost, RoxFeedApi } from '@queries/rox-feed/rox-feed';
 import { QueryClientProvider } from '@tanstack/solid-query';
 import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { Dynamic, render } from 'solid-js/web';
 
 const params = new URLSearchParams(window.location.search);
 const CHECKED_AT = new Date(2026, 11, 28, 1, 40);
@@ -98,6 +101,7 @@ function FixtureFeed() {
 }
 
 function HomeFixture() {
+  const widgets = useHomeWidgetParts();
   const [draft, setDraft] = createSignal('');
   const [sent, setSent] = createSignal('');
   const renderWidget = (id: HomeWidgetId) => {
@@ -137,9 +141,10 @@ function HomeFixture() {
           onSubmit={setSent}
         />
       );
-    if (id === 'shortcuts') return <ShortcutsWidget />;
+    if (id === 'shortcuts') return <Dynamic component={widgets().Shortcuts} />;
     if (id === 'feed') return <FixtureFeed />;
-    if (id === 'video-lessons') return <VideoLessonsWidget />;
+    if (id === 'video-lessons')
+      return <Dynamic component={widgets().VideoLessons} />;
     return (
       <HomeWidgetFrame
         id={id}
@@ -174,7 +179,11 @@ applyTheme(
 render(
   () => (
     <QueryClientProvider client={queryClient}>
-      <HomeFixture />
+      <HomeWidgetPartsProvider
+        value={() => (isTouchDevice() ? mobileHomeWidgets : homeWidgets)}
+      >
+        <HomeFixture />
+      </HomeWidgetPartsProvider>
     </QueryClientProvider>
   ),
   document.getElementById('root')!

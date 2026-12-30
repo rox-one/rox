@@ -128,6 +128,37 @@ test('explains an indicator on keyboard focus', async ({ page }) => {
   await expect(page.getByText('Ваш компьютер. На связи')).toBeVisible();
 });
 
+test.describe('touch controls', () => {
+  test.use({ hasTouch: true });
+
+  test('taps explanations and arranges widgets without desktop handles', async ({
+    page,
+  }) => {
+    await openHome(page, 390);
+    await expect(
+      page.getByText('Горячие клавиши работают на компьютере.')
+    ).toBeVisible();
+    await expect(
+      page.getByText('Видеоуроки можно посмотреть на компьютере.')
+    ).toBeVisible();
+    await expect(page.getByText(/чтобы отправить/)).toHaveCount(0);
+    const status = page.getByRole('button', { name: /^ROXD: На связи, 42 мс/ });
+    await status.tap();
+    await expect(page.getByText('Рабочий компьютер')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await customize(page).tap();
+    const slot = page.getByTestId('bento-slot-ask-rox');
+    await expect(slot).toHaveJSProperty('draggable', false);
+    await expect(slot.locator('.cursor-grab')).toHaveCount(0);
+    await slot
+      .getByRole('button', { name: 'Переместить позже: Спросить Rox' })
+      .tap();
+    await expect
+      .poll(async () => (await order(page)).slice(0, 3))
+      .toEqual(['mac-status', 'recent-sessions', 'ask-rox']);
+  });
+});
+
 test('fits a phone without sideways scrolling', async ({ page }) => {
   await openHome(page, 390);
   await customize(page).click();

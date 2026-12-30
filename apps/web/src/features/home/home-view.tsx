@@ -31,6 +31,7 @@ import { HomeReturnBreadcrumb } from './components/HomeReturnBreadcrumb';
 import { HomeSetupPromotion } from './components/HomeSetupPromotion';
 import { HomeTabs } from './components/HomeTabs';
 import { HomeViewLayout } from './components/HomeViewLayout';
+import { HomeWidgetPartsProvider } from './context/home-widget-parts';
 import { type AgentSetup, createAgentSetup } from './create-agent-setup';
 import { HomeDashboard } from './home-dashboard';
 import {
@@ -40,6 +41,8 @@ import {
 } from './home-view-context';
 import { homeTour } from './tour';
 import type { HomeViewStateOptions } from './types';
+import { homeWidgets } from './views/home-widgets';
+import { mobileHomeWidgets } from './views/mobile/home-widgets';
 
 const AgentSetupDialog = lazyNamed(
   () => import('./components/AgentSetupDialog'),
@@ -377,7 +380,11 @@ export function HomeView(props: HomeViewProps) {
           when={isFeatureEnabled(enableRoxOverhaulHomeBento)}
           fallback={<HomeViewRoot />}
         >
-          <HomeDashboard />
+          <HomeWidgetPartsProvider
+            value={() => (isTouchDevice() ? mobileHomeWidgets : homeWidgets)}
+          >
+            <HomeDashboard />
+          </HomeWidgetPartsProvider>
         </Show>
       </HomeViewProvider>
     </Suspense>
