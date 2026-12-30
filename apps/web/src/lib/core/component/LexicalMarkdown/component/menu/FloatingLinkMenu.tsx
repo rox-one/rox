@@ -11,10 +11,13 @@ import Link from '@icon/system/regular/link.svg';
 import Trash from '@icon/system/regular/link-break.svg';
 import Pencil from '@icon/system/regular/pencil-simple.svg';
 import LinkText from '@icon/system/regular/text-t.svg';
-import { mergeRegister } from '@lexical/utils';
+import { $isLinkNode } from '@lexical/link';
+import { $findMatchingParent, mergeRegister } from '@lexical/utils';
 import type { GetUnfurlResponse } from '@service-unfurl/generated/schemas/getUnfurlResponse';
 import { Button, CopyButton, Surface } from '@ui';
 import {
+  $getNearestNodeFromDOMNode,
+  $getSelection,
   COMMAND_PRIORITY_CRITICAL,
   COMMAND_PRIORITY_HIGH,
   KEY_ENTER_COMMAND,
@@ -33,6 +36,7 @@ import {
   Switch,
   useContext,
 } from 'solid-js';
+import { useAgentContent } from '../../context/AgentContentContext';
 import {
   createMenuOpenSignal,
   MenuPriority,
@@ -339,10 +343,28 @@ export function FloatingLinkMenu(props: {
     }
   });
 
+  const agentContent = useAgentContent();
+  /** A page an agent linked isn't asked for its preview until it is opened. */
+  const linkedByAgent = (link: ILinkInfo) =>
+    editor.getEditorState().read(
+      () => {
+        const start = link.linkRef
+          ? $getNearestNodeFromDOMNode(link.linkRef)
+          : $getSelection()?.getNodes()[0];
+        const node = start && $findMatchingParent(start, $isLinkNode);
+        return (
+          !!node &&
+          !!agentContent?.$writtenByAgent(node, { url: node.getURL() })
+        );
+      },
+      { editor }
+    );
+
   const unfurledDetails = createMemo(() => {
-    const url = linkInfo()?.url;
+    const link = linkInfo();
+    const url = link?.url;
     if (!url) return null;
-    const data = useUnfurl(url)[0]();
+    const data = useUnfurl(linkedByAgent(link) ? undefined : url)[0]();
     if (!data || data.type !== 'success') {
       return {
         url,

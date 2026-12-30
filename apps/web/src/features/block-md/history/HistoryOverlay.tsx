@@ -1,9 +1,10 @@
 import { t } from '@app/lib/i18n';
 import { buildConfig } from '@core/component/LexicalMarkdown/builder/MarkdownConfigBuilder';
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
-import type { DiffStatus } from '@rox-one/lexical-core';
+import { AgentContentProvider } from '@core/component/LexicalMarkdown/context/AgentContentContext';
+import { $getId, type DiffStatus } from '@rox-one/lexical-core';
 import { Skeleton } from '@ui';
-import type { SerializedEditorState } from 'lexical';
+import type { LexicalNode, SerializedEditorState } from 'lexical';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { diffAuthorColorPlugin } from './diffAuthorColorPlugin';
 import { useHistory } from './HistoryContext';
@@ -16,6 +17,11 @@ export function HistoryOverlay(props: {
   isLive: boolean;
 }) {
   const history = useHistory();
+
+  const $loadsForAgent = (node: LexicalNode) => {
+    const id = $getId(node);
+    return id !== null && history.loadsForAgent(id);
+  };
 
   const currentEditorState = createMemo(() => props.currentState());
 
@@ -102,13 +108,15 @@ export function HistoryOverlay(props: {
             .withCode()
             .use(diffAuthorColorPlugin);
           return (
-            <MarkdownShell
-              config={config}
-              initialState={state}
-              placeholder=""
-              disabled
-              class="ph-no-capture w-full max-w-full pb-20 [&>*:first-child>*:first-child]:mt-0"
-            />
+            <AgentContentProvider $writtenByAgent={$loadsForAgent}>
+              <MarkdownShell
+                config={config}
+                initialState={state}
+                placeholder=""
+                disabled
+                class="ph-no-capture w-full max-w-full pb-20 [&>*:first-child>*:first-child]:mt-0"
+              />
+            </AgentContentProvider>
           );
         }}
       </Show>

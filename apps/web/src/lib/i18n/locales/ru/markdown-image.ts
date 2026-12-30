@@ -34,6 +34,7 @@ export default {
   errorFallback: 'Не удалось загрузить это изображение',
   loadImage: 'Загрузить изображение с {{host}}',
   loadVideo: 'Загрузить видео с {{host}}',
+  loadImages: 'Загрузить изображения в этом блоке',
   comment: 'Комментировать',
   commentCount: {
     one: '{{count}} комментарий',
