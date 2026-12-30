@@ -927,4 +927,14 @@ pub trait TeamInviteLinkService: Clone + Send + Sync + 'static {
         token: &TeamInviteLinkToken,
         user_id: &RoxUserIdStr<'_>,
     ) -> impl Future<Output = Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError>> + Send;
+
+    /// Adds the user to a team whose v2 invite link the caller has already
+    /// verified, with the same side effects as
+    /// [`Self::join_team_by_invite_link`] except the reward for the person
+    /// who made the link.
+    fn join_team_by_verified_link(
+        &self,
+        team_id: &uuid::Uuid,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> impl Future<Output = Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError>> + Send;
 }

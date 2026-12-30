@@ -252,6 +252,15 @@ export default {
   teamWorkspaceNoApplications: 'Новых заявок на вступление нет.',
   teamWorkspaceApprove: 'Одобрить',
   teamWorkspaceReject: 'Отклонить',
+  teamWorkspaceErrorInvite:
+    'Эта ссылка-приглашение больше не действует. Попросите новую.',
+  teamWorkspaceErrorHandle: 'Этот адрес команды занят или недоступен.',
+  teamWorkspaceErrorInTeam: 'Вы уже состоите в команде.',
+  teamWorkspaceErrorApplicantInTeam:
+    'Этот человек уже состоит в другой команде.',
+  teamWorkspaceErrorBilling:
+    'У команды подключена оплата, поэтому одобрить заявку здесь нельзя. Пригласите человека по почте.',
+  teamWorkspaceErrorGeneric: 'Что-то пошло не так. Попробуйте ещё раз.',
   teamWorkspaceDriveSection: 'Общий диск команды',
   teamWorkspaceDriveBase: 'Базовая квота команды (10 ГБ)',
   teamWorkspaceDriveContributions: 'Суммарный вклад участников',
