@@ -247,6 +247,7 @@ vi.mock('@app/features/email-compose/compose-adapter', () => ({
 }));
 vi.mock('@queries/auth/account-scope', () => ({
   captureQueryAccount: (userId: string) => ({ userId, session: 0 }),
+  currentQueryAccount: () => undefined,
   assertQueryAccount: () => {
     if (!mocks.accountCurrent) throw new Error('Query account changed');
   },

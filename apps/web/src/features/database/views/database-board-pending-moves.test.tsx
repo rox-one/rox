@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import '../tests/board-layout';
 import type { CardPosition } from '@service-storage/generated/schemas/cardPosition';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';

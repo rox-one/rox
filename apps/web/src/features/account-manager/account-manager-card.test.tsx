@@ -26,6 +26,7 @@ beforeAll(() => setInterfaceLanguage('en'));
 
 const MANAGED = 'macro|person@example.com';
 const MANAGER = 'macro|agent@example.com';
+const AGENT_MAILBOX = 'agent@mail.example.com';
 const PLACEHOLDER_MANAGER = 'macro|ops-helper@agents.macro.invalid';
 const GRANT_ID = '019a4f2e-7c1b-7d3a-9e2f-3b1c8d5a6f70';
 
@@ -41,6 +42,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@core/context/user', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useUserId: () => () => mocks.viewer,
+}));
+
+// The names say which address to show: here, only the agent's mailbox.
+vi.mock('@core/user', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getShownEmail: (id: string | undefined) =>
+    id === MANAGER ? AGENT_MAILBOX : undefined,
 }));
 
 vi.mock('@service-storage/client', () => ({
@@ -195,7 +203,7 @@ describe('AccountManagerCard', () => {
     await showCard(MANAGED, grant('pending', 'manager'));
 
     const line = await screen.findByText(
-      /^agent@example\.com · Agent teammate on Acme Ops · Created by /
+      /^agent@mail\.example\.com · Agent teammate on Acme Ops · Created by /
     );
     expect(line).toBeTruthy();
 
@@ -203,7 +211,7 @@ describe('AccountManagerCard', () => {
 
     await screen.findByText('Acme Ops');
     expect(screen.getByText('Address')).toBeTruthy();
-    expect(screen.getByText('agent@example.com')).toBeTruthy();
+    expect(screen.getByText(AGENT_MAILBOX)).toBeTruthy();
     expect(screen.getAllByText('Created by').length).toBe(1);
   });
 
