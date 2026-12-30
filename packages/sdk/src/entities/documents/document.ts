@@ -22,10 +22,10 @@ import {
 } from '../../mentions';
 import {
   iterate,
-  RoxApiError,
-  RoxError,
   mapConcurrently,
   paginate,
+  RoxApiError,
+  RoxError,
   unwrap,
 } from '../../utils';
 import type { RoxClient } from '../../utils/client';
@@ -38,6 +38,7 @@ import { StaticImage } from '../images/image';
 import {
   MessageThread,
   type TimelineOptions,
+  type TimelinePage,
   timeline,
 } from '../messages/thread';
 import { Project } from '../projects/project';
@@ -55,6 +56,7 @@ import {
 } from './ai-edit';
 import { DocumentAnchor } from './anchor';
 import { Comment } from './comment';
+import { type FileContent, type SaveFileOptions, writeFile } from './file';
 import {
   type DocumentMarkdown,
   type DocumentMarkdownWritten,
@@ -261,7 +263,9 @@ export class Document
    *
    * @readonly
    */
-  timelinePage(selection?: TimelineOptions<Comment>) {
+  timelinePage(
+    selection?: TimelineOptions<Comment>,
+  ): Promise<TimelinePage<Comment>> {
     return timeline(
       this.client,
       { type: 'document', entity: this },
@@ -405,10 +409,9 @@ export class Document
   }
 
   /**
-   * The documents among the user's most recently trashed items: the first
-   * page of the trash (100 items, newest first), not all of it. The
-   * underlying endpoint also returns trashed chats and projects; those are
-   * filtered out here. Page through the whole trash with
+   * The documents among the user's 100 most recently trashed items, newest
+   * first. The underlying endpoint also returns trashed chats and projects;
+   * those are filtered out here. Page through the whole trash with
    * {@link Document.trashed}.
    */
   static async recentlyDeleted(client: RoxClient): Promise<Document[]> {
@@ -544,10 +547,10 @@ export class Document
   }
 
   /**
-   * Replace a markdown document's or task body's text with `markdown`, only
-   * if the document is still at `expectedRevision`, the revision from
-   * `contentWithRevision()`. Use it when you already have the exact new
-   * Markdown; to describe a change in words, use `edit`.
+   * Replace a markdown document's or task body's text, only if it is still at
+   * `expectedRevision`, the revision from `contentWithRevision()`. Use it when
+   * you already have the exact new Markdown; to describe a change in words,
+   * use `edit`.
    *
    * Nobody's edits are overwritten: if anyone changed the document since your
    * read, nothing is written and it throws `DocumentChangedError`; read again,
@@ -613,6 +616,54 @@ export class Document
         `a native ${fileType} document has no stored file; read it with content()`,
       );
     return new Uint8Array(await (await this.download()).arrayBuffer());
+  }
+
+  /**
+   * The stored file's version now, for `saveFile`.
+   *
+   * @readonly
+   */
+  async latestVersion(): Promise<DocumentVersion> {
+    const { documentVersionId } = await this.fetch();
+    return this.version(documentVersionId);
+  }
+
+  /**
+   * Replace a stored CSV, text, code or archive file if it is still at
+   * `expectedVersion`. The document, its links and its earlier versions stay.
+   * Takes up to 100 MiB and returns the new version.
+   *
+   * Read `latestVersion()` first and `bytes()` after it. The save applies only
+   * while the file is still at that version; when someone saved it since,
+   * nothing is stored and it throws `FileChangedError`. It throws
+   * `EditOutcomeUnknownError` when the outcome is unknown: compare
+   * `latestVersion()` before saving again.
+   *
+   * Markdown, Canvas, spreadsheets, Word and PowerPoint files have their own
+   * edit methods and throw here; images and PDFs are refused.
+   *
+   * @example Add a row to a CSV.
+   * ```js
+   * const version = await document.latestVersion();
+   * const csv = new TextDecoder().decode(await document.bytes());
+   * await document.saveFile(`${csv.trimEnd()}\nAcme,1200\n`, {
+   *   expectedVersion: version,
+   * });
+   * ```
+   *
+   * @destructive
+   * @mcp-exclude Takes raw bytes; MCP calls carry JSON only.
+   */
+  async saveFile(
+    content: FileContent,
+    options: SaveFileOptions,
+  ): Promise<DocumentVersion> {
+    rejectUnknownOptions('document.saveFile', options, {
+      expectedVersion: true,
+    });
+    const saved = await writeFile(this.client, this, content, options);
+    this.detail.clear();
+    return saved;
   }
 
   /** Fetch the stored file through its signed export URL, without the user's token. */

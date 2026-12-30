@@ -1,6 +1,8 @@
 import type {
   DisableMemberReport,
   RuntimePreset,
+  TeamAgent as TeamAgentRecord,
+  TeamAgentStatus,
   Team as TeamRecord,
   TeamRole,
   TeamWithMembers,
@@ -19,6 +21,24 @@ export interface TeamMembership {
   role: TeamRole;
   /** Whether this member may use the team CRM; mailbox consent is separate. */
   crmAccess: boolean;
+}
+
+/** An agent teammate: an account with a job on the team and its own computer. */
+export interface TeamAgentMembership {
+  /** The agent's account; message or mention it like any other member. */
+  user: User;
+  /** Its display name. */
+  name: string;
+  /** What it is responsible for. */
+  jobDescription: string;
+  /** How it behaves and talks. */
+  personality: string;
+  /** Where the agent is; only a `running` one answers. */
+  status: TeamAgentStatus;
+  /** The admin who invited it, when known. */
+  invitedBy: User | undefined;
+  /** When it was invited (ISO 8601). */
+  createdAt: string;
 }
 
 /**
@@ -82,6 +102,30 @@ export class Team extends RoxEntity<TeamRecord> {
       role: m.role,
       crmAccess:
         m.role !== 'member' || res.crm_member_access?.[m.user_id] !== false,
+    }));
+  }
+
+  /**
+   * The team's agent teammates, oldest first: who they are, what each is
+   * responsible for and whether it is running. Any member may read the list.
+   * The API only lists the caller's current team, so this rejects for any
+   * other team. Adding, renaming or removing one is done in the app.
+   *
+   * @readonly
+   */
+  async agents(): Promise<TeamAgentMembership[]> {
+    await this.requireCurrent('agents');
+    const { agents } = unwrap(await this.client.auth.listTeamAgents());
+    return agents.map((agent: TeamAgentRecord) => ({
+      user: User.byId(this.client, agent.userId),
+      name: agent.name,
+      jobDescription: agent.jobDescription,
+      personality: agent.personality,
+      status: agent.status,
+      invitedBy: agent.createdBy
+        ? User.byId(this.client, agent.createdBy)
+        : undefined,
+      createdAt: agent.createdAt,
     }));
   }
 

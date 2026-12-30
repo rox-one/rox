@@ -124,7 +124,7 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
   auth: {
     read: 'roxApiToken getReferralCode getTeam getUserInfo postProfilePictures getOwnTeamAgentCosts getTeamAgentOwnerTimeZone',
     listed:
-      'emailConnectionProviders getTeamInvites getUserTeams getUserNamesWithEmail',
+      'emailConnectionProviders getTeamInvites getUserTeams getUserNamesWithEmail listTeamAgents',
     sent: 'sendReferralCode',
     invited: 'inviteToTeam',
     deleted: 'deleteTeamInviteHandler',
@@ -340,7 +340,7 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
       setCrmCompanyVisibility setCrmContactVisibility
       updateCrmPipelinePermissions setCrmPipelineStageRequirement putCrmTeamSettings
       putCrmTeamStages applyDatabaseOps updateDatabasePermissions convertDatabaseColumn
-      presaveDocumentHandler editDocument saveDocumentHandler editDocumentWithAi simpleSave
+      presaveDocumentHandler editDocument saveDocumentHandler editDocumentWithAi simpleSave saveDocumentFile
       setSkillDescription setDocumentTeamShare accessRequestsSetDirect externalChatUpdatePermissions
       updateForm putFormLayout updateFormPermissions editMyFormResponse patchHarness
       updateInitiative entityMessageEdit entityMessagePatchThread editThreadV2 editProjectV2
@@ -383,6 +383,7 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
     imported: `
       importDatabaseTable
       importCrmCompaniesCsv importCrmPipelineCsv
+      kbCaptureSource
     `,
     uploaded: 'uploadFile externalChatUpload',
     archived: 'trashCrmPipeline skillsV1Archive',
