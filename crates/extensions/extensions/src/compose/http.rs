@@ -514,17 +514,47 @@ impl HttpLifecycle {
 
 #[async_trait::async_trait]
 impl ExtensionLifecycle for HttpLifecycle {
-    async fn personal_actions(&self, caller: &Caller, profile: Uuid) -> Result<Vec<crate::domain::personal_action_lifecycle::ActionView>, PortError> {
+    async fn personal_actions(
+        &self,
+        caller: &Caller,
+        profile: Uuid,
+    ) -> Result<Vec<crate::domain::personal_action_lifecycle::ActionView>, PortError> {
         super::personal_actions::list(self.platform.pool(), caller, profile).await
     }
-    async fn create_personal_action(&self, caller: &Caller, profile: Uuid, body: crate::domain::personal_action_lifecycle::ActionContent) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
+    async fn create_personal_action(
+        &self,
+        caller: &Caller,
+        profile: Uuid,
+        body: crate::domain::personal_action_lifecycle::ActionContent,
+    ) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
         super::personal_actions::create(self.platform.pool(), caller, profile, body).await
     }
-    async fn edit_personal_action(&self, caller: &Caller, profile: Uuid, action: Uuid, body: crate::domain::personal_action_lifecycle::EditAction) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
+    async fn edit_personal_action(
+        &self,
+        caller: &Caller,
+        profile: Uuid,
+        action: Uuid,
+        body: crate::domain::personal_action_lifecycle::EditAction,
+    ) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
         super::personal_actions::edit(self.platform.pool(), caller, profile, action, body).await
     }
-    async fn set_personal_action_active(&self, caller: &Caller, profile: Uuid, action: Uuid, expected: crate::domain::personal_action_lifecycle::ActionVersion, active: bool) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
-        super::personal_actions::set_active(self.platform.pool(), caller, profile, action, expected, active).await
+    async fn set_personal_action_active(
+        &self,
+        caller: &Caller,
+        profile: Uuid,
+        action: Uuid,
+        expected: crate::domain::personal_action_lifecycle::ActionVersion,
+        active: bool,
+    ) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
+        super::personal_actions::set_active(
+            self.platform.pool(),
+            caller,
+            profile,
+            action,
+            expected,
+            active,
+        )
+        .await
     }
 
     async fn catalog(
@@ -1209,6 +1239,7 @@ impl ExtensionLifecycle for HttpLifecycle {
     ) -> Result<Vec<InstallHealth>, PortError> {
         let team = profile_team(&self.platform, Some(profile)).await?;
         let views = self.installed(caller, Some(profile)).await?;
+        let safe_mode = self.safe_mode(caller).await?.safe_mode.is_some();
         let enabled_packages: std::collections::BTreeSet<String> = views
             .iter()
             .filter(|view| view.install.enabled)
@@ -1239,6 +1270,7 @@ impl ExtensionLifecycle for HttpLifecycle {
             let activation_state = dependencies::activation_state_for(
                 &saved_state,
                 install.enabled,
+                safe_mode,
                 deps,
                 &enabled_packages,
             )
