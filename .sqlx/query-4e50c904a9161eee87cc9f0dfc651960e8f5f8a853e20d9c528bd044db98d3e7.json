@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM kb_record_groups WHERE record_id = ANY($1) AND database_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4e50c904a9161eee87cc9f0dfc651960e8f5f8a853e20d9c528bd044db98d3e7"
+}
