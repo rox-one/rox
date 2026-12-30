@@ -42,8 +42,8 @@ pub enum PgBotAuthorizationRepoError {
     #[error("invalid persisted bot ownership data")]
     InvalidBotOwner,
     /// Persisted user data could not be represented as a Macro user identifier.
-    #[error("invalid persisted user email")]
-    InvalidUserEmail,
+    #[error("invalid persisted user id")]
+    InvalidUserId,
 }
 
 #[derive(Debug)]
@@ -76,8 +76,7 @@ impl TryFrom<BotTokenAuthorizationRow> for BotTokenAuthorization {
 
 #[derive(Debug)]
 struct ActingUserRow {
-    fusion_user_id: String,
-    email: String,
+    id: String,
     organization_id: Option<i32>,
 }
 
@@ -86,9 +85,9 @@ impl TryFrom<ActingUserRow> for ResolvedBotActingUser {
 
     fn try_from(row: ActingUserRow) -> Result<Self, Self::Error> {
         Ok(Self {
-            rox_user_id: RoxUserIdStr::try_from_email(&row.email)
-                .map_err(|_| PgBotAuthorizationRepoError::InvalidUserEmail)?,
-            fusion_user_id: row.fusion_user_id,
+            rox_user_id: RoxUserIdStr::try_from(row.id.clone())
+                .map_err(|_| PgBotAuthorizationRepoError::InvalidUserId)?,
+            fusion_user_id: row.id,
             organization_id: row.organization_id,
         })
     }
@@ -145,43 +144,30 @@ impl BotAuthorizationRepo for PgBotAuthorizationRepo {
         &self,
         claims: &BotActingUserClaims,
     ) -> Result<Option<ResolvedBotActingUser>, Self::Err> {
-        let row = if let Some(rox_user_id) = claims.user_id.as_deref() {
-            let Ok(rox_user_id) = RoxUserIdStr::try_from(rox_user_id) else {
+        let rox_user_id;
+        let id = if let Some(user_id) = claims.user_id.as_deref() {
+            let Ok(parsed) = RoxUserIdStr::try_from(user_id) else {
                 return Ok(None);
             };
-
-            sqlx::query_as!(
-                ActingUserRow,
-                r#"
-                SELECT
-                    id AS fusion_user_id,
-                    email,
-                    "organizationId" AS "organization_id?"
-                FROM "User"
-                WHERE email = $1
-                "#,
-                rox_user_id.email_str(),
-            )
-            .fetch_optional(&self.pool)
-            .await?
+            rox_user_id = parsed;
+            rox_user_id.as_ref()
         } else if let Some(fusion_user_id) = claims.fusion_user_id.as_deref() {
-            sqlx::query_as!(
-                ActingUserRow,
-                r#"
-                SELECT
-                    id AS fusion_user_id,
-                    email,
-                    "organizationId" AS "organization_id?"
-                FROM "User"
-                WHERE id = $1
-                "#,
-                fusion_user_id,
-            )
-            .fetch_optional(&self.pool)
-            .await?
+            fusion_user_id
         } else {
-            None
+            return Ok(None);
         };
+
+        let row = sqlx::query_as!(
+            ActingUserRow,
+            r#"
+            SELECT id, "organizationId" AS "organization_id?"
+            FROM "User"
+            WHERE id = $1
+            "#,
+            id,
+        )
+        .fetch_optional(&self.pool)
+        .await?;
 
         row.map(ResolvedBotActingUser::try_from).transpose()
     }

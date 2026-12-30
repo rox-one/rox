@@ -39,8 +39,8 @@ pub enum PgHarnessAuthorizationRepoError {
     #[error("harness authorization database operation failed")]
     Database(#[from] sqlx::Error),
     /// Persisted user data could not be represented as a Macro user identifier.
-    #[error("invalid persisted user email")]
-    InvalidUserEmail,
+    #[error("invalid persisted user id")]
+    InvalidUserId,
 }
 
 #[derive(Debug)]
@@ -72,8 +72,7 @@ impl TryFrom<HarnessTokenAuthorizationRow> for HarnessTokenAuthorization {
 
 #[derive(Debug)]
 struct UserRow {
-    fusion_user_id: String,
-    email: String,
+    id: String,
     organization_id: Option<i32>,
 }
 
@@ -82,9 +81,9 @@ impl TryFrom<UserRow> for ResolvedBotActingUser {
 
     fn try_from(row: UserRow) -> Result<Self, Self::Error> {
         Ok(Self {
-            rox_user_id: RoxUserIdStr::try_from_email(&row.email)
-                .map_err(|_| PgHarnessAuthorizationRepoError::InvalidUserEmail)?,
-            fusion_user_id: row.fusion_user_id,
+            rox_user_id: RoxUserIdStr::try_from(row.id.clone())
+                .map_err(|_| PgHarnessAuthorizationRepoError::InvalidUserId)?,
+            fusion_user_id: row.id,
             organization_id: row.organization_id,
         })
     }
@@ -158,14 +157,11 @@ impl HarnessAuthorizationRepo for PgHarnessAuthorizationRepo {
         let row = sqlx::query_as!(
             UserRow,
             r#"
-            SELECT
-                id AS fusion_user_id,
-                email,
-                "organizationId" AS "organization_id?"
+            SELECT id, "organizationId" AS "organization_id?"
             FROM "User"
-            WHERE email = $1
+            WHERE id = $1
             "#,
-            rox_user_id.email_str(),
+            rox_user_id.as_ref(),
         )
         .fetch_optional(&self.pool)
         .await?;
