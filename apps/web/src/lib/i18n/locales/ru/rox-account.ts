@@ -477,7 +477,7 @@ export default {
   domainsEmpty: 'Свои домены пока не добавлены.',
   domainsHostnameInvalid:
     'Укажите корректный домен, например notes.example.com (без rox.one, localhost и IP-адресов).',
-  domainsConflictError: 'Этот домен уже зарегистрирован.',
+  domainsConflictError: 'Вы уже добавили этот домен.',
   domainsCreateError: 'Не удалось добавить домен.',
   domainsStatusPending: 'Ожидает DNS',
   domainsStatusVerified: 'Подтверждён',

@@ -1251,7 +1251,7 @@ impl PublicProfileStore for PgPublicProfileStore {
         clippy::disallowed_methods,
         reason = "runtime query for additive custom_publication_domains table"
     )]
-    fn get_custom_domain_by_hostname<'a>(
+    fn get_verified_custom_domain<'a>(
         &'a self,
         hostname: &'a str,
     ) -> StoreFuture<'a, Option<CustomDomainRecord>> {
@@ -1260,7 +1260,7 @@ impl PublicProfileStore for PgPublicProfileStore {
                 "SELECT id, owner_kind, owner_id, hostname, verification_token, status, \
                         root_page_slug, verified_at, created_at, updated_at \
                  FROM custom_publication_domains \
-                 WHERE hostname = $1 \
+                 WHERE hostname = $1 AND status = 'verified' \
                  LIMIT 1",
             )
             .bind(hostname)
@@ -1285,7 +1285,7 @@ impl PublicProfileStore for PgPublicProfileStore {
                      id, owner_kind, owner_id, hostname, verification_token, status, \
                      root_page_slug, verified_at, created_at, updated_at \
                  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9) \
-                 ON CONFLICT (hostname) DO NOTHING \
+                 ON CONFLICT (owner_kind, owner_id, hostname) DO NOTHING \
                  RETURNING id, owner_kind, owner_id, hostname, verification_token, status, \
                            root_page_slug, verified_at, created_at, updated_at",
             )
@@ -1356,6 +1356,38 @@ impl PublicProfileStore for PgPublicProfileStore {
         now: DateTime<Utc>,
     ) -> StoreFuture<'a, CustomDomainRecord> {
         Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(map_sqlx_err)?;
+            if status == CustomDomainStatus::Verified {
+                // Owners proving one hostname at the same time go in turn.
+                sqlx::query(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(hostname, 0)) \
+                     FROM custom_publication_domains \
+                     WHERE owner_kind = $1 AND owner_id = $2 AND id = $3",
+                )
+                .bind(owner.kind.as_str())
+                .bind(owner.id)
+                .bind(domain_id)
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?;
+                sqlx::query(
+                    "UPDATE custom_publication_domains AS other \
+                     SET status = 'failed', verified_at = NULL, updated_at = $4, \
+                         verification_token = 'rox-' || replace(gen_random_uuid()::text, '-', '') \
+                     FROM custom_publication_domains AS claim \
+                     WHERE claim.owner_kind = $1 AND claim.owner_id = $2 AND claim.id = $3 \
+                       AND other.hostname = claim.hostname \
+                       AND other.status = 'verified' \
+                       AND other.id <> claim.id",
+                )
+                .bind(owner.kind.as_str())
+                .bind(owner.id)
+                .bind(domain_id)
+                .bind(now)
+                .execute(&mut *tx)
+                .await
+                .map_err(map_sqlx_err)?;
+            }
             let row = sqlx::query(
                 "UPDATE custom_publication_domains \
                  SET status = $4, verified_at = $5, updated_at = $6 \
@@ -1369,10 +1401,11 @@ impl PublicProfileStore for PgPublicProfileStore {
             .bind(status.as_str())
             .bind(verified_at)
             .bind(now)
-            .fetch_optional(&self.pool)
+            .fetch_optional(&mut *tx)
             .await
             .map_err(map_sqlx_err)?;
             let row = row.ok_or(PublicProfileError::NotFound)?;
+            tx.commit().await.map_err(map_sqlx_err)?;
             row_to_custom_domain(&row)
         })
     }
