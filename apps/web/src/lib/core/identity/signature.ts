@@ -1,23 +1,19 @@
-import { contour, type Gesture, type Glyph } from './geometry';
+import type { Gesture } from './geometry';
+import { oToPlus, plusToX, rToSquare, squareToO, xToR } from './letters';
 
 type Beat = {
-  from: Glyph;
-  /** Index in `Finish.tones` while the symbol rests. It turns into the next
-   * beat's color on the way. */
+  from: 'r' | 'square' | 'o' | 'plus' | 'x';
+  /** Index in `Finish.tones` while the symbol rests. */
   tone: number;
   hold: number;
   move: number;
   path: (t: number) => string;
 };
 
-const { PI, SQRT1_2, sin, pow, exp } = Math;
-/** `up` is `arrow` turned by 45 degrees and fitted to the same square again. */
-const ARROW_X = 1 / (1.54 * SQRT1_2);
+const { PI, pow, sin, exp } = Math;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 /** Leaves at once and settles slowly. */
 const dart = (t: number) => 1 - pow(1 - t, 2.6);
-/** Winds up, then arrives fast. */
-const drop = (t: number) => pow(t, 2.2);
 /** Swings back before it goes and past the end before it rests. */
 const swing = (t: number) => {
   const c = 1.9;
@@ -28,94 +24,74 @@ const swing = (t: number) => {
 /** A shake that starts and ends at zero. */
 const jelly = (t: number, turns: number) =>
   sin(2 * PI * turns * t) * exp(-3.2 * t) * (1 - t);
-const bump = (t: number) => sin(PI * t);
 
-function step(
-  from: Glyph,
-  to: Glyph,
-  curve: (t: number) => number,
-  move?: (t: number) => Gesture
-) {
-  return (t: number) => contour(from, to, curve(t), 0, move?.(t));
-}
+const step =
+  (
+    shape: (t: number, move?: Gesture) => string,
+    curve: (t: number) => number,
+    move: (t: number) => Gesture
+  ) =>
+  (t: number) =>
+    shape(curve(t), move(t));
 
-/** Every symbol spins while it turns into the next one, each by its own angle.
- * Between square and O the outline is squashed, but it never rests there.
- * No two steps take equally long. Times are in ms and multiples of 40, the step of every exported track. */
+/** Places in `Finish.tones`. The three letters share one color, the shapes
+ * between them another. On the way every color passes through the ink of the
+ * page, so no hue is seen that the website does not use. */
+const LETTER = 0;
+const SHAPE = 1;
+const INK = 2;
+
+/** R, O and X rest; a square and a plus only pass between them. Every symbol
+ * spins while it turns into the next, each by its own angle, and every frame in
+ * between is a whole figure. No two steps take equally long. Times are in ms
+ * and multiples of 40, the step of every exported track. */
 export const signature: Beat[] = [
   {
     from: 'r',
-    tone: 0,
-    hold: 560,
-    move: 640,
-    // The foot curls in and the letter rolls backwards onto its nose.
-    path: step('r', 'triangle', smooth, (t) => ({
-      turn: -1.5 * PI * swing(t),
-    })),
-  },
-  {
-    from: 'play',
-    tone: 1,
-    hold: 200,
-    move: 600,
-    // Play spins the long way round, grows a shaft and jumps.
-    path: step('play', 'right', smooth, (t) => ({
-      turn: 1.5 * PI * swing(t),
-      lift: 9 * bump(t) * t,
-    })),
-  },
-  {
-    from: 'up',
-    tone: 2,
-    hold: 160,
-    move: 560,
-    // It whirls off and the shaft swings open into a square.
-    path: step('arrow', 'square', drop, (t) => ({
-      turn: PI / 4 + 1.25 * PI * dart(t),
-      x: ARROW_X + (1 - ARROW_X) * dart(t),
-      y: SQRT1_2 + (1 - SQRT1_2) * dart(t),
-      lift: 6 * bump(t),
-    })),
+    tone: LETTER,
+    hold: 640,
+    move: 720,
+    // It rolls back onto its side and lands as a square.
+    path: step(rToSquare, smooth, (t) => ({ turn: -0.5 * PI * swing(t) })),
   },
   {
     from: 'square',
-    tone: 3,
-    hold: 160,
-    move: 720,
-    // The corners melt while it tumbles, then it wobbles into O.
-    path: step('square', 'o', dart, (t) => ({
-      turn: -PI * smooth(t),
-      x: 1 - 0.3 * jelly(t, 2.5),
-      y: 1 + 0.3 * jelly(t, 2.5),
+    tone: SHAPE,
+    hold: 120,
+    move: 600,
+    // It tumbles on, its corners wear off, and it wobbles to rest as O.
+    path: step(squareToO, dart, (t) => ({
+      turn: -0.5 * PI * dart(t),
+      x: 1 - 0.2 * jelly(t, 2),
+      y: 1 + 0.2 * jelly(t, 2),
     })),
   },
   {
     from: 'o',
-    tone: 2,
-    hold: 360,
-    move: 520,
-    // The ring is pinched at four points as it turns.
-    path: step('o', 'x', smooth, (t) => ({
-      turn: 0.75 * PI * dart(t),
-      x: 1 - (1 - SQRT1_2) * smooth(t),
-      y: 1 - (1 - SQRT1_2) * smooth(t),
-    })),
+    tone: LETTER,
+    hold: 560,
+    move: 640,
+    path: step(oToPlus, smooth, (t) => ({ turn: PI * smooth(t) })),
   },
   {
     from: 'plus',
-    tone: 1,
+    tone: SHAPE,
     hold: 120,
     move: 880,
     // One and an eighth turns, slow to start, past the end and back.
-    path: step('plus', 'x', smooth, (t) => ({ turn: 2 * PI * swing(t) })),
+    path: step(plusToX, smooth, (t) => ({ turn: 2 * PI * swing(t) })),
   },
   {
     from: 'x',
-    tone: 3,
-    hold: 520,
-    move: 680,
-    // X looks the same after half a turn, so R can unwind out of it.
-    path: step('x', 'r', smooth, (t) => ({ turn: PI * (swing(t) - 1) })),
+    tone: LETTER,
+    hold: 600,
+    move: 960,
+    // X looks the same after half a turn. It is back upright when R is written.
+    path: step(
+      xToR,
+      (t) => smooth(Math.max(0, (t - 0.28) / 0.72)),
+      (t) => ({ turn: PI * (swing(Math.min(1, t / 0.62)) - 1) })
+    ),
   },
 ];
 export const signatureMs = signature.reduce((n, b) => n + b.hold + b.move, 0);
@@ -148,12 +124,10 @@ export const signaturePath = (ms: number) => {
 /** Two indices in `Finish.tones` and how far the color is from the first. */
 export type Tone = { from: number; to: number; mix: number };
 
-/** The color runs ahead of the shape, so every symbol is seen in two. */
+/** The color runs ahead of the shape: to ink and out of it again. */
 export function signatureTone(ms: number): Tone {
   const { beat, next, phase } = signatureAt(ms);
-  return {
-    from: beat.tone,
-    to: next.tone,
-    mix: smooth(Math.min(1, phase / 0.8)),
-  };
+  const way = 2 * smooth(Math.min(1, phase / 0.8));
+  if (way <= 1) return { from: beat.tone, to: INK, mix: way };
+  return { from: INK, to: next.tone, mix: way - 1 };
 }

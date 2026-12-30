@@ -1,6 +1,8 @@
+import Color from 'colorjs.io';
 import { expect, it } from 'vitest';
 import { finishes, night } from './finish';
 import { contour, pen } from './geometry';
+import { STROKES } from './letters';
 import { initial } from './motion';
 import {
   beatStarts,
@@ -13,21 +15,41 @@ import { toneCss, toneHex } from './tone';
 
 const numbers = (path: string) => (path.match(/-?[\d.]+/g) ?? []).map(Number);
 
-it('rests on whole symbols in the order R, play, up, square, O, plus, X', () => {
-  expect(signaturePath(0)).toBe(initial);
-  expect(signaturePath(signatureMs)).toBe(initial);
-  const order = ['r', 'play', 'up', 'square', 'o', 'plus', 'x'] as const;
+/** The square an outline fills. */
+const box = (path: string) => {
+  const all = numbers(path);
+  return [Math.min(...all), Math.max(...all)].map(Math.round);
+};
+
+it('spells R, O, X with only a square and a plus in between', () => {
+  const order = ['r', 'square', 'o', 'plus', 'x'] as const;
+  expect(signature.map((beat) => beat.from)).toEqual(order);
+  expect(box(signaturePath(0))).toEqual(box(initial));
+  expect(signaturePath(signatureMs)).toBe(signaturePath(0));
   const poses = signature.map((beat) => beat.path(0));
   expect(new Set(poses).size).toBe(order.length);
   for (const [i, symbol] of order.entries()) {
     const ms = beatStarts[i] + signature[i].hold / 2;
     expect(signaturePath(ms)).toBe(poses[i]);
     // The outline may start at another point, but it fills the same square.
-    const box = (path: string) => {
-      const all = numbers(path);
-      return [Math.min(...all), Math.max(...all)].map(Math.round);
-    };
     expect(box(poses[i])).toEqual(box(contour(symbol, symbol, 0, 1)));
+  }
+});
+
+it('rests on the letters longer than on the shapes between them', () => {
+  const holds = (letter: boolean) =>
+    signature
+      .filter((beat) => 'rox'.includes(beat.from) === letter)
+      .map((beat) => beat.hold);
+  expect(Math.min(...holds(true))).toBeGreaterThan(
+    4 * Math.max(...holds(false))
+  );
+});
+
+it('draws every frame with the same commands, or SVG could not animate it', () => {
+  for (let ms = 0; ms < signatureMs; ms += 40) {
+    const commands = signaturePath(ms).replace(/[^A-Z]/g, '');
+    expect(commands).toBe('MC'.repeat(STROKES));
   }
 });
 
@@ -52,15 +74,31 @@ it('never jumps between two frames and never leaves the tile', () => {
   }
 });
 
-it('gives every step its own speed and changes color at each', () => {
+it('gives every step its own speed', () => {
   expect(new Set(signature.map((beat) => beat.move)).size).toBe(
     signature.length
   );
-  for (const [i, beat] of signature.entries()) {
-    const next = signature[(i + 1) % signature.length];
-    expect(beat.tone).not.toBe(next.tone);
-    // Exported tracks sample every 40 ms.
+  // Exported tracks sample every 40 ms.
+  for (const beat of signature)
     expect([beat.hold % 40, beat.move % 40]).toEqual([0, 0]);
+});
+
+it('shows R, O and X in one color and no hue the finish does not name', () => {
+  const at = (from: string) =>
+    signatureTone(beatStarts[signature.findIndex((b) => b.from === from)]);
+  expect([at('r').from, at('o').from, at('x').from]).toEqual([0, 0, 0]);
+  expect([at('square').from, at('plus').from]).toEqual([1, 1]);
+  const hue = (color: string) => new Color(color).to('oklch').coords;
+  for (const finish of [...Object.values(finishes), night]) {
+    const own = finish.tones.slice(0, 2).map((tone) => hue(tone)[2]);
+    for (let ms = 0; ms < signatureMs; ms += 20) {
+      const tone = signatureTone(ms);
+      // Two colors never mix with each other, only with the ink.
+      if (tone.mix > 0) expect([tone.from, tone.to]).toContain(2);
+      const [, c, h] = hue(toneHex(finish.tones, tone));
+      if (c < 0.04) continue;
+      expect(Math.min(...own.map((o) => Math.abs(o - h)))).toBeLessThan(12);
+    }
   }
 });
 
@@ -76,7 +114,7 @@ it('mixes colors through hues that stay readable on the tile', () => {
   };
   for (const finish of [...Object.values(finishes), night]) {
     const tones = finish.tones ?? [];
-    expect(tones).toHaveLength(4);
+    expect(tones).toHaveLength(3);
     for (let ms = 0; ms < signatureMs; ms += 40) {
       const color = toneHex(tones, signatureTone(ms));
       for (const tile of [finish.sky, finish.base])
@@ -97,7 +135,7 @@ it('leaves the mix to CSS only while the color changes', () => {
   expect(toneCss(tones, { from: 0, to: 1, mix: 0 })).toBe('var(--a)');
   expect(toneCss(tones, { from: 0, to: 1, mix: 1 })).toBe('var(--b)');
   expect(toneCss(tones, { from: 0, to: 1, mix: 0.25 })).toBe(
-    'color-mix(in oklch, var(--a), var(--b) 25%)'
+    'color-mix(in oklab, var(--a), var(--b) 25%)'
   );
   expect(toneHex(['#2586dd', '#0c945c'], { from: 0, to: 1, mix: 1 })).toBe(
     '#0c945c'
