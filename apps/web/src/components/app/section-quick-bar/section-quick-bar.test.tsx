@@ -1,8 +1,17 @@
 import { SectionQuickBarSettings } from '@app/features/settings/components/section-quick-bar-settings';
 import { taskQuickActions } from '@app/features/tasks-view/task-quick-actions';
+import { interfaceLanguage, setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { SectionQuickBar } from './SectionQuickBar';
 import {
   SECTION_QUICK_META,
@@ -50,6 +59,25 @@ vi.mock('@app/preferences/use-preference', () => ({
 }));
 
 describe('section-quick-bar registry', () => {
+  it('names every section and tile in the interface language', () => {
+    const language = interfaceLanguage();
+    onTestFinished(() => setInterfaceLanguage(language));
+    const texts = () =>
+      SECTION_QUICK_ORDER.flatMap((id) => [
+        SECTION_QUICK_META[id].label,
+        SECTION_QUICK_META[id].description,
+        ...SECTION_QUICK_TILES[id].flatMap((tile) => [
+          tile.title,
+          tile.description,
+        ]),
+      ]).join('\n');
+
+    setInterfaceLanguage('en');
+    expect(texts()).not.toMatch(/[А-Яа-яЁё]/);
+    setInterfaceLanguage('ru');
+    expect(texts()).toContain('Новая задача');
+  });
+
   it('gives every section a label and unique tiles', () => {
     for (const sectionId of SECTION_QUICK_ORDER) {
       expect(SECTION_QUICK_META[sectionId].label.length).toBeGreaterThan(0);

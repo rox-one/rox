@@ -221,11 +221,11 @@ const GIGABYTE = 1_000_000_000;
 
 /** Explicit opt-in storage contribution presets from unused personal 1 TB quota. */
 export const TEAM_STORAGE_CONTRIBUTION_OPTIONS = [
-  { bytes: 0, label: '0 ГБ (не выделять — только базовые 10 ГБ команды)' },
-  { bytes: 50 * GIGABYTE, label: '50 ГБ из личного хранилища' },
-  { bytes: 100 * GIGABYTE, label: '100 ГБ из личного хранилища' },
-  { bytes: 250 * GIGABYTE, label: '250 ГБ из личного хранилища' },
-  { bytes: 500 * GIGABYTE, label: '500 ГБ из личного хранилища' },
+  { bytes: 0, gigabytes: 0 },
+  { bytes: 50 * GIGABYTE, gigabytes: 50 },
+  { bytes: 100 * GIGABYTE, gigabytes: 100 },
+  { bytes: 250 * GIGABYTE, gigabytes: 250 },
+  { bytes: 500 * GIGABYTE, gigabytes: 500 },
 ] as const;
 
 /** Strips surrounding whitespace and leading `@`, then lowercases a team handle. */

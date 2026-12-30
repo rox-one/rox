@@ -160,7 +160,7 @@ function PollCardPlaceholder(props: { name: string; bodyHeight: string }) {
             size="icon-sm"
             variant="ghost"
             disabled
-            aria-label="Document card actions"
+            aria-label={t('entityActions.cardActions')}
           >
             <CardActionsIcon />
           </Button>
@@ -673,7 +673,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
             <Dropdown.Trigger
               size="icon-sm"
               variant="ghost"
-              aria-label="Document card actions"
+              aria-label={t('entityActions.cardActions')}
             >
               <CardActionsIcon />
             </Dropdown.Trigger>
@@ -690,7 +690,9 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 <Show when={canOpenInChat()}>
                   <Dropdown.Item onSelect={handleOpenInChat}>
                     <Sparkle class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Спросить Rox</span>
+                    <span class="flex-1 truncate">
+                      {t('entityActions.askRox')}
+                    </span>
                   </Dropdown.Item>
                 </Show>
                 <Dropdown.CopyItem

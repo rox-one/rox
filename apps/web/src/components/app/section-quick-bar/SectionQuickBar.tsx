@@ -1,4 +1,5 @@
 import { runCreateAction } from '@app/features/command/Launcher';
+import { t } from '@app/lib/i18n';
 import {
   enableRoxOverhaulSectionQuickBar,
   isFeatureEnabled,
@@ -98,7 +99,7 @@ export function SectionQuickBar(props: SectionQuickBarProps) {
   return (
     <Show when={flagEnabled() && sectionEnabled() && allTiles().length > 0}>
       <section
-        aria-label={`Быстрые действия: ${meta().label}`}
+        aria-label={t('sectionQuick.barOf', { section: meta().label })}
         data-section-quick-bar={props.sectionId}
         class={cn(
           // Sized by its own pane: a list beside an open item is far narrower
@@ -110,7 +111,7 @@ export function SectionQuickBar(props: SectionQuickBarProps) {
         <div class="mb-2 flex items-center justify-between gap-2">
           <div class="flex min-w-0 items-center gap-2">
             <span class="truncate text-xs font-medium text-ink-muted">
-              Быстрые действия
+              {t('sectionQuick.bar')}
             </span>
           </div>
 
@@ -121,14 +122,14 @@ export function SectionQuickBar(props: SectionQuickBarProps) {
             gutter={4}
           >
             <Popover.Trigger
-              aria-label={`Настроить быстрые действия: ${meta().label}`}
+              aria-label={t('sectionQuick.setUp', { section: meta().label })}
               class="relative inline-flex size-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors mercury:touch:touch-reach hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
             >
               <GearIcon class="size-3.5" />
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content
-                aria-label="Настройка быстрых действий"
+                aria-label={t('sectionQuick.settings')}
                 class="menu-surface z-modal w-64 p-2.5 outline-none"
               >
                 <div class="mb-2 flex items-center justify-between gap-2 border-b border-edge-muted pb-1.5">
@@ -143,7 +144,7 @@ export function SectionQuickBar(props: SectionQuickBarProps) {
                     }}
                     class="rounded-md px-1 text-xs text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    Сбросить
+                    {t('sectionQuick.reset')}
                   </button>
                 </div>
 
@@ -174,7 +175,7 @@ export function SectionQuickBar(props: SectionQuickBarProps) {
                     }}
                     class="w-full rounded-lg px-2 py-1.5 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink"
                   >
-                    Скрыть панель в этом разделе
+                    {t('sectionQuick.hide')}
                   </button>
                 </div>
               </Popover.Content>

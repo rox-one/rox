@@ -137,6 +137,7 @@ import schedulingExtra from './ru/scheduling-extra';
 import searchFilters from './ru/search-filters';
 import searchOperators from './ru/search-operators';
 import searchResults from './ru/search-results';
+import sectionQuick from './ru/section-quick';
 import settingsAccount from './ru/settings-account';
 import settingsAgents from './ru/settings-agents';
 import settingsApiKeys from './ru/settings-api-keys';
@@ -264,6 +265,7 @@ export default {
   channelLabels,
   channelNotificationStacks,
   channelPins,
+  sectionQuick,
   channelSections,
   commandMenu,
   commands,

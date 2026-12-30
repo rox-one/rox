@@ -156,4 +156,8 @@ export default {
   storageShare: 'Contribution to the team drive',
   storageShareText:
     'The team gets a 10 GB base drive. Your personal quota is never used without your consent.',
+  handleInvalid:
+    '3–32 characters: letters a–z, digits, a dot, a hyphen, or an underscore; no system names',
+  storageNone: '0 GB (give nothing, only the team’s own 10 GB)',
+  storageAmount: '{{amount}} GB from your personal storage',
 };

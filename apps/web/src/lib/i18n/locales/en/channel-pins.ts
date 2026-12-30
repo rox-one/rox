@@ -20,4 +20,9 @@ export default {
   moveDown: 'Move {{name}} down',
   unpin: 'Unpin {{name}}',
   unpinShort: 'Unpin',
+  contacts: 'Pinned contacts',
+  contactUnread: 'Unread',
+  contactPin: 'Pin a contact',
+  contactUnpin: 'Unpin {{name}}',
+  contactAdd: 'Add',
 };

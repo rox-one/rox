@@ -25,4 +25,9 @@ export default {
   moveDown: 'Переместить ниже: {{name}}',
   unpin: 'Открепить: {{name}}',
   unpinShort: 'Открепить',
+  contacts: 'Закреплённые контакты',
+  contactUnread: 'Непрочитанное',
+  contactPin: 'Закрепить контакт',
+  contactUnpin: 'Открепить {{name}}',
+  contactAdd: 'Добавить',
 };
