@@ -72,6 +72,7 @@ const SETTINGS: Setting[] = [
   {
     tab: 'CRM',
     title: 'Default currency',
+    label: () => t('crm.defaultCurrency'),
     target: 'Default currency',
     keywords: 'deal deals money revenue amount value pipeline usd cad eur gbp',
   },
@@ -129,6 +130,7 @@ const SETTINGS: Setting[] = [
   {
     tab: 'Email',
     title: 'Email thread order',
+    label: () => t('settingsSearch.emailThreadOrder'),
     target: 'Display options',
     keywords:
       'display options sort order messages oldest newest recent latest first reverse conversation',
@@ -235,6 +237,7 @@ const SETTINGS: Setting[] = [
   {
     tab: 'Harness',
     title: 'Run agents on this computer',
+    label: () => t('localRuntime.title'),
     keywords:
       'local runtime macrod this computer machine claude code codex desktop daemon',
   },
@@ -476,6 +479,7 @@ const SETTINGS: Setting[] = [
   {
     tab: 'Team',
     title: 'Allow account managers',
+    label: () => t('accountManager.teamAllow'),
     target: 'Account managers',
     keywords: 'agent manager access revoke team admin',
   },
@@ -489,6 +493,7 @@ const SETTINGS: Setting[] = [
   {
     tab: 'Tasks',
     title: 'Task statuses',
+    label: () => t('settingsTasks.statuses'),
     target: 'Task statuses',
     keywords: 'task workflow category status backlog completed canceled',
     customTaskStatuses: true,
@@ -537,6 +542,7 @@ const SETTINGS: Setting[] = [
   {
     tab: 'Connected',
     title: 'When clicking a GitHub pull request',
+    label: () => t('settingsIntegrations.githubPullRequestClick'),
     target: 'GitHub',
     keywords:
       'github pull request pr entity open macro native external browser link click',

@@ -146,6 +146,7 @@ export function decodeCredentialRequestState(
     !requestId ||
     !current ||
     !expiresAt ||
+    (current === 'open' && Number.isNaN(Date.parse(expiresAt))) ||
     answeredBy === undefined ||
     answeredAt === undefined ||
     itemId === undefined ||
@@ -181,6 +182,7 @@ export function decodeApprovalRequestState(
   if (
     !current ||
     !expiresAt ||
+    (current === 'open' && Number.isNaN(Date.parse(expiresAt))) ||
     answeredBy === undefined ||
     answeredAt === undefined ||
     typeof canAnswer !== 'boolean'

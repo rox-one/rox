@@ -28,6 +28,7 @@ const GLYPHS = {
   'participant-added': UserPlus,
   'participant-removed': UserMinus,
   'call-started': Phone,
+  'call-ended': Phone,
   responded: ClipboardText,
   'time-logged': Timer,
   'record-merged': GitMerge,

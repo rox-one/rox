@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { TruncatedText } from '@ui';
 import { Dropdown } from '@ui/components/Dropdown';
@@ -32,7 +33,10 @@ export function CalculationCell(props: CalculationCellProps) {
             none() &&
               '@max-[110px]/dbv2-calc:opacity-0 group-hover/dbv2-calc:opacity-100 focus-visible:opacity-100 data-expanded:opacity-100'
           )}
-          aria-label={`${props.columnName} calculation: ${props.shown.label}`}
+          aria-label={t('databaseView.calculationFor', {
+            column: props.columnName,
+            name: t(props.shown.label),
+          })}
         >
           <Show
             when={!none()}
@@ -40,13 +44,15 @@ export function CalculationCell(props: CalculationCellProps) {
               <>
                 <PlusIcon class="size-3.5 shrink-0 text-ink-muted" />
                 <span class="truncate text-ink-muted @max-[110px]/dbv2-calc:hidden">
-                  Add calculation
+                  {t('databaseView.addCalculation')}
                 </span>
               </>
             }
           >
             <TruncatedText class="tabular-nums text-ink" text={props.figure} />
-            <span class="truncate text-ink-muted">{props.shown.suffix}</span>
+            <span class="truncate lowercase text-ink-muted">
+              {t(props.shown.suffix ?? props.shown.label)}
+            </span>
           </Show>
         </Dropdown.Trigger>
         <Dropdown.Content>
@@ -55,7 +61,7 @@ export function CalculationCell(props: CalculationCellProps) {
             <For each={props.options}>
               {(option) => (
                 <Dropdown.Item onSelect={() => props.onChoose(option.value)}>
-                  {option.label}
+                  {t(option.label)}
                 </Dropdown.Item>
               )}
             </For>

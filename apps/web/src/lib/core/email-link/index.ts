@@ -203,8 +203,11 @@ function finishYandexLink(
   const failed = (): YandexFinishError => ({ tag: 'Failed' });
   const activate = async () => {
     if (
-      !requestId.trim() || !completionToken.trim() || !isCurrentQueryAccount(viewer)
-    ) return err<string, YandexFinishError>(failed());
+      !requestId.trim() ||
+      !completionToken.trim() ||
+      !isCurrentQueryAccount(viewer)
+    )
+      return err<string, YandexFinishError>(failed());
     const request = { requestId, completionToken };
     let result = await emailClient.finishYandexLink(request);
     // The operation has an owner-bound reservation/receipt. Replay a transient
@@ -220,11 +223,29 @@ function finishYandexLink(
       return err<string, YandexFinishError>({ tag: 'Changed' });
     if (result.isErr()) {
       const codes = result.error.map((e) => e.code);
-      if (codes.some((code) => code === 'payment_required' || code === 'PAYMENT_REQUIRED'))
+      if (codes.includes('payment_required'))
         return err<string, YandexFinishError>({ tag: 'PaymentRequired' });
-      if (codes.some((code) => ['connection_changed', 'conflict', 'provider_conflict', 'not_found'].includes(code)))
+      if (
+        codes.some((code) =>
+          [
+            'connection_changed',
+            'conflict',
+            'provider_conflict',
+            'not_found',
+          ].includes(code)
+        )
+      )
         return err<string, YandexFinishError>({ tag: 'Changed' });
-      if (codes.some((code) => ['disabled', 'person_required', 'forbidden', 'connection_unavailable'].includes(code)))
+      if (
+        codes.some((code) =>
+          [
+            'disabled',
+            'person_required',
+            'forbidden',
+            'connection_unavailable',
+          ].includes(code)
+        )
+      )
         return err<string, YandexFinishError>({ tag: 'Unavailable' });
       return err<string, YandexFinishError>(failed());
     }
@@ -232,7 +253,9 @@ function finishYandexLink(
       return err<string, YandexFinishError>(failed());
     return ok<string, YandexFinishError>(result.value.linkId);
   };
-  return ResultAsync.fromPromise(activate(), failed).andThen((result) => result);
+  return ResultAsync.fromPromise(activate(), failed).andThen(
+    (result) => result
+  );
 }
 
 /**
@@ -534,7 +557,8 @@ export function useAddInboxFlow() {
         async (connectedLinkId) => {
           if (!isCurrentQueryAccount(viewer)) return;
           await query.refetch();
-          if (isCurrentQueryAccount(viewer)) announceLinkedInbox(connectedLinkId, addition);
+          if (isCurrentQueryAccount(viewer))
+            announceLinkedInbox(connectedLinkId, addition);
         },
         (error) => {
           if (!isCurrentQueryAccount(viewer)) return;
@@ -542,9 +566,13 @@ export function useAddInboxFlow() {
             showPaywall(PaywallKey.MULTI_INBOX);
             return;
           }
-          toast.failure(t(error.tag === 'Unavailable'
-            ? 'emailConnect.yandexUnavailable'
-            : 'emailConnect.yandexNotCompleted'));
+          toast.failure(
+            t(
+              error.tag === 'Unavailable'
+                ? 'emailConnect.yandexUnavailable'
+                : 'emailConnect.yandexNotCompleted'
+            )
+          );
         }
       );
       return;
@@ -653,16 +681,20 @@ export function useAddInboxFlow() {
       const refreshed = await query.refetch().catch(() => undefined);
       if (!isCurrentQueryAccount(viewer)) return;
       const link = refreshed?.isSuccess
-        ? refreshed.data?.links.find((candidate) =>
-            candidate.id === options?.reconnectLinkId)
+        ? refreshed.data?.links.find(
+            (candidate) => candidate.id === options?.reconnectLinkId
+          )
         : undefined;
-      const mode = link && 'imap_auth_mode' in link
-        ? link.imap_auth_mode
-        : undefined;
+      const mode =
+        link && 'imap_auth_mode' in link ? link.imap_auth_mode : undefined;
       if (
-        !link || link.removing || link.provider !== 'IMAP' ||
+        !link ||
+        link.removing ||
+        link.provider !== 'IMAP' ||
         link.rox_id !== viewer.userId ||
-        (mode !== undefined && mode !== 'PASSWORD' && mode !== 'YANDEX_OAUTH') ||
+        (mode !== undefined &&
+          mode !== 'PASSWORD' &&
+          mode !== 'YANDEX_OAUTH') ||
         (requestedProvider === 'YANDEX' && mode !== 'YANDEX_OAUTH')
       ) {
         toast.failure(INBOX_CHANGED_MESSAGE);

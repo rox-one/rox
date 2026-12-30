@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import { Button, cn, Dropdown } from '@ui';
 import type { ParentProps } from 'solid-js';
@@ -22,8 +23,8 @@ export function PrAgentSessionChip(props: {
 }) {
   return (
     <Button
-      aria-label={`Open agent session: ${props.label}`}
-      tooltip={`Open agent session: ${props.label}`}
+      aria-label={t('reviewsView.openSession', { label: props.label })}
+      tooltip={t('reviewsView.openSession', { label: props.label })}
       variant="ghost"
       size="xs"
       class={cn(rowPillTriggerClasses('max-w-48'), props.class)}
@@ -50,12 +51,12 @@ export function PrAgentSessionsCountChip(
     class?: string;
   }>
 ) {
-  const label = () => `${props.count} agent sessions`;
+  const label = () => t('reviewsView.sessionCount', { count: props.count });
   return (
     <Dropdown open={props.open} onOpenChange={props.onOpenChange}>
       <Dropdown.Trigger
-        aria-label={`Show ${label()}`}
-        tooltip={`Show ${label()}`}
+        aria-label={t('reviewsView.showSessions', { count: props.count })}
+        tooltip={t('reviewsView.showSessions', { count: props.count })}
         variant="ghost"
         size="xs"
         class={cn(rowPillTriggerClasses('max-w-48'), props.class)}
@@ -73,7 +74,9 @@ export function PrAgentSessionsCountChip(
         onClick={(event: MouseEvent) => event.stopPropagation()}
       >
         <Dropdown.Group>
-          <Dropdown.GroupLabel>Linked agent sessions</Dropdown.GroupLabel>
+          <Dropdown.GroupLabel>
+            {t('reviewsView.linkedSessions')}
+          </Dropdown.GroupLabel>
           {props.children}
         </Dropdown.Group>
       </Dropdown.Content>

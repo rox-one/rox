@@ -74,6 +74,18 @@ describe('decodeActivityEvent', () => {
     );
   });
 
+  it('recognizes call completion in the generic action payload', () => {
+    const ended = decodeActivityEvent({
+      ...callStartedEvent,
+      action: {
+        __typename: 'GraphqlActivityUnknownAction',
+        tag: 'call_ended',
+        payload: null,
+      },
+    });
+    expect(ended.action.kind).toBe('call-ended');
+  });
+
   it('keeps the unknown-action tag so describeAction can humanize it', () => {
     expect(decodeActivityEvent(unknownActionEvent)).toEqual({
       id: 'evt-11',

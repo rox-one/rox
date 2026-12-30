@@ -170,7 +170,7 @@ const teammateBooking: Booking = {
 
 function fixture(
   team = { canEdit: true, canManageBookings: true },
-  personal: { canTakeBookings: boolean; saved: boolean } = {
+  personal: { canTakeBookings: boolean; saved: boolean; loading?: boolean } = {
     canTakeBookings: true,
     saved: true,
   }
@@ -215,7 +215,7 @@ function fixture(
               },
             ]
           : [],
-      loading: () => false,
+      loading: () => !scope().teamId && !!personal.loading,
       error: () => undefined,
       saving,
       save: async (next) => {
@@ -916,6 +916,20 @@ it('keeps availability hours on a 12-hour calendar’s clock', async () => {
   expect(
     (await screen.findAllByText(/9:00 AM–5:00 PM/)).length
   ).toBeGreaterThan(0);
+});
+
+it('shows a localized status while bookings are loading', () => {
+  setInterfaceLanguage('ru');
+  onTestFinished(() => setInterfaceLanguage('en'));
+  const { setSearch } = fixture(undefined, {
+    canTakeBookings: true,
+    saved: true,
+    loading: true,
+  });
+  setSearch({ tab: 'bookings' });
+  expect(
+    screen.getAllByRole('status').map((node) => node.textContent)
+  ).toContain('Загрузка записей…');
 });
 
 it('shows the owner’s bookings on the calendar’s 24-hour clock', async () => {

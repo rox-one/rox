@@ -144,6 +144,29 @@ it('drops an approval whose screenshot has no size, since its card could not res
   ).toBeUndefined();
 });
 
+it('does not allow an answer when the open request has no readable deadline', () => {
+  const body = {
+    requestId: 'request-3',
+    status: 'open',
+    expiresAt: 'invalid',
+    canAnswer: true,
+  };
+  expect(decodeApprovalRequestState(body, 'request-3')).toBeUndefined();
+  expect(decodeCredentialRequestState(body)).toBeUndefined();
+});
+
+it('keeps settled approvals visible even if the deadline is unreadable', () => {
+  const body = {
+    status: 'approved',
+    expiresAt: 'invalid',
+    canAnswer: false,
+  };
+  expect(decodeApprovalRequestState(body, 'request-3')).toMatchObject({
+    status: 'approved',
+    canAnswer: false,
+  });
+});
+
 it('reads an approval state, which names no request, and refuses an unknown status', () => {
   const body = {
     status: 'approved',
