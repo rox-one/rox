@@ -18,6 +18,7 @@ use documents_core::{
     create::{MarkdownSubtype, NewDocumentMetadata, NewMarkdownTextDocument},
     models::DocumentError,
 };
+use lexical_client::parse_markdown::MarkdownSnapshotOptions;
 use model_owner::CreationPrincipal;
 use permissions_types::share_permission::LinkShareState;
 use serde::{Deserialize, Serialize};
@@ -550,6 +551,7 @@ async fn create_document(
     let initial = NewMarkdownTextDocument {
         metadata: NewDocumentMetadata::builder(title)
             .id(journal.id)
+            .text_by_program()
             .skip_history()
             .initial_link_share(LinkShareState::Off)
             .build(),
@@ -575,7 +577,13 @@ async fn create_document(
             if context.sync_service_client.get_metadata(&id).await.is_err() {
                 let snapshot = context
                     .lexical_client
-                    .markdown_to_loro_snapshot(markdown, Default::default())
+                    .markdown_to_loro_snapshot(
+                        markdown,
+                        MarkdownSnapshotOptions {
+                            written_by_program: true,
+                            ..Default::default()
+                        },
+                    )
                     .await?;
                 context
                     .sync_service_client

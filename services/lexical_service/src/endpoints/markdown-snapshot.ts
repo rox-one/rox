@@ -8,6 +8,8 @@ import { standardErrorResponses } from '../lib/schemas';
 const markdownSnapshotRequest = z.object({
   markdown: z.string(),
   initialPins: z.array(z.string()).optional(),
+  /** A program, such as an agent, wrote the markdown. */
+  writtenByProgram: z.boolean().optional(),
 });
 
 export class MarkdownSnapshotEndpoint extends OpenAPIRoute {
@@ -42,7 +44,8 @@ export class MarkdownSnapshotEndpoint extends OpenAPIRoute {
       const { body } = await this.getValidatedData<typeof this.schema>();
       const snapshot = await markdownToLoroSnapshot(
         body.markdown,
-        body.initialPins
+        body.initialPins,
+        { writtenByProgram: body.writtenByProgram }
       );
 
       if (!snapshot) {

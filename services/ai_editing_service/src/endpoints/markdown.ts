@@ -3,6 +3,7 @@ import { Telemetry } from '@rox-one/observability';
 import { Hono } from 'hono';
 import { match } from 'ts-pattern';
 import * as z from 'zod';
+import { tokenIsForProgram } from '../document-token';
 import { type Bindings, getEnv } from '../env';
 import { runMarkdownRequest } from '../markdown/body';
 import { createSyncDocumentStorage, SyncDocumentError } from '../sync-document';
@@ -81,7 +82,8 @@ markdown.post('/', zValidator('json', MarkdownBody), async (c) => {
         documentId,
         request,
         storage,
-        signal
+        signal,
+        { writtenByProgram: tokenIsForProgram(documentToken) }
       );
       if (response.action === 'write')
         span.setAttr('markdown.changed', response.changed);

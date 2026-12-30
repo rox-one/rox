@@ -12,6 +12,9 @@ use uuid::Uuid;
 use crate::{
     content::DocumentContent,
     models::{CreateTaskRequest, NewDocument},
+    notion_markdown::NotionMarkdown,
+    ports::markdown::{MarkdownInitializationOptions, MarkdownSnapshot},
+    ports::mentions::NoOpDocumentMentionTracker,
     response::{CreateDocumentResponseData, DocumentResponse, DocumentResponseMetadataWithContent},
 };
 
@@ -212,6 +215,27 @@ impl DocumentBytesUploadPort for Arc<RecordingUploader> {
     }
 }
 
+struct UnusedMarkdown;
+
+impl MarkdownInitializationPort for UnusedMarkdown {
+    async fn initialize_existing_markdown(
+        &self,
+        _: &str,
+        _: &str,
+        _: MarkdownInitializationOptions,
+    ) -> Result<Vec<u8>, DocumentError> {
+        panic!("the storage event pipeline initializes uploaded Markdown")
+    }
+
+    async fn initialize_existing_notion(
+        &self,
+        _: &str,
+        _: &NotionMarkdown,
+    ) -> Result<MarkdownSnapshot, DocumentError> {
+        panic!("uploads are not Notion pages")
+    }
+}
+
 fn upload(name: &str, bytes: Vec<u8>) -> NewFileUpload {
     NewFileUpload {
         file_name: name.to_string(),
@@ -261,7 +285,12 @@ fn user_receipt(user: RoxUserIdStr<'static>) -> EntityAccessReceipt<EditAccessLe
 async fn uploads_exact_bytes_with_checksums_principal_and_project() {
     let service = Arc::new(RecordingService::default());
     let uploader = Arc::new(RecordingUploader::default());
-    let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+    let creator = DocumentCreator::new(
+        service.clone(),
+        UnusedMarkdown,
+        uploader.clone(),
+        NoOpDocumentMentionTracker,
+    );
     let bytes = vec![0, 255, 128, 13, 10];
     let mut file = upload("Report.PDF", bytes.clone());
     file.project = Some(project_receipt(owner(), EntityType::Project));
@@ -304,9 +333,17 @@ async fn keeps_unknown_extensions_as_provider_file_types() {
     ] {
         let service = Arc::new(RecordingService::default());
         let uploader = Arc::new(RecordingUploader::default());
-        let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+        let creator = DocumentCreator::new(
+            service.clone(),
+            UnusedMarkdown,
+            uploader.clone(),
+            NoOpDocumentMentionTracker,
+        );
         creator
-            .upload_file(&principal(), upload(name, b"contents".to_vec()))
+            .upload_file(
+                &CreationPrincipal::User(owner()),
+                upload(name, b"contents".to_vec()),
+            )
             .await
             .unwrap();
         let creates = service.creates.lock().unwrap();
@@ -324,7 +361,12 @@ async fn keeps_unknown_extensions_as_provider_file_types() {
 async fn rejects_invalid_files_before_creating_metadata() {
     let service = Arc::new(RecordingService::default());
     let uploader = Arc::new(RecordingUploader::default());
-    let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+    let creator = DocumentCreator::new(
+        service.clone(),
+        UnusedMarkdown,
+        uploader.clone(),
+        NoOpDocumentMentionTracker,
+    );
     for file in [
         upload("../report.pdf", vec![]),
         upload("C:\\report.pdf", vec![]),
@@ -421,7 +463,12 @@ async fn accepts_only_project_receipts_minted_for_the_uploading_principal() {
     ] {
         let service = Arc::new(RecordingService::default());
         let uploader = Arc::new(RecordingUploader::default());
-        let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+        let creator = DocumentCreator::new(
+            service.clone(),
+            UnusedMarkdown,
+            uploader.clone(),
+            NoOpDocumentMentionTracker,
+        );
         let mut file = upload("report.pdf", vec![]);
         file.project = Some(receipt);
         let result = creator.upload_file(&uploader_principal, file).await;
@@ -450,7 +497,12 @@ async fn cleans_up_when_storage_upload_fails_or_url_is_missing() {
             fail: true,
             ..Default::default()
         });
-        let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+        let creator = DocumentCreator::new(
+            service.clone(),
+            UnusedMarkdown,
+            uploader.clone(),
+            NoOpDocumentMentionTracker,
+        );
         assert!(
             creator
                 .upload_file(&principal(), upload("report.pdf", vec![1]))
@@ -469,7 +521,12 @@ async fn cleans_up_when_storage_upload_fails_or_url_is_missing() {
 async fn accepts_empty_files_and_the_exact_size_limit() {
     let service = Arc::new(RecordingService::default());
     let uploader = Arc::new(RecordingUploader::default());
-    let creator = DocumentCreator::new(service, (), uploader.clone(), ());
+    let creator = DocumentCreator::new(
+        service,
+        UnusedMarkdown,
+        uploader.clone(),
+        NoOpDocumentMentionTracker,
+    );
     for size in [0, MAX_INLINE_UPLOAD_BYTES] {
         creator
             .upload_file(&principal(), upload("file.bin", vec![0; size]))
@@ -487,7 +544,12 @@ async fn dropping_the_caller_during_metadata_creation_finishes_the_upload() {
         ..Default::default()
     });
     let uploader = Arc::new(RecordingUploader::default());
-    let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+    let creator = DocumentCreator::new(
+        service.clone(),
+        UnusedMarkdown,
+        uploader.clone(),
+        NoOpDocumentMentionTracker,
+    );
     let caller = tokio::spawn(async move {
         creator
             .upload_file(&principal(), upload("report.pdf", vec![1]))
@@ -515,7 +577,12 @@ async fn dropping_the_caller_during_upload_finishes_or_cleans_up() {
             gate: Some(gate.clone()),
             ..Default::default()
         });
-        let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+        let creator = DocumentCreator::new(
+            service.clone(),
+            UnusedMarkdown,
+            uploader.clone(),
+            NoOpDocumentMentionTracker,
+        );
         let caller = tokio::spawn(async move {
             creator
                 .upload_file(&principal(), upload("report.pdf", vec![1]))
@@ -548,7 +615,12 @@ async fn dropping_the_caller_during_cleanup_does_not_interrupt_cleanup() {
         fail: true,
         ..Default::default()
     });
-    let creator = DocumentCreator::new(service.clone(), (), uploader, ());
+    let creator = DocumentCreator::new(
+        service.clone(),
+        UnusedMarkdown,
+        uploader,
+        NoOpDocumentMentionTracker,
+    );
     let caller = tokio::spawn(async move {
         creator
             .upload_file(&principal(), upload("report.pdf", vec![1]))
@@ -571,7 +643,12 @@ async fn storage_upload_timeout_cleans_up_metadata() {
         gate: Some(Arc::new(Gate::default())),
         ..Default::default()
     });
-    let creator = DocumentCreator::new(service.clone(), (), uploader.clone(), ());
+    let creator = DocumentCreator::new(
+        service.clone(),
+        UnusedMarkdown,
+        uploader.clone(),
+        NoOpDocumentMentionTracker,
+    );
     let error = creator
         .upload_file(&principal(), upload("report.pdf", vec![1]))
         .await

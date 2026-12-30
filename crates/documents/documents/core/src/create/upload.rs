@@ -12,11 +12,13 @@ use shared_types::document::{FileType, FileTypeExt};
 use tracing::Instrument;
 
 use super::{
-    CreatedDocument, DocumentCreator, NewDocumentMetadata, RepoDocumentKind, RepoDocumentSubtype,
-    file_shas,
+    CreatedDocument, DocumentCreator, MarkdownSubtype, NewDocumentMetadata,
+    NewMarkdownTextDocument, RepoDocumentKind, RepoDocumentSubtype, TextAuthor, file_shas,
 };
 use crate::models::DocumentError;
 use crate::ports::create::{DocumentBytesUpload, DocumentBytesUploadPort, DocumentCreationService};
+use crate::ports::markdown::MarkdownInitializationPort;
+use crate::ports::mentions::DocumentMentionTrackingPort;
 
 #[cfg(test)]
 mod test;
@@ -42,6 +44,8 @@ impl<Svc, MarkdownInit, BytesUpload, MentionTracker>
 where
     Svc: DocumentCreationService + Clone + 'static,
     BytesUpload: DocumentBytesUploadPort + Clone + 'static,
+    MarkdownInit: MarkdownInitializationPort,
+    MentionTracker: DocumentMentionTrackingPort,
 {
     /// Upload bytes and let the storage event pipeline finalize the content.
     /// In particular, DOCX conversion and Markdown initialization must finish
@@ -117,6 +121,23 @@ where
                     DocumentError::BadRequest("project id must be a UUID".to_string())
                 })?;
             metadata = metadata.project_id(project_id);
+        }
+
+        // The storage event pipeline can't tell who wrote an uploaded file, so
+        // a program's Markdown becomes a document here, where that is known.
+        if file_type == Some(FileType::Md) && TextAuthor::Creator.is_program(principal) {
+            let markdown =
+                String::from_utf8(bytes).map_err(|error| DocumentError::Internal(error.into()))?;
+            return self
+                .create_markdown_text(
+                    principal,
+                    NewMarkdownTextDocument {
+                        metadata: metadata.build(),
+                        markdown,
+                        subtype: MarkdownSubtype::Note,
+                    },
+                )
+                .await;
         }
 
         let hashes = file_shas(&bytes);
@@ -212,8 +233,8 @@ impl<Svc, MarkdownInit, BytesUpload, MentionTracker> crate::ports::create::Docum
 where
     Svc: DocumentCreationService + Clone + 'static,
     BytesUpload: DocumentBytesUploadPort + Clone + 'static,
-    MarkdownInit: Send + Sync,
-    MentionTracker: Send + Sync,
+    MarkdownInit: MarkdownInitializationPort,
+    MentionTracker: DocumentMentionTrackingPort,
 {
     async fn upload_file(
         &self,

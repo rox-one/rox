@@ -27,6 +27,7 @@ import {
   loadSnapshot,
   toSnapshot,
 } from '../ai-editing/ai-toolkit/session';
+import { nextAiPeerId } from '../ai-editing/awareness/ai-peer';
 import type { SyncDocumentStorage } from '../sync-document';
 import { SyncDocumentError } from '../sync-document';
 
@@ -239,15 +240,18 @@ async function sessionFromSnapshot(
  * `undefined` when it already reads that way. Top-level blocks whose markdown
  * is unchanged are kept as they are, with their ids, comment marks and
  * formatting the markdown cannot carry; only changed blocks are replaced.
+ * What a program wrote is written by an AI peer.
  */
 export async function prepareMarkdownBody(
   documentId: string,
   snapshot: Uint8Array,
-  markdown: string
+  markdown: string,
+  writtenByProgram = false
 ): Promise<Uint8Array | undefined> {
   const manager = new LoroManager(MARKDOWN_LORO_SCHEMA, { documentId });
   try {
     const live = await sessionFromSnapshot(manager, snapshot);
+    if (writtenByProgram) manager.doc.setPeerId(nextAiPeerId());
     const currentBlocks = toSnapshot(live).root.children;
     const currentMarkdown = blockMarkdown(currentBlocks);
 
@@ -320,7 +324,8 @@ export async function runMarkdownRequest(
   documentId: string,
   request: MarkdownRequest,
   storage: SyncDocumentStorage,
-  signal: AbortSignal
+  signal: AbortSignal,
+  { writtenByProgram = false }: { writtenByProgram?: boolean } = {}
 ): Promise<MarkdownResponse> {
   const { snapshot, revision } = await storage.load(signal);
   if (request.action === 'read')
@@ -335,7 +340,8 @@ export async function runMarkdownRequest(
   const update = await prepareMarkdownBody(
     documentId,
     snapshot,
-    request.markdown
+    request.markdown,
+    writtenByProgram
   );
   signal.throwIfAborted();
   if (!update) return { action: 'write', revision, changed: false };

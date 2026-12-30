@@ -287,6 +287,7 @@ impl MarkdownInitializationPort for RecordingMarkdownInitializer {
     }
 }
 
+#[derive(Clone)]
 struct FakeBytesUploader;
 
 impl DocumentBytesUploadPort for FakeBytesUploader {
@@ -1174,4 +1175,118 @@ async fn an_import_pending_create_never_records_the_importing_user() {
         fields.iter().all(|field| !field.contains("span-probe")),
         "{fields:?}"
     );
+}
+
+#[derive(Clone, Default)]
+struct AuthorRecordingInitializer(Arc<Mutex<Vec<(String, bool)>>>);
+
+impl MarkdownInitializationPort for AuthorRecordingInitializer {
+    async fn initialize_existing_markdown(
+        &self,
+        _document_id: &str,
+        markdown: &str,
+        options: MarkdownInitializationOptions,
+    ) -> Result<Vec<u8>, DocumentError> {
+        self.0
+            .lock()
+            .unwrap()
+            .push((markdown.to_string(), options.written_by_program));
+        Ok(vec![1, 2, 3])
+    }
+
+    async fn initialize_existing_notion(
+        &self,
+        _document_id: &str,
+        _notion: &NotionMarkdown,
+    ) -> Result<MarkdownSnapshot, DocumentError> {
+        panic!("unexpected initialize_existing_notion call")
+    }
+}
+
+fn bot_for_owner(bot: BotId) -> CreationPrincipal {
+    CreationPrincipal::BotForUser { bot, user: owner() }
+}
+
+/// Create a note as `principal` and return whether its text was marked as a
+/// program's.
+async fn note_is_marked(
+    principal: &CreationPrincipal,
+    metadata: super::NewDocumentMetadataBuilder,
+) -> bool {
+    let initializer = AuthorRecordingInitializer::default();
+    let tracker = RecordingMentionTracker::default();
+    DocumentCreator::new(
+        FakeCreationService::default(),
+        initializer.clone(),
+        FakeBytesUploader,
+        &tracker,
+    )
+    .create_markdown_text(
+        principal,
+        NewMarkdownTextDocument {
+            metadata: metadata.build(),
+            markdown: "text".to_string(),
+            subtype: MarkdownSubtype::Note,
+        },
+    )
+    .await
+    .unwrap();
+    let written = initializer.0.lock().unwrap().clone();
+    assert_eq!(written.len(), 1);
+    written[0].1
+}
+
+#[tokio::test]
+async fn marks_text_a_program_wrote() {
+    let person = CreationPrincipal::User(owner());
+    let note = || NewDocumentMetadata::builder("note");
+
+    assert!(!note_is_marked(&person, note()).await);
+    assert!(note_is_marked(&bot_for_owner(bot_id::ROX_AI_BOT_ID), note()).await);
+    assert!(note_is_marked(&team_bot(), note()).await);
+    assert!(note_is_marked(&person, note().text_by_program()).await);
+    assert!(
+        agent_attribution::context::as_program(note_is_marked(&person, note())).await,
+        "a request a program makes as a person"
+    );
+}
+
+#[tokio::test]
+async fn does_not_mark_imported_or_shipped_text() {
+    let note = || NewDocumentMetadata::builder("note");
+
+    let importer = bot_for_owner(bot_id::ROX_AI_BOT_ID);
+    assert!(!note_is_marked(&importer, note().imported_text()).await);
+    let system = bot_for_owner(bot_id::ROX_SYSTEM_BOT_ID);
+    assert!(!note_is_marked(&system, note()).await);
+}
+
+#[tokio::test]
+async fn a_programs_markdown_file_is_created_from_its_text() {
+    let initializer = AuthorRecordingInitializer::default();
+    let tracker = RecordingMentionTracker::default();
+    let service = Arc::new(FakeCreationService::default());
+    // `FakeBytesUploader` panics if the file goes to storage.
+    let creator = DocumentCreator::new(
+        service.clone(),
+        initializer.clone(),
+        FakeBytesUploader,
+        &tracker,
+    );
+    creator
+        .upload_file(
+            &bot_for_owner(bot_id::ROX_AI_BOT_ID),
+            super::upload::NewFileUpload {
+                file_name: "Notes.md".to_string(),
+                bytes: b"# Notes".to_vec(),
+                project: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        *initializer.0.lock().unwrap(),
+        [("# Notes".to_string(), true)]
+    );
+    assert_eq!(service.calls.lock().unwrap()[0].1.document_name, "Notes");
 }

@@ -4,6 +4,7 @@ import { MARKDOWN_LORO_SCHEMA } from '@rox-one/lexical-core/markdown-loro-schema
 import { markdownToLoroSnapshot } from '@rox-one/lexical-core/markdown-loro-snapshot';
 import { LoroDoc } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
+import { isAiPeer } from '../ai-editing/awareness/ai-peer';
 import { applyCommentMarkChange } from '../comment-mark/run';
 import { SyncDocumentError, type SyncDocumentStorage } from '../sync-document';
 import { runMarkdownRequest } from './body';
@@ -65,6 +66,32 @@ function textOf(node: Node): string {
 const signal = () => new AbortController().signal;
 
 describe('runMarkdownRequest', () => {
+  it.each([true, false])(
+    'writes as an AI peer only for a program (%s)',
+    async (writtenByProgram) => {
+      const synced = new SyncedDocument((await markdownToLoroSnapshot('Old'))!);
+      const before = new Set(synced.doc.oplogVersion().toJSON().keys());
+      const { revision } = await synced.load();
+
+      await runMarkdownRequest(
+        DOC,
+        { action: 'write', markdown: 'New', expectedRevision: revision },
+        synced,
+        signal(),
+        { writtenByProgram }
+      );
+
+      const writers = [...synced.doc.oplogVersion().toJSON().keys()].filter(
+        (peer) => !before.has(peer)
+      );
+      expect(synced.commits).toBe(1);
+      expect(writers.length).toBeGreaterThan(0);
+      expect(writers.every((peer) => isAiPeer(BigInt(peer)))).toBe(
+        writtenByProgram
+      );
+    }
+  );
+
   it('reads the body as markdown with the revision it was read at', async () => {
     const synced = new SyncedDocument(
       (await markdownToLoroSnapshot('# Plan\n\nShip the **beta**.'))!
