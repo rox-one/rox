@@ -18,7 +18,9 @@ import { setGlobalSplitManager } from '@app/signal/splitLayout';
 import type {
   SplitContent,
   SplitHandle,
+  SplitId,
   SplitManager,
+  SplitState,
 } from '@components/app/split-layout/layoutManager';
 import { ToastRegion } from '@core/component/Toast/ToastRegion';
 import { EmailLinksContextProvider } from '@core/context/emailLinks';
@@ -44,10 +46,27 @@ const [opened, setOpened] = createSignal<SplitContent>({
   type: 'component',
   id: 'home',
 });
-const split: Partial<SplitHandle> = { id: 'fixture', content: opened };
+const id = 'home-widgets-fixture' as SplitId;
+const split: Partial<SplitHandle> = { id, content: opened };
+// The mounted Home view records navigation without mounting the destination.
+const state: SplitState = {
+  id,
+  get content() {
+    return opened();
+  },
+  mount: {
+    kind: 'component',
+    name: 'home',
+    element: () => null,
+    meta: {},
+    updateMeta: () => {},
+  },
+  referredFrom: null,
+  lastNavigationSource: null,
+};
 const manager: Partial<SplitManager> = {
   activeSplit: () => split as SplitHandle,
-  splits: () => [split as SplitHandle],
+  splits: () => [state],
   returnFocus: () => {},
   preloadContent: () => {},
   findOpenView: () => undefined,
