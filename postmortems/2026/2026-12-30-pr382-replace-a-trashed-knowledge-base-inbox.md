@@ -12,9 +12,9 @@ paths:
   - ".sqlx/query-4e50c904a9161eee87cc9f0dfc651960e8f5f8a853e20d9c528bd044db98d3e7.json"
   - ".sqlx/query-8c07de946eea10f06b435ae501a7f272ad904c33af3f2bd03d9c3cbaa16c155e.json"
   - ".sqlx/query-e67ede5bf97af68f3310a7988c3f7c10bdcdf734200031ef0cf32fa3bc20d5d0.json"
-  - "crates/documents/kb/AGENTS.md"
   - "crates/documents/kb/outbound/src/pg_kb_repo/access.rs"
   - "crates/documents/kb/outbound/src/pg_kb_repo/test.rs"
+  - "docs/agent-guide/kb.md"
 severity: user-facing
 source: written
 ---

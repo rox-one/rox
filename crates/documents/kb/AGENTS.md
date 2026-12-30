@@ -34,7 +34,6 @@ Knowledge Base (KB) service with Postgres / S3 / embedding and Axum + MCP adapte
 - Canonical item links are `rox://kb/<document_id>` only; `x-devonthink*` and `x-rox://` are rejected.
 - `search` and `run_smart_group` run as one SQL query, no N+1.
 - Unauthorized record/group/database/smart-group lookups return `KbError::NotFound` (`404`).
-- An Inbox whose folder is in the trash stops being the default: the next bootstrap or untargeted capture makes a new one and moves over records that are not in the trash. Its groups and rules stay with the old folder.
 - Scheduled Smart Rules are claimed with `FOR UPDATE SKIP LOCKED`, so replicas never run a rule twice per interval.
 - `run_routine` runs once per rule run with matches, as the rule's creator, via `KbRoutineRunner` (feature `routines`); failed starts go to `failedRoutineIds`. A run commits 25 records at a time, so a failed one keeps its changes and still starts routines.
 - Only the creator may redirect a rule's routines (`KbSmartRule::redirects_routines`) or start them by hand, and only while able to edit the database.
