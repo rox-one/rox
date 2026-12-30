@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 372
 title: "fix(teams): take back storage lent to a team when its member leaves"
 date: 2026-12-30
 area: teams
@@ -22,7 +22,7 @@ source: written
 
 # fix(teams): take back storage lent to a team when its member leaves
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#372](https://github.com/rox-one/rox/pull/372)
 
 ## Symptom
 
