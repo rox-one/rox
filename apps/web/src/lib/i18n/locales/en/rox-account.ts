@@ -126,6 +126,12 @@ export default {
   securitySessionLastActive: 'Last active: {{date}}',
   securityRevokeSession: 'Revoke session',
   securityRevokeOtherSessions: 'Revoke all other sessions',
+  securitySessionsDesc:
+    'Includes connected apps, and devices you signed out of less than a month ago. After you revoke a session, it can keep working for up to an hour.',
+  securitySessionsUnavailable:
+    'Could not load your other devices. Reload the page, or sign out and sign in again.',
+  securityRevokeSessionFailed:
+    'Could not confirm that the session ended. Check the list and try again.',
   securityRecoveryDesc:
     'Keep a backup passkey on a second device so you can regain access if a device is lost.',
   securityRecoveryReady: 'Backup passkey configured',
