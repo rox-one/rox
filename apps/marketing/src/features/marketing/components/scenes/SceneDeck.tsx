@@ -1,5 +1,8 @@
+import Restart from '@icon/system/regular/arrow-counter-clockwise.svg';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
+import Check from '@icon/system/regular/check.svg';
+import Link from '@icon/system/regular/link.svg';
 import Pause from '@icon/system/regular/pause.svg';
 import Play from '@icon/system/regular/play.svg';
 import {
@@ -15,6 +18,16 @@ import { NoHydration, render } from 'solid-js/web';
 import { MODULES, type ModuleId } from '../../core/modules';
 import { whenSeen } from '../../primitives/motion';
 import { createPlayback } from '../../primitives/playback';
+import { showTime } from '../home/animateHome';
+import { type Contract, createContract } from './contract';
+import {
+  type DemoPosition,
+  demoKey,
+  demoUrl,
+  restoreDemoScroll,
+  useDemoLocation,
+  useOpenDemo,
+} from './demoLinks';
 import { loadScene, prerendered, whenNear } from './load-scene';
 import { isPageScene, SCENE_TITLES, type SceneId } from './scene-ids';
 import { keepHeight, showStill } from './stills';
@@ -28,44 +41,109 @@ async function loadVariant(id: SceneId, index: number): Promise<Component> {
 }
 
 type DeckProps =
-  | { id: ModuleId; single?: false }
-  | { id: SceneId; single: true };
+  | { id: ModuleId; single?: false; contract: Contract }
+  | { id: SceneId; single: true; contract?: Contract };
 
-/** The first example is also the prerendered picture. Keep it in place until
-    the selected example is ready. Play runs from the selection to the end. */
+type Example = {
+  node: HTMLDivElement;
+  dispose: () => void;
+  steps?: SceneSteps;
+  edited: boolean;
+  Scene: Component;
+};
+
+function Clock(props: { steps?: SceneSteps }) {
+  let ring!: SVGCircleElement;
+  createEffect(() => {
+    const time = props.steps?.clock();
+    ring.setAttribute(
+      'stroke-dashoffset',
+      String(time ? time.remaining / time.total : 1)
+    );
+    if (time?.deadline) onCleanup(showTime(ring, time.deadline, time.total));
+  });
+  return (
+    <svg
+      class="rs-deck-clock"
+      width="42"
+      height="42"
+      viewBox="0 0 42 42"
+      aria-hidden="true"
+    >
+      <circle
+        ref={ring}
+        cx="21"
+        cy="21"
+        r="19"
+        pathLength="1"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-dasharray="1"
+        stroke-dashoffset="1"
+      />
+    </svg>
+  );
+}
+
+/** Only examples the visitor has opened have a live root. Keeping a visited
+ * root detached preserves its edits, scroll positions and paused clock. */
 export function SceneDeck(props: DeckProps) {
   let host!: HTMLDivElement;
-  let dispose: (() => void) | undefined;
-  let current: Component | undefined;
-  let edited = false;
-  let retryInitial: () => Promise<void>;
+  let controls!: HTMLDivElement;
   let request = 0;
   let gone = false;
+  let retry: () => void;
+  const visited = new Map<number, Example>();
+  const contract = props.contract ?? createContract();
+  const linked = ['mail', 'task', 'doc'].includes(props.id);
   const { playing, play, pause, reduced } = createPlayback();
-  const [steps, setSteps] = createSignal<SceneSteps>();
-  const [live, setLive] = createSignal(false);
+  const [current, setCurrent] = createSignal<Example>();
+  const [edited, setEdited] = createSignal(false);
   const [shown, setShown] = createSignal(0);
   const [pending, setPending] = createSignal<number>();
   const [failed, setFailed] = createSignal(false);
+  const [copied, setCopied] = createSignal(false);
+  const [fallback, setFallback] = createSignal('');
+  const steps = () => current()?.steps;
+  const live = () => !!current();
+  const busy = () => pending() !== undefined;
   const titles = () => (props.single ? [] : SCENE_TITLES[props.id]);
   const choice = () => pending() ?? shown();
   const moduleTitle = MODULES.find((item) => item.id === props.id)?.title;
-  const action = () => (playing() ? 'Пауза' : 'Запустить показ');
+  const action = () =>
+    playing() ? 'Пауза' : steps()?.started() ? 'Продолжить' : 'Запустить показ';
+  const open = useOpenDemo();
+  if (props.single) restoreDemoScroll();
+  const position = () => ({
+    demo: demoKey(props.id, shown()),
+    step: (steps()?.index() ?? 0) + 1,
+  });
 
   const take = () => {
-    edited = true;
     pause();
+    const example = current();
+    if (example) example.edited = true;
+    setEdited(true);
   };
-  const draw = (Scene: Component) => {
-    dispose?.();
-    host.replaceChildren();
-    dispose = render(
+
+  function createExample(Scene: Component) {
+    const example: Example = {
+      Scene,
+      node: document.createElement('div'),
+      edited: false,
+      dispose: () => {},
+    };
+    example.dispose = render(
       () => (
         <Turn.Provider
           value={{
-            playing,
+            playing: () => current() === example && playing(),
+            contract,
             reduced,
-            register: setSteps,
+            register: (cursor) => {
+              example.steps = cursor;
+            },
             pause,
             take,
             done: next,
@@ -74,67 +152,124 @@ export function SceneDeck(props: DeckProps) {
           <Scene />
         </Turn.Provider>
       ),
-      host
+      example.node
     );
-    current = Scene;
-    edited = false;
-  };
+    return example;
+  }
+
+  function display(index: number, example: Example) {
+    visited.set(index, example);
+    host.replaceChildren(example.node);
+    setShown(index);
+    setEdited(example.edited);
+    setCurrent(example);
+    setPending(undefined);
+  }
+
   const toggle = () => {
-    if (playing()) {
-      pause();
-      return;
-    }
-    // At the bottom edge only the controls may be visible. Bring the
-    // example into view before its observer can immediately pause it.
+    if (playing()) return pause();
     if (host.getBoundingClientRect().top >= window.innerHeight)
       host.scrollIntoView({ block: 'center', behavior: 'instant' });
-    if (edited && current) draw(current);
     play();
   };
 
   // A new choice or a press in the existing scene cancels a late import.
-  const stop = () => {
+  function stop() {
     pause();
     request++;
     setPending(undefined);
-  };
-  const show = async (index: number, automatic = false) => {
-    if (!automatic) stop();
+  }
+
+  async function show(
+    index: number,
+    options: {
+      automatic?: boolean;
+      previous?: DemoPosition;
+      step?: number;
+      reveal?: boolean;
+    } = {}
+  ) {
+    if (!options.automatic) stop();
     setFailed(false);
-    if (index === shown()) return;
     const token = ++request;
-    if (!automatic) setPending(index);
+    setPending(index);
     try {
-      const Scene = await loadVariant(props.id, index);
-      if (gone || token !== request) return;
-      draw(Scene);
-      setShown(index);
-      setPending(undefined);
+      let example = visited.get(index);
+      if (!example) {
+        const Scene = await loadVariant(props.id, index);
+        if (gone || token !== request) return;
+        example = createExample(Scene);
+      }
+      const cursor = example.steps;
+      if (cursor && options.step !== undefined)
+        cursor.select(options.step < cursor.count ? options.step : 0);
+      display(index, example);
+      if (options.previous) open(position(), options.previous);
+      if (options.reveal) {
+        controls.scrollIntoView({ block: 'start', behavior: 'instant' });
+        controls.focus({ preventScroll: true });
+      }
     } catch {
       if (gone || token !== request) return;
       stop();
-      if (!host.childElementCount && current) draw(current);
+      retry = () => void show(index, options);
       setFailed(true);
     }
-  };
+  }
+
   function next() {
-    if (shown() + 1 < titles().length) void show(shown() + 1, true);
+    if (shown() + 1 < titles().length)
+      void show(shown() + 1, { automatic: true });
     else pause();
   }
-  const move = (by: number) => {
-    const count = titles().length;
-    void show((choice() + by + count) % count);
-  };
-
-  const moveStep = (by: number) => {
+  function select(index: number) {
     const cursor = steps();
-    if (!cursor || pending() !== undefined) return;
-    const index = (cursor.index() + by + cursor.count) % cursor.count;
-    // Interactive edits can mask later steps (a task opens over the inbox).
-    // Reset only on an explicit step change, keeping the controls in place.
-    if (edited && current) draw(current);
-    steps()?.select(index);
-  };
+    if (!cursor || busy()) return;
+    const previous = position();
+    stop();
+    cursor.select((index + cursor.count) % cursor.count);
+    open(position(), previous);
+  }
+  function reset() {
+    const example = current();
+    if (!example) return;
+    const previous = position();
+    stop();
+    if (linked) contract.reset();
+    example.dispose();
+    const fresh = createExample(example.Scene);
+    display(shown(), fresh);
+    open(position(), previous);
+    controls.focus({ preventScroll: true });
+  }
+
+  async function share() {
+    pause();
+    const link =
+      window.location.origin + demoUrl(window.location.pathname, position());
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setFallback(link);
+    }
+  }
+  createEffect(() => {
+    if (!copied() && !fallback()) return;
+    const previous = position();
+    const clear = () => {
+      setCopied(false);
+      setFallback('');
+    };
+    if (copied()) {
+      const timer = window.setTimeout(clear, 2200);
+      onCleanup(() => window.clearTimeout(timer));
+    }
+    onCleanup(() => {
+      const next = position();
+      if (previous.demo !== next.demo || previous.step !== next.step) clear();
+    });
+  });
 
   createEffect(() => {
     if (!playing()) return;
@@ -142,7 +277,8 @@ export function SceneDeck(props: DeckProps) {
     onCleanup(() => {
       unwatch();
       // Covers a hidden tab, reduced motion and another card starting.
-      if (pending() === undefined) request++;
+      request++;
+      setPending(undefined);
     });
   });
 
@@ -151,30 +287,29 @@ export function SceneDeck(props: DeckProps) {
     const watch = whenNear(
       host,
       async () => {
-        setFailed(false);
-        const Scene = await loadScene(props.id);
-        if (gone) return;
-        draw(Scene);
-        setLive(true);
+        if (!current() && !busy()) await show(0);
       },
-      () => {
-        if (!gone) setFailed(true);
-      }
+      () => setFailed(true)
     );
-    retryInitial = watch.retry;
     const release = typeof ResizeObserver !== 'undefined' && keepHeight(host);
     onCleanup(() => {
       gone = true;
       watch.stop();
       if (release) release();
-      dispose?.();
+      for (const example of visited.values()) example.dispose();
     });
+  });
+  useDemoLocation(props.id, !!props.single, (index, step, reveal) => {
+    if (!reveal && index === shown() && step === steps()?.index()) return;
+    void show(index, { step, reveal });
   });
   return (
     <div class="rs-deck" data-playing={playing()} data-single={props.single}>
       <div
+        ref={controls}
         class="rs-deck-controls"
         role="group"
+        tabindex="-1"
         aria-label={moduleTitle ?? 'Пример'}
       >
         <Show when={live()}>
@@ -185,71 +320,83 @@ export function SceneDeck(props: DeckProps) {
               onFocus={pause}
               onPointerEnter={pause}
               onPointerDown={pause}
-              onChange={(event) => void show(event.currentTarget.selectedIndex)}
+              onChange={(event) =>
+                void show(event.currentTarget.selectedIndex, {
+                  previous: position(),
+                })
+              }
             >
               <For each={titles()}>
                 {(title, index) => <option value={index()}>{title}</option>}
               </For>
             </select>
-            <span class="rs-deck-count" aria-hidden="true">
-              {choice() + 1} / {titles().length}
+            <span class="rx-sr-only" aria-live={playing() ? 'off' : 'polite'}>
+              {titles()[shown()]}
             </span>
-            <button
-              type="button"
-              aria-label="Предыдущий пример"
-              onFocus={pause}
-              onPointerEnter={pause}
-              onClick={() => move(-1)}
-            >
-              <CaretLeft width="16" height="16" aria-hidden="true" />
-            </button>
           </Show>
           <Show when={!reduced()}>
             <button
               type="button"
               class="rs-deck-play"
               aria-label={action()}
-              disabled={pending() !== undefined}
+              title={action()}
+              disabled={busy()}
               onClick={toggle}
             >
+              <Clock steps={steps()} />
               <Show
                 when={playing()}
                 fallback={<Play width="16" height="16" aria-hidden="true" />}
               >
                 <Pause width="16" height="16" aria-hidden="true" />
               </Show>
-              <Show when={props.single}>{action()}</Show>
             </button>
           </Show>
-          <Show when={!props.single}>
-            <button
-              type="button"
-              aria-label="Следующий пример"
-              onFocus={pause}
-              onPointerEnter={pause}
-              onClick={() => move(1)}
+          <button
+            type="button"
+            aria-label="Скопировать ссылку на шаг"
+            title="Скопировать ссылку на шаг"
+            disabled={busy()}
+            onClick={() => void share()}
+          >
+            <Show
+              when={copied()}
+              fallback={<Link width="17" height="17" aria-hidden="true" />}
             >
-              <CaretRight width="16" height="16" aria-hidden="true" />
-            </button>
-            <span class="rx-sr-only" aria-live={playing() ? 'off' : 'polite'}>
-              {titles()[shown()]}
-            </span>
+              <Check width="17" height="17" aria-hidden="true" />
+            </Show>
+          </button>
+          <span class="rx-sr-only" role="status">
+            {copied() && 'Ссылка скопирована'}
+          </span>
+          <Show when={fallback()}>
+            <input
+              class="rs-deck-url"
+              aria-label="Ссылка на шаг"
+              readonly
+              value={fallback()}
+              ref={(input) =>
+                queueMicrotask(() => {
+                  input.focus();
+                  input.select();
+                })
+              }
+            />
           </Show>
-          <Show when={reduced() && steps()}>
+          <Show when={steps()}>
             {(cursor) => (
               <div class="rs-deck-steps" role="group" aria-label="Шаги примера">
                 <button
                   type="button"
                   aria-label="Предыдущий шаг"
-                  disabled={pending() !== undefined}
-                  onClick={() => moveStep(-1)}
+                  disabled={busy()}
+                  onClick={() => select(cursor().index() - 1)}
                 >
                   <CaretLeft width="16" height="16" aria-hidden="true" />
-                  <span>Предыдущий</span>
                 </button>
                 <span
                   class="rs-deck-step-count"
-                  aria-live="polite"
+                  aria-live={playing() ? 'off' : 'polite'}
                   aria-atomic="true"
                 >
                   Шаг {cursor().index() + 1} из {cursor().count}
@@ -257,25 +404,42 @@ export function SceneDeck(props: DeckProps) {
                 <button
                   type="button"
                   aria-label="Следующий шаг"
-                  disabled={pending() !== undefined}
-                  onClick={() => moveStep(1)}
+                  disabled={busy()}
+                  onClick={() => select(cursor().index() + 1)}
                 >
-                  <span>Следующий</span>
                   <CaretRight width="16" height="16" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="С начала"
+                  title="С начала"
+                  disabled={busy()}
+                  onClick={() => select(0)}
+                >
+                  <Restart width="16" height="16" aria-hidden="true" />
+                  <span>С начала</span>
                 </button>
               </div>
             )}
+          </Show>
+          <Show when={edited() || (linked && contract.linked())}>
+            <button
+              class="rs-deck-reset"
+              type="button"
+              disabled={busy()}
+              onClick={reset}
+            >
+              Сбросить изменения
+            </button>
           </Show>
         </Show>
       </div>
       <Show when={failed()}>
         <span role="status">
           Не удалось открыть пример.{' '}
-          <Show when={!live()} fallback="Выберите пример ещё раз.">
-            <button type="button" onClick={() => void retryInitial()}>
-              Повторить
-            </button>
-          </Show>
+          <button type="button" onClick={() => retry()}>
+            Повторить
+          </button>
         </span>
       </Show>
       <div
@@ -283,22 +447,20 @@ export function SceneDeck(props: DeckProps) {
         class="rs-host"
         data-scene={props.id}
         data-live={live()}
-        aria-busy={pending() !== undefined}
+        aria-busy={busy()}
         inert={!live()}
         onPointerEnter={pause}
         onPointerDown={stop}
         onFocusIn={stop}
         onClick={(event) => {
           stop();
-          // A switch or booking button can edit local state without moving
-          // the scene's own cursor. Hover and focus should only pause it.
           if (
             event.target instanceof Element &&
             event.target.closest(
               '[aria-pressed], [aria-checked], [aria-expanded]'
             )
           )
-            edited = true;
+            take();
         }}
       >
         <NoHydration>{prerendered?.[props.id]({})}</NoHydration>

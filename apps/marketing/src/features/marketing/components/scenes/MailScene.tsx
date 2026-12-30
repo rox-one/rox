@@ -1,8 +1,9 @@
 import GmailLogo from '@assets/icons/logo-gmail.svg';
-import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import UserPlus from '@icon/system/regular/user-plus.svg';
-import { createSignal, For, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
+import { createTaskLink, TaskPanel } from './ContractPanel';
+import { CONTRACT_MAIL } from './contract';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import {
@@ -41,22 +42,7 @@ type Mail = {
 };
 
 const MAILS: readonly Mail[] = [
-  {
-    id: 'edits',
-    box: 'work',
-    from: 'Марк',
-    title: 'Правки к договору',
-    task: {
-      title: 'Согласовать правки к договору',
-      who: 'mark',
-      due: 'Сегодня',
-    },
-    text: 'отметил два пункта, посмотрите',
-    body: 'Посмотрел договор. Поправил срок оплаты в пункте 4 и подпись на последней странице. Остальное подходит, можно отправлять.',
-    time: '9:58',
-    at: '13 января, 9:58',
-    unread: true,
-  },
+  CONTRACT_MAIL,
   {
     id: 'price',
     box: 'team',
@@ -239,105 +225,12 @@ const TEAM: readonly Owner[] = ['anna', 'mark', 'lena', 'oleg', 'agent'];
 const nameOf = (owner: Owner) =>
   owner === 'agent' ? 'Агент' : PEOPLE[owner].name;
 
-function MailTask(props: { mail: Mail; onBack: () => void }) {
-  const { mail } = props;
-  const task: Task = mail.task ?? {
-    title: mail.title,
-    who: 'anna',
-    due: 'Сегодня',
-  };
-  let back!: HTMLButtonElement;
-  onMount(() => {
-    hint('Вернуться к письмам · Esc')(back);
-    back.focus();
-  });
-
-  return (
-    <section
-      class="rs-mail-task"
-      aria-label={`Задача из письма «${mail.title}»`}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          props.onBack();
-        }
-      }}
-    >
-      <div class="rs-head">
-        <button
-          type="button"
-          class="rs-title"
-          ref={back}
-          aria-keyshortcuts="Escape"
-          onClick={props.onBack}
-        >
-          <ArrowLeft width="14" height="14" aria-hidden="true" />К письмам
-        </button>
-        <small>Задача из письма</small>
-      </div>
-      <h4 class="rs-card-title">
-        <SiteIcon name="task" size={17} />
-        <span
-          ref={hint({
-            icon: 'task',
-            title: task.title,
-            rows: [
-              ['Исполнитель', PEOPLE[task.who].name],
-              ['Срок', task.due],
-            ],
-          })}
-        >
-          {task.title}
-        </span>
-      </h4>
-      <dl>
-        <dt>Исполнитель</dt>
-        <dd>
-          <Avatar person={task.who} doing="отвечает за задачу" />
-          {PEOPLE[task.who].name}
-        </dd>
-        <dt>Срок</dt>
-        <dd>
-          <SiteIcon name="calendar" size={14} />
-          {task.due}
-        </dd>
-        <dt>Статус</dt>
-        <dd>
-          <span class="rs-status" data-status="todo" />К выполнению
-        </dd>
-      </dl>
-      <div
-        class="rs-mail-source"
-        ref={hint({
-          icon: 'mail',
-          title: mail.title,
-          note: `${mail.from}, ${mail.at}`,
-          rows: [['Ящик', BOXES[mail.box].title]],
-        })}
-      >
-        <b class="rs-title">
-          <SiteIcon name="mail" size={14} />
-          {mail.title}
-        </b>
-        <small>
-          {mail.from} · {mail.at}
-        </small>
-        <p>{mail.body}</p>
-      </div>
-    </section>
-  );
-}
-
 /** Own and shared mailboxes in one list; letters of the team have a person. */
 export function MailScene() {
   const scene = createScene({ steps: STEPS.length, rest: 1, interval: 2000 });
   const [tasks, setTasks] = createSignal<readonly string[]>([]);
-  const [task, setTask] = createSignal<Mail>();
-  let trigger: HTMLButtonElement | undefined;
-  const closeTask = () => {
-    setTask(undefined);
-    trigger?.focus();
-  };
+  const link = createTaskLink();
+  createEffect(on(scene.step, link.dismiss, { defer: true }));
   const [given, setGiven] = createSignal<Readonly<Record<string, Owner>>>({});
   const [asked, setAsked] = createSignal<string>();
   const now = () => STEPS[scene.step()] ?? STEPS[1]!;
@@ -354,7 +247,7 @@ export function MailScene() {
     <div
       class="rs-panel rs-mail"
       ref={scene.ref}
-      data-task-open={Boolean(task())}
+      data-task-open={Boolean(link.detail())}
     >
       <Pills
         label="Почтовый ящик"
@@ -408,7 +301,10 @@ export function MailScene() {
             const open = () =>
               (filter() === mail.box || (filter() === 'all' && !mail.older)) &&
               (index() > 0 || scene.step() > 0);
-            const linked = () => tasks().includes(mail.id);
+            const linked = () =>
+              mail === CONTRACT_MAIL
+                ? link.contract.linked()
+                : tasks().includes(mail.id);
             const action = () => {
               if (mail.box === 'team') return;
               if (linked()) return 'linked';
@@ -471,12 +367,10 @@ export function MailScene() {
                           type="button"
                           class="rs-mini"
                           onClick={(event) => {
-                            scene.take();
                             setAsked(undefined);
-                            trigger = event.currentTarget;
-                            if (!linked())
+                            if (mail !== CONTRACT_MAIL && !linked())
                               setTasks((list) => [...list, mail.id]);
-                            setTask(mail);
+                            link.open(event.currentTarget, false, mail);
                           }}
                           ref={hint(() =>
                             linked()
@@ -588,9 +482,7 @@ export function MailScene() {
         Свой адрес <b>имя@rox.one</b> и ящики Gmail. Outlook, Яндекс и Proton
         <span class="rx-soon">Скоро</span>
       </p>
-      <Show when={task()} keyed>
-        {(mail) => <MailTask mail={mail} onBack={closeTask} />}
-      </Show>
+      <TaskPanel link={link} back="К письмам" />
     </div>
   );
 }

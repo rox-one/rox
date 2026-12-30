@@ -1,0 +1,52 @@
+.rx-demo-finder,
+.rx-demo-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rx-demo-finder {
+  margin-bottom: 22px;
+  color: var(--rx-muted);
+  font: 400 14px/1.35 var(--rx-font);
+}
+.rx-demo-results {
+  flex: 2 1 590px;
+  max-height: 204px;
+  overflow-y: auto;
+  padding: 3px;
+}
+.rx-demo-finder :is(input, button) {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--rx-line);
+  border-radius: 24px;
+  background: var(--rx-raised);
+  color: var(--rx-ink);
+  font: inherit;
+}
+.rx-demo-finder input {
+  flex: 1 1 250px;
+  min-width: 0;
+  font-size: 16px;
+}
+.rx-demo-finder button {
+  border-color: transparent;
+  background: var(--rx-soft);
+  color: var(--rx-soft-ink);
+  cursor: pointer;
+}
+.rx-demo-finder button:hover {
+  border-color: var(--rx-accent);
+}
+.rx-demo-finder :is(input, button):focus-visible {
+  outline: 2px solid var(--rx-accent);
+  outline-offset: 1px;
+}
+@media (max-width: 600px) {
+  .rx-demo-results button {
+    flex: 1 1 auto;
+  }
+}

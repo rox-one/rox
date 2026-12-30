@@ -93,7 +93,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 28px;
+  min-height: 40px;
   margin: 0;
   padding: 4px 10px;
   border: 0;
@@ -115,7 +115,8 @@
   transform: scale(0.96);
 }
 .rs-hint-actions button[aria-pressed="true"] {
-  color: var(--rx-good);
+  background: color-mix(in srgb, var(--rx-good) 14%, var(--rx-raised));
+  color: var(--rx-task);
 }
 .rs-file-picture {
   display: grid;

@@ -3,18 +3,18 @@ import {
   createEffect,
   createSignal,
   onCleanup,
+  untrack,
   useContext,
 } from 'solid-js';
 import { isHinted } from './hint';
-import { Turn } from './turn';
+import { type StepClock, Turn } from './turn';
 
 /** Leave the result on screen before moving to the next example. */
 const SHOWN_MS = 2600;
 
 /**
  * Every scene opens on the same finished step as its prerendered picture.
- * Only a deck can request a run. Pause keeps the step, and a manual choice
- * leaves the visitor in control until they explicitly play again.
+ * A paused scene keeps its time, even when its card shows another example.
  */
 export function createScene(options: {
   steps: number;
@@ -30,8 +30,9 @@ export function createScene(options: {
 } {
   const turn = useContext(Turn);
   const [step, setStep] = createSignal(options.rest);
+  const [started, setStarted] = createSignal(false);
+  const [clock, setClock] = createSignal<StepClock>();
   let element!: HTMLElement;
-  let started = false;
 
   const { checkpoints } = options;
   const count = checkpoints?.length ?? options.steps;
@@ -40,44 +41,54 @@ export function createScene(options: {
     const next = checkpoints.findIndex((frame) => frame >= step());
     return next < 0 ? checkpoints.length - 1 : next;
   };
+  const choose = (frame: number) => {
+    setClock(undefined);
+    setStarted(true);
+    setStep(frame);
+  };
   turn?.register({
     count,
     index,
-    select: (next) => {
-      started = true;
-      setStep(checkpoints?.[next] ?? next);
-    },
+    started,
+    clock,
+    select: (next) => choose(checkpoints?.[next] ?? next),
   });
 
   createEffect(() => {
     if (turn?.reduced()) {
       // Finish a partially typed phrase if the preference changes mid-run.
-      const selected = index();
-      if (checkpoints) setStep(checkpoints[selected] ?? options.rest);
-      if (selected === count - 1) started = false;
+      const end = checkpoints?.[index()];
+      if (end !== undefined && end !== step()) choose(end);
       return;
     }
     if (!turn?.playing()) return;
-    if (!started) {
-      started = true;
-      setStep(0);
-    }
+    if (!untrack(started)) choose(0);
     const current = step();
     const last = current === options.steps - 1;
-    const timer = window.setTimeout(
-      () => {
-        if (isHinted(element)) {
-          turn.pause();
-        } else if (last) {
-          started = false;
-          turn.done();
-        } else {
-          setStep(current + 1);
-        }
-      },
-      last ? SHOWN_MS : options.interval
-    );
-    onCleanup(() => window.clearTimeout(timer));
+    const total = last ? SHOWN_MS : options.interval;
+    const remaining = untrack(clock)?.remaining ?? total;
+    const deadline = performance.now() + remaining;
+    setClock({ total, remaining, deadline });
+    const timer = window.setTimeout(() => {
+      setClock(undefined);
+      if (isHinted(element)) {
+        turn.pause();
+      } else if (last) {
+        setStarted(false);
+        turn.done();
+      } else {
+        setStep(current + 1);
+      }
+    }, remaining);
+    onCleanup(() => {
+      window.clearTimeout(timer);
+      // A manual selection or an elapsed timer already cleared the deadline.
+      if (untrack(clock)?.deadline === deadline)
+        setClock({
+          total,
+          remaining: Math.max(0, deadline - performance.now()),
+        });
+    });
   });
 
   return {
@@ -87,7 +98,7 @@ export function createScene(options: {
     step,
     go: (next) => {
       turn?.take();
-      setStep(next);
+      choose(next);
     },
     take: () => turn?.take(),
   };

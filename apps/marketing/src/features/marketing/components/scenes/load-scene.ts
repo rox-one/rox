@@ -1,11 +1,43 @@
 import type { Component } from 'solid-js';
+import type { ModuleId } from '../../core/modules';
 import { isPageScene, type SceneId } from './scene-ids';
 import './scenes.css';
+
+// Group adjacent cards and keep Mail, Tasks and Documents together because
+// they share the contract inspector. Each key must exist in its own module.
+const conversations = () => import('./catalog/conversations');
+const contract = () => import('./catalog/contract');
+const collaboration = () => import('./catalog/collaboration');
+const records = () => import('./catalog/records');
+const planning = () => import('./catalog/planning');
+
+const sections: { [K in ModuleId]: () => Promise<Record<K, Component>> } = {
+  agent: conversations,
+  chat: conversations,
+  mail: contract,
+  task: contract,
+  doc: contract,
+  call: collaboration,
+  canvas: collaboration,
+  drive: collaboration,
+  note: records,
+  table: records,
+  database: records,
+  crm: records,
+  calendar: planning,
+  form: planning,
+  routine: planning,
+};
+
+async function loadModule<K extends ModuleId>(id: K): Promise<Component> {
+  const section = await sections[id]();
+  return section[id];
+}
 
 export async function loadScene(id: SceneId): Promise<Component> {
   return isPageScene(id)
     ? (await import('./page-scenes')).PAGE_SCENES[id]
-    : (await import('./index')).SCENES[id];
+    : loadModule(id);
 }
 
 /** The scenes are in the prerendered page only; the browser build drops this

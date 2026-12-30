@@ -105,16 +105,19 @@ html[data-palette="cream"] [data-tone] {
   min-width: 0;
   container-type: inline-size;
 }
+/* Both rows have a reserved place before the lazy import resolves. */
 .rs-deck-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 88px;
   margin-bottom: 12px;
+  scroll-margin-top: 88px;
   color: var(--rx-ink);
   font: 400 13px/18px var(--rx-font);
 }
-.rs-deck-controls :is(select, button) {
+.rs-deck-controls :is(select, button, input) {
   box-sizing: border-box;
   height: 44px;
   border-radius: 999px;
@@ -122,8 +125,8 @@ html[data-palette="cream"] [data-tone] {
   font: inherit;
   cursor: pointer;
 }
-.rs-deck-controls select {
-  flex: 1;
+.rs-deck-controls :is(select, input) {
+  flex: 1 1 0;
   min-width: 0;
   margin-right: 8px;
   padding: 0 12px;
@@ -131,54 +134,45 @@ html[data-palette="cream"] [data-tone] {
   background: var(--rx-raised);
   text-overflow: ellipsis;
 }
+.rs-deck-controls .rs-deck-url {
+  flex-basis: 100%;
+  margin: 0;
+  cursor: text;
+}
 .rs-deck-controls option {
   background: var(--rx-raised);
   color: var(--rx-ink);
-}
-.rs-deck-count {
-  flex: none;
-  min-width: 3.25em;
-  margin-inline: 4px 8px;
-  color: var(--rx-muted);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 .rs-deck-controls button {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 44px;
   padding: 0;
   border: 0;
   background: none;
 }
 .rs-deck-controls .rs-deck-play {
+  position: relative;
   background: var(--rx-soft);
   color: var(--rx-soft-ink);
 }
-.rs-deck[data-single="true"] .rs-deck-play {
-  padding-inline: 16px;
+.rs-deck-clock {
+  position: absolute;
+  inset: 1px;
+  transform: rotate(-90deg);
+  pointer-events: none;
 }
 .rs-deck-controls :is(select, button):hover {
   background: var(--rx-raised);
   box-shadow: inset 0 0 0 1px var(--rx-line-strong);
 }
-.rs-deck-controls :is(select, button):focus-visible {
+.rs-deck-controls :is(select, button, input):focus-visible,
+.rs-deck-controls:focus-visible {
   outline: 2px solid var(--rx-accent);
   outline-offset: 2px;
-}
-@container (max-width: 390px) {
-  .rs-deck-count {
-    display: none;
-  }
-}
-/* A pause includes the scene's CSS loops and entrance effects. */
-.rs-deck[data-playing="false"] .rs-host *,
-.rs-deck[data-playing="false"] .rs-host *::before,
-.rs-deck[data-playing="false"] .rs-host *::after {
-  animation: none !important;
 }
 .rs-deck-steps {
   display: flex;
@@ -187,26 +181,39 @@ html[data-palette="cream"] [data-tone] {
   justify-content: center;
   color: var(--rx-soft-ink);
 }
-.rs-deck-steps button {
+.rs-deck-steps button:last-child,
+.rs-deck-controls .rs-deck-reset {
   padding-inline: 10px;
-  gap: 4px;
+}
+.rs-deck-controls .rs-deck-reset {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .rs-deck-step-count {
-  min-width: 7.5em;
+  min-width: 7em;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-@container (max-width: 359px) {
+@container (max-width: 299px) {
   .rs-deck-steps button span {
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  /* Reserve the step picker in the prerender, before the scene loads. */
-  .rs-deck:not([data-single="true"]) .rs-deck-controls {
-    flex-wrap: wrap;
-    min-height: 88px;
+@container (min-width: 400px) {
+  .rs-deck[data-single="true"] .rs-deck-controls {
+    min-height: 44px;
   }
+  .rs-deck[data-single="true"] .rs-deck-steps {
+    flex-basis: auto;
+  }
+}
+/* A pause includes the scene's CSS loops and entrance effects. */
+.rs-deck[data-playing="false"] .rs-host *,
+.rs-deck[data-playing="false"] .rs-host *::before,
+.rs-deck[data-playing="false"] .rs-host *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
   .rs-deck .rs-host * {
     transition: none !important;
   }

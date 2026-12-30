@@ -1,5 +1,4 @@
 import { autoUpdate } from '@floating-ui/dom';
-import Check from '@icon/system/regular/check.svg';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { SiteIconName } from '../../core/site-links';
@@ -25,10 +24,8 @@ export type Hint = {
   actions?: readonly Action[];
 };
 export type Action = {
-  icon: SiteIconName;
+  icon: 'chat' | 'call';
   title: string;
-  /** What the button says once it was pressed. */
-  done: string;
 };
 type Source = string | Hint | (() => string | Hint);
 
@@ -73,18 +70,46 @@ export const isHinted = (scene: Element) => {
   return element !== undefined && scene.contains(element);
 };
 
-function ActionButton(props: { action: Action }) {
-  const [done, setDone] = createSignal(false);
+/** The card only previews a conversation. No permissions or external calls. */
+function ContactPreview(props: { actions: readonly Action[]; name: string }) {
+  const [mode, setMode] = createSignal<Action['icon']>();
   return (
-    <button type="button" aria-pressed={done()} onClick={() => setDone(true)}>
-      <Show
-        when={done()}
-        fallback={<SiteIcon name={props.action.icon} size={13} />}
-      >
-        <Check width="13" height="13" aria-hidden="true" />
-      </Show>
-      {done() ? props.action.done : props.action.title}
-    </button>
+    <>
+      <div class="rs-hint-actions">
+        <For each={props.actions}>
+          {(action) => (
+            <button
+              type="button"
+              aria-pressed={mode() === action.icon}
+              onClick={() =>
+                setMode((current) =>
+                  current === action.icon ? undefined : action.icon
+                )
+              }
+            >
+              <SiteIcon name={action.icon} size={13} />
+              {action.title}
+            </button>
+          )}
+        </For>
+      </div>
+      <div role="status">
+        <Show when={mode() === 'chat'}>
+          <p>
+            <b>Демо чата</b>
+            {props.name} · Когда обсудим задачу?
+          </p>
+          <p>Вы · Сегодня после обеда</p>
+          <small>Пример переписки без отправки</small>
+        </Show>
+        <Show when={mode() === 'call'}>
+          <p>
+            <b>Демо звонка</b>Участники · Вы и {props.name}
+          </p>
+          <small>Камера и микрофон выключены. Вызов не выполняется.</small>
+        </Show>
+      </div>
+    </>
   );
 }
 
@@ -134,11 +159,7 @@ function HintCard(props: { hint: Hint }) {
       </Show>
       <Show when={props.hint.actions}>
         {(actions) => (
-          <div class="rs-hint-actions">
-            <For each={actions()}>
-              {(action) => <ActionButton action={action} />}
-            </For>
-          </div>
+          <ContactPreview name={props.hint.title} actions={actions()} />
         )}
       </Show>
     </>
@@ -324,7 +345,8 @@ function listen() {
     if (inCard(event.target)) return;
     const element = nearest(event.target);
     const isLabel = element?.closest(CONTROL) && !read(element)?.note;
-    if (!element || isLabel || element === anchor()) hide();
+    if (!element || isLabel || element === anchor() || !isVisible(element))
+      hide();
     else show(element, 'tap');
   });
   document.addEventListener('focusin', (event) => {

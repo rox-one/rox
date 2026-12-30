@@ -5,6 +5,8 @@ import Low from '@icon/system/regular/priority-low.svg';
 import Medium from '@icon/system/regular/priority-medium.svg';
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
+import { createTaskLink, TaskPanel } from './ContractPanel';
+import { CONTRACT_MAIL } from './contract';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import { AgentAvatar, Avatar, PEOPLE, type Person, Tick } from './parts';
@@ -35,15 +37,11 @@ type Task = {
 };
 const TASKS: readonly Task[] = [
   {
-    id: 'T-41',
-    title: 'Согласовать правки к договору',
+    ...CONTRACT_MAIL.task,
     priority: 'high',
-    who: 'mark',
-    due: 'Сегодня',
-    note: 'Марк отметил два пункта. Нужны сроки и порядок оплаты.',
-    parts: ['Прочитать правки', 'Ответить по срокам', 'Отправить версию 3'],
+    note: 'Марк просит изменить срок оплаты и подпись.',
+    parts: ['Прочитать правки', 'Уточнить срок оплаты', 'Проверить подпись'],
     tag: 'Договоры',
-    link: 'Письмо: правки к договору',
   },
   {
     id: 'T-42',
@@ -92,9 +90,8 @@ const TASKS: readonly Task[] = [
 ];
 /** One task comes from a letter of this morning. */
 const made = (id: string) =>
-  id === 'T-41' ? 'сегодня в 10:02' : 'вчера в 16:10';
+  id === CONTRACT_MAIL.task.id ? CONTRACT_MAIL.task.createdAt : 'вчера в 16:10';
 const FIRST: Readonly<Record<string, Status>> = {
-  'T-41': 'doing',
   'T-42': 'doing',
   'T-38': 'todo',
   'T-44': 'todo',
@@ -107,18 +104,23 @@ const nameOf = (task: Task) =>
 /** Navigation, a grouped list and an open task card side by side. */
 export function TaskScene() {
   const scene = createScene({ steps: 7, rest: 2, interval: 1700 });
-  const [status, setStatus] = createSignal<Record<string, Status>>({
+  const [others, setStatus] = createSignal<Record<string, Status>>({
     ...FIRST,
   });
-  const [picked, setPicked] = createSignal('T-41');
-  const [parts, setParts] = createSignal<readonly string[]>([
-    'Прочитать правки',
-    'Ответить по срокам',
-  ]);
+  const link = createTaskLink();
+  const status = (id: string) => {
+    if (id === CONTRACT_MAIL.task.id)
+      return link.contract.done() ? 'done' : 'doing';
+    return others()[id];
+  };
+  const [picked, setPicked] = createSignal<string>(CONTRACT_MAIL.task.id);
+  const [parts, setParts] = createSignal<readonly string[]>(
+    TASKS[0]!.parts.slice(0, 2)
+  );
   const task = () => TASKS.find((item) => item.id === picked()) ?? TASKS[0]!;
-  const isDone = (id: string) => status()[id] === 'done';
+  const isDone = (id: string) => status(id) === 'done';
 
-  // The scene ticks off one task by itself until the visitor takes over.
+  // Playback previews the checklist. Only the visitor changes T-41's status.
   createEffect(
     on(
       scene.step,
@@ -126,7 +128,7 @@ export function TaskScene() {
         const [first, second] = [TASKS[0]!, TASKS[1]!];
         setPicked(step < 5 ? first.id : second.id);
         setParts([...first.parts.slice(0, Math.min(step, 3))]);
-        setStatus({ ...FIRST, [first.id]: step >= 4 ? 'done' : 'doing' });
+        link.dismiss();
       },
       { defer: true }
     )
@@ -136,15 +138,17 @@ export function TaskScene() {
   const toggleTask = (id: string) => {
     scene.take();
     const inList = list.contains(document.activeElement);
-    setStatus((all) => ({
-      ...all,
-      [id]:
-        all[id] === 'done'
-          ? FIRST[id] === 'done'
-            ? 'todo'
-            : FIRST[id]!
-          : 'done',
-    }));
+    if (id === CONTRACT_MAIL.task.id) link.contract.toggle();
+    else
+      setStatus((all) => ({
+        ...all,
+        [id]:
+          all[id] === 'done'
+            ? FIRST[id] === 'done'
+              ? 'todo'
+              : FIRST[id]!
+            : 'done',
+      }));
     // The row is drawn anew in its new group, so the focus follows it there.
     if (inList)
       list
@@ -159,7 +163,11 @@ export function TaskScene() {
   };
 
   return (
-    <div class="rs-panel rs-tasks" ref={scene.ref}>
+    <div
+      class="rs-panel rs-tasks"
+      ref={scene.ref}
+      data-contract-open={!!link.detail()}
+    >
       <div class="rs-tasks-side">
         <span
           ref={hint({ title: 'Мои задачи', note: 'Одна задача на сегодня' })}
@@ -196,21 +204,18 @@ export function TaskScene() {
               <p
                 ref={hint(() => ({
                   title: group.title,
-                  note: `Задач с этим статусом: ${TASKS.filter((item) => status()[item.id] === group.id).length}`,
+                  note: `Задач с этим статусом: ${TASKS.filter((item) => status(item.id) === group.id).length}`,
                 }))}
               >
                 <span class="rs-status" data-status={group.id} />
                 {group.title}
                 <small>
-                  {
-                    TASKS.filter((item) => status()[item.id] === group.id)
-                      .length
-                  }
+                  {TASKS.filter((item) => status(item.id) === group.id).length}
                 </small>
               </p>
               <For each={TASKS}>
                 {(item) => (
-                  <Show when={status()[item.id] === group.id}>
+                  <Show when={status(item.id) === group.id}>
                     <div
                       class="rs-task"
                       data-task={item.id}
@@ -314,10 +319,7 @@ export function TaskScene() {
                   icon: 'task',
                   title: current.id,
                   note: `Создана ${made(current.id)}`,
-                  rows: [
-                    ['Создала', 'Анна'],
-                    ['Изменена', 'сегодня в 10:15'],
-                  ],
+                  rows: [['Создала', 'Анна']],
                 })}
               >
                 {current.title}
@@ -357,17 +359,25 @@ export function TaskScene() {
                 )}
               </For>
             </ul>
-            <span
-              class="rs-object"
-              ref={hint({
-                icon: 'link',
-                title: current.link,
-                note: 'Связано с этой задачей',
-              })}
+            <Show
+              when={current.id === CONTRACT_MAIL.task.id}
+              fallback={
+                <span class="rs-object">
+                  <SiteIcon name="link" size={13} />
+                  {current.link}
+                </span>
+              }
             >
-              <SiteIcon name="link" size={13} />
-              {current.link}
-            </span>
+              <button
+                type="button"
+                class="rs-object"
+                onClick={(event) => link.open(event.currentTarget, true)}
+              >
+                <SiteIcon name="link" size={13} />
+                {current.link}
+              </button>
+              <p role="status">{link.contract.lastChange()}</p>
+            </Show>
             <div class="rs-card-foot">
               <span
                 data-tone="yellow"
@@ -389,6 +399,7 @@ export function TaskScene() {
           </div>
         )}
       </Show>
+      <TaskPanel link={link} back="К задаче" />
     </div>
   );
 }
