@@ -1,4 +1,4 @@
-/* Two core AI value cards: ice-blue card with mono 0/1 texture and dark emerald card with Matrix glyph texture. */
+/* The two models of Rox: an ice-blue card with a 0/1 texture and a dark emerald card with a Matrix glyph texture. */
 .rx-models {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -77,7 +77,7 @@
     transparent 82%
   );
 }
-.rx-model[data-model="harness"] {
+.rx-model[data-model="cyber"] {
   --model-accent: #52d99b;
   --model-muted: #9eb3a8;
   --model-line: rgb(118 228 176 / 14%);
@@ -147,10 +147,16 @@
 .rx-model-price {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
+  gap: 12px 36px;
   margin-top: auto;
   padding-top: 20px;
+}
+.rx-model-price b,
+.rx-model-price small {
+  display: block;
+}
+.rx-model-price small {
+  padding-top: 6px;
 }
 .rx-model-price b {
   font-size: clamp(2.15rem, 1.4rem + 2vw, 3.1rem);
