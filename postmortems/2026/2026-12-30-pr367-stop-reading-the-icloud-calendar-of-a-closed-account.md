@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 367
 title: "fix(calendar): stop reading the iCloud calendar of a closed account"
 date: 2026-12-30
 area: calendar
@@ -18,7 +18,7 @@ source: written
 
 # Stop reading the iCloud calendar of a closed account
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#367](https://github.com/rox-one/rox/pull/367)
 
 ## Symptom
 
