@@ -4,6 +4,7 @@ import { debouncedDependent } from '@core/util/debounce';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { useInfiniteQuery, useQuery } from '@tanstack/solid-query';
 import { Button } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import {
   archiveSearchQuery,
@@ -89,7 +90,10 @@ export function ImportedArchives(props: {
           {text('Импортированные диалоги', 'Imported conversations')}
         </h2>
         <Show when={pending()}>
-          <p role="status" class="px-2 py-1 text-xs text-ink-muted">{text('Загружаем архив…', 'Loading archives…')}</p>
+          <Skeleton.Root label={t('agentsView.loadingArchives')} class="flex flex-col gap-2 px-2 py-1">
+            <Skeleton.Line size="sm" width="3/4" />
+            <Skeleton.Line size="xs" width="2/5" />
+          </Skeleton.Root>
         </Show>
         <For each={items()}>
           {(item) => (
@@ -216,7 +220,12 @@ export function ImportedArchiveDetail(props: {
           {text('К списку архивов', 'Back to archives')}
         </Button>
         <Show when={query.isPending}>
-          <p role="status" class="py-3 text-sm text-ink-muted">{text('Загружаем диалог…', 'Loading conversation…')}</p>
+          <Skeleton.Root label={t('common.loadingConversation')} class="flex flex-col gap-3 py-3">
+            <Skeleton.Line size="title" width="3/5" />
+            <Skeleton.Line size="sm" width="2/5" />
+            <Skeleton.Line width="full" />
+            <Skeleton.Line width="2/3" />
+          </Skeleton.Root>
         </Show>
         <Show when={query.error}>
           {(error) => (
@@ -259,8 +268,8 @@ export function ImportedArchiveDetail(props: {
                   </div>
                 </dl>
                 <p class="text-sm text-ink-muted">{text('Продолжение откроет новый диалог Rox со ссылкой на архив. Архив не изменится.', 'Continuing opens a new Rox conversation linked to this archive. The archive stays unchanged.')}</p>
-                <Button size="sm" disabled={starting()} onClick={() => void openContinuation()}>
-                  {starting() ? text('Открываем диалог…', 'Opening conversation…') : started() ? text('Открыть новый диалог', 'Open new conversation') : text('Продолжить в Rox', 'Continue in Rox')}
+                <Button size="sm" loading={starting()} onClick={() => void openContinuation()}>
+                  {started() ? text('Открыть новый диалог', 'Open new conversation') : text('Продолжить в Rox', 'Continue in Rox')}
                 </Button>
                 <Show when={failed()}>
                   <p role="alert" class="text-sm text-ink-muted">{text('Не удалось открыть диалог. Попробуйте ещё раз.', 'Could not open the conversation. Try again.')}</p>

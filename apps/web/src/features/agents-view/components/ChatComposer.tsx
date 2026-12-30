@@ -11,7 +11,7 @@ import { createComposerDictation } from '@app/features/dictation/composer-dictat
 import type { LibraryDelivery } from '@app/features/request-builder/core/feedback';
 import { ComposerSourceBanner } from '@app/lib/extension-host/views/composer-banner';
 import { AdditiveSlot } from '@app/lib/extension-host/views/extension-slot';
-import { interfaceLanguage, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import { InputProvider } from '@channel/Input/context';
 import { Input } from '@channel/Input/Input';
 import type { InputAttachmentData, InputCommands } from '@channel/Input/types';
@@ -186,18 +186,14 @@ export function ChatComposer(props: {
       <Button
         type="button"
         aria-pressed={highEffort()}
-        tooltip={
-          interfaceLanguage() === 'en'
-            ? 'Use high reasoning for this message only. Session settings stay the same.'
-            : 'Усиленное рассуждение только для этого сообщения. Настройки диалога не меняются.'
-        }
+        tooltip={t('agentsView.highEffortHint')}
         variant={highEffort() ? 'secondary' : 'ghost'}
         size="sm"
         class="shrink-0"
         disabled={disabled()}
         onClick={() => setHighEffort((selected) => !selected)}
       >
-        {interfaceLanguage() === 'en' ? 'Think harder' : 'Глубже'}
+        {t('agentsView.highEffort')}
       </Button>
     </Show>
   );
