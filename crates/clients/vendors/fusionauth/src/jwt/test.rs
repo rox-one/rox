@@ -1,7 +1,7 @@
 use wiremock::matchers::{body_json, header, method, path, query_param_is_missing};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::FusionAuthClient;
+use crate::{FusionAuthClient, jwt::ApplicationSession};
 
 fn client(base_url: String) -> FusionAuthClient {
     FusionAuthClient::new(
@@ -140,5 +140,69 @@ async fn end_sso_sessions_reports_a_failed_lookup() {
     assert_eq!(
         error.upstream().map(|upstream| upstream.failure),
         Some(upstream_error::UpstreamFailure::Unavailable)
+    );
+}
+
+#[tokio::test]
+async fn application_sessions_are_the_devices_signed_in_to_this_application() {
+    let application = "00000000-0000-0000-0000-0000000000a9";
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/jwt/refresh"))
+        .and(wiremock::matchers::query_param("userId", "user-id"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "refreshTokens": [
+                {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "applicationId": application,
+                    "insertInstant": 1000,
+                    "metaData": {
+                        "device": { "name": "macOS Chrome", "lastAccessedInstant": 2000 },
+                        "scopes": ["offline_access"],
+                    },
+                    "token": "secret",
+                },
+                {
+                    "id": "00000000-0000-0000-0000-000000000002",
+                    "applicationId": application,
+                    "insertInstant": 1000,
+                },
+                { "id": "00000000-0000-0000-0000-000000000003" },
+                {
+                    "id": "00000000-0000-0000-0000-000000000004",
+                    "applicationId": "00000000-0000-0000-0000-0000000000b0",
+                },
+            ]
+        })))
+        .mount(&server)
+        .await;
+
+    let sessions = FusionAuthClient::new(
+        "api-key".into(),
+        application.to_uppercase(),
+        "client-secret".into(),
+        server.uri(),
+        "http://localhost:28011/oauth/redirect".into(),
+        "google-client-id".into(),
+        "google-client-secret".into(),
+    )
+    .application_sessions("user-id")
+    .await
+    .expect("sessions should be listed");
+
+    assert_eq!(
+        sessions,
+        [
+            ApplicationSession {
+                id: uuid::Uuid::from_u128(1),
+                device_name: Some("macOS Chrome".into()),
+                last_active_ms: Some(2000),
+            },
+            ApplicationSession {
+                id: uuid::Uuid::from_u128(2),
+                device_name: None,
+                last_active_ms: Some(1000),
+            },
+        ]
     );
 }

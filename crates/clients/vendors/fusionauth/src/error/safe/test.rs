@@ -70,7 +70,7 @@ async fn failures(response: ResponseTemplate) -> Vec<(&'static str, String)> {
     };
     note(
         "passwordless",
-        client.complete_passwordless_login("code").await.err(),
+        client.complete_passwordless_login("code", None).await.err(),
     );
     note(
         "password",

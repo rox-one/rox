@@ -23,6 +23,7 @@ use super::pkce::{CodeChallenge, answers, code_hash};
 use crate::api::{
     context::{ApiContext, AuthorizationService},
     new_session::{NewSessionError, set_session_cookies, start_session},
+    utils::device_name,
     utils::generate_session_code,
 };
 
@@ -161,10 +162,11 @@ async fn issue_code(cache: &RoxCache, grant: &Grant) -> anyhow::Result<String> {
 pub(in crate::api) async fn token(
     State(ctx): State<ApiContext>,
     cookies: Cookies,
+    headers: HeaderMap,
     Json(request): Json<DesktopSignInTokenRequest>,
 ) -> Result<Json<UserTokensResponse>, RedeemError> {
     let tokens = redeem(&ctx.rox_cache_client, &request, async |email| {
-        start_session(&ctx.db, &ctx.auth_client, email).await
+        start_session(&ctx.db, &ctx.auth_client, email, device_name(&headers)).await
     })
     .await?;
 
