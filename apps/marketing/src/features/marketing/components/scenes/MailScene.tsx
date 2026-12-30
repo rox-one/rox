@@ -1,6 +1,7 @@
-import UserPlus from '@icon/system/regular/user-plus.svg';
 import GmailLogo from '@assets/icons/logo-gmail.svg';
-import { createSignal, For, Show } from 'solid-js';
+import ArrowLeft from '@icon/system/regular/arrow-left.svg';
+import UserPlus from '@icon/system/regular/user-plus.svg';
+import { createSignal, For, onMount, Show } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
 import { hint } from './hint';
@@ -17,8 +18,9 @@ import {
 /** Two mailboxes of one's own and one that the whole team answers from. */
 type Box = 'work' | 'personal' | 'team';
 type Owner = Person | 'agent';
+type Task = { title: string; who: Person; due: string };
 
-const MAILS: readonly {
+type Mail = {
   id: string;
   box: Box;
   from: string;
@@ -32,14 +34,23 @@ const MAILS: readonly {
   unread?: boolean;
   /** Who answers it; only letters of the team's box have somebody. */
   owner?: Owner;
+  /** Some letters have a prepared example instead of the usual defaults. */
+  task?: Task;
   /** Too old for the list of all mailboxes, seen in its own one. */
   older?: true;
-}[] = [
+};
+
+const MAILS: readonly Mail[] = [
   {
     id: 'edits',
     box: 'work',
     from: 'Марк',
     title: 'Правки к договору',
+    task: {
+      title: 'Согласовать правки к договору',
+      who: 'mark',
+      due: 'Сегодня',
+    },
     text: 'отметил два пункта, посмотрите',
     body: 'Посмотрел договор. Поправил срок оплаты в пункте 4 и подпись на последней странице. Остальное подходит, можно отправлять.',
     time: '9:58',
@@ -84,6 +95,11 @@ const MAILS: readonly {
     box: 'personal',
     from: 'Лена',
     title: 'Счёт за декабрь',
+    task: {
+      title: 'Оплатить счёт за декабрь',
+      who: 'anna',
+      due: 'До пятницы',
+    },
     text: 'оплата до пятницы',
     body: 'Отправляю счёт за декабрь. Оплатить нужно до пятницы, реквизиты прежние.',
     time: '9:10',
@@ -223,15 +239,110 @@ const TEAM: readonly Owner[] = ['anna', 'mark', 'lena', 'oleg', 'agent'];
 const nameOf = (owner: Owner) =>
   owner === 'agent' ? 'Агент' : PEOPLE[owner].name;
 
+function MailTask(props: { mail: Mail; onBack: () => void }) {
+  const { mail } = props;
+  const task: Task = mail.task ?? {
+    title: mail.title,
+    who: 'anna',
+    due: 'Сегодня',
+  };
+  let back!: HTMLButtonElement;
+  onMount(() => {
+    hint('Вернуться к письмам · Esc')(back);
+    back.focus();
+  });
+
+  return (
+    <section
+      class="rs-mail-task"
+      aria-label={`Задача из письма «${mail.title}»`}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          props.onBack();
+        }
+      }}
+    >
+      <div class="rs-head">
+        <button
+          type="button"
+          class="rs-title"
+          ref={back}
+          aria-keyshortcuts="Escape"
+          onClick={props.onBack}
+        >
+          <ArrowLeft width="14" height="14" aria-hidden="true" />К письмам
+        </button>
+        <small>Задача из письма</small>
+      </div>
+      <h4 class="rs-card-title">
+        <SiteIcon name="task" size={17} />
+        <span
+          ref={hint({
+            icon: 'task',
+            title: task.title,
+            rows: [
+              ['Исполнитель', PEOPLE[task.who].name],
+              ['Срок', task.due],
+            ],
+          })}
+        >
+          {task.title}
+        </span>
+      </h4>
+      <dl>
+        <dt>Исполнитель</dt>
+        <dd>
+          <Avatar person={task.who} doing="отвечает за задачу" />
+          {PEOPLE[task.who].name}
+        </dd>
+        <dt>Срок</dt>
+        <dd>
+          <SiteIcon name="calendar" size={14} />
+          {task.due}
+        </dd>
+        <dt>Статус</dt>
+        <dd>
+          <span class="rs-status" data-status="todo" />К выполнению
+        </dd>
+      </dl>
+      <div
+        class="rs-mail-source"
+        ref={hint({
+          icon: 'mail',
+          title: mail.title,
+          note: `${mail.from}, ${mail.at}`,
+          rows: [['Ящик', BOXES[mail.box].title]],
+        })}
+      >
+        <b class="rs-title">
+          <SiteIcon name="mail" size={14} />
+          {mail.title}
+        </b>
+        <small>
+          {mail.from} · {mail.at}
+        </small>
+        <p>{mail.body}</p>
+      </div>
+    </section>
+  );
+}
+
 /** Own and shared mailboxes in one list; letters of the team have a person. */
 export function MailScene() {
   const scene = createScene({ steps: STEPS.length, rest: 1, interval: 2000 });
   const [tasks, setTasks] = createSignal<readonly string[]>([]);
+  const [task, setTask] = createSignal<Mail>();
+  let trigger: HTMLButtonElement | undefined;
+  const closeTask = () => {
+    setTask(undefined);
+    trigger?.focus();
+  };
   const [given, setGiven] = createSignal<Readonly<Record<string, Owner>>>({});
   const [asked, setAsked] = createSignal<string>();
   const now = () => STEPS[scene.step()] ?? STEPS[1]!;
   const filter = () => now().filter;
-  const ownerOf = (mail: (typeof MAILS)[number]) =>
+  const ownerOf = (mail: Mail) =>
     given()[mail.id] ??
     mail.owner ??
     (mail.id === FREE && now().given ? 'lena' : undefined);
@@ -240,7 +351,11 @@ export function MailScene() {
   const hold = () => scene.go(scene.step());
 
   return (
-    <div class="rs-panel rs-mail" ref={scene.ref}>
+    <div
+      class="rs-panel rs-mail"
+      ref={scene.ref}
+      data-task-open={Boolean(task())}
+    >
       <Pills
         label="Почтовый ящик"
         options={FILTERS}
@@ -293,14 +408,21 @@ export function MailScene() {
             const open = () =>
               (filter() === mail.box || (filter() === 'all' && !mail.older)) &&
               (index() > 0 || scene.step() > 0);
-            const done = () => tasks().includes(mail.id);
+            const linked = () => tasks().includes(mail.id);
+            const action = () => {
+              if (mail.box === 'team') return;
+              if (linked()) return 'linked';
+              const first = filter() === 'personal' ? 'bill' : 'edits';
+              return mail.id === first ? 'primary' : 'secondary';
+            };
             const owner = () => ownerOf(mail);
             return (
-              <li>
+              <li inert={!open()}>
                 <Fold open={open()}>
                   <div
                     class="rs-mail-row"
                     data-unread={mail.unread}
+                    data-action={action()}
                     ref={hint(() => ({
                       icon: 'mail',
                       title: mail.title,
@@ -348,25 +470,23 @@ export function MailScene() {
                         <button
                           type="button"
                           class="rs-mini"
-                          data-done={done()}
-                          onClick={() => {
-                            hold();
-                            setTasks((list) =>
-                              list.includes(mail.id)
-                                ? list.filter((id) => id !== mail.id)
-                                : [...list, mail.id]
-                            );
+                          onClick={(event) => {
+                            scene.take();
+                            setAsked(undefined);
+                            trigger = event.currentTarget;
+                            if (!linked())
+                              setTasks((list) => [...list, mail.id]);
+                            setTask(mail);
                           }}
-                          aria-pressed={done()}
                           ref={hint(() =>
-                            done()
-                              ? 'Задача связана с письмом'
+                            linked()
+                              ? 'Открыть связанную задачу'
                               : 'Завести задачу из письма'
                           )}
-                          aria-label={`${done() ? 'Задача создана' : 'В задачу'}: письмо «${mail.title}»`}
+                          aria-label={`${linked() ? 'Открыть задачу' : 'В задачу'}: письмо «${mail.title}»`}
                         >
                           <SiteIcon name="task" size={13} />
-                          {done() ? 'Задача создана' : 'В задачу'}
+                          {linked() ? 'Открыть задачу' : 'В задачу'}
                         </button>
                       }
                     >
@@ -468,6 +588,9 @@ export function MailScene() {
         Свой адрес <b>имя@rox.one</b> и ящики Gmail. Outlook, Яндекс и Proton
         <span class="rx-soon">Скоро</span>
       </p>
+      <Show when={task()} keyed>
+        {(mail) => <MailTask mail={mail} onBack={closeTask} />}
+      </Show>
     </div>
   );
 }

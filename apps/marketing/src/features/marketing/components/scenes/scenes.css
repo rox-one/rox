@@ -95,47 +95,98 @@ html[data-palette="cream"] [data-tone] {
     min-height: 447px;
   }
 }
-/* Several scenes take turns in one card, with a dot for each below. */
+/* Reserve the picker row in the prerendered card. Its width, not the
+   viewport, determines how much room the scene name gets. */
 .rs-deck {
   position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  container-type: inline-size;
 }
-.rs-deck-dots {
+.rs-deck-controls {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  height: 24px;
-  margin-bottom: -14px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  color: var(--rx-ink);
+  font: 400 13px/18px var(--rx-font);
 }
-.rs-deck-dots button {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
+.rs-deck-controls :is(select, button) {
+  box-sizing: border-box;
+  height: 44px;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rs-deck-controls select {
+  flex: 1;
+  min-width: 0;
+  margin-right: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--rx-line);
+  background: var(--rx-raised);
+  text-overflow: ellipsis;
+}
+.rs-deck-controls option {
+  background: var(--rx-raised);
+  color: var(--rx-ink);
+}
+.rs-deck-count {
+  flex: none;
+  min-width: 3.25em;
+  margin-inline: 4px 8px;
+  color: var(--rx-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.rs-deck-controls button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
 }
-.rs-deck-dots button::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--rx-line-strong);
-  transition:
-    width 480ms var(--rx-spring),
-    background-color 240ms ease;
+.rs-deck-controls .rs-deck-play {
+  background: var(--rx-soft);
+  color: var(--rx-soft-ink);
 }
-.rs-deck-dots button:hover::before {
-  background: var(--rx-muted);
+.rs-deck[data-single="true"] .rs-deck-play {
+  padding-inline: 16px;
 }
-.rs-deck-dots button[aria-pressed="true"]::before {
-  width: 16px;
-  background: var(--rx-ink);
+.rs-deck-controls :is(select, button):hover {
+  background: var(--rx-raised);
+  box-shadow: inset 0 0 0 1px var(--rx-line-strong);
+}
+.rs-deck-controls :is(select, button):focus-visible {
+  outline: 2px solid var(--rx-accent);
+  outline-offset: 2px;
+}
+@container (max-width: 390px) {
+  .rs-deck-count {
+    display: none;
+  }
+}
+/* A pause includes the scene's CSS loops and entrance effects. */
+.rs-deck[data-playing="false"] .rs-host *,
+.rs-deck[data-playing="false"] .rs-host *::before,
+.rs-deck[data-playing="false"] .rs-host *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-deck[data-single="true"] .rs-deck-controls {
+    display: none;
+  }
+  .rs-deck .rs-host * {
+    transition: none !important;
+  }
 }
 .rs-panel {
   position: relative;
@@ -716,31 +767,131 @@ html[data-palette="cream"] [data-tone] {
 .rs-mail-text > span {
   color: var(--rx-muted);
 }
+/* The time and the action share a column, so revealing the button never
+   covers the subject or changes the row's size. */
+.rs-mail-row[data-action] {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  padding-block: 4px;
+}
+.rs-mail-row[data-action] time,
 .rs-panel .rs-mini {
-  position: absolute;
-  right: 6px;
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+.rs-mail-row[data-action] time {
+  opacity: 0;
+}
+.rs-panel .rs-mini {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  padding: 5px 8px;
   border-radius: 8px;
-  background: var(--rx-raised);
-  box-shadow: var(--rx-float);
+  background: var(--rx-card);
+  box-shadow: inset 0 0 0 1px var(--rx-line);
   font-size: 11.5px;
-  opacity: 0;
-  transform: translateX(6px);
+  white-space: nowrap;
   transition:
     opacity 160ms ease,
+    background-color 160ms ease,
     transform 260ms var(--rx-ease);
 }
-.rs-mail-row:hover .rs-mini,
-.rs-mini:focus-visible,
-.rs-mini[data-done="true"] {
-  opacity: 1;
-  transform: none;
+.rs-mail-row[data-action="primary"] .rs-mini {
+  background: var(--rx-button);
+  color: var(--rx-button-ink);
 }
-.rs-panel .rs-mini[data-done="true"] {
+.rs-mail-row[data-action="linked"] .rs-mini,
+.rs-panel .rs-mini:is(:hover, :focus-visible) {
+  background: var(--rx-soft);
+  color: var(--rx-soft-ink);
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .rs-mail-row[data-action="secondary"]:not(:hover, :focus-within) time {
+    opacity: 1;
+  }
+  .rs-mail-row[data-action="secondary"]:not(:hover, :focus-within) .rs-mini {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+@media (any-pointer: coarse), (hover: none) {
+  .rs-panel .rs-mini {
+    min-height: 36px;
+  }
+}
+@container (max-width: 400px) {
+  .rs-mail-text b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rs-mail-text > span {
+    display: none;
+  }
+  .rs-mail-row {
+    gap: 6px;
+    padding-block: 4px;
+  }
+}
+
+/* Keep the inbox mounted to restore its filter and the exact trigger. */
+.rs-mail[data-task-open="true"] > :not(.rs-mail-task) {
+  display: none;
+}
+.rs-mail-task .rs-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.rs-mail-task button.rs-title {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--rx-card);
+}
+.rs-mail-task button.rs-title:hover {
+  background: var(--rx-card-hover);
+}
+.rs-mail-task .rs-card-title svg {
   color: var(--rx-task);
+}
+.rs-mail-task dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 18px;
+  margin: 16px 0;
+}
+.rs-mail-task dt {
+  color: var(--rx-muted);
+}
+.rs-mail-task dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.rs-mail-source {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--rx-card);
+}
+.rs-mail-source p {
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rs-mail-task {
+    transition:
+      opacity 160ms ease,
+      transform 220ms var(--rx-ease);
+  }
+  @starting-style {
+    .rs-mail-task {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 /* ---- Tasks ---- */
@@ -3639,10 +3790,6 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   }
 }
 @media (pointer: coarse) {
-  /* The mail action has no pointer to appear under. */
-  .rs-panel .rs-mini:not([data-done="true"]) {
-    display: none;
-  }
   .rs-panel .rs-pills button {
     padding: 9px 11px;
   }

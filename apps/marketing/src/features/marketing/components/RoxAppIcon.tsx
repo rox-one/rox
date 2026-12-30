@@ -1,10 +1,9 @@
-/** The Rox app icon. Its file plays the shared letter sequence by itself, for
-    every visitor. */
-export function RoxAppIcon(props: { size: number }) {
+/** An SVG image runs its own clock, so paused examples use the still asset. */
+export function RoxAppIcon(props: { size: number; still?: boolean }) {
   return (
     <img
       class="rx-app-icon"
-      src="/rox-intro.svg?v=3c92187e5597"
+      src={props.still ? '/rox-still.svg' : '/rox-intro.svg?v=3c92187e5597'}
       alt=""
       width={props.size}
       height={props.size}

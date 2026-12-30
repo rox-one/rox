@@ -303,7 +303,7 @@ export function PassportStory() {
               <span>Агент Rox</span>
               <small>бесплатная модель · −70%+ harness</small>
             </p>
-            <RoxAppIcon size={84} />
+            <RoxAppIcon still size={84} />
           </div>
           <For each={facts}>
             {([name, value], index) => (

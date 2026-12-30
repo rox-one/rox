@@ -11,5 +11,5 @@ export type Person = keyof typeof PEOPLE;
 
 /** The agent wears the app icon, which moves here as everywhere. */
 export function AgentMark() {
-  return <RoxAppIcon size={20} />;
+  return <RoxAppIcon still size={20} />;
 }

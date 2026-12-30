@@ -1,9 +1,10 @@
-import { createContext } from 'solid-js';
+import { type Accessor, createContext } from 'solid-js';
 
-/** Given to a scene that shares its card with others. */
+/** A scene borrows its card's play button for one pass through its steps. */
 export const Turn = createContext<{
-  /** Starts at the first step: the visitor has seen the resting one. */
-  isFresh: boolean;
-  /** The scene has been played to the end; the next one may come. */
+  playing: Accessor<boolean>;
+  pause: () => void;
+  /** The visitor has edited the example. The next run needs a fresh copy. */
+  take: () => void;
   done: () => void;
 }>();
