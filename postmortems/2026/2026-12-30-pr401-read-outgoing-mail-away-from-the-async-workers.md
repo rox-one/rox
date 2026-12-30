@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 401
 title: "fix(email): read outgoing mail headers away from the threads that serve requests"
 date: 2026-12-30
 area: email
@@ -16,7 +16,7 @@ source: written
 
 # fix(email): read outgoing mail headers away from the threads that serve requests
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#401](https://github.com/rox-one/rox/pull/401)
 
 ## Symptom
 
