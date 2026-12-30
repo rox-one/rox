@@ -7,7 +7,12 @@ import {
   serializeOuter,
 } from 'parse5';
 import { prepareCss } from './css';
-import { type ImagePolicy, imageUrl, linkUrl } from './resource-policy';
+import {
+  type ImagePolicy,
+  imageUrl,
+  isBlockedImage,
+  linkUrl,
+} from './resource-policy';
 import {
   type HtmlTree,
   hasLayoutTable,
@@ -103,7 +108,22 @@ function hasClass(node: Element, name: string) {
     ?.value.split(/[\t\n\f\r ]+/)
     .includes(name);
 }
+const INVISIBLE_SIZE =
+  /(?:^|;)\s*(?:max-)?(?:width|height)\s*:\s*[01](?:\.0+)?(?:px)?\s*(?:!important\s*)?(?:;|$)/i;
+/** A tracking pixel, or an image the message hides: loading it shows nothing. */
+function isInvisibleImage(node: Element) {
+  const attr = (name: string) => PARSE5_TREE.attr(node, name)?.trim() ?? '';
+  return (
+    isHidden(PARSE5_TREE, node) ||
+    [attr('width'), attr('height')].some((size) =>
+      /^[01](?:px)?$/.test(size)
+    ) ||
+    INVISIBLE_SIZE.test(attr('style'))
+  );
+}
+/** Returns the elements that lost an image a reader could see to the policy. */
 function scrub(root: Parent, images: ImagePolicy, options: ScrubOptions = {}) {
+  const blocked = new Set<Element>();
   for (const node of elements(root)) {
     if (
       ACTIVE.has(node.tagName) ||
@@ -112,6 +132,10 @@ function scrub(root: Parent, images: ImagePolicy, options: ScrubOptions = {}) {
       remove(node);
       continue;
     }
+    const invisible = node.tagName === 'img' && isInvisibleImage(node);
+    const markBlocked = () => {
+      if (!invisible) blocked.add(node);
+    };
     node.attrs = node.attrs.flatMap((attr) => {
       const name = attr.name.toLowerCase();
       if (
@@ -143,17 +167,15 @@ function scrub(root: Parent, images: ImagePolicy, options: ScrubOptions = {}) {
         return value ? [{ ...attr, value }] : [];
       }
       if (name === 'src' || name === 'background') {
-        const value =
-          name === 'background' || node.tagName === 'img'
-            ? imageUrl(
-                attr.value,
-                name === 'background' ? { remote: images.remote } : images
-              )
-            : undefined;
+        if (name === 'src' && node.tagName !== 'img') return [];
+        const policy =
+          name === 'background' ? { remote: images.remote } : images;
+        if (isBlockedImage(attr.value, policy)) markBlocked();
+        const value = imageUrl(attr.value, policy);
         return value ? [{ ...attr, value }] : [];
       }
       if (name === 'style') {
-        const value = prepareCss(attr.value, true, images);
+        const value = prepareCss(attr.value, true, images, markBlocked);
         return value ? [{ ...attr, value }] : [];
       }
       return [attr];
@@ -169,12 +191,13 @@ function scrub(root: Parent, images: ImagePolicy, options: ScrubOptions = {}) {
       node.childNodes = [
         {
           nodeName: '#text',
-          value: prepareCss(css, false, images),
+          value: prepareCss(css, false, images, markBlocked),
           parentNode: node,
         },
       ];
     }
   }
+  return blocked;
 }
 
 // Native HTML parsing bounds nesting at roughly 512 levels. parse5 does not,
@@ -211,7 +234,7 @@ function documentParts(
   options?: ScrubOptions
 ) {
   const document = parse(html);
-  scrub(document, images, options);
+  const blocked = scrub(document, images, options);
   boundNesting(document);
   const nodes = elements(document);
   let body = nodes.find((node) => node.tagName === 'body');
@@ -228,7 +251,7 @@ function documentParts(
     .filter((node) => node.tagName === 'style')
     .map((node) => serializeOuter(node))
     .join('\n');
-  return { document, body, styles };
+  return { document, body, styles, blocked };
 }
 
 function trim(root: Parent) {
@@ -265,7 +288,7 @@ function parseEmailContent(
   images: ImagePolicy,
   showQuotedContent = false
 ) {
-  const { document, body, styles } = documentParts(html, images);
+  const { document, body, styles, blocked } = documentParts(html, images);
   const nodes = elements(body);
   // The message's own signature: not a copy in a message it quotes, and not
   // one that holds all of the message, as an iPhone reply can.
@@ -288,7 +311,13 @@ function parseEmailContent(
     }
     trim(body);
   }
+  // Only what is mounted counts: not a removed signature, nor the body
+  // element's own background.
+  const hasBlockedImages =
+    blocked.size > 0 &&
+    elements(document).some((node) => node !== body && blocked.has(node));
   return {
+    hasBlockedImages,
     mainContent: styles + (styles ? '\n' : '') + serialize(body),
     hasSignature: !!signatureNode,
     hasTable,
@@ -311,6 +340,8 @@ export interface PreparedEmailBody {
   readonly kind: 'html' | 'text';
   readonly hasTable: boolean;
   readonly hasHiddenContent: boolean;
+  /** `images.remote` is `block` and kept out an image a reader could see. */
+  readonly hasBlockedImages: boolean;
 }
 export function prepareEmailBody(
   input: EmailBodyInput,
@@ -326,6 +357,7 @@ export function prepareEmailBody(
       kind: 'text',
       hasTable: false,
       hasHiddenContent: false,
+      hasBlockedImages: false,
     };
   }
   const images = options.images ?? IMAGES_ALLOWED;
@@ -344,6 +376,7 @@ export function prepareEmailBody(
     html: parsed.mainContent,
     kind: 'html',
     hasTable: parsed.hasTable,
+    hasBlockedImages: parsed.hasBlockedImages,
     hasHiddenContent:
       !!quote ||
       shortened.hasSignature ||

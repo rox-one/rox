@@ -4,6 +4,7 @@ import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/S
 import { ExternalContent } from '@core/component/LexicalMarkdown/context/ExternalContentContext';
 import { channelTheme } from '@core/component/LexicalMarkdown/theme';
 import DotsThree from '@icon/system/regular/dots-three.svg';
+import ImageIcon from '@icon/system/regular/image.svg';
 import { Button, cn } from '@ui';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 
@@ -16,12 +17,19 @@ export function EmailMessageBody(props: EmailMessageBodyProps) {
   // The view's translation is in the format it renders: Markdown for a Macro
   // or plain-text body, sanitized HTML otherwise.
   const translation = useTranslation();
-  const { showFullHTML, setShowFullHTML, host, hasHiddenReplyStructure } =
-    createEmailMessageBody(props, useEmailRenderingContext(), () =>
-      props.message.body_rox || !props.message.body_html_sanitized
-        ? undefined
-        : translation.content()
-    );
+  const {
+    showFullHTML,
+    setShowFullHTML,
+    host,
+    showImages,
+    pressShowImages,
+    hasBlockedImages,
+    hasHiddenReplyStructure,
+  } = createEmailMessageBody(props, useEmailRenderingContext(), () =>
+    props.message.body_rox || !props.message.body_html_sanitized
+      ? undefined
+      : translation.content()
+  );
   // Thread refreshes replace message objects. Read the plain-text body by
   // value, as the HTML path and the Macro body's Match do: re-parsing equal
   // markdown rebuilds the body and drops the reader's text selection.
@@ -45,7 +53,10 @@ export function EmailMessageBody(props: EmailMessageBodyProps) {
           'line-clamp-3': !props.isBodyExpanded(),
         }}
       >
-        <ExternalContent policy="automatic">
+        <ExternalContent
+          policy={showImages() ? 'automatic' : 'on-press'}
+          pressed={props.pressedImages}
+        >
           <Switch>
             {/* If available, we use body_rox to render "Macro-fied" email content in static markdown with, e.g. correctly styled document mentions. */}
             <Match when={!showFullHTML() && props.message.body_rox}>
@@ -68,7 +79,21 @@ export function EmailMessageBody(props: EmailMessageBodyProps) {
                 promptBlocks={false}
               />
             </Match>
-            <Match when={true}>{host()}</Match>
+            <Match when={true}>
+              <Show when={props.isBodyExpanded() && hasBlockedImages()}>
+                <Button
+                  data-external-media="email"
+                  variant="secondary"
+                  size="sm"
+                  class="mb-2 max-w-full"
+                  onClick={pressShowImages}
+                >
+                  <ImageIcon class="size-3.5 shrink-0" />
+                  <span class="truncate">{t('emailMessage.showImages')}</span>
+                </Button>
+              </Show>
+              {host()}
+            </Match>
           </Switch>
         </ExternalContent>
         <Show when={!showFullHTML() && hasHiddenReplyStructure()}>

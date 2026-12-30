@@ -1,4 +1,5 @@
 import type { ResourceLifetime } from '@rox-one/email-renderer/browser';
+import { ReactiveMap } from '@solid-primitives/map';
 import { createRoot, createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { message } from '../tests/messages';
@@ -26,6 +27,7 @@ function bodyOptions(): Omit<EmailMessageBodyProps, 'message'> {
     isFocused: false,
     showFullHTML,
     setShowFullHTML,
+    pressedImages: new ReactiveMap(),
   };
 }
 describe('independent email body', () => {
@@ -251,13 +253,13 @@ describe('independent email body', () => {
             return value();
           },
           ...bodyOptions(),
+          pressedImages: new ReactiveMap([['email', true]]),
           get showReadReceiptPixel() {
             return show();
           },
         },
         {
           theme: () => theme,
-          images: { remote: 'allow' },
           readReceiptPixels: ['https://mail.test/opens/'],
           resolveImages: async () => {},
         }
@@ -282,6 +284,48 @@ describe('independent email body', () => {
     } finally {
       root.dispose();
     }
+  });
+  it('loads outside pictures only after a press, and own files at once', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    createRoot((dispose) => {
+      const pressedImages = new ReactiveMap<string, true>();
+      const body = createEmailMessageBody(
+        {
+          message: message('newsletter', {
+            body_html_sanitized:
+              '<img src="https://images.test/logo.png"><img src="https://files.test/own.png">',
+          }),
+          ...bodyOptions(),
+          pressedImages,
+        },
+        {
+          theme: () => theme,
+          images: { ownUrl: (url) => url.startsWith('https://files.test/') },
+          resolveImages: async () => {},
+        }
+      );
+      const sources = () =>
+        [...(body.host()?.shadowRoot?.querySelectorAll('img[src]') ?? [])].map(
+          (image) => image.getAttribute('src')
+        );
+      expect(sources()).toEqual(['https://files.test/own.png']);
+      expect(body.hasBlockedImages()).toBe(true);
+
+      body.pressShowImages();
+      expect(sources()).toEqual([
+        'https://images.test/logo.png',
+        'https://files.test/own.png',
+      ]);
+      expect(body.hasBlockedImages()).toBe(false);
+      dispose();
+    });
+    vi.unstubAllGlobals();
   });
   it.each([
     { body_rox: 'A document mention' },

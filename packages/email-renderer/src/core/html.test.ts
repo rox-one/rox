@@ -147,6 +147,7 @@ describe('prepareEmailBody in Node, without a DOM', () => {
       html: '<div>Thanks, see you Friday.</div><p>Sent later</p>',
       kind: 'html',
       hasTable: false,
+      hasBlockedImages: false,
       hasHiddenContent: true,
     });
     expect(
@@ -397,6 +398,85 @@ describe('content and resource policy', () => {
     expect(result.html).not.toContain('evil.test');
     expect(result.html).not.toContain('srcset');
     expect(result.html).toContain('Text');
+  });
+  it.each([
+    ['an image', '<img src="https://images.test/a.png">', true],
+    ['a protocol-relative image', '<img src="//images.test/a.png">', true],
+    [
+      'a background attribute',
+      '<table background="https://images.test/a"><tr><td>x</td></tr></table>',
+      true,
+    ],
+    [
+      'an inline style',
+      '<p style="background:url(https://images.test/a)">x</p>',
+      true,
+    ],
+    [
+      'a style sheet',
+      '<style>p{background:image-set("https://images.test/a" 1x)}</style><p>x</p>',
+      true,
+    ],
+    ['no image', '<p style="color:var(--tone)">x</p>', false],
+    ['an attached image', '<img src="cid:photo">', false],
+    ['a file the host stores', '<img src="https://files.test/a.png">', false],
+    [
+      'a pixel by attributes',
+      '<img src="https://images.test/a" width="1" height="1">',
+      false,
+    ],
+    [
+      'a pixel by style',
+      '<img src="https://images.test/a" style="width: 1px; height: 1px">',
+      false,
+    ],
+    [
+      'a hidden image',
+      '<img src="https://images.test/a" style="display:none">',
+      false,
+    ],
+    ["the host's own pixel", '<img src="https://opens.test/a">', false],
+    [
+      'an image only the folded signature shows',
+      '<p>Hi</p><div class="gmail_signature"><img src="https://images.test/a"></div>',
+      false,
+    ],
+  ])(
+    'reports whether blocking kept out a visible image: %s',
+    (_case, html, expected) => {
+      const images = {
+        hiddenUrlPrefixes: ['https://opens.test/'],
+        ownUrl: (url: string) => url.startsWith('https://files.test/'),
+      };
+      const blocked = prepareEmailBody(
+        { html },
+        { images: { ...images, remote: 'block' } }
+      );
+      expect(blocked.hasBlockedImages).toBe(expected);
+      expect(blocked.html).not.toContain('images.test');
+      expect(
+        prepareEmailBody({ html }, { images: { ...images, remote: 'allow' } })
+          .hasBlockedImages
+      ).toBe(false);
+    }
+  );
+  it('keeps the files the host stores while remote images are blocked', () => {
+    const images = {
+      remote: 'block',
+      ownUrl: (url: string) => url === 'https://files.test/a.png',
+    } as const;
+    expect(
+      sanitizeEmailHtml('<img src="HTTPS://files.test/a.png">', images)
+    ).toContain('src="https://files.test/a.png"');
+    expect(
+      sanitizeEmailHtml('<img src="https://files.test/b.png">', images)
+    ).not.toContain('src=');
+    expect(
+      sanitizeEmailHtml('<img src="/a.png">', {
+        remote: 'block',
+        ownUrl: () => true,
+      })
+    ).not.toContain('src=');
   });
   it('proxies img sources while retaining direct background URLs for native compatibility', () => {
     const result = prepareEmailBody(

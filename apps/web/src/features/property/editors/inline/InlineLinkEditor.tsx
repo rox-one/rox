@@ -1,12 +1,9 @@
 import { t } from '@app/lib/i18n';
-import { ProxiedImage } from '@core/component/ProxiedImage';
-import { useUnfurl } from '@core/signal/unfurl';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { openExternalUrl } from '@core/util/url';
 import LinkIcon from '@icon/system/regular/link.svg';
 import DeleteIcon from '@icon/system/regular/x.svg';
 import { type Component, createSignal, For, type JSX, Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
 import { useProperty } from '../../core/context';
 import { PropertyEmpty } from '../../extractors/PropertyEmpty';
 import {
@@ -25,8 +22,8 @@ const ADD_BUTTON_CLASS =
   'text-ink-muted hover:text-ink hover:bg-hover px-2 py-0.5 inline-block shrink-0 rounded-sm cursor-default';
 
 // Inline URL collection editor for LINK properties. Supports multi-select
-// (chip list with add button) and single (one slot). Unfurl preview pulls
-// favicon + title; each chip has its own remove button.
+// (chip list with add button) and single (one slot). Each chip names the
+// link's site and has its own remove button.
 export function InlineLinkEditor(props: { emptyValue?: JSX.Element }) {
   const ctx = useProperty();
 

@@ -32,9 +32,12 @@ export function ExternalContent(
   }>
 ) {
   const outer = useContext(ExternalContentContext);
+  const own = new ReactiveMap<string, true>();
   const scope: ExternalContentScope = {
     policy: () => (outer?.policy() === 'on-press' ? 'on-press' : props.policy),
-    pressed: props.pressed ?? outer?.pressed ?? new ReactiveMap(),
+    get pressed() {
+      return props.pressed ?? outer?.pressed ?? own;
+    },
   };
   return (
     <ExternalContentContext.Provider value={scope}>
