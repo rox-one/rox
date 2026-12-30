@@ -28,14 +28,14 @@ export type DocumentTagsState = {
 };
 
 export const TAG_COLOR_CLASSES: Record<DocumentTagColor, string> = {
-  blue: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
+  blue: 'border-blue/30 bg-blue-bg text-blue-ink',
   emerald:
-    'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    'border-green/30 bg-green-bg text-green-ink',
   amber:
-    'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  rose: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+    'border-yellow/30 bg-yellow-bg text-yellow-ink',
+  rose: 'border-red/30 bg-red-bg text-red-ink',
   violet:
-    'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+    'border-violet/30 bg-violet-bg text-violet-ink',
   slate: 'border-edge-muted bg-hover text-ink-muted',
 };
 
@@ -44,12 +44,12 @@ const TAG_COLOR_SWATCHES: readonly {
   label: TranslationKey;
   dotClass: string;
 }[] = [
-  { color: 'blue', label: 'drive.tagBlue', dotClass: 'bg-blue-500' },
-  { color: 'emerald', label: 'drive.tagEmerald', dotClass: 'bg-emerald-500' },
-  { color: 'amber', label: 'drive.tagAmber', dotClass: 'bg-amber-500' },
-  { color: 'rose', label: 'drive.tagRose', dotClass: 'bg-rose-500' },
-  { color: 'violet', label: 'drive.tagViolet', dotClass: 'bg-violet-500' },
-  { color: 'slate', label: 'drive.tagSlate', dotClass: 'bg-slate-400' },
+  { color: 'blue', label: 'drive.tagBlue', dotClass: 'bg-blue' },
+  { color: 'emerald', label: 'drive.tagEmerald', dotClass: 'bg-green' },
+  { color: 'amber', label: 'drive.tagAmber', dotClass: 'bg-yellow' },
+  { color: 'rose', label: 'drive.tagRose', dotClass: 'bg-red' },
+  { color: 'violet', label: 'drive.tagViolet', dotClass: 'bg-violet' },
+  { color: 'slate', label: 'drive.tagSlate', dotClass: 'bg-ink-muted' },
 ];
 
 /** Stored with each person's tags; `documentTagLabel` shows them translated. */

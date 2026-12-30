@@ -223,7 +223,7 @@ export function DeckEditor(props: DocumentProviderProps) {
           // cannot reach the Rox session, storage or this page.
           <iframe
             ref={frame}
-            class="min-h-0 flex-1 border-0 bg-white"
+            class="min-h-0 flex-1 border-0 bg-panel"
             title={props.name}
             sandbox="allow-scripts"
             srcdoc={doc.html}
