@@ -323,11 +323,17 @@ async fn another_sources_owner_grant_is_ignored(pool: PgPool) -> anyhow::Result<
 
 /// The names starter documents were created under while their ids came from
 /// [`legacy_starter_id`].
-const LEGACY_STARTER_NAMES: [&str; 4] = [
+const LEGACY_STARTER_NAMES: [&str; 10] = [
     "Macro how to guide",
     "Intro to tasks",
     "Advanced task features",
+    "How we use tasks at Macro",
+    "Rox how to guide",
     "How we use tasks at Rox",
+    "Как устроен Rox",
+    "Введение в задачи",
+    "Дополнительные возможности задач",
+    "Как мы пользуемся задачами в Rox",
 ];
 
 /// The id a starter document took from its owner's id before starter ids were

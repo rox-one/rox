@@ -13,7 +13,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 use team_usage_inbound::recent_router::RecentConsumptionRouterState;
-use teams_core::team_service::invite_link_v2::{InviteLinkV2Keyring, InviteLinkV2KeyringError};
+use teams_outbound::pg_invite_link_v2::load_invite_link_v2_keyring;
 use tower_http::compression::CompressionLayer;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
@@ -148,38 +148,6 @@ fn computer_router_state(
     }
 }
 
-/// Loads the durable Team v2 invite link keyring from environment/secrets.
-///
-/// Fails closed (`Err`) when keys are missing or invalid rather than panicking or
-/// generating ephemeral process-local keys that break across restarts and replicas.
-pub(crate) fn load_invite_link_v2_keyring_from_env()
--> Result<InviteLinkV2Keyring, InviteLinkV2KeyringError> {
-    InviteLinkV2Keyring::try_from_env_with_lookup(|key| match key {
-        "TEAM_INVITE_V2_HMAC_KEY" => rox_env_var::optional_read_env_var("TEAM_INVITE_V2_HMAC_KEY")
-            .ok()
-            .flatten()
-            .or_else(|| {
-                rox_env_var::optional_read_env_var("ROX_TEAM_INVITE_HMAC_KEY")
-                    .ok()
-                    .flatten()
-            }),
-        "TEAM_INVITE_V2_ENC_KEY" => rox_env_var::optional_read_env_var("TEAM_INVITE_V2_ENC_KEY")
-            .ok()
-            .flatten()
-            .or_else(|| {
-                rox_env_var::optional_read_env_var("ROX_TEAM_INVITE_AES_KEY")
-                    .ok()
-                    .flatten()
-            }),
-        "ROX_TEAM_INVITE_ALLOW_EPHEMERAL_KEYS" => {
-            rox_env_var::optional_read_env_var("ROX_TEAM_INVITE_ALLOW_EPHEMERAL_KEYS")
-                .ok()
-                .flatten()
-        }
-        _ => None,
-    })
-}
-
 fn unavailable_public_invites_router() -> Router {
     Router::new().route(
         "/public/invites/exchange",
@@ -301,9 +269,13 @@ impl channels_core::public_profiles::DnsTxtVerifier for DohDnsTxtVerifier {
         hostname: &'a str,
         expected_value: &'a str,
     ) -> channels_core::public_profiles::StoreFuture<'a, bool> {
+        use channels_core::public_profiles::PublicProfileError;
+
         Box::pin(async move {
+            let no_answer =
+                |reason: &str| PublicProfileError::Storage(format!("DNS lookup: {reason}"));
             let Some(client) = &self.client else {
-                return Ok(false);
+                return Err(no_answer("no client"));
             };
             let lookup_name = format!("_rox-verify.{hostname}");
             let response = match client
@@ -314,28 +286,37 @@ impl channels_core::public_profiles::DnsTxtVerifier for DohDnsTxtVerifier {
                 .await
             {
                 Ok(resp) if resp.status().is_success() => resp,
-                _ => return Ok(false),
+                _ => return Err(no_answer("request failed")),
             };
-            let Ok(text) = response.text().await else {
-                return Ok(false);
-            };
-            let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else {
-                return Ok(false);
-            };
-            let matched = json
-                .get("Answer")
-                .and_then(|v| v.as_array())
-                .into_iter()
-                .flatten()
-                .filter(|entry| entry.get("type").and_then(|v| v.as_u64()) == Some(16))
-                .filter_map(|entry| entry.get("data").and_then(|v| v.as_str()))
-                .any(|raw| {
-                    let unquoted = raw.trim().trim_matches('"').replace("\" \"", "");
-                    unquoted == expected_value
-                });
-            Ok(matched)
+            let text = response
+                .text()
+                .await
+                .map_err(|_| no_answer("unreadable response"))?;
+            txt_answer_contains(&text, expected_value).ok_or_else(|| no_answer("no DNS answer"))
         })
     }
+}
+
+/// Whether a DNS-over-HTTPS JSON response holds a TXT record equal to
+/// `expected_value`. `None` when DNS did not answer: anything but the statuses
+/// "no error" (0) and "no such name" (3).
+fn txt_answer_contains(body: &str, expected_value: &str) -> Option<bool> {
+    let json = serde_json::from_str::<serde_json::Value>(body).ok()?;
+    if !matches!(json.get("Status")?.as_u64()?, 0 | 3) {
+        return None;
+    }
+    Some(
+        json.get("Answer")
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry.get("type").and_then(|v| v.as_u64()) == Some(16))
+            .filter_map(|entry| entry.get("data").and_then(|v| v.as_str()))
+            .any(|raw| {
+                let unquoted = raw.trim().trim_matches('"').replace("\" \"", "");
+                unquoted == expected_value
+            }),
+    )
 }
 
 fn api_router(state: ApiContext) -> Router {
@@ -362,7 +343,7 @@ fn api_router(state: ApiContext) -> Router {
             authorization_state: state.authorization_state.clone(),
         });
 
-    let public_invites_router: Router = match load_invite_link_v2_keyring_from_env() {
+    let public_invites_router: Router = match load_invite_link_v2_keyring() {
         Ok(keyring) => teams_inbound::axum_router::invite_link_v2::public_invites_full_router(
             teams_inbound::axum_router::invite_link_v2::PublicInvitesRouterState {
                 service: Arc::new(teams_outbound::pg_invite_link_v2::PgInviteLinkV2Store::new(
@@ -661,6 +642,7 @@ mod p2_4_tests {
     use tower::ServiceExt;
 
     use super::*;
+    use teams_core::team_service::invite_link_v2::InviteLinkV2Keyring;
 
     #[tokio::test]
     async fn p2_4_public_profiles_router_returns_404_no_store_when_flag_disabled() {
@@ -713,6 +695,22 @@ mod p2_4_tests {
             .expect("resp");
         assert_eq!(ok_resp.status(), StatusCode::OK);
         assert_eq!(hits.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn txt_answers_tell_a_missing_record_from_no_answer() {
+        let found = r#"{"Status":0,"Answer":[{"type":16,"data":"\"rox-verify=rox-1\""}]}"#;
+        assert_eq!(txt_answer_contains(found, "rox-verify=rox-1"), Some(true));
+        assert_eq!(txt_answer_contains(found, "rox-verify=rox-2"), Some(false));
+        for missing in [r#"{"Status":0}"#, r#"{"Status":3}"#] {
+            assert_eq!(
+                txt_answer_contains(missing, "rox-verify=rox-1"),
+                Some(false)
+            );
+        }
+        for no_answer in [r#"{"Status":2}"#, "{}", "<html>"] {
+            assert_eq!(txt_answer_contains(no_answer, "rox-verify=rox-1"), None);
+        }
     }
 
     #[tokio::test]

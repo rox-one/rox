@@ -5,10 +5,12 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import {
   catchToResult,
   ThrownResultError,
+  thrownResultErrorHasCode,
   throwOnErr,
 } from '@core/util/result';
 import {
   authServiceClient,
+  type CreateTeamErrorCode,
   type ToggleAutoJoinDomainErrorCode,
 } from '@service-auth/client';
 import type { CreateTeamRequest } from '@service-auth/generated/schemas/createTeamRequest';
@@ -219,11 +221,11 @@ const GIGABYTE = 1_000_000_000;
 
 /** Explicit opt-in storage contribution presets from unused personal 1 TB quota. */
 export const TEAM_STORAGE_CONTRIBUTION_OPTIONS = [
-  { bytes: 0, label: '0 ГБ (не выделять — только базовые 10 ГБ команды)' },
-  { bytes: 50 * GIGABYTE, label: '50 ГБ из личного хранилища' },
-  { bytes: 100 * GIGABYTE, label: '100 ГБ из личного хранилища' },
-  { bytes: 250 * GIGABYTE, label: '250 ГБ из личного хранилища' },
-  { bytes: 500 * GIGABYTE, label: '500 ГБ из личного хранилища' },
+  { bytes: 0, gigabytes: 0 },
+  { bytes: 50 * GIGABYTE, gigabytes: 50 },
+  { bytes: 100 * GIGABYTE, gigabytes: 100 },
+  { bytes: 250 * GIGABYTE, gigabytes: 250 },
+  { bytes: 500 * GIGABYTE, gigabytes: 500 },
 ] as const;
 
 /** Strips surrounding whitespace and leading `@`, then lowercases a team handle. */
@@ -566,6 +568,8 @@ type CreateTeamWithInvitesArgs = {
   storageContributionCapBytes?: number;
 };
 type CreateTeamWithInvitesContext = { previousTeams: Team[] | undefined };
+/** The team exists either way; `invitesSent` is false when its invites failed. */
+export type TeamCreatedWithInvites = Team & { invitesSent: boolean };
 
 /** The domain notice goes out only when both domain join and the notice were
  * explicitly chosen and the server gave the team an auto-join domain (a
@@ -582,7 +586,7 @@ export function shouldSendDomainNotice(
   );
 }
 type CreateTeamWithInvitesCallbacks = MutationCallbacks<
-  Team,
+  TeamCreatedWithInvites,
   Error,
   CreateTeamWithInvitesArgs,
   CreateTeamWithInvitesContext
@@ -600,7 +604,7 @@ export function useCreateTeamWithInvitesMutation(
       handle,
       visibility,
       storageContributionCapBytes,
-    }: CreateTeamWithInvitesArgs) => {
+    }: CreateTeamWithInvitesArgs): Promise<TeamCreatedWithInvites> => {
       const pendingOptions = consumePendingTeamCreationOptions();
       const resolvedHandle = normalizeTeamHandleInput(
         handle ?? pendingOptions?.handle ?? ''
@@ -624,8 +628,17 @@ export function useCreateTeamWithInvitesMutation(
         authServiceClient.createTeam(payload)
       );
 
+      // The team already exists, so failed invites don't fail creation: a
+      // retry would be refused, because the person is on a team by now.
+      let invitesSent = true;
       if (invites && invites.length > 0) {
-        await throwOnErr(() => authServiceClient.inviteToTeam({ invites }));
+        const invited = await catchToResult(() =>
+          throwOnErr(() => authServiceClient.inviteToTeam({ invites }))
+        );
+        if (invited.isErr()) {
+          console.error('Failed to invite people to the new team', invited);
+          invitesSent = false;
+        }
       }
 
       // After the invites, so invitees aren't also sent the notice. The
@@ -639,11 +652,11 @@ export function useCreateTeamWithInvitesMutation(
         }
       }
 
-      return team;
+      return { ...team, invitesSent };
     },
 
     ...withCallbacks<
-      Team,
+      TeamCreatedWithInvites,
       Error,
       CreateTeamWithInvitesArgs,
       CreateTeamWithInvitesContext
@@ -685,8 +698,12 @@ export function useCreateTeamWithInvitesMutation(
           return { previousTeams };
         },
 
-        onSuccess: (_team, { invites }) => {
+        onSuccess: (team, { invites }) => {
           invalidateUserTeams();
+          if (!team.invitesSent) {
+            toast.failure(t('settingsTeam.createdNotInvited'));
+            return;
+          }
           const hasInvites = invites && invites.length > 0;
           toast.success(
             hasInvites
@@ -697,7 +714,14 @@ export function useCreateTeamWithInvitesMutation(
 
         onError: (error, _args, context) => {
           console.error('Failed to create team', error);
-          toast.failure(t('settingsTeam.createFailed'));
+          toast.failure(
+            thrownResultErrorHasCode(
+              error,
+              'TEAM_HANDLE_TAKEN' satisfies CreateTeamErrorCode
+            )
+              ? t('settingsTeam.handleTaken')
+              : t('settingsTeam.createFailed')
+          );
 
           if (context?.previousTeams) {
             queryClient.setQueryData(

@@ -711,7 +711,6 @@ fn t09_aes_256_gcm_and_hmac_index_support_recopy_without_plaintext_in_storage() 
     );
 }
 
-#[cfg(feature = "outbound")]
 #[tokio::test]
 #[allow(
     clippy::disallowed_methods,

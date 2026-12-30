@@ -182,6 +182,9 @@ export default {
   inferenceKeysClaimButton: 'Получить ключ',
   inferenceKeysClaimedOnceNotice:
     'Секрет показывается один раз только в памяти страницы и не сохраняется в localStorage, URL или аналитику.',
+  inferenceKeysClaimFailed: 'Не удалось показать ключ. Попробуйте ещё раз.',
+  inferenceKeysClaimNeedsPasskey:
+    'Сначала добавьте passkey в разделе «Вход и устройства», затем получите ключ.',
   inferenceKeysHideSecret: 'Скрыть секрет',
   inferenceKeysRotateButton: 'Ротировать',
   inferenceKeysRevokeButton: 'Отозвать',
@@ -242,7 +245,7 @@ export default {
     'Создайте организацию или вступите в существующую по ссылке-приглашению.',
   teamWorkspaceCreateNamePlaceholder: 'Название команды',
   teamWorkspaceCreateHandlePlaceholder: 'team-handle',
-  teamWorkspaceJoinCodePlaceholder: 'https://rox.one/@team/join/code или код',
+  teamWorkspaceJoinCodePlaceholder: 'Ссылка-приглашение или код',
   teamWorkspaceRoleLabel: 'Ваша роль',
   teamWorkspaceHandleLabel: 'Адрес команды (@handle)',
   teamWorkspaceVisibilityLabel: 'Видимость',
@@ -256,6 +259,7 @@ export default {
     'Эта ссылка-приглашение больше не действует. Попросите новую.',
   teamWorkspaceErrorHandle: 'Этот адрес команды занят или недоступен.',
   teamWorkspaceErrorInTeam: 'Вы уже состоите в команде.',
+  teamWorkspaceErrorApplicantInactive: 'Аккаунт этого человека не активен.',
   teamWorkspaceErrorApplicantInTeam:
     'Этот человек уже состоит в другой команде.',
   teamWorkspaceErrorBilling:
@@ -288,6 +292,9 @@ export default {
   contactsUnfavorite: 'Убрать из избранного',
   contactsAddFriend: 'Добавить в друзья',
   contactsAcceptFriend: 'Принять заявку',
+  contactsDeclineFriend: 'Отклонить',
+  contactsCancelRequest: 'Отозвать заявку',
+  changeFailed: 'Не удалось сохранить изменение. Попробуйте ещё раз.',
   contactsRemoveFriend: 'Удалить из друзей',
   contactsMessage: 'Написать',
   contactsReport: 'Пожаловаться',
@@ -431,7 +438,7 @@ export default {
   // Publishing & custom domains
   publishSectionTitle: 'Опубликовать в веб',
   publishSectionDesc:
-    'Сделайте страницу доступной по адресу @handle или на своём домене.',
+    'Опубликуйте копию страницы по адресу @handle или на своём домене. Новые правки появятся там, когда вы сохраните изменения здесь.',
   publishButton: 'Опубликовать в веб',
   publishUpdateButton: 'Сохранить изменения',
   unpublishButton: 'Снять с публикации',
@@ -459,6 +466,7 @@ export default {
   publishPrivateProfileHint:
     'Ваш профиль сейчас закрыт. Включите «Публичный профиль» в настройках аккаунта, чтобы страница открывалась гостям.',
   publishSavedNotice: 'Страница опубликована.',
+  publishSettingsSavedNotice: 'Настройки страницы сохранены.',
   publishUnpublishedNotice:
     'Страница снята с публикации. Публичная ссылка теперь возвращает 404.',
   publishErrorNotice:
@@ -476,7 +484,7 @@ export default {
   domainsEmpty: 'Свои домены пока не добавлены.',
   domainsHostnameInvalid:
     'Укажите корректный домен, например notes.example.com (без rox.one, localhost и IP-адресов).',
-  domainsConflictError: 'Этот домен уже зарегистрирован.',
+  domainsConflictError: 'Вы уже добавили этот домен.',
   domainsCreateError: 'Не удалось добавить домен.',
   domainsStatusPending: 'Ожидает DNS',
   domainsStatusVerified: 'Подтверждён',

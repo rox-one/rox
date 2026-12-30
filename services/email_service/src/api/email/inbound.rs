@@ -29,7 +29,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::Utc;
-use mailparse::{DispositionType, MailHeaderMap, ParsedMail, body::Body};
+use email_utils::mime::part_text;
+use mailparse::{DispositionType, MailHeaderMap, ParsedMail};
 use rox_authorization_inbound::INTERNAL_API_KEY_HEADER;
 use rox_user_id::handle::{MailboxHandle, ROX_MAIL_DOMAIN};
 use sha2::{Digest, Sha256};
@@ -1125,7 +1126,7 @@ fn read_part(part: &ParsedMail<'_>, out: &mut ParsedMime) {
         _ => return,
     };
     if body.is_none() {
-        let text = within_text_limit(decode_text(part));
+        let text = within_text_limit(part_text(part));
         *body = Some(text.replace("\r\n", "\n").trim_end_matches('\n').to_owned());
     }
 }
@@ -1133,41 +1134,6 @@ fn read_part(part: &ParsedMail<'_>, out: &mut ParsedMime) {
 fn within_text_limit(mut text: String) -> String {
     text.truncate(text.floor_char_boundary(MAX_BODY_TEXT_BYTES));
     text
-}
-
-/// The text of a part. A body sent without a transfer encoding is read as UTF-8
-/// whenever it is that, whichever charset the part names: a message that came
-/// as a string is UTF-8 already. A body whose encoding is broken is kept as it
-/// was sent.
-fn decode_text(part: &ParsedMail<'_>) -> String {
-    let utf8 = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
-    let names_charset = part
-        .ctype
-        .params
-        .get("charset")
-        .is_some_and(|charset| !charset.eq_ignore_ascii_case("us-ascii"));
-    match part.get_body_encoded() {
-        Body::Base64(body) | Body::QuotedPrintable(body) => match body.get_decoded() {
-            Ok(bytes) if names_charset || std::str::from_utf8(&bytes).is_err() => body
-                .get_decoded_as_string()
-                .unwrap_or_else(|_| utf8(&bytes)),
-            Ok(bytes) => utf8(&bytes),
-            Err(_) => utf8(body.get_raw()),
-        },
-        Body::SevenBit(body) | Body::EightBit(body) => {
-            let raw = body.get_raw();
-            match std::str::from_utf8(raw) {
-                Ok(text) if !raw.is_ascii() => text.to_owned(),
-                _ => body.get_as_string().unwrap_or_else(|_| utf8(raw)),
-            }
-        }
-        Body::Binary(body) => match std::str::from_utf8(body.get_raw()) {
-            Ok(text) => text.to_owned(),
-            Err(_) => body
-                .get_as_string()
-                .unwrap_or_else(|_| utf8(body.get_raw())),
-        },
-    }
 }
 
 /// A header value the caller copied from the message, with its encoded words

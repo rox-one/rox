@@ -6,6 +6,7 @@ use std::pin::Pin;
 
 use axum::http::StatusCode;
 use bytes::Bytes;
+pub(crate) use email_utils::mime::{header_decoding_is_cheap, mime_is_cheap_to_parse};
 use rox_user_id::handle::{MailboxHandle, ROX_MAIL_DOMAIN};
 use uuid::Uuid;
 
@@ -213,31 +214,6 @@ pub struct InboundMessageDraft {
     pub received_at_unix: i64,
     /// Goes to Spam instead of the inbox.
     pub is_spam: bool,
-}
-
-/// Whether mailparse can decode the encoded words of `text` without stalling
-/// the worker: it reads a line from its start for every `=?` in it.
-pub(crate) fn header_decoding_is_cheap(text: &[u8]) -> bool {
-    const MAX_STEPS: usize = 50_000_000;
-    let steps = |line: &[u8]| {
-        line.windows(2)
-            .enumerate()
-            .filter(|(_, pair)| pair == b"=?")
-            .map(|(at, _)| at)
-            .sum::<usize>()
-    };
-    text.split(|byte| *byte == b'\n').map(steps).sum::<usize>() <= MAX_STEPS
-}
-
-/// Whether mailparse can parse `raw_mime` within reasonable time and memory. It
-/// builds the whole tree before a caller can count its parts.
-pub(crate) fn mime_is_cheap_to_parse(raw_mime: &[u8]) -> bool {
-    const MAX_DELIMITER_LINES: usize = 10_000;
-    let delimiter_lines = raw_mime
-        .split(|byte| *byte == b'\n')
-        .filter(|line| line.starts_with(b"--"))
-        .count();
-    delimiter_lines <= MAX_DELIMITER_LINES && header_decoding_is_cheap(raw_mime)
 }
 
 /// Mail is text: a NUL in it is an error of the sender, and PostgreSQL can't

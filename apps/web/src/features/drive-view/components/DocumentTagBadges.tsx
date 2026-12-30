@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { usePreference } from '@app/preferences/use-preference';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
@@ -40,17 +41,18 @@ export const TAG_COLOR_CLASSES: Record<DocumentTagColor, string> = {
 
 const TAG_COLOR_SWATCHES: readonly {
   color: DocumentTagColor;
-  label: string;
+  label: TranslationKey;
   dotClass: string;
 }[] = [
-  { color: 'blue', label: 'Синий', dotClass: 'bg-blue-500' },
-  { color: 'emerald', label: 'Зелёный', dotClass: 'bg-emerald-500' },
-  { color: 'amber', label: 'Жёлтый', dotClass: 'bg-amber-500' },
-  { color: 'rose', label: 'Красный', dotClass: 'bg-rose-500' },
-  { color: 'violet', label: 'Фиолетовый', dotClass: 'bg-violet-500' },
-  { color: 'slate', label: 'Серый', dotClass: 'bg-slate-400' },
+  { color: 'blue', label: 'drive.tagBlue', dotClass: 'bg-blue-500' },
+  { color: 'emerald', label: 'drive.tagEmerald', dotClass: 'bg-emerald-500' },
+  { color: 'amber', label: 'drive.tagAmber', dotClass: 'bg-amber-500' },
+  { color: 'rose', label: 'drive.tagRose', dotClass: 'bg-rose-500' },
+  { color: 'violet', label: 'drive.tagViolet', dotClass: 'bg-violet-500' },
+  { color: 'slate', label: 'drive.tagSlate', dotClass: 'bg-slate-400' },
 ];
 
+/** Stored with each person's tags; `documentTagLabel` shows them translated. */
 export const DEFAULT_DOCUMENT_TAGS: readonly DocumentTag[] = [
   { id: 'important', label: 'Важно', color: 'rose' },
   { id: 'draft', label: 'Черновик', color: 'amber' },
@@ -58,6 +60,23 @@ export const DEFAULT_DOCUMENT_TAGS: readonly DocumentTag[] = [
   { id: 'product', label: 'Продукт', color: 'violet' },
   { id: 'archive', label: 'Архив', color: 'slate' },
 ];
+
+const DEFAULT_TAG_LABELS: Partial<Record<string, TranslationKey>> = {
+  important: 'drive.tagImportant',
+  draft: 'drive.tagDraft',
+  review: 'drive.tagReview',
+  product: 'drive.tagProduct',
+  archive: 'drive.tagArchive',
+};
+
+/** A tag's name: a built-in tag reads in the interface language. */
+export function documentTagLabel(tag: DocumentTag): string {
+  const key = DEFAULT_TAG_LABELS[tag.id];
+  const builtIn = DEFAULT_DOCUMENT_TAGS.some(
+    (item) => item.id === tag.id && item.label === tag.label
+  );
+  return key && builtIn ? t(key) : tag.label;
+}
 
 const DEFAULT_TAGS_STATE: DocumentTagsState = {
   catalog: [...DEFAULT_DOCUMENT_TAGS],
@@ -130,7 +149,9 @@ export function useDocumentTags() {
     if (!trimmed) return null;
 
     const existing = state().catalog.find(
-      (tag) => tag.label.toLowerCase() === trimmed.toLowerCase()
+      (tag) =>
+        tag.label.toLowerCase() === trimmed.toLowerCase() ||
+        documentTagLabel(tag).toLowerCase() === trimmed.toLowerCase()
     );
     if (existing) {
       if (
@@ -223,11 +244,13 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
               TAG_COLOR_CLASSES[tag.color]
             } ${props.compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'}`}
           >
-            <span>{tag.label}</span>
+            <span>{documentTagLabel(tag)}</span>
             <Show when={editable()}>
               <button
                 type="button"
-                aria-label={`Убрать тег ${tag.label}`}
+                aria-label={t('drive.tagRemove', {
+                  name: documentTagLabel(tag),
+                })}
                 onClick={(event) => {
                   event.stopPropagation();
                   tags.removeTag(props.entityId, tag.id);
@@ -244,7 +267,7 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
       <Show when={editable()}>
         <button
           type="button"
-          aria-label="Выбрать теги"
+          aria-label={t('drive.tagChoose')}
           aria-expanded={pickerOpen()}
           onClick={(event) => {
             event.stopPropagation();
@@ -257,14 +280,14 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
           }`}
         >
           <TagIcon aria-hidden="true" class="size-3" />
-          <span>Тег</span>
+          <span>{t('drive.tag')}</span>
         </button>
       </Show>
 
       <Show when={editable() && pickerOpen()}>
         <div
           role="dialog"
-          aria-label="Выбор тегов"
+          aria-label={t('drive.tagPicker')}
           onClick={(event) => event.stopPropagation()}
           class="absolute left-0 top-full z-20 mt-1.5 flex w-60 flex-col gap-2 rounded-xl border border-edge-muted bg-popover p-2.5 shadow-lg"
         >
@@ -282,7 +305,7 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
                     <span
                       class={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium leading-none ${TAG_COLOR_CLASSES[tag.color]}`}
                     >
-                      {tag.label}
+                      {documentTagLabel(tag)}
                     </span>
                     <Show when={selected()}>
                       <CheckIcon aria-hidden="true" class="size-3.5 text-ink" />
@@ -301,8 +324,8 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
               type="text"
               value={draftLabel()}
               onInput={(event) => setDraftLabel(event.currentTarget.value)}
-              placeholder="Новый тег"
-              aria-label="Название нового тега"
+              placeholder={t('drive.tagNew')}
+              aria-label={t('drive.tagNewName')}
               class="h-7 rounded-md border border-edge-muted bg-transparent px-2 text-xs text-ink placeholder:text-ink-placeholder focus:outline-none focus:ring-1 focus:ring-ink/30"
             />
             <div class="flex items-center justify-between gap-1">
@@ -311,7 +334,9 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
                   {(swatch) => (
                     <button
                       type="button"
-                      aria-label={`Цвет: ${swatch.label}`}
+                      aria-label={t('drive.tagColor', {
+                        color: t(swatch.label),
+                      })}
                       aria-pressed={draftColor() === swatch.color}
                       onClick={() => setDraftColor(swatch.color)}
                       class={`size-4 rounded-full ${swatch.dotClass} ${
@@ -329,7 +354,7 @@ export function DocumentTagBadges(props: DocumentTagBadgesProps) {
                 class="inline-flex items-center gap-1 rounded-md border border-edge-muted px-2 py-1 text-[11px] font-medium text-ink transition-colors hover:bg-hover disabled:opacity-40"
               >
                 <PlusIcon aria-hidden="true" class="size-3" />
-                <span>Добавить</span>
+                <span>{t('drive.tagAdd')}</span>
               </button>
             </div>
           </form>

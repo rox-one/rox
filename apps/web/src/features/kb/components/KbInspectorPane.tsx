@@ -160,7 +160,8 @@ export function KbInspectorPane() {
     try {
       await updateTags.mutateAsync({
         id: recordId,
-        body: { remove: [tagName], scope: tagScope() },
+        // Without a scope the tag goes from personal and team tags alike.
+        body: { remove: [tagName] },
       });
     } catch {
       toast.failure(t('kb.saveError'));

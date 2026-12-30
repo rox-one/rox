@@ -197,6 +197,9 @@ export default {
   inferenceKeysClaimButton: 'Claim key',
   inferenceKeysClaimedOnceNotice:
     'Shown once in memory only. Never saved to localStorage, URL, or analytics.',
+  inferenceKeysClaimFailed: 'Could not show the key. Try again.',
+  inferenceKeysClaimNeedsPasskey:
+    'Add a passkey in Sign-in & Devices first, then claim the key.',
   inferenceKeysHideSecret: 'Dismiss secret',
   inferenceKeysRotateButton: 'Rotate',
   inferenceKeysRevokeButton: 'Revoke',
@@ -260,7 +263,7 @@ export default {
     'Create a team workspace or join an existing one with an invite link.',
   teamWorkspaceCreateNamePlaceholder: 'Team name',
   teamWorkspaceCreateHandlePlaceholder: 'team-handle',
-  teamWorkspaceJoinCodePlaceholder: 'https://rox.one/@team/join/code or code',
+  teamWorkspaceJoinCodePlaceholder: 'Invite link or code',
   teamWorkspaceRoleLabel: 'Your role',
   teamWorkspaceHandleLabel: 'Team @handle',
   teamWorkspaceVisibilityLabel: 'Visibility',
@@ -274,6 +277,7 @@ export default {
     'This invite link no longer works. Ask for a new one.',
   teamWorkspaceErrorHandle: 'This team handle is taken or not allowed.',
   teamWorkspaceErrorInTeam: 'You are already in a team.',
+  teamWorkspaceErrorApplicantInactive: "This person's account is not active.",
   teamWorkspaceErrorApplicantInTeam: 'This person is already in another team.',
   teamWorkspaceErrorBilling:
     'This team has a billing account, so applications can’t be approved here. Invite the person by email.',
@@ -307,6 +311,9 @@ export default {
   contactsUnfavorite: 'Remove favorite',
   contactsAddFriend: 'Add friend',
   contactsAcceptFriend: 'Accept request',
+  contactsDeclineFriend: 'Decline',
+  contactsCancelRequest: 'Cancel request',
+  changeFailed: 'Could not save the change. Try again.',
   contactsRemoveFriend: 'Remove friend',
   contactsMessage: 'Message',
   contactsReport: 'Report',
@@ -450,7 +457,7 @@ export default {
   // Publishing & custom domains
   publishSectionTitle: 'Publish to web',
   publishSectionDesc:
-    'Share this page at your public @handle URL or a verified custom domain.',
+    'Share a copy of this page at your public @handle URL or a verified custom domain. Later edits show after you save changes here.',
   publishButton: 'Publish to web',
   publishUpdateButton: 'Save changes',
   unpublishButton: 'Unpublish',
@@ -478,6 +485,7 @@ export default {
   publishPrivateProfileHint:
     'Your profile is currently private. Turn on Public profile in Account settings so visitors can open this page.',
   publishSavedNotice: 'Page published.',
+  publishSettingsSavedNotice: 'Page settings saved.',
   publishUnpublishedNotice: 'Page unpublished. The public URL now returns 404.',
   publishErrorNotice: 'Could not update publishing settings. Please try again.',
   publishProfilePagesSection: 'Published pages & artifacts',
@@ -493,7 +501,7 @@ export default {
   domainsEmpty: 'No custom domains added yet.',
   domainsHostnameInvalid:
     'Enter a valid domain like notes.example.com (no rox.one, localhost, or IP addresses).',
-  domainsConflictError: 'This domain is already registered.',
+  domainsConflictError: 'You have already added this domain.',
   domainsCreateError: 'Could not add custom domain.',
   domainsStatusPending: 'Pending DNS',
   domainsStatusVerified: 'Verified',

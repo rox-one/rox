@@ -138,6 +138,7 @@ export function PublishedPagesSettings(props: { handle: string }) {
           description: page.description ?? null,
           showOnProfile: page.showOnProfile,
           customDomainId: page.customDomainId ?? null,
+          pageId: page.id,
         }),
       });
       if (!res.ok) {
@@ -149,7 +150,7 @@ export function PublishedPagesSettings(props: { handle: string }) {
         prev.map((item) => (item.id === page.id ? updated : item))
       );
       setEditingId(null);
-      setPageStatus(t('roxAccount.publishSavedNotice'));
+      setPageStatus(t('roxAccount.publishSettingsSavedNotice'));
     } catch {
       setPageError(t('roxAccount.publishErrorNotice'));
     } finally {
@@ -174,6 +175,7 @@ export function PublishedPagesSettings(props: { handle: string }) {
           description: page.description ?? null,
           showOnProfile,
           customDomainId: page.customDomainId ?? null,
+          pageId: page.id,
         }),
       });
       if (!res.ok) {

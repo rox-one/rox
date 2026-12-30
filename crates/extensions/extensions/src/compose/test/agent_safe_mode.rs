@@ -12,10 +12,12 @@ use super::{
     tasks_release, uid, ver,
 };
 use crate::compose::agent_context::AgentContextDecl;
+use crate::compose::http::HttpLifecycle;
 use crate::compose::{BuiltinCatalog, BundledRelease, PackageCatalogMeta, Platform};
 use crate::inbound::agent_tools::ports::{
-    Caller, CallerKind, PackageAgentContext, SafeModeOutcome,
+    Caller, CallerKind, HealthQuery, PackageAgentContext, SafeModeOutcome,
 };
+use crate::inbound::http::ports::{Caller as HttpCaller, ExtensionLifecycle as HttpLifecyclePort};
 
 /// A release that gives the agent a skill, an instruction and an MCP server.
 fn context_manifest() -> serde_json::Value {
@@ -82,6 +84,26 @@ async fn safe_mode_takes_the_context_of_every_package_from_the_agent(pool: PgPoo
     let management = platform.management();
     let agent = Caller::program(uid(ALICE), None);
 
+    let http = HttpLifecycle::new(Arc::clone(&platform));
+    let page = HttpCaller {
+        user_id: uid(ALICE),
+    };
+    let profile: uuid::Uuid = sqlx::query_scalar("SELECT profile_id FROM extension_installs")
+        .fetch_one(platform.pool())
+        .await
+        .unwrap();
+    // What the agent's tool and the settings page say about the package.
+    let reported = async || {
+        let tool = management.health(&agent, HealthQuery::default()).await;
+        let shown = http.diagnostics(&page, profile, None).await;
+        (
+            tool.unwrap().items.remove(0).activation_state,
+            shown.unwrap().remove(0).activation_state,
+        )
+    };
+    let states = |state: &str| (state.to_owned(), state.to_owned());
+    assert_eq!(reported().await, states("active"));
+
     let before = management.package_agent_context(&agent).await.unwrap();
     assert_eq!(before.skills.len(), 1);
     assert_eq!(before.instructions.len(), 1);
@@ -92,6 +114,7 @@ async fn safe_mode_takes_the_context_of_every_package_from_the_agent(pool: PgPoo
         management.package_agent_context(&agent).await.unwrap(),
         PackageAgentContext::default()
     );
+    assert_eq!(reported().await, states("safe_mode"));
 
     // Leaving brings back exactly what ran before.
     let person = Caller {
@@ -107,4 +130,5 @@ async fn safe_mode_takes_the_context_of_every_package_from_the_agent(pool: PgPoo
         management.package_agent_context(&agent).await.unwrap(),
         before
     );
+    assert_eq!(reported().await, states("active"));
 }

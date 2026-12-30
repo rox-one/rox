@@ -1,6 +1,9 @@
 //! Implementation for TeamRepository using RoxDB.
 use self::sql_types::{LinkShare, SeatPlan, TeamPlan, TeamRole};
-use crate::{pg_invite_link_v2::PgInviteLinkV2Store, pg_team_applications::PgTeamApplicationsRepo};
+use crate::{
+    pg_invite_link_v2::{PgInviteLinkV2Store, load_invite_link_v2_keyring},
+    pg_team_applications::PgTeamApplicationsRepo,
+};
 use chrono::{DateTime, Utc};
 use entity_access_db_utils::{EntityAccessSourceType, delete_source_grants, team_share};
 use model_owner::Owner;
@@ -72,7 +75,7 @@ pub struct TeamRepositoryImpl {
 impl TeamRepositoryImpl {
     /// Creates a new instance of TeamRepositoryImpl
     pub fn new(pool: PgPool) -> Self {
-        let invite_v2_keyring = match InviteLinkV2Keyring::try_from_env() {
+        let invite_v2_keyring = match load_invite_link_v2_keyring() {
             Ok(keyring) => Some(keyring),
             Err(_) => {
                 #[cfg(test)]
@@ -105,28 +108,17 @@ impl TeamRepositoryImpl {
         })
     }
 
+    /// On in this crate's tests unless the setting says otherwise.
     fn team_invites_v2_flag_enabled() -> bool {
-        #[cfg(test)]
-        {
-            match std::env::var("ROX_FLAG_TEAM_INVITES_V2") {
-                Ok(raw) => matches!(
+        rox_env_var::optional_read_env_var("ROX_FLAG_TEAM_INVITES_V2")
+            .ok()
+            .flatten()
+            .map_or(cfg!(test), |raw| {
+                matches!(
                     raw.trim().to_ascii_lowercase().as_str(),
                     "1" | "true" | "yes" | "on"
-                ),
-                Err(_) => true,
-            }
-        }
-        #[cfg(not(test))]
-        {
-            std::env::var("ROX_FLAG_TEAM_INVITES_V2")
-                .ok()
-                .is_some_and(|raw| {
-                    matches!(
-                        raw.trim().to_ascii_lowercase().as_str(),
-                        "1" | "true" | "yes" | "on"
-                    )
-                })
-        }
+                )
+            })
     }
 }
 

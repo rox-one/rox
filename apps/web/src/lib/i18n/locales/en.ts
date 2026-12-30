@@ -213,6 +213,7 @@ import nav from './en/nav';
 import notificationText from './en/notification-text';
 import notificationsInbox from './en/notifications-inbox';
 import onboardingPlans from './en/onboarding-plans';
+import onboardingSteps from './en/onboarding-steps';
 import passwords from './en/passwords';
 import planRaise from './en/plan-raise';
 import prPage from './en/pr-page';
@@ -237,6 +238,7 @@ import schedulingExtra from './en/scheduling-extra';
 import searchFilters from './en/search-filters';
 import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
+import sectionQuick from './en/section-quick';
 import settingsAccount from './en/settings-account';
 import settingsAgents from './en/settings-agents';
 import settingsApiKeys from './en/settings-api-keys';
@@ -364,6 +366,7 @@ export default {
   channelLabels,
   channelNotificationStacks,
   channelPins,
+  sectionQuick,
   channelSections,
   commandMenu,
   commands,
@@ -471,6 +474,7 @@ export default {
   settingsNotifications,
   settingsPaywall,
   onboardingPlans,
+  onboardingSteps,
   settingsPlans,
   settingsRelay,
   settingsRoxMailbox,

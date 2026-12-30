@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CheckIcon from '@icon/system/regular/check.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import { Button } from '@ui';
@@ -24,34 +25,35 @@ export function OnTeamPanel(props: {
         <span class="flex size-10 items-center justify-center rounded-full bg-success-bg text-success ring-1 ring-success/20">
           <CheckIcon class="size-5" aria-hidden="true" />
         </span>
-        <p class="text-sm font-medium text-ink">Вы в команде {props.name}</p>
+        <p class="text-sm font-medium text-ink">
+          {t('onboardingSteps.teamMember', { name: props.name })}
+        </p>
         {/* Copy must stay true for auto-join, invite-accept, and the
             optimistic mid-create flash alike. */}
         <Show
           when={(props.invited ?? 0) > 0}
           fallback={
             <p class="max-w-xs text-xs leading-5 text-ink-muted">
-              Команда создана — всё, что добавляют коллеги в Rox, доступно и
-              вам.
+              {t('onboardingSteps.teamShared')}
             </p>
           }
         >
           <p class="max-w-xs text-xs leading-5 text-ink-muted">
-            {props.invited === 1
-              ? 'Приглашение отправлено. Предупредите коллегу: отправьте ему ссылку в Slack или сообщением, чтобы он проверил почту.'
-              : `Приглашения отправлены ${props.invited} коллегам. Предупредите их: отправьте ссылку в Slack или сообщением, чтобы они проверили почту.`}
+            {t('onboardingSteps.teamInvited', { count: props.invited ?? 0 })}
           </p>
         </Show>
       </div>
       <ContinueButton
         label={
-          props.finishing ? 'Открываем рабочее пространство…' : 'Продолжить'
+          props.finishing
+            ? t('onboardingSteps.teamOpening')
+            : t('onboardingSteps.next')
         }
         disabled={props.finishing}
         onClick={props.onContinue}
         secondary={
           <SecondaryButton
-            label="Скопировать ссылку-приглашение"
+            label={t('onboardingSteps.teamCopyLink')}
             icon={<LinkIcon class="size-5 shrink-0" aria-hidden="true" />}
             copied={props.copiedLink ?? false}
             disabled={props.copyingLink || props.finishing}
@@ -76,7 +78,7 @@ export function InvitesPanel(props: {
         {(invite) => (
           <div class="flex items-center gap-3 rounded-2xl border border-edge bg-surface-1/85 px-4 py-3.5 text-sm transition-colors hover:border-ink/25 motion-reduce:transition-none">
             <span class="min-w-0 truncate text-ink">
-              {invite.invitedBy} invited you to their team
+              {t('onboardingSteps.teamInvite', { name: invite.invitedBy })}
             </span>
             <Button
               variant="primary"
@@ -85,7 +87,7 @@ export function InvitesPanel(props: {
               disabled={props.joining}
               onClick={() => props.onJoin(invite.id)}
             >
-              Join
+              {t('onboardingSteps.teamJoin')}
             </Button>
           </div>
         )}
@@ -118,13 +120,13 @@ export function TeamLoadError(props: { onRetry: () => void }) {
       role="alert"
       class="rounded-2xl border border-failure/25 bg-failure-bg/25 px-5 py-4 text-center text-sm text-ink-muted"
     >
-      Couldn't load your team.{' '}
+      {t('onboardingSteps.teamLoadFailed')}{' '}
       <button
         type="button"
         class="rounded-sm font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         onClick={props.onRetry}
       >
-        Try again
+        {t('common.tryAgain')}
       </button>
     </p>
   );

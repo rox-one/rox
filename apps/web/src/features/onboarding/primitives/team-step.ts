@@ -149,22 +149,24 @@ export function createTeamForm(
 
   const create = async () => {
     if (!canCreate()) return;
-    const sent = invites();
+    const requested = invites();
+    let sent = requested;
     setPending(true);
     try {
-      await context.createTeam({
+      const { invitesSent } = await context.createTeam({
         name: name().trim(),
-        invites: sent,
+        invites: requested,
         allowDomainJoin: domainJoin(),
         notifyDomain: notifyDomain(),
       });
+      if (!invitesSent) sent = [];
     } catch {
       // The capability reports its own failure; keep the form intact.
       return;
     } finally {
       setPending(false);
     }
-    const kept = new Set(sent);
+    const kept = new Set(requested);
     context.track('onboarding_v4_team', {
       action: 'created',
       invites_sent: sent.length,

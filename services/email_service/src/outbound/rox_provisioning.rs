@@ -862,14 +862,12 @@ fn is_trusted_production_host(url: &reqwest::Url) -> bool {
 }
 
 fn env_host_verified() -> bool {
-    std::env::var(ROX_MAIL_PROVISION_HOST_VERIFIED_ENV)
-        .ok()
-        .is_some_and(|value| {
-            matches!(
-                value.trim().to_ascii_lowercase().as_str(),
-                "1" | "true" | "yes"
-            )
-        })
+    rox_env_var::maybe_read_env(ROX_MAIL_PROVISION_HOST_VERIFIED_ENV).is_some_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes"
+        )
+    })
 }
 
 /// Server-side HTTP adapter for `POST /api/provision`.

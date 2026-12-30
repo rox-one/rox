@@ -545,4 +545,6 @@ export default {
   taskTemplateUnavailableProperties:
     'Некоторые свойства шаблона больше недоступны и не были применены.',
   projectTemplateCapturing: 'Копирование проекта в шаблон…',
+  couldNotAddDatabaseFields:
+    'База создана, но полей шаблона в ней может не быть',
 };

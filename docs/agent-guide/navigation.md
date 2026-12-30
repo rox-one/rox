@@ -697,7 +697,7 @@ The outer sidebar is a narrow column of icons with every available section on
 it; names appear in tooltips. **Settings → Appearance → Navigation** changes
 that per browser: six ready looks, then each part on its own. The parts are the
 place (left, top), names (icons only, beside, below), four sizes, the button
-look (free, pills, one capsule), where Help, Settings and the account stand, shortcuts always shown (`G → F`), the icon set, how the
+look (free, pills, one capsule), where Help, Settings and the account stand, shortcuts always shown (`R → F`), the icon set, how the
 open section's icon differs (soft tint, outline, filled), and the interface
 scale. The list under them has a switch and an order for each section; **Reset
 look** keeps both. At the top the sections start as pills and always stand in the
@@ -719,7 +719,7 @@ default reaches everyone who left that setting alone. Saves from before version
 Open **More → Customize sidebar** to show, hide, or reorder available apps.
 On desktop, drag an app by its **Reorder <name>** handle; Up/Down on the focused
 handle also moves it. Touch devices offer move buttons. Home moves and hides like
-any other app; a hidden Home stays in More, and `g h` and `/app/home` still open
+any other app; a hidden Home stays in More, and `r h` and `/app/home` still open
 it. The top app shown on the rail is the default page: `/app` (launch, sign-in,
 invites), a new desktop tab, the new-split controls, finishing onboarding, and
 closing Settings when nothing came before it all open it. Home is the default
@@ -737,10 +737,10 @@ Touch devices retain the flag-gated Reviews tab in Tasks.
 Every app starts on the rail; one a flag turns off (Scheduling without the
 calendar-scheduling flag, Activity without `enable-activity-feed`) is in no list.
 In a low window the buttons first get shorter, then the last apps move to More.
-Notifications (bell, `g i`) follows Home in the default order and is shown on
-the rail by default; Home answers `g h`. Its unread dot follows Home's unread dot.
+Notifications (bell, `r i`) follows Home in the default order and is shown on
+the rail by default; Home answers `r h`. Its unread dot follows Home's unread dot.
 
-External (plug icon, `g x`) appears on the rail only with the
+External (plug icon, `r x`) appears on the rail only with the
 `enable-whatsapp-linked` flag; it starts shown and can be hidden like other apps.
 
 - Top: the Rox mark, then `Create` and `Search`. The mark shows what Rox is
@@ -793,7 +793,7 @@ Ordinary rail, More-menu, and Go To shortcut navigation resumes opted-in apps'
 last locations during the current session, including nested details, tabs,
 filters, and local state registered with the split entry (such as scroll or
 selection). A Go To shortcut that names a tab opens that tab
-instead: `g e` lands on Email's Signal and `g s` on Sent, as do their command
+instead: `r e` lands on Email's Signal and `r s` on Sent, as do their command
 menu entries. Views opt in with `useViewRestoration()`; views without the hook keep
 ordinary navigation behavior. The mobile dock uses the same memory. Search
 doesn't opt in, so it always starts a fresh search. Memory is account-scoped and clears on reload,
@@ -1462,7 +1462,7 @@ threshold, and reordering the dock in Customize dock.
 
 ## Routines
 
-Open **Agents → Routines**, `g 1`, or **Go to Routines** in the command menu
+Open **Agents → Routines**, `r 1`, or **Go to Routines** in the command menu
 (always the list, even from an open routine),
 for your routines. Opening a routine updates the URL
 to `/app/routines/<uuid>` while keeping the Agents workspace. Reloading a detail
@@ -2309,9 +2309,9 @@ restart rules still apply.
   Selecting a destination focuses its split or editor after the menu closes.
   Clicking through lists and moving Back/Forward leaves editor focus alone.
 - `?` — the focused view's shortcuts, read from its registered keys (hidden
-  navigation keys and `g` sequences included); `?` again closes it. Only the
+  navigation keys and `r` sequences included); `?` again closes it. Only the
   key opens it: the command menu does not list it, since run from there it
-  would describe the menu. A view's `g` letters are listed under that view.
+  would describe the menu. A view's `r` letters are listed under that view.
 - `c` then `d`/`t`/`e`/`g`/`a` — create doc / task / email / channel / agent,
   with the create menu's search mode off (with it on, the letter types into the search).
   Single-letter shortcuts only work when no editor has focus; press `Escape` first.
@@ -2325,7 +2325,7 @@ restart rules still apply.
 - `#` — move email to Trash, with an Undo toast. Works on the selected or focused
   rows in a mail list and on the thread open in an email detail or block. Email
   only; other entity types keep Delete/Backspace and do not answer `#`.
-- `g` then a letter goes to a view, the same from every view (no view takes
+- `r` then a letter goes to a view, the same from every view (no view takes
   over an app-wide letter) and never while an editor or input has focus:
   `h` Home, `i` Notifications, `a` Agents, `e` Email on Signal, `s` Email on
   Sent, `f` Files, `d` Documents, `t` Tasks, `j` Projects (My projects), `r` Calendar, `c` Channels, `o`
@@ -2333,7 +2333,7 @@ restart rules still apply.
   Routines, and with their flags `n` Recent, `y` Activity, `l` Calls, `v`
   Reviews, `x` External, `p` Extensions, `u` For you, `q` Passwords, `m`
   Scheduling. The rail's other buttons answer too: `.` opens More, `9` Help, `0`
-  the account, `2` Downloads. A view may add letters the app doesn't use (`g g`
+  the account, `2` Downloads, `3` Feed. A view may add letters the app doesn't use (`r g`
   jumps to the top of a list). The letters work on a non-Latin keyboard layout
   by the key's place, as every single-key shortcut does.
 - In Email and Tasks search, `Escape` returns focus to the list and keeps the query.

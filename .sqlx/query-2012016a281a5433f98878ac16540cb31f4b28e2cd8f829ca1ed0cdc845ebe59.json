@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, user_id, team_id, root_project_id, name, description, is_default_inbox, created_at, updated_at\n        FROM kb_databases\n        WHERE user_id = $1 AND is_default_inbox = TRUE AND deleted_at IS NULL\n        LIMIT 1\n        ",
+  "query": "\n        SELECT kb.id, kb.user_id, kb.team_id, kb.root_project_id, kb.name, kb.description, kb.is_default_inbox, kb.created_at, kb.updated_at\n        FROM kb_databases kb\n        JOIN \"Project\" p ON p.id = kb.root_project_id AND p.\"deletedAt\" IS NULL\n        WHERE kb.user_id = $1 AND kb.is_default_inbox = TRUE AND kb.deleted_at IS NULL\n        LIMIT 1\n        ",
   "describe": {
     "columns": [
       {
@@ -66,5 +66,5 @@
       false
     ]
   },
-  "hash": "e67ede5bf97af68f3310a7988c3f7c10bdcdf734200031ef0cf32fa3bc20d5d0"
+  "hash": "2012016a281a5433f98878ac16540cb31f4b28e2cd8f829ca1ed0cdc845ebe59"
 }

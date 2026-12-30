@@ -1,3 +1,4 @@
+import { NamedPhrase } from '@app/features/property/component/NamedPhrase';
 import { formatLocale, t } from '@app/lib/i18n';
 import { displayName, sourceUrl } from '@core/constant/brand';
 import { Button } from '@ui';
@@ -73,23 +74,29 @@ export function NativeAppAbout(props: {
       </Show>
       <SettingsRow label={t('settingsNativeApp.license')} stackOnNarrow>
         <Value>
-          {displayName} — модифицированная версия{' '}
-          <a
-            href="https://github.com/macro-inc/macro"
-            target="_blank"
-            rel="noreferrer"
-            class="underline underline-offset-2 hover:text-ink"
-          >
-            macro-inc/macro
-          </a>{' '}
-          от 12.11.2026 (
+          <NamedPhrase
+            phrase={(source) =>
+              t('settingsNativeApp.modified', { app: displayName, source })
+            }
+            name={
+              <a
+                href="https://github.com/macro-inc/macro"
+                target="_blank"
+                rel="noreferrer"
+                class="underline underline-offset-2 hover:text-ink"
+              >
+                macro-inc/macro
+              </a>
+            }
+          />{' '}
+          (
           <a
             href={sourceUrl}
             target="_blank"
             rel="noreferrer"
             class="underline underline-offset-2 hover:text-ink"
           >
-            Исходный код
+            {t('settingsNativeApp.sourceCode')}
           </a>
           ,{' '}
           <a

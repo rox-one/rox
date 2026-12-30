@@ -2,18 +2,25 @@ import type { PatchTeamRequest } from '@service-auth/generated/schemas/patchTeam
 import type { TeamWithMembers } from '@service-auth/generated/schemas/teamWithMembers';
 import { cleanup, render } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { type Ok, ok } from 'neverthrow';
+import { err, type Ok, ok } from 'neverthrow';
 import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { authKeys } from '../auth/keys';
 import { teamKeys } from './keys';
 import {
+  useCreateTeamWithInvitesMutation,
   useCurrentTeamQuery,
   usePatchTeamMutation,
   useTeamQuery,
 } from './teams';
 
-const api = vi.hoisted(() => ({ patch: vi.fn(), get: vi.fn() }));
+const api = vi.hoisted(() => ({
+  patch: vi.fn(),
+  get: vi.fn(),
+  create: vi.fn(),
+  invite: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), failure: vi.fn() }));
 const [viewer, setViewer] = createSignal('account-one');
 let client: QueryClient;
 
@@ -27,11 +34,14 @@ vi.mock('@core/context/user', () => ({
   useIsAuthenticated: () => () => true,
 }));
 vi.mock('@service-auth/client', () => ({
-  authServiceClient: { patchTeam: api.patch, getTeam: api.get },
+  authServiceClient: {
+    patchTeam: api.patch,
+    getTeam: api.get,
+    createTeam: api.create,
+    inviteToTeam: api.invite,
+  },
 }));
-vi.mock('@core/component/Toast/Toast', () => ({
-  toast: { success: vi.fn(), failure: vi.fn() },
-}));
+vi.mock('@core/component/Toast/Toast', () => ({ toast }));
 
 const TEAM: TeamWithMembers = {
   team: {
@@ -270,4 +280,54 @@ it('keeps a confirmed completion policy through refetch errors and reverses the 
     client.getQueryData<TeamWithMembers>(teamKeys.currentTeam.queryKey)?.team
       .prevent_completing_blocked_tasks
   ).toBe(false);
+});
+
+function mountCreateTeam() {
+  let mutation!: ReturnType<typeof useCreateTeamWithInvitesMutation>;
+  function Probe() {
+    mutation = useCreateTeamWithInvitesMutation();
+    return null;
+  }
+  render(() => (
+    <QueryClientProvider client={client}>
+      <Probe />
+    </QueryClientProvider>
+  ));
+  return mutation;
+}
+
+it('keeps the created team when its invites fail, and says they were not sent', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  api.create.mockResolvedValue(ok(TEAM.team));
+  api.invite.mockResolvedValue(
+    err([{ code: 'HTTP_ERROR', message: 'too many invites' }])
+  );
+  const created = await mountCreateTeam().mutateAsync({
+    name: 'Example team',
+    invites: [{ email: 'grace@example.com' }],
+  });
+  expect(created).toMatchObject({ id: 'team-one', invitesSent: false });
+  expect(toast.success).not.toHaveBeenCalled();
+  expect(toast.failure).toHaveBeenCalledOnce();
+});
+
+it('tells a taken address apart from other refusals', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  api.create.mockResolvedValue(
+    err([{ code: 'TEAM_HANDLE_TAKEN', message: 'taken' }])
+  );
+  await expect(
+    mountCreateTeam().mutateAsync({ name: 'Example team', handle: 'acme' })
+  ).rejects.toThrow();
+  expect(api.invite).not.toHaveBeenCalled();
+  const [takenText] = toast.failure.mock.lastCall ?? [];
+
+  api.create.mockResolvedValue(
+    err([{ code: 'CONFLICT', message: 'already on a team' }])
+  );
+  await expect(
+    mountCreateTeam().mutateAsync({ name: 'Example team', handle: 'acme' })
+  ).rejects.toThrow();
+  expect(toast.failure).toHaveBeenCalledTimes(2);
+  expect(toast.failure).not.toHaveBeenLastCalledWith(takenText);
 });

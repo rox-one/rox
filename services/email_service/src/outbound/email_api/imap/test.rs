@@ -204,6 +204,64 @@ async fn a_corrupt_imap_source_does_not_hide_the_other_recent_messages() {
     assert_eq!(engine.calls_to("recent_inbox").len(), 1);
 }
 
+/// The mailbox queue tries a transient failure again without end.
+#[tokio::test]
+async fn a_letter_that_stops_the_parser_is_given_up_in_the_end() {
+    let result = parse(1, || -> () { panic!("a parser gave up") }).await;
+    assert!(matches!(result, Err(EmailApiError::Permanent { .. })));
+    assert!(matches!(
+        error(models::Error::Invalid),
+        EmailApiError::Permanent { .. }
+    ));
+}
+
+/// The blocking pool's only thread is taken, so a read that finishes parsed on
+/// the async worker.
+#[test]
+fn recent_letters_are_parsed_off_the_async_worker() {
+    let letter = models::Message {
+        id: imap_engine_core::models::MessageId::new("letter").unwrap(),
+        thread_id: imap_engine_core::models::ThreadId::new("thread").unwrap(),
+        folder_id: imap_engine_core::models::FolderId::new("inbox").unwrap(),
+        flags: Vec::new(),
+        tags: Vec::new(),
+        version: "1".into(),
+        mime_base64: STANDARD.encode(b"From: sender@example.net\r\nSubject: One\r\n\r\nText"),
+        source_complete: true,
+        classification: None,
+        received_at: chrono::Utc::now(),
+        size: 60,
+        is_sent: false,
+        draft_correlation: None,
+    };
+    let engine = FakeImapEngine::new();
+    engine.reply("recent_inbox", Ok(serde_json::to_value([letter]).unwrap()));
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let db = PgPool::connect_lazy("postgres://unused@127.0.0.1:1/unused").unwrap();
+        db.close().await;
+        let gateway = gateway(engine, db);
+        let mailbox = MailboxKey {
+            link_id: Uuid::now_v7(),
+            sync_generation: 1,
+            grant_generation: 1,
+        };
+        let (release, taken) = std::sync::mpsc::channel::<()>();
+        let holder = tokio::task::spawn_blocking(move || taken.recv());
+        let mut recent = std::pin::pin!(gateway.recent(mailbox, 1));
+        let early =
+            tokio::time::timeout(std::time::Duration::from_millis(500), recent.as_mut()).await;
+        assert!(early.is_err(), "parsed on the async worker");
+        drop(release);
+        assert!(holder.await.unwrap().is_err());
+        assert_eq!(recent.await.unwrap().len(), 1);
+    });
+}
+
 async fn imap_link_with_tags(db: &PgPool) -> (Uuid, Uuid) {
     let link = Uuid::now_v7();
     sqlx::query!(

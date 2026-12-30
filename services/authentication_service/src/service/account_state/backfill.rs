@@ -100,11 +100,12 @@ struct ProfileDelta {
     unresolved: i64,
 }
 
-/// Reads the startup backfill mode from the environment. `off` or an absent
+/// Reads the startup backfill mode from the service settings. `off` or an absent
 /// value disables the one-shot entry.
 pub fn options_from_env() -> Result<Option<BackfillOptions>, AccountStateError> {
-    let mode_raw = std::env::var("ROX_ACCOUNT_STATE_BACKFILL_MODE")
+    let mode_raw = rox_env_var::optional_read_env_var("ROX_ACCOUNT_STATE_BACKFILL_MODE")
         .ok()
+        .flatten()
         .map(|value| value.trim().to_ascii_lowercase())
         .unwrap_or_default();
     if mode_raw.is_empty() || mode_raw == "off" {
@@ -115,18 +116,23 @@ pub fn options_from_env() -> Result<Option<BackfillOptions>, AccountStateError> 
             "unrecognized ROX_ACCOUNT_STATE_BACKFILL_MODE: {mode_raw}"
         ))
     })?;
-    let resume_run_id = match std::env::var("ROX_ACCOUNT_STATE_BACKFILL_RUN_ID")
+    let resume_run_id =
+        match rox_env_var::optional_read_env_var("ROX_ACCOUNT_STATE_BACKFILL_RUN_ID")
+            .ok()
+            .flatten()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+        {
+            Some(raw) => Some(Uuid::parse_str(&raw).map_err(|_| {
+                AccountStateError::Invalid(
+                    "ROX_ACCOUNT_STATE_BACKFILL_RUN_ID is not a UUID".to_owned(),
+                )
+            })?),
+            None => None,
+        };
+    let page_size = match rox_env_var::optional_read_env_var("ROX_ACCOUNT_STATE_BACKFILL_PAGE_SIZE")
         .ok()
-        .map(|value| value.trim().to_owned())
-        .filter(|value| !value.is_empty())
-    {
-        Some(raw) => Some(Uuid::parse_str(&raw).map_err(|_| {
-            AccountStateError::Invalid("ROX_ACCOUNT_STATE_BACKFILL_RUN_ID is not a UUID".to_owned())
-        })?),
-        None => None,
-    };
-    let page_size = match std::env::var("ROX_ACCOUNT_STATE_BACKFILL_PAGE_SIZE")
-        .ok()
+        .flatten()
         .map(|value| value.trim().to_owned())
         .filter(|value| !value.is_empty())
     {

@@ -6,6 +6,8 @@ import { openExternalUrl } from '@core/util/url';
 import OpenOutsideIcon from '@icon/system/regular/arrow-square-out.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import GlobeIcon from '@icon/system/regular/globe.svg';
+import { markdownToPublicText } from '@rox-one/lexical-core/utils/parsers';
+import { storageServiceClient } from '@service-storage/client';
 import { Button, CopyButton } from '@ui';
 import {
   createEffect,
@@ -96,6 +98,18 @@ type AccountProfileWire = {
 
 function authUrl(path: string): string {
   return `${SERVER_HOSTS['auth-service']}${path}`;
+}
+
+/**
+ * The text visitors will read, copied now. Undefined for a file without text,
+ * so the page keeps what it has.
+ */
+async function readPublicText(entityId: string): Promise<string | undefined> {
+  const text = await storageServiceClient.getDocumentText({
+    documentId: entityId,
+  });
+  if (text.isErr()) throw new Error('Document text could not be read');
+  return text.value == null ? undefined : markdownToPublicText(text.value);
 }
 
 export interface PublishPageSectionProps {
@@ -255,6 +269,10 @@ export function PublishPageSection(props: PublishPageSectionProps) {
 
     setSaving(true);
     try {
+      const contentSnapshot =
+        props.entityKind === 'database'
+          ? undefined
+          : await readPublicText(props.entityId);
       const response = await platformFetch(authUrl('/account/pages/publish'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -264,6 +282,7 @@ export function PublishPageSection(props: PublishPageSectionProps) {
           slug: slug().trim().toLowerCase(),
           customTitle: title().trim(),
           description: description().trim() || null,
+          contentSnapshot,
           showOnProfile: showOnProfile(),
           customDomainId: customDomainId() || null,
         }),

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE kb_databases kb\n        SET is_default_inbox = FALSE, updated_at = NOW()\n        FROM \"Project\" p\n        WHERE kb.user_id = $1\n          AND kb.is_default_inbox = TRUE\n          AND kb.deleted_at IS NULL\n          AND p.id = kb.root_project_id\n          AND p.\"deletedAt\" IS NOT NULL\n        RETURNING kb.id, kb.root_project_id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "root_project_id",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8c07de946eea10f06b435ae501a7f272ad904c33af3f2bd03d9c3cbaa16c155e"
+}

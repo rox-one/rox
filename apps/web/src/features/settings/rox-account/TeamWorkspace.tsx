@@ -11,11 +11,13 @@ import {
   SettingsRow,
   SettingsSection,
 } from '../primitives';
+import { CopyTeamInviteLinkButton } from '../TeamInviteLinkSection';
 import {
   useAccountScope,
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import { QueryNotice } from './QueryNotice';
 import type { TeamWorkspaceSnapshot } from './types';
 import { formatBytes, projectSafeTeamWorkspace } from './types';
 
@@ -31,6 +33,9 @@ function refusalText(error: unknown) {
     .with('already_in_team', () => t('roxAccount.teamWorkspaceErrorInTeam'))
     .with('applicant_already_in_team', () =>
       t('roxAccount.teamWorkspaceErrorApplicantInTeam')
+    )
+    .with('applicant_inactive', () =>
+      t('roxAccount.teamWorkspaceErrorApplicantInactive')
     )
     .with('coordinated_billing_required', () =>
       t('roxAccount.teamWorkspaceErrorBilling')
@@ -58,7 +63,6 @@ export function TeamWorkspace() {
   const [createName, setCreateName] = useScopedDraft(() => '');
   const [createHandle, setCreateHandle] = useScopedDraft(() => '');
   const [joinInvite, setJoinInvite] = useScopedDraft(() => '');
-  const [copiedInvite, setCopiedInvite] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
 
   const handleCreateTeam = async () => {
@@ -127,11 +131,6 @@ export function TeamWorkspace() {
       req.finish();
       setBusy(false);
     }
-  };
-
-  const copyInvite = async (url: string) => {
-    await navigator.clipboard.writeText(url);
-    setCopiedInvite(true);
   };
 
   return (
@@ -245,10 +244,12 @@ export function TeamWorkspace() {
           </div>
         </Show>
 
+        <Show when={query.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
+        </Show>
+
         <Show when={query.data()}>
           {(workspace) => {
-            const inviteUrl = () =>
-              `https://rox.one/@${workspace().handle}/join/${workspace().inviteCode}`;
             const reviewsApplications = () =>
               workspace().viewerRole !== 'member';
 
@@ -309,22 +310,10 @@ export function TeamWorkspace() {
                         <SettingsRow
                           stackOnNarrow
                           label={t('roxAccount.teamWorkspaceInviteLinkLabel')}
-                          description={inviteUrl()}
                         >
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              fireAndForget(
-                                copyInvite(inviteUrl()),
-                                'rox-copy-team-invite'
-                              )
-                            }
-                          >
-                            {copiedInvite()
-                              ? t('roxAccount.copied')
-                              : t('roxAccount.copy')}
-                          </Button>
+                          <CopyTeamInviteLinkButton
+                            teamId={workspace().teamId}
+                          />
                         </SettingsRow>
                       </Show>
                       <Show when={reviewsApplications()}>

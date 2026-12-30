@@ -158,11 +158,21 @@ test('a compact table shows its text in regular weight, as a markdown table does
       .getByRole('button', { name: 'Title: Task 1. Click to edit' })
       .getByText('Task 1', { exact: true });
     await expect(cell).toBeVisible();
-    return cell.evaluate((element) => getComputedStyle(element).fontWeight);
+    return cell.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        shown: style.fontWeight,
+        regular: style.getPropertyValue('--font-weight-normal').trim(),
+        medium: style.getPropertyValue('--font-weight-medium').trim(),
+      };
+    });
   };
 
   // A table on a page sits beside markdown tables, whose body text is
   // regular; the full database grid keeps its medium text.
-  expect(await weight('mode=compact&rows=3')).toBe('400');
-  expect(await weight('rows=3')).toBe('500');
+  const compact = await weight('mode=compact&rows=3');
+  expect(compact.shown).toBe(compact.regular);
+  const full = await weight('rows=3');
+  expect(full.shown).toBe(full.medium);
+  expect(full.medium).not.toBe(full.regular);
 });

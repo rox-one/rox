@@ -5,7 +5,7 @@ import FolderSimpleIcon from '@icon/system/regular/folder-simple.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import { Button } from '@ui';
-import { For, onCleanup, onMount, Show } from 'solid-js';
+import { For, onCleanup, onMount, Show, untrack } from 'solid-js';
 import { useKb } from '../context/KbContext';
 import { kbLocalFolderSync } from '../core/local-folder-sync';
 
@@ -13,9 +13,10 @@ import { kbLocalFolderSync } from '../core/local-folder-sync';
  * Desktop-only nav section: folders indexed in place by the desktop app. Mounting
  * it subscribes to the native watcher and reconciles edits made while it was closed.
  */
-export function KbLocalFolders() {
+export function KbLocalFolders(props: { accountId: string }) {
   const kb = useKb();
-  const sync = kbLocalFolderSync();
+  const sync = kbLocalFolderSync(untrack(() => props.accountId));
+  const showSyncError = () => toast.failure(t('kb.localFolderSyncError'));
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -25,19 +26,16 @@ export function KbLocalFolders() {
       stop?.();
     });
     sync
-      .start()
+      .start(showSyncError)
       .then((release) => {
         if (disposed) release();
         else stop = release;
       })
-      .catch(() => toast.failure(t('kb.localFolderSyncError')));
+      .catch(showSyncError);
   });
 
   const run = (task: () => Promise<unknown>) =>
-    fireAndForget(
-      task().catch(() => toast.failure(t('kb.localFolderSyncError'))),
-      'kb'
-    );
+    fireAndForget(task().catch(showSyncError), 'kb');
 
   return (
     <div class="flex flex-col gap-1" data-testid="kb-local-folders">

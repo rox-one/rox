@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, type Page, test } from '@playwright/test';
+import { saveCopy } from './save-copy';
 
 const KITCHEN_SINK = 'generated/kitchen-sink-financial.pptx';
 /** Slide 1's title (shape 2), in slide points. */
 const TITLE = { x: 480, y: 226 };
 
 async function open(page: Page) {
-  await page.goto(`/?deck=${encodeURIComponent(KITCHEN_SINK)}&autosave=0`);
+  await page.goto(`/?deck=${encodeURIComponent(KITCHEN_SINK)}`);
   await expect(page.getByTestId('pptx-editor')).toBeVisible();
   await expect(page.getByTestId('pptx-thumbnail').first()).toBeVisible();
 }
@@ -111,6 +112,8 @@ test('the font size box steps through the standard sizes', async ({ page }) => {
   await open(page);
   await selectTitle(page);
   const size = page.getByTestId('pptx-font-size');
+  // The selected text's size shows once its layout has loaded.
+  await expect(size).toHaveValue('44');
   await size.fill('20');
   await size.press('Enter');
   await expect
@@ -212,9 +215,7 @@ test('a picked Google font downloads before it applies, and a deck naming it loa
     release = resolve;
   });
   const google = await serveGoogleFonts(page, held);
-  await page.goto(
-    `/?deck=${encodeURIComponent(KITCHEN_SINK)}&autosave=0&googleFonts`
-  );
+  await page.goto(`/?deck=${encodeURIComponent(KITCHEN_SINK)}&googleFonts`);
   await expect(page.getByTestId('pptx-editor')).toBeVisible();
   await expect(page.getByTestId('pptx-thumbnail').first()).toBeVisible();
   // Not installed: drawn with the generic sans until downloaded.
@@ -239,13 +240,7 @@ test('a picked Google font downloads before it applies, and a deck naming it loa
   });
 
   // A deck that names Inter downloads it as it opens.
-  await page.keyboard.press('ControlOrMeta+s');
-  await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.saves()))
-    .toBe(1);
-  const bytes = await page.evaluate(() =>
-    Array.from(window.pptxFixture.saved() ?? [])
-  );
+  const saved = await saveCopy(page);
   const context = await browser.newContext();
   try {
     const other = await context.newPage();
@@ -255,7 +250,7 @@ test('a picked Google font downloads before it applies, and a deck naming it loa
       name: 'inter.pptx',
       mimeType:
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      buffer: Buffer.from(bytes),
+      buffer: saved,
     });
     await expect(other.getByText('inter.pptx', { exact: true })).toBeVisible();
     await expect(other.getByTestId('pptx-editor')).toBeVisible();

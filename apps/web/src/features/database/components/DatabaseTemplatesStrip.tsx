@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePreference } from '@app/preferences/use-preference';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import DatabaseIcon from '@icon/system/regular/database.svg';
@@ -7,53 +8,23 @@ import PushPinSlashIcon from '@icon/system/regular/push-pin-slash.svg';
 import TableIcon from '@icon/system/regular/table.svg';
 import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { type Component, createMemo, For, Show } from 'solid-js';
+import {
+  DATABASE_TEMPLATES,
+  type DatabaseTemplate,
+  type DatabaseTemplateId,
+} from '../core/database-templates';
 
 export const PINNED_BASES_STORAGE_KEY = 'macro:drive:pinned-bases:v1';
 
-export type DatabaseTemplateId =
-  | 'sales-crm'
-  | 'roadmap-okr'
-  | 'hiring'
-  | 'content-plan';
-
-export type DatabaseTemplate = {
-  id: DatabaseTemplateId;
-  title: string;
-  description: string;
-  fields: readonly string[];
-  icon: Component<{ class?: string; 'aria-hidden'?: boolean }>;
+const TEMPLATE_ICONS: Record<
+  DatabaseTemplateId,
+  Component<{ class?: string; 'aria-hidden'?: boolean }>
+> = {
+  'sales-crm': TableIcon,
+  'roadmap-okr': KanbanIcon,
+  hiring: UserPlusIcon,
+  'content-plan': CalendarBlankIcon,
 };
-
-export const DATABASE_TEMPLATES: readonly DatabaseTemplate[] = [
-  {
-    id: 'sales-crm',
-    title: 'Продажи и CRM',
-    description: 'Сделки, этапы воронки, суммы и ответственные',
-    fields: ['Компания', 'Этап', 'Сумма', 'Ответственный'],
-    icon: TableIcon,
-  },
-  {
-    id: 'roadmap-okr',
-    title: 'Роудмап и OKR',
-    description: 'Цели квартала, инициативы и прогресс выполнения',
-    fields: ['Цель', 'Квартал', 'Прогресс', 'Статус'],
-    icon: KanbanIcon,
-  },
-  {
-    id: 'hiring',
-    title: 'Найм',
-    description: 'Кандидаты, вакансии, этапы интервью и фидбек',
-    fields: ['Кандидат', 'Роль', 'Этап', 'Оценка'],
-    icon: UserPlusIcon,
-  },
-  {
-    id: 'content-plan',
-    title: 'Контент-план',
-    description: 'Публикации, каналы, даты выхода и редактура',
-    fields: ['Тема', 'Канал', 'Дата', 'Статус'],
-    icon: CalendarBlankIcon,
-  },
-];
 
 export type PinnedBaseSummary = {
   id: string;
@@ -84,7 +55,7 @@ export function usePinnedBases() {
 }
 
 export type DatabaseTemplatesStripProps = {
-  onSelectTemplate?: (template: DatabaseTemplate) => void;
+  onSelectTemplate: (template: DatabaseTemplate) => void;
   /** Optional list of workspace bases for rendering the pinned bases helper section. */
   bases?: readonly PinnedBaseSummary[];
   onOpenBase?: (baseId: string) => void;
@@ -107,22 +78,24 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
 
   return (
     <section
-      aria-label="Шаблоны баз"
+      aria-label={t('drive.baseTemplates')}
       class={`flex flex-col gap-3 ${props.class ?? ''}`}
     >
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-xs font-medium text-ink-muted">Шаблоны баз</h2>
+        <h2 class="text-xs font-medium text-ink-muted">
+          {t('drive.baseTemplates')}
+        </h2>
       </div>
 
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <For each={DATABASE_TEMPLATES}>
           {(template) => {
-            const Icon = template.icon;
+            const Icon = TEMPLATE_ICONS[template.id];
             return (
               <button
                 type="button"
                 data-template-id={template.id}
-                onClick={() => props.onSelectTemplate?.(template)}
+                onClick={() => props.onSelectTemplate(template)}
                 class="group flex flex-col gap-2 rounded-xl border border-card-line bg-card-fill p-3 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
               >
                 <span class="flex size-8 items-center justify-center rounded-lg border border-card-line bg-card-fill text-ink-muted transition-colors group-hover:text-ink">
@@ -130,17 +103,22 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                 </span>
                 <div class="flex flex-col gap-0.5">
                   <span class="text-sm font-medium text-ink">
-                    {template.title}
+                    {t(template.title)}
                   </span>
                   <span class="text-xs leading-snug text-ink-extra-muted">
-                    {template.description}
+                    {t(template.description)}
                   </span>
                 </div>
                 <div class="flex flex-wrap gap-1 pt-0.5">
-                  <For each={template.fields}>
+                  <For
+                    each={[
+                      template.titleField,
+                      ...template.fields.map((field) => field.label),
+                    ]}
+                  >
                     {(field) => (
                       <span class="rounded-md bg-hover px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
-                        {field}
+                        {t(field)}
                       </span>
                     )}
                   </For>
@@ -153,12 +131,12 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
 
       <Show when={pinnedBases().length > 0}>
         <section
-          aria-label="Закреплённые базы"
+          aria-label={t('drive.pinnedBases')}
           class="flex flex-col gap-1.5 pt-1"
         >
           <div class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
             <PushPinIcon aria-hidden="true" class="size-3.5" />
-            <span>Закреплённые базы</span>
+            <span>{t('drive.pinnedBases')}</span>
           </div>
           <div class="flex flex-wrap gap-2">
             <For each={pinnedBases()}>
@@ -182,7 +160,7 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                   </button>
                   <button
                     type="button"
-                    aria-label={`Открепить базу ${base.name}`}
+                    aria-label={t('drive.unpinBase', { name: base.name })}
                     onClick={() => togglePin(base.id)}
                     class="inline-flex size-5 items-center justify-center rounded text-ink-extra-muted hover:bg-hover hover:text-ink"
                   >

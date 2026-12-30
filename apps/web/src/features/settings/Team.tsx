@@ -398,9 +398,7 @@ export function CreateTeamDialog(props: {
       return true;
     }
     if (!isAllowedHandle(normalized)) {
-      setTeamHandleError(
-        '3–32 символа: латиница a–z, цифры, точка, дефис или подчёркивание; без системных имён'
-      );
+      setTeamHandleError(t('settingsTeam.handleInvalid'));
       return false;
     }
     setTeamHandleError(undefined);
@@ -569,7 +567,11 @@ export function CreateTeamDialog(props: {
               class="w-full"
               options={TEAM_STORAGE_CONTRIBUTION_OPTIONS.map((option) => ({
                 value: String(option.bytes),
-                label: option.label,
+                label: option.gigabytes
+                  ? t('settingsTeam.storageAmount', {
+                      amount: option.gigabytes,
+                    })
+                  : t('settingsTeam.storageNone'),
               }))}
               value={String(storageContributionCapBytes())}
               onChange={(bytes) =>
@@ -630,15 +632,12 @@ export function CreateTeamDialog(props: {
  */
 export function InviteToTeamDialog(props: {
   teamId: string;
-  /** Optional public `@handle` of the team for v2 invite URLs. */
-  teamHandle?: string | null;
   /** Team admins and owners may reset or turn off the invite link. */
   canManageLink: boolean;
   open: boolean;
   onClose: () => void;
 }) {
   const inviteToTeamMutation = useInviteToTeamMutation();
-  const resolvedTeamHandle = () => props.teamHandle ?? null;
   // The addresses just invited; set once sending succeeds to show the
   // heads-up step.
   const [sent, setSent] = createSignal<string[]>();
@@ -714,7 +713,6 @@ export function InviteToTeamDialog(props: {
           {(emails) => (
             <InviteHeadsUpStep
               teamId={props.teamId}
-              teamHandle={resolvedTeamHandle()}
               emails={emails()}
               onDone={close}
             />
@@ -725,7 +723,6 @@ export function InviteToTeamDialog(props: {
             <div class="flex flex-col gap-5 px-5 py-5">
               <TeamInviteLinkSection
                 teamId={props.teamId}
-                teamHandle={resolvedTeamHandle()}
                 canManage={props.canManageLink}
               />
               <div class="h-px shrink-0 bg-edge-muted" />
@@ -783,7 +780,6 @@ export function InviteToTeamDialog(props: {
  */
 function InviteHeadsUpStep(props: {
   teamId: string;
-  teamHandle?: string | null;
   emails: string[];
   onDone: () => void;
 }) {
@@ -811,10 +807,7 @@ function InviteHeadsUpStep(props: {
         </div>
       </Panel.Body>
       <Panel.Footer class="justify-end gap-2 px-4 py-3">
-        <CopyTeamInviteLinkButton
-          teamId={props.teamId}
-          teamHandle={props.teamHandle}
-        />
+        <CopyTeamInviteLinkButton teamId={props.teamId} />
         <Button variant="primary" onClick={() => props.onDone()}>
           {t('settingsTeam.done')}
         </Button>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePreference } from '@app/lib/preferences/use-preference';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -59,7 +60,7 @@ export function ChannelPinnedContacts(props: ChannelPinnedContactsProps) {
     <Show when={items().length > 0 || props.onAddClick !== undefined}>
       <div
         role="group"
-        aria-label="Закреплённые контакты"
+        aria-label={t('channelPins.contacts')}
         class={cn(
           'scrollbar-hidden flex w-full items-center gap-2 overflow-x-auto overscroll-x-contain py-1',
           props.class
@@ -85,7 +86,7 @@ export function ChannelPinnedContacts(props: ChannelPinnedContactsProps) {
                   </Show>
                   <Show when={contact.unread}>
                     <span
-                      aria-label="Непрочитанное"
+                      aria-label={t('channelPins.contactUnread')}
                       class="absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-panel bg-accent"
                     />
                   </Show>
@@ -96,7 +97,9 @@ export function ChannelPinnedContacts(props: ChannelPinnedContactsProps) {
               </button>
               <button
                 type="button"
-                aria-label={`Открепить ${contact.name}`}
+                aria-label={t('channelPins.contactUnpin', {
+                  name: contact.name,
+                })}
                 class="absolute -top-0.5 -right-0.5 hidden size-4 items-center justify-center rounded-full bg-surface-2 text-ink-muted hover:text-ink group-hover:flex group-focus-within:flex"
                 onClick={(event) => handleUnpin(contact.id, event)}
               >
@@ -109,14 +112,16 @@ export function ChannelPinnedContacts(props: ChannelPinnedContactsProps) {
           {(onAdd) => (
             <button
               type="button"
-              aria-label="Закрепить контакт"
+              aria-label={t('channelPins.contactPin')}
               class="flex shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-0.5 text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
               onClick={() => onAdd()()}
             >
               <span class="grid size-10 place-items-center rounded-full border border-dashed border-edge-muted bg-surface-1">
                 <PlusIcon class="size-4" />
               </span>
-              <span class="text-[11px] leading-tight">Добавить</span>
+              <span class="text-[11px] leading-tight">
+                {t('channelPins.contactAdd')}
+              </span>
             </button>
           )}
         </Show>

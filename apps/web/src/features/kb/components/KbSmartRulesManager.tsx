@@ -56,7 +56,10 @@ export interface KbSmartRulesManagerProps {
   groups: readonly KbGroupLike[];
   routines: readonly KbRoutineOption[];
   isLoading?: boolean;
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   isMutating?: boolean;
+  /** Rejects when the rule was not saved; the form then keeps its input. */
   onCreateRule: (draft: {
     databaseId: string;
     name: string;
@@ -158,16 +161,21 @@ export function KbSmartRulesManager(props: KbSmartRulesManagerProps) {
       return;
     }
     setValidationError('');
-    await props.onCreateRule({
-      databaseId: props.databaseId,
-      name: trimmedName,
-      enabled: true,
-      triggerKind: triggerKind(),
-      scheduleIntervalMinutes:
-        triggerKind() === 'scheduled' ? intervalMinutes() : undefined,
-      filterQuery: filterQuery().trim(),
-      actions,
-    });
+    try {
+      await props.onCreateRule({
+        databaseId: props.databaseId,
+        name: trimmedName,
+        enabled: true,
+        triggerKind: triggerKind(),
+        scheduleIntervalMinutes:
+          triggerKind() === 'scheduled' ? intervalMinutes() : undefined,
+        filterQuery: filterQuery().trim(),
+        actions,
+      });
+    } catch {
+      setValidationError(t('kb.saveError'));
+      return;
+    }
     setName('');
     setFilterQuery('');
     setAddTagsRaw('');
@@ -204,7 +212,28 @@ export function KbSmartRulesManager(props: KbSmartRulesManagerProps) {
           </Skeleton.Root>
         </Show>
 
-        <Show when={!props.isLoading && props.rules.length === 0}>
+        <Show when={props.loadFailed}>
+          <div
+            class="flex items-center justify-between gap-2 text-xs text-ink-muted"
+            data-testid="kb-smart-rules-load-error"
+          >
+            <span>{t('kb.loadError')}</span>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => props.onRetryLoad?.()}
+            >
+              {t('kb.retry')}
+            </Button>
+          </div>
+        </Show>
+
+        <Show
+          when={
+            !props.isLoading && !props.loadFailed && props.rules.length === 0
+          }
+        >
           <p
             class="rounded-md border border-card-line bg-(--card-fill,var(--color-hover)) px-3 py-2 text-xs text-ink-muted"
             data-testid="kb-smart-rules-empty"

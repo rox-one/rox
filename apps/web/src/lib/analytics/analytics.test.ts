@@ -194,6 +194,32 @@ describe('Meta pixel platform support', () => {
   });
 });
 
+describe('page without the Google tag and Meta pixel', () => {
+  it('keeps PostHog identity, page views and sign-out working', async () => {
+    // Neither script loads without its id, so neither global exists.
+    vi.stubEnv('VITE_ROX_META_PIXEL_ID', '');
+    vi.stubGlobal('gtag', undefined);
+    vi.stubGlobal('fbq', undefined);
+    mocks.metaHost = 'rox.one';
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { analytics } = await import('./analytics');
+
+    analytics.track('test_event', {}, ['meta-pixel', 'ga', 'posthog']);
+    analytics.trackGoogleConversion('signup');
+    analytics.identify('test-user', {});
+    analytics.pageView('Inbox');
+    analytics.reset();
+
+    expect(mocks.identify).toHaveBeenCalledWith('test-user', {});
+    expect(mocks.capture).toHaveBeenCalledWith(
+      '$pageview',
+      expect.objectContaining({ $title: 'Inbox' })
+    );
+    expect(mocks.reset).toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
 describe('self-hosted release, a local-only bundle that keeps DEV', () => {
   beforeEach(() => {
     vi.stubEnv('DEV', true);

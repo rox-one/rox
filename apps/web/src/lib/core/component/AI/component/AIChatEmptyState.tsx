@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CheckIcon from '@icon/system/bold/check-bold.svg?component-solid';
 import ClipboardIcon from '@icon/system/bold/clipboard-bold.svg?component-solid';
 import { Button } from '@ui';
@@ -16,9 +17,9 @@ export function AiChatEmptyState() {
             <div class="mb-2 inline-flex items-center rounded-xs border border-accent/20 bg-accent/10 px-2 py-1 text-xs text-accent">
               Rox MCP
             </div>
-            <h2 class="text-xl/tight">Подключите ИИ к Rox</h2>
+            <h2 class="text-xl/tight">{t('settingsAgents.mcpPromptTitle')}</h2>
             <p class="mt-2 max-w-[56ch] text-sm/6 text-ink-muted">
-              Используйте Rox с вашим любимым ИИ-клиентом или редактором кода
+              {t('settingsAgents.mcpPromptBody')}
             </p>
           </div>
         </div>
@@ -38,12 +39,12 @@ export function AiChatEmptyState() {
                     {copiedKey() === item.key ? (
                       <>
                         <CheckIcon class="size-3.5" />
-                        Copied
+                        {t('common.copied')}
                       </>
                     ) : (
                       <>
                         <ClipboardIcon class="size-3.5" />
-                        Copy
+                        {t('settingsAgents.mcpCopy')}
                       </>
                     )}
                   </Button>
@@ -59,11 +60,11 @@ export function AiChatEmptyState() {
         <div class="overflow-hidden rounded-md border border-edge-muted bg-surface/70">
           <div class="flex items-center justify-between gap-3 border-b border-edge-muted px-4 py-2">
             <span class="text-sm text-ink-muted">
-              Or configure in your favorite IDE
+              {t('settingsAgents.mcpEditorTitle')}
             </span>
             <div class="flex items-center gap-3">
               <span class="text-xs text-ink-muted">
-                Paste under `mcpServers`
+                {t('settingsAgents.mcpEditorHint')}
               </span>
               <Button
                 variant={copiedKey() === 'json' ? 'secondary' : 'ghost'}
@@ -74,12 +75,12 @@ export function AiChatEmptyState() {
                 {copiedKey() === 'json' ? (
                   <>
                     <CheckIcon class="size-3.5" />
-                    Copied
+                    {t('common.copied')}
                   </>
                 ) : (
                   <>
                     <ClipboardIcon class="size-3.5" />
-                    Copy
+                    {t('settingsAgents.mcpCopy')}
                   </>
                 )}
               </Button>

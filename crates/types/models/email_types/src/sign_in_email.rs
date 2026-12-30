@@ -47,7 +47,7 @@ pub fn is_macro_sign_in_sender(sender: &str) -> bool {
 #[must_use]
 pub fn is_macro_sign_in_eml(raw: &[u8]) -> bool {
     use mailparse::MailHeaderMap as _;
-    let Ok((headers, _)) = mailparse::parse_headers(raw) else {
+    let Ok((headers, _)) = email_utils::mime::parse_headers(raw) else {
         return false;
     };
     headers

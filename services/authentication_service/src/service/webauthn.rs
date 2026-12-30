@@ -146,7 +146,7 @@ impl WebAuthnConfig {
         }
     }
 
-    /// Reads Relying Party origin and RP ID from environment variables.
+    /// Reads Relying Party origin and RP ID from the service settings.
     ///
     /// Precedence:
     /// - Origin: `ROX_WEBAUTHN_ORIGIN`, then `FRONTEND_ORIGIN`, then environment default
@@ -154,30 +154,25 @@ impl WebAuthnConfig {
     ///   `http://localhost:3000` in local).
     /// - RP ID: `ROX_WEBAUTHN_RP_ID`, else hostname of `expected_origin`.
     pub fn from_env() -> Self {
+        let setting = |key| rox_env_var::optional_read_env_var(key).ok().flatten();
         let default_origin = match Environment::new_or_prod() {
             Environment::Production => "https://app.rox.one".to_string(),
             Environment::Develop => "https://dev.rox.one".to_string(),
             Environment::Local => {
-                let port = std::env::var("FRONTEND_PORT").unwrap_or_else(|_| "3000".to_string());
+                let port = setting("FRONTEND_PORT").unwrap_or_else(|| "3000".to_string());
                 format!("http://localhost:{port}")
             }
         };
 
-        let raw_origin = std::env::var("ROX_WEBAUTHN_ORIGIN")
-            .ok()
+        let raw_origin = setting("ROX_WEBAUTHN_ORIGIN")
             .filter(|v| !v.trim().is_empty())
-            .or_else(|| {
-                std::env::var("FRONTEND_ORIGIN")
-                    .ok()
-                    .filter(|v| !v.trim().is_empty())
-            })
+            .or_else(|| setting("FRONTEND_ORIGIN").filter(|v| !v.trim().is_empty()))
             .unwrap_or(default_origin);
 
         let expected_origin =
             normalize_origin(&raw_origin).unwrap_or_else(|| "https://app.rox.one".to_string());
 
-        let rp_id = std::env::var("ROX_WEBAUTHN_RP_ID")
-            .ok()
+        let rp_id = setting("ROX_WEBAUTHN_RP_ID")
             .filter(|v| !v.trim().is_empty())
             .or_else(|| {
                 url::Url::parse(&expected_origin)
@@ -188,8 +183,7 @@ impl WebAuthnConfig {
             .trim()
             .to_ascii_lowercase();
 
-        let require_user_verification = std::env::var("ROX_WEBAUTHN_REQUIRE_UV")
-            .ok()
+        let require_user_verification = setting("ROX_WEBAUTHN_REQUIRE_UV")
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("true") || v.trim() == "1");
 
         Self {

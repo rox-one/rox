@@ -98,6 +98,9 @@ export default {
   deleted: 'Team deleted',
   deleteFailed: 'Failed to delete team',
   createdInvited: 'Team created and invitations sent',
+  createdNotInvited:
+    'Team created, but the invitations were not sent. Send them again in team settings.',
+  handleTaken: 'This address is already taken. Choose another one.',
   invitedYou: '{{name}} invited you to join a team',
   asRole: 'Role: {{role}}',
   sendInvites: {
@@ -153,4 +156,8 @@ export default {
   storageShare: 'Contribution to the team drive',
   storageShareText:
     'The team gets a 10 GB base drive. Your personal quota is never used without your consent.',
+  handleInvalid:
+    '3–32 characters: letters a–z, digits, a dot, a hyphen, or an underscore; no system names',
+  storageNone: '0 GB (give nothing, only the team’s own 10 GB)',
+  storageAmount: '{{amount}} GB from your personal storage',
 };

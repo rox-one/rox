@@ -25,6 +25,7 @@ use user_quota::storage_quota::{
 use uuid::Uuid;
 
 use super::owner_change::{Change, ChangeError};
+use super::owner_membership::lock_error;
 use super::owner_reporting::SOURCE_STALE_AFTER;
 use super::{owner_incidents, owner_probe};
 
@@ -1091,6 +1092,17 @@ pub(crate) async fn prepare(
     if !confirm || team_id.is_nil() || account_id.is_nil() || cap_bytes < 0 {
         return Err(ChangeError::Invalid);
     }
+    // Leaving or deleting a team takes its row `FOR UPDATE` before it takes the
+    // storage back, so an overlapping departure runs before this check or after
+    // the write. The owner journal is locked here: do not wait for the team.
+    sqlx::query("SELECT id FROM team WHERE id = $1 FOR KEY SHARE NOWAIT")
+        .bind(team_id)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(lock_error)?;
+    if !is_member(conn, team_id, account_id).await? {
+        return Err(ChangeError::Missing);
+    }
     let before = contribution_snapshot(conn, team_id, account_id).await?;
     let predicted = predict_contribution(conn, team_id, account_id, cap_bytes).await?;
     let writes = if predicted.deficit_bytes > 0 {
@@ -1128,6 +1140,22 @@ pub(crate) async fn prepare(
             cap_bytes,
         },
     ))
+}
+
+async fn is_member(
+    conn: &mut PgConnection,
+    team_id: Uuid,
+    account_id: Uuid,
+) -> Result<bool, ChangeError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM account_user_links l
+                        JOIN team_user m ON m.user_id = l.user_profile_id
+                        WHERE l.account_id = $1 AND m.team_id = $2)",
+    )
+    .bind(account_id)
+    .bind(team_id)
+    .fetch_one(conn)
+    .await?)
 }
 
 struct ContributionSnapshot {

@@ -1,5 +1,6 @@
 import type { AppEventNames, AppEvents } from '@app/lib/analytics/app-events';
 import {
+  GOOGLE_ADS_ID,
   type GoogleConversionAction,
   googleConversionSendTo,
 } from '@app/lib/analytics/googleConversions';
@@ -119,7 +120,8 @@ interface PageViewOptions {
   location?: string;
 }
 
-const GA_ID = (import.meta.env.VITE_ROX_GA_ID ?? '');
+const GA_ID = import.meta.env.VITE_ROX_GA_ID ?? '';
+const META_PIXEL_ID = import.meta.env.VITE_ROX_META_PIXEL_ID ?? '';
 
 /**
  * Reads `LOCAL_ONLY` safely even when `featureFlags.ts` imports `analytics`
@@ -136,6 +138,14 @@ function isLocalOnly(): boolean {
 /** Local product builds do not load the company Google tag or pixel. */
 const companyPixelsEnabled = () =>
   !isLocalOnly() && import.meta.env.VITE_LOCAL_STACK !== 'true';
+
+/**
+ * Whether the page has the Google tag. A build without an id and a page opened
+ * on a private call never define `gtag`, and calling it there would skip the
+ * PostHog calls that follow.
+ */
+const googleTagEnabled = () =>
+  companyPixelsEnabled() && typeof gtag === 'function';
 
 // Meta Pixel distinguishes standard events (fbq('track', ...)) from custom
 // events (fbq('trackCustom', ...)). Calling `track` with a non-standard name
@@ -290,6 +300,8 @@ const createAnalytics = () => {
   // this bundle was built for production.
   const metaPixelEnabled =
     !isTauri() && isProductionMetaHost(window.location.hostname);
+  const metaPixelLoaded = () =>
+    companyPixelsEnabled() && metaPixelEnabled && typeof fbq === 'function';
 
   const initializeProviders = () => {
     if (disabled) return;
@@ -320,11 +332,11 @@ const createAnalytics = () => {
     try {
       match(provider)
         .with('ga', () => {
-          if (!companyPixelsEnabled()) return;
+          if (!googleTagEnabled()) return;
           gtag('event', event, enriched);
         })
         .with('meta-pixel', () => {
-          if (!companyPixelsEnabled() || !metaPixelEnabled) return;
+          if (!metaPixelLoaded()) return;
           const fbqMethod = META_STANDARD_EVENTS.has(event)
             ? 'track'
             : 'trackCustom';
@@ -403,7 +415,7 @@ const createAnalytics = () => {
     action: GoogleConversionAction,
     data?: { value?: number; currency?: string; transaction_id?: string }
   ) => {
-    if (disabled || !companyPixelsEnabled()) return;
+    if (disabled || !googleTagEnabled() || !GOOGLE_ADS_ID) return;
 
     try {
       gtag('event', 'conversion', {
@@ -424,19 +436,18 @@ const createAnalytics = () => {
     const personId = hashEmails(userID);
 
     try {
-      if (companyPixelsEnabled()) {
+      if (googleTagEnabled()) {
         gtag('config', GA_ID, {
           user_id: userID,
           ...(email && { email }),
           ...(rest.os && { os: rest.os }),
         });
-
-        if (metaPixelEnabled) {
-          fbq('init', (import.meta.env.VITE_ROX_META_PIXEL_ID ?? ''), {
-            external_id: userID,
-            em: email || undefined,
-          });
-        }
+      }
+      if (metaPixelLoaded()) {
+        fbq('init', META_PIXEL_ID, {
+          external_id: userID,
+          em: email || undefined,
+        });
       }
 
       if (setOnce && Object.keys(setOnce).length > 0) {
@@ -525,7 +536,7 @@ const createAnalytics = () => {
     if (disabled) return;
 
     try {
-      if (companyPixelsEnabled()) gtag('config', GA_ID, { user_id: undefined });
+      if (googleTagEnabled()) gtag('config', GA_ID, { user_id: undefined });
 
       // `posthog.reset()` clears the persisted groups.
       syncedTeamGroupKey = undefined;
@@ -552,7 +563,7 @@ const createAnalytics = () => {
     const environment = getEnvironment();
 
     try {
-      if (companyPixelsEnabled()) {
+      if (googleTagEnabled()) {
         gtag('event', 'page_view', {
           [DEVICE_PROPERTY]: deviceType,
           [ENVIRONMENT_PROPERTY]: environment,
@@ -560,14 +571,13 @@ const createAnalytics = () => {
           page_location: pageLocation,
           page_path: pagePath,
         });
-
-        if (metaPixelEnabled) {
-          fbq('track', 'PageView', {
-            [DEVICE_PROPERTY]: deviceType,
-            [ENVIRONMENT_PROPERTY]: environment,
-            content_name: pageTitle,
-          });
-        }
+      }
+      if (metaPixelLoaded()) {
+        fbq('track', 'PageView', {
+          [DEVICE_PROPERTY]: deviceType,
+          [ENVIRONMENT_PROPERTY]: environment,
+          content_name: pageTitle,
+        });
       }
 
       posthog.capture('$pageview', {

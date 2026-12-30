@@ -1047,6 +1047,100 @@ async fn security_acl_tags_smart_groups_and_unfiled_custom_db_invariants(pool: P
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn an_inbox_in_the_trash_is_replaced_and_keeps_only_its_trashed_records(pool: PgPool) {
+    insert_user(&pool, ALICE).await;
+    let svc = KbServiceImpl::in_memory(PgKbRepo::new(pool.clone()));
+    let note = |title: &str| CreateKbRecordCommand {
+        title: Some(title.to_string()),
+        file_type: Some("md".to_string()),
+        content: Some(format!("# {title}")),
+        ..CreateKbRecordCommand::default()
+    };
+    let trashed = svc.create_record(ALICE, note("Trashed")).await.unwrap();
+    let live = svc.create_record(ALICE, note("Live")).await.unwrap();
+    let restored = svc.create_record(ALICE, note("Restored")).await.unwrap();
+    let old_id = svc.bootstrap(ALICE).await.unwrap().default_database_id;
+    insert_user(&pool, BOB).await;
+    share_database(&pool, old_id, BOB).await;
+    let access_from_the_folder = sqlx::query(
+        r#"INSERT INTO entity_access
+               (entity_id, entity_type, source_id, source_type, access_level, granted_from_project_id)
+           SELECT $1, 'document', $3, 'user', 'edit', root_project_id
+           FROM kb_databases WHERE id = $2"#,
+    )
+    .bind(Uuid::parse_str(&live.id).unwrap())
+    .bind(old_id)
+    .bind(BOB)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(access_from_the_folder.rows_affected(), 1);
+
+    // The folder and one record go to the trash. One record came after that,
+    // and one was restored alone, which takes it out of the folder.
+    sqlx::query(
+        r#"UPDATE "Project" SET "deletedAt" = NOW()
+           WHERE id = (SELECT root_project_id FROM kb_databases WHERE id = $1)"#,
+    )
+    .bind(old_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(r#"UPDATE "Document" SET "deletedAt" = NOW() WHERE id = $1"#)
+        .bind(&trashed.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kb_record_meta SET inbox_state = 'archived' WHERE document_id = $1")
+        .bind(&restored.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(r#"UPDATE "Document" SET "projectId" = NULL WHERE id = $1"#)
+        .bind(&restored.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let boot = svc.bootstrap(ALICE).await.unwrap();
+    assert_ne!(boot.default_database_id, old_id);
+    assert_eq!(boot.databases.len(), 1);
+    assert_eq!(boot.databases[0].id, boot.default_database_id);
+    assert_eq!(boot.inbox_count, 1, "the archived record stays archived");
+    let captured = svc
+        .create_record(
+            ALICE,
+            CreateKbRecordCommand {
+                database_id: Some(boot.default_database_id),
+                ..note("Next")
+            },
+        )
+        .await
+        .unwrap();
+
+    // Who saw the old folder does not see the new Inbox.
+    assert!(matches!(
+        svc.get_record(BOB, &live.id).await,
+        Err(KbError::NotFound)
+    ));
+
+    // Erasing the folder takes the trashed record out, never a live one.
+    sqlx::query(r#"DELETE FROM "Project" WHERE "deletedAt" IS NOT NULL"#)
+        .execute(&pool)
+        .await
+        .unwrap();
+    for id in [&live.id, &restored.id, &captured.id] {
+        let record = svc.get_record(ALICE, id).await.unwrap();
+        assert_eq!(record.kb_database_id, boot.default_database_id);
+    }
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM kb_record_meta")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 3);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn scheduled_smart_rules_are_claimed_once_per_interval(pool: PgPool) {
     insert_user(&pool, ALICE).await;
     let repo = PgKbRepo::new(pool.clone());

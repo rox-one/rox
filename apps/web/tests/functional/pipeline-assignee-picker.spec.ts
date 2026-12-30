@@ -56,7 +56,8 @@ test('desktop: shows signed-in user first without typing and selects via arrow k
   const items = page.locator('[data-mention-item="user"]');
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText('Morgan Reyes');
-  await expect(items.nth(0)).toContainText('morgan@example.com');
+  // No address is known to be theirs to show, so the sign-in one stays out.
+  await expect(items.nth(0)).not.toContainText('morgan@example.com');
   await expect(items.nth(0)).not.toContainText('(you)');
   await expect(items.nth(1)).toContainText('Seamus Edson');
   await expect(items.nth(2)).toContainText('Sean Aye');
@@ -107,7 +108,8 @@ test('desktop: names the signed-in user by the part of their name they set', asy
   const items = page.locator('[data-mention-item="user"]');
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText('Reyes');
-  await expect(items.nth(0)).toContainText('morgan@example.com');
+  // No address is known to be theirs to show, so the sign-in one stays out.
+  await expect(items.nth(0)).not.toContainText('morgan@example.com');
   await expect(items.nth(0)).not.toContainText('N/A');
   await expect(items.nth(1)).toContainText('Seamus Edson');
 });

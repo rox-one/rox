@@ -61,6 +61,7 @@ corresponding `just test-*-browser` recipe or pass the suite's
 
 ### Isolated fixture requirements
 
+- The interface starts in Russian. A suite that names controls in English sets `storageState: englishInterface(origin)` (`tests/english.ts`) in its `playwright.config.ts`; without it every such lookup waits out its deadline.
 - When a route handler passes a bundle file through, use `route.fetch({ maxRetries: 2 })`: the preview server may have just closed the connection it reuses (`socket hang up`).
 - Call `initializeLexical()` before mounting isolated Lexical editor fixtures so decorator nodes use the app's renderer registry.
 - Set `data-touch-device` on the root and call `applyTheme` (setting `data-theme-light` alone does not apply theme tokens).

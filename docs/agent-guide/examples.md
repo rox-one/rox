@@ -1,7 +1,7 @@
 # Example projects
 
 `/app/examples` is a read-only catalog of ready-made example projects. Open it
-from the rail (or `g z`), or **More views** on touch.
+from the rail (or `r z`), or **More views** on touch.
 
 - The catalog shows one card per example, category tabs with counts, and a
   search over titles, summaries, and material titles. The filter lives in the

@@ -1,10 +1,11 @@
 import type { TextLayoutInfo } from '@core/pptx-engine/types';
 import { expect, type Page, test } from '@playwright/test';
+import { saveCopy } from './save-copy';
 
 const KITCHEN_SINK = 'generated/kitchen-sink-financial.pptx';
 
 async function open(page: Page) {
-  await page.goto(`/?deck=${encodeURIComponent(KITCHEN_SINK)}&autosave=0`);
+  await page.goto(`/?deck=${encodeURIComponent(KITCHEN_SINK)}`);
   await expect(page.getByTestId('pptx-editor')).toBeVisible();
   await expect(page.getByTestId('pptx-thumbnail').first()).toBeVisible();
 }
@@ -306,18 +307,12 @@ test('shows, adds, moves, copies, and deletes guides, and saves them', async ({
 
   // They are saved in the file: reopening it shows them again.
   const expected = await guides(page);
-  await page.keyboard.press('ControlOrMeta+s');
-  await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.saves()))
-    .toBe(1);
-  const bytes = await page.evaluate(() =>
-    Array.from(window.pptxFixture.saved() ?? [])
-  );
+  const saved = await saveCopy(page);
   await page.getByTestId('fixture-open').setInputFiles({
     name: 'Guides.pptx',
     mimeType:
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    buffer: Buffer.from(bytes),
+    buffer: saved,
   });
   await expect(page.getByText('Guides.pptx')).toBeVisible();
   await expect.poll(() => guides(page)).toEqual(expected);

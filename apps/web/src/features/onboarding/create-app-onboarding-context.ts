@@ -431,6 +431,7 @@ export function createAppOnboardingContext(): OnboardingContext {
       createdTeam = createdTeamId(creation);
       const team = await creation;
       await adopt({ name: team.name, ownerId: team.owner_id });
+      return { invitesSent: team.invitesSent };
     },
     joinTeam: async (inviteId) => {
       if (!(await confirmJoiningTeam())) return false;

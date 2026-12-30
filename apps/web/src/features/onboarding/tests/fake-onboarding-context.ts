@@ -83,6 +83,7 @@ export type FakeOnboardingWorld = {
       | 'teams'
       | 'catalog'
       | 'createTeam'
+      | 'teamInvites'
       | 'joinTeam'
       | 'teamInviteLink'
       | 'referralInvites'
@@ -370,6 +371,7 @@ export function createFakeOnboarding(
       update((draft) => {
         draft.teams = [{ name, ownerId: draft.viewer?.id ?? FAKE_VIEWER_ID }];
       });
+      return { invitesSent: world.failures.teamInvites === undefined };
     },
     joinTeam: async (inviteId) => {
       call(`joinTeam:${inviteId}`);

@@ -48,6 +48,13 @@ describe('file-capture', () => {
     expect(pdfCmd.captureSource).toBe('drag_drop');
     expect(pdfCmd.contentBase64).toBe(btoa(String.fromCharCode(...pdfBytes)));
 
+    expect(pdfCmd.content).toBe(undefined);
+    const readPdfCmd = await fileToCreateKbRecordCommand(pdf, {
+      readPdfText: async () => 'Words of the page',
+    });
+    expect(readPdfCmd.content).toBe('Words of the page');
+    expect(readPdfCmd.contentBase64).toBe(pdfCmd.contentBase64);
+
     const pngCmd = await fileToCreateKbRecordCommand(png);
     expect(pngCmd.fileType).toBe('png');
     expect(pngCmd.contentBase64).toBe(btoa(String.fromCharCode(...pngBytes)));
@@ -75,16 +82,24 @@ describe('file-capture', () => {
       { type: 'application/octet-stream' }
     );
     await expect(fileToCreateKbRecordCommand(huge)).rejects.toThrow(/10 MiB/);
+  });
 
-    // Invalid UTF-8 bytes expand into 3-byte U+FFFD replacement chars on decode.
-    const invalidUtf8 = new Uint8Array(
-      Math.floor(MAX_KB_FILE_CAPTURE_BYTES / 2)
-    ).fill(0xff);
-    const expandedText = new File([invalidUtf8], 'expanded.txt', {
-      type: 'text/plain',
-    });
-    await expect(fileToCreateKbRecordCommand(expandedText)).rejects.toThrow(
-      /10 MiB/
-    );
+  it('sends text in another encoding as the bytes of the file', async () => {
+    const utf16 = new Uint8Array([0xff, 0xfe, 0x1f, 0x04, 0x40, 0x04]);
+    const windows1251 = new Uint8Array([0xcf, 0xf0, 0xe8]);
+    for (const [name, bytes] of [
+      ['notes.txt', utf16],
+      ['letter.eml', windows1251],
+      ['page.html', windows1251],
+    ] as const) {
+      const command = await fileToCreateKbRecordCommand(
+        new File([bytes], name)
+      );
+      expect(command.contentBase64).toBe(btoa(String.fromCharCode(...bytes)));
+      expect(command.content ?? command.html ?? command.rawEml).toBe(undefined);
+      expect(command.captureSource).toBe(
+        name === 'letter.eml' ? 'mail_forward' : 'upload'
+      );
+    }
   });
 });

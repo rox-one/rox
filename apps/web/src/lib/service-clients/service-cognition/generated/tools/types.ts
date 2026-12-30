@@ -16909,7 +16909,7 @@ export interface HealthRecord {
    */
   savedState?: string;
   /**
-   * Live activation state (`active`, `disabled`, `waiting_dependency`, `failed`, `suspended`).
+   * Live activation state (`active`, `disabled`, `safe_mode`, `waiting_dependency`, `failed`, `suspended`).
    */
   activationState?: string;
   /**

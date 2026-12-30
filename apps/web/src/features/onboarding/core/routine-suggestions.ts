@@ -1,4 +1,4 @@
-import { interfaceLanguage } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import type {
   GenerationStatus,
   RoutineSuggestion,
@@ -62,9 +62,10 @@ export function suggestionByline(
 
 /** The line under a suggestion's name that says who suggests it. */
 export function bylineText(byline: SuggestionByline): string {
-  if (byline.from === 'macro')
-    return interfaceLanguage() === 'en' ? 'Template from Rox' : 'Шаблон от Rox';
-  return byline.reason ? `For you · ${byline.reason}` : 'For you';
+  if (byline.from === 'macro') return t('onboardingSteps.routineFromRox');
+  return byline.reason
+    ? t('onboardingSteps.routineForYouReason', { reason: byline.reason })
+    : t('onboardingSteps.routineForYou');
 }
 
 /**

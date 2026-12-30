@@ -1,8 +1,17 @@
+import { DATABASE_TEMPLATES } from '@app/features/database/core/database-templates';
+import { interfaceLanguage, setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  DATABASE_TEMPLATES,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
+import {
   DatabaseTemplatesStrip,
   PINNED_BASES_STORAGE_KEY,
 } from '../../database/components/DatabaseTemplatesStrip';
@@ -151,6 +160,7 @@ describe('DatabaseTemplatesStrip', () => {
 
     render(() => (
       <DatabaseTemplatesStrip
+        onSelectTemplate={vi.fn()}
         bases={[
           { id: 'b1', name: 'Клиенты', recordCount: 24 },
           { id: 'b2', name: 'Задачи', recordCount: 9 },
@@ -169,5 +179,53 @@ describe('DatabaseTemplatesStrip', () => {
       localStorage.getItem(PINNED_BASES_STORAGE_KEY) ?? '[]'
     );
     expect(after).toEqual([]);
+  });
+});
+
+describe('in English', () => {
+  beforeEach(() => {
+    const language = interfaceLanguage();
+    onTestFinished(() => setInterfaceLanguage(language));
+    setInterfaceLanguage('en');
+  });
+
+  it('leaves no Russian text in the quick actions and templates', () => {
+    const { container } = render(() => (
+      <>
+        <DriveQuickActionsBar
+          onCreate={vi.fn()}
+          onUpload={vi.fn()}
+          onNewBase={vi.fn()}
+          onTemplates={vi.fn()}
+        />
+        <DatabaseTemplatesStrip onSelectTemplate={vi.fn()} />
+      </>
+    ));
+
+    expect(screen.getByText('Sales and CRM')).toBeTruthy();
+    expect(container.innerHTML).not.toMatch(/[А-Яа-яЁё]/);
+  });
+
+  it('shows built-in tags translated and keeps them stored as they were', () => {
+    const { container } = render(() => <DocumentTagBadges entityId="doc-7" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Important' }));
+    expect(container.innerHTML).not.toMatch(/[А-Яа-яЁё]/);
+
+    const stored = JSON.parse(
+      localStorage.getItem(DRIVE_DOC_TAGS_STORAGE_KEY) ?? '{}'
+    );
+    expect(stored.byEntity['doc-7']).toEqual(['important']);
+
+    // The shown name of a built-in tag is taken too.
+    fireEvent.input(screen.getByLabelText('Name of the new tag'), {
+      target: { value: 'draft' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    const after = JSON.parse(
+      localStorage.getItem(DRIVE_DOC_TAGS_STORAGE_KEY) ?? '{}'
+    );
+    expect(after.byEntity['doc-7']).toEqual(['important', 'draft']);
   });
 });

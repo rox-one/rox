@@ -3,6 +3,7 @@ use email_api_client_core::{
     models::{AccessToken, CalendarPart, EmailApiError},
     ports::MailboxCalendarClient,
 };
+use email_utils::off_async_workers::off_async_workers;
 use reqwest::Method;
 
 impl MailboxCalendarClient for OutlookApiClientRepository {
@@ -25,11 +26,17 @@ impl MailboxCalendarClient for OutlookApiClientRepository {
             .map_err(|_| EmailApiError::Transient {
                 message: "Microsoft message download was interrupted".into(),
             })?;
-        let mime = mailparse::parse_mail(&bytes)
-            .map_err(|_| invalid_response("MIME source does not parse"))?;
-        let mut parts = Vec::new();
-        collect_calendar_parts(&mime, "0", &mut parts)?;
-        Ok(parts)
+        off_async_workers(1, move || {
+            let mime = email_utils::mime::parse_mail(&bytes)
+                .map_err(|_| invalid_response("MIME source does not parse"))?;
+            let mut parts = Vec::new();
+            collect_calendar_parts(&mime, "0", &mut parts)?;
+            Ok(parts)
+        })
+        .await
+        .map_err(|error| EmailApiError::Transient {
+            message: error.to_string(),
+        })?
     }
 }
 

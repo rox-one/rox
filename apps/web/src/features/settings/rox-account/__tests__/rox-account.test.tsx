@@ -5,10 +5,12 @@ import {
   interfaceLanguageReady,
   Language,
   setInterfaceLanguage,
+  t,
 } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { SettingsTab } from '@core/constant/SettingsState';
 import type { SettingsTabGroup } from '@core/constant/settingsTabsConfig';
+import { teamKeys } from '@queries/team/keys';
 import {
   cleanup,
   fireEvent,
@@ -16,6 +18,7 @@ import {
   screen,
   waitFor,
 } from '@solidjs/testing-library';
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import {
   createSignal,
   type JSX,
@@ -23,12 +26,21 @@ import {
   Show,
   splitProps,
 } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { ApiKeys } from '../../ApiKeys';
 import { createMobileSettingsState } from '../../context/mobile-settings';
 import { MobileSettingsSheet } from '../../MobileSettingsSheet';
 import {
   createHttpRoxAccountClient,
+  PasskeyNotConfirmedError,
   type RoxAccountClient,
   type ScopeRequestContext,
 } from '../api';
@@ -769,6 +781,7 @@ function makeClient(
     },
     fetchContacts: async (ctx) =>
       contactsMap[ctx.accountId] ?? contactsMap['acct-alice'],
+    searchContacts: async () => [],
     updateContactPersonalData: async (ctx, contactId, patch) => {
       const list = contactsMap[ctx.accountId] ?? [];
       const found = list.find((c) => c.id === contactId) ?? list[0];
@@ -784,9 +797,9 @@ function makeClient(
             ? 'none'
             : action === 'accept_friend'
               ? 'friend'
-              : action === 'remove_friend'
-                ? 'none'
-                : 'outgoing_request';
+              : action === 'add_friend'
+                ? 'outgoing_request'
+                : 'none';
       return { ...found, relationship: nextRel };
     },
     reportContact: async () => {},
@@ -1026,7 +1039,7 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
     ));
 
     const field = screen.getByLabelText<HTMLInputElement>(
-      'https://rox.one/@team/join/code или код'
+      'Ссылка-приглашение или код'
     );
     fireEvent.input(field, { target: { value: 'OLD-CODE' } });
     fireEvent.submit(field.form!);
@@ -1041,21 +1054,36 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
 
   it('prevents Team Admin from ever seeing members personal files, model keys, personal spend, or personal notes', async () => {
     const client = makeClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+    });
+    queryClient.setQueryData(teamKeys.inviteLink('team-acme').queryKey, {
+      token: 'app-token',
+      handle: 'acme',
+      invite_url: 'https://rox.one/@acme/join/site-code',
+    });
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
 
     render(() => (
-      <AccountScopeProvider
-        account={() => ACCOUNT_ALICE}
-        initialScope="team"
-        initialTeamId="team-acme"
-        client={client}
-      >
-        <ScopeSwitcher />
-        <TeamWorkspace />
-        <StorageDrive />
-        <InferenceKeys />
-        <InferenceUsage />
-        <ContactsDirectory />
-      </AccountScopeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AccountScopeProvider
+          account={() => ACCOUNT_ALICE}
+          initialScope="team"
+          initialTeamId="team-acme"
+          client={client}
+        >
+          <ScopeSwitcher />
+          <TeamWorkspace />
+          <StorageDrive />
+          <InferenceKeys />
+          <InferenceUsage />
+          <ContactsDirectory />
+        </AccountScopeProvider>
+      </QueryClientProvider>
     ));
 
     // Team Workspace renders aggregate shared drive (10 GB base + member contributions) and deficit warning.
@@ -1064,9 +1092,16 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
     ).toBeTruthy();
     expect(screen.getByText('Суммарный вклад участников')).toBeTruthy();
     expect(screen.getByText(/Режим дефицита/)).toBeTruthy();
-    expect(
-      screen.getByText(/https:\/\/rox\.one\/@acme\/join\/JOIN-XYZ-77/)
-    ).toBeTruthy();
+
+    // The copied address is the page of the app that joins the team.
+    fireEvent.click(
+      screen.getByRole('button', { name: t('settingsTeam.copyInviteLink') })
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${location.origin}/app/team-invite?link=app-token`
+      )
+    );
 
     // STRICT PRIVACY INVARIANT: None of the member personal data can appear anywhere in DOM!
     const bodyText = document.body.textContent ?? '';
@@ -1146,6 +1181,80 @@ describe('T22: Inference Keys, App API Keys separation, and one-time claim secur
     // Switching scope immediately wipes the ephemeral secret from memory & DOM.
     fireEvent.click(screen.getByRole('tab', { name: 'Acme Studio' }));
     expect(screen.queryByText('rox_inf_SECRET_ONE_TIME_VALUE_9999')).toBeNull();
+  });
+
+  it('says why a key was not shown and that a load failed', async () => {
+    const failure = vi.spyOn(toast, 'failure');
+    const claimInferenceKey = vi
+      .fn()
+      .mockRejectedValueOnce(new PasskeyNotConfirmedError('Passkey refused'))
+      .mockRejectedValueOnce(new Error('503'));
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ claimInferenceKey })}
+      >
+        <InferenceKeys />
+      </AccountScopeProvider>
+    ));
+    const claim = await screen.findByRole('button', { name: 'Получить ключ' });
+    fireEvent.click(claim);
+    await waitFor(() =>
+      expect(failure).toHaveBeenLastCalledWith('Passkey refused')
+    );
+    expect(claimInferenceKey.mock.calls[0]?.[2]).toBe(
+      ACCOUNT_ALICE.externalSignInEmail
+    );
+    fireEvent.click(claim);
+    await waitFor(() =>
+      expect(failure).toHaveBeenLastCalledWith(
+        'Не удалось показать ключ. Попробуйте ещё раз.'
+      )
+    );
+    cleanup();
+
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({
+          fetchInferenceKeys: async () => {
+            throw new Error('503');
+          },
+        })}
+      >
+        <InferenceKeys />
+      </AccountScopeProvider>
+    ));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    failure.mockRestore();
+  });
+
+  it('lends storage in the decimal gigabytes the plans use', async () => {
+    const updateStorageContribution = vi.fn(
+      makeClient().updateStorageContribution
+    );
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ updateStorageContribution })}
+      >
+        <StorageDrive />
+      </AccountScopeProvider>
+    ));
+    const share = await screen.findByRole('spinbutton');
+    const saveShare = async (typed: string | undefined) => {
+      updateStorageContribution.mockClear();
+      if (typed) fireEvent.input(share, { target: { value: typed } });
+      const save = screen.getByRole('button', { name: 'Обновить вклад' });
+      await waitFor(() => expect(save.hasAttribute('disabled')).toBe(false));
+      fireEvent.click(save);
+      await waitFor(() => expect(updateStorageContribution).toHaveBeenCalled());
+      return updateStorageContribution.mock.calls[0]?.[1];
+    };
+    // An untouched share is sent as it is stored, not as it is shown.
+    expect(await saveShare(undefined)).toBe(100 * 1024 ** 3);
+    expect(await saveShare('4.1')).toBe(4_100_000_000);
+    expect(await saveShare('5000')).toBe(1e12);
   });
 });
 
@@ -1832,11 +1941,66 @@ describe('T22: RU/EN localization, keyboard navigation, Contacts directory, Over
     expect(requestsTab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText(/Dan Petrov/)).toBeTruthy();
 
+    // Declining takes the person out of the requests.
+    fireEvent.click(screen.getByRole('button', { name: 'Отклонить' }));
+    await waitFor(() => expect(screen.queryByText(/Dan Petrov/)).toBeNull());
+
     // End key jumps to Заблокированные tab and shows blocked Eve.
     fireEvent.keyDown(requestsTab, { key: 'End' });
     const blockedTab = screen.getByRole('tab', { name: 'Заблокированные' });
     expect(blockedTab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText(/Eve K/)).toBeTruthy();
+  });
+
+  it('keeps the known note of a person found by search and says when a change fails', async () => {
+    const updateContactRelationship = vi
+      .fn()
+      .mockRejectedValue(new Error('offline'));
+    const hit: ContactItem = {
+      id: 'c-claire',
+      handle: 'claire',
+      displayName: 'Claire Moreau',
+      showRoxEmail: false,
+      relationship: 'none',
+      favorite: false,
+      personalNote: '',
+      personalTags: [],
+    };
+    const searchContacts = vi
+      .fn()
+      .mockResolvedValue([
+        hit,
+        { ...hit, id: 'c-new', handle: 'clara', displayName: 'Clara New' },
+      ]);
+    const failure = vi.spyOn(toast, 'failure');
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ searchContacts, updateContactRelationship })}
+      >
+        <ContactsDirectory />
+      </AccountScopeProvider>
+    ));
+
+    await screen.findByText(/Claire Moreau/);
+    fireEvent.input(screen.getByRole('searchbox'), {
+      target: { value: 'cla' },
+    });
+    expect(await screen.findByText(/Clara New/)).toBeTruthy();
+    expect(screen.queryByText(/Dan Petrov/)).toBeNull();
+    expect(screen.getAllByText(/Claire Moreau/)).toHaveLength(1);
+    fireEvent.click(screen.getByText(/Claire Moreau/));
+    expect(
+      screen.getByDisplayValue('Alice private note about Claire')
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить в друзья' }));
+    await waitFor(() =>
+      expect(failure).toHaveBeenCalledWith(
+        'Не удалось сохранить изменение. Попробуйте ещё раз.'
+      )
+    );
+    expect(updateContactRelationship.mock.calls[0]?.[1]).toBe('c-new');
   });
 
   it('refreshes the passkey list after an unconfirmed registration response', async () => {
@@ -1977,7 +2141,11 @@ describe('RX-14 audit regressions: HTTP claim contract & least-privilege derived
     );
 
     const httpClient = createHttpRoxAccountClient();
-    const backendClaim = await httpClient.claimInferenceKey(ctx, 'key-http-1');
+    const backendClaim = await httpClient.claimInferenceKey(
+      ctx,
+      'key-http-1',
+      'alice@example.com'
+    );
     expect(backendClaim).toEqual({
       secret: 'rox_inf_BACKEND_PLAINTEXT_ONCE_1234',
       key: claimedKey,
@@ -1994,11 +2162,82 @@ describe('RX-14 audit regressions: HTTP claim contract & least-privilege derived
       )
     );
 
-    const legacyClaim = await httpClient.claimInferenceKey(ctx, 'key-http-1');
+    const legacyClaim = await httpClient.claimInferenceKey(
+      ctx,
+      'key-http-1',
+      'alice@example.com'
+    );
     expect(legacyClaim).toEqual({
       secret: 'rox_inf_LEGACY_TEST_SECRET_5678',
       key: claimedKey,
     });
+  });
+
+  it('confirms with a passkey when the service wants it again, then claims', async () => {
+    const respond = (body: unknown, status = 200) =>
+      mockBridge.platformFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify(body), { status })
+      );
+    const bytes = new Uint8Array([1, 2, 3]).buffer;
+    const getCredential = vi.fn().mockResolvedValue({
+      id: 'credential-1',
+      type: 'public-key',
+      response: {
+        clientDataJSON: bytes,
+        authenticatorData: bytes,
+        signature: bytes,
+      },
+    });
+    vi.stubGlobal('PublicKeyCredential', class {});
+    vi.stubGlobal('navigator', { credentials: { get: getCredential } });
+    mockBridge.platformFetch.mockClear();
+    const claim = () =>
+      createHttpRoxAccountClient().claimInferenceKey(
+        {
+          accountId: 'acct-alice',
+          scopeKind: 'personal',
+          signal: new AbortController().signal,
+        },
+        'key-http-1',
+        'alice@example.com'
+      );
+    const calledPaths = () =>
+      mockBridge.platformFetch.mock.calls.map(
+        ([url]) => String(url).match(/(claim|lookup|challenge|assert)$/)?.[0]
+      );
+
+    try {
+      respond({ code: 'reauth_required' }, 403);
+      respond({ stored: true });
+      respond({ challenge: 'AQID', attempt_id: 'attempt-1' });
+      respond({ ok: true });
+      respond({ key: { id: 'key-http-1' }, plaintextKeyOnce: 'rox_inf_ONCE' });
+      expect((await claim()).secret).toBe('rox_inf_ONCE');
+      expect(calledPaths()).toEqual([
+        'claim',
+        'lookup',
+        'challenge',
+        'assert',
+        'claim',
+      ]);
+
+      mockBridge.platformFetch.mockClear();
+      getCredential.mockRejectedValueOnce(new Error('cancelled'));
+      respond({ code: 'reauth_required' }, 403);
+      respond({ stored: true });
+      respond({ challenge: 'AQID', attempt_id: 'attempt-2' });
+      await expect(claim()).rejects.toBeInstanceOf(PasskeyNotConfirmedError);
+      expect(calledPaths()).toEqual(['claim', 'lookup', 'challenge']);
+
+      // Without a passkey there is nothing to ask the browser for.
+      mockBridge.platformFetch.mockClear();
+      respond({ code: 'reauth_required' }, 403);
+      respond({ stored: false });
+      await expect(claim()).rejects.toThrow('Сначала добавьте passkey');
+      expect(calledPaths()).toEqual(['claim', 'lookup']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('defaults derived team role to member and grants admin/owner only when explicitly assigned', () => {
@@ -2290,7 +2529,11 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
       })
     );
 
-    const claimed = await httpClient.claimInferenceKey(ctx, 'key-rotated-99');
+    const claimed = await httpClient.claimInferenceKey(
+      ctx,
+      'key-rotated-99',
+      'alice@example.com'
+    );
     expect(claimed).toEqual({
       secret: 'ROX_rot_PLAINTEXT_SECRET_ONCE',
       key: {
@@ -2616,7 +2859,14 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
     const httpClient = createHttpRoxAccountClient();
     const bobId = '01960000-0000-7000-8000-000000000002';
 
-    // 1. fetchContacts('') -> GET /social/contacts (Vec<ContactBookEntryView>)
+    // 1. fetchContacts joins the contact book with friends, requests and blocks.
+    const person = (accountId: string, handle: string) => ({
+      accountId,
+      handle,
+      displayName: null,
+      avatarUrl: null,
+      roxEmail: null,
+    });
     mockBridge.platformFetch.mockResolvedValueOnce(
       jsonResponse([
         {
@@ -2639,11 +2889,40 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
       ])
     );
 
-    const contacts = await httpClient.fetchContacts(ctx, '   ');
-    expect(String(mockBridge.platformFetch.mock.calls.at(-1)?.[0])).toMatch(
-      /\/social\/contacts$/
-    );
-    expect(contacts).toEqual([
+    mockBridge.platformFetch
+      .mockResolvedValueOnce(
+        jsonResponse([{ account: person(bobId, 'bob'), since: '2026-04-01' }])
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          incoming: [{ peer: person('id-dan', 'dan') }],
+          outgoing: [{ peer: person('id-fay', 'fay') }],
+        })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([{ blocked: person('id-eve', 'eve'), reason: null }])
+      );
+
+    const contacts = await httpClient.fetchContacts(ctx);
+    expect(
+      mockBridge.platformFetch.mock.calls
+        .slice(-4)
+        .map((call) => String(call[0]).replace(/^.*(?=\/social)/, ''))
+    ).toEqual([
+      '/social/contacts',
+      '/social/friends',
+      '/social/friends/requests',
+      '/social/blocked',
+    ]);
+    expect(
+      contacts.map((item) => [item.displayName, item.relationship])
+    ).toEqual([
+      ['Bob Orlov', 'friend'],
+      ['dan', 'incoming_request'],
+      ['fay', 'outgoing_request'],
+      ['eve', 'blocked'],
+    ]);
+    expect(contacts.slice(0, 1)).toEqual([
       {
         id: bobId,
         handle: 'bob',
@@ -2658,7 +2937,7 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
     ]);
     expect(JSON.stringify(contacts)).not.toContain('bob.private@example.org');
 
-    // 2. fetchContacts('claire') -> GET /social/search?q=claire (Vec<SocialSearchHit>)
+    // 2. searchContacts('claire') -> GET /social/search?q=claire (Vec<SocialSearchHit>)
     const claireId = '01960000-0000-7000-8000-000000000003';
     mockBridge.platformFetch.mockResolvedValueOnce(
       jsonResponse([
@@ -2678,7 +2957,7 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
       ])
     );
 
-    const searchHits = await httpClient.fetchContacts(ctx, 'claire');
+    const searchHits = await httpClient.searchContacts(ctx, 'claire');
     expect(String(mockBridge.platformFetch.mock.calls.at(-1)?.[0])).toMatch(
       /\/social\/search\?q=claire$/
     );
@@ -2699,7 +2978,18 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
       'claire.private@example.com'
     );
 
-    // 3. updateContactPersonalData -> PUT /social/contacts/{id} (UpsertContactBookInput)
+    // 3. updateContactPersonalData reads the entry, then PUTs it whole:
+    // what the caller does not change stays as stored.
+    mockBridge.platformFetch.mockResolvedValueOnce(
+      jsonResponse({
+        target: person(bobId, 'bob'),
+        nickname: 'Bobby',
+        privateNote: 'Changed on another device',
+        tags: ['design'],
+        isFavorite: true,
+        isFriend: true,
+      })
+    );
     mockBridge.platformFetch.mockResolvedValueOnce(
       jsonResponse({
         target: {
@@ -2720,8 +3010,7 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
     );
 
     const updated = await httpClient.updateContactPersonalData(ctx, bobId, {
-      personalNote: 'Updated private note',
-      personalTags: ['core'],
+      addedTag: 'core',
       favorite: false,
     });
     const upsertCall = mockBridge.platformFetch.mock.calls.at(-1);
@@ -2730,8 +3019,9 @@ describe('Rust backend wire-contract adapters (inference_keys, inference_usage, 
     );
     expect(upsertCall?.[1]?.method).toBe('PUT');
     expect(JSON.parse(String(upsertCall?.[1]?.body))).toEqual({
-      privateNote: 'Updated private note',
-      tags: ['core'],
+      nickname: 'Bobby',
+      privateNote: 'Changed on another device',
+      tags: ['design', 'core'],
       isFavorite: false,
     });
     expect(updated.personalNote).toBe('Updated private note');

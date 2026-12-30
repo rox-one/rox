@@ -37,7 +37,7 @@ pub(crate) fn parse(
     retain_attachment_bytes: bool,
     limits: Option<MimeLimits>,
 ) -> Result<ParsedMime, EmailApiError> {
-    let mail = mailparse::parse_mail(bytes).map_err(|_| invalid_mime())?;
+    let mail = email_utils::mime::parse_mail(bytes).map_err(|_| invalid_mime())?;
     let mut text = None;
     let mut html = None;
     let mut attachments = Vec::new();

@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import DatabaseIcon from '@icon/system/regular/database.svg';
 import FilePlusIcon from '@icon/system/regular/file-plus.svg';
 import LayoutIcon from '@icon/system/regular/layout.svg';
@@ -16,8 +17,8 @@ export type DriveQuickActionsBarProps = {
 
 type QuickActionItem = {
   id: DriveQuickActionId;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
   icon: Component<{ class?: string; 'aria-hidden'?: boolean }>;
   onClick: (props: DriveQuickActionsBarProps) => void;
 };
@@ -25,29 +26,29 @@ type QuickActionItem = {
 const QUICK_ACTIONS: readonly QuickActionItem[] = [
   {
     id: 'create',
-    label: 'Создать',
-    description: 'Новый документ',
+    label: 'drive.quickCreate',
+    description: 'drive.quickCreateHint',
     icon: FilePlusIcon,
     onClick: (props) => props.onCreate?.(),
   },
   {
     id: 'upload',
-    label: 'Загрузить',
-    description: 'Файлы с устройства',
+    label: 'drive.quickUpload',
+    description: 'drive.quickUploadHint',
     icon: UploadSimpleIcon,
     onClick: (props) => props.onUpload?.(),
   },
   {
     id: 'new-base',
-    label: 'Новая база',
-    description: 'Таблицы и представления',
+    label: 'drive.quickNewBase',
+    description: 'drive.quickNewBaseHint',
     icon: DatabaseIcon,
     onClick: (props) => props.onNewBase?.(),
   },
   {
     id: 'templates',
-    label: 'Шаблоны',
-    description: 'Готовые структуры',
+    label: 'drive.quickTemplates',
+    description: 'drive.quickTemplatesHint',
     icon: LayoutIcon,
     onClick: (props) => props.onTemplates?.(),
   },
@@ -55,12 +56,12 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
 
 /**
  * 4 crisp quick-action tiles displayed at the top of Drive:
- * Создать, Загрузить, Новая база, Шаблоны.
+ * create, upload, new database, templates.
  */
 export function DriveQuickActionsBar(props: DriveQuickActionsBarProps) {
   return (
     <section
-      aria-label="Быстрые действия"
+      aria-label={t('drive.quickActions')}
       class={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${props.class ?? ''}`}
     >
       <For each={QUICK_ACTIONS}>
@@ -78,10 +79,10 @@ export function DriveQuickActionsBar(props: DriveQuickActionsBarProps) {
               </span>
               <span class="flex min-w-0 flex-col">
                 <span class="truncate text-sm font-medium leading-tight text-ink">
-                  {action.label}
+                  {t(action.label)}
                 </span>
                 <span class="truncate text-[11px] leading-tight text-ink-extra-muted">
-                  {action.description}
+                  {t(action.description)}
                 </span>
               </span>
             </button>

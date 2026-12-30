@@ -40,7 +40,7 @@ async function sharedTitle(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto(
-    '/?deck=generated/kitchen-sink-financial.pptx&autosave=0&collab=2'
+    '/?deck=generated/kitchen-sink-financial.pptx&autosave=0&collab'
   );
   await expect(page.getByTestId('pptx-thumbnail').first()).toBeVisible();
 });

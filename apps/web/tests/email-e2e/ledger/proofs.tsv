@@ -264,7 +264,7 @@ AL-129	The header "Ask Macro" button (AskMacroButton in ChatWithAgentButton.tsx,
 AL-130	The email thread header's "Create task" button in email-thread-parts.tsx no longer calls onCreateTask, so it opens no task composer.
 AL-131	The header "Share" button of ShareTrigger in ShareButton.tsx (which the email thread header renders) no longer opens the Share dialog on click; the cmd+s hotkey and the request-driven open are untouched.
 AL-132	The side panel's "Show details" / "Hide details" button in SidePanel.tsx (the one the email thread header renders) no longer toggles the panel.
-AL-133	The thread's r hotkey is swallowed without opening a reply: its keyDownHandler in emailHotkeys.ts returns true without calling replyToFocusedMessage.
+AL-133	The thread's shift+r hotkey is swallowed without opening a reply: its keyDownHandler in emailHotkeys.ts returns true without calling replyToFocusedMessage.
 AL-134	pressing Enter in an open thread with no message focused does not reply to all
 AL-135	pressing f in an open thread does not forward the message
 AL-136	The thread's b hotkey is swallowed without opening the event composer: its keyDownHandler in emailHotkeys.ts is replaced by one that only returns true.
@@ -326,7 +326,7 @@ AL-194	Opening a thread no longer marks it read: EmailThreadLoadGate.tsx stops m
 AL-195	The desktop Share form's "Share" button in ForwardToChannel.tsx no longer calls handleSubmit, so clicking it shares with nobody; cmd+enter is untouched.
 AL-196	the open thread's Copy Share Link copies nothing
 AL-197	The `m` (move to folder) hotkey's keyDownHandler in use-entity-action-hotkeys.ts claims the key and returns without starting the move action, so pressing m on a list row opens no folder picker; folders.spec.ts and journey-mail-day.spec.ts mark the same hotkey.
-AL-400	pressing g then e from another view does not open Email
+AL-400	pressing r then e from another view does not open Email
 AL-402	pressing Cmd+K with nothing selected opens no command menu
 AL-403	a Cmd+click or Ctrl+click on a row opens it instead of selecting it
 AL-404	a Shift+click on a row checkbox does not select the range up to it
@@ -385,7 +385,7 @@ AL-904	The Undo button of the "Sender block queued" toast in thread.ts returns b
 AL-905	The "Grant access" button of a permission request in PermissionRequestsView.tsx no longer calls resolve with the chosen level.
 AL-910	opening a thread from its address loads no thread
 AL-911	The touch header's Show sidebar pill (ViewSidebarToggle in ViewNavigationControls.tsx) returns before expanding when the aside is a sheet, so no sheet opens; the desktop's Show navigation is untouched.
-AL-912	The Sent go-to link's handler in GoToHotkeys (sidebar.tsx) returns before navigating, so g then s leaves Email on the tab it was on. The AL-400 test goes to Sent the same way before it leaves for Tasks, so it fails at that step too.
+AL-912	The Sent go-to link's handler in GoToHotkeys (sidebar.tsx) returns before navigating, so r then s leaves Email on the tab it was on. The AL-400 test goes to Sent the same way before it leaves for Tasks, so it fails at that step too.
 AL-913	The thread's Space and Shift+Space hotkeys are swallowed without paging: their keyDownHandlers in emailHotkeys.ts return true without calling pageDown or pageUp, so the open thread stays where it opened.
 AL-915	the trash beside a saved reply's Draft row does nothing (message-container.tsx's onDelete returns before deleting), so the row stays
 AX-001	Connect on the Google Workspace row of Settings › Email does nothing: its onClick no longer calls onConnectEmail('GMAIL') in Email.tsx.

@@ -2,7 +2,11 @@
 
 use agent_attribution::context::SharingRefused;
 use chrono::Utc;
-use entity_access_db_utils::{AccessLevel, EntityAccessSourceType, EntityType};
+use entity_access_db_utils::{
+    AccessLevel, EntityAccessSourceType, EntityType,
+    project_grants::{drop_project_grants, inherit_project_grants},
+    team_share,
+};
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
@@ -17,16 +21,19 @@ pub(super) fn map_sqlx_error(err: sqlx::Error) -> KbError {
     KbError::Internal(err.into())
 }
 
-/// The caller's default Inbox and whether this call created it.
+/// The caller's default Inbox and whether this call created it. An Inbox whose
+/// folder is in the trash is no longer the default: a record filed there would
+/// lose its place in the Knowledge Base when the folder is erased.
 pub(super) async fn ensure_default_inbox_tx(
     tx: &mut Transaction<'_, Postgres>,
     user_id: &str,
 ) -> Result<(KbDatabase, bool), KbError> {
     if let Some(existing) = sqlx::query!(
         r#"
-        SELECT id, user_id, team_id, root_project_id, name, description, is_default_inbox, created_at, updated_at
-        FROM kb_databases
-        WHERE user_id = $1 AND is_default_inbox = TRUE AND deleted_at IS NULL
+        SELECT kb.id, kb.user_id, kb.team_id, kb.root_project_id, kb.name, kb.description, kb.is_default_inbox, kb.created_at, kb.updated_at
+        FROM kb_databases kb
+        JOIN "Project" p ON p.id = kb.root_project_id AND p."deletedAt" IS NULL
+        WHERE kb.user_id = $1 AND kb.is_default_inbox = TRUE AND kb.deleted_at IS NULL
         LIMIT 1
         "#,
         user_id
@@ -47,6 +54,28 @@ pub(super) async fn ensure_default_inbox_tx(
             updated_at: existing.updated_at,
         }, false));
     }
+
+    // A record update holds this guard while it writes back the database it read.
+    team_share::acquire_guard(tx)
+        .await
+        .map_err(map_sqlx_error)?;
+    let trashed = sqlx::query!(
+        r#"
+        UPDATE kb_databases kb
+        SET is_default_inbox = FALSE, updated_at = NOW()
+        FROM "Project" p
+        WHERE kb.user_id = $1
+          AND kb.is_default_inbox = TRUE
+          AND kb.deleted_at IS NULL
+          AND p.id = kb.root_project_id
+          AND p."deletedAt" IS NOT NULL
+        RETURNING kb.id, kb.root_project_id
+        "#,
+        user_id
+    )
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(anyhow::Error::from)?;
 
     let db_id = Uuid::now_v7();
     let root_project_id = Uuid::now_v7().to_string();
@@ -149,6 +178,15 @@ pub(super) async fn ensure_default_inbox_tx(
     .await
     .map_err(anyhow::Error::from)?;
 
+    if let Some(trashed) = trashed {
+        move_live_records_tx(
+            tx,
+            (trashed.id, &trashed.root_project_id),
+            (db_id, &root_project_id),
+        )
+        .await?;
+    }
+
     Ok((
         KbDatabase {
             id: db_id,
@@ -163,6 +201,81 @@ pub(super) async fn ensure_default_inbox_tx(
         },
         true,
     ))
+}
+
+/// Moves the records of a trashed Inbox that are not in the trash themselves
+/// (captured or restored after it) to the Inbox that replaces it. Each side is
+/// a database and its root folder. Rules and groups stay with the old one, so
+/// restoring its folder brings them back.
+async fn move_live_records_tx(
+    tx: &mut Transaction<'_, Postgres>,
+    (from_database, from_folder): (Uuid, &str),
+    (to_database, to_folder): (Uuid, &str),
+) -> Result<(), KbError> {
+    let moved = sqlx::query!(
+        r#"
+        UPDATE kb_record_meta rm
+        SET kb_database_id = $1,
+            inbox_state = CASE WHEN rm.inbox_state = 'archived' THEN 'archived' ELSE 'inbox' END
+        FROM "Document" d
+        WHERE rm.kb_database_id = $2
+          AND d.id = rm.document_id
+          AND d."deletedAt" IS NULL
+        RETURNING rm.document_id, d."projectId" AS project_id
+        "#,
+        to_database,
+        from_database
+    )
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(anyhow::Error::from)?;
+    if moved.is_empty() {
+        return Ok(());
+    }
+
+    let ids: Vec<String> = moved.iter().map(|r| r.document_id.clone()).collect();
+    sqlx::query!(
+        "DELETE FROM kb_record_groups WHERE record_id = ANY($1) AND database_id = $2",
+        &ids,
+        from_database
+    )
+    .execute(&mut **tx)
+    .await
+    .map_err(anyhow::Error::from)?;
+
+    // A record the person filed in another folder stays there.
+    let refiled: Vec<String> = moved
+        .into_iter()
+        .filter(|r| r.project_id.as_deref().is_none_or(|id| id == from_folder))
+        .map(|r| r.document_id)
+        .collect();
+    sqlx::query!(
+        r#"UPDATE "Document" SET "projectId" = $2 WHERE id = ANY($1)"#,
+        &refiled,
+        to_folder
+    )
+    .execute(&mut **tx)
+    .await
+    .map_err(anyhow::Error::from)?;
+
+    let (Ok(from_folder), Ok(to_folder)) = (
+        rox_uuid::string_to_uuid(from_folder),
+        rox_uuid::string_to_uuid(to_folder),
+    ) else {
+        return Ok(());
+    };
+    for id in refiled {
+        let Ok(id) = rox_uuid::string_to_uuid(&id) else {
+            continue;
+        };
+        drop_project_grants(tx, &id, EntityType::Document, &from_folder)
+            .await
+            .map_err(map_sqlx_error)?;
+        inherit_project_grants(tx, &id, EntityType::Document, &to_folder)
+            .await
+            .map_err(map_sqlx_error)?;
+    }
+    Ok(())
 }
 
 pub(super) async fn check_project_edit_tx(

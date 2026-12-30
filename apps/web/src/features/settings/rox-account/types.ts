@@ -267,6 +267,15 @@ export type ContactTab =
   | 'following'
   | 'blocked';
 
+export type ContactRelationshipAction =
+  | 'add_friend'
+  | 'accept_friend'
+  | 'decline_friend'
+  | 'cancel_friend'
+  | 'remove_friend'
+  | 'block'
+  | 'unblock';
+
 export type ContactRelationship =
   | 'none'
   | 'friend'

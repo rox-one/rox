@@ -424,12 +424,14 @@ export const supportsPasskeys = () =>
 
 /** Asks the device for a passkey and returns its answer as the service takes it. */
 async function passkeyAssertion(
-  options: Omit<PublicKeyCredentialRequestOptions, 'timeout'>
+  options: Omit<PublicKeyCredentialRequestOptions, 'timeout'>,
+  signal?: AbortSignal
 ): Promise<Record<string, string> | undefined> {
   let credential: Credential | null;
   try {
     credential = await navigator.credentials.get({
       publicKey: { ...options, timeout: 60_000 },
+      signal,
     });
   } catch (error) {
     // Do not log browser messages, challenges, or credential identifiers.
@@ -459,28 +461,42 @@ async function passkeyAssertion(
 export async function assertPasskey(input: {
   email: string;
   attemptId?: string;
+  signal?: AbortSignal;
 }): Promise<PasskeyResult> {
   if (!supportsPasskeys())
     return { t: 'failed', message: t('signIn.passkeyBrowser') };
-  const issued = await issuedChallenge(input.email, 'assert', input.attemptId);
+  const issued = await issuedChallenge(
+    input.email,
+    'assert',
+    input.attemptId,
+    input.signal
+  );
   if ('message' in issued) return { t: 'failed', message: issued.message };
-  const assertion = await passkeyAssertion({
-    challenge: issued.challenge,
-    ...(issued.rpId && { rpId: issued.rpId }),
-    ...(issued.allowCredentials.length > 0 && {
-      allowCredentials: issued.allowCredentials.map((id) => ({
-        type: 'public-key' as const,
-        id,
-      })),
-    }),
-    userVerification: 'preferred',
-  });
-  if (!assertion) return { t: 'failed', message: t('signIn.passkeyUnused') };
-  const stored = await postPasskey('/login/passwordless/passkey/assert', {
-    email: input.email,
-    ...assertion,
-    ...(issued.attemptId && { attempt_id: issued.attemptId }),
-  });
+  const assertion = await passkeyAssertion(
+    {
+      challenge: issued.challenge,
+      ...(issued.rpId && { rpId: issued.rpId }),
+      ...(issued.allowCredentials.length > 0 && {
+        allowCredentials: issued.allowCredentials.map((id) => ({
+          type: 'public-key' as const,
+          id,
+        })),
+      }),
+      userVerification: 'preferred',
+    },
+    input.signal
+  );
+  if (!assertion || input.signal?.aborted)
+    return { t: 'failed', message: t('signIn.passkeyUnused') };
+  const stored = await postPasskey(
+    '/login/passwordless/passkey/assert',
+    {
+      email: input.email,
+      ...assertion,
+      ...(issued.attemptId && { attempt_id: issued.attemptId }),
+    },
+    input.signal
+  );
   return stored.ok
     ? { t: 'asserted' }
     : { t: 'failed', message: stored.message };

@@ -949,7 +949,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
         <Dropdown.Trigger
           size="icon-md"
           variant="ghost"
-          aria-label="Reference actions"
+          aria-label={t('entityActions.referenceActions')}
         >
           <DotsThree class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
         </Dropdown.Trigger>
@@ -989,7 +989,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             <Show when={canOpenInChat()}>
               <Dropdown.Item onSelect={handleOpenInChat}>
                 <SparkleIcon class="size-4" />
-                Спросить Rox
+                {t('entityActions.askRox')}
               </Dropdown.Item>
             </Show>
             <Dropdown.CopyItem

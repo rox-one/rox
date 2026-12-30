@@ -71,6 +71,13 @@ fn deeply_nested_mime_is_rejected_before_recursive_descent_can_overflow() {
         parse(Uuid::from_u128(1), &source, raw.as_bytes()),
         Err(EmailApiError::Permanent { .. })
     ));
+
+    // A subject that takes the parser hours is refused as well.
+    let raw = format!("Subject: =?{}\r\n\r\nbody", "?=a".repeat(500_000));
+    assert!(matches!(
+        parse(Uuid::from_u128(1), &source, raw.as_bytes()),
+        Err(EmailApiError::Permanent { .. })
+    ));
 }
 
 #[test]

@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+import { englishInterface } from '../english';
 
 const PORT = process.env.KB_TEST_PORT ?? '3539';
 const EVIDENCE_DIR =
@@ -15,6 +16,7 @@ export default defineConfig({
   outputDir: path.join(EVIDENCE_DIR, 'playwright-output'),
   use: {
     baseURL: `http://localhost:${PORT}`,
+    storageState: englishInterface(`http://localhost:${PORT}`),
     video: 'on',
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,

@@ -30,4 +30,6 @@ export default {
   downloadAnyway: 'Всё равно скачать',
   reload: 'Перезагрузить',
   update: 'Обновить',
+  modified: '{{app}} — модифицированная версия {{source}} от 12.11.2026',
+  sourceCode: 'Исходный код',
 };

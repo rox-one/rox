@@ -63,7 +63,7 @@ export interface HotkeyCommand {
   // Optional related search terms for the command palette.
   keywords?: string[];
   // The shortcut sheet section, when the scope does not say: a key a view
-  // registers in an app-wide leader scope (g then a letter) is the view's.
+  // registers in an app-wide leader scope (r then a letter) is the view's.
   sheetSection?: 'view';
   // If true, command palette search also includes one level of nested commands.
   surfaceNestedCommands?: boolean;

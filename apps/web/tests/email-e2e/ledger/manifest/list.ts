@@ -294,7 +294,7 @@ export const list = {
       surface: 'SL-01',
       fn: ['F-029'],
       action: 'open the Email view on Signal from anywhere in the app',
-      trigger: 'app sidebar go-to hotkey for Email (g then e)',
+      trigger: 'app sidebar go-to hotkey for Email (r then e)',
       source: [
         'src/components/app/app-sidebar/sidebar.tsx',
         'src/components/app/sidebar-next/nav-items.ts',
@@ -347,11 +347,11 @@ export const list = {
       surface: 'SL-01',
       fn: ['F-030'],
       action: 'open the Sent tab from anywhere in the app',
-      trigger: 'app sidebar go-to hotkey for Sent (g then s)',
+      trigger: 'app sidebar go-to hotkey for Sent (r then s)',
       source: ['src/components/app/app-sidebar/sidebar.tsx'],
       registered: ['sidebar.goTo.sent'],
       viewports: ['desktop'],
-      note: "took the place of Email's own go-to letters (AL-005, removed): g and a letter now means the same in every view",
+      note: "took the place of Email's own go-to letters (AL-005, removed): r and a letter now means the same in every view",
     },
     {
       id: 'AL-011',
