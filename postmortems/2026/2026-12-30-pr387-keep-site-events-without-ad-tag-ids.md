@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 387
 title: "fix(analytics): keep site events in builds without ad tag ids"
 date: 2026-12-30
 area: analytics
@@ -15,7 +15,7 @@ source: written
 
 # Keep site events in builds without ad tag ids
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#387](https://github.com/rox-one/rox/pull/387)
 
 ## Symptom
 
