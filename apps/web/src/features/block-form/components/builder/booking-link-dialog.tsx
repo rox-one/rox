@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { formatDuration } from '@core/util/duration';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import CalendarCheck from '@icon/system/regular/calendar-check.svg';
@@ -68,7 +68,7 @@ export function BookingLinkDialog(props: {
                             <span class="truncate text-xs font-normal text-ink-muted">
                               {formatDuration(
                                 link.durationMinutes,
-                                DEFAULT_LANGUAGE
+                                formatLocale()
                               )}{' '}
                               · {link.owner}
                             </span>

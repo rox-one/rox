@@ -59,7 +59,7 @@ export default {
   accentColor: 'Основной цвет',
   accentHint: 'Кнопки и выбранные ответы.',
   pickAccent: 'Выбрать основной цвет',
-  defaultColor: 'По умолчанию',
+  defaultColor: 'Обычный',
   onlyEditorsBranding: 'Менять оформление могут только редакторы.',
   replace: 'Заменить',
   upload: 'Загрузить',
@@ -140,7 +140,7 @@ export default {
     other: 'Добавить все {{count}} столбца',
   },
   dragInstructions:
-    'Нажмите пробел или Enter, чтобы взять. Перемещайте стрелками вверх и вниз, отпустите пробелом или Enter, отмените клавишей Escape. В меню элемента тоже есть «Вверх», «Вниз» и «Переместить в раздел».',
+    'Нажмите пробел или Enter, чтобы взять. Перемещайте стрелками вверх и вниз, отпустите пробелом или Enter, отмените клавишей Escape. В меню элемента тоже есть «Переместить вверх», «Переместить вниз» и «Переместить в раздел».',
   dragHandle: 'ручка перетаскивания',
   questionRow: 'Вопрос {{number}}: {{title}}',
   saving: 'Сохранение',
@@ -213,7 +213,7 @@ export default {
   removedOptionInline: 'удалённый вариант',
   noAnswer: 'Нет ответа',
   responseSaved: 'Ваш ответ сохранён.',
-  youResponded: 'Вы ответили {{date}}.',
+  youResponded: 'Ответ отправлен: {{date}}',
   editResponse: 'Изменить мой ответ',
   yourAnswers: 'Ваши ответы',
   rows: {
@@ -286,7 +286,7 @@ export default {
     'Не удалось загрузить календарь. Обновите страницу, чтобы попробовать ещё раз.',
   bookingUnavailable:
     'Эта ссылка для записи больше недоступна. Владелец формы может предложить другой способ записаться.',
-  editUntil: 'Ответ можно изменить, пока форма не закроется {{date}}.',
+  editUntil: 'Ответ можно изменить, пока форма открыта. Она закроется {{date}}',
   editWhileOpen: 'Ответ можно изменить, пока форма открыта.',
   rereadFailed: 'Не удалось обновить форму. Попробуйте ещё раз чуть позже.',
   fileUploadFailed: 'Не удалось загрузить файл: {{reason}}',
@@ -424,7 +424,7 @@ export default {
   formOutline: 'Структура формы',
   chooseTable: 'Выберите таблицу',
   chooseTableHint: 'Отвечающие выбирают строку из этой таблицы.',
-  insertBeforeQuestion: 'Вставить вопрос перед этим',
+  insertBeforeQuestion: 'Вставить вопрос перед «{{name}}»',
   columnDeleted: 'Столбец этого вопроса удалён.',
   moveQuestion: 'Переместить вопрос «{{name}}»',
   needAccessTo:
@@ -524,10 +524,10 @@ export default {
   ruleChecked: '{{question}}: отмечено',
   ruleUnchecked: '{{question}}: не отмечено',
   ruleAnyOf: '{{question}}: выбрано {{options}}',
-  ruleNoneOf: '{{question}}: не выбрано {{options}}',
+  ruleNoneOf: '{{question}}: не выбран ни один из вариантов {{options}}',
   ruleHasAny: '{{question}}: выбрано {{options}}',
   ruleHasAll: '{{question}}: выбрано {{options}}',
-  ruleHasNone: '{{question}}: не выбрано {{options}}',
+  ruleHasNone: '{{question}}: не выбран ни один из вариантов {{options}}',
   ruleEntityAnyOf: {
     one: '{{question}}: один из {{count}} элемента',
     few: '{{question}}: один из {{count}} элементов',

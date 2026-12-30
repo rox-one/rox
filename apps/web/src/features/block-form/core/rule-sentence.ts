@@ -141,6 +141,8 @@ function groupSentence(
   rules: GateRules,
   columns: ReadonlyMap<string, FormColumn>
 ): string {
+  // A stored nested group may hold no conditions.
+  if (rules.conditions.length === 0) return '';
   return rules.conditions
     .map((node) => nodeSentence(node, columns))
     .reduce((left, right) =>

@@ -316,7 +316,7 @@ function BuilderCanvas(
         class="self-end"
         onClick={() => setEditingRules(undefined)}
       >
-        {t('viewMenus.done')}
+        {t('databaseEditor.done')}
       </Button>
     </div>
   );
@@ -435,7 +435,7 @@ function BuilderCanvas(
     );
     question?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     question
-      ?.querySelector<HTMLInputElement>('input[aria-label="Question"]')
+      ?.querySelector<HTMLInputElement>('input[data-question-title]')
       ?.focus({ preventScroll: true });
   }
 
@@ -1426,8 +1426,9 @@ function BuilderCanvas(
             <>
               <Plus class="size-3.5" />
               <span class="sr-only">
-                {t('formEditor.insertBeforeQuestion')}{' '}
-                {questionTitle(insertion.beforeId)}
+                {t('formEditor.insertBeforeQuestion', {
+                  name: questionTitle(insertion.beforeId),
+                })}
               </span>
             </>
           }

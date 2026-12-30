@@ -100,6 +100,18 @@ describe('rulesSentence', () => {
       )
     ).toBe('IF Rate is more than 25%');
   });
+
+  it('reads rules holding a stored group with no conditions', () => {
+    expect(
+      rulesSentence(
+        {
+          conjunction: 'and',
+          conditions: [{ kind: 'group', conjunction: 'or', conditions: [] }],
+        },
+        new Map()
+      )
+    ).toBe('IF ()');
+  });
 });
 
 describe('availability', () => {

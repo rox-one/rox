@@ -81,6 +81,7 @@ export function QuestionRow(props: {
               }
             >
               <DraftInput
+                data-question-title
                 aria-label={t('formEditor.question')}
                 value={props.title}
                 maxlength={200}

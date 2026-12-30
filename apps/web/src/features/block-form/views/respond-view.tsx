@@ -622,11 +622,13 @@ export function RespondView(props: {
                                   >
                                     <p>
                                       <Show when={needsSignIn()}>
-                                        {(reason) =>
-                                          t(reason(), {
-                                            question: columnFacts().name,
-                                          })
-                                        }
+                                        {(reason) => (
+                                          <>
+                                            {t(reason(), {
+                                              question: columnFacts().name,
+                                            })}
+                                          </>
+                                        )}
                                       </Show>
                                     </p>
                                     <Show

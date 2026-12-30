@@ -390,7 +390,7 @@ export default {
   formOutline: 'Form outline',
   chooseTable: 'Choose a table',
   chooseTableHint: 'Respondents choose a row from this table.',
-  insertBeforeQuestion: 'Insert question before',
+  insertBeforeQuestion: 'Insert question before {{name}}',
   columnDeleted: 'This question’s column was deleted.',
   moveQuestion: 'Move question “{{name}}”',
   needAccessTo: 'Respondents need access to {{table}} to pick its rows.',

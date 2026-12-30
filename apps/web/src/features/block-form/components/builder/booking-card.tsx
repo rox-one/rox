@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { formatDuration } from '@core/util/duration';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import CalendarCheck from '@icon/system/regular/calendar-check.svg';
@@ -110,7 +110,7 @@ function BookingLinkItems(props: {
                           <Dropdown.ItemDescription class="text-xs text-ink-muted">
                             {formatDuration(
                               link.durationMinutes,
-                              DEFAULT_LANGUAGE
+                              formatLocale()
                             )}
                           </Dropdown.ItemDescription>
                         </span>
@@ -235,7 +235,7 @@ export function BookingCard(props: {
                       <span class="truncate text-xs text-ink-muted">
                         {formatDuration(
                           ready().durationMinutes,
-                          DEFAULT_LANGUAGE
+                          formatLocale()
                         )}{' '}
                         · {ready().host}
                       </span>
