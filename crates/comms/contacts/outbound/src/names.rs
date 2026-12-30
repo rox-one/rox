@@ -21,8 +21,9 @@ impl DbContactNames {
 }
 
 impl DbContactNames {
-    /// Names a nameless person after their Rox handle, so they are found and listed by it: without a name a reader
-    /// falls back to the address they sign in with.
+    /// Names a nameless person after their Rox handle, so they are found and
+    /// listed by it: without a name a reader falls back to the address they
+    /// sign in with.
     async fn name_by_shown_handle(&self, names: &mut [ContactName]) -> Result<(), Report> {
         let nameless: Vec<String> = names
             .iter()

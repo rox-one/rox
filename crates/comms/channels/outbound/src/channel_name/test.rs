@@ -1181,7 +1181,8 @@ async fn list_names(
     Ok(names)
 }
 
-/// A person with a Rox handle and no name is known by it: the login address names no direct chat, and does not find one.
+/// A person with a Rox handle and no name is known by it: the login address
+/// names no direct chat, and does not find one.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn a_direct_chat_with_a_nameless_person_goes_by_their_handle(
     pool: PgPool,
