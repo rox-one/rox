@@ -29,8 +29,8 @@ impl StaticFileHosts {
     /// services use.
     pub fn for_environment() -> Result<Self, StaticFileHostsErr> {
         Ok(Self::new(vec![
-            Url::parse(&StaticFilePublicUrl::new()?.to_string())?,
-            Url::parse(&StaticFileServiceUrl::new()?.to_string())?,
+            Url::parse(StaticFilePublicUrl::new()?.as_ref())?,
+            Url::parse(StaticFileServiceUrl::new()?.as_ref())?,
         ]))
     }
 
