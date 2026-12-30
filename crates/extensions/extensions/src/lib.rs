@@ -9,14 +9,15 @@
 //! - `domain::authority` owns the authority ports, the capability vocabulary and
 //!   the host decision function `Broker::decide`. Its ids re-export the lifecycle
 //!   ids.
-//! - `inbound::agent_tools` and `inbound::http` keep driver ports shaped for their
-//!   wire, implemented by `inbound::*::adapter` over the two services above.
+//! - `domain::agent_tools` owns the shared agent management and decision ports.
+//!   The HTTP client and the local service both implement these contracts.
 
 /// Composition root connecting lifecycle, authority, HTTP, agent tools and Postgres.
 pub mod compose;
 
 /// Provider-independent model, ports and services.
 pub mod domain {
+    pub mod agent_tools;
     pub mod authority;
     pub mod bot_template;
     pub mod contribution_toggles;

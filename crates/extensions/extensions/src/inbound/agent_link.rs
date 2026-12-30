@@ -20,12 +20,12 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::domain::models::ErrorCode;
-use crate::inbound::agent_tools::ports::{
+use crate::domain::agent_tools::{
     ApplyRequest, Caller, DeleteDataRequest, ExtensionManagement, HealthQuery, HostToolDecision,
     ListQuery, ManagementError, PackageToolCall, PackageToolFacts, PackageToolRegistration,
     PlanRequest, ReadQuery, RevokeRequest, SearchQuery, SurfacesQuery, ToolDecision,
 };
+use crate::domain::models::ErrorCode;
 
 /// Where the composing service nests [`agent_link_router`].
 pub const AGENT_LINK_PREFIX: &str = "/internal/extensions/agent";
