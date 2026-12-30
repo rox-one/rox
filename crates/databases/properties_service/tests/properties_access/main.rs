@@ -1,5 +1,8 @@
 //! Properties HTTP, access control and Postgres integration tests.
 
+// This separate test crate instantiates the same deeply nested router as the service.
+#![recursion_limit = "256"]
+
 mod crm_contact_access;
 mod merged_company;
 mod merged_contact;
