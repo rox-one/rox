@@ -1,14 +1,9 @@
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
+import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { displayName } from '@core/constant/brand';
 import { For, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { animateKineticEntry } from '../motion/kinetic-entry';
-import { entryCopy } from './entry-copy';
-
-const TAGLINE_LINES = [
-  'One workspace - for you, agents and teams. AI-native and 2027-ready.',
-  'Engineered for speed and security in Rust. Open source & free.',
-] as const;
 
 /** The centered sign-in card: forced light Lapis, Inter Light 300, Kinetic Type entrance. */
 export function LoginCard(props: {
@@ -18,7 +13,6 @@ export function LoginCard(props: {
   agentSignup?: boolean;
   children: JSX.Element;
 }) {
-  const copy = () => entryCopy();
   let eyeRef: HTMLDivElement | undefined;
   let titleRef: HTMLHeadingElement | undefined;
   let taglineRef: HTMLParagraphElement | undefined;
@@ -42,9 +36,10 @@ export function LoginCard(props: {
   });
 
   const headingWords = () =>
-    (props.agentSignup ? copy().agentTitle : copy().welcome(displayName)).split(
-      ' '
-    );
+    (props.agentSignup
+      ? t('signIn.agentTitle')
+      : t('signIn.welcome', { name: displayName })
+    ).split(' ');
 
   return (
     <OnboardingShell forceLapis>
@@ -79,15 +74,21 @@ export function LoginCard(props: {
             translate="no"
             class="mt-4 max-w-[410px] font-['Inter',sans-serif] text-[10.5px] font-light not-italic leading-[1.45] tracking-[-0.005em] text-ink-muted"
           >
-            <Show when={!props.agentSignup} fallback={copy().agentSubtitle}>
-              <span class="kinetic-tagline-line block">{TAGLINE_LINES[0]}</span>{' '}
-              <span class="kinetic-tagline-line block">{TAGLINE_LINES[1]}</span>
+            <Show
+              when={!props.agentSignup}
+              fallback={t('signIn.agentSubtitle')}
+            >
+              <span class="kinetic-tagline-line block">
+                {t('signIn.tagline')}
+              </span>{' '}
+              <span class="kinetic-tagline-line block">
+                {t('signIn.technology')}
+              </span>
             </Show>
           </p>
           <Show when={props.agentSignup}>
             <p class="mt-2 font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px]">
-              Agent accounts are free on a team and don’t include Rox AI — bring
-              your own model key.
+              {t('signIn.agentPlan')}
             </p>
           </Show>
         </Show>

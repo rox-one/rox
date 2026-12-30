@@ -102,6 +102,7 @@ export function describeAction(
         t(`${said}.participantRemoved`)
       )
       .with({ kind: 'call-started' }, () => t(`${said}.callStarted`))
+      .with({ kind: 'call-ended' }, () => t(`${said}.callEnded`))
       .with({ kind: 'responded' }, () => t(`${said}.responded`))
       .with({ kind: 'time-logged' }, (logged) =>
         t(`${said}.timeLogged`, { length: loggedLength(logged.minutes) })
@@ -137,6 +138,7 @@ export function describeAction(
     .with({ kind: 'call-started' }, () =>
       t(`${said}.callStartedMany`, { count })
     )
+    .with({ kind: 'call-ended' }, () => t(`${said}.callEndedMany`, { count }))
     .with({ kind: 'responded' }, () => t(`${said}.respondedMany`, { count }))
     .with({ kind: 'time-logged' }, (logged) =>
       t(`${said}.timeLoggedMany`, {
@@ -204,6 +206,10 @@ export function describeActionForEntity(
     .with({ kind: 'call-started' }, () => ({
       verb: t(`${said}.callStartedVerb`),
       connector: t('activity.callStartedConnector'),
+    }))
+    .with({ kind: 'call-ended' }, () => ({
+      verb: t(`${said}.callEndedVerb`),
+      connector: t('activity.callEndedConnector'),
     }))
     .with({ kind: 'responded' }, () => ({
       verb: t(`${said}.respondedVerb`),

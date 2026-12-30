@@ -71,7 +71,7 @@ export function NativeAppAbout(props: {
           </Value>
         </SettingsRow>
       </Show>
-      <SettingsRow label="License" stackOnNarrow>
+      <SettingsRow label={t('settingsNativeApp.license')} stackOnNarrow>
         <Value>
           {displayName} — модифицированная версия{' '}
           <a
@@ -96,7 +96,7 @@ export function NativeAppAbout(props: {
             href="/app/license"
             class="underline underline-offset-2 hover:text-ink"
           >
-            Лицензия
+            {t('settingsNativeApp.license')}
           </a>
           ).
         </Value>

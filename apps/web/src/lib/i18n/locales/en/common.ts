@@ -71,6 +71,12 @@ export default {
   dismiss: 'Dismiss',
   notNow: 'Not now',
   maybeLater: 'Maybe later',
+  offline: 'Offline',
+  offlineSync: "You're offline. Changes will sync when you reconnect.",
+  reconnecting: 'Reconnecting…',
+  fatalError: 'Something went terribly wrong',
+  fatalErrorHint:
+    'We apologize for the inconvenience. Please try again or contact support.',
   retry: 'Retry',
   loadErrorTitle: 'Unable to load this view',
   documentLoadErrorTitle: 'Unable to load this document',

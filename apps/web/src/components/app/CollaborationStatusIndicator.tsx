@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CloudIcon from '@icon/system/regular/cloud.svg';
 import CloudWarningIcon from '@icon/system/regular/cloud-warning.svg';
 import { SyncSourceStatus } from '@rox-one/collaboration/collab/source';
@@ -19,13 +20,10 @@ export function CollaborationStatusIndicator(props: {
   return (
     <Switch>
       <Match when={props.status === SyncSourceStatus.Disconnected}>
-        <Tooltip
-          as="span"
-          label="You're offline. Changes will sync when you reconnect."
-        >
+        <Tooltip as="span" label={t('common.offlineSync')}>
           <span
             role="status"
-            aria-label="Offline"
+            aria-label={t('common.offline')}
             class="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-alert/20 bg-alert-bg text-alert-ink [&>svg]:size-4"
           >
             <CloudWarningIcon />
@@ -33,10 +31,10 @@ export function CollaborationStatusIndicator(props: {
         </Tooltip>
       </Match>
       <Match when={props.status === SyncSourceStatus.Connecting}>
-        <Tooltip as="span" label="Reconnecting…">
+        <Tooltip as="span" label={t('common.reconnecting')}>
           <span
             role="status"
-            aria-label="Reconnecting"
+            aria-label={t('common.reconnecting')}
             class="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-transparent text-ink-extra-muted [&>svg]:size-4"
           >
             <CloudIcon class="animate-pulse" />

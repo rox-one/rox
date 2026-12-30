@@ -95,6 +95,7 @@ export default {
   stageRequirements: 'Stage requirements',
   addDeal: 'Add deal',
   addContact: 'Add contact',
+  useSuggestedCompany: 'Use suggested company: {{name}}',
   exportPrepareFailed: 'Could not prepare the export. Please retry.',
   importedCompanies: 'Imported companies',
   csvTooLarge: 'Choose a CSV smaller than 5 MB.',

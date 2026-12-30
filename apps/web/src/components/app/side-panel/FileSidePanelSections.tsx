@@ -4,6 +4,7 @@ import {
   EntityTagsSection,
 } from '@app/features/property/side-panel/properties';
 import { ExtensionSidePanelSections } from '@app/lib/extension-host/views/extension-side-panel-sections';
+import { t } from '@app/lib/i18n';
 import { useBlockId } from '@core/block';
 import { openDocument } from '@core/component/LexicalMarkdown/component/core/BlockLink';
 import { useCanEdit } from '@core/signal/permissions';
@@ -83,7 +84,7 @@ export function FilePropertiesSection(props: { order?: number }) {
   return (
     <SidePanel.Section
       id="properties"
-      title="Properties"
+      title={t('actionFields.properties')}
       defaultOpen
       order={props.order}
       render={(renderSection) => (
@@ -103,7 +104,7 @@ export function DocumentFilePropertiesSection(props: {
   return (
     <SidePanel.Section
       id="properties"
-      title="Properties"
+      title={t('actionFields.properties')}
       defaultOpen
       order={props.order}
       render={(renderSection) => (
@@ -179,7 +180,7 @@ function DetailsSectionContent(props: { documentId: string }) {
         })()}
       >
         {(folder) => (
-          <EntityMetadataRow label="Folder">
+          <EntityMetadataRow label={t('drive.kindFolder')}>
             <FolderLink projectId={folder().id} projectName={folder().name} />
           </EntityMetadataRow>
         )}

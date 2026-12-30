@@ -12,6 +12,12 @@ export default {
   loading: 'Loading integrations',
   loadFailed:
     'Couldn’t check your connections, so their status is unknown. Nothing was disconnected.',
+  searchConnectors: 'Search connectors',
+  searchAllConnectors: 'Search all connectors…',
+  connectorResults: 'Connector results',
+  noAppsSelected: 'No apps selected yet. Search above to add one.',
+  loadingConnection: 'Loading connection',
+  removeSelected: 'Remove {{name}}',
   search: 'Search integrations',
   noMatches: 'No integrations match “{{query}}”.',
   noneInFilter: 'Nothing here yet.',

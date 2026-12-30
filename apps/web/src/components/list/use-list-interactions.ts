@@ -1,4 +1,5 @@
 import { GO_TO_COMMAND_SCOPE } from '@app/constants/hotkeys';
+import { t } from '@app/lib/i18n';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
 import { HOTKEY_PRIORITY_HIGH } from '@core/hotkey/types';
@@ -293,7 +294,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
       hotkey: ['h'],
       hotkeyToken: TOKENS.unifiedList.navigation.collapseGroup,
       scopeId: options.scopeId,
-      description: 'Collapse group',
+      description: () => t('settingsShortcuts.collapseGroup'),
       condition: () => canHandle(options.conditions?.disclosure),
       keyDownHandler: () => {
         const item = list.focus.item();
@@ -310,7 +311,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
       hotkey: ['arrowleft'],
       hotkeyToken: TOKENS.unifiedList.navigation.parent,
       scopeId: options.scopeId,
-      description: 'Collapse item',
+      description: () => t('settingsShortcuts.collapse'),
       condition: () => canHandle(options.conditions?.disclosure),
       keyDownHandler: () => setExpanded(false),
       registrationType: 'add',
@@ -322,7 +323,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
       hotkey: ['l', 'arrowright'],
       hotkeyToken: TOKENS.unifiedList.navigation.child,
       scopeId: options.scopeId,
-      description: 'Expand item',
+      description: () => t('settingsShortcuts.expand'),
       condition: () => canHandle(options.conditions?.disclosure),
       keyDownHandler: () => setExpanded(true),
       registrationType: 'add',
@@ -335,7 +336,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
     hotkey: ['arrowdown', 'j'],
     hotkeyToken: TOKENS.entity.step.end,
     scopeId: options.scopeId,
-    description: 'Move down',
+    description: () => t('settingsShortcuts.moveDown'),
     condition: () => canHandle(options.conditions?.move),
     hide: true,
     keyDownHandler: () => {
@@ -348,7 +349,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
     hotkey: ['arrowup', 'k'],
     hotkeyToken: TOKENS.entity.step.start,
     scopeId: options.scopeId,
-    description: 'Move up',
+    description: () => t('settingsShortcuts.moveUp'),
     condition: () => canHandle(options.conditions?.move),
     hide: true,
     keyDownHandler: () => {
@@ -361,7 +362,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
     hotkey: ['home', 'cmd+arrowup'],
     hotkeyToken: TOKENS.entity.jump.home,
     scopeId: options.scopeId,
-    description: 'Go to first item',
+    description: () => t('settingsShortcuts.listTop'),
     condition: () => canHandle(options.conditions?.move),
     hide: true,
     keyDownHandler: first,
@@ -370,7 +371,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   registerHotkey({
     hotkey: 'g',
     scopeId: GO_TO_COMMAND_SCOPE,
-    description: 'Go to first item',
+    description: () => t('settingsShortcuts.listTop'),
     condition: () =>
       canHandle(options.conditions?.move) &&
       isScopeInActiveBranch(options.scopeId),
@@ -382,7 +383,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
     hotkey: ['end', 'shift+g', 'cmd+arrowdown'],
     hotkeyToken: TOKENS.entity.jump.end,
     scopeId: options.scopeId,
-    description: 'Go to last item',
+    description: () => t('settingsShortcuts.listBottom'),
     condition: () => canHandle(options.conditions?.move),
     hide: true,
     keyDownHandler: last,
@@ -391,7 +392,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   registerHotkey({
     hotkey: ['shift+arrowdown'],
     scopeId: options.scopeId,
-    description: 'Extend selection down',
+    description: () => t('settingsShortcuts.selectDown'),
     condition: () => canHandle(options.conditions?.extendSelection),
     hide: true,
     keyDownHandler: () => {
@@ -403,7 +404,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   registerHotkey({
     hotkey: ['shift+arrowup'],
     scopeId: options.scopeId,
-    description: 'Extend selection up',
+    description: () => t('settingsShortcuts.selectUp'),
     condition: () => canHandle(options.conditions?.extendSelection),
     hide: true,
     keyDownHandler: () => {
@@ -435,7 +436,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
     hotkey: 'enter',
     hotkeyToken: TOKENS.entity.open,
     scopeId: options.scopeId,
-    description: 'Open item',
+    description: () => t('settingsShortcuts.openItem'),
     condition: canOpen,
     keyDownHandler: (event) => (keepsEnter(event) ? open('primary') : false),
   }).withGroup(group);
@@ -443,8 +444,9 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   registerHotkey({
     hotkey: 'shift+enter',
     scopeId: options.scopeId,
-    description:
-      options.activation?.alternateDescription ?? 'Open item alternatively',
+    description: () =>
+      options.activation?.alternateDescription ??
+      t('settingsShortcuts.openItemAlternate'),
     condition: canOpen,
     hide: true,
     keyDownHandler: (event) => (keepsEnter(event) ? open('alternate') : false),
@@ -459,7 +461,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   registerHotkey({
     hotkey: 'x',
     scopeId: options.scopeId,
-    description: 'Toggle item selection',
+    description: () => t('settingsShortcuts.toggleSelection'),
     condition: canToggleSelection,
     keyDownHandler: () => {
       const key = list.focus.key();
@@ -470,7 +472,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
   registerHotkey({
     hotkey: 'cmd+a',
     scopeId: options.scopeId,
-    description: 'Toggle all visible items',
+    description: () => t('settingsShortcuts.toggleAllVisible'),
     condition: () =>
       canHandle(options.conditions?.toggleAllVisible) &&
       list.selection.visibleKeys().size > 0,
@@ -484,7 +486,7 @@ export function useListInteractions<TItem, TMetadata = unknown>(
     hotkey: 'escape',
     hotkeyToken: TOKENS.soup.dismiss,
     scopeId: options.scopeId,
-    description: 'Clear selection',
+    description: () => t('entityActions.clearSelection'),
     condition: () =>
       canHandle(options.conditions?.clearSelection) &&
       list.selection.count() > 0,
