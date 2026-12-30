@@ -130,6 +130,19 @@ fn test_shards_upload_their_junit_reports() {
     );
 }
 
+/// Vitest's main process outgrew Node's default 4 GB heap on every shard and
+/// aborted before writing a summary or a JUnit report.
+#[test]
+fn test_shards_get_room_for_the_whole_suites_results() {
+    let yaml = web_app_tests().to_string().expect("workflow yaml");
+    let test = job(&yaml, "test", "functional");
+    assert!(
+        test.contains("NODE_OPTIONS: --max-old-space-size=8192")
+            && test.contains("--silent=passed-only"),
+        "{test}"
+    );
+}
+
 /// The Test legs, up to the next job.
 fn test_job(yaml: &str) -> &str {
     let start = yaml

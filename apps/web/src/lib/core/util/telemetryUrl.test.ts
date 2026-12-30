@@ -224,3 +224,12 @@ describe('teammate People telemetry', () => {
     );
   });
 });
+
+it.each([
+  ['https://app.rox.one/app/link-device#Ab3xYz9', '#'],
+  ['/app/login?next=%2Flink-device%23Ab3xYz9', '%23'],
+])('hides the code of a sign-in QR code in %s', (url, separator) => {
+  expect(redactLinkTokens(url)).toBe(
+    url.replace(`${separator}Ab3xYz9`, `${separator}:deviceCode`)
+  );
+});

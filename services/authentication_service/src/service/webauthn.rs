@@ -1047,9 +1047,11 @@ pub async fn resolve_account_id_for_email(
     let profile_id = normalized_profile_id(email);
     sqlx::query_scalar::<_, Uuid>(
         r#"
-        SELECT account_id
-        FROM account_user_links
-        WHERE LOWER(user_profile_id) = LOWER($1)
+        -- Nearly every id is stored in lower case, so the unique index finds
+        -- it. Only an id with capitals, or none, scans the table.
+        SELECT account_id FROM account_user_links WHERE user_profile_id = LOWER($1)
+        UNION ALL
+        SELECT account_id FROM account_user_links WHERE LOWER(user_profile_id) = LOWER($1)
         LIMIT 1
         "#,
     )

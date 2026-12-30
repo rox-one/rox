@@ -1,10 +1,9 @@
-import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { t } from '@app/lib/i18n';
-import { RoxMark } from '@core/component/RoxMark';
 import { getShownEmailFor } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, type JSX, Show } from 'solid-js';
 import { AuthButton, FormError } from '../components/form-fields';
+import { SignInCard } from '../components/sign-in-card';
 import { type AuthUser, useAuthContext } from '../context/auth-context';
 import {
   type DesktopSignInPage,
@@ -43,7 +42,7 @@ export function DesktopSignInView(props: {
     <Show
       when={request()}
       fallback={
-        <Card
+        <SignInCard
           title={
             props.page.t === 'done'
               ? t('desktopSignIn.doneTitle')
@@ -118,7 +117,7 @@ function Confirm(props: {
   };
 
   return (
-    <Card title={t('desktopSignIn.title')} body={t('desktopSignIn.body')}>
+    <SignInCard title={t('desktopSignIn.title')} body={t('desktopSignIn.body')}>
       <FormError message={failed() ? t('desktopSignIn.failed') : undefined} />
       <AuthButton
         disabled={busy()}
@@ -147,28 +146,6 @@ function Confirm(props: {
       <p class="text-center font-['Inter',sans-serif] text-[13px] font-light not-italic leading-relaxed text-ink-muted">
         {t('desktopSignIn.hint')}
       </p>
-    </Card>
-  );
-}
-
-function Card(props: { title: string; body: string; children?: JSX.Element }) {
-  return (
-    <OnboardingShell forceLapis>
-      <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
-        <div
-          aria-hidden="true"
-          class="size-20 overflow-hidden rounded-[22px] bg-surface shadow-[0_8px_24px_-12px_rgba(35,43,53,0.22)]"
-        >
-          <RoxMark material="clear" cover class="size-full" />
-        </div>
-        <h1 class="mt-8 font-['Inter',sans-serif] text-[26px] font-light not-italic leading-[1.2] tracking-[-0.02em] text-ink">
-          {props.title}
-        </h1>
-        <p class="mt-4 font-['Inter',sans-serif] text-sm font-light not-italic leading-relaxed text-ink-muted">
-          {props.body}
-        </p>
-        <div class="mt-9 flex w-full flex-col gap-3">{props.children}</div>
-      </div>
-    </OnboardingShell>
+    </SignInCard>
   );
 }

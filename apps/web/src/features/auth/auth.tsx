@@ -1,3 +1,4 @@
+import { deviceLinkCode } from '@app/features/device-sign-in/core/device-link';
 import {
   clearSignupDraft,
   Onboarding,
@@ -32,6 +33,7 @@ import { createAppAuthContext } from './create-app-auth-context';
 import { AccountAvatar } from './views/account-avatar';
 import { AuthView } from './views/auth-view';
 import { DesktopSignInView } from './views/desktop-sign-in-view';
+import { LinkDeviceView } from './views/link-device-view';
 
 /**
  * /login and /signup. Once authenticated, first-time web users (desktop and
@@ -148,6 +150,29 @@ export function DesktopSignIn() {
         signedOut={(request) => (
           <PostLoginRedirect target={loginPath(request)} />
         )}
+      />
+    </AuthProvider>
+  );
+}
+
+/** /link-device: the page a new device opens from a QR code. */
+export function LinkDevice() {
+  const navigate = useNavigate();
+  const code = deviceLinkCode(window.location.hash);
+  // The code works once; the address must not keep it.
+  onMount(() =>
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname
+    )
+  );
+  return (
+    <AuthProvider value={createAppAuthContext()}>
+      <LinkDeviceView
+        code={code}
+        pending={() => <OnboardingPending />}
+        onOpenApp={() => navigate('/', { replace: true })}
       />
     </AuthProvider>
   );

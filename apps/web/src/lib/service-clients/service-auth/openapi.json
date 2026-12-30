@@ -4798,6 +4798,468 @@
         }
       }
     },
+    "/session/device/complete": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "The new device asks whether it was let in; the first ask after the\napproval sets its session.",
+        "operationId": "complete_device_sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteDeviceSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSignInState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/email_code": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Asks the person's signed-in devices to let this one in, in place of the\npasskey. Needs the session the emailed code earned. Asking again answers\nthe same number.",
+        "operationId": "ask_device_sign_in",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCodeDeviceRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/link": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Creates the one-time code a signed-in device shows as a QR code.",
+        "operationId": "create_device_link",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/link/claim": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Spends a scanned code and asks the signed-in device about this one.",
+        "operationId": "claim_device_link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceLinkCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimedDeviceLink"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/link/owner": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Names the account a scanned code belongs to, before the person joins it.",
+        "operationId": "read_device_link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceLinkCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkOwner"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/requests": {
+      "get": {
+        "tags": ["session::device_sign_in"],
+        "summary": "The new devices that wait for the caller's answer.",
+        "operationId": "list_device_sign_ins",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRequests"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/requests/{id}/approve": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Lets a waiting device in. The device collects its session with [`complete`].",
+        "operationId": "approve_device_sign_in",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The waiting request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/requests/{id}/decline": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Refuses a waiting device.",
+        "operationId": "decline_device_sign_in",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The waiting request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/session/login/{session_code}": {
       "get": {
         "tags": ["session::session_login"],
@@ -11757,6 +12219,24 @@
           }
         }
       },
+      "ClaimedDeviceLink": {
+        "type": "object",
+        "required": ["secret", "match_code", "expires_at"],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "match_code": {
+            "type": "string",
+            "description": "The number both devices show."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Only this device knows it; [`complete`] asks for it."
+          }
+        }
+      },
       "CodexConfigRequest": {
         "type": "object",
         "description": "Explicit remote environment for future Codex sessions.",
@@ -11885,6 +12365,15 @@
         "type": "string",
         "description": "Device authorization state visible to its initiating user.",
         "enum": ["pending", "connected", "expired", "failed"]
+      },
+      "CompleteDeviceSignInRequest": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": ["string", "null"],
+            "description": "The secret from the claimed QR code. A device that used an emailed\ncode leaves it out: its registration session cookie names it."
+          }
+        }
       },
       "CompleteRegistrationRequest": {
         "type": "object",
@@ -12816,6 +13305,99 @@
           }
         }
       },
+      "DeviceLink": {
+        "type": "object",
+        "required": ["request_id", "code", "expires_at"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "One-time code for the QR code."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The request the new device will make by claiming the code."
+          }
+        }
+      },
+      "DeviceLinkCode": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code read from the QR code."
+          }
+        }
+      },
+      "DeviceLinkOwner": {
+        "type": "object",
+        "description": "Whom a QR code signs in, so nobody joins a stranger's account unaware.",
+        "required": ["display_name"],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "DeviceRequest": {
+        "type": "object",
+        "required": ["id", "match_code", "created_at", "expires_at"],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "match_code": {
+            "type": "string",
+            "description": "The number both devices show."
+          },
+          "user_agent": {
+            "type": ["string", "null"],
+            "description": "The new device's `User-Agent`, as it sent it."
+          }
+        }
+      },
+      "DeviceRequests": {
+        "type": "object",
+        "required": ["requests"],
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRequest"
+            }
+          }
+        }
+      },
+      "DeviceSignInState": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceSignInStatus"
+          }
+        }
+      },
+      "DeviceSignInStatus": {
+        "type": "string",
+        "enum": ["waiting", "signed_in", "declined", "expired"]
+      },
       "DisableMemberReport": {
         "type": "object",
         "description": "Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.",
@@ -12837,6 +13419,20 @@
             "type": "integer",
             "description": "Server-side harness registrations and their token records revoked by this action.",
             "minimum": 0
+          }
+        }
+      },
+      "EmailCodeDeviceRequest": {
+        "type": "object",
+        "required": ["match_code", "expires_at"],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "match_code": {
+            "type": "string",
+            "description": "The number both devices show."
           }
         }
       },

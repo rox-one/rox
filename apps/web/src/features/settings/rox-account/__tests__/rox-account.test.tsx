@@ -6,6 +6,7 @@ import {
   Language,
   setInterfaceLanguage,
 } from '@app/lib/i18n';
+import { toast } from '@core/component/Toast/Toast';
 import type { SettingsTab } from '@core/constant/SettingsState';
 import type { SettingsTabGroup } from '@core/constant/settingsTabsConfig';
 import {
@@ -93,6 +94,11 @@ vi.mock('@queries/team/teams', () => ({
     isSuccess: mockBridge.currentTeam !== null,
     data: mockBridge.currentTeam,
   }),
+}));
+
+// Its own feature, with its own requests and tests.
+vi.mock('@app/features/device-sign-in/connect-device-settings', () => ({
+  ConnectDeviceSettings: () => null,
 }));
 
 vi.mock('@core/component/UserIcon', () => ({ UserIcon: () => null }));
@@ -1000,6 +1006,37 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
       )
     ).toBeTruthy();
     expect(screen.queryByText('alice-secret-tax-return.pdf')).toBeNull();
+  });
+
+  it('says why joining a team was refused and keeps the link', async () => {
+    const failure = vi.spyOn(toast, 'failure');
+    const client: RoxAccountClient = {
+      ...makeClient(),
+      joinTeam: async () => {
+        throw Object.assign(new Error('expired'), { code: 'invite_expired' });
+      },
+    };
+    render(() => (
+      <AccountScopeProvider
+        account={() => ({ ...ACCOUNT_ALICE, teams: [] })}
+        client={client}
+      >
+        <TeamWorkspace />
+      </AccountScopeProvider>
+    ));
+
+    const field = screen.getByLabelText<HTMLInputElement>(
+      'https://rox.one/@team/join/code или код'
+    );
+    fireEvent.input(field, { target: { value: 'OLD-CODE' } });
+    fireEvent.submit(field.form!);
+
+    await waitFor(() =>
+      expect(failure).toHaveBeenCalledWith(
+        'Эта ссылка-приглашение больше не действует. Попросите новую.'
+      )
+    );
+    expect(field.value).toBe('OLD-CODE');
   });
 
   it('prevents Team Admin from ever seeing members personal files, model keys, personal spend, or personal notes', async () => {

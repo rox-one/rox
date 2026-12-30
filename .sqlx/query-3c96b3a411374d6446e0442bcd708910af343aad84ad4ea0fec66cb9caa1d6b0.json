@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM device_sign_in_requests WHERE account_id = $1 AND status = 'offered'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3c96b3a411374d6446e0442bcd708910af343aad84ad4ea0fec66cb9caa1d6b0"
+}

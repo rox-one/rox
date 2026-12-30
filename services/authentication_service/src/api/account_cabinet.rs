@@ -39,11 +39,19 @@ use rox_authorization_inbound::{
     is_program_run,
 };
 use rox_db_client::user::handles::{HandleError, claim_handle_for_team_in_tx};
-use rox_user_id::handle::MailboxHandle;
+use rox_user_id::{cowlike::CowLike, handle::MailboxHandle, user_id::RoxUserIdStr};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
-use teams_core::team_service::invite_link_v2::{InviteLinkV2Keyring, TEAM_BASE_QUOTA_BYTES};
+use teams_core::{
+    model::{
+        JoinTeamByInviteLinkError, JoinTeamByInviteLinkOutcome, JoinTeamDirectlyError,
+        TeamInviteLinkToken,
+    },
+    team_repo::TeamInviteLinkService,
+    team_service::invite_link_v2::{InviteLinkV2Keyring, TEAM_BASE_QUOTA_BYTES},
+};
+use tracing::Instrument;
 use user_quota::storage_quota::{
     PERSONAL_QUOTA_BYTES, PgStorageQuotaStore, StorageQuotaError, raise_personal_quota_to_plan,
 };
@@ -54,6 +62,7 @@ use crate::{
         context::{ApiContext, AuthorizationService},
         inference_keys::{AccountIdResolver, PgAccountIdResolver},
     },
+    outbound::device_sign_in::end_all_requests,
     service::{
         account_state::{self, AccountState},
         activation::record_team_created_outbox_in_tx,
@@ -82,6 +91,41 @@ const MAX_PASSKEY_NAME_CHARS: usize = 100;
 const MAX_TEAM_NAME_CHARS: usize = 80;
 const CURRENT_SESSION_ID: &str = "current";
 
+/// A team invite link as [`join_team`] resolved it.
+enum InviteLink {
+    /// A live v2 link, one use of which is already taken.
+    Verified { id: Uuid, team_id: Uuid },
+    /// A legacy token, which the teams service looks up.
+    Legacy(TeamInviteLinkToken),
+}
+
+/// Adds a person to the team of an invite link with the seat billing, roles
+/// and channels every join has.
+#[async_trait::async_trait]
+trait LinkAdmission: Send + Sync {
+    async fn join(
+        &self,
+        link: &InviteLink,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError>;
+}
+
+#[async_trait::async_trait]
+impl<T: TeamInviteLinkService> LinkAdmission for T {
+    async fn join(
+        &self,
+        link: &InviteLink,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError> {
+        match link {
+            InviteLink::Verified { team_id, .. } => {
+                self.join_team_by_verified_link(team_id, user_id).await
+            }
+            InviteLink::Legacy(token) => self.join_team_by_invite_link(token, user_id).await,
+        }
+    }
+}
+
 /// Router state for `/account/*` cabinet endpoints.
 pub struct AccountCabinetState<Auth> {
     pub db: PgPool,
@@ -93,6 +137,8 @@ pub struct AccountCabinetState<Auth> {
     account_quotas_core: Result<Arc<OmniRouteCoreClient>, AccountQuotasReadError>,
     /// `None` only in tests without a login server.
     login_sessions: Option<LoginSessions>,
+    /// `None` only in tests that join no team.
+    link_admission: Option<Arc<dyn LinkAdmission>>,
 }
 
 impl<Auth> Clone for AccountCabinetState<Auth> {
@@ -106,6 +152,7 @@ impl<Auth> Clone for AccountCabinetState<Auth> {
             flags_override: self.flags_override,
             account_quotas_core: self.account_quotas_core.clone(),
             login_sessions: self.login_sessions.clone(),
+            link_admission: self.link_admission.clone(),
         }
     }
 }
@@ -135,6 +182,7 @@ impl<Auth> AccountCabinetState<Auth> {
             flags_override: None,
             account_quotas_core: Err(AccountQuotasReadError::NotConfigured),
             login_sessions: None,
+            link_admission: None,
         }
     }
 
@@ -178,6 +226,7 @@ impl AccountCabinetState<AuthorizationService> {
             ctx.auth_client.clone(),
             ctx.jwt_args.clone(),
         ));
+        state.link_admission = Some(ctx.teams_service.clone());
         state
     }
 }
@@ -2090,6 +2139,12 @@ where
         Err(err) => return err.into_response(),
     };
 
+    // First, or a device that was just let in could still get a session after
+    // the others ended.
+    if let Err(err) = end_all_requests(&state.db, caller.account_id).await {
+        return CabinetError::internal("failed to end device sign-ins", err).into_response();
+    }
+
     if let Some(login_sessions) = &state.login_sessions
         && let Err(err) =
             end_login_sessions(login_sessions, &auth.authorization, access_token, None).await
@@ -3320,6 +3375,114 @@ fn extract_invite_code(raw: &str) -> &str {
     trimmed
 }
 
+fn invalid_invite() -> CabinetError {
+    CabinetError::not_found(
+        "invalid_invite",
+        "invite link is invalid, expired, or revoked",
+    )
+}
+
+/// Resolves an invite code. A v2 link gives up one use here, before anyone
+/// joins, so that two people cannot share its last one.
+async fn take_invite_link(
+    db: &PgPool,
+    keyring: Option<&InviteLinkV2Keyring>,
+    code: &str,
+) -> Result<InviteLink, CabinetError> {
+    if let Some(keyring) = keyring {
+        let token_hmac = keyring.compute_hmac(code);
+        let mut tx = db
+            .begin()
+            .await
+            .map_err(|err| CabinetError::internal("failed to begin tx", err))?;
+        let row = sqlx::query_as::<_, (Uuid, Uuid, bool, bool)>(
+            r#"
+            SELECT id, team_id,
+                   COALESCE(expires_at <= NOW(), FALSE),
+                   COALESCE(uses_count >= max_uses, FALSE)
+            FROM team_invite_links_v2
+            WHERE token_hmac = $1
+              AND revoked_at IS NULL
+            FOR UPDATE
+            "#,
+        )
+        .bind(token_hmac.as_slice())
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|err| CabinetError::internal("failed to query v2 invite link", err))?;
+        if let Some((id, team_id, expired, exhausted)) = row {
+            if expired {
+                return Err(CabinetError::not_found(
+                    "invite_expired",
+                    "this invite link has expired or been revoked",
+                ));
+            }
+            if exhausted {
+                return Err(CabinetError::conflict(
+                    "invite_exhausted",
+                    "this invite link has reached its maximum number of uses",
+                ));
+            }
+            sqlx::query(
+                "UPDATE team_invite_links_v2 SET uses_count = uses_count + 1 WHERE id = $1",
+            )
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|err| CabinetError::internal("failed to consume invite link", err))?;
+            tx.commit()
+                .await
+                .map_err(|err| CabinetError::internal("failed to consume invite link", err))?;
+            return Ok(InviteLink::Verified { id, team_id });
+        }
+    }
+    Uuid::parse_str(code)
+        .map(|token| InviteLink::Legacy(TeamInviteLinkToken::from_uuid(token)))
+        .map_err(|_| invalid_invite())
+}
+
+/// Gives back the use [`take_invite_link`] took for a join that did not happen.
+async fn return_invite_link_use(db: &PgPool, link_id: Uuid) {
+    if let Err(error) = sqlx::query(
+        "UPDATE team_invite_links_v2 SET uses_count = uses_count - 1 WHERE id = $1 AND uses_count > 0",
+    )
+    .bind(link_id)
+    .execute(db)
+    .await
+    {
+        tracing::error!(%error, %link_id, "failed to return an unused invite link use");
+    }
+}
+
+async fn join_by_code(
+    db: PgPool,
+    keyring: Option<InviteLinkV2Keyring>,
+    admission: Arc<dyn LinkAdmission>,
+    user_id: RoxUserIdStr<'static>,
+    code: String,
+) -> Result<Uuid, CabinetError> {
+    let link = take_invite_link(&db, keyring.as_ref(), &code).await?;
+    let outcome = admission.join(&link, &user_id).await;
+    if !matches!(outcome, Ok(JoinTeamByInviteLinkOutcome::Joined(_)))
+        && let InviteLink::Verified { id, .. } = link
+    {
+        return_invite_link_use(&db, id).await;
+    }
+    match outcome {
+        Ok(JoinTeamByInviteLinkOutcome::Joined(member)) => Ok(member.team_id),
+        Ok(JoinTeamByInviteLinkOutcome::AlreadyMember { .. })
+        | Err(
+            JoinTeamByInviteLinkError::AlreadyInAnotherTeam
+            | JoinTeamByInviteLinkError::JoinError(JoinTeamDirectlyError::AlreadyMember),
+        ) => Err(CabinetError::conflict(
+            "already_in_team",
+            "you already belong to a team",
+        )),
+        Err(JoinTeamByInviteLinkError::LinkNotFound) => Err(invalid_invite()),
+        Err(err) => Err(CabinetError::internal("failed to join team", err)),
+    }
+}
+
 async fn join_team<Auth>(
     State(state): State<AccountCabinetState<Auth>>,
     auth: RoxAuthorizationExtractor<Auth, UserOnly>,
@@ -3345,128 +3508,36 @@ where
             .into_response();
     }
 
-    let mut tx = match state.db.begin().await {
-        Ok(tx) => tx,
-        Err(err) => return CabinetError::internal("failed to begin tx", err).into_response(),
-    };
-
-    let v2_row = if let Some(keyring) = state.invite_keyring.as_ref() {
-        let token_hmac = keyring.compute_hmac(code);
-        match sqlx::query(
-            r#"
-            SELECT id, team_id, max_uses, uses_count, expires_at
-            FROM team_invite_links_v2
-            WHERE token_hmac = $1
-              AND revoked_at IS NULL
-            FOR UPDATE
-            "#,
-        )
-        .bind(token_hmac.as_slice())
-        .fetch_optional(&mut *tx)
-        .await
-        {
-            Ok(row) => row,
-            Err(err) => {
-                return CabinetError::internal("failed to query v2 invite link", err)
-                    .into_response();
-            }
-        }
-    } else {
-        None
-    };
-
-    let team_id = if let Some(row) = v2_row {
-        let invite_id: Uuid = match row.try_get("id") {
-            Ok(v) => v,
-            Err(err) => {
-                return CabinetError::internal("invalid invite row", err).into_response();
-            }
-        };
-        let team_id: Uuid = match row.try_get("team_id") {
-            Ok(v) => v,
-            Err(err) => {
-                return CabinetError::internal("invalid invite row", err).into_response();
-            }
-        };
-        let max_uses: Option<i32> = row.try_get("max_uses").unwrap_or(None);
-        let uses_count: i32 = row.try_get("uses_count").unwrap_or(0);
-        let expires_at: Option<DateTime<Utc>> = row.try_get("expires_at").unwrap_or(None);
-
-        if expires_at.is_some_and(|exp| exp <= Utc::now()) {
-            return CabinetError::not_found(
-                "invite_expired",
-                "this invite link has expired or been revoked",
-            )
-            .into_response();
-        }
-        if max_uses.is_some_and(|max| uses_count >= max) {
-            return CabinetError::conflict(
-                "invite_exhausted",
-                "this invite link has reached its maximum number of uses",
-            )
-            .into_response();
-        }
-
-        if let Err(err) =
-            sqlx::query("UPDATE team_invite_links_v2 SET uses_count = uses_count + 1 WHERE id = $1")
-                .bind(invite_id)
-                .execute(&mut *tx)
-                .await
-        {
-            return CabinetError::internal("failed to consume invite link", err).into_response();
-        }
-
-        team_id
-    } else if let Ok(legacy_token) = Uuid::parse_str(code) {
-        match sqlx::query_scalar::<_, Uuid>("SELECT team_id FROM team_invite_link WHERE token = $1")
-            .bind(legacy_token)
-            .fetch_optional(&mut *tx)
-            .await
-        {
-            Ok(Some(team_id)) => team_id,
-            Ok(None) => {
-                return CabinetError::not_found(
-                    "invalid_invite",
-                    "invite link is invalid, expired, or revoked",
-                )
-                .into_response();
-            }
-            Err(err) => {
-                return CabinetError::internal("failed to query legacy invite link", err)
-                    .into_response();
-            }
-        }
-    } else {
-        return CabinetError::not_found(
-            "invalid_invite",
-            "invite link is invalid, expired, or revoked",
+    let Some(admission) = state.link_admission.as_ref() else {
+        return CabinetError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "team_join_unavailable",
+            "joining a team is not configured",
         )
         .into_response();
     };
+    let user_id = match RoxUserIdStr::parse_from_str(&caller.user_id) {
+        Ok(user_id) => user_id.into_owned(),
+        Err(err) => return CabinetError::internal("invalid user id", err).into_response(),
+    };
 
-    if let Err(err) = sqlx::query(
-        r#"
-        INSERT INTO team_user (user_id, team_id, team_role)
-        VALUES ($1, $2, 'member'::team_role)
-        "#,
-    )
-    .bind(&caller.user_id)
-    .bind(team_id)
-    .execute(&mut *tx)
-    .await
-    {
-        if let sqlx::Error::Database(ref db_err) = err
-            && db_err.is_unique_violation()
-        {
-            return CabinetError::conflict("already_in_team", "you already belong to a team")
-                .into_response();
-        }
-        return CabinetError::internal("failed to add team membership", err).into_response();
-    }
-
-    if let Err(err) = tx.commit().await {
-        return CabinetError::internal("failed to commit team join", err).into_response();
-    }
+    // A task of its own: a closed page must not stop a join between the
+    // membership and its billing.
+    let join = tokio::spawn(
+        join_by_code(
+            state.db.clone(),
+            state.invite_keyring.clone(),
+            admission.clone(),
+            user_id,
+            code.to_owned(),
+        )
+        .in_current_span(),
+    );
+    let team_id = match join.await {
+        Ok(Ok(team_id)) => team_id,
+        Ok(Err(err)) => return err.into_response(),
+        Err(err) => return CabinetError::internal("failed to join team", err).into_response(),
+    };
 
     match load_team_workspace_snapshot(
         &state.db,
@@ -4012,6 +4083,7 @@ mod tests {
     };
     use serde_json::{Value, json};
     use shared_types::user::UserContext;
+    use teams_core::model::{CustomerError, SeatPlan, TeamMember, TeamRole};
     use tower::ServiceExt;
 
     use crate::service::inference_keys::{InferenceKeyError, OmniRouteCoreConfig};
@@ -4100,6 +4172,48 @@ mod tests {
             user: &RoxUserAuthentication,
         ) -> Result<Option<Uuid>, InferenceKeyError> {
             Ok(self.accounts.get(&user.user_context.user_id).copied())
+        }
+    }
+
+    /// Stands in for the teams service: adds the member, or fails to bill the
+    /// seat when the team pays.
+    struct TestAdmission(PgPool);
+
+    #[async_trait]
+    impl LinkAdmission for TestAdmission {
+        async fn join(
+            &self,
+            link: &InviteLink,
+            user_id: &RoxUserIdStr<'_>,
+        ) -> Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError> {
+            let InviteLink::Verified { team_id, .. } = link else {
+                return Err(JoinTeamByInviteLinkError::LinkNotFound);
+            };
+            let paying: bool = sqlx::query_scalar("SELECT paying FROM team WHERE id = $1")
+                .bind(team_id)
+                .fetch_one(&self.0)
+                .await
+                .expect("read team");
+            if paying {
+                return Err(JoinTeamDirectlyError::JoinTeamError(
+                    CustomerError::SubscriptionNotActive.into(),
+                )
+                .into());
+            }
+            sqlx::query(
+                "INSERT INTO team_user (user_id, team_id, team_role) VALUES ($1, $2, 'member')",
+            )
+            .bind(user_id.as_ref())
+            .bind(team_id)
+            .execute(&self.0)
+            .await
+            .expect("insert member");
+            Ok(JoinTeamByInviteLinkOutcome::Joined(TeamMember {
+                team_id: *team_id,
+                user_id: user_id.clone().into_owned(),
+                role: TeamRole::Member,
+                plan: SeatPlan::Premium,
+            }))
         }
     }
 
@@ -4377,10 +4491,11 @@ mod tests {
 
         let auth = TestAuthService::new(tokens);
         let mut state = AccountCabinetState::new(
-            pool,
+            pool.clone(),
             RoxAuthorizationState::new(Arc::new(auth)),
             Arc::new(MapAccountResolver { accounts }),
         );
+        state.link_admission = Some(Arc::new(TestAdmission(pool)));
         state.invite_keyring = Some(InviteLinkV2Keyring::ephemeral_for_tests());
         state.diagnostic_dry_run_override = dry_run_override;
         state.flags_override = Some(flags);
@@ -5439,6 +5554,43 @@ mod tests {
         assert_eq!(owner_ws.applications.len(), 1);
         assert_eq!(owner_ws.applications[0].handle, applicant.handle);
 
+        // A join the teams service refuses keeps the link's use for someone else.
+        let id = Uuid::parse_str(&team_id).unwrap();
+        let set_paying = "UPDATE team SET paying = $2 WHERE id = $1";
+        let uses = "SELECT uses_count FROM team_invite_links_v2 WHERE team_id = $1";
+        sqlx::query(set_paying)
+            .bind(id)
+            .bind(true)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let refused = app
+            .clone()
+            .oneshot(
+                HttpRequest::post("/account/teams/join")
+                    .header("authorization", "Bearer outsider")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        json!({ "invite": created.invite_code }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(refused.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let used: i32 = sqlx::query_scalar(uses)
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(used, 0);
+        sqlx::query(set_paying)
+            .bind(id)
+            .bind(false)
+            .execute(&pool)
+            .await
+            .unwrap();
+
         // Outsider joins via invite code as regular member -> cannot approve applications (403).
         let join_resp = app
             .clone()
@@ -5458,6 +5610,12 @@ mod tests {
             serde_json::from_value(read_json(join_resp).await).unwrap();
         assert_eq!(joined.viewer_role, TeamViewerRole::Member);
         assert!(joined.applications.is_empty());
+        let used: i32 = sqlx::query_scalar(uses)
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(used, 1);
 
         let member_approve = app
             .clone()
@@ -5474,7 +5632,6 @@ mod tests {
 
         // A queued approval must not hold the application row, and must see
         // authorization changes committed by the competing owner command.
-        let id = Uuid::parse_str(&team_id).unwrap();
         sqlx::query("UPDATE team_user SET team_role='admin' WHERE team_id=$1 AND user_id=$2")
             .bind(id)
             .bind(&outsider.user_id)

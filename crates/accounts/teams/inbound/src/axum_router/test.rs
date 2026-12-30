@@ -752,6 +752,14 @@ impl TeamInviteLinkService for FakeTeamService {
         self.reach("join_team_by_invite_link");
         Err(JoinTeamByInviteLinkError::LinkNotFound)
     }
+
+    async fn join_team_by_verified_link(
+        &self,
+        _team_id: &uuid::Uuid,
+        _user_id: &RoxUserIdStr<'_>,
+    ) -> Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError> {
+        panic!("unexpected join_team_by_verified_link call")
+    }
 }
 
 impl teams_core::team_service::applications::TeamJoinApplicationService for FakeTeamService {

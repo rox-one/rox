@@ -26,6 +26,7 @@ import { EmailEmptyState } from './EmailEmptyState';
 beforeAll(() => setInterfaceLanguage('en'));
 
 const providers = vi.hoisted(() => vi.fn());
+const refetchLinks = vi.hoisted(() => vi.fn());
 const mail = vi.hoisted(() => ({
   discover: vi.fn(),
   connect: vi.fn(),
@@ -77,7 +78,7 @@ vi.mock('@queries/email/focus', () => ({ FOCUS_WINDOW_DAYS: 30 }));
 vi.mock('@queries/email/link', () => ({
   invalidateEmailLinks: vi.fn(),
   useEmailLinksQuery: () => ({
-    refetch: vi.fn(),
+    refetch: refetchLinks,
     isPending: false,
     data: { links: [] },
   }),
@@ -154,6 +155,22 @@ afterEach(() => {
 
 it('opens one reconnect request per inbox and permits reopening after dismissal', async () => {
   mail.settings.mockResolvedValue(ok({}));
+  // A reconnect reads the inbox again first, for how it signs in.
+  refetchLinks.mockResolvedValue({
+    isSuccess: true,
+    data: {
+      links: [
+        {
+          id: 'connected-inbox',
+          rox_id: 'viewer',
+          email_address: 'sender@example.com',
+          provider: 'IMAP',
+          imap_auth_mode: 'PASSWORD',
+          removing: false,
+        },
+      ],
+    },
+  });
   let reconnect: ReturnType<typeof useAddInboxFlow> | undefined;
   render(() => {
     reconnect = useAddInboxFlow();

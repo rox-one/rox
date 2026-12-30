@@ -18,6 +18,7 @@ import type {
   ChangePlanRequest,
   ChangePlanResponse,
   CheckoutSessionV2Response,
+  ClaimedDeviceLink,
   ClaimHandleRequest,
   ClaimHandleResponse,
   CodexConfigRequest,
@@ -25,6 +26,7 @@ import type {
   CodexEnvironment,
   CodexLoginPoll,
   CodexLoginStart,
+  CompleteDeviceSignInRequest,
   CompleteRegistrationRequest,
   CompleteRegistrationResponse,
   ComputerOffer,
@@ -54,7 +56,13 @@ import type {
   DesktopSignInCode,
   DesktopSignInRequest,
   DesktopSignInTokenRequest,
+  DeviceLink,
+  DeviceLinkCode,
+  DeviceLinkOwner,
+  DeviceRequests,
+  DeviceSignInState,
   DisableMemberReport,
+  EmailCodeDeviceRequest,
   EmailConnectionProviders,
   EmailConnectionProvidersParams,
   EmptyResponse,
@@ -5610,6 +5618,525 @@ export const desktopSignInToken = async (
     status: res.status,
     headers: res.headers,
   } as desktopSignInTokenResponse;
+};
+
+export type completeDeviceSignInResponse200 = {
+  data: DeviceSignInState;
+  status: 200;
+};
+
+export type completeDeviceSignInResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type completeDeviceSignInResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type completeDeviceSignInResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type completeDeviceSignInResponse502 = {
+  data: ErrorResponse;
+  status: 502;
+};
+
+export type completeDeviceSignInResponseSuccess =
+  completeDeviceSignInResponse200 & {
+    headers: Headers;
+  };
+export type completeDeviceSignInResponseError = (
+  | completeDeviceSignInResponse401
+  | completeDeviceSignInResponse403
+  | completeDeviceSignInResponse500
+  | completeDeviceSignInResponse502
+) & {
+  headers: Headers;
+};
+
+export type completeDeviceSignInResponse =
+  | completeDeviceSignInResponseSuccess
+  | completeDeviceSignInResponseError;
+
+export const getCompleteDeviceSignInUrl = () => {
+  return `/session/device/complete`;
+};
+
+/**
+ * @summary The new device asks whether it was let in; the first ask after the
+approval sets its session.
+ */
+export const completeDeviceSignIn = async (
+  completeDeviceSignInRequest: CompleteDeviceSignInRequest,
+  options?: RequestInit
+): Promise<completeDeviceSignInResponse> => {
+  const res = await fetch(getCompleteDeviceSignInUrl(), {
+    ...options,
+    ...jsonRequestOptions(
+      'POST',
+      completeDeviceSignInRequest,
+      options?.headers
+    ),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: completeDeviceSignInResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as completeDeviceSignInResponse;
+};
+
+export type askDeviceSignInResponse200 = {
+  data: EmailCodeDeviceRequest;
+  status: 200;
+};
+
+export type askDeviceSignInResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type askDeviceSignInResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type askDeviceSignInResponseSuccess = askDeviceSignInResponse200 & {
+  headers: Headers;
+};
+export type askDeviceSignInResponseError = (
+  | askDeviceSignInResponse401
+  | askDeviceSignInResponse500
+) & {
+  headers: Headers;
+};
+
+export type askDeviceSignInResponse =
+  | askDeviceSignInResponseSuccess
+  | askDeviceSignInResponseError;
+
+export const getAskDeviceSignInUrl = () => {
+  return `/session/device/email_code`;
+};
+
+/**
+ * @summary Asks the person's signed-in devices to let this one in, in place of the
+passkey. Needs the session the emailed code earned. Asking again answers
+the same number.
+ */
+export const askDeviceSignIn = async (
+  options?: RequestInit
+): Promise<askDeviceSignInResponse> => {
+  const res = await fetch(getAskDeviceSignInUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: askDeviceSignInResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as askDeviceSignInResponse;
+};
+
+export type createDeviceLinkResponse200 = {
+  data: DeviceLink;
+  status: 200;
+};
+
+export type createDeviceLinkResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type createDeviceLinkResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type createDeviceLinkResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type createDeviceLinkResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
+export type createDeviceLinkResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type createDeviceLinkResponseSuccess = createDeviceLinkResponse200 & {
+  headers: Headers;
+};
+export type createDeviceLinkResponseError = (
+  | createDeviceLinkResponse401
+  | createDeviceLinkResponse403
+  | createDeviceLinkResponse404
+  | createDeviceLinkResponse409
+  | createDeviceLinkResponse500
+) & {
+  headers: Headers;
+};
+
+export type createDeviceLinkResponse =
+  | createDeviceLinkResponseSuccess
+  | createDeviceLinkResponseError;
+
+export const getCreateDeviceLinkUrl = () => {
+  return `/session/device/link`;
+};
+
+/**
+ * @summary Creates the one-time code a signed-in device shows as a QR code.
+ */
+export const createDeviceLink = async (
+  options?: RequestInit
+): Promise<createDeviceLinkResponse> => {
+  const res = await fetch(getCreateDeviceLinkUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createDeviceLinkResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createDeviceLinkResponse;
+};
+
+export type claimDeviceLinkResponse200 = {
+  data: ClaimedDeviceLink;
+  status: 200;
+};
+
+export type claimDeviceLinkResponse410 = {
+  data: ErrorResponse;
+  status: 410;
+};
+
+export type claimDeviceLinkResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type claimDeviceLinkResponseSuccess = claimDeviceLinkResponse200 & {
+  headers: Headers;
+};
+export type claimDeviceLinkResponseError = (
+  | claimDeviceLinkResponse410
+  | claimDeviceLinkResponse500
+) & {
+  headers: Headers;
+};
+
+export type claimDeviceLinkResponse =
+  | claimDeviceLinkResponseSuccess
+  | claimDeviceLinkResponseError;
+
+export const getClaimDeviceLinkUrl = () => {
+  return `/session/device/link/claim`;
+};
+
+/**
+ * @summary Spends a scanned code and asks the signed-in device about this one.
+ */
+export const claimDeviceLink = async (
+  deviceLinkCode: DeviceLinkCode,
+  options?: RequestInit
+): Promise<claimDeviceLinkResponse> => {
+  const res = await fetch(getClaimDeviceLinkUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', deviceLinkCode, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: claimDeviceLinkResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as claimDeviceLinkResponse;
+};
+
+export type readDeviceLinkResponse200 = {
+  data: DeviceLinkOwner;
+  status: 200;
+};
+
+export type readDeviceLinkResponse410 = {
+  data: ErrorResponse;
+  status: 410;
+};
+
+export type readDeviceLinkResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type readDeviceLinkResponseSuccess = readDeviceLinkResponse200 & {
+  headers: Headers;
+};
+export type readDeviceLinkResponseError = (
+  | readDeviceLinkResponse410
+  | readDeviceLinkResponse500
+) & {
+  headers: Headers;
+};
+
+export type readDeviceLinkResponse =
+  | readDeviceLinkResponseSuccess
+  | readDeviceLinkResponseError;
+
+export const getReadDeviceLinkUrl = () => {
+  return `/session/device/link/owner`;
+};
+
+/**
+ * @summary Names the account a scanned code belongs to, before the person joins it.
+ */
+export const readDeviceLink = async (
+  deviceLinkCode: DeviceLinkCode,
+  options?: RequestInit
+): Promise<readDeviceLinkResponse> => {
+  const res = await fetch(getReadDeviceLinkUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', deviceLinkCode, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readDeviceLinkResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as readDeviceLinkResponse;
+};
+
+export type listDeviceSignInsResponse200 = {
+  data: DeviceRequests;
+  status: 200;
+};
+
+export type listDeviceSignInsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type listDeviceSignInsResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type listDeviceSignInsResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type listDeviceSignInsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type listDeviceSignInsResponseSuccess = listDeviceSignInsResponse200 & {
+  headers: Headers;
+};
+export type listDeviceSignInsResponseError = (
+  | listDeviceSignInsResponse401
+  | listDeviceSignInsResponse403
+  | listDeviceSignInsResponse404
+  | listDeviceSignInsResponse500
+) & {
+  headers: Headers;
+};
+
+export type listDeviceSignInsResponse =
+  | listDeviceSignInsResponseSuccess
+  | listDeviceSignInsResponseError;
+
+export const getListDeviceSignInsUrl = () => {
+  return `/session/device/requests`;
+};
+
+/**
+ * @summary The new devices that wait for the caller's answer.
+ */
+export const listDeviceSignIns = async (
+  options?: RequestInit
+): Promise<listDeviceSignInsResponse> => {
+  const res = await fetch(getListDeviceSignInsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDeviceSignInsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listDeviceSignInsResponse;
+};
+
+export type approveDeviceSignInResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type approveDeviceSignInResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type approveDeviceSignInResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type approveDeviceSignInResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type approveDeviceSignInResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type approveDeviceSignInResponseSuccess =
+  approveDeviceSignInResponse204 & {
+    headers: Headers;
+  };
+export type approveDeviceSignInResponseError = (
+  | approveDeviceSignInResponse401
+  | approveDeviceSignInResponse403
+  | approveDeviceSignInResponse404
+  | approveDeviceSignInResponse500
+) & {
+  headers: Headers;
+};
+
+export type approveDeviceSignInResponse =
+  | approveDeviceSignInResponseSuccess
+  | approveDeviceSignInResponseError;
+
+export const getApproveDeviceSignInUrl = (id: string) => {
+  return `/session/device/requests/${id}/approve`;
+};
+
+/**
+ * @summary Lets a waiting device in. The device collects its session with [`complete`].
+ */
+export const approveDeviceSignIn = async (
+  id: string,
+  options?: RequestInit
+): Promise<approveDeviceSignInResponse> => {
+  const res = await fetch(getApproveDeviceSignInUrl(id), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: approveDeviceSignInResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as approveDeviceSignInResponse;
+};
+
+export type declineDeviceSignInResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type declineDeviceSignInResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type declineDeviceSignInResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type declineDeviceSignInResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type declineDeviceSignInResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type declineDeviceSignInResponseSuccess =
+  declineDeviceSignInResponse204 & {
+    headers: Headers;
+  };
+export type declineDeviceSignInResponseError = (
+  | declineDeviceSignInResponse401
+  | declineDeviceSignInResponse403
+  | declineDeviceSignInResponse404
+  | declineDeviceSignInResponse500
+) & {
+  headers: Headers;
+};
+
+export type declineDeviceSignInResponse =
+  | declineDeviceSignInResponseSuccess
+  | declineDeviceSignInResponseError;
+
+export const getDeclineDeviceSignInUrl = (id: string) => {
+  return `/session/device/requests/${id}/decline`;
+};
+
+/**
+ * @summary Refuses a waiting device.
+ */
+export const declineDeviceSignIn = async (
+  id: string,
+  options?: RequestInit
+): Promise<declineDeviceSignInResponse> => {
+  const res = await fetch(getDeclineDeviceSignInUrl(id), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: declineDeviceSignInResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as declineDeviceSignInResponse;
 };
 
 export type sessionLoginResponse200 = {

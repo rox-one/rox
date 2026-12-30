@@ -2,10 +2,10 @@ import { createMemo } from 'solid-js';
 import { encode } from 'uqr';
 
 /**
- * The pairing QR, encoded here: the value never reaches an image URL or a
- * third party. Black on white in both themes so phones can read it.
+ * A QR code, encoded here: the value never reaches an image URL or a third
+ * party. Black on white in both themes so phones can read it.
  */
-export function ConnectionCode(props: { value: string; label: string }) {
+export function QrCode(props: { value: string; label: string }) {
   const code = createMemo(() => encode(props.value, { ecc: 'M', border: 2 }));
   const path = () =>
     code()

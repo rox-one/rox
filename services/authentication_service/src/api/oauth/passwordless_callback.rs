@@ -19,8 +19,9 @@ use uuid::Uuid;
 use crate::{
     api::{
         context::ApiContext,
-        login::passwordless::allowed_return_page,
+        login::{passkey::registration_session_token, passwordless::allowed_return_page},
         login_code_email::LoginCodeEmail,
+        session::device_sign_in::withdraw_email_code_request,
         utils::{
             append_signed_up_param_if_new_user, clear_legacy_domain_session_cookies_for,
             create_access_token_cookie, create_refresh_token_cookie,
@@ -71,6 +72,9 @@ pub struct PendingPasskeyResponse {
     pub passkey_mode: String,
     pub registration_session: bool,
     pub attempt_id: Uuid,
+    /// The address the account signs in with. A person who typed their
+    /// username needs it for the passkey step.
+    pub email: String,
 }
 
 /// Decision made immediately after email OTP verification.
@@ -165,7 +169,7 @@ pub fn build_pending_passkey_stage(
     let (reg_token, attempt_id) =
         store.issue(account_id, email, ceremony, access_token, refresh_token);
 
-    build_pending_passkey_stage_parts(&reg_token, attempt_id, ceremony, env, scope)
+    build_pending_passkey_stage_parts(&reg_token, attempt_id, email, ceremony, env, scope)
 }
 
 #[allow(clippy::too_many_arguments, reason = "one caller, mirrors the store")]
@@ -200,13 +204,14 @@ async fn build_pending_passkey_stage_async(
         })?;
 
     Ok(build_pending_passkey_stage_parts(
-        &reg_token, attempt_id, ceremony, env, scope,
+        &reg_token, attempt_id, email, ceremony, env, scope,
     ))
 }
 
 fn build_pending_passkey_stage_parts(
     reg_token: &str,
     attempt_id: Uuid,
+    email: &str,
     ceremony: ChallengeCeremony,
     env: Environment,
     scope: SessionCookieScope,
@@ -227,6 +232,7 @@ fn build_pending_passkey_stage_parts(
         passkey_mode: passkey_mode.to_owned(),
         registration_session: true,
         attempt_id,
+        email: email.to_owned(),
     };
 
     (cookies_to_set, body)
@@ -309,6 +315,10 @@ pub async fn handler(
         owner_reporting::capture_signin(&ctx.db, attempt_event(Some(reason.to_owned())));
     }
     refuse_unless_matched(check).map_err(IntoResponse::into_response)?;
+    // This browser starts over: its earlier question needs no answer.
+    if let Some(earlier) = registration_session_token(&cookies) {
+        withdraw_email_code_request(&ctx, &earlier).await;
+    }
 
     let passwordless_response = ctx
         .auth_client
@@ -395,39 +405,7 @@ pub async fn handler(
             // post-signup business effects (`finish_email_code_signup`) before passkey
             // completion / transactional activation: the registration session holds
             // them, and the passkey step runs them.
-            tokio::spawn({
-                let rox_cache_client = ctx.rox_cache_client.clone();
-                let email = passwordless_response.user.email.clone();
-                async move {
-                    let _ = rox_cache_client
-                        .delete_passwordless_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete passwordless rate limit");
-                        });
-
-                    let _ = rox_cache_client
-                        .delete_passwordless_daily_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete passwordless daily rate limit");
-                        });
-
-                    let _ = rox_cache_client
-                        .delete_code_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete login code rate limit");
-                        });
-
-                    let _ = rox_cache_client
-                        .delete_daily_code_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete login code daily rate limit");
-                        });
-                }
-            });
+            forget_rate_limits(&ctx, [email.address(), &passwordless_response.user.email]);
 
             let email_code_signup = signup_to_hold(
                 is_email_signup,
@@ -493,40 +471,7 @@ pub async fn handler(
                 .await;
             }
 
-            // remove the users passwordless login rate limits
-            tokio::spawn({
-                let rox_cache_client = ctx.rox_cache_client.clone();
-                let email = passwordless_response.user.email.clone();
-                async move {
-                    let _ = rox_cache_client
-                        .delete_passwordless_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete passwordless rate limit");
-                        });
-
-                    let _ = rox_cache_client
-                        .delete_passwordless_daily_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete passwordless daily rate limit");
-                        });
-
-                    let _ = rox_cache_client
-                        .delete_code_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete login code rate limit");
-                        });
-
-                    let _ = rox_cache_client
-                        .delete_daily_code_rate_limit(&email)
-                        .await
-                        .inspect_err(|e| {
-                            tracing::error!(error=?e, "unable to delete login code daily rate limit");
-                        });
-                }
-            });
+            forget_rate_limits(&ctx, [email.address(), &passwordless_response.user.email]);
         }
     }
 
@@ -555,6 +500,27 @@ pub async fn handler(
     append_signed_up_param_if_new_user(&ctx.rox_cache_client, &normalized_email, &mut url).await;
 
     Ok(Redirect::to(url.as_str()).into_response())
+}
+
+/// Clears the sign-in limits of the address the person typed and of the one
+/// the code signed in: a username differs from the account's address.
+fn forget_rate_limits(ctx: &ApiContext, addresses: [&str; 2]) {
+    let mut addresses = addresses.map(str::to_owned).to_vec();
+    addresses.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    let cache = ctx.rox_cache_client.clone();
+    tokio::spawn(async move {
+        for email in addresses {
+            let cleared = async {
+                cache.delete_passwordless_rate_limit(&email).await?;
+                cache.delete_passwordless_daily_rate_limit(&email).await?;
+                cache.delete_code_rate_limit(&email).await?;
+                cache.delete_daily_code_rate_limit(&email).await
+            };
+            let _ = cleared.await.inspect_err(|e| {
+                tracing::error!(error=?e, "unable to clear sign-in rate limits");
+            });
+        }
+    });
 }
 
 /// Where the signed-in browser goes. The address was checked when the code was

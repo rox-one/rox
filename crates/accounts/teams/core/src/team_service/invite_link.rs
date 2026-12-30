@@ -187,19 +187,32 @@ where
             .ok_or(JoinTeamByInviteLinkError::LinkNotFound)
     }
 
-    #[tracing::instrument(skip(self, token), err)]
+    #[tracing::instrument(skip(self, token, user_id), err)]
     async fn join_team_by_invite_link(
         &self,
         token: &TeamInviteLinkToken,
         user_id: &RoxUserIdStr<'_>,
     ) -> Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError> {
         let team = self.get_team_by_invite_link(token).await?;
+        let outcome = self
+            .join_team_by_verified_link(&team.team_id, user_id)
+            .await?;
+        if matches!(outcome, JoinTeamByInviteLinkOutcome::Joined(_)) {
+            self.reward_invite_link_creator(token, &team.team_id, user_id)
+                .await;
+        }
+        Ok(outcome)
+    }
 
+    #[tracing::instrument(skip(self, user_id), err)]
+    async fn join_team_by_verified_link(
+        &self,
+        team_id: &uuid::Uuid,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<JoinTeamByInviteLinkOutcome, JoinTeamByInviteLinkError> {
         let user_teams = self.team_repository.get_user_teams(user_id).await?;
-        if user_teams.iter().any(|t| t.id == team.team_id) {
-            return Ok(JoinTeamByInviteLinkOutcome::AlreadyMember {
-                team_id: team.team_id,
-            });
+        if user_teams.iter().any(|t| t.id == *team_id) {
+            return Ok(JoinTeamByInviteLinkOutcome::AlreadyMember { team_id: *team_id });
         }
         if !user_teams.is_empty() {
             return Err(JoinTeamByInviteLinkError::AlreadyInAnotherTeam);
@@ -207,26 +220,20 @@ where
 
         match self
             .join_team_directly(
-                &team.team_id,
+                team_id,
                 user_id,
                 TeamJoinMethod::InviteLink,
                 SeatBilling::Billed,
             )
             .await?
         {
-            Some(member) => {
-                self.reward_invite_link_creator(token, &team.team_id, user_id)
-                    .await;
-                Ok(JoinTeamByInviteLinkOutcome::Joined(member))
-            }
+            Some(member) => Ok(JoinTeamByInviteLinkOutcome::Joined(member)),
             // The insert found an existing membership, which a concurrent
             // join may have created on either this team or another one.
             None => {
                 let user_teams = self.team_repository.get_user_teams(user_id).await?;
-                if user_teams.iter().any(|t| t.id == team.team_id) {
-                    Ok(JoinTeamByInviteLinkOutcome::AlreadyMember {
-                        team_id: team.team_id,
-                    })
+                if user_teams.iter().any(|t| t.id == *team_id) {
+                    Ok(JoinTeamByInviteLinkOutcome::AlreadyMember { team_id: *team_id })
                 } else {
                     Err(JoinTeamByInviteLinkError::AlreadyInAnotherTeam)
                 }

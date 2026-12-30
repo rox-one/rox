@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT match_code AS \"match_code!\" FROM device_sign_in_requests\n               WHERE device_secret_hash = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "match_code!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "8a2b5718c1cc7c4d5cc8a687d1a02f59120670b71bceb82511577accea09b259"
+}

@@ -1239,6 +1239,7 @@ async fn run_server() -> anyhow::Result<()> {
         PgTeamUsageRepo::new(db.clone()),
     ));
     let api_context = ApiContext {
+        connection_gateway: connection_gateway_client,
         admin_sources: Arc::new(crate::service::owner_admins::sources::AdminSources::from_env()),
         sign_in_code_tasks: sign_in_code_tasks.clone(),
         inbox_connections: Arc::new(email_core::inbox_entitlement::InboxConnectionService(
