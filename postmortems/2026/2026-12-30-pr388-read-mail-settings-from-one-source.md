@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 388
 title: "fix(email): read the inbound and mailbox settings from the shared settings"
 date: 2026-12-30
 area: "email"
@@ -14,7 +14,7 @@ source: written
 
 # fix(email): read the inbound and mailbox settings from the shared settings
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#388](https://github.com/rox-one/rox/pull/388).
 
 ## Symptom
 
