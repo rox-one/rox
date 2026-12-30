@@ -386,6 +386,7 @@ impl ExtensionManagement for AgentManagement {
         query: HealthQuery,
     ) -> Result<HealthReport, ManagementError> {
         let view = self.profile_view(caller, query.profile_id).await?;
+        let safe_mode = self.in_safe_mode(caller).await?;
         let mut items = Vec::new();
         for installed in &view.installs {
             let install = &installed.install;
@@ -415,6 +416,7 @@ impl ExtensionManagement for AgentManagement {
             let activation_state = crate::domain::dependencies::activation_state_for(
                 &saved_state,
                 install.enabled,
+                safe_mode,
                 deps,
                 &enabled_packages,
             )

@@ -407,7 +407,7 @@ pub struct HealthRecord {
     /// Durable state stored in Postgres (`installed`, `needs_attention`, `removed`).
     #[serde(default)]
     pub saved_state: String,
-    /// Live activation state (`active`, `disabled`, `waiting_dependency`, `failed`, `suspended`).
+    /// Live activation state (`active`, `disabled`, `safe_mode`, `waiting_dependency`, `failed`, `suspended`).
     #[serde(default)]
     pub activation_state: String,
     /// Enabled flag.

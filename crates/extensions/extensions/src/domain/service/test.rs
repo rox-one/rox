@@ -1329,6 +1329,34 @@ async fn an_agent_enables_for_a_time_and_the_expiry_turns_it_back() {
 }
 
 #[tokio::test]
+async fn one_failed_expiry_does_not_keep_the_others_on() {
+    let h = Harness::new();
+    h.installed_with_grants().await;
+    applied(
+        &h.run_with_consent(&person(BOB), ChangeKind::Install, TASKS)
+            .await,
+    );
+    for user in [ALICE, BOB] {
+        let plan = h.plan_enable_for(&program(user), Some(600)).await;
+        applied(&h.apply_plan(&program(user), &plan).await);
+    }
+    let open = || {
+        let rows = h.temporaries();
+        rows.iter().filter(|row| row.closed_at.is_none()).count()
+    };
+    assert_eq!(open(), 2);
+
+    // Commit 1 reads the due rows, commit 2 is the first expiry: it is lost.
+    h.clock.advance(Duration::seconds(601));
+    h.store.fail_commit_in(2);
+    assert_eq!(h.service.expire_due().await.unwrap(), 1);
+    assert_eq!(open(), 1);
+
+    assert_eq!(h.service.expire_due().await.unwrap(), 1);
+    assert_eq!(open(), 0);
+}
+
+#[tokio::test]
 async fn a_toggle_by_hand_outlives_the_temporary_enable() {
     let h = Harness::new();
     let alice = person(ALICE);
