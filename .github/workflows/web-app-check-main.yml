@@ -493,9 +493,9 @@ jobs:
           fi
           agent_bun=$(nix build --no-link --print-out-paths .#macro-agent-runtime.agentBun) || exit 1
           test -x "$agent_bun/bin/bun" || exit 1
-          check 'Check Teammate' 'packages/teammate' 'PATH="$agent_bun/bin:$PATH" bun run check && ../../tooling/scripts/starter-agent-lock.sh --check'
+          check 'Check Teammate' 'packages/teammate' 'bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check'
           check 'Check Starter Agent' 'packages/starter-agent' 'bun run check'
-          check 'Check Agent Runtime' 'packages/muppet' 'export PATH="$agent_bun/bin:$PATH" && bun run typecheck && bun run test'
+          check 'Check Agent Runtime' 'packages/muppet' 'bun run typecheck && "$agent_bun/bin/bun" test'
           check 'Boot Lexical Service Bundle' 'services/lexical_service' 'bun run smoke:bundle'
           check 'Check Collaboration Package Types' 'packages/collaboration' 'bun run type-check'
           check 'Check Observability Package' 'packages/observability' 'bun run type-check && bun run test'

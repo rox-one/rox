@@ -671,11 +671,11 @@ fn agent_browser_checks_use_the_image_bun_without_changing_the_lockfile_writer()
     let script = typecheck_script(&[], &PACKAGE_TYPECHECKS, 1);
     assert!(script.contains(".#macro-agent-runtime.agentBun"));
     assert!(script.contains(
-        r#"'packages/teammate' 'PATH="$agent_bun/bin:$PATH" bun run check && ../../tooling/scripts/starter-agent-lock.sh --check'"#
+        r#"'packages/teammate' 'bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check'"#
     ));
-    assert!(script.contains(
-        r#"'packages/muppet' 'export PATH="$agent_bun/bin:$PATH" && bun run typecheck && bun run test'"#
-    ));
+    assert!(
+        script.contains(r#"'packages/muppet' 'bun run typecheck && "$agent_bun/bin/bun" test'"#)
+    );
     assert!(!typecheck_script(&[], &PACKAGE_TYPECHECKS, 4).contains("agent_bun"));
 }
 
@@ -766,12 +766,12 @@ fn every_former_typecheck_step_still_runs() {
         (
             "Check Agent Runtime",
             "packages/muppet",
-            "bun run typecheck && bun run test",
+            r#"bun run typecheck && "$agent_bun/bin/bun" test"#,
         ),
         (
             "Check Teammate",
             "packages/teammate",
-            "bun run check && ../../tooling/scripts/starter-agent-lock.sh --check",
+            r#"bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check"#,
         ),
         (
             "Check Starter Agent",

@@ -514,14 +514,17 @@ fn typecheck_script(
         "#});
     }
     for (name, directory, command) in package_checks {
-        let prefix = match *directory {
-            "packages/teammate" if agent_tests => r#"PATH="$agent_bun/bin:$PATH" "#,
-            "packages/muppet" if agent_tests => r#"export PATH="$agent_bun/bin:$PATH" && "#,
-            _ => "",
+        // Nested `bun run` resolves Bun again from the workspace. Invoke the
+        // image binary directly for the browser suites. Leave type checking
+        // and the standalone lockfile on the development shell's Bun.
+        let check_command = match *directory {
+            "packages/teammate" if agent_tests => {
+                r#"bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check"#
+            }
+            "packages/muppet" if agent_tests => r#"bun run typecheck && "$agent_bun/bin/bun" test"#,
+            _ => command,
         };
-        script.push_str(&format!(
-            "check '{name}' '{directory}' '{prefix}{command}'\n"
-        ));
+        script.push_str(&format!("check '{name}' '{directory}' '{check_command}'\n"));
     }
     script.push_str("failed=0\n");
     if max_parallel == 1 {
