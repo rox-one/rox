@@ -11,6 +11,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from '../primitives';
+import { CopyTeamInviteLinkButton } from '../TeamInviteLinkSection';
 import {
   useAccountScope,
   useScopedDraft,
@@ -59,7 +60,6 @@ export function TeamWorkspace() {
   const [createName, setCreateName] = useScopedDraft(() => '');
   const [createHandle, setCreateHandle] = useScopedDraft(() => '');
   const [joinInvite, setJoinInvite] = useScopedDraft(() => '');
-  const [copiedInvite, setCopiedInvite] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
 
   const handleCreateTeam = async () => {
@@ -128,11 +128,6 @@ export function TeamWorkspace() {
       req.finish();
       setBusy(false);
     }
-  };
-
-  const copyInvite = async (url: string) => {
-    await navigator.clipboard.writeText(url);
-    setCopiedInvite(true);
   };
 
   return (
@@ -252,8 +247,6 @@ export function TeamWorkspace() {
 
         <Show when={query.data()}>
           {(workspace) => {
-            const inviteUrl = () =>
-              `https://rox.one/@${workspace().handle}/join/${workspace().inviteCode}`;
             const reviewsApplications = () =>
               workspace().viewerRole !== 'member';
 
@@ -314,22 +307,10 @@ export function TeamWorkspace() {
                         <SettingsRow
                           stackOnNarrow
                           label={t('roxAccount.teamWorkspaceInviteLinkLabel')}
-                          description={inviteUrl()}
                         >
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              fireAndForget(
-                                copyInvite(inviteUrl()),
-                                'rox-copy-team-invite'
-                              )
-                            }
-                          >
-                            {copiedInvite()
-                              ? t('roxAccount.copied')
-                              : t('roxAccount.copy')}
-                          </Button>
+                          <CopyTeamInviteLinkButton
+                            teamId={workspace().teamId}
+                          />
                         </SettingsRow>
                       </Show>
                       <Show when={reviewsApplications()}>

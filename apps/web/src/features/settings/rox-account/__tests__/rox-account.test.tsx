@@ -5,10 +5,12 @@ import {
   interfaceLanguageReady,
   Language,
   setInterfaceLanguage,
+  t,
 } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { SettingsTab } from '@core/constant/SettingsState';
 import type { SettingsTabGroup } from '@core/constant/settingsTabsConfig';
+import { teamKeys } from '@queries/team/keys';
 import {
   cleanup,
   fireEvent,
@@ -16,6 +18,7 @@ import {
   screen,
   waitFor,
 } from '@solidjs/testing-library';
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import {
   createSignal,
   type JSX,
@@ -23,7 +26,15 @@ import {
   Show,
   splitProps,
 } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { ApiKeys } from '../../ApiKeys';
 import { createMobileSettingsState } from '../../context/mobile-settings';
 import { MobileSettingsSheet } from '../../MobileSettingsSheet';
@@ -1028,7 +1039,7 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
     ));
 
     const field = screen.getByLabelText<HTMLInputElement>(
-      'https://rox.one/@team/join/code или код'
+      'Ссылка-приглашение или код'
     );
     fireEvent.input(field, { target: { value: 'OLD-CODE' } });
     fireEvent.submit(field.form!);
@@ -1043,21 +1054,36 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
 
   it('prevents Team Admin from ever seeing members personal files, model keys, personal spend, or personal notes', async () => {
     const client = makeClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+    });
+    queryClient.setQueryData(teamKeys.inviteLink('team-acme').queryKey, {
+      token: 'app-token',
+      handle: 'acme',
+      invite_url: 'https://rox.one/@acme/join/site-code',
+    });
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
 
     render(() => (
-      <AccountScopeProvider
-        account={() => ACCOUNT_ALICE}
-        initialScope="team"
-        initialTeamId="team-acme"
-        client={client}
-      >
-        <ScopeSwitcher />
-        <TeamWorkspace />
-        <StorageDrive />
-        <InferenceKeys />
-        <InferenceUsage />
-        <ContactsDirectory />
-      </AccountScopeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AccountScopeProvider
+          account={() => ACCOUNT_ALICE}
+          initialScope="team"
+          initialTeamId="team-acme"
+          client={client}
+        >
+          <ScopeSwitcher />
+          <TeamWorkspace />
+          <StorageDrive />
+          <InferenceKeys />
+          <InferenceUsage />
+          <ContactsDirectory />
+        </AccountScopeProvider>
+      </QueryClientProvider>
     ));
 
     // Team Workspace renders aggregate shared drive (10 GB base + member contributions) and deficit warning.
@@ -1066,9 +1092,16 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
     ).toBeTruthy();
     expect(screen.getByText('Суммарный вклад участников')).toBeTruthy();
     expect(screen.getByText(/Режим дефицита/)).toBeTruthy();
-    expect(
-      screen.getByText(/https:\/\/rox\.one\/@acme\/join\/JOIN-XYZ-77/)
-    ).toBeTruthy();
+
+    // The copied address is the page of the app that joins the team.
+    fireEvent.click(
+      screen.getByRole('button', { name: t('settingsTeam.copyInviteLink') })
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${location.origin}/app/team-invite?link=app-token`
+      )
+    );
 
     // STRICT PRIVACY INVARIANT: None of the member personal data can appear anywhere in DOM!
     const bodyText = document.body.textContent ?? '';
