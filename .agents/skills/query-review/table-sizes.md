@@ -33,7 +33,6 @@ Size the review for that tenant.
 
 ## Engine
 
-Production runs the Postgres version in
-`infra/stacks/roxdb/Pulumi.prod.yaml` (`engine_version`), which is older than
-the local and dev servers. See
+Production runs the Postgres version in `docker/rox-node/data.compose.yml`, the
+same major version as the local and CI servers. See
 [Checking query plans](../../../docs/development/database.md#checking-query-plans).

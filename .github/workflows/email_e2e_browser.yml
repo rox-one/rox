@@ -36,14 +36,14 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: pgvector/pgvector:pg14
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
           POSTGRES_DB: roxdb
         ports:
           - '5432:5432'
-        options: --health-cmd pg_isready --health-interval 1s --health-start-period 30s --health-timeout 5s --health-retries 5 --shm-size 1g -v /dev/shm/pgdata:/var/lib/postgresql/data
+        options: --health-cmd pg_isready --health-interval 1s --health-start-period 30s --health-timeout 5s --health-retries 5 --shm-size 1g -v /dev/shm/pgdata:/var/lib/postgresql
       redis:
         image: redis:7
         ports:
@@ -513,13 +513,13 @@ jobs:
           # Every scenario runs two services with their own connection pools, and
           # several scenarios run at once. The setting takes effect when the next step
           # restarts the server.
-          postgres_container="$(docker ps --format '{{.ID}} {{.Image}}' | awk '$2 == "pgvector/pgvector:pg14" { print $1; exit }')"
+          postgres_container="$(docker ps --format '{{.ID}} {{.Image}}' | awk '$2 ~ /^pgvector\/pgvector:/ { print $1; exit }')"
           docker exec "$postgres_container" psql -U user -d roxdb -c "ALTER SYSTEM SET max_connections = 600;"
       - name: configure postgres for concurrent tests
         run: |
-          postgres_container="$(docker ps --format '{{.ID}} {{.Image}}' | awk '$2 == "pgvector/pgvector:pg14" { print $1; exit }')"
+          postgres_container="$(docker ps --format '{{.ID}} {{.Image}}' | awk '$2 ~ /^pgvector\/pgvector:/ { print $1; exit }')"
           if [ -z "$postgres_container" ]; then
-            echo "pgvector/pgvector:pg14 service container not found" >&2
+            echo "pgvector/pgvector service container not found" >&2
             docker ps
             exit 1
           fi
