@@ -110,12 +110,49 @@ function EntityGlyph(props: { kind: string }) {
   );
 }
 
+const FENCE_RE = /(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m;
+const ESCAPED_RE = /\\([!-/:-@[-`{-~])/g;
+const INLINE_RE =
+  /(\\[!-/:-@[-`{-~]|\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/;
+
+/** Bold, code and web links of one block; everything else stays plain text. */
+function InlineText(props: { text: string }) {
+  return (
+    <For each={props.text.split(INLINE_RE)}>
+      {(part, index) => {
+        if (index() % 2 === 0) return part;
+        if (part.startsWith('\\')) return part.slice(1);
+        if (part.startsWith('**')) {
+          return <strong>{part.slice(2, -2).replace(ESCAPED_RE, '$1')}</strong>;
+        }
+        if (part.startsWith('`')) {
+          return <code class="font-mono text-sm">{part.slice(1, -1)}</code>;
+        }
+        const split = part.indexOf('](');
+        return (
+          <a
+            href={part.slice(split + 2, -1)}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            class="underline"
+          >
+            {part.slice(1, split).replace(ESCAPED_RE, '$1')}
+          </a>
+        );
+      }}
+    </For>
+  );
+}
+
 /**
  * Safely renders a text/markdown snapshot as plain DOM elements without
  * `innerHTML` or HTML injection risk.
  */
 function SafeSnapshotContent(props: { snapshot: string }) {
-  const blocks = () => props.snapshot.split(/\n{2,}/);
+  const blocks = () =>
+    props.snapshot
+      .split(FENCE_RE)
+      .flatMap((part, index) => (index % 2 ? [part] : part.split(/\n{2,}/)));
   return (
     <div class="flex flex-col gap-4 text-base leading-relaxed text-ink">
       <For each={blocks()}>
@@ -123,13 +160,25 @@ function SafeSnapshotContent(props: { snapshot: string }) {
           const trimmed = block.trim();
           if (!trimmed) return null;
           if (trimmed.startsWith('### ')) {
-            return <h3 class="text-lg font-medium">{trimmed.slice(4)}</h3>;
+            return (
+              <h3 class="text-lg font-medium">
+                <InlineText text={trimmed.slice(4)} />
+              </h3>
+            );
           }
           if (trimmed.startsWith('## ')) {
-            return <h2 class="text-xl font-medium">{trimmed.slice(3)}</h2>;
+            return (
+              <h2 class="text-xl font-medium">
+                <InlineText text={trimmed.slice(3)} />
+              </h2>
+            );
           }
           if (trimmed.startsWith('# ')) {
-            return <h2 class="text-2xl font-medium">{trimmed.slice(2)}</h2>;
+            return (
+              <h2 class="text-2xl font-medium">
+                <InlineText text={trimmed.slice(2)} />
+              </h2>
+            );
           }
           if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
             const inner = trimmed
@@ -141,7 +190,11 @@ function SafeSnapshotContent(props: { snapshot: string }) {
               </pre>
             );
           }
-          return <p class="whitespace-pre-line wrap-anywhere">{trimmed}</p>;
+          return (
+            <p class="whitespace-pre-line wrap-anywhere">
+              <InlineText text={trimmed} />
+            </p>
+          );
         }}
       </For>
     </div>

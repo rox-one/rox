@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   markdownToEmbeddingText,
   markdownToPlainText,
+  markdownToPublicText,
   markdownToSearchText,
   parseContactMentions,
   parseDateMentions,
@@ -253,6 +254,29 @@ describe('markdownToPlainText', () => {
 
   it('handles empty string', () => {
     expect(markdownToPlainText('')).toBe('');
+  });
+});
+
+describe('markdownToPublicText', () => {
+  it('keeps the text and leaves out emails, ids and private pictures', () => {
+    const snapshot = btoa('{"documentId":"doc-3","documentName":"Notes"}');
+    expect(
+      markdownToPublicText(
+        '# Plan\n\n**Ask** <m-user-mention>{"userId":"macro|john@example.com","email":"john@example.com","displayName":"john@example.com"}</m-user-mention>' +
+          ' and <m-contact-mention>{"emailOrDomain":"ness@example.com"}</m-contact-mention>' +
+          ' about <m-document-mention>{"documentId":"doc-1","documentName":"spec@example.com","blockName":"md"}</m-document-mention>,' +
+          ` <m-snapshot>${snapshot}</m-snapshot>` +
+          ' and <m-link>{"url":"https://example.com","text":"this"}</m-link>.' +
+          '<m-image>{"url":"https://signed.example.com/x","alt":"","srcType":"dss","id":"img-1"}</m-image>' +
+          '\n\n<m-link>{"url":"MAILTO:kim@example.com","text":"Kim [Sales]"}</m-link>, <m-contact-mention>{"name":"Sales @ Acme"}</m-contact-mention>' +
+          ', <m-pr-mention>{"id":"acme/private#12","label":"Fix"}</m-pr-mention>, ![chart](https://signed.example.com/y)' +
+          '<m-video>{"url":"https://signed.example.com/z"}</m-video>' +
+          '<m-email-thread-embed>{"threadId":"t-1"}From: lee@example.com\\nPrivate</m-email-thread-embed>' +
+          '\n\n<m-paste>{"content":"a \\u003c b","origin":"pasted"}</m-paste>'
+      )
+    ).toBe(
+      '# Plan\n\n**Ask** john and ness about spec, Notes and [this](https://example.com).\n\nKim [Sales], Sales @ Acme, Fix, chart\n\na < b'
+    );
   });
 });
 

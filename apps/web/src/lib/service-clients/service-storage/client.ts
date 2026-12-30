@@ -123,6 +123,7 @@ import type { DocumentMetadata } from './generated/schemas/documentMetadata';
 import type { DocumentPreview } from './generated/schemas/documentPreview';
 import type { DocumentResponseMetadataWithContent } from './generated/schemas/documentResponseMetadataWithContent';
 import type { DocumentTeamShareResponse } from './generated/schemas/documentTeamShareResponse';
+import type { DocumentTextContent } from './generated/schemas/documentTextContent';
 import type { EditAnchorResponse } from './generated/schemas/editAnchorResponse';
 import type { EmailFollowup } from './generated/schemas/emailFollowup';
 import type { EmailFollowupCommand } from './generated/schemas/emailFollowupCommand';
@@ -2831,6 +2832,15 @@ export const storageServiceClient = {
       seconds: 5,
     }
   ),
+
+  /** Current markdown of a document, or the text of a PDF or Word file; null for other files. */
+  async getDocumentText(args: { documentId: string }) {
+    return (
+      await dssFetch<DocumentTextContent>(
+        `/documents/${args.documentId}/text-content`
+      )
+    ).map((result) => result.text);
+  },
 
   async getDocumentPermissions(args) {
     const { document_id } = args;

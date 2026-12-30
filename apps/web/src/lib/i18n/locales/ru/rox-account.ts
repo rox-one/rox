@@ -431,7 +431,7 @@ export default {
   // Publishing & custom domains
   publishSectionTitle: 'Опубликовать в веб',
   publishSectionDesc:
-    'Сделайте страницу доступной по адресу @handle или на своём домене.',
+    'Опубликуйте копию страницы по адресу @handle или на своём домене. Новые правки появятся там, когда вы сохраните изменения здесь.',
   publishButton: 'Опубликовать в веб',
   publishUpdateButton: 'Сохранить изменения',
   unpublishButton: 'Снять с публикации',
@@ -459,6 +459,7 @@ export default {
   publishPrivateProfileHint:
     'Ваш профиль сейчас закрыт. Включите «Публичный профиль» в настройках аккаунта, чтобы страница открывалась гостям.',
   publishSavedNotice: 'Страница опубликована.',
+  publishSettingsSavedNotice: 'Настройки страницы сохранены.',
   publishUnpublishedNotice:
     'Страница снята с публикации. Публичная ссылка теперь возвращает 404.',
   publishErrorNotice:

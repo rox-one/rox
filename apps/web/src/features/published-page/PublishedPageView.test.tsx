@@ -81,7 +81,7 @@ describe('PublishedPageView', () => {
             description: 'Safe text snapshot',
             entityKind: 'document',
             contentSnapshot:
-              '# Heading\n\n<script>alert("xss")</script>\n\nPlain paragraph.',
+              '# Heading\n\n<script>alert("xss")</script>\n\nPlain **bold** [site](https://example.com) [bad](javascript:alert(1)) snake\\_case.\n\n```\nfirst\n\n**second**\n```',
             publishedAt: '2026-12-28T12:00:00Z',
             customDomainHostname: 'notes.alice.example',
           },
@@ -97,6 +97,15 @@ describe('PublishedPageView', () => {
     expect(screen.getByText('Heading')).toBeTruthy();
     expect(screen.getByText('<script>alert("xss")</script>')).toBeTruthy();
     expect(document.querySelector('script')).toBeNull();
+    expect(screen.getByText('bold').tagName).toBe('STRONG');
+    expect(screen.getByText('site').getAttribute('href')).toBe(
+      'https://example.com'
+    );
+    expect(document.body.textContent).toContain('snake_case');
+    expect(document.querySelector('pre')?.textContent).toBe(
+      'first\n\n**second**\n'
+    );
+    expect(document.querySelector('a[href^="javascript"]')).toBeNull();
   });
 
   it('renders localized 404 copy in Russian when the page is unpublished or missing', async () => {
