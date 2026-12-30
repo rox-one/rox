@@ -12,9 +12,12 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use frecency_core::ports::FrecencyQueryService;
 use rox_user_id::cowlike::CowLike;
 use rox_user_id::user_id::RoxUserIdStr;
+use service_urls::StaticFileHosts;
 use uuid::Uuid;
 
 use super::EmailServiceImpl;
+
+mod outside_pictures;
 
 #[cfg(test)]
 mod test;
@@ -519,6 +522,14 @@ where
         // body that cannot be rendered or decoded is refused before that.
         render_markdown_body(self.markdown_renderer.as_ref(), &mut input).await?;
         decode_and_sanitize_html_body(&mut input)?;
+        // A named draft is read before the save can move it to another inbox.
+        // One found by its reply target is known only after that.
+        let holds_pictures = is_draft && agent_attribution::context::by_program();
+        let names_draft = input.db_id.is_some();
+        if holds_pictures && names_draft {
+            self.link_outside_pictures(&mut input, &accessible_link_ids)
+                .await?;
+        }
         let source_inbox = self
             .validate_existing_message(link_id, accessible_inboxes, &mut input, defer_inbox_move)
             .await?;
@@ -530,6 +541,11 @@ where
             return Err(EmailErr::InvalidSendSnapshot(
                 "another reply draft exists in the selected inbox; review it before sending".into(),
             ));
+        }
+
+        if holds_pictures && !names_draft {
+            self.link_outside_pictures(&mut input, &accessible_link_ids)
+                .await?;
         }
 
         self.validate_thread_hint(link_id, &mut input).await?;
@@ -646,6 +662,31 @@ where
             &mut input.body_html,
             &mut input.body_text,
         );
+    }
+
+    /// Turns the pictures a program added from other sites into links, keeping
+    /// those the stored draft already has.
+    async fn link_outside_pictures(
+        &self,
+        input: &mut CreateDraftInput,
+        accessible_link_ids: &[Uuid],
+    ) -> Result<(), EmailErr> {
+        let Some(html) = input.body_html.take() else {
+            return Ok(());
+        };
+        let stored = match input.db_id {
+            Some(db_id) => self
+                .email_repo
+                .draft_body_html(db_id, accessible_link_ids)
+                .await
+                .map_err(anyhow::Error::from)?,
+            None => None,
+        };
+        let uploads = StaticFileHosts::for_environment().map_err(anyhow::Error::new)?;
+        let linked = outside_pictures::link_outside_pictures(&html, stored.as_deref(), &uploads)
+            .map_err(|report| anyhow::anyhow!("linking a draft's outside pictures: {report}"))?;
+        input.body_html = Some(linked);
+        Ok(())
     }
 
     async fn validate_existing_message(

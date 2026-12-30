@@ -526,6 +526,14 @@ impl EmailRepo for EmailPgRepo {
         message::get_simple_message(&self.pool, message_id, link_ids).await
     }
 
+    async fn draft_body_html(
+        &self,
+        message_id: Uuid,
+        link_ids: &[Uuid],
+    ) -> Result<Option<String>, Self::Err> {
+        message::draft_body_html(&self.pool, message_id, link_ids).await
+    }
+
     async fn unsent_draft_ids(
         &self,
         message_ids: &[Uuid],

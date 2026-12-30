@@ -465,3 +465,13 @@ fn styles_past_the_kept_count_and_length_are_still_cleaned() {
     assert!(sanitized.contains(&format!("width:{}px", MAX_CLEANED_STYLES + 9)));
     assert!(sanitized.contains(&long));
 }
+
+#[test]
+fn style_blocks_drop_an_image_set() {
+    let html = r#"<style>.a { color: red; background-image: image-set("https://pictures.example/a.png" 1x); }</style><p class="a">x</p>"#;
+
+    let sanitized = sanitize_email_html(html);
+
+    assert!(sanitized.contains("color:red"), "got: {sanitized}");
+    assert!(!sanitized.contains("pictures.example"), "got: {sanitized}");
+}
