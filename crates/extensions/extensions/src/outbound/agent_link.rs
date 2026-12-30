@@ -10,6 +10,9 @@ use std::time::Duration;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::agent_link_protocol::{
+    INTERNAL_KEY_HEADER, LinkReply, LinkRequest, RunBody, ValidateBody, paths,
+};
 use crate::domain::agent_tools::{
     ApplyOutcome, ApplyRequest, Caller, DeleteDataOutcome, DeleteDataRequest, ExtensionManagement,
     HealthQuery, HealthReport, HostToolDecision, ListQuery, ManagementError, PackageAgentContext,
@@ -18,9 +21,6 @@ use crate::domain::agent_tools::{
     SearchQuery, SearchResult, SurfacesQuery, SurfacesReport, ToolDecision,
 };
 use crate::domain::models::ErrorCode;
-use crate::inbound::agent_link::{
-    AGENT_LINK_PREFIX, INTERNAL_KEY_HEADER, LinkReply, LinkRequest, RunBody, ValidateBody, paths,
-};
 
 /// How long a turn waits for its package tool listing.
 pub const LISTING_TIMEOUT: Duration = Duration::from_millis(500);
@@ -45,7 +45,10 @@ impl AgentLinkClient {
     pub fn new(service_url: &str, internal_key: impl Into<String>) -> Self {
         Self {
             http: reqwest::Client::new(),
-            base: format!("{}{AGENT_LINK_PREFIX}", service_url.trim_end_matches('/')),
+            base: format!(
+                "{}/internal/extensions/agent",
+                service_url.trim_end_matches('/')
+            ),
             key: internal_key.into(),
         }
     }

@@ -12,6 +12,8 @@
 //! - `domain::agent_tools` owns the shared agent management and decision ports.
 //!   The HTTP client and the local service both implement these contracts.
 
+mod agent_link_protocol;
+
 /// Composition root connecting lifecycle, authority, HTTP, agent tools and Postgres.
 pub mod compose;
 
