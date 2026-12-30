@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({
   pick: vi.fn<(openFileInput: () => void) => Promise<File[]>>(),
@@ -8,6 +9,8 @@ vi.mock('@core/mobile/nativePhotoLibrary', () => ({
 }));
 
 import { pickCanvasMedia } from './pick-media';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const photo = () => new File(['x'], 'photo.heic');
 const picker = () =>

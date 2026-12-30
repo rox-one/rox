@@ -39,7 +39,7 @@ function setup() {
   ]);
   const root = document.createElement('div'),
     viewport = document.createElement('div');
-  viewport.setAttribute('aria-label', 'Graphics canvas');
+  viewport.dataset.graphicsCanvas = '';
   root.append(viewport);
   document.body.append(root);
   viewport.setPointerCapture = vi.fn();

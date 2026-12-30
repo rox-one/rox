@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { staticFileIdEndpoint } from '@core/constant/servers';
 import { uploadFile } from '@core/util/upload';
@@ -29,7 +30,7 @@ async function dimensions(url: string, type: 'image' | 'video') {
           : element.videoHeight;
       dispose();
       if (!width || !height) {
-        reject(new Error('Media has no dimensions'));
+        reject(new Error(t('canvasEditor.mediaNoDimensions')));
         return;
       }
       const scale = Math.min(1, 640 / width, 480 / height);
@@ -37,7 +38,7 @@ async function dimensions(url: string, type: 'image' | 'video') {
     };
     const fail = () => {
       dispose();
-      reject(new Error('Could not load media'));
+      reject(new Error(t('canvasEditor.mediaLoadFailed')));
     };
     const timeout = setTimeout(fail, 20000);
     element.onerror = fail;
@@ -70,7 +71,7 @@ export const canvasAssetSource: CanvasAssetSource = {
         : file.type.startsWith('image/') || type === 'image'
           ? 'image'
           : undefined;
-    if (!kind) throw new Error('Choose an image or video');
+    if (!kind) throw new Error(t('canvasEditor.chooseMedia'));
     if (onPreview) {
       const url = URL.createObjectURL(file);
       try {
@@ -109,9 +110,9 @@ export const canvasAssetSource: CanvasAssetSource = {
   async media(asset): Promise<PreparedMedia> {
     const type = fileTypeToBlockName(asset.fileType);
     if (type !== 'image' && type !== 'video')
-      throw new Error('Not an image or video');
+      throw new Error(t('canvasEditor.notMedia'));
     const result = await fetchBinaryDocumentData(asset.id);
-    if (result.isErr()) throw new Error('Unable to load this media file');
+    if (result.isErr()) throw new Error(t('canvasEditor.mediaFileFailed'));
     const size = await dimensions(result.value.blobUrl, type);
     return {
       type,

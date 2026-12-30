@@ -153,7 +153,7 @@ function CanvasDocumentSession(
             displayName={(userId) =>
               getDisplayName(tryRoxId(userId ?? ''), {
                 emailFallback: 'local-part',
-              }) || 'Someone'
+              }) || t('canvasEditor.someone')
             }
             canEdit={!!doc && canEdit()}
             isEmbedded={props.isNested}
@@ -180,7 +180,7 @@ function CanvasDocumentSession(
               props.registerMethods?.({
                 exportCanvas: async () => {
                   if (props.shared && !doc)
-                    throw new Error('Shared Canvas content is not loaded');
+                    throw new Error(t('canvasEditor.contentNotLoaded'));
                   if (canEdit()) finishText();
                   return doc
                     ? readSharedCanvas(doc, documentId)
@@ -247,12 +247,12 @@ function CanvasDocumentSession(
                     fireAndForget(session.retrySave(), 'canvas-session')
                   }
                 >
-                  Retry saving
+                  {t('canvasEditor.retrySaving')}
                 </button>
               }
             >
               <button type="button" class="underline" onClick={props.retry}>
-                Retry
+                {t('canvasEditor.retry')}
               </button>
             </Show>
           </div>

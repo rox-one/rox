@@ -1,4 +1,5 @@
 import { TutorialPill } from '@app/features/video-tutorials';
+import { t } from '@app/lib/i18n';
 import { createImageActions } from '@core/component/ImageActions';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -32,6 +33,7 @@ import {
 import type { CanvasClipboard } from '../../clipboard';
 import type { CanvasEmbedViewProps } from '../../components/embed-view';
 import { EraserTrail } from '../../components/eraser-trail';
+import { graphicsLabels } from '../../components/graphics-labels';
 import { MediaUploadPreviews } from '../../components/media-upload-previews';
 import type { CanvasAsset } from '../../core/assets';
 import type { CanvasInsertMode } from '../../core/insert';
@@ -90,7 +92,7 @@ function createCanvasView(props: CanvasViewProps) {
   };
   const focus = () =>
     host
-      ?.querySelector<HTMLElement>('[aria-label="Graphics canvas"]')
+      ?.querySelector<HTMLElement>('[data-graphics-canvas]')
       ?.focus({ preventScroll: true });
   const { fit, fitSelection } = framing;
   const zoom = (factor: number) => {
@@ -390,6 +392,7 @@ function Surface(props: {
       <GraphicsSurface
         editor={editor}
         drawVisible
+        labels={graphicsLabels()}
         class={state.tool() === 'eraser' ? '!cursor-crosshair' : undefined}
         selectionHitArea={
           state.shapes().some((item) => item.type === 'document')
@@ -552,6 +555,7 @@ function Surface(props: {
         {(presence) => (
           <GraphicsPresenceOverlay
             editor={editor}
+            label={t('canvasEditor.labelPeers')}
             presence={presence()}
             renderers={{
               rectangle: (itemProps) => (

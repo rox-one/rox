@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { beginInteraction } from '@app/observability/flow';
 import { registerHotkey, useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import type { HotkeyRegistrationOptions } from '@core/hotkey/types';
@@ -74,20 +75,20 @@ import { ArtifactStage } from './artifact-stage';
 import { ClaudeImportButton } from './claude-import-button';
 import { SlideFilmstrip } from './slide-filmstrip';
 
-const TRANSITION_LABELS: Record<SlideTransition, string> = {
-  none: 'None',
-  fade: 'Fade',
-  push: 'Push',
-  magic: 'Smooth',
+const TRANSITION_LABELS: Record<SlideTransition, TranslationKey> = {
+  none: 'canvasEditor.transitionNone',
+  fade: 'canvasEditor.fade',
+  push: 'canvasEditor.push',
+  magic: 'canvasEditor.transitionSmooth',
 };
 
 const SHAPES = [
-  { kind: 'rect', label: 'Rectangle' },
-  { kind: 'rounded', label: 'Rounded rectangle' },
-  { kind: 'ellipse', label: 'Ellipse' },
-  { kind: 'diamond', label: 'Diamond' },
-  { kind: 'arrow-right', label: 'Arrow' },
-  { kind: 'line', label: 'Line' },
+  { kind: 'rect', label: 'canvasEditor.rectangle' },
+  { kind: 'rounded', label: 'canvasEditor.roundedRectangle' },
+  { kind: 'ellipse', label: 'canvasEditor.ellipse' },
+  { kind: 'diamond', label: 'canvasEditor.diamond' },
+  { kind: 'arrow-right', label: 'canvasEditor.arrow' },
+  { kind: 'line', label: 'canvasEditor.line' },
 ] as const;
 
 /** Where inserted elements start: a little in from the slide's top left. */
@@ -197,20 +198,28 @@ export function SlidesView(props: {
       description,
       keyDownHandler: () => action() !== false,
     });
-  hotkey(['arrowleft', 'arrowup', 'pageup'], 'Previous slide', () =>
-    slides.go(-1)
+  hotkey(
+    ['arrowleft', 'arrowup', 'pageup'],
+    t('canvasEditor.previousSlide'),
+    () => slides.go(-1)
   );
-  hotkey(['arrowright', 'arrowdown', 'pagedown'], 'Next slide', () =>
-    slides.go(1)
+  hotkey(
+    ['arrowright', 'arrowdown', 'pagedown'],
+    t('canvasEditor.nextSlide'),
+    () => slides.go(1)
   );
-  hotkey('cmd+z', 'Undo', () => props.editable && editor.undo());
+  hotkey(
+    'cmd+z',
+    t('canvasEditor.undo'),
+    () => props.editable && editor.undo()
+  );
   hotkey(
     ['shift+cmd+z', 'cmd+y'],
-    'Redo',
+    t('canvasEditor.redo'),
     () => props.editable && editor.redo()
   );
-  hotkey('cmd+enter', 'Present', () => present());
-  hotkey('escape', 'Clear selection', () => {
+  hotkey('cmd+enter', t('canvasEditor.present'), () => present());
+  hotkey('escape', t('canvasEditor.clearSelection'), () => {
     if (!editing.picked()) return false;
     editing.pick(undefined);
   });
@@ -232,7 +241,7 @@ export function SlidesView(props: {
       const id = await upload(file);
       interaction.span.setAttr('image.uploaded', !!id);
       if (!id) {
-        props.onRefused?.('The image could not be uploaded.');
+        props.onRefused?.(t('canvasEditor.imageUploadFailed'));
         return;
       }
       if (replace) {
@@ -242,10 +251,7 @@ export function SlidesView(props: {
           staticImageReference(id)
         );
         interaction.span.setAttr('image.placed', placed);
-        if (placed === 'moved')
-          props.onRefused?.(
-            'The image was not replaced: it changed while uploading.'
-          );
+        if (placed === 'moved') props.onRefused?.(t('canvasEditor.imageMoved'));
         return;
       }
       insert(
@@ -274,14 +280,18 @@ export function SlidesView(props: {
     >
       <header class="flex h-12 shrink-0 items-center gap-2 border-b border-edge-muted px-3">
         <Show when={props.editable}>
-          <ButtonGroup variant="secondary" size="sm" aria-label="Add slide">
+          <ButtonGroup
+            variant="secondary"
+            size="sm"
+            aria-label={t('canvasEditor.addSlide')}
+          >
             <ButtonGroup.Button
               variant="secondary"
               class="gap-1.5"
               onClick={() => addSlide()}
             >
               <Plus class="size-4" />
-              Add slide
+              {t('canvasEditor.addSlide')}
             </ButtonGroup.Button>
             <ButtonGroup.Divider />
             <Dropdown placement="bottom-start">
@@ -289,8 +299,8 @@ export function SlidesView(props: {
                 as={ButtonGroup.Button}
                 variant="secondary"
                 size="icon-sm"
-                aria-label="Slide layouts"
-                tooltip="Layouts"
+                aria-label={t('canvasEditor.slideLayouts')}
+                tooltip={t('canvasEditor.layouts')}
               >
                 <CaretDown class="size-3.5" />
               </Dropdown.Trigger>
@@ -299,7 +309,7 @@ export function SlidesView(props: {
                   <For each={SLIDE_LAYOUTS}>
                     {(layout) => (
                       <Dropdown.Item onSelect={() => addSlide(layout)}>
-                        {SLIDE_LAYOUT_LABELS[layout]}
+                        {t(SLIDE_LAYOUT_LABELS[layout])}
                       </Dropdown.Item>
                     )}
                   </For>
@@ -308,16 +318,16 @@ export function SlidesView(props: {
             </Dropdown>
           </ButtonGroup>
           <Show when={slides.current()}>
-            <BarGroup label="Insert">
+            <BarGroup label={t('canvasEditor.insert')}>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Add text"
-                tooltip="Text"
+                aria-label={t('canvasEditor.addText')}
+                tooltip={t('canvasEditor.text')}
                 onClick={() =>
                   insert(
                     (width, height) =>
-                      `<p style="${at(width, height)}; width: ${Math.round(width * 0.5)}px; margin: 0">Text</p>`
+                      `<p style="${at(width, height)}; width: ${Math.round(width * 0.5)}px; margin: 0">${t('canvasEditor.text')}</p>`
                   )
                 }
               >
@@ -346,8 +356,8 @@ export function SlidesView(props: {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Add image"
-                  tooltip="Image"
+                  aria-label={t('canvasEditor.addImage')}
+                  tooltip={t('canvasEditor.image')}
                   onClick={() => {
                     replacing = undefined;
                     imageInput.click();
@@ -359,8 +369,8 @@ export function SlidesView(props: {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Add table"
-                tooltip="Table"
+                aria-label={t('canvasEditor.addTable')}
+                tooltip={t('canvasEditor.table')}
                 onClick={() =>
                   insert(
                     (width, height) =>
@@ -374,8 +384,8 @@ export function SlidesView(props: {
                 <Dropdown.Trigger
                   variant="ghost"
                   size="sm"
-                  aria-label="Add shape"
-                  tooltip="Shape"
+                  aria-label={t('canvasEditor.addShape')}
+                  tooltip={t('canvasEditor.shape')}
                   class="gap-1"
                 >
                   <Shapes class="size-4" />
@@ -393,7 +403,7 @@ export function SlidesView(props: {
                             )
                           }
                         >
-                          {shape.label}
+                          {t(shape.label)}
                         </Dropdown.Item>
                       )}
                     </For>
@@ -413,12 +423,12 @@ export function SlidesView(props: {
         </Show>
         <div class="flex-1" />
         <Show when={props.editable}>
-          <BarGroup label="History">
+          <BarGroup label={t('canvasEditor.history')}>
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Undo"
-              tooltip="Undo"
+              aria-label={t('canvasEditor.undo')}
+              tooltip={t('canvasEditor.undo')}
               disabled={!history().canUndo}
               onClick={() => editor.undo()}
             >
@@ -427,8 +437,8 @@ export function SlidesView(props: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Redo"
-              tooltip="Redo"
+              aria-label={t('canvasEditor.redo')}
+              tooltip={t('canvasEditor.redo')}
               disabled={!history().canRedo}
               onClick={() => editor.redo()}
             >
@@ -445,14 +455,14 @@ export function SlidesView(props: {
           onClick={() => present()}
         >
           <Play class="size-4" />
-          Present
+          {t('canvasEditor.present')}
         </Button>
         <Show when={props.editable}>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Properties"
-            tooltip="Properties"
+            aria-label={t('canvasEditor.properties')}
+            tooltip={t('canvasEditor.properties')}
             aria-pressed={panelOpen()}
             onClick={() => setPanelOpen(!panelOpen())}
           >
@@ -502,14 +512,14 @@ export function SlidesView(props: {
                 onClick={() => setNotesOpen(!notesOpen())}
               >
                 <NoteIcon class="size-4" />
-                Speaker notes
+                {t('canvasEditor.speakerNotes')}
               </Button>
               <div class="flex-1" />
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label="Previous slide"
-                tooltip="Previous slide"
+                aria-label={t('canvasEditor.previousSlide')}
+                tooltip={t('canvasEditor.previousSlide')}
                 disabled={slides.index() === 0}
                 onClick={() => select(slides.slides()[slides.index() - 1]!.id)}
               >
@@ -524,8 +534,8 @@ export function SlidesView(props: {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label="Next slide"
-                tooltip="Next slide"
+                aria-label={t('canvasEditor.nextSlide')}
+                tooltip={t('canvasEditor.nextSlide')}
                 disabled={slides.index() >= slides.slides().length - 1}
                 onClick={() => select(slides.slides()[slides.index() + 1]!.id)}
               >
@@ -537,8 +547,8 @@ export function SlidesView(props: {
                 {(id) => (
                   <textarea
                     class="mx-3 mb-3 h-28 shrink-0 resize-y rounded-lg border border-edge-muted bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-edge-focus"
-                    aria-label="Speaker notes"
-                    placeholder="Notes for the presenter. They don't show on the slide."
+                    aria-label={t('canvasEditor.speakerNotes')}
+                    placeholder={t('canvasEditor.speakerNotesHint')}
                     readOnly={!props.editable}
                     value={currentNotes()}
                     onChange={(event) => {
@@ -558,7 +568,7 @@ export function SlidesView(props: {
           <Show when={props.editable && panelOpen()}>
             <aside
               class="w-64 shrink-0 overflow-y-auto overscroll-contain border-l border-edge-muted bg-surface [scrollbar-gutter:stable]"
-              aria-label="Properties"
+              aria-label={t('canvasEditor.properties')}
             >
               <Show
                 when={editing.picked()}
@@ -677,35 +687,32 @@ function SlideProperties(props: {
   return (
     <>
       <div class="flex h-10 items-center border-b border-edge-muted px-3">
-        <span class="text-xs font-medium">Slide</span>
+        <span class="text-xs font-medium">{t('canvasEditor.slide')}</span>
         <span class="ml-auto text-[10px] tabular-nums text-ink-muted">
           {props.width} × {props.height}
         </span>
       </div>
-      <InspectorSection title="Slide">
-        <InspectorField label="Transition">
+      <InspectorSection title={t('canvasEditor.slide')}>
+        <InspectorField label={t('canvasEditor.transition')}>
           <InspectorSelect<SlideTransition>
-            label="Transition"
+            label={t('canvasEditor.transition')}
             value={slideTransition(props.html)}
             options={SLIDE_TRANSITIONS.map((value) => ({
               value,
-              label: TRANSITION_LABELS[value],
+              label: t(TRANSITION_LABELS[value]),
             }))}
             onChange={props.onTransition}
           />
         </InspectorField>
-        <InspectorField label="Background">
+        <InspectorField label={t('canvasEditor.background')}>
           <InspectorColorField
             canvasColors={props.colors}
-            label="Background"
+            label={t('canvasEditor.background')}
             value={colorToHex(slideBackground(props.html))}
             onChange={props.onBackground}
           />
         </InspectorField>
-        <p class="text-[10px] text-ink-muted">
-          Click anything on the slide to change it. Double-click text to retype
-          it.
-        </p>
+        <p class="text-[10px] text-ink-muted">{t('canvasEditor.slideHint')}</p>
       </InspectorSection>
     </>
   );
@@ -724,11 +731,13 @@ function SlidesEmptyState(props: {
       <div class="flex max-w-sm flex-col items-center gap-4 text-center">
         <Presentation class="size-10 text-ink-extra-muted" />
         <div class="space-y-1">
-          <p class="text-sm font-medium text-ink">No slides yet</p>
+          <p class="text-sm font-medium text-ink">
+            {t('canvasEditor.noSlidesYet')}
+          </p>
           <p class="text-xs text-ink-muted">
             {props.editable
-              ? 'Start a deck here, or bring in a slide deck or design made in Claude.'
-              : 'This canvas has no slides to show.'}
+              ? t('canvasEditor.startDeckHint')
+              : t('canvasEditor.noSlidesToShow')}
           </p>
         </div>
         <Show when={props.editable}>
@@ -738,21 +747,21 @@ function SlidesEmptyState(props: {
               variant="primary"
               onClick={() => props.onAdd('16:9')}
             >
-              New 16:9 slide
+              {t('canvasEditor.newWideSlide')}
             </Button>
             <Button
               size="sm"
               variant="secondary"
               onClick={() => props.onAdd('4:3')}
             >
-              New 4:3 slide
+              {t('canvasEditor.newStandardSlide')}
             </Button>
             <Show when={props.onImport}>
               {(onImport) => (
                 <ClaudeImportButton
                   busy={props.importing}
                   variant="secondary"
-                  label="Import from Claude"
+                  label={t('canvasEditor.importFromClaude')}
                   onFiles={(files) => onImport()(files)}
                 />
               )}
@@ -760,7 +769,7 @@ function SlidesEmptyState(props: {
           </div>
         </Show>
         <Button size="sm" variant="ghost" onClick={props.onShowCanvas}>
-          Back to the canvas
+          {t('canvasEditor.backToCanvas')}
         </Button>
       </div>
     </div>

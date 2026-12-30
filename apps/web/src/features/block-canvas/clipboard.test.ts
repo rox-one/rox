@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   copyFragment,
   createGraphicsEditor,
@@ -7,10 +8,12 @@ import {
   setShapeLabelCommand,
   worldBounds,
 } from '@rox-one/graphics';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { createCanvasClipboard } from './clipboard';
 import { createCanvasNextScene } from './core/seed-scene';
 import { plainRichText } from './core/text-codec';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {

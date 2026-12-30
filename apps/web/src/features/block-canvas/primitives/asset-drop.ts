@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isEntityDragEvent } from '@entity';
@@ -26,7 +27,7 @@ export function createCanvasAssetDrop(
       if (!coordinates) return;
       const asset = {
         id: String(entity.id),
-        name: entity.name ?? 'Document',
+        name: entity.name ?? t('canvasEditor.document'),
         fileType: entity.fileType ?? 'unknown',
       };
       const position = point(coordinates.x, coordinates.y);

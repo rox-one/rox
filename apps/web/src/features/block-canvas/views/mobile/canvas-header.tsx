@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MobileBlockHeader } from '@components/app/mobile-header/mobile-block-header';
 import { SplitPermissionsBadge } from '@components/app/split-layout/components/SplitLabel';
 import { useBlockAliasedName, useBlockId } from '@core/block';
@@ -11,7 +12,7 @@ export function MobileCanvasHeader(props: { state: CanvasDocumentChrome }) {
   const entityKind = useBlockAliasedName();
   const permissions = useGetPermissions();
   const documentId = useBlockId();
-  const fileName = useBlockDocumentName('Unknown Filename');
+  const fileName = useBlockDocumentName(t('canvasEditor.unknownFilename'));
   const { ops, actions } = useCanvasHeaderTools(props.state);
 
   return (

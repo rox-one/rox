@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import FileArrowUp from '@icon/system/regular/file-arrow-up.svg';
 import type { ButtonSize, ButtonVariant } from '@ui';
@@ -54,16 +55,20 @@ export function ClaudeImportButton(props: {
           class="gap-1.5"
         >
           <FileArrowUp class="size-4" />
-          <span>{props.busy ? 'Importing…' : (props.label ?? 'Import')}</span>
+          <span>
+            {props.busy
+              ? t('canvasEditor.importing')
+              : (props.label ?? t('canvasEditor.import'))}
+          </span>
           <CaretDown class="size-3" />
         </Dropdown.Trigger>
         <Dropdown.Content class="min-w-56">
           <Dropdown.Group>
             <Dropdown.Item onSelect={() => folderInput.click()}>
-              Project folder…
+              {t('canvasEditor.projectFolder')}
             </Dropdown.Item>
             <Dropdown.Item onSelect={() => fileInput.click()}>
-              Zip or project files…
+              {t('canvasEditor.zipOrFiles')}
             </Dropdown.Item>
           </Dropdown.Group>
         </Dropdown.Content>

@@ -42,6 +42,7 @@ import calendarExtra from './en/calendar-extra';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
 import callsView from './en/calls-view';
+import canvasEditor from './en/canvas-editor';
 import changesView from './en/changes-view';
 import channelComposer from './en/channel-composer';
 import channelLabels from './en/channel-labels';
@@ -299,6 +300,7 @@ import video from './en/video';
 import viewMenus from './en/view-menus';
 import workspaceLayouts from './en/workspace-layouts';
 export default {
+  canvasEditor,
   databaseView,
   emailReminder,
   emailMessage,

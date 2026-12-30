@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { type Camera, type Point, worldToScreen } from '@rox-one/graphics';
 import { For, Show } from 'solid-js';
@@ -21,7 +22,13 @@ export function MediaUploadPreviews(props: {
         return (
           <div
             data-canvas-upload-preview
-            aria-label={`Uploading ${preview.media.geometry.name ?? 'media'}`}
+            aria-label={
+              preview.media.geometry.name
+                ? t('canvasEditor.uploading', {
+                    name: preview.media.geometry.name,
+                  })
+                : t('canvasEditor.uploadingMedia')
+            }
             class="pointer-events-none absolute"
             style={{
               left: `${point().x}px`,

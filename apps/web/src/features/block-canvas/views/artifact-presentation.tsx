@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { beginInteraction } from '@app/observability/flow';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
@@ -166,7 +167,7 @@ export function ArtifactPresentation(props: {
         ref={root}
         tabIndex={-1}
         role="dialog"
-        aria-label="Artifact presentation"
+        aria-label={t('canvasEditor.artifactPresentation')}
         data-canvas-artifact-presentation
         class="fixed inset-0 z-modal flex flex-col bg-[black] outline-none"
       >
@@ -204,7 +205,7 @@ export function ArtifactPresentation(props: {
         <div class="flex shrink-0 items-center justify-center gap-2 p-2 text-[white] text-xs">
           <button
             type="button"
-            aria-label="Previous artifact"
+            aria-label={t('canvasEditor.previousArtifact')}
             class="rounded-full p-2 hover:bg-[white]/20 disabled:opacity-40"
             disabled={index() === 0 && step() === 0}
             onClick={back}
@@ -219,7 +220,7 @@ export function ArtifactPresentation(props: {
           </span>
           <button
             type="button"
-            aria-label="Next artifact"
+            aria-label={t('canvasEditor.nextArtifact')}
             class="rounded-full p-2 hover:bg-[white]/20 disabled:opacity-40"
             disabled={
               index() >= artifacts().length - 1 && step() >= fragments()
@@ -233,7 +234,7 @@ export function ArtifactPresentation(props: {
           </span>
           <button
             type="button"
-            aria-label="Exit presentation"
+            aria-label={t('canvasEditor.exitPresentation')}
             class="rounded-full p-2 hover:bg-[white]/20"
             onClick={props.onExit}
           >

@@ -1,9 +1,11 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import Copy from '@icon/system/regular/copy.svg';
 import DownloadSimple from '@icon/system/regular/download-simple.svg';
 import {
   alignCommand,
   canLabel,
   distributeCommand,
+  type GraphicsItem,
   movedInPresentation,
   presentationOrder,
   setArtifactCommand,
@@ -23,7 +25,23 @@ import {
   selectionLayoutInfo,
 } from '../../core/selection-layout';
 import { richTextAlign } from '../../core/text-codec';
+import { CANVAS_TOOLS } from './canvas-tools';
 import { useCanvasView } from './canvas-view-parts';
+
+/** What the panel calls the one selected item. */
+const ITEM_NAMES: Record<GraphicsItem['type'], TranslationKey> = {
+  rectangle: 'canvasEditor.rectangle',
+  ellipse: 'canvasEditor.ellipse',
+  connector: 'canvasEditor.connector',
+  pencil: 'canvasEditor.pencil',
+  text: 'canvasEditor.text',
+  image: 'canvasEditor.image',
+  video: 'canvasEditor.video',
+  document: 'canvasEditor.document',
+  artifact: 'canvasEditor.artifact',
+  group: 'canvasEditor.group',
+  surface: 'canvasEditor.canvas',
+};
 
 /**
  * Everything the inspector shows for the selection: its name, then position
@@ -102,18 +120,21 @@ export function CanvasInspectorSections(sectionProps: {
   };
   const title = () => {
     if (state.selection().length > 1)
-      return `${state.selection().length} selected`;
+      return t('canvasEditor.selectedCount', {
+        count: state.selection().length,
+      });
     const type = selectedItem()?.type;
-    if (type) return type;
-    return state.tool() === 'select' || state.tool() === 'pan'
-      ? 'Canvas'
-      : state.tool();
+    if (type) return t(ITEM_NAMES[type]);
+    const tool = state.tool();
+    return tool === 'select' || tool === 'pan'
+      ? t('canvasEditor.canvas')
+      : t(CANVAS_TOOLS[tool].label);
   };
 
   return (
     <>
       <div class="border-b border-edge-muted px-3 py-3">
-        <h1 class="text-xs font-medium capitalize">{title()}</h1>
+        <h1 class="text-xs font-medium">{title()}</h1>
       </div>
 
       <SelectionLayoutInspector
@@ -256,7 +277,7 @@ export function CanvasInspectorSections(sectionProps: {
                 <Copy class="size-3 touch:size-6 shrink-0 pointer-events-none" />
               }
             >
-              Copy image
+              {t('canvasEditor.copyImage')}
             </CopyButton>
             <Button
               variant="ghost"
@@ -265,7 +286,7 @@ export function CanvasInspectorSections(sectionProps: {
               onClick={() => actions().onSave()}
             >
               <DownloadSimple class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-              Save image
+              {t('canvasEditor.saveImage')}
             </Button>
           </div>
         )}
@@ -277,8 +298,8 @@ export function CanvasInspectorSections(sectionProps: {
           onClick={() => props.assets.togglePlayback(state.selection()[0]!)}
         >
           {props.assets.playing() === state.selection()[0]
-            ? 'Pause video'
-            : 'Play video'}
+            ? t('canvasEditor.pauseVideo')
+            : t('canvasEditor.playVideo')}
         </button>
       </Show>
       <Show when={selectedDocument()}>
@@ -291,8 +312,8 @@ export function CanvasInspectorSections(sectionProps: {
             >
               {item().geometry.entityType !== undefined &&
               item().geometry.entityType !== 'document'
-                ? 'Open item'
-                : 'Open document'}
+                ? t('canvasEditor.openItem')
+                : t('canvasEditor.openDocument')}
             </button>
             <Show when={item().geometry.display === 'embed'}>
               <button
@@ -306,7 +327,7 @@ export function CanvasInspectorSections(sectionProps: {
                   });
                 }}
               >
-                Use preview card
+                {t('canvasEditor.usePreviewCard')}
               </button>
             </Show>
           </>

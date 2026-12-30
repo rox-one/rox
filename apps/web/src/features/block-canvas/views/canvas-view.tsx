@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSidePanel } from '@components/app/side-panel';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -38,11 +39,13 @@ function CanvasInspectorPanel() {
             height:
               state.selection().length > 0 ? 'calc(100% - 2rem)' : undefined,
           }}
-          aria-label="Canvas inspector"
+          aria-label={t('canvasEditor.canvasInspector')}
         >
           <header class="flex h-10 shrink-0 items-center justify-between px-3">
             <div class="flex items-center gap-1">
-              <span class="text-xs font-medium">Canvas</span>
+              <span class="text-xs font-medium">
+                {t('canvasEditor.canvas')}
+              </span>
               <CanvasHistoryControls state={state} onFocusCanvas={view.focus} />
             </div>
             <CanvasViewControls

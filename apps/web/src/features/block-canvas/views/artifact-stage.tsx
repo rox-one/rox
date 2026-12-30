@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ArtifactItem } from '@rox-one/graphics';
 import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { TextFormatToolbar } from '../components/text-format-toolbar';
@@ -90,7 +91,7 @@ export function ArtifactStage(props: {
               html={props.item.geometry.html}
               inPlace={props.editing?.inPlace()}
               reload={props.editing?.reloads()}
-              title={props.item.geometry.title || 'Slide'}
+              title={props.item.geometry.title || t('canvasEditor.slide')}
               designWidth={props.item.geometry.designWidth}
               designHeight={props.item.geometry.designHeight}
               interactive

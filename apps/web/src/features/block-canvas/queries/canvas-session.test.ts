@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { noopChatter } from '@rox-one/collaboration/collab/chatter';
 import type { SnapshotStore } from '@rox-one/collaboration/collab/snapshot-store';
 import {
@@ -15,7 +16,7 @@ import { createLoroGraphicsBackendFromDoc } from '@rox-one/graphics/loro';
 import { LoroDoc } from 'loro-crdt';
 import { errAsync, okAsync } from 'neverthrow';
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { createCanvasSeed, readSharedCanvas } from '../core/collaboration';
 import { createCanvasNextScene } from '../core/seed-scene';
 import {
@@ -23,6 +24,8 @@ import {
   type CanvasSessionOptions,
   createCanvasSession,
 } from './canvas-session';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const initial = { version: 2, document: createCanvasNextScene() } as const;
 const disposers: (() => void)[] = [];

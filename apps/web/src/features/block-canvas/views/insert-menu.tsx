@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fileDrop } from '@core/directive/fileDrop';
 import CodeIcon from '@icon/system/regular/code.svg';
 import ImageIcon from '@icon/system/regular/image.svg';
@@ -23,7 +24,7 @@ function MediaDropZone(props: {
   const [dragging, setDragging] = createSignal(false);
   return (
     <div
-      aria-label="Upload canvas media"
+      aria-label={t('canvasEditor.uploadCanvasMedia')}
       class="m-3 mb-1.5 flex min-h-44 shrink-0 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-edge-muted p-4 text-center"
       classList={{ 'bg-hover': dragging() }}
       use:fileDrop={{
@@ -35,13 +36,13 @@ function MediaDropZone(props: {
     >
       <UploadIcon class="size-8 text-ink-extra-muted" />
       <div>
-        <p class="text-sm text-ink">Drop files here</p>
+        <p class="text-sm text-ink">{t('canvasEditor.dropFilesHere')}</p>
         <p class="mt-1 text-xs text-ink-muted">
-          Add images or videos to this canvas.
+          {t('canvasEditor.addMediaHint')}
         </p>
       </div>
       <Button size="sm" variant="secondary" onClick={props.onUpload}>
-        Add files
+        {t('canvasEditor.addFiles')}
       </Button>
     </div>
   );
@@ -92,7 +93,9 @@ export function CanvasInsertMenu(props: {
                     if (!mode()) props.onRestoreFocus();
                   }}
                 >
-                  <Popover.Title class="sr-only">Insert</Popover.Title>
+                  <Popover.Title class="sr-only">
+                    {t('canvasEditor.insert')}
+                  </Popover.Title>
                   <CanvasInsertRadialMenu
                     center={props.location.screen}
                     onMedia={() => setMode('media')}
@@ -122,16 +125,16 @@ export function CanvasInsertMenu(props: {
             >
               <Dropdown.Group>
                 <Dropdown.Item onSelect={() => setMode('media')}>
-                  <ImageIcon class="size-4" /> Media
+                  <ImageIcon class="size-4" /> {t('canvasEditor.media')}
                 </Dropdown.Item>
                 <Dropdown.Item onSelect={props.onUpload}>
-                  <UploadIcon class="size-4" /> Upload media
+                  <UploadIcon class="size-4" /> {t('canvasEditor.uploadMedia')}
                 </Dropdown.Item>
                 <Dropdown.Item onSelect={() => setMode('reference')}>
-                  <LinkIcon class="size-4" /> Reference
+                  <LinkIcon class="size-4" /> {t('canvasEditor.reference')}
                 </Dropdown.Item>
                 <Dropdown.Item onSelect={props.onArtifact}>
-                  <CodeIcon class="size-4" /> Artifact
+                  <CodeIcon class="size-4" /> {t('canvasEditor.artifact')}
                 </Dropdown.Item>
               </Dropdown.Group>
             </Dropdown.Content>
@@ -166,7 +169,9 @@ export function CanvasInsertMenu(props: {
                 if (mode()) props.onRestoreFocus();
               }}
             >
-              <Popover.Title class="sr-only">Insert {type}</Popover.Title>
+              <Popover.Title class="sr-only">
+                {t('canvasEditor.insert')} {type}
+              </Popover.Title>
               <ErrorBoundary
                 fallback={(_, reset) => (
                   <button
@@ -174,14 +179,14 @@ export function CanvasInsertMenu(props: {
                     class="p-3 text-ink-muted"
                     onClick={reset}
                   >
-                    Could not load files. Try again
+                    {t('canvasEditor.loadFilesFailed')}
                   </button>
                 )}
               >
                 <Suspense
                   fallback={
                     <Skeleton.List
-                      label="Loading files"
+                      label={t('canvasEditor.loadingFiles')}
                       count={6}
                       class="p-1"
                     />

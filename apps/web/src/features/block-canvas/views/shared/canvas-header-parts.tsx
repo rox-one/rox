@@ -33,8 +33,10 @@ export function useCanvasHeaderTools(state: CanvasDocumentChrome) {
   const analytics = useAnalytics();
 
   const documentId = useBlockId();
-  const fileName = useBlockDocumentName('Unknown Filename');
-  const downloadName = useBlockDocumentDownloadName('Unknown Filename');
+  const fileName = useBlockDocumentName(t('canvasEditor.unknownFilename'));
+  const downloadName = useBlockDocumentDownloadName(
+    t('canvasEditor.unknownFilename')
+  );
   const canvasFile = blockFileSignal.get;
 
   const permissions = useGetPermissions();

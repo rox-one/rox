@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   type Appearance,
   canLabel,
@@ -99,7 +100,7 @@ export function createTextState(
     textDefinition.freezeGeometry({ ...geometry, ...measure(geometry) });
   function update(patch: Partial<TextGeometry>) {
     if (patch.content !== undefined && !validCanvasText(patch.content))
-      throw new Error('Invalid canvas text');
+      throw new Error(t('canvasEditor.invalidText'));
     setEditing((current) => {
       if (!current) return;
       if (current.kind === 'text')
@@ -239,7 +240,8 @@ export function createTextState(
     });
   }
   function insert(content: RichText, point: Point, width = 400) {
-    if (!validCanvasText(content)) throw new Error('Invalid canvas text');
+    if (!validCanvasText(content))
+      throw new Error(t('canvasEditor.invalidText'));
     finish();
     if (!richTextPlainText(content).trim()) return;
     editor.execute(setTextCommand, createItem(point, width, content));

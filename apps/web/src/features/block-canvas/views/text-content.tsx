@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   StaticLexical,
   StaticMarkdownContext,
@@ -22,10 +23,12 @@ function keepPicturePress(event: PointerEvent) {
 export function CanvasTextContent(props: { content: RichText }) {
   return (
     <div class="canvas-lexical-text" on:pointerdown={keepPicturePress}>
-      <ErrorBoundary fallback={<span>Unsupported text</span>}>
+      <ErrorBoundary
+        fallback={<span>{t('canvasEditor.unsupportedText')}</span>}
+      >
         <Show
           when={validCanvasText(props.content)}
-          fallback={<span>Unsupported text</span>}
+          fallback={<span>{t('canvasEditor.unsupportedText')}</span>}
         >
           <ExternalContent policy="on-press">
             <StaticLexical serializedState={props.content} />

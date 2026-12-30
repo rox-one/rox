@@ -1,10 +1,11 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Skeleton } from '@ui';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 
 export function CanvasMediaSkeleton() {
   return (
-    <Skeleton.Root label="Loading media" class="size-full">
+    <Skeleton.Root label={t('canvasEditor.loadingMedia')} class="size-full">
       <Skeleton.Box radius="sm" class="size-full" />
     </Skeleton.Root>
   );
@@ -32,7 +33,7 @@ export function CanvasMediaContent(props: MediaContentProps) {
 function MediaUnavailable() {
   return (
     <div class="grid size-full place-items-center border border-edge-muted bg-panel p-3 text-xs text-ink-muted">
-      Media unavailable
+      {t('canvasEditor.mediaUnavailable')}
     </div>
   );
 }

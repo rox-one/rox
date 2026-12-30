@@ -2,6 +2,7 @@ import {
   createPriorityCollapseController,
   PriorityCollapseOverflowSensor,
 } from '@app/components/priority-collapse/PriorityCollapseOverflowSensor';
+import { t } from '@app/lib/i18n';
 import {
   type SplitFileMenuActionGroups,
   SplitPanelContext,
@@ -33,7 +34,7 @@ export function CanvasBlockEmbed(props: CanvasEmbedViewProps) {
   if (ancestors.includes(props.geometry.documentId) || ancestors.length >= 8)
     return (
       <div class="p-4 text-sm text-ink-muted">
-        Open this canvas separately to view it.
+        {t('canvasEditor.openSeparately')}
       </div>
     );
   return <CanvasBlockEmbedContent {...props} />;
@@ -177,7 +178,10 @@ function CanvasBlockEmbedContent(props: CanvasEmbedViewProps) {
         <SplitPanelContext.Provider value={panel}>
           <Suspense
             fallback={
-              <Skeleton.Root label="Loading editor" class="p-4">
+              <Skeleton.Root
+                label={t('canvasEditor.loadingEditor')}
+                class="p-4"
+              >
                 <Skeleton.Text lines={4} size="base" />
               </Skeleton.Root>
             }

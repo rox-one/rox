@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Presentation from '@icon/system/regular/presentation.svg';
 import SquaresFour from '@icon/system/regular/squares-four.svg';
 import { Tabs } from '@ui';
@@ -12,11 +13,15 @@ export function CanvasModeTabs(props: {
 }) {
   return (
     <Tabs
-      aria-label="View"
+      aria-label={t('canvasEditor.view')}
       size="sm"
       options={[
-        { value: 'slides', label: 'Slides', icon: Presentation },
-        { value: 'canvas', label: 'Canvas', icon: SquaresFour },
+        {
+          value: 'slides',
+          label: t('canvasEditor.slides'),
+          icon: Presentation,
+        },
+        { value: 'canvas', label: t('canvasEditor.canvas'), icon: SquaresFour },
       ]}
       value={props.mode}
       onChange={props.onMode}
