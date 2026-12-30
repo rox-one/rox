@@ -2973,6 +2973,7 @@ async fn test_poll_and_deliver_deletes_rate_limited_message() {
         body: message,
         receipt_handle: "receipt-rate-limited".to_string(),
         sent_at: None,
+        tries: 1,
     }]);
     let service = NotificationEgressService {
         queue,
@@ -3018,6 +3019,7 @@ async fn test_poll_and_deliver_times_out_slow_delivery() {
         body: message,
         receipt_handle: "receipt-timeout".to_string(),
         sent_at: None,
+        tries: 1,
     }]);
 
     let service = NotificationEgressService {
@@ -3089,6 +3091,7 @@ async fn test_poll_and_deliver_deletes_message_when_all_ios_failures() {
         body: message,
         receipt_handle: "receipt-ios".to_string(),
         sent_at: None,
+        tries: 1,
     }]);
 
     let service = NotificationEgressService {
@@ -3233,6 +3236,7 @@ fn queued_email(
         ),
         receipt_handle: handle.to_string(),
         sent_at: Some(Utc::now() - age),
+        tries: 1,
     }
 }
 
@@ -3244,7 +3248,7 @@ fn two_a_day(sender: &str) -> Option<crate::models::queue_message::SenderLimit> 
 }
 
 #[tokio::test]
-async fn a_refused_email_stays_queued_and_waits_five_minutes() {
+async fn a_refused_email_stays_queued_and_counts_against_no_limit() {
     let service = email_egress(
         true,
         vec![queued_email(
@@ -3274,6 +3278,86 @@ async fn a_refused_email_stays_queued_and_waits_five_minutes() {
             .values()
             .all(|count| *count == 0)
     );
+}
+
+#[tokio::test]
+async fn an_email_waits_longer_after_each_refusal_and_is_given_up_in_the_end() {
+    let mut waits = Vec::new();
+    for tries in 1..=7 {
+        let mut message = queued_email("refused", chrono::Duration::hours(1), None);
+        message.tries = tries;
+        let service = email_egress(true, vec![message]);
+
+        assert!(service.poll_and_deliver().await[0].is_err());
+
+        let wait = service.deferred().first().map(|(_, delay)| *delay);
+        assert_eq!(wait.is_none(), !service.queue.deleted_handles().is_empty());
+        waits.push(wait);
+    }
+
+    assert_eq!(waits[0], Some(Duration::from_mins(5)));
+    assert!(waits[..6].is_sorted_by(|a, b| a < b));
+    assert_eq!(waits[6], None);
+    // The last try comes before the email is too old to send.
+    let total: Duration = waits.into_iter().flatten().sum();
+    assert!(total < super::egress::EMAIL_MAX_AGE.to_std().unwrap());
+}
+
+/// Email sender that never answers.
+struct HangingEmailSender;
+
+impl EmailSender for HangingEmailSender {
+    async fn send_email(
+        &self,
+        _recipient: RoxUserIdStr<'_>,
+        _notification_type: &str,
+        _content: &crate::models::queue_message::EmailContent,
+    ) -> Result<(), Report> {
+        std::future::pending().await
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_email_cut_off_by_the_time_limit_can_be_tried_again() {
+    let service = NotificationEgressService {
+        queue: EgressTestQueue::new(vec![queued_email(
+            "hanging",
+            chrono::Duration::zero(),
+            two_a_day("ann"),
+        )]),
+        repository: MockRepository::new(),
+        realtime: MockRealtimeSender,
+        mobile: MockMobileSender,
+        email: HangingEmailSender,
+        rate_limiter: rate_limit_core::RateLimitServiceImpl {
+            repo: CountingRateLimitPort::default(),
+        },
+        state_machine: MockEgressStateMachine,
+        digest_batcher: MockDigestBatcher,
+    };
+
+    assert!(service.poll_and_deliver().await[0].is_err());
+
+    assert!(service.queue.deleted_handles().is_empty());
+    assert_eq!(service.queue.deferred.lock().unwrap().len(), 1);
+    let counts = service.rate_limiter.repo.counts.lock().unwrap();
+    assert_eq!(counts.values().collect::<Vec<_>>(), [&0, &0]);
+}
+
+#[test]
+fn each_queued_email_has_its_own_send_key() {
+    let bundle = EmailCreateBundle::new(&TestNotification {
+        message: "Hello".to_string(),
+    });
+    let [ann, bob] = ["ann@example.com", "bob@example.com"].map(|to| {
+        bundle
+            .clone()
+            .with_recipient(test_user_id(to))
+            .content
+            .send_key
+    });
+    assert!(ann.is_some());
+    assert_ne!(ann, bob);
 }
 
 #[tokio::test]
@@ -3312,6 +3396,7 @@ async fn an_old_message_that_is_no_email_is_still_delivered() {
         ),
         receipt_handle: "realtime".to_string(),
         sent_at: Some(Utc::now() - chrono::Duration::hours(48)),
+        tries: 1,
     };
     let service = email_egress(false, vec![message]);
 

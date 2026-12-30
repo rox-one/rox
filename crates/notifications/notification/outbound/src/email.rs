@@ -13,6 +13,7 @@ use rox_user_id::user_id::RoxUserIdStr;
 use sha2::Sha256;
 use std::fmt::Write;
 use url::Url;
+use uuid::Uuid;
 
 use notification_core::models::queue_message::EmailContent;
 use notification_core::models::signing::sign_unsubscribe_placeholders;
@@ -81,6 +82,8 @@ pub struct OutgoingEmail<'a> {
     pub html_body: &'a str,
     /// The plain-text alternative to the HTML body.
     pub text_body: Option<&'a str>,
+    /// The same over every try to send this email.
+    pub send_key: Option<Uuid>,
     /// Where delivery events go, when they are tracked.
     pub tracking: Option<DeliveryTracking<'a>>,
 }
@@ -172,6 +175,7 @@ impl EmailServiceOps for EmailTransport {
                     subject: email.subject,
                     html: email.html_body,
                     text: email.text_body,
+                    idempotency_key: email.send_key.map(|key| key.to_string()).as_deref(),
                 })
                 .await
                 .map_err(|error| rootcause::report!("SMTP send failed: {error:#}")),
@@ -280,6 +284,7 @@ impl<E: EmailServiceOps + Send + Sync + 'static> EmailSender for EmailAdapter<E>
             subject: &content.subject,
             html_body: &content.body,
             text_body: content.text.as_deref(),
+            send_key: content.send_key,
             tracking: self
                 .configuration_set
                 .as_deref()

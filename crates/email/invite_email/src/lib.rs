@@ -486,6 +486,7 @@ impl NotificationExtEmail for InviteToTeamMetadata {
             // without a name leaves Macro's own sender name in place.
             from_name: self.inviter_display_name(),
             reply_to: Some(EmailStr(self.invited_by.email_part()).into_owned()),
+            send_key: None,
         }
     }
 

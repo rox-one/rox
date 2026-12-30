@@ -6,6 +6,7 @@ use std::fmt::{self, Formatter};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
+use lettre::message::header::{HeaderName, HeaderValue};
 use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
@@ -13,6 +14,9 @@ use nom::Parser;
 use nom::bytes::complete::{tag, take_until};
 use nom::error::Error as NomError;
 use nom::sequence::preceded;
+
+/// Resend's name for the key that keeps a repeated email from going out twice.
+const IDEMPOTENCY_HEADER: &str = "Resend-Idempotency-Key";
 
 /// Longest wait for one mail to be handed over, connection and login included.
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
@@ -100,6 +104,10 @@ impl SmtpConfig {
             }
         };
 
+        if tls == SmtpTls::Plaintext && username.is_some() {
+            tracing::warn!("SMTP_TLS=none sends the SMTP login unencrypted");
+        }
+
         Self {
             host,
             port,
@@ -184,6 +192,9 @@ pub struct SmtpEmail<'a> {
     pub html: &'a str,
     /// The plain-text body; made from `html` when absent.
     pub text: Option<&'a str>,
+    /// The same for every try to send this email. Resend sends one email per key in 24
+    /// hours; other relays ignore it.
+    pub idempotency_key: Option<&'a str>,
 }
 
 impl SmtpConfig {
@@ -215,7 +226,19 @@ fn without_addresses(error: &lettre::transport::smtp::Error, email: SmtpEmail<'_
     [Some(email.to), email.reply_to]
         .into_iter()
         .flatten()
-        .fold(text, |text, address| text.replace(address, "<address>"))
+        .fold(text, |text, address| {
+            // Servers may answer with the address in another case. Lower-casing ASCII
+            // keeps every byte offset.
+            let lower = text.to_ascii_lowercase();
+            let mut hidden = String::with_capacity(text.len());
+            let mut rest = 0;
+            for (start, found) in lower.match_indices(&address.to_ascii_lowercase()) {
+                hidden.push_str(&text[rest..start]);
+                hidden.push_str("<address>");
+                rest = start + found.len();
+            }
+            hidden + &text[rest..]
+        })
 }
 
 fn message(email: SmtpEmail<'_>) -> Result<Message> {
@@ -229,6 +252,12 @@ fn message(email: SmtpEmail<'_>) -> Result<Message> {
         .subject(email.subject);
     if let Some(reply_to) = email.reply_to {
         builder = builder.reply_to(mailbox(reply_to).context("parsing reply-to address")?);
+    }
+    if let Some(key) = email.idempotency_key {
+        builder = builder.raw_header(HeaderValue::new(
+            HeaderName::new_from_ascii_str(IDEMPOTENCY_HEADER),
+            key.to_owned(),
+        ));
     }
     let text = email
         .text
@@ -258,6 +287,7 @@ pub(crate) async fn send_email_smtp(
             subject,
             html: content,
             text: None,
+            idempotency_key: None,
         })
         .await
 }
@@ -430,6 +460,7 @@ mod tests {
             subject: "Subject",
             html: "<p>From the HTML</p>",
             text: None,
+            idempotency_key: None,
         }
     }
 

@@ -181,3 +181,97 @@ fn email_content_queued_before_the_optional_fields_still_reads() {
     assert!(content.from_name.is_none());
     assert!(content.reply_to.is_none());
 }
+
+/// An SMTP server for one connection that answers the recipient with `rcpt_reply`.
+/// Returns its port and, once the connection ends, everything the client sent.
+fn smtp_server(rcpt_reply: &'static str) -> (u16, std::thread::JoinHandle<String>) {
+    use std::io::{BufRead, BufReader, Write as _};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut lines = BufReader::new(stream.try_clone().unwrap()).lines();
+        let mut received = String::new();
+        let mut in_data = false;
+        stream.write_all(b"220 ready\r\n").unwrap();
+        while let Some(Ok(line)) = lines.next() {
+            received.push_str(&line);
+            received.push('\n');
+            let reply = match line.split([' ', ':']).next().unwrap_or_default() {
+                "." => {
+                    in_data = false;
+                    "250 taken"
+                }
+                _ if in_data => continue,
+                "EHLO" => "250-test\r\n250 AUTH PLAIN",
+                "AUTH" => "235 welcome",
+                "RCPT" => rcpt_reply,
+                "DATA" => {
+                    in_data = true;
+                    "354 go on"
+                }
+                "QUIT" => "221 bye",
+                _ => "250 ok",
+            };
+            if stream.write_all(format!("{reply}\r\n").as_bytes()).is_err() {
+                break;
+            }
+        }
+        received
+    });
+    (port, server)
+}
+
+async fn send_over_smtp(port: u16) -> Result<Uuid, Report> {
+    let relay = ses_client::SmtpConfig::with_login(
+        Some("127.0.0.1"),
+        port,
+        Some("user"),
+        Some("key"),
+        Some("none"),
+    )
+    .unwrap();
+    let send_key = Uuid::now_v7();
+    let content = EmailContent {
+        text: Some("Text part".to_string()),
+        from_name: Some("Alice Example".to_string()),
+        reply_to: Some(EmailStr::try_from("alice@example.com".to_string()).unwrap()),
+        send_key: Some(send_key),
+        ..EmailContent::new("The subject".to_string(), "<p>HTML part</p>".to_string())
+    };
+    EmailAdapter::new(EmailTransport::Smtp(relay), FROM.to_string(), None)
+        .send_email(recipient(), "invite_to_team", &content)
+        .await?;
+    Ok(send_key)
+}
+
+#[tokio::test]
+async fn every_part_of_an_email_reaches_the_smtp_relay() {
+    let (port, server) = smtp_server("250 ok");
+
+    let send_key = send_over_smtp(port).await.unwrap();
+
+    let received = server.join().unwrap();
+    for part in [
+        "RCPT TO:<bob@example.com>",
+        "<no-reply@rox.one>",
+        "Reply-To: alice@example.com",
+        "Subject: The subject",
+        "Text part",
+        "<p>HTML part</p>",
+        &format!("Resend-Idempotency-Key: {send_key}"),
+    ] {
+        assert!(received.contains(part), "{part} is missing in {received}");
+    }
+}
+
+#[tokio::test]
+async fn a_refusal_names_the_reason_and_hides_the_recipient() {
+    let (port, _server) = smtp_server("550 no mailbox Bob@Example.com here");
+
+    let error = format!("{:?}", send_over_smtp(port).await.unwrap_err());
+
+    assert!(error.contains("no mailbox <address> here"), "{error}");
+    assert!(!error.to_lowercase().contains("bob@"), "{error}");
+}

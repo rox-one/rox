@@ -51,6 +51,14 @@ fn relay(settings: SmtpSettings<'_>) -> anyhow::Result<Option<SmtpConfig>> {
         Some(port) if !port.is_empty() => port.parse().context("SMTP_PORT is not a port")?,
         _ => DEFAULT_SMTP_PORT,
     };
+    let set = |value: Option<&str>| value.is_some_and(|value| !value.is_empty());
+    // A host on its own is a stack without a relay login. Half a login is a mistake that
+    // would otherwise send mail nowhere, unnoticed.
+    if set(settings.username) != set(settings.password)
+        || (set(settings.username) && !set(settings.host))
+    {
+        anyhow::bail!("SMTP needs all of SMTP_HOST, SMTP_USERNAME and SMTP_PASSWORD");
+    }
     Ok(SmtpConfig::with_login(
         settings.host,
         port,

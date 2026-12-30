@@ -89,6 +89,7 @@ impl NotificationQueue for SqsQueue {
             .max_number_of_messages(10)
             .wait_time_seconds(20)
             .message_system_attribute_names(MessageSystemAttributeName::SentTimestamp)
+            .message_system_attribute_names(MessageSystemAttributeName::ApproximateReceiveCount)
             .send()
             .await?;
 
@@ -97,11 +98,12 @@ impl NotificationQueue for SqsQueue {
             .unwrap_or_default()
             .into_iter()
             .filter_map(|msg| {
-                let sent_at = msg
-                    .attributes
-                    .as_ref()
-                    .and_then(|attributes| attributes.get(&MessageSystemAttributeName::SentTimestamp))
+                let attribute = |name| msg.attributes.as_ref()?.get(&name);
+                let sent_at = attribute(MessageSystemAttributeName::SentTimestamp)
                     .and_then(|millis| DateTime::<Utc>::from_timestamp_millis(millis.parse().ok()?));
+                let tries = attribute(MessageSystemAttributeName::ApproximateReceiveCount)
+                    .and_then(|count| count.parse().ok())
+                    .unwrap_or(1);
                 let body_str = msg.body?;
                 let body = serde_json::from_str(&body_str)
                     .inspect_err(|e| tracing::error!(error=?e, payload_length=body_str.len(), "failed to deserialize queue message"))
@@ -111,6 +113,7 @@ impl NotificationQueue for SqsQueue {
                     body,
                     receipt_handle,
                     sent_at,
+                    tries,
                 })
             })
             .collect();
@@ -248,6 +251,7 @@ impl NotificationQueue for FileQueue {
                                 body,
                                 receipt_handle: filename,
                                 sent_at: None,
+                                tries: 1,
                             });
                         }
                         Err(e) => {

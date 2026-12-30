@@ -37,8 +37,23 @@ use std::time::Duration;
 /// Maximum time to wait for a single notification delivery before timing out.
 pub(crate) const DELIVERY_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// How long an email that could not be sent waits before the next try.
-pub(crate) const EMAIL_RETRY_DELAY: Duration = Duration::from_secs(5 * 60);
+/// How long an email that could not be sent waits before each next try. After the last one
+/// it is dropped: a mail provider counts every try, also for an address it always refuses.
+/// Together they outlast most of a provider's daily limit.
+pub(crate) const EMAIL_RETRY_DELAYS: [Duration; 6] = [
+    Duration::from_mins(5),
+    Duration::from_mins(15),
+    Duration::from_hours(1),
+    Duration::from_hours(3),
+    Duration::from_hours(6),
+    Duration::from_hours(10),
+];
+
+/// The wait after an email's `tries`-th failed try, or `None` when it is to be given up.
+fn email_retry_delay(tries: u32) -> Option<Duration> {
+    let failed_before = usize::try_from(tries.saturating_sub(1)).ok()?;
+    EMAIL_RETRY_DELAYS.get(failed_before).copied()
+}
 
 /// An email queued longer than this is dropped: its news is old and its links may be dead.
 pub(crate) const EMAIL_MAX_AGE: chrono::Duration = chrono::Duration::hours(24);
@@ -461,9 +476,16 @@ where
         email: EmailNotification<'static>,
     ) -> Result<DeliverySuccess, Report<DeliveryFailure>> {
         let mut tickets = Vec::with_capacity(2);
-        let sent = self
-            .send_within_limits(notification_type, email, &mut tickets)
-            .await;
+        // The time limit is here, so that a send it cuts off still gives its tickets back.
+        let sent = tokio::time::timeout(
+            DELIVERY_TIMEOUT,
+            self.send_within_limits(notification_type, email, &mut tickets),
+        )
+        .await
+        .unwrap_or_else(|_| {
+            tracing::warn!(notification_type, "Email delivery timed out");
+            Err(report!(DeliveryFailure::Timeout))
+        });
         if sent.is_err() {
             for ticket in tickets {
                 let _ = self
@@ -595,26 +617,29 @@ where
             .into_iter()
             .map(async |message| {
                 let receipt_handle = message.receipt_handle;
-                let is_email = message.body.is_email();
-                let delivery_results = match tokio::time::timeout(
-                    DELIVERY_TIMEOUT,
-                    self.deliver_notification(message.body),
-                )
-                .await
-                {
-                    Ok(x) => x,
-                    Err(_) => {
-                        tracing::warn!("Notification egress task timed out");
-                        vec![Err(report!(DeliveryFailure::Timeout))]
-                    }
+                let email_tries = message.body.is_email().then_some(message.tries);
+                // An email has its own time limit inside; this one only bounds the cleanup.
+                let time_limit = match email_tries {
+                    Some(_) => DELIVERY_TIMEOUT * 2,
+                    None => DELIVERY_TIMEOUT,
                 };
-                (receipt_handle, is_email, delivery_results)
+                let delivery_results =
+                    match tokio::time::timeout(time_limit, self.deliver_notification(message.body))
+                        .await
+                    {
+                        Ok(x) => x,
+                        Err(_) => {
+                            tracing::warn!("Notification egress task timed out");
+                            vec![Err(report!(DeliveryFailure::Timeout))]
+                        }
+                    };
+                (receipt_handle, email_tries, delivery_results)
             })
             .collect();
 
         let outcomes: Vec<_> = delivery_futures.collect().await;
 
-        for (receipt_handle, is_email, delivery_results) in outcomes {
+        for (receipt_handle, email_tries, delivery_results) in outcomes {
             let any_succeeded = delivery_results.iter().any(Result::is_ok);
             let all_mobile_failed = delivery_results.iter().all(
                 |e| matches!(e, Err(e) if matches!(e.current_context(), DeliveryFailure::Mobile )),
@@ -630,14 +655,18 @@ where
             // mobile push failures, or delivery was rejected by the rate limit. Rate-limit
             // rejection is terminal; retrying the same notification would only
             // deliver stale notifications after the limit window expires.
-            // A failed email is deferred: the mail provider counts each try, so the queue's
-            // own short redelivery would use up its quota.
+            // A failed email waits longer each time, then is given up: the queue's own short
+            // redelivery would use up the mail provider's quota.
             let settled = if any_succeeded || all_mobile_failed || rate_limited {
                 self.queue.delete_message(&receipt_handle).await
-            } else if is_email {
-                self.queue
-                    .defer_message(&receipt_handle, EMAIL_RETRY_DELAY)
-                    .await
+            } else if let Some(tries) = email_tries {
+                match email_retry_delay(tries) {
+                    Some(delay) => self.queue.defer_message(&receipt_handle, delay).await,
+                    None => {
+                        tracing::error!(tries, "giving up on an email that cannot be sent");
+                        self.queue.delete_message(&receipt_handle).await
+                    }
+                }
             } else {
                 Ok(())
             };

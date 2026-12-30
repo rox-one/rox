@@ -38,9 +38,10 @@ channel settings combine only in `channel_delivery`. Layers: [`core`](core/AGENT
   is nothing to deliver); it reads `requestId` from metadata, so renaming that
   needs a migration.
 - `EmailContent` is queued JSON: keep `#[serde(default)]` on optional fields.
-- Egress puts a failed email back for 5 minutes, returns its rate-limit tickets, and
-  drops an email older than a day (`EMAIL_MAX_AGE`). `NotificationExtEmail::sender_limit`
-  caps all the mail one person causes, whatever its type.
+- Egress defers a failed email (`EMAIL_RETRY_DELAYS`), returns its rate-limit tickets,
+  and drops it after the last try or when it is older than a day (`EMAIL_MAX_AGE`). `NotificationExtEmail::sender_limit`
+  caps all the mail one person causes, whatever its type. `EmailContent.send_key` is
+  one per queued email, for providers that refuse a repeat.
   An SES configuration set that doesn't exist fails every send.
 - `localized_titles` titles pushes per recipient at ingress.
 - Never record notification payloads on spans. Ingress carries the sender's

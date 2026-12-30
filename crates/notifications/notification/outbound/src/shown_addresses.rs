@@ -234,6 +234,7 @@ impl<S: EmailSender> EmailSender for ShownAddresses<S> {
             text: shown.write_optional(content.text.as_ref()),
             from_name: shown.write_optional(content.from_name.as_ref()),
             reply_to,
+            send_key: content.send_key,
         };
         self.inner
             .send_email(recipient, notification_type, &content)

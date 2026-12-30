@@ -46,7 +46,7 @@ async fn mock_queue(bodies: &[&str]) -> (MockServer, SqsQueue) {
                 "MessageId": format!("message-{index}"),
                 "ReceiptHandle": format!("receipt-{index}"),
                 "Body": body,
-                "Attributes": { "SentTimestamp": "1767052800000" },
+                "Attributes": { "SentTimestamp": "1767052800000", "ApproximateReceiveCount": "3" },
             })
         })
         .collect();
@@ -181,7 +181,7 @@ async fn empty_publish_succeeds_without_sending() {
 }
 
 #[tokio::test]
-async fn a_received_message_knows_when_it_was_queued() {
+async fn a_received_message_knows_its_age_and_tries() {
     let body = json!({
         "message_type": "test_notification",
         "content": { "Email": {
@@ -201,12 +201,13 @@ async fn a_received_message_knows_when_it_was_queued() {
         messages[0].sent_at.unwrap().timestamp_millis(),
         1_767_052_800_000
     );
+    assert_eq!(messages[0].tries, 3);
     let request: serde_json::Value = server.received_requests().await.unwrap()[0]
         .body_json()
         .unwrap();
     assert_eq!(
         request["MessageSystemAttributeNames"],
-        json!(["SentTimestamp"])
+        json!(["SentTimestamp", "ApproximateReceiveCount"])
     );
 }
 

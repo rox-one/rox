@@ -48,6 +48,7 @@ impl NotificationQueue for MpscQueue {
                 body,
                 receipt_handle: Uuid::now_v7().to_string(),
                 sent_at: None,
+                tries: 1,
             };
             self.tx.send(raw)?;
         }

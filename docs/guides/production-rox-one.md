@@ -121,9 +121,11 @@ local development guide. Every rule below is required for a production rollout.
   public address, and the other links and the logo `OVERRIDE_APP_SERVICE_URL`. The
   service that makes an invitation writes its letter, so all four services need the
   second one.
-- A letter the relay refuses is tried again every five minutes and dropped when it is
-  a day old. A person's invitations stop at 50 a day. All mail shares the Resend
-  plan's daily limit with the login codes.
+- A letter the relay refuses is tried seven times over 20 hours, then dropped, as is any
+  letter older than a day. A person's invitations stop at 50 a day. All mail shares the
+  Resend plan's daily limit with the login codes.
+- Letters queued before the relay is switched on go out with it if they are younger
+  than a day, with the links they were written with. Look at the queue first.
 - FusionAuth's tenant email configuration may still exist for other flows; keep
   `security=TLS` with port 587 for STARTTLS if FusionAuth sends mail. The
   passwordless template is not the delivery path.

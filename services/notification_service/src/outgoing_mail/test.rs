@@ -17,12 +17,29 @@ fn a_relay_is_used_only_with_a_login() {
         port: Some("1025"),
         ..Default::default()
     };
-    let empty_password = SmtpSettings {
-        password: Some(""),
-        ..LOGIN
-    };
-    for settings in [SmtpSettings::default(), host_and_port_only, empty_password] {
+    for settings in [SmtpSettings::default(), host_and_port_only] {
         assert!(relay(settings).unwrap().is_none());
+    }
+}
+
+#[test]
+fn half_a_login_fails_startup() {
+    let incomplete = [
+        SmtpSettings {
+            password: Some(""),
+            ..LOGIN
+        },
+        SmtpSettings {
+            username: None,
+            ..LOGIN
+        },
+        SmtpSettings {
+            host: None,
+            ..LOGIN
+        },
+    ];
+    for settings in incomplete {
+        assert!(relay(settings).is_err());
     }
 }
 
