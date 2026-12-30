@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 389
 title: "fix(onboarding): show the sign-up steps in one language"
 date: 2026-12-30
 area: "onboarding"
@@ -32,7 +32,7 @@ source: written
 
 # fix(onboarding): show the sign-up steps in one language
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#389](https://github.com/rox-one/rox/pull/389).
 
 ## Symptom
 
