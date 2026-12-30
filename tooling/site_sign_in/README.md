@@ -6,9 +6,10 @@ The sites stay open to everyone. A site learns the visitor's name and never gets
 a session or a token.
 
 1. The page appears as for a guest, or with the name known from before.
-2. The script asks `/auth/session/site/ready`. An error, no answer within 3
-   seconds, or a visitor who already uses the page: nothing happens. A press on
-   "Войти" then opens Rox's own login page.
+2. The script asks `/auth/session/site/ready`, without cookies: the proxy of
+   app.rox.one allows them only from the app's own origins. An error, no answer
+   within 3 seconds, or a visitor who already uses the page: nothing happens. A
+   press on "Войти" then opens Rox's own login page.
 3. The browser goes through `/auth/session/site/start` on app.rox.one, which
    sends it back to `/rox-sso` on the site, with a one-time code or with
    `login_required`. A page cannot ask in the background: browsers withhold one
@@ -17,9 +18,8 @@ a session or a token.
 
 A known visitor is looked up again after 12 hours, a guest after an hour, or
 after 5 minutes when they come from rox.one. So a sign-out in Rox can take up to
-12 hours to show on a site; on subdomains of rox.one it takes as long, but needs
-no redirect. "Выйти на этом сайте" forgets the visitor there until they press
-"Войти".
+12 hours to show on a site. "Выйти на этом сайте" forgets the visitor there until
+they press "Войти".
 
 ## Including it
 

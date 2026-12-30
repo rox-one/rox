@@ -110,16 +110,19 @@
     return age > (comesFromRox() ? FROM_ROX_FOR : GUEST_FOR);
   }
 
-  /** `null` when Rox is down, blocked or too old. The site does not depend on it. */
+  /**
+   * `false` when Rox is down, blocked or too old. The site does not depend on it.
+   * Asks without cookies: app.rox.one lets only its own pages send them, so the
+   * answer cannot say who the visitor is.
+   */
   async function ready() {
     try {
       const response = await fetch(`${SERVICE}/ready`, {
-        credentials: 'include',
         signal: AbortSignal.timeout(PATIENCE),
       });
-      return response.ok ? await response.json() : null;
+      return response.ok;
     } catch {
-      return null;
+      return false;
     }
   }
 
@@ -137,15 +140,7 @@
       await new Promise((seen) =>
         document.addEventListener('prerenderingchange', seen, { once: true })
       );
-    const answer = await ready();
-    if (!answer) return;
-    // Browsers send Rox's cookies from its own subdomains, so there the answer
-    // is final. From another domain "no" can also mean "withheld".
-    if (!answer.signed_in && location.hostname.endsWith('.rox.one')) {
-      write('localStorage', 'rox-sso-asked', Date.now());
-      await know(null);
-      return;
-    }
+    if (!(await ready())) return;
     // Never take the page away from someone who has started to use it.
     if (!touched) await ask();
   }
