@@ -179,3 +179,41 @@ it('opens a chat or call preview from a person without sending anything', async 
   expect(document.activeElement).toBe(avatar);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it('mounts mail details on first use and keeps assignment and row identity across filters', () => {
+  const inbox = example(MailScene);
+  const older = { name: 'В задачу: письмо «Договор на площадку»' };
+  const team = { name: 'Командный' };
+  const work = { name: 'Рабочий' };
+  const picker = { name: 'Кто ответит на письмо «Заявка на показ»' };
+  expect(inbox.queryByRole('button', older)).toBeNull();
+  expect(inbox.queryByRole('group', picker)).toBeNull();
+
+  fireEvent.click(inbox.getByRole('button', work));
+  const row = inbox.getByRole('button', older);
+  fireEvent.click(inbox.getByRole('button', team));
+  const assign = inbox.getByRole('button', {
+    name: 'Назначить: письмо «Заявка на показ»',
+  });
+  expect(inbox.queryByRole('group', picker)).toBeNull();
+  fireEvent.click(assign);
+  const choices = inbox.getByRole('group', picker);
+  const mark = within(choices).getByRole('button', { name: 'Марк' });
+  mark.focus();
+  fireEvent.click(mark);
+  expect(document.activeElement).toBe(assign);
+  expect(assign.getAttribute('aria-expanded')).toBe('false');
+  expect(choices.isConnected).toBe(true);
+
+  fireEvent.click(inbox.getByRole('button', work));
+  expect(inbox.getByRole('button', older)).toBe(row);
+  fireEvent.click(inbox.getByRole('button', team));
+  expect(
+    inbox.getByRole('button', {
+      name: 'Отвечает Марк: письмо «Заявка на показ»',
+    })
+  ).toBe(assign);
+  fireEvent.click(assign);
+  expect(inbox.getByRole('group', picker)).toBe(choices);
+  expect(mark.getAttribute('aria-pressed')).toBe('true');
+});

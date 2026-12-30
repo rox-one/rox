@@ -1,6 +1,14 @@
 import GmailLogo from '@assets/icons/logo-gmail.svg';
 import UserPlus from '@icon/system/regular/user-plus.svg';
-import { createEffect, createSignal, For, on, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  type ParentProps,
+  Show,
+} from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createTaskLink, TaskPanel } from './ContractPanel';
 import { CONTRACT_MAIL } from './contract';
@@ -225,6 +233,17 @@ const TEAM: readonly Owner[] = ['anna', 'mark', 'lena', 'oleg', 'agent'];
 const nameOf = (owner: Owner) =>
   owner === 'agent' ? 'Агент' : PEOPLE[owner].name;
 
+/** Keep the folding grid in place for its first transition. Build its contents
+ * only on first use, then retain them for closing and for subsequent visits. */
+function MailFold(props: ParentProps<{ open: boolean }>) {
+  const visited = createMemo<boolean>((seen) => seen || props.open, false);
+  return (
+    <Fold open={props.open}>
+      <Show when={visited()}>{props.children}</Show>
+    </Fold>
+  );
+}
+
 /** Own and shared mailboxes in one list; letters of the team have a person. */
 export function MailScene() {
   const scene = createScene({ steps: STEPS.length, rest: 1, interval: 2000 });
@@ -263,7 +282,7 @@ export function MailScene() {
           );
         }}
       />
-      <Fold open={filter() !== 'all' && filter() !== 'personal'}>
+      <MailFold open={filter() !== 'all' && filter() !== 'personal'}>
         <p class="rs-mail-box">
           <span
             class="rs-text"
@@ -294,7 +313,7 @@ export function MailScene() {
             </span>
           </Show>
         </p>
-      </Fold>
+      </MailFold>
       <ul>
         <For each={MAILS}>
           {(mail, index) => {
@@ -312,9 +331,10 @@ export function MailScene() {
               return mail.id === first ? 'primary' : 'secondary';
             };
             const owner = () => ownerOf(mail);
+            let ownerButton: HTMLButtonElement | undefined;
             return (
               <li inert={!open()}>
-                <Fold open={open()}>
+                <MailFold open={open()}>
                   <div
                     class="rs-mail-row"
                     data-unread={mail.unread}
@@ -400,11 +420,14 @@ export function MailScene() {
                           else hold();
                           setAsked(close ? undefined : mail.id);
                         }}
-                        ref={hint(() =>
-                          owner()
-                            ? `Отвечает ${nameOf(owner()!)}. Нажмите, чтобы передать другому`
-                            : 'Назначить, кто ответит'
-                        )}
+                        ref={(button) => {
+                          ownerButton = button;
+                          hint(() =>
+                            owner()
+                              ? `Отвечает ${nameOf(owner()!)}. Нажмите, чтобы передать другому`
+                              : 'Назначить, кто ответит'
+                          )(button);
+                        }}
                       >
                         <Show
                           when={owner()}
@@ -447,8 +470,8 @@ export function MailScene() {
                     </Show>
                   </div>
                   <Show when={mail.box === 'team'}>
-                    <Fold open={open() && isPicking(mail.id)}>
-                      <fieldset class="rs-pick">
+                    <MailFold open={open() && isPicking(mail.id)}>
+                      <fieldset class="rs-pick" inert={!isPicking(mail.id)}>
                         <legend class="rx-sr-only">
                           Кто ответит на письмо «{mail.title}»
                         </legend>
@@ -457,7 +480,11 @@ export function MailScene() {
                             <button
                               type="button"
                               aria-pressed={owner() === who}
-                              onClick={() => {
+                              onClick={(event) => {
+                                if (
+                                  event.currentTarget === document.activeElement
+                                )
+                                  ownerButton?.focus({ preventScroll: true });
                                 hold();
                                 setGiven((all) => ({ ...all, [mail.id]: who }));
                                 setAsked(undefined);
@@ -469,9 +496,9 @@ export function MailScene() {
                           )}
                         </For>
                       </fieldset>
-                    </Fold>
+                    </MailFold>
                   </Show>
-                </Fold>
+                </MailFold>
               </li>
             );
           }}
