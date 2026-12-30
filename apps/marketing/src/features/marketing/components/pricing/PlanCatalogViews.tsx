@@ -2,7 +2,6 @@ import Check from '@icon/system/regular/check.svg';
 import Minus from '@icon/system/regular/minus.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import { createSignal, For, Show } from 'solid-js';
-import { ctaHref, handleCtaClick } from '../../../../app/utils/utilCta';
 import { OPEN } from '../../core/availability';
 import { formatUsd } from '../../core/format-usd';
 import {
@@ -22,6 +21,7 @@ import type { Tone } from '../../core/tones';
 import { slideMark } from '../../motion/behaviours';
 import { loadAnime, loadSpring, onEngine } from '../../motion/engines';
 import { Roll } from '../../motion/Roll';
+import { SignupButton } from '../SignupButton';
 import './plans.css';
 
 const TONES: Record<string, Tone> = {
@@ -120,14 +120,11 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
         <span class="rx-plan-soon">Скоро</span>
       </Show>
       <Show when={buyable()}>
-        <a
-          class="rx-button"
-          classList={{ 'rx-button-line': props.plan.id !== 'pro' }}
-          href={ctaHref()}
-          onClick={(event) => handleCtaClick(event, props.plan.event)}
-        >
-          {props.plan.cta}
-        </a>
+        <SignupButton
+          event={props.plan.event}
+          label={props.plan.cta}
+          line={props.plan.id !== 'pro'}
+        />
       </Show>
       <Show when={props.plan.aiShare !== undefined}>
         <AiShare share={props.plan.aiShare} />

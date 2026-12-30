@@ -66,7 +66,8 @@ export function trainingRequested() {
 export function rememberDemoJourney(
   location: Pick<Location, 'search' | 'pathname'> = window.location
 ) {
-  if (!/^\/(?:app\/)?(?:signup|onboarding)\/?$/.test(location.pathname)) return;
+  if (!/^\/(?:app\/)?(?:login|signup|onboarding)\/?$/.test(location.pathname))
+    return;
   const query = new URLSearchParams(location.search);
   const demo = demoCase(query.get('roxDemo'));
   const arm = armOf(query.get('roxHeadline'));

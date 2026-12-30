@@ -18,7 +18,6 @@ import {
   HEADER_ITEMS,
   type HeaderMenu,
   isExternal,
-  LOGIN_PATH,
   type ProductLink,
 } from '../core/site-links';
 import { showProgress } from '../primitives/motion';
@@ -231,9 +230,7 @@ export function SiteHeader(props: {
               )
             }
           </For>
-          <a class="rx-nav-item rx-nav-login" href={LOGIN_PATH} target="_self">
-            Войти
-          </a>
+          <SignupButton event="login" login />
         </nav>
         <div class="rx-header-actions">
           <button

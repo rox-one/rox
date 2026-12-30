@@ -57,7 +57,7 @@ test('demo handoff preserves the contract template when a new user skips inbox s
 test('demo handoff preserves support across returning sign-in without connecting an inbox', async ({
   page,
 }) => {
-  await openFixture(page, '/app/signup?roxDemo=support&roxHeadline=proof');
+  await openFixture(page, '/app/login?roxDemo=support&roxHeadline=proof');
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
   await signInWithCode(page, 'returning@example.com', '919513');
   await page.getByTestId('landed').waitFor();

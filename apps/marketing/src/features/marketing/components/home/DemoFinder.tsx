@@ -1,5 +1,12 @@
-import { createSignal, For, Show } from 'solid-js';
-import { EXAMPLES, restoreDemoScroll, useOpenDemo } from '../scenes/demoLinks';
+import { useLocation } from '@solidjs/router';
+import { createEffect, createSignal, For, on, Show } from 'solid-js';
+import { recordDemo, selectDemo } from '../../core/demoJourney';
+import {
+  EXAMPLES,
+  readPosition,
+  restoreDemoScroll,
+  useOpenDemo,
+} from '../scenes/demoLinks';
 import './demo-finder.css';
 
 const SHORTCUTS = [
@@ -11,6 +18,30 @@ const SHORTCUTS = [
 export function DemoFinder() {
   const [query, setQuery] = createSignal('');
   const open = useOpenDemo();
+  const location = useLocation();
+  createEffect(
+    on(
+      () => location.search,
+      (search) => {
+        const target = readPosition(search);
+        if (!target) return;
+        switch (target.demo) {
+          case 'mail':
+            recordDemo('case_selected', 'support');
+            return;
+          case 'task-mail':
+            recordDemo('case_selected', 'contract');
+            return;
+          case 'support':
+          case 'meeting':
+          case 'contract':
+            return; // LinkedObjects handles its own cases.
+          default:
+            selectDemo(undefined);
+        }
+      }
+    )
+  );
   restoreDemoScroll();
   const terms = () => query().trim().toLowerCase().split(/\s+/);
   const matches = (title: string) =>

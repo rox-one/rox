@@ -412,7 +412,6 @@ export function SceneDeck(props: DeckProps) {
                 <button
                   type="button"
                   aria-label="С начала"
-                  title="С начала"
                   disabled={busy()}
                   onClick={() => select(0)}
                 >

@@ -114,9 +114,13 @@ export function TaskScene() {
     return others()[id];
   };
   const [picked, setPicked] = createSignal<string>(CONTRACT_MAIL.task.id);
-  const [parts, setParts] = createSignal<readonly string[]>(
-    TASKS[0]!.parts.slice(0, 2)
-  );
+  // Once edited, a visitor's checklist takes precedence over playback.
+  const [edits, setEdits] = createSignal<Record<string, readonly string[]>>({});
+  const parts = () =>
+    edits()[picked()] ??
+    (picked() === CONTRACT_MAIL.task.id
+      ? TASKS[0]!.parts.slice(0, Math.min(scene.step(), 3))
+      : []);
   const task = () => TASKS.find((item) => item.id === picked()) ?? TASKS[0]!;
   const isDone = (id: string) => status(id) === 'done';
 
@@ -127,7 +131,6 @@ export function TaskScene() {
       (step) => {
         const [first, second] = [TASKS[0]!, TASKS[1]!];
         setPicked(step < 5 ? first.id : second.id);
-        setParts([...first.parts.slice(0, Math.min(step, 3))]);
         link.dismiss();
       },
       { defer: true }
@@ -157,9 +160,11 @@ export function TaskScene() {
   };
   const togglePart = (part: string) => {
     scene.take();
-    setParts((all) =>
-      all.includes(part) ? all.filter((p) => p !== part) : [...all, part]
-    );
+    const before = parts();
+    const next = before.includes(part)
+      ? before.filter((p) => p !== part)
+      : [...before, part];
+    setEdits({ ...edits(), [picked()]: next });
   };
 
   return (

@@ -16,7 +16,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-it.each(['/app/signup', '/app/onboarding'])(
+it.each(['/app/login', '/app/signup', '/app/onboarding'])(
   'resumes the selected template via %s without personal data',
   (pathname) => {
     const track = vi.fn();

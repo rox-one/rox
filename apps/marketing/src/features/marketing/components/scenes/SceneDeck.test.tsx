@@ -2,7 +2,9 @@ import { Route, Router } from '@solidjs/router';
 import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';
+import { selectDemo } from '../../core/demoJourney';
 import { DemoFinder } from '../home/DemoFinder';
+import { SignupButton } from '../SignupButton';
 import { createContract } from './contract';
 import { createScene } from './createScene';
 import { demoUrl, EXAMPLES, readPosition } from './demoLinks';
@@ -11,6 +13,7 @@ import { type SceneSteps, Turn } from './turn';
 
 afterEach(() => {
   cleanup();
+  selectDemo(undefined);
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
@@ -71,7 +74,7 @@ it('resumes a two-second step with the same 300ms left on the clock', () => {
   expect(cursor.clock()).toBeUndefined();
 });
 
-function mount(search = '') {
+function mount(search = '', id: 'mail' | 'task' = 'mail') {
   window.history.replaceState(null, '', '/' + search);
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
@@ -81,7 +84,8 @@ function mount(search = '') {
   const home = () => (
     <div id="app-scroll-root">
       <DemoFinder />
-      <SceneDeck id="mail" contract={createContract()} />
+      <SignupButton event="login" login />
+      <SceneDeck id={id} contract={createContract()} />
     </div>
   );
   return render(() => (
@@ -128,4 +132,30 @@ it('keeps a created task across examples and clears it only on reset', async () 
   fireEvent.click(view.getByText('Сбросить изменения'));
   expect(view.getByLabelText(create)).toBeTruthy();
   expect(view.queryByLabelText(reopen)).toBeNull();
+});
+
+it('hands the finder selection to existing accounts', async () => {
+  selectDemo('meeting');
+  const view = mount();
+  const login = view.getByText('Войти');
+  fireEvent.click(view.getByText('Согласовать договор'));
+  await waitFor(() =>
+    expect(login.getAttribute('href')).toBe('/app/login?roxDemo=contract')
+  );
+  fireEvent.click(view.getByText('Разобрать входящие'));
+  await waitFor(() =>
+    expect(login.getAttribute('href')).toBe('/app/login?roxDemo=support')
+  );
+});
+
+it('preserves manual task checklist changes across playback steps', async () => {
+  const view = mount('', 'task');
+  const name = 'Проверить подпись';
+  const item = await view.findByRole('checkbox', { name }, { timeout: 10000 });
+  fireEvent.click(item);
+  expect(item.getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(view.getByLabelText('Предыдущий шаг'));
+  expect(
+    view.getByRole('checkbox', { name }).getAttribute('aria-checked')
+  ).toBe('true');
 });

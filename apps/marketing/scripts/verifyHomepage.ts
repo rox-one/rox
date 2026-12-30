@@ -558,6 +558,10 @@ async function verifySignupNavigation(
       .locator('.rx-linked-stories')
       .getByRole('button', { name: 'Встреча', exact: true })
       .click();
+    await expect(page.locator('a.rx-nav-login')).toHaveAttribute(
+      'href',
+      '/app/login?roxDemo=meeting'
+    );
     const path = '/app/signup?roxDemo=meeting';
     await expect(page.locator(selector)).toHaveAttribute('href', path);
     const signupUrl = origin + path;

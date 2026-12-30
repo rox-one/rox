@@ -7,6 +7,7 @@ import {
 } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanComparison } from '../../../setup/components/PlanComparison';
+import { selectDemo } from '../../core/demoJourney';
 import {
   type CatalogPlan,
   PLAN_CATALOG,
@@ -17,11 +18,16 @@ import {
 } from '../../core/plan-catalog';
 import { PlanCards, PlanMatrix } from './PlanCatalogViews';
 
-const open = vi.hoisted(() => ({ billing: true }));
+const open = vi.hoisted(() => ({
+  billing: true,
+  installers: [],
+  phoneApps: [],
+}));
 vi.mock('../../core/availability', () => ({ OPEN: open }));
 
 afterEach(() => {
   cleanup();
+  selectDemo(undefined);
   open.billing = true;
 });
 
@@ -96,7 +102,10 @@ describe('plan views', () => {
   it('offer only the free plan until the app takes payments', () => {
     open.billing = false;
     render(() => <PlanCards catalog={PLAN_CATALOG} />);
-    expect(card('free').getByRole('link')).toBeTruthy();
+    selectDemo('contract');
+    expect(card('free').getByRole('link').getAttribute('href')).toBe(
+      '/app/signup?roxDemo=contract'
+    );
     const preview =
       document.querySelector<HTMLDetailsElement>('.rx-preview-plans')!;
     expect(preview.open).toBe(false);

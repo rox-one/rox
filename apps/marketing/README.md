@@ -121,7 +121,7 @@ The new custom fields contain only case and arm. Use a 24-hour window and
 the existing analytics identity. A blocked store, a new tab or a changed device
 can interrupt attribution. There is no generated cross-device identifier.
 The website passes `roxDemo` (support, contract, meeting) and optional
-`roxHeadline` (team, proof) through signup or onboarding. The app validates
+`roxHeadline` (team, proof) through login, signup or onboarding. The app validates
 these before redirects. After onboarding visitors can skip or open the
 isolated training draft. A user must explicitly submit it to create anything.
 

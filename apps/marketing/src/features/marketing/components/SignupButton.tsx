@@ -8,17 +8,20 @@ import {
   selectedDemo,
 } from '../core/demoJourney';
 import { journeyHref } from '../core/navigation';
-import { SIGNUP_PATH } from '../core/site-links';
+import { LOGIN_PATH, SIGNUP_PATH } from '../core/site-links';
 
 /** The website's one call to action. `event` names the place it was pressed. */
 export function SignupButton(props: {
   event: string;
   big?: boolean;
+  line?: boolean;
+  label?: string;
+  login?: boolean;
   demo?: DemoCase;
 }) {
   const [path, setPath] = createSignal<string>();
   onMount(() => {
-    const refresh = () => setPath(journeyHref());
+    const refresh = () => setPath(props.login ? LOGIN_PATH : journeyHref());
     refresh();
     window.addEventListener('pageshow', refresh);
     window.addEventListener('storage', refresh);
@@ -28,13 +31,14 @@ export function SignupButton(props: {
     });
   });
   const demo = () => props.demo ?? selectedDemo();
+  const initial = props.login ? LOGIN_PATH : SIGNUP_PATH;
   const href = () =>
-    path() ? journeyPath(path() ?? SIGNUP_PATH, demo()) : SIGNUP_PATH;
+    path() ? journeyPath(path() ?? initial, demo()) : initial;
   return (
     <a
-      class="rx-button"
-      classList={{ 'rx-button-big': props.big }}
-      href={path() ? buildAppPath(href()) : SIGNUP_PATH}
+      class={props.login ? 'rx-nav-item rx-nav-login' : 'rx-button'}
+      classList={{ 'rx-button-big': props.big, 'rx-button-line': props.line }}
+      href={path() ? buildAppPath(href()) : initial}
       target="_self"
       data-cta={props.event}
       onClick={(event) => {
@@ -48,11 +52,13 @@ export function SignupButton(props: {
         handleCtaClick(event, props.event, href());
       }}
     >
-      {path() === '/app/onboarding'
-        ? 'Продолжить настройку'
-        : props.demo
-          ? 'Продолжить в Rox'
-          : 'Зарегистрироваться'}
+      {props.login
+        ? 'Войти'
+        : path() === '/app/onboarding'
+          ? 'Продолжить настройку'
+          : props.demo
+            ? 'Продолжить в Rox'
+            : (props.label ?? 'Зарегистрироваться')}
     </a>
   );
 }
