@@ -25067,6 +25067,7 @@
     "kb_core": [
       "crates/documents/kb",
       "crates/documents/kb/core",
+      "crates/email/email_utils",
       "crates/types/models/model_file_type",
       "crates/workspace_hack"
     ],
@@ -25075,6 +25076,7 @@
       "crates/documents/kb",
       "crates/documents/kb/core",
       "crates/documents/kb/inbound",
+      "crates/email/email_utils",
       "crates/platform/auth/rox_auth",
       "crates/platform/auth/rox_authorization",
       "crates/platform/auth/rox_authorization/core",

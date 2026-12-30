@@ -1,23 +1,74 @@
 //! Synchronous clean-room text, metadata, MIME, `.eml`, and `@link` extraction.
 
+mod eml;
+mod pdf;
 #[cfg(test)]
 mod test;
 
-use std::io::Read as _;
-
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
-use flate2::read::ZlibDecoder;
-use sha2::{Digest, Sha256};
-
-use super::models::{
-    CaptureSource, CreateKbRecordCommand, EmlParsedHeaders, ExtractedPayload, KB_URI_PREFIX,
-    KbError, MAX_KB_BASE64_LEN, MAX_KB_PAYLOAD_BYTES,
+use std::{
+    collections::HashSet,
+    sync::{Arc, LazyLock},
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
+use encoding_rs::Encoding;
+use sha2::{Digest, Sha256};
+use tokio::sync::Semaphore;
+use tracing::Instrument as _;
+
+use super::models::{
+    CaptureSource, CreateKbRecordCommand, ExtractedPayload, KB_URI_PREFIX, KbError,
+    MAX_KB_BASE64_LEN, MAX_KB_PAYLOAD_BYTES,
+};
+use eml::parse_eml;
+use pdf::pdf_text;
+
 const MAX_SNIPPET_CHARS: usize = 240;
-const MAX_EML_MULTIPART_DEPTH: usize = 8;
-const MAX_PDF_STREAM_BYTES: u64 = 4 * 1024 * 1024;
-const MAX_TOTAL_PDF_DECOMPRESSED_BYTES: usize = MAX_KB_PAYLOAD_BYTES;
+
+/// Files read at the same time in one process. Reading one can take seconds.
+static READERS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(2)));
+
+/// Runs [`extract_payload`] on Tokio's blocking pool, so a large file does not
+/// hold up the requests waiting for the same worker.
+pub async fn extract_payload_off_worker(
+    cmd: CreateKbRecordCommand,
+) -> Result<(CreateKbRecordCommand, ExtractedPayload), KbError> {
+    // Without the reason: a panic can quote the file.
+    let stopped = || KbError::Internal(anyhow::anyhow!("kb file reader stopped"));
+    let permit = Arc::clone(&READERS)
+        .acquire_owned()
+        .instrument(tracing::info_span!("kb.wait_for_reader"))
+        .await
+        .map_err(|_| stopped())?;
+    let span = tracing::info_span!("kb.extract_payload");
+    tokio::task::spawn_blocking(move || {
+        // Held by the work: a caller that stops waiting does not stop it.
+        let _permit = permit;
+        span.in_scope(|| extract_payload(&cmd).map(|extracted| (cmd, extracted)))
+    })
+    .await
+    .map_err(|_| stopped())?
+}
+
+/// PostgreSQL text cannot hold U+0000.
+pub(crate) fn remove_nul(mut text: String) -> String {
+    text.retain(|c| c != '\0');
+    text
+}
+
+/// The text of a file. A byte order mark names the encoding, anything else is
+/// read as UTF-8. Zero bytes in a file that is not valid UTF-8 mean it is not
+/// text.
+fn decode_text(bytes: &[u8]) -> String {
+    if let Some((encoding, _)) = Encoding::for_bom(bytes) {
+        return encoding.decode_with_bom_removal(bytes).0.into_owned();
+    }
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text.to_owned(),
+        Err(_) if bytes.contains(&0) => String::new(),
+        Err(_) => String::from_utf8_lossy(bytes).into_owned(),
+    }
+}
 
 /// Resolve canonical MIME content type from normalized file extension and magic bytes.
 pub fn infer_mime_type(file_type: &str, bytes: &[u8]) -> String {
@@ -67,16 +118,14 @@ pub fn extract_payload(cmd: &CreateKbRecordCommand) -> Result<ExtractedPayload, 
 
     let mut source_meta = serde_json::Map::new();
     let mut extracted_text = String::new();
+    // HTML found inside the file, read for mentions before its tags go.
+    let mut inner_html = None;
     let mut resolved_title = inferred_title;
 
     match file_type.as_str() {
         "eml" => {
-            let eml_raw = cmd
-                .raw_eml
-                .clone()
-                .or_else(|| cmd.content.clone())
-                .unwrap_or_else(|| String::from_utf8_lossy(&raw_bytes).into_owned());
-            let parsed = parse_eml(&eml_raw, cmd);
+            let source = cmd.raw_eml.as_deref().or(cmd.content.as_deref());
+            let parsed = parse_eml(source.map_or(raw_bytes.as_slice(), str::as_bytes), cmd);
             if resolved_title.is_empty() {
                 resolved_title = parsed
                     .subject
@@ -100,10 +149,13 @@ pub fn extract_payload(cmd: &CreateKbRecordCommand) -> Result<ExtractedPayload, 
             if let Ok(val) = serde_json::to_value(&parsed) {
                 source_meta.insert("eml".to_string(), val);
             }
+            inner_html = parsed.body_html;
         }
         "pdf" => {
-            let pdf_text = extract_pdf_text(&raw_bytes, cmd.content.as_deref());
-            extracted_text = pdf_text;
+            extracted_text = match cmd.content.as_deref().map(str::trim) {
+                Some(content) if !content.is_empty() => content.to_string(),
+                _ => pdf_text(&raw_bytes),
+            };
         }
         "png" => {
             if let Some((width, height)) = parse_png_dimensions(&raw_bytes) {
@@ -146,7 +198,12 @@ pub fn extract_payload(cmd: &CreateKbRecordCommand) -> Result<ExtractedPayload, 
             } else if let Some(content) = &cmd.content {
                 extracted_text = content.clone();
             } else if !raw_bytes.is_empty() {
-                extracted_text = String::from_utf8_lossy(&raw_bytes).into_owned();
+                extracted_text = decode_text(&raw_bytes);
+                if file_type == "html" {
+                    let page = std::mem::take(&mut extracted_text);
+                    extracted_text = strip_html_tags(&page);
+                    inner_html = Some(page);
+                }
             }
         }
     }
@@ -160,6 +217,9 @@ pub fn extract_payload(cmd: &CreateKbRecordCommand) -> Result<ExtractedPayload, 
             _ => format!("untitled.{file_type}"),
         };
     }
+
+    let resolved_title = remove_nul(resolved_title);
+    let extracted_text = remove_nul(extracted_text);
 
     if let Some(url) = &cmd.source_url {
         source_meta.insert("sourceUrl".to_string(), serde_json::json!(url));
@@ -186,17 +246,19 @@ pub fn extract_payload(cmd: &CreateKbRecordCommand) -> Result<ExtractedPayload, 
 
     // Extract mentions from raw inputs before HTML stripping removes `<m-document-mention>` tags.
     let mut mentioned_document_ids = Vec::new();
+    let mut seen_mentions = HashSet::new();
     for src in [
         cmd.html.as_deref(),
         cmd.content.as_deref(),
         cmd.raw_eml.as_deref(),
+        inner_html.as_deref(),
         Some(extracted_text.as_str()),
     ]
     .into_iter()
     .flatten()
     {
         for id in extract_document_mentions(src) {
-            if !mentioned_document_ids.contains(&id) {
+            if !id.contains('\0') && seen_mentions.insert(id.clone()) {
                 mentioned_document_ids.push(id);
             }
         }
@@ -317,323 +379,6 @@ fn resolve_file_type_and_title(cmd: &CreateKbRecordCommand) -> (String, String) 
     (file_type, raw_title)
 }
 
-/// Parse an RFC 5322 `.eml` message into structured headers and plain/HTML body.
-pub fn parse_eml(raw: &str, cmd: &CreateKbRecordCommand) -> EmlParsedHeaders {
-    let normalized = raw.replace("\r\n", "\n");
-    let (header_block, body_block) = match normalized.split_once("\n\n") {
-        Some((h, b)) => (h, b),
-        None => ("", normalized.as_str()),
-    };
-
-    // Unfold RFC 5322 folded headers (continuation lines starting with space/tab).
-    let mut unfolded_lines: Vec<String> = Vec::new();
-    for line in header_block.lines() {
-        if (line.starts_with(' ') || line.starts_with('\t')) && !unfolded_lines.is_empty() {
-            if let Some(last) = unfolded_lines.last_mut() {
-                last.push(' ');
-                last.push_str(line.trim());
-            }
-        } else {
-            unfolded_lines.push(line.to_string());
-        }
-    }
-
-    let mut subject = cmd.subject.clone();
-    let mut from = cmd.from.clone();
-    let mut to = cmd.to.clone();
-    let mut date = None;
-    let mut message_id = None;
-    let mut content_type = String::new();
-    let mut transfer_encoding = String::new();
-
-    for line in unfolded_lines {
-        let Some((key, val)) = line.split_once(':') else {
-            continue;
-        };
-        let key_lower = key.trim().to_ascii_lowercase();
-        let val_trimmed = val.trim().to_string();
-        if val_trimmed.is_empty() {
-            continue;
-        }
-        match key_lower.as_str() {
-            "subject" => subject = Some(val_trimmed),
-            "from" => from = Some(val_trimmed),
-            "to" => to = Some(val_trimmed),
-            "date" => date = Some(val_trimmed),
-            "message-id" => message_id = Some(val_trimmed),
-            "content-type" => content_type = val_trimmed,
-            "content-transfer-encoding" => transfer_encoding = val_trimmed.to_ascii_lowercase(),
-            _ => {}
-        }
-    }
-
-    let (body_text, body_html) = extract_eml_body(body_block, &content_type, &transfer_encoding, 0);
-    let final_body = if body_text.trim().is_empty() {
-        cmd.content.clone().unwrap_or_default()
-    } else {
-        body_text
-    };
-
-    EmlParsedHeaders {
-        subject,
-        from,
-        to,
-        date,
-        message_id,
-        body_text: final_body,
-        body_html,
-    }
-}
-
-fn extract_eml_body(
-    body_block: &str,
-    content_type: &str,
-    transfer_encoding: &str,
-    depth: usize,
-) -> (String, Option<String>) {
-    if depth < MAX_EML_MULTIPART_DEPTH
-        && let Some(boundary) = extract_boundary(content_type)
-    {
-        let marker = format!("--{boundary}");
-        let mut plain_part: Option<String> = None;
-        let mut html_part: Option<String> = None;
-
-        for part in body_block.split(&marker) {
-            let trimmed = part.trim_start_matches(['\r', '\n']);
-            if trimmed.is_empty() || trimmed.starts_with("--") {
-                continue;
-            }
-            let Some((p_headers, p_body)) = trimmed.split_once("\n\n") else {
-                continue;
-            };
-            let mut unfolded = Vec::<String>::new();
-            for line in p_headers.lines() {
-                if (line.starts_with(' ') || line.starts_with('\t')) && !unfolded.is_empty() {
-                    if let Some(last) = unfolded.last_mut() {
-                        last.push(' ');
-                        last.push_str(line.trim());
-                    }
-                } else {
-                    unfolded.push(line.to_string());
-                }
-            }
-            let mut p_ct = String::new();
-            let mut p_enc = String::new();
-            for line in unfolded {
-                if let Some((k, v)) = line.split_once(':') {
-                    match k.trim().to_ascii_lowercase().as_str() {
-                        "content-type" => p_ct = v.trim().to_string(),
-                        "content-transfer-encoding" => p_enc = v.trim().to_ascii_lowercase(),
-                        _ => {}
-                    }
-                }
-            }
-            let p_ct_lower = p_ct.to_ascii_lowercase();
-            if p_ct_lower.contains("multipart/") {
-                let (nested_plain, nested_html) =
-                    extract_eml_body(p_body.trim_end(), &p_ct, &p_enc, depth + 1);
-                if plain_part.is_none() && !nested_plain.trim().is_empty() {
-                    plain_part = Some(nested_plain);
-                }
-                if html_part.is_none() && nested_html.is_some() {
-                    html_part = nested_html;
-                }
-            } else {
-                let decoded = decode_part_body(p_body.trim_end(), &p_enc);
-                if p_ct_lower.contains("text/plain") && plain_part.is_none() {
-                    plain_part = Some(decoded);
-                } else if p_ct_lower.contains("text/html") && html_part.is_none() {
-                    html_part = Some(decoded);
-                }
-            }
-        }
-
-        let plain = match (plain_part, &html_part) {
-            (Some(p), _) => p,
-            (None, Some(h)) => strip_html_tags(h),
-            (None, None) => body_block.trim().to_string(),
-        };
-        return (plain, html_part);
-    }
-
-    let decoded = decode_part_body(body_block.trim(), transfer_encoding);
-    if content_type.to_ascii_lowercase().contains("text/html") {
-        (strip_html_tags(&decoded), Some(decoded))
-    } else {
-        (decoded, None)
-    }
-}
-
-fn extract_boundary(content_type: &str) -> Option<String> {
-    for part in content_type.split(';') {
-        let trimmed = part.trim();
-        if let Some((k, v)) = trimmed.split_once('=')
-            && k.trim().eq_ignore_ascii_case("boundary")
-        {
-            let boundary = v.trim().trim_matches('"').trim();
-            if !boundary.is_empty() {
-                return Some(boundary.to_string());
-            }
-        }
-    }
-    None
-}
-
-fn decode_part_body(body: &str, transfer_encoding: &str) -> String {
-    match transfer_encoding {
-        "base64" => {
-            let cleaned: String = body.chars().filter(|c| !c.is_whitespace()).collect();
-            BASE64_STANDARD
-                .decode(cleaned.as_bytes())
-                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-                .unwrap_or_else(|_| body.to_string())
-        }
-        "quoted-printable" => decode_quoted_printable(body),
-        _ => body.to_string(),
-    }
-}
-
-fn decode_quoted_printable(input: &str) -> String {
-    let cleaned = input.replace("=\n", "");
-    let bytes = cleaned.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'='
-            && i + 2 < bytes.len()
-            && let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
-        {
-            out.push((hi << 4) | lo);
-            i += 3;
-            continue;
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-const fn hex_val(b: u8) -> Option<u8> {
-    match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        b'A'..=b'F' => Some(b - b'A' + 10),
-        _ => None,
-    }
-}
-
-fn extract_pdf_paren_literals(text: &str, literals: &mut Vec<String>) {
-    let mut in_paren = false;
-    let mut escaped = false;
-    let mut current = String::new();
-
-    for ch in text.chars() {
-        if !in_paren {
-            if ch == '(' {
-                in_paren = true;
-                current.clear();
-            }
-            continue;
-        }
-        if escaped {
-            match ch {
-                'n' => current.push('\n'),
-                'r' => current.push('\r'),
-                't' => current.push('\t'),
-                other => current.push(other),
-            }
-            escaped = false;
-            continue;
-        }
-        match ch {
-            '\\' => escaped = true,
-            ')' => {
-                in_paren = false;
-                let trimmed = current.trim();
-                if trimmed.len() >= 2 && trimmed.chars().any(char::is_alphanumeric) {
-                    literals.push(trimmed.to_string());
-                }
-            }
-            other if !other.is_control() || other == ' ' => current.push(other),
-            _ => {}
-        }
-    }
-}
-
-fn decompress_flate_pdf_streams(bytes: &[u8]) -> Vec<String> {
-    let mut outputs = Vec::new();
-    let mut total_decompressed = 0usize;
-    let mut pos = 0usize;
-    while total_decompressed < MAX_TOTAL_PDF_DECOMPRESSED_BYTES
-        && let Some(rel) = bytes[pos..].windows(6).position(|w| w == b"stream")
-    {
-        let mut s = pos + rel + 6;
-        if bytes.get(s) == Some(&b'\r') {
-            s += 1;
-        }
-        if bytes.get(s) == Some(&b'\n') {
-            s += 1;
-        }
-        let Some(end_rel) = bytes[s..].windows(9).position(|w| w == b"endstream") else {
-            break;
-        };
-        let raw_stream = &bytes[s..s + end_rel];
-        let trimmed_stream = raw_stream.strip_suffix(b"\n").unwrap_or(raw_stream);
-        let trimmed_stream = trimmed_stream.strip_suffix(b"\r").unwrap_or(trimmed_stream);
-        let remaining = (MAX_TOTAL_PDF_DECOMPRESSED_BYTES - total_decompressed) as u64;
-        let cap = remaining.min(MAX_PDF_STREAM_BYTES);
-        let mut decoder = ZlibDecoder::new(trimmed_stream).take(cap);
-        let mut decoded = Vec::new();
-        if decoder.read_to_end(&mut decoded).is_ok() && !decoded.is_empty() {
-            total_decompressed = total_decompressed.saturating_add(decoded.len());
-            outputs.push(String::from_utf8_lossy(&decoded).into_owned());
-        }
-        pos = s + end_rel + 9;
-    }
-    outputs
-}
-
-/// Extract readable literal strings from uncompressed or `FlateDecode`-compressed PDF
-/// content streams, falling back to printable ASCII/UTF-8 runs plus explicit override content.
-pub fn extract_pdf_text(bytes: &[u8], explicit_content: Option<&str>) -> String {
-    if let Some(explicit) = explicit_content
-        && !explicit.trim().is_empty()
-    {
-        return explicit.trim().to_string();
-    }
-
-    let mut literals = Vec::new();
-    for decompressed in decompress_flate_pdf_streams(bytes) {
-        extract_pdf_paren_literals(&decompressed, &mut literals);
-    }
-
-    let lossy = String::from_utf8_lossy(bytes);
-    if literals.is_empty() {
-        extract_pdf_paren_literals(&lossy, &mut literals);
-    }
-
-    if !literals.is_empty() {
-        return literals.join(" ");
-    }
-
-    // Fallback for plain UTF-8 stub PDFs in tests or uncompressed streams.
-    lossy
-        .lines()
-        .map(str::trim)
-        .filter(|line| {
-            !line.is_empty()
-                && !line.starts_with('%')
-                && !line.starts_with("<<")
-                && !line.ends_with("obj")
-                && !matches!(
-                    *line,
-                    "endobj" | "stream" | "endstream" | "xref" | "trailer"
-                )
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 /// Parse PNG width and height from the IHDR chunk (`bytes[16..24]`).
 pub fn parse_png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     const PNG_SIG: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -645,8 +390,71 @@ pub fn parse_png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     Some((width, height))
 }
 
+/// Parts of a page that are not text a person reads.
+const HIDDEN_HTML: [(&str, &str); 3] = [
+    ("<!--", "-->"),
+    ("<script", "</script"),
+    ("<style", "</style"),
+];
+
+fn find_ignoring_case(text: &str, needle: &str) -> Option<usize> {
+    text.as_bytes()
+        .windows(needle.len())
+        .position(|window| window.eq_ignore_ascii_case(needle.as_bytes()))
+}
+
+/// `html` without its scripts, styles and comments. One that is never closed
+/// stays, and is looked for once: each search can read the whole page.
+fn remove_hidden_html(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut unclosed = [false; HIDDEN_HTML.len()];
+    let mut rest = html;
+    while let Some(tag_start) = rest.find('<') {
+        let (text, tag) = rest.split_at(tag_start);
+        out.push_str(text);
+        let hidden = HIDDEN_HTML
+            .iter()
+            .zip(&mut unclosed)
+            .find(|((open, _), unclosed)| {
+                !**unclosed
+                    && tag
+                        .get(..open.len())
+                        .is_some_and(|start| start.eq_ignore_ascii_case(open))
+                    // `<styled-box>` is not a style.
+                    && (*open == "<!--"
+                        || !tag[open.len()..]
+                            .starts_with(|next: char| next.is_ascii_alphanumeric()))
+            });
+        rest = match hidden {
+            Some(((open, close), unclosed)) => {
+                let after_open = &tag[open.len()..];
+                match find_ignoring_case(after_open, close) {
+                    Some(end) => {
+                        out.push(' ');
+                        let after = &after_open[end + close.len()..];
+                        // The rest of `</script >`.
+                        after.trim_start().strip_prefix('>').unwrap_or(after)
+                    }
+                    None => {
+                        *unclosed = true;
+                        out.push('<');
+                        &tag[1..]
+                    }
+                }
+            }
+            None => {
+                out.push('<');
+                &tag[1..]
+            }
+        };
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Strip HTML tags and collapse whitespace cleanly for Web Clipper & `.eml` HTML bodies.
 pub fn strip_html_tags(html: &str) -> String {
+    let html = remove_hidden_html(html);
     let mut out = String::with_capacity(html.len());
     let mut in_tag = false;
     let mut last_space = true;
@@ -688,6 +496,7 @@ pub fn strip_html_tags(html: &str) -> String {
 /// and canonical `rox://kb/<id>` tokens in text.
 pub fn extract_document_mentions(text: &str) -> Vec<String> {
     let mut ids = Vec::new();
+    let mut seen = HashSet::new();
 
     // Scan `<m-document-mention ... id="...">`
     let mut search_from = 0;
@@ -701,7 +510,7 @@ pub fn extract_document_mentions(text: &str) -> Vec<String> {
             let val_start = id_attr + 4;
             if let Some(val_end) = tag[val_start..].find('"') {
                 let id = tag[val_start..val_start + val_end].trim();
-                if !id.is_empty() && !ids.iter().any(|existing| existing == id) {
+                if !id.is_empty() && seen.insert(id) {
                     ids.push(id.to_string());
                 }
             }
@@ -717,7 +526,7 @@ pub fn extract_document_mentions(text: &str) -> Vec<String> {
             .find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
             .map_or(text.len(), |offset| start + offset);
         let id = text[start..end].trim();
-        if !id.is_empty() && !ids.iter().any(|existing| existing == id) {
+        if !id.is_empty() && seen.insert(id) {
             ids.push(id.to_string());
         }
         uri_from = end;

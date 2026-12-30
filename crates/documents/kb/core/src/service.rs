@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::{
     classify::rank_classify_candidates,
-    extractor::{build_snippet, extract_document_mentions, extract_payload, sha256_hex},
+    extractor::{build_snippet, extract_document_mentions, extract_payload_off_worker, sha256_hex},
     models::{
         CreateKbDatabaseCommand, CreateKbGroupCommand, CreateKbRecordCommand,
         CreateKbReplicantCommand, CreateKbSmartGroupCommand, CreateKbSmartRuleCommand,
@@ -230,6 +230,16 @@ fn normalize_non_empty(value: &str, field: &str) -> Result<String, KbError> {
         return Err(KbError::BadRequest(format!("{field} must not be empty")));
     }
     Ok(trimmed.to_string())
+}
+
+/// PostgreSQL text cannot hold U+0000.
+fn refuse_nul(value: Option<&str>, field: &str) -> Result<(), KbError> {
+    if value.is_some_and(|value| value.contains('\0')) {
+        return Err(KbError::BadRequest(format!(
+            "{field} must not contain zero characters"
+        )));
+    }
+    Ok(())
 }
 
 fn validate_embedding(embedding: &[f32], field: &str) -> Result<(), KbError> {
@@ -514,7 +524,7 @@ where
     async fn create_record(
         &self,
         user_id: &str,
-        mut cmd: CreateKbRecordCommand,
+        cmd: CreateKbRecordCommand,
     ) -> Result<KbRecordSummary, KbError> {
         if let Some(embedding) = &cmd.embedding {
             validate_embedding(embedding, "embedding")?;
@@ -525,7 +535,24 @@ where
             )));
         }
 
-        let mut extracted = extract_payload(&cmd)?;
+        for (value, field) in [
+            (&cmd.document_id, "documentId"),
+            (&cmd.group_id, "groupId"),
+            (&cmd.source_url, "sourceUrl"),
+            (&cmd.file_type, "fileType"),
+            (&cmd.file_name, "fileName"),
+            (&cmd.title, "title"),
+            (&cmd.subject, "subject"),
+            (&cmd.from, "from"),
+            (&cmd.to, "to"),
+        ] {
+            refuse_nul(value.as_deref(), field)?;
+        }
+        for tag in &cmd.tags {
+            refuse_nul(Some(tag), "tag")?;
+        }
+
+        let (mut cmd, mut extracted) = extract_payload_off_worker(cmd).await?;
 
         if !extracted.raw_bytes.is_empty() {
             let blob_key = kb_blob_key(&extracted.content_sha256);
@@ -614,6 +641,9 @@ where
             )));
         }
 
+        refuse_nul(cmd.name.as_deref(), "record name")?;
+        refuse_nul(cmd.content.as_deref(), "content")?;
+
         let mut new_content_location: Option<String> = None;
         if let Some(content) = cmd.content.as_ref() {
             let bytes = content.as_bytes().to_vec();
@@ -675,6 +705,9 @@ where
             return Err(KbError::BadRequest(format!(
                 "too many tag operations in one request (max {MAX_KB_TAG_BATCH})"
             )));
+        }
+        for tag in cmd.add.iter().chain(&cmd.remove) {
+            refuse_nul(Some(tag), "tag")?;
         }
         let mut tags = self
             .repo
