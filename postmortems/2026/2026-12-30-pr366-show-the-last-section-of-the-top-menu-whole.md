@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 366
 title: "fix(ui): show the last section of the top menu whole"
 date: 2026-12-30
 area: "ui"
@@ -13,7 +13,7 @@ source: written
 
 # fix(ui): show the last section of the top menu whole
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#366](https://github.com/rox-one/rox/pull/366)
 
 ## Symptom
 
