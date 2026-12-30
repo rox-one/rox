@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import '../../database/tests/board-layout';
 import { queryClient } from '@queries/client';
 import type { CardPosition } from '@service-storage/generated/schemas/cardPosition';

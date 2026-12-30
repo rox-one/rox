@@ -782,7 +782,7 @@ test('a task stays where it is when a drag gives it its first subtask, and when 
   // The ghost shows under `more-1`, and the drop leaves `more-1` with a
   // thread line to its subtask.
   await startDrag(page, 'grandchild');
-  await dragTo(page, 'more-1', 8);
+  await restUnder(page, 'more-1');
   await page.mouse.up();
   await expect
     .poll(() => taskRows(page))

@@ -837,15 +837,17 @@ fn cargo_clippy() -> Step<Run> {
         .add_env(("RUST_PACKAGES", PATH_CHECK.outputs.rust_packages.read()))
 }
 
-/// Match production's PostgreSQL major version so CI rejects incompatible migrations.
+/// Match the PostgreSQL major version of the self-hosted production database
+/// (`docker/rox-node/data.compose.yml`) so CI rejects incompatible migrations.
 ///
 /// Its data lives in shared memory because `#[sqlx::test]` creates and drops a
 /// database per test, and those file operations are what limit the test run on
 /// the runner's disk. A bind mount, not `--tmpfs`: `configure_postgres` restarts
-/// the container, and a restart empties a `--tmpfs` mount.
+/// the container, and a restart empties a `--tmpfs` mount. Images from 18 on keep
+/// the data in a subdirectory for their version, so the parent is mounted.
 pub(crate) fn postgres_service() -> Container {
     Container::default()
-        .image("pgvector/pgvector:pg14")
+        .image("pgvector/pgvector:pg18")
         .env(
             Env::new("POSTGRES_USER", "user")
                 .add("POSTGRES_PASSWORD", "password")
@@ -855,7 +857,7 @@ pub(crate) fn postgres_service() -> Container {
         .options(
             "--health-cmd pg_isready --health-interval 1s --health-start-period 30s \
              --health-timeout 5s --health-retries 5 --shm-size 1g \
-             -v /dev/shm/pgdata:/var/lib/postgresql/data",
+             -v /dev/shm/pgdata:/var/lib/postgresql",
         )
 }
 
