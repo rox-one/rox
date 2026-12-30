@@ -1,3 +1,9 @@
+import {
+  askByEmailCode,
+  checkEmailCodeRequest,
+  scannedDeviceSource,
+  signedInDeviceSource,
+} from '@app/features/device-sign-in/queries/requests';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import {
   claimAutomaticBrowserSignIn,
@@ -7,6 +13,7 @@ import { GOOGLE_GMAIL_IDP, MICROSOFT_IDP } from '@core/auth/email';
 import { toast } from '@core/component/Toast/Toast';
 import { createSteadyIsAuthenticated } from '@core/context/user';
 import { useEmailLinks } from '@core/email-link';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { syncLoginStorage } from '@core/util/cookies';
 import { unsetTokenPromise } from '@core/util/fetchWithToken';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -36,6 +43,13 @@ import {
   signInWithBrowser,
 } from './queries/browser-sign-in';
 import { useSsoLogin } from './useSsoLogin';
+
+/** The new cookies are HttpOnly: a reload checks them only with the hint. */
+async function noteSignedIn<T>(checked: Promise<T>): Promise<T> {
+  const status = await checked;
+  if (status === 'signed-in') syncLoginStorage(true);
+  return status;
+}
 
 /** Real auth service, analytics, and session refresh behind the auth contract. */
 export function createAppAuthContext(options?: {
@@ -105,7 +119,13 @@ export function createAppAuthContext(options?: {
     sendEmailCode,
     verifyEmailCode,
     passkeyMode,
-    registerPasskey,
+    registerPasskey: async (input) => {
+      const result = await registerPasskey(input);
+      // The phone offer comes before `completeLogin`: a reload there stays
+      // signed in.
+      if (result.t === 'registered') syncLoginStorage(true);
+      return result;
+    },
     assertPasskey,
     // The native apps' pages are not on the site's own address, so the system
     // offers them none of its passkeys.
@@ -127,6 +147,16 @@ export function createAppAuthContext(options?: {
         cancel: () => fireAndForget(cancelBrowserSignIn(), 'browser-sign-in'),
       },
     }),
+    deviceApproval: {
+      ask: askByEmailCode,
+      check: () => noteSignedIn(checkEmailCodeRequest()),
+      scanned: {
+        ...scannedDeviceSource,
+        check: (secret) => noteSignedIn(scannedDeviceSource.check(secret)),
+      },
+    },
+    // A phone cannot scan its own screen.
+    ...(!isTouchDevice() && { connectPhone: signedInDeviceSource }),
     authorizeDesktopSignIn,
     redeemSessionToken: async (token) => {
       const attempt = options?.returnedSsoAttempt?.();

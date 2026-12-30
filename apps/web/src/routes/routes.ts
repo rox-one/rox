@@ -339,6 +339,12 @@ export const desktopSignInRoute = defineRoute({
   externalSearch: '*',
 });
 
+/** A new device opens this from the QR code on a signed-in one. */
+export const linkDeviceRoute = defineRoute({
+  id: 'link-device',
+  path: 'link-device',
+});
+
 /** Leads from the login page back to the Rox site that asked who is here. */
 export const siteSignInRoute = defineRoute({
   id: 'site-sign-in',

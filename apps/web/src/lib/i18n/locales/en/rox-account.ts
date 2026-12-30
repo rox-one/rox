@@ -126,6 +126,12 @@ export default {
   securitySessionLastActive: 'Last active: {{date}}',
   securityRevokeSession: 'Revoke session',
   securityRevokeOtherSessions: 'Revoke all other sessions',
+  securitySessionsDesc:
+    'Includes connected apps, and devices you signed out of less than a month ago. After you revoke a session, it can keep working for up to an hour.',
+  securitySessionsUnavailable:
+    'Could not load your other devices. Reload the page, or sign out and sign in again.',
+  securityRevokeSessionFailed:
+    'Could not confirm that the session ended. Check the list and try again.',
   securityRecoveryDesc:
     'Keep a backup passkey on a second device so you can regain access if a device is lost.',
   securityRecoveryReady: 'Backup passkey configured',
@@ -264,6 +270,14 @@ export default {
   teamWorkspaceNoApplications: 'No pending join applications.',
   teamWorkspaceApprove: 'Approve',
   teamWorkspaceReject: 'Reject',
+  teamWorkspaceErrorInvite:
+    'This invite link no longer works. Ask for a new one.',
+  teamWorkspaceErrorHandle: 'This team handle is taken or not allowed.',
+  teamWorkspaceErrorInTeam: 'You are already in a team.',
+  teamWorkspaceErrorApplicantInTeam: 'This person is already in another team.',
+  teamWorkspaceErrorBilling:
+    'This team has a billing account, so applications can’t be approved here. Invite the person by email.',
+  teamWorkspaceErrorGeneric: 'Something went wrong. Try again.',
   teamWorkspaceDriveSection: 'Shared team drive',
   teamWorkspaceDriveBase: 'Base team quota (10 GB)',
   teamWorkspaceDriveContributions: 'Total member contributions',

@@ -38,8 +38,8 @@ FusionAuth `user.create` webhook, not the precheck routes. Docs:
   `enable-outlook` flag; reconnects read neither.
 - Session codes redeem once; never record the code, a `token=` URL or a refresh
   token. User ids are emails: spans record counts.
-- `POST /logout` works with an expired token and checks `Origin`; a 200 doesn't
-  confirm FusionAuth sessions ended.
+- `POST /logout` works expired, checks `Origin`; 200 may leave SSO on.
+  Other devices: `service/login_sessions.rs`.
 - `/oauth/redirect` needs `/login/sso`'s cookie. `invalid_origin`:
   `infra/stacks/fusionauth-instance/origins.ts`.
 - Microsoft sign-in needs a verified ID-token email matching UserInfo when

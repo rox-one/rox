@@ -55,7 +55,7 @@ async fn an_active_account_gets_a_session(db: PgPool) {
     account(&db, "active").await;
     let provider = sign_in_provider().await;
 
-    let tokens = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL)
+    let tokens = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL, None)
         .await
         .unwrap();
     assert_eq!(tokens.access_token, "fake-access-token");
@@ -73,7 +73,7 @@ async fn a_suspended_or_closed_account_never_reaches_the_provider(db: PgPool) {
             .execute(&db)
             .await
             .unwrap();
-        let refused = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL)
+        let refused = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL, None)
             .await
             .err()
             .unwrap();
@@ -91,7 +91,7 @@ async fn a_provider_outage_is_a_bad_gateway(db: PgPool) {
         .mount(&provider)
         .await;
 
-    let failed = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL)
+    let failed = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL, None)
         .await
         .err()
         .unwrap();
@@ -109,7 +109,7 @@ async fn a_blocked_address_never_reaches_the_provider(db: PgPool) {
         .unwrap();
 
     for email in [EMAIL, "Owner@Example.com", "owner+other@example.com"] {
-        let refused = start_session(&db, &fusionauth_fixture::client(&provider), email)
+        let refused = start_session(&db, &fusionauth_fixture::client(&provider), email, None)
             .await
             .err()
             .unwrap();
@@ -129,6 +129,6 @@ async fn an_id_with_capitals_is_still_found(db: PgPool) {
         .unwrap();
     let provider = sign_in_provider().await;
 
-    let refused = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL).await;
+    let refused = start_session(&db, &fusionauth_fixture::client(&provider), EMAIL, None).await;
     assert!(matches!(refused, Err(NewSessionError::AccountInactive)));
 }

@@ -91,6 +91,34 @@ pub(in crate::api) async fn is_email_blocked(db: &PgPool, email: &str) -> anyhow
     Ok(!blocked.is_empty())
 }
 
+/// Refuses `email` when the address is blocked or its account is suspended or
+/// closed.
+pub(in crate::api) async fn ensure_may_sign_in(
+    db: &PgPool,
+    email: &str,
+) -> Result<(), NewSessionError> {
+    let blocked = is_email_blocked(db, email).await.map_err(|error| {
+        tracing::error!(error = ?error, "unable to look up blocked email for a new session");
+        NewSessionError::BlockedEmails(error)
+    })?;
+    if blocked {
+        return Err(NewSessionError::EmailBlocked);
+    }
+    let status = get_account_passkey_state_for_email(db, email)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = ?error, "unable to read account status for a new session");
+            NewSessionError::AccountStatus(error)
+        })?
+        .status;
+    match status {
+        Some(AccountStatus::Suspended | AccountStatus::Closed) => {
+            Err(NewSessionError::AccountInactive)
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Starts a session for `email`, unless the address is blocked or its account
 /// is suspended or closed.
 ///
@@ -101,34 +129,13 @@ pub(in crate::api) async fn start_session(
     db: &PgPool,
     auth_client: &FusionAuthClient,
     email: &str,
+    device_name: Option<&str>,
 ) -> Result<UserTokensResponse, NewSessionError> {
     let span = tracing::Span::current();
 
-    let blocked = is_email_blocked(db, email).await.map_err(|error| {
-        span.record("outcome", "blocked_emails_failed");
-        tracing::error!(error = ?error, "unable to look up blocked email for a new session");
-        NewSessionError::BlockedEmails(error)
+    ensure_may_sign_in(db, email).await.inspect_err(|error| {
+        span.record("outcome", error.refusal_reason());
     })?;
-    if blocked {
-        span.record("outcome", "email_blocked");
-        return Err(NewSessionError::EmailBlocked);
-    }
-
-    let status = get_account_passkey_state_for_email(db, email)
-        .await
-        .map_err(|error| {
-            span.record("outcome", "account_status_failed");
-            tracing::error!(error = ?error, "unable to read account status for a new session");
-            NewSessionError::AccountStatus(error)
-        })?
-        .status;
-    if matches!(
-        status,
-        Some(AccountStatus::Suspended | AccountStatus::Closed)
-    ) {
-        span.record("outcome", "account_inactive");
-        return Err(NewSessionError::AccountInactive);
-    }
 
     // Starting and completing a passwordless login here sends no email: the
     // code never leaves this function.
@@ -136,7 +143,9 @@ pub(in crate::api) async fn start_session(
         let code = auth_client
             .start_passwordless_login(email, default_redirect_url().as_str(), None)
             .await?;
-        auth_client.complete_passwordless_login(&code).await
+        auth_client
+            .complete_passwordless_login(&code, device_name)
+            .await
     }
     .await
     .map_err(|error| {

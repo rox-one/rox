@@ -6,6 +6,7 @@ import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skelet
 import {
   AgentSignup,
   DesktopSignIn,
+  LinkDevice,
   SiteSignIn,
 } from '@app/features/auth/auth';
 import { CallDetailBlockSkeleton } from '@app/features/block-call/component/call-detail-skeleton';
@@ -219,6 +220,7 @@ import {
   kbRoute,
   legacyContentRoute,
   licenseRoute,
+  linkDeviceRoute,
   loginPopupSuccessRoute,
   loginRoute,
   meetRoute,
@@ -393,6 +395,7 @@ export function appRouteElements(): JSX.Element {
         />
         <Route definition={teamInviteRoute} component={TeamInviteAcceptance} />
         <Route definition={desktopSignInRoute} component={DesktopSignIn} />
+        <Route definition={linkDeviceRoute} component={LinkDevice} />
         <Route definition={siteSignInRoute} component={SiteSignIn} />
         <Route
           definition={channelInviteRoute}

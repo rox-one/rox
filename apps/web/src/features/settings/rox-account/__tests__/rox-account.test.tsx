@@ -6,6 +6,7 @@ import {
   Language,
   setInterfaceLanguage,
 } from '@app/lib/i18n';
+import { toast } from '@core/component/Toast/Toast';
 import type { SettingsTab } from '@core/constant/SettingsState';
 import type { SettingsTabGroup } from '@core/constant/settingsTabsConfig';
 import {
@@ -93,6 +94,11 @@ vi.mock('@queries/team/teams', () => ({
     isSuccess: mockBridge.currentTeam !== null,
     data: mockBridge.currentTeam,
   }),
+}));
+
+// Its own feature, with its own requests and tests.
+vi.mock('@app/features/device-sign-in/connect-device-settings', () => ({
+  ConnectDeviceSettings: () => null,
 }));
 
 vi.mock('@core/component/UserIcon', () => ({ UserIcon: () => null }));
@@ -1002,6 +1008,37 @@ describe('T22: account & Personal <-> Team scope isolation (desktop & mobile)', 
     expect(screen.queryByText('alice-secret-tax-return.pdf')).toBeNull();
   });
 
+  it('says why joining a team was refused and keeps the link', async () => {
+    const failure = vi.spyOn(toast, 'failure');
+    const client: RoxAccountClient = {
+      ...makeClient(),
+      joinTeam: async () => {
+        throw Object.assign(new Error('expired'), { code: 'invite_expired' });
+      },
+    };
+    render(() => (
+      <AccountScopeProvider
+        account={() => ({ ...ACCOUNT_ALICE, teams: [] })}
+        client={client}
+      >
+        <TeamWorkspace />
+      </AccountScopeProvider>
+    ));
+
+    const field = screen.getByLabelText<HTMLInputElement>(
+      'https://rox.one/@team/join/code или код'
+    );
+    fireEvent.input(field, { target: { value: 'OLD-CODE' } });
+    fireEvent.submit(field.form!);
+
+    await waitFor(() =>
+      expect(failure).toHaveBeenCalledWith(
+        'Эта ссылка-приглашение больше не действует. Попросите новую.'
+      )
+    );
+    expect(field.value).toBe('OLD-CODE');
+  });
+
   it('prevents Team Admin from ever seeing members personal files, model keys, personal spend, or personal notes', async () => {
     const client = makeClient();
 
@@ -1838,6 +1875,46 @@ describe('T22: RU/EN localization, keyboard navigation, Contacts directory, Over
     fireEvent.click(add);
     expect(await screen.findByText('Saved backup passkey')).toBeTruthy();
     expect(addPasskey).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when other devices could not be signed out or listed', async () => {
+    const revokeOtherSessions = vi.fn().mockRejectedValueOnce(new Error('503'));
+    const listed = await makeClient().fetchSecurityDevices({
+      accountId: ACCOUNT_ALICE.accountId,
+      scopeKind: 'personal',
+      signal: new AbortController().signal,
+    });
+    const fetchSecurityDevices = vi
+      .fn()
+      .mockResolvedValueOnce({ ...listed, sessionsUnavailable: true })
+      .mockResolvedValue(listed);
+    render(() => (
+      <AccountScopeProvider
+        account={() => ACCOUNT_ALICE}
+        client={makeClient({ fetchSecurityDevices, revokeOtherSessions })}
+      >
+        <SecurityDevices />
+      </AccountScopeProvider>
+    ));
+    const signOutOthers = await screen.findByRole('button', {
+      name: 'Завершить остальные сессии',
+    });
+    expect(
+      screen.getByText(/Не удалось загрузить другие устройства/)
+    ).toBeTruthy();
+
+    fireEvent.click(signOutOthers);
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Не удалось подтвердить завершение сессии'
+    );
+    expect(screen.getByText('iPhone Safari')).toBeTruthy();
+
+    revokeOtherSessions.mockResolvedValueOnce(undefined);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Завершить остальные сессии' })
+    );
+    await waitFor(() => expect(screen.queryByText('iPhone Safari')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('protects the last passkey in SecurityDevices and displays forwarding status in RoxMail', async () => {

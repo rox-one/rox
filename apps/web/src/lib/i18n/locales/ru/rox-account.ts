@@ -116,6 +116,12 @@ export default {
   securitySessionLastActive: 'Последняя активность: {{date}}',
   securityRevokeSession: 'Завершить сессию',
   securityRevokeOtherSessions: 'Завершить остальные сессии',
+  securitySessionsDesc:
+    'Здесь видны и подключённые приложения, и устройства, с которых вы вышли меньше месяца назад. Завершённая сессия может проработать ещё до часа.',
+  securitySessionsUnavailable:
+    'Не удалось загрузить другие устройства. Обновите страницу или войдите заново.',
+  securityRevokeSessionFailed:
+    'Не удалось подтвердить завершение сессии. Проверьте список и попробуйте ещё раз.',
   securityRecoveryDesc:
     'Сохраните резервный passkey на втором устройстве для безопасного восстановления.',
   securityRecoveryReady: 'Резервный ключ настроен',
@@ -246,6 +252,15 @@ export default {
   teamWorkspaceNoApplications: 'Новых заявок на вступление нет.',
   teamWorkspaceApprove: 'Одобрить',
   teamWorkspaceReject: 'Отклонить',
+  teamWorkspaceErrorInvite:
+    'Эта ссылка-приглашение больше не действует. Попросите новую.',
+  teamWorkspaceErrorHandle: 'Этот адрес команды занят или недоступен.',
+  teamWorkspaceErrorInTeam: 'Вы уже состоите в команде.',
+  teamWorkspaceErrorApplicantInTeam:
+    'Этот человек уже состоит в другой команде.',
+  teamWorkspaceErrorBilling:
+    'У команды подключена оплата, поэтому одобрить заявку здесь нельзя. Пригласите человека по почте.',
+  teamWorkspaceErrorGeneric: 'Что-то пошло не так. Попробуйте ещё раз.',
   teamWorkspaceDriveSection: 'Общий диск команды',
   teamWorkspaceDriveBase: 'Базовая квота команды (10 ГБ)',
   teamWorkspaceDriveContributions: 'Суммарный вклад участников',

@@ -80,6 +80,11 @@ async fn complete_returns_the_referral_code_and_user_data() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/passwordless/login"))
+        .and(body_json(json!({
+            "applicationId": "application-id",
+            "code": "login-code",
+            "metaData": { "device": { "name": "A browser" } },
+        })))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "token": "access",
             "refreshToken": "refresh",
@@ -98,7 +103,7 @@ async fn complete_returns_the_referral_code_and_user_data() {
         .await;
 
     let login = client(server.uri())
-        .complete_passwordless_login("login-code")
+        .complete_passwordless_login("login-code", Some("A browser"))
         .await
         .unwrap();
 
@@ -122,7 +127,7 @@ async fn complete_accepts_a_state_and_user_without_the_optional_fields() {
         .await;
 
     let login = client(server.uri())
-        .complete_passwordless_login("login-code")
+        .complete_passwordless_login("login-code", None)
         .await
         .unwrap();
 

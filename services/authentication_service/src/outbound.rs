@@ -5,6 +5,7 @@ pub mod agent_mailboxes;
 pub mod agent_picture_events;
 pub mod closed_account_keys;
 pub mod crm_member_access;
+pub(crate) mod device_sign_in;
 pub mod email_code_signup;
 pub mod email_code_signup_ceiling;
 pub mod enterprise;
