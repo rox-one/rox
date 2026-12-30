@@ -35,11 +35,11 @@ impl OptOutRepository for FakeRepository {
         Ok(())
     }
 
-    async fn unsubscribe_email(&self, email: Email<Lowercase<'_>>) -> Result<(), Report> {
+    async fn unsubscribe_email(&self, user: RoxUserIdStr<'_>) -> Result<(), Report> {
         self.0
             .lock()
             .unwrap()
-            .push(Write::UnsubscribeEmail(email.as_ref().to_owned()));
+            .push(Write::UnsubscribeEmail(user.as_ref().to_owned()));
         Ok(())
     }
 }
@@ -72,19 +72,19 @@ async fn mutes_and_unmutes_only_the_authenticated_user() {
 }
 
 #[tokio::test]
-async fn unsubscribes_the_users_own_address_lowercased() {
+async fn unsubscribes_only_the_authenticated_user() {
     let repository = FakeRepository::default();
     let service = OptOutService::new(repository.clone());
 
     service
-        .unsubscribe_email(user("macro|Alice.Smith@Example.COM"))
+        .unsubscribe_email(user("macro|alice@example.com"))
         .await
         .unwrap();
 
     assert_eq!(
         repository.writes(),
         vec![Write::UnsubscribeEmail(
-            "alice.smith@example.com".to_owned()
+            "macro|alice@example.com".to_owned()
         )]
     );
 }

@@ -6,7 +6,7 @@
 //! authenticated user, never by a caller-supplied id or address.
 
 use rootcause::Report;
-use rox_user_id::{email::Email, lowercased::Lowercase, user_id::RoxUserIdStr};
+use rox_user_id::user_id::RoxUserIdStr;
 use std::future::Future;
 
 /// Persistence of account-wide opt-outs.
@@ -19,11 +19,12 @@ pub trait OptOutRepository: Send + Sync {
     fn unmute_all(&self, user: RoxUserIdStr<'_>)
     -> impl Future<Output = Result<(), Report>> + Send;
 
-    /// Record that this lowercase address is unsubscribed from notification
-    /// email. Unsubscribing twice keeps one record.
+    /// Record that the address this user signs in with, lowercased, is
+    /// unsubscribed from notification email. Unsubscribing twice keeps one
+    /// record.
     fn unsubscribe_email(
         &self,
-        email: Email<Lowercase<'_>>,
+        user: RoxUserIdStr<'_>,
     ) -> impl Future<Output = Result<(), Report>> + Send;
 }
 
@@ -57,9 +58,7 @@ impl<R: OptOutRepository> OptOutService<R> {
     /// from notification email.
     #[tracing::instrument(skip_all, err)]
     pub async fn unsubscribe_email(&self, user: RoxUserIdStr<'_>) -> Result<(), Report> {
-        self.repository
-            .unsubscribe_email(user.email_part().lowercase())
-            .await
+        self.repository.unsubscribe_email(user).await
     }
 }
 

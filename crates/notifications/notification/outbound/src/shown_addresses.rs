@@ -1,9 +1,9 @@
 //! Letters and pushes name a person by their Rox address.
 //!
-//! A person's id is their login address, so producers write it into subjects,
-//! bodies, reply addresses and push titles. This is the last step every letter
+//! Producers write a person into subjects, bodies, reply addresses and push
+//! titles from their id, which holds their login address or a made-up one. This is the last step every letter
 //! and push passes, so the login address of a person with a Rox handle is
-//! replaced here, whoever wrote the text. Someone without a handle has no
+//! replaced here, whoever wrote the text, and so is an address made up for an id. Someone without a handle has no
 //! address to show: only the part before the "@" stays, as elsewhere in the app.
 //!
 //! An answer to a letter goes to the person's Rox address only when they chose
@@ -41,7 +41,8 @@ use sqlx::PgPool;
 /// An address as text carries it.
 static ADDRESS: &Lazy<Regex> = regex!(r"[A-Za-z0-9._+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+");
 
-/// Replaces hidden login addresses in what is handed to `inner`.
+/// Replaces hidden login addresses in what is handed to `inner`, and gives it a
+/// letter's recipient by the address they sign in with.
 ///
 /// When the addresses can't be read, nothing is sent and the queue retries: a
 /// late letter is better than one that names a hidden address.
@@ -56,46 +57,66 @@ impl<S> ShownAddresses<S> {
         Self { inner, db }
     }
 
-    /// The address to show for each hidden login address in `texts`.
+    /// What to show for each person `texts` name by an address: the one they
+    /// sign in with, or the one their id is made of.
     async fn read(&self, texts: &[Option<&str>]) -> Result<Shown, Report> {
-        let profiles = texts
+        let addresses = texts
             .iter()
             .flatten()
             .flat_map(|text| ADDRESS.find_iter(text))
-            .map(|address| format!("macro|{}", address.as_str().to_lowercase()))
+            .map(|address| address.as_str().to_lowercase())
             .collect();
-        self.read_profiles(profiles).await
+        self.read_people(addresses).await
     }
 
-    /// The address to show for each of `profiles` that hides its login address.
-    async fn read_profiles(&self, mut profiles: Vec<String>) -> Result<Shown, Report> {
-        if profiles.is_empty() {
+    /// What to show for each person who signs in with one of `addresses`, or
+    /// whose id is made of one.
+    async fn read_people(&self, mut addresses: Vec<String>) -> Result<Shown, Report> {
+        if addresses.is_empty() {
             return Ok(Shown::default());
         }
-        profiles.sort_unstable();
-        profiles.dedup();
-        let rows = sqlx::query_as::<_, (String, Option<String>, Option<bool>)>(
-            // An agent's placeholder address stays: it is nobody's.
-            "SELECT link.user_profile_id, own.address, own.takes_mail
+        addresses.sort_unstable();
+        addresses.dedup();
+        let profiles: Vec<String> = addresses
+            .iter()
+            .map(|address| format!("macro|{address}"))
+            .collect();
+        let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<bool>)>(
+            // An agent's placeholder address stays: it is nobody's. A deleted
+            // person has no "User" row left, only the link.
+            r#"SELECT link.user_profile_id, person.email, own.address, own.takes_mail
              FROM account_user_links link
+             LEFT JOIN "User" person ON person.id = link.user_profile_id
              LEFT JOIN person_rox_addresses own ON own.user_profile_id = link.user_profile_id
-             WHERE link.user_profile_id = ANY($1) AND link.user_profile_id NOT LIKE '%.invalid'",
+             WHERE link.user_profile_id = ANY(ARRAY(
+                     SELECT unnest($1::text[])
+                     UNION
+                     SELECT id FROM "User" WHERE email = ANY($2)
+                 ))
+               AND link.user_profile_id NOT LIKE '%.invalid'"#,
         )
         .bind(&profiles)
+        .bind(&addresses)
         .fetch_all(&self.db)
         .await?;
-        Ok(Shown(
-            rows.into_iter()
-                .filter_map(|(profile, address, takes_mail)| {
-                    let login = profile.strip_prefix("macro|")?.to_owned();
-                    let own = address.map(|address| RoxAddress {
-                        address,
-                        takes_mail: takes_mail.unwrap_or(false),
-                    });
-                    Some((login, own))
-                })
-                .collect(),
-        ))
+        let mut shown = HashMap::new();
+        for (profile, login, address, takes_mail) in rows {
+            let Some(in_id) = profile.strip_prefix("macro|") else {
+                continue;
+            };
+            let in_id = in_id.to_lowercase();
+            let person = Person {
+                login: login.map_or_else(|| in_id.clone(), |login| login.to_lowercase()),
+                own: address.map(|address| RoxAddress {
+                    address,
+                    takes_mail: takes_mail.unwrap_or(false),
+                }),
+                reads: false,
+            };
+            shown.insert(person.login.clone(), person.clone());
+            shown.insert(in_id, person);
+        }
+        Ok(Shown(shown))
     }
 
     /// Gives each notification, a sender with its metadata, the ids of the
@@ -105,16 +126,16 @@ impl<S> ShownAddresses<S> {
         mut notifications: Vec<(&mut Option<RoxUserIdStr<'static>>, &mut serde_json::Value)>,
         reader: Option<&str>,
     ) -> Result<(), Report> {
-        let mut profiles = Vec::new();
+        let mut in_ids = Vec::new();
         for (sender, metadata) in &mut notifications {
-            profiles.extend(sender.as_ref().map(|id| id.to_string()));
+            in_ids.extend(sender.as_ref().map(|id| id.email_str().to_lowercase()));
             each_text(metadata, &mut |text| {
-                if RoxUserIdStr::parse_from_str(text).is_ok() {
-                    profiles.push(text.to_lowercase());
+                if let Ok(id) = RoxUserIdStr::parse_from_str(text) {
+                    in_ids.push(id.email_str().to_lowercase());
                 }
             });
         }
-        let shown = self.read_profiles(profiles).await?.except(reader);
+        let shown = self.read_people(in_ids).await?.read_by(reader);
         for (sender, metadata) in notifications {
             if let Some(id) = sender.as_ref().and_then(|id| shown.write_id(id.as_ref())) {
                 *sender = Some(RoxUserIdStr::parse_from_str(&id)?.into_owned());
@@ -128,7 +149,28 @@ impl<S> ShownAddresses<S> {
         Ok(())
     }
 
-    /// The login address of the person a device belongs to.
+    /// The person a letter goes to, by the address they sign in with: their id
+    /// may hold another one.
+    async fn addressee(
+        &self,
+        recipient: &RoxUserIdStr<'_>,
+    ) -> Result<RoxUserIdStr<'static>, Report> {
+        let login = sqlx::query_scalar!(
+            r#"SELECT email FROM "User" WHERE id = $1"#,
+            recipient.as_ref()
+        )
+        .fetch_optional(&self.db)
+        .await?;
+        match login {
+            // The address stays out of the error, which is logged.
+            Some(login) => RoxUserIdStr::try_from_email(&login)
+                .map(|addressee| addressee.into_owned())
+                .map_err(|_| rootcause::report!("the account's stored email is not an address")),
+            None => Ok(recipient.clone().into_owned()),
+        }
+    }
+
+    /// The address in the id of the person a device belongs to.
     async fn device_owner(&self, endpoint_arn: &str) -> Result<Option<String>, Report> {
         let owner = sqlx::query_scalar::<_, String>(
             "SELECT user_id FROM notification_user_device_registration WHERE device_endpoint = $1",
@@ -141,22 +183,39 @@ impl<S> ShownAddresses<S> {
 }
 
 /// A person's Rox address, and whether they chose to be written to at it.
+#[derive(Clone)]
 struct RoxAddress {
     address: String,
     takes_mail: bool,
 }
 
-/// The Rox address of each person, if they have a handle, by lowercase login
-/// address.
+/// Someone with an account.
+#[derive(Clone)]
+struct Person {
+    /// The lowercase address they sign in with.
+    login: String,
+    /// Their Rox address, if they have a handle.
+    own: Option<RoxAddress>,
+    /// Whether the text is for them. They read their own login address.
+    reads: bool,
+}
+
+/// People by the lowercase address they sign in with and by the one their id is
+/// made of. The two are the same for an id made of the login address.
 #[derive(Default)]
-struct Shown(HashMap<String, Option<RoxAddress>>);
+struct Shown(HashMap<String, Person>);
 
 impl Shown {
-    /// Leaves the reader's own address as it is: a notice about their mailbox
-    /// must name that mailbox.
-    fn except(mut self, reader: Option<&str>) -> Self {
-        if let Some(reader) = reader {
-            self.0.remove(&reader.to_lowercase());
+    /// Shows the reader their own address: a notice about their mailbox must
+    /// name that mailbox.
+    fn read_by(mut self, reader: Option<&str>) -> Self {
+        let login = reader
+            .and_then(|reader| self.0.get(&reader.to_lowercase()))
+            .map(|person| person.login.clone());
+        if let Some(login) = login {
+            for person in self.0.values_mut().filter(|person| person.login == login) {
+                person.reads = true;
+            }
         }
         self
     }
@@ -166,34 +225,56 @@ impl Shown {
             return Cow::Borrowed(text);
         }
         ADDRESS.replace_all(text, |found: &lazy_regex::Captures<'_>| {
-            let login = &found[0];
-            match self.0.get(&login.to_lowercase()) {
-                None => login.to_owned(),
-                Some(Some(own)) => own.address.clone(),
-                Some(None) => login.split('@').next().unwrap_or_default().to_owned(),
+            let address = &found[0];
+            let Some(person) = self.0.get(&address.to_lowercase()) else {
+                return address.to_owned();
+            };
+            if person.reads {
+                return if address.eq_ignore_ascii_case(&person.login) {
+                    address.to_owned()
+                } else {
+                    person.login.clone()
+                };
+            }
+            match &person.own {
+                Some(own) => own.address.clone(),
+                None if address.eq_ignore_ascii_case(&person.login) => {
+                    address.split('@').next().unwrap_or_default().to_owned()
+                }
+                None => person
+                    .login
+                    .split('@')
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned(),
             }
         })
     }
 
-    /// The user id made of the address to show, if `id` is a person's who hides
-    /// their login address.
+    /// The user id to write a person's name from, if `id` is a person's and
+    /// says something else: made of the address to show, or, for someone
+    /// without one, of their login address, of which only the first part is
+    /// shown. The reader's own id stays.
     fn write_id(&self, id: &str) -> Option<String> {
-        let own = self
-            .0
-            .get(&id.strip_prefix("macro|")?.to_lowercase())?
-            .as_ref()?;
-        Some(format!("macro|{}", own.address))
+        let in_id = id.strip_prefix("macro|")?.to_lowercase();
+        let person = self.0.get(&in_id).filter(|person| !person.reads)?;
+        match &person.own {
+            Some(own) => Some(format!("macro|{}", own.address)),
+            None => (person.login != in_id).then(|| format!("macro|{}", person.login)),
+        }
     }
 
     /// Where an answer meant for `address` goes, if anywhere.
     fn reply_to(&self, address: &EmailStr<'static>) -> Result<Option<EmailStr<'static>>, Report> {
-        match self.0.get(&address.0.email_str().to_lowercase()) {
-            None => Ok(Some(address.clone())),
-            Some(Some(own)) if own.takes_mail => {
-                Ok(Some(EmailStr::parse_from_str(&own.address)?.into_owned()))
-            }
-            Some(_) => Ok(None),
-        }
+        let Some(person) = self.0.get(&address.0.email_str().to_lowercase()) else {
+            return Ok(Some(address.clone()));
+        };
+        let to = match &person.own {
+            _ if person.reads => &person.login,
+            Some(own) if own.takes_mail => &own.address,
+            _ => return Ok(None),
+        };
+        Ok(Some(EmailStr::parse_from_str(to)?.into_owned()))
     }
 
     fn write_optional(&self, text: Option<&String>) -> Option<String> {
@@ -217,11 +298,12 @@ impl<S: EmailSender> EmailSender for ShownAddresses<S> {
                 content.reply_to.as_ref().map(|to| to.0.email_str()),
             ])
             .await?
-            .except(Some(recipient.email_part().email_str()));
+            .read_by(Some(recipient.email_part().email_str()));
+        let addressee = self.addressee(&recipient).await?;
         if shown.0.is_empty() {
             return self
                 .inner
-                .send_email(recipient, notification_type, content)
+                .send_email(addressee, notification_type, content)
                 .await;
         }
         let reply_to = match &content.reply_to {
@@ -237,7 +319,7 @@ impl<S: EmailSender> EmailSender for ShownAddresses<S> {
             send_key: content.send_key,
         };
         self.inner
-            .send_email(recipient, notification_type, &content)
+            .send_email(addressee, notification_type, &content)
             .await
     }
 }
@@ -268,7 +350,7 @@ impl<S: NotificationSender> NotificationSender for ShownAddresses<S> {
                 .send_ios_push_notification(endpoint_arn, notification, attributes)
                 .await;
         }
-        let shown = shown.except(self.device_owner(endpoint_arn).await?.as_deref());
+        let shown = shown.read_by(self.device_owner(endpoint_arn).await?.as_deref());
         let alert = alert.cloned().map(|alert| match alert {
             Alert::Simple(text) => Alert::Simple(shown.write(&text).into_owned()),
             Alert::Dictionary(mut alert) => {
@@ -299,7 +381,7 @@ impl<S: NotificationSender> NotificationSender for ShownAddresses<S> {
         let shown = self
             .read(&[notification.title.as_deref(), notification.body.as_deref()])
             .await?
-            .except(Some(notification.recipient_id.email_part().email_str()));
+            .read_by(Some(notification.recipient_id.email_part().email_str()));
         if shown.0.is_empty() {
             return self
                 .inner

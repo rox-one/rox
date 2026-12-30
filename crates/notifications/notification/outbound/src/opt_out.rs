@@ -2,7 +2,7 @@
 
 use notification_core::opt_out::OptOutRepository;
 use rootcause::Report;
-use rox_user_id::{email::Email, lowercased::Lowercase, user_id::RoxUserIdStr};
+use rox_user_id::user_id::RoxUserIdStr;
 use sqlx::PgPool;
 
 /// Adapter for the `user_mute_notification` and
@@ -38,13 +38,16 @@ impl OptOutRepository for PgOptOutRepository {
         Ok(())
     }
 
-    async fn unsubscribe_email(&self, email: Email<Lowercase<'_>>) -> Result<(), Report> {
+    async fn unsubscribe_email(&self, user: RoxUserIdStr<'_>) -> Result<(), Report> {
         sqlx::query!(
             r#"
-        INSERT INTO notification_email_unsubscribe (email) VALUES ($1)
+        INSERT INTO notification_email_unsubscribe (email)
+        VALUES (LOWER(COALESCE((SELECT email FROM "User" WHERE id = $1), $2)))
         ON CONFLICT (email) DO NOTHING
         "#,
-            email.as_ref()
+            user.as_ref(),
+            // Without an account, the address is the one in the id.
+            user.email_str(),
         )
         .execute(&self.0)
         .await?;

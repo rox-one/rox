@@ -9,10 +9,6 @@ fn user(email: &str) -> RoxUserIdStr<'static> {
         .into_owned()
 }
 
-fn email(address: &str) -> Email<Lowercase<'_>> {
-    Email::parse_from_str(address).unwrap().lowercase()
-}
-
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn mute_all_is_idempotent_and_read_by_delivery(pool: PgPool) -> Result<(), Report> {
     let repo = PgOptOutRepository(pool.clone());
@@ -64,8 +60,8 @@ async fn unmute_all_removes_only_that_user(pool: PgPool) -> Result<(), Report> {
 )]
 async fn unsubscribe_email_stores_the_lowercase_address_once(pool: PgPool) -> Result<(), Report> {
     let repo = PgOptOutRepository(pool.clone());
-    repo.unsubscribe_email(email("A@example.com")).await?;
-    repo.unsubscribe_email(email("NeW@example.com")).await?;
+    repo.unsubscribe_email(user("A@example.com")).await?;
+    repo.unsubscribe_email(user("NeW@example.com")).await?;
 
     let emails =
         sqlx::query_scalar!("SELECT email FROM notification_email_unsubscribe ORDER BY email")
