@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 391
 title: "fix(documents): know starter documents and bots by their earlier names"
 date: 2026-12-30
 area: "documents"
@@ -25,7 +25,7 @@ source: written
 
 # fix(documents): know starter documents and bots by their earlier names
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#391](https://github.com/rox-one/rox/pull/391).
 
 ## Symptom
 
