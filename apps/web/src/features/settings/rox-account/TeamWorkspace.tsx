@@ -1,7 +1,10 @@
 import { formatLocale, t } from '@app/lib/i18n';
+import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { invalidateAfterJoiningTeam } from '@queries/team/teams';
 import { Button } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
+import { match } from 'ts-pattern';
 import {
   SettingsCard,
   SettingsPage,
@@ -15,6 +18,25 @@ import {
 } from './AccountScopeContext';
 import type { TeamWorkspaceSnapshot } from './types';
 import { formatBytes, projectSafeTeamWorkspace } from './types';
+
+function refusalText(error: unknown) {
+  const code = error instanceof Error && 'code' in error ? error.code : '';
+  return match(code)
+    .with('invalid_invite', 'invite_expired', 'invite_exhausted', () =>
+      t('roxAccount.teamWorkspaceErrorInvite')
+    )
+    .with('handle_taken', 'invalid_handle', () =>
+      t('roxAccount.teamWorkspaceErrorHandle')
+    )
+    .with('already_in_team', () => t('roxAccount.teamWorkspaceErrorInTeam'))
+    .with('applicant_already_in_team', () =>
+      t('roxAccount.teamWorkspaceErrorApplicantInTeam')
+    )
+    .with('coordinated_billing_required', () =>
+      t('roxAccount.teamWorkspaceErrorBilling')
+    )
+    .otherwise(() => t('roxAccount.teamWorkspaceErrorGeneric'));
+}
 
 export function TeamWorkspace() {
   const scope = useAccountScope();
@@ -46,15 +68,16 @@ export function TeamWorkspace() {
     setBusy(true);
     const req = scope.beginScopedRequest();
     try {
-      const created = await scope
-        .client()
-        .createTeam(req.context, { name, handle });
+      await scope.client().createTeam(req.context, { name, handle });
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal(projectSafeTeamWorkspace(created));
         setCreateName('');
         setCreateHandle('');
       }
+    } catch (error) {
+      if (!req.context.signal.aborted) toast.failure(refusalText(error));
     } finally {
+      // Also after a failure: the server may have added the person already.
+      invalidateAfterJoiningTeam();
       req.finish();
       setBusy(false);
     }
@@ -66,12 +89,15 @@ export function TeamWorkspace() {
     setBusy(true);
     const req = scope.beginScopedRequest();
     try {
-      const joined = await scope.client().joinTeam(req.context, code);
+      await scope.client().joinTeam(req.context, code);
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal(projectSafeTeamWorkspace(joined));
         setJoinInvite('');
       }
+    } catch (error) {
+      if (!req.context.signal.aborted) toast.failure(refusalText(error));
     } finally {
+      // Also after a failure: the server may have added the person already.
+      invalidateAfterJoiningTeam();
       req.finish();
       setBusy(false);
     }
@@ -95,10 +121,17 @@ export function TeamWorkspace() {
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         query.mutateLocal(projectSafeTeamWorkspace(updated));
       }
+    } catch (error) {
+      if (!req.context.signal.aborted) toast.failure(refusalText(error));
     } finally {
       req.finish();
       setBusy(false);
     }
+  };
+
+  const copyInvite = async (url: string) => {
+    await navigator.clipboard.writeText(url);
+    setCopiedInvite(true);
   };
 
   return (
@@ -216,6 +249,8 @@ export function TeamWorkspace() {
           {(workspace) => {
             const inviteUrl = () =>
               `https://rox.one/@${workspace().handle}/join/${workspace().inviteCode}`;
+            const reviewsApplications = () =>
+              workspace().viewerRole !== 'member';
 
             return (
               <>
@@ -265,84 +300,89 @@ export function TeamWorkspace() {
                   </SettingsCard>
                 </SettingsSection>
 
-                <SettingsSection
-                  title={t('roxAccount.teamWorkspaceInviteSection')}
-                >
-                  <SettingsCard>
-                    <SettingsRow
-                      stackOnNarrow
-                      label={t('roxAccount.teamWorkspaceInviteLinkLabel')}
-                      description={inviteUrl()}
-                    >
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          fireAndForget(
-                            Promise.resolve(
-                              navigator.clipboard?.writeText(inviteUrl())
-                            ),
-                            'rox-copy-team-invite'
-                          );
-                          setCopiedInvite(true);
-                        }}
-                      >
-                        {copiedInvite()
-                          ? t('roxAccount.copied')
-                          : t('roxAccount.copy')}
-                      </Button>
-                    </SettingsRow>
-                    <SettingsRow
-                      label={t('roxAccount.teamWorkspaceApplicationsLabel')}
-                    />
-                    <For
-                      each={workspace().applications}
-                      fallback={
-                        <SettingsRow
-                          label={t('roxAccount.teamWorkspaceNoApplications')}
-                          muted
-                        />
-                      }
-                    >
-                      {(app) => (
+                <Show when={workspace().inviteCode || reviewsApplications()}>
+                  <SettingsSection
+                    title={t('roxAccount.teamWorkspaceInviteSection')}
+                  >
+                    <SettingsCard>
+                      <Show when={workspace().inviteCode}>
                         <SettingsRow
                           stackOnNarrow
-                          label={`${app.displayName} (@${app.handle})`}
-                          description={app.note ?? app.requestedAt}
+                          label={t('roxAccount.teamWorkspaceInviteLinkLabel')}
+                          description={inviteUrl()}
                         >
-                          <div class="flex items-center gap-2">
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              disabled={busy()}
-                              onClick={() =>
-                                fireAndForget(
-                                  handleApplication(app.id, 'approve'),
-                                  'rox-approve-join'
-                                )
-                              }
-                            >
-                              {t('roxAccount.teamWorkspaceApprove')}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={busy()}
-                              onClick={() =>
-                                fireAndForget(
-                                  handleApplication(app.id, 'reject'),
-                                  'rox-reject-join'
-                                )
-                              }
-                            >
-                              {t('roxAccount.teamWorkspaceReject')}
-                            </Button>
-                          </div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              fireAndForget(
+                                copyInvite(inviteUrl()),
+                                'rox-copy-team-invite'
+                              )
+                            }
+                          >
+                            {copiedInvite()
+                              ? t('roxAccount.copied')
+                              : t('roxAccount.copy')}
+                          </Button>
                         </SettingsRow>
-                      )}
-                    </For>
-                  </SettingsCard>
-                </SettingsSection>
+                      </Show>
+                      <Show when={reviewsApplications()}>
+                        <SettingsRow
+                          label={t('roxAccount.teamWorkspaceApplicationsLabel')}
+                        />
+                        <For
+                          each={workspace().applications}
+                          fallback={
+                            <SettingsRow
+                              label={t(
+                                'roxAccount.teamWorkspaceNoApplications'
+                              )}
+                              muted
+                            />
+                          }
+                        >
+                          {(app) => (
+                            <SettingsRow
+                              stackOnNarrow
+                              label={`${app.displayName} (@${app.handle})`}
+                              description={app.note ?? app.requestedAt}
+                            >
+                              <div class="flex items-center gap-2">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={busy()}
+                                  onClick={() =>
+                                    fireAndForget(
+                                      handleApplication(app.id, 'approve'),
+                                      'rox-approve-join'
+                                    )
+                                  }
+                                >
+                                  {t('roxAccount.teamWorkspaceApprove')}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={busy()}
+                                  onClick={() =>
+                                    fireAndForget(
+                                      handleApplication(app.id, 'reject'),
+                                      'rox-reject-join'
+                                    )
+                                  }
+                                >
+                                  {t('roxAccount.teamWorkspaceReject')}
+                                </Button>
+                              </div>
+                            </SettingsRow>
+                          )}
+                        </For>
+                      </Show>
+                    </SettingsCard>
+                  </SettingsSection>
+                </Show>
 
                 <SettingsSection
                   title={t('roxAccount.teamWorkspaceDriveSection')}

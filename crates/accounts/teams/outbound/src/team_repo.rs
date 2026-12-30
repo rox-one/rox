@@ -1834,7 +1834,7 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
         })
     }
 
-    #[tracing::instrument(skip(self), err)]
+    #[tracing::instrument(skip(self, user_id), err)]
     async fn get_user_teams(&self, user_id: &RoxUserIdStr<'_>) -> Result<Vec<Team>, TeamError> {
         let mut teams = sqlx::query!(
             r#"
