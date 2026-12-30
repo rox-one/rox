@@ -48,7 +48,7 @@ export function redactLinkTokens(value: string): string {
       /((?:[?&]|%(?:25)*(?:3F|26))pair(?:=|%(?:25)*3D))[^&%#\s"']+/gi,
       '$1:pairingCode'
     )
-    .replace(/(\/link-device(?:#|%23))[^\s"']+/gi, '$1:deviceCode')
+    .replace(/((?:\/|%2F)link-device(?:#|%23))[^\s"']+/gi, '$1:deviceCode')
     .replace(/(\/harness-pairings\/)[^/?#\s"']+/g, '$1:pairingCode')
     .replace(
       /((?:https?|wss?):\/\/(?:[\w-]+\.)*browser\.run)[/?#][^\s"'<>]*/gi,

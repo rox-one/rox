@@ -551,10 +551,7 @@ pub(in crate::api) async fn complete(
         ));
     };
     let requests = DeviceSignInRequests::new(ctx.db.clone());
-    let taken = requests
-        .take(&hash(secret))
-        .await
-        .map_err(storage_failed)?;
+    let taken = requests.take(&hash(secret)).await.map_err(storage_failed)?;
 
     let span = tracing::Span::current();
     let status = match taken {

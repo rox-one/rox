@@ -1,5 +1,5 @@
-import { createDeviceApproval } from '@app/features/device-sign-in/primitives/device-approval';
 import { ThisDeviceCode } from '@app/features/device-sign-in/components/this-device-code';
+import { createDeviceApproval } from '@app/features/device-sign-in/primitives/device-approval';
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, type JSX, Match, onMount, Show, Switch } from 'solid-js';

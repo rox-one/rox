@@ -1,5 +1,5 @@
-import type { DeviceApprovalState } from '@app/features/device-sign-in/primitives/device-approval';
 import { ThisDeviceCode } from '@app/features/device-sign-in/components/this-device-code';
+import type { DeviceApprovalState } from '@app/features/device-sign-in/primitives/device-approval';
 import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import { Match, Show, Switch } from 'solid-js';
