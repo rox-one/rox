@@ -291,7 +291,7 @@ function BuilderCanvas(
     rules: () => GateRules | null,
     onChange: (rules: GateRules | null) => void
   ) => (
-    <div class="flex flex-col gap-2 rounded-lg border border-edge-muted bg-surface p-3">
+    <div class="flex flex-col gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-surface)) p-3">
       {
         // Rendered once per opening, its props read live: a save must not
         // remount the editor and drop a condition still being filled.
@@ -738,7 +738,7 @@ function BuilderCanvas(
               {(notice) => (
                 <p
                   role="status"
-                  class="rounded-lg border border-edge-muted bg-panel px-3 py-2 text-sm text-ink-muted"
+                  class="rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-sm text-ink-muted"
                 >
                   {notice()}
                 </p>

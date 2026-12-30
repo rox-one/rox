@@ -64,6 +64,7 @@ function PreviewItem(props: {
         activeStyle={props.style.activeGlyph}
         itemId={props.item.id}
         iconSet={props.style.iconSet}
+        isometricLook={props.style.isometricLook}
         size={spec().icon * PREVIEW_SCALE}
       />
       <Show when={spec().labelSize > 0}>

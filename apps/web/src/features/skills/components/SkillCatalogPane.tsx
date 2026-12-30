@@ -3,6 +3,7 @@ import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import type { RegisteredSkillSummary } from '@service-storage/skills';
 import {
+  Badge,
   Button,
   cn,
   EmptyStatePanel,
@@ -14,9 +15,13 @@ import {
 import { For, Match, Show, Switch } from 'solid-js';
 import { skillDisplayText } from '../core/builtin-skills';
 import {
+  SKILL_HARNESS_FILTERS,
+  type SkillHarnessCounts,
+  type SkillHarnessFilter,
   SKILLS_FILTER_TABS,
   type SkillsFilterTab,
   type SkillsTabCounts,
+  skillHarnessOf,
 } from '../core/skills-catalog';
 import { ScopeIcon, ScopeLabel } from './skill-scope';
 
@@ -28,6 +33,13 @@ const TAB_LABEL_KEYS = {
   team: 'skills.tabTeam',
 } as const satisfies Record<SkillsFilterTab, string>;
 
+const HARNESS_LABEL_KEYS = {
+  all: 'skills.harnessAll',
+  omp: 'skills.harnessOmp',
+  agy: 'skills.harnessAgy',
+  codex: 'skills.harnessCodex',
+} as const satisfies Record<SkillHarnessFilter, string>;
+
 export const skillsTabLabel = (tab: SkillsFilterTab): string =>
   t(TAB_LABEL_KEYS[tab]);
 
@@ -36,12 +48,15 @@ export function SkillCatalogPane(props: {
   counts: SkillsTabCounts;
   tab: SkillsFilterTab;
   query: string;
+  harness?: SkillHarnessFilter;
+  harnessCounts?: SkillHarnessCounts;
   selectedSkillId: string | undefined;
   loading: boolean;
   error: boolean;
   togglingId: string | undefined;
   onTabChange: (tab: SkillsFilterTab) => void;
   onQueryChange: (query: string) => void;
+  onHarnessChange?: (harness: SkillHarnessFilter) => void;
   onSelectSkill: (skillId: string) => void;
   onToggleSkill: (skillId: string, enabled: boolean) => void;
   onOpenNewSkill: () => void;
@@ -52,6 +67,7 @@ export function SkillCatalogPane(props: {
   const showAll = () => {
     props.onQueryChange('');
     props.onTabChange('all');
+    props.onHarnessChange?.('all');
   };
 
   return (
@@ -103,6 +119,40 @@ export function SkillCatalogPane(props: {
             }))}
           />
         </div>
+        <Show when={props.onHarnessChange}>
+          {(onChange) => (
+            <div
+              role="group"
+              aria-label={t('skills.harnessFilterLabel')}
+              class="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 scrollbar-hidden"
+            >
+              <For each={SKILL_HARNESS_FILTERS}>
+                {(value) => {
+                  const active = () => (props.harness ?? 'all') === value;
+                  const count = () => props.harnessCounts?.[value];
+                  return (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant={active() ? 'secondary' : 'ghost'}
+                      aria-pressed={active()}
+                      class="shrink-0 rounded-full"
+                      data-testid={`skills-harness-pill-${value}`}
+                      onClick={() => onChange()(value)}
+                    >
+                      <span>{t(HARNESS_LABEL_KEYS[value])}</span>
+                      <Show when={count() !== undefined}>
+                        <span class="text-[10px] text-ink-muted tabular-nums">
+                          {count()}
+                        </span>
+                      </Show>
+                    </Button>
+                  );
+                }}
+              </For>
+            </div>
+          )}
+        </Show>
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3 touch:pb-[calc(max(var(--safe-bottom,0px),var(--mobile-content-inset-bottom,0px))+16px)]">
@@ -181,6 +231,7 @@ function SkillRow(props: {
   onToggle: (enabled: boolean) => void;
 }) {
   const text = () => skillDisplayText(props.skill, interfaceLanguage());
+  const harness = () => skillHarnessOf(props.skill);
   return (
     <li
       class={cn(
@@ -211,7 +262,17 @@ function SkillRow(props: {
         <span class="mt-0.5 line-clamp-2 text-[11px] leading-4 text-ink-muted">
           {text().description}
         </span>
-        <span class="mt-1 flex flex-wrap gap-x-2 text-[11px] leading-4 text-ink-muted">
+        <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-muted">
+          <code class="rounded bg-inset px-1.5 py-0.5 font-mono text-[10px] leading-3 text-ink-muted">
+            {`$${props.skill.slug}`}
+          </code>
+          <Show when={harness()}>
+            {(value) => (
+              <Badge size="xs" variant="secondary">
+                {t(HARNESS_LABEL_KEYS[value()])}
+              </Badge>
+            )}
+          </Show>
           <ScopeLabel scopeKind={props.skill.scopeKind} />
           <Show when={props.skill.activeBindingsCount > 0}>
             <span>

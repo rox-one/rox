@@ -58,7 +58,15 @@ export function HelpMenu() {
           action
           caption={t('nav.help')}
           shortcut={shortcut}
-          glyph={<NavGlyph icon={QuestionIcon} size={ACTION_GLYPH_SIZE} />}
+          glyph={
+            <NavGlyph
+              icon={QuestionIcon}
+              itemId="help"
+              iconSet={frame.style().iconSet}
+              isometricLook={frame.style().isometricLook}
+              size={ACTION_GLYPH_SIZE}
+            />
+          }
         />
       </Dropdown.Trigger>
       <Dropdown.Content class="min-w-56">

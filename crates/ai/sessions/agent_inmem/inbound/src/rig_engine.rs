@@ -37,6 +37,7 @@ use extensions::inbound::agent_tools::ports::{
     Caller as ExtensionCaller, ExtensionManagement, PackageAgentContext, PackageMcpServer,
 };
 use extensions::inbound::agent_tools::{PackageToolSource, WithPackageTools};
+use extensions::inbound::personal_action_tools::PersonalActionSource;
 use futures::FutureExt as _;
 use memory_core::MemoryService;
 use model_owner::Owner;
@@ -144,6 +145,7 @@ pub struct RigTurnEngine<Memory> {
     gate: Arc<dyn NativeToolGate>,
     /// Lists the owner's extension package tools per turn; `None` offers none.
     extension_tools: Option<PackageToolSource>,
+    personal_actions: Option<PersonalActionSource>,
     /// Loads the owner's extension instructions, skills, and MCP servers per turn.
     extension_context: Option<Arc<dyn ExtensionManagement>>,
     /// Attaches allow-listed extension MCP servers to a turn when configured.
@@ -176,6 +178,7 @@ impl<Memory: MemoryService> RigTurnEngine<Memory> {
             tool_context,
             gate: Arc::new(UngatedNativeTools),
             extension_tools: None,
+            personal_actions: None,
             extension_context: None,
             extension_mcp_attacher: None,
             experiments: Arc::new(StaticExperiments::default()),
@@ -232,6 +235,13 @@ impl<Memory: MemoryService> RigTurnEngine<Memory> {
     #[must_use]
     pub fn with_extension_tools(mut self, source: PackageToolSource) -> Self {
         self.extension_tools = Some(source);
+        self
+    }
+
+    /// Enable the tightly scoped personal recipe interpreter for direct owner turns.
+    #[must_use]
+    pub fn with_personal_actions(mut self, source: PersonalActionSource) -> Self {
+        self.personal_actions = Some(source);
         self
     }
 
@@ -664,6 +674,7 @@ impl<Memory: MemoryService> TurnEngine for RigTurnEngine<Memory> {
         let tool_context = self.tool_context.clone();
         let gate = Arc::clone(&self.gate);
         let extension_tools = self.extension_tools.clone();
+        let personal_actions = self.personal_actions.clone();
         let extension_context = self.extension_context.clone();
         let extension_mcp_attacher = self.extension_mcp_attacher.clone();
         let experiments_resolver = Arc::clone(&self.experiments);
@@ -748,6 +759,7 @@ impl<Memory: MemoryService> TurnEngine for RigTurnEngine<Memory> {
                     tool_context,
                     gate,
                     extension_tools,
+                    personal_actions,
                     extension_context,
                     extension_mcp_attacher,
                     experiments,
@@ -1037,6 +1049,7 @@ async fn drive_turn(
     base_context: ToolServiceContext,
     gate: Arc<dyn NativeToolGate>,
     extension_tools: Option<PackageToolSource>,
+    personal_actions: Option<PersonalActionSource>,
     extension_context: Option<Arc<dyn ExtensionManagement>>,
     extension_mcp_attacher: Option<Arc<dyn ExtensionMcpAttacher>>,
     experiments: AgentExperiments,
@@ -1597,6 +1610,18 @@ async fn drive_turn(
             },
             None => toolset,
         };
+    // Only a direct visible owner conversation can be offered personal actions.
+    // The source verifies the actual current persisted prompter, action id,
+    // bot, origin, selected personal profile, scope and safe mode again.
+    let toolset = match (personal_actions, action_id) {
+        (Some(source), Some(action))
+            if purpose == agent_inmem_core::engine::TurnPurpose::Conversation
+                && delivery == ReplyDelivery::Streamed && !delegating =>
+        {
+            source.for_turn(toolset, owner.clone(), session_id.as_uuid(), action.as_uuid()).await
+        }
+        _ => toolset,
+    };
     // Most of Rox's tools go out by name only; the model loads the rest.
     let toolset: Arc<dyn AiToolSet<_> + Send + Sync> =
         Arc::new(DeferredToolSet::new(toolset, deferred));

@@ -83,6 +83,7 @@ export const SearchRailButton = () => {
             icon={MagnifyingGlassIcon}
             itemId="search"
             iconSet={frame.style().iconSet}
+            isometricLook={frame.style().isometricLook}
             size={ACTION_GLYPH_SIZE}
           />
         }

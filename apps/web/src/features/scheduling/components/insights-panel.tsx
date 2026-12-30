@@ -277,7 +277,7 @@ function TrendChart(props: { days: InsightDay[] }) {
           <summary class="w-fit rounded py-1 focus-visible:outline-2 focus-visible:outline-ink">
             {t('scheduling.chartViewDailyData')}
           </summary>
-          <div class="mt-2 max-h-60 overflow-auto rounded-lg border border-edge-muted">
+          <div class="mt-2 max-h-60 overflow-auto rounded-lg border border-card-line bg-card-fill">
             <table class="w-full text-left tabular-nums">
               <caption class="sr-only">
                 {t('scheduling.chartDailyTotalsCaption')}

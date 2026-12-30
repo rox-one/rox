@@ -14,23 +14,26 @@ use std::{
 use clap::Parser;
 use notification_outbound::retention::PgNotificationRetentionRepository;
 use rootcause::bail;
-use rootcause::prelude::{Report, ResultExt as _};
+use rootcause::prelude::{IntoRootcause as _, Report, ResultExt as _};
 use rox_env_var::env_vars;
 use rox_event_broker_outbound::{
     kafka_event_publisher::KafkaEventPublisher, spawner::GlobalSpawner,
 };
+use service_urls::StaticFileServiceUrl;
 use sqlx::PgPool;
+use static_file_service_client::StaticFileServiceClient;
 
 use domain::{Bounds, Due, Erased, Job, JobReport, Mode};
 use inbound::Cli;
 use outbound::{
-    EventBroker, chats, crm_trash, documents, email_attachments, link_attempts, notifications,
-    projects, session,
+    EventBroker, chats, crm_trash, documents, email_attachments, email_pictures, link_attempts,
+    notifications, projects, session,
 };
 
 env_vars! {
     struct DatabaseUrl;
     struct KafkaBrokers;
+    struct InternalAuthKey;
 }
 
 /// How far this machine's clock may be from the database's in an erasing run.
@@ -170,6 +173,7 @@ async fn due(job: Job, pool: &PgPool, bounds: &Bounds) -> Result<Due, Report> {
         Job::Notifications => notifications::due(pool, bounds).await,
         Job::LinkAttempts => link_attempts::due(pool, bounds).await,
         Job::EmailAttachments => email_attachments::due(pool, bounds).await,
+        Job::EmailPictures => email_pictures::due(pool, bounds).await,
     }
 }
 
@@ -193,6 +197,14 @@ async fn erase(job: Job, pool: &PgPool, bounds: &Bounds) -> Result<(Erased, bool
             let queue = sqs_client::SQS::new(rox_aws_config::sqs_client().await)
                 .sfs_delete_queue(rox_queues::SfsDeleteQueue::new().as_ref());
             email_attachments::erase(pool, &queue, bounds).await?
+        }
+        Job::EmailPictures => {
+            let files = StaticFileServiceClient::try_new_without_redirects(
+                InternalAuthKey::new()?.as_ref().to_owned(),
+                StaticFileServiceUrl::new()?.to_string(),
+            )
+            .into_rootcause()?;
+            email_pictures::erase(pool, &files, bounds).await?
         }
     };
     Ok((erased, true))

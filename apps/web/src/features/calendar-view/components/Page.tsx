@@ -13,6 +13,7 @@ import {
   useCalendarView,
 } from '@app/features/calendar/components/CalendarViewContext';
 import { calendarSelectionToEditorInitialValues } from '@app/features/calendar/components/composer/event-form-model';
+import { ICloudEventDialog } from '@app/features/calendar/components/ICloudEventDialog';
 import { useCalendarComposerHost } from '@app/features/calendar/context/calendar-composer-host-context';
 import {
   COMPOSER_PREVIEW_ID,
@@ -29,6 +30,7 @@ import { useCalendarTaskFlags } from '@app/features/calendar/hooks/use-calendar-
 import { useCalendarTimeGridHoverIndicator } from '@app/features/calendar/hooks/use-calendar-time-grid-hover-indicator';
 import { useCalendarSessionsFlag } from '@app/features/calendar/hooks/use-calendar-ui-flag';
 import { useCreatingEventIds } from '@app/features/calendar/hooks/use-creating-event-ids';
+import { useICloudEvents } from '@app/features/calendar/hooks/use-icloud-events';
 import {
   teamOooSourceOwnerId,
   useTeamOooEvents,
@@ -82,6 +84,7 @@ import {
   useUpdateCalendarEventMutation,
 } from '@queries/calendar/mutations';
 import { createCalendarOccurrenceQueryRange } from '@queries/calendar/occurrences';
+import type { ICloudEvent } from '@service-email/icloud-calendar';
 import { Button } from '@ui';
 import { parseISO } from 'date-fns';
 import {
@@ -314,6 +317,29 @@ export function Page(props: {
     grid.api() !== undefined;
   const isPhoneMonth = () =>
     isMobile() && pager.periodView() === 'dayGridMonth';
+  const icloud = useICloudEvents(
+    () => {
+      const current = range();
+      return {
+        startsAt: current.start,
+        endsAt: current.end,
+        startDate: current.startDate,
+        endDate: current.endDate,
+        floatingZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      };
+    },
+    () => isActive()
+  );
+  const [icloudEvent, setICloudEvent] = createSignal<ICloudEvent | null>(null);
+  createEffect(() => {
+    const selected = icloudEvent();
+    if (
+      selected &&
+      (!isActive() ||
+        !icloud.result()?.events.some((event) => event.id === selected.id))
+    )
+      setICloudEvent(null);
+  });
   const dateInfo = createMemo(() => pager.pageDateInfo(props.id));
   const [pageElement, setPageElement] = createSignal<HTMLDivElement>();
   const [renderedGrid, setRenderedGrid] =
@@ -589,6 +615,18 @@ export function Page(props: {
     get eventsById() {
       return eventsById();
     },
+    get icloudEvents() {
+      return isActive() && !isPhoneMonth()
+        ? (icloud.result()?.events ?? [])
+        : [];
+    },
+    onICloudEventSelect(event) {
+      if (!isActive()) return;
+      calendarView.closeEventDetails();
+      sessions()?.closeDetails();
+      taskFlags.close();
+      setICloudEvent(event);
+    },
     get initialScrollTop() {
       return pager.scrollTop();
     },
@@ -697,12 +735,47 @@ export function Page(props: {
       aria-busy={data.isLoading() || loadingDecorationBlocking()}
     >
       <Show
+        when={
+          isActive() &&
+          (icloud.error() ||
+            icloud.reauth() ||
+            icloud.unreadable() > 0 ||
+            icloud.partialCoverage() ||
+            icloud.syncPending() ||
+            icloud.loading())
+        }
+      >
+        <div
+          role="status"
+          class="absolute right-2 top-2 z-20 rounded-md border border-edge bg-panel px-2 py-1 text-xs text-ink-muted pointer-events-none"
+        >
+          {icloud.error()
+            ? t('calendar.icloudUnavailable')
+            : icloud.reauth()
+              ? t('calendar.icloudReauth')
+              : icloud.unreadable() > 0
+                ? t('calendar.icloudUnsupported')
+                : icloud.syncPending() || icloud.loading()
+                  ? t('calendar.icloudPending')
+                  : t('calendar.icloudPartial')}
+        </div>
+      </Show>
+      <ICloudEventDialog
+        event={icloudEvent()}
+        writesEnabled={icloud.writesEnabled()}
+        onClose={() => setICloudEvent(null)}
+      />
+      <Show
         when={!isPhoneMonth()}
         fallback={
           <PhoneMonthBars
             range={dateInfo()}
             initialDate={props.initialDate}
             events={visibleEvents()}
+            icloudEvents={isActive() ? (icloud.result()?.events ?? []) : []}
+            onICloudSelect={(event) => {
+              if (isActive()) setICloudEvent(event);
+            }}
             tasks={taskFlags}
             loading={!data.occurrencesQuery.isError && data.isLoading()}
             timeFormat={calendarView.displaySettings.timeFormat}

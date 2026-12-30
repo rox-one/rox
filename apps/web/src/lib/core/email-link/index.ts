@@ -45,7 +45,7 @@ import type {
 import type { UseQueryResult } from '@tanstack/solid-query';
 import type { DialogHandle } from '@ui';
 import { isToday, isTomorrow } from 'date-fns';
-import { err, okAsync, ResultAsync } from 'neverthrow';
+import { err, ok, okAsync, ResultAsync } from 'neverthrow';
 import { batch, createMemo, createSignal, getOwner } from 'solid-js';
 import { match } from 'ts-pattern';
 import { inboxAuthorizationUrl, yandexAuthorizationUrl } from './consent';
@@ -186,6 +186,53 @@ function initEmailLink(
     }
     return okAsync<string, EmailInitError>(initResult.value.link_id);
   });
+}
+
+type YandexFinishError =
+  | { tag: 'PaymentRequired' }
+  | { tag: 'Changed' }
+  | { tag: 'Unavailable' }
+  | { tag: 'Failed' };
+
+/** Finish only through the dedicated, owner-authenticated activation RPC. */
+function finishYandexLink(
+  requestId: string,
+  completionToken: string
+): ResultAsync<string, YandexFinishError> {
+  const viewer = currentQueryAccount();
+  const failed = (): YandexFinishError => ({ tag: 'Failed' });
+  const activate = async () => {
+    if (
+      !requestId.trim() || !completionToken.trim() || !isCurrentQueryAccount(viewer)
+    ) return err<string, YandexFinishError>(failed());
+    const request = { requestId, completionToken };
+    let result = await emailClient.finishYandexLink(request);
+    // The operation has an owner-bound reservation/receipt. Replay a transient
+    // failure once with the identical proof, never with a new attempt.
+    if (
+      result.isErr() &&
+      result.error.some((e) => e.code === 'connection_unavailable') &&
+      isCurrentQueryAccount(viewer)
+    ) {
+      result = await emailClient.finishYandexLink(request);
+    }
+    if (!isCurrentQueryAccount(viewer))
+      return err<string, YandexFinishError>({ tag: 'Changed' });
+    if (result.isErr()) {
+      const codes = result.error.map((e) => e.code);
+      if (codes.some((code) => code === 'payment_required' || code === 'PAYMENT_REQUIRED'))
+        return err<string, YandexFinishError>({ tag: 'PaymentRequired' });
+      if (codes.some((code) => ['connection_changed', 'conflict', 'provider_conflict', 'not_found'].includes(code)))
+        return err<string, YandexFinishError>({ tag: 'Changed' });
+      if (codes.some((code) => ['disabled', 'person_required', 'forbidden', 'connection_unavailable'].includes(code)))
+        return err<string, YandexFinishError>({ tag: 'Unavailable' });
+      return err<string, YandexFinishError>(failed());
+    }
+    if (typeof result.value?.linkId !== 'string' || !result.value.linkId.trim())
+      return err<string, YandexFinishError>(failed());
+    return ok<string, YandexFinishError>(result.value.linkId);
+  };
+  return ResultAsync.fromPromise(activate(), failed).andThen((result) => result);
 }
 
 /**
@@ -338,7 +385,7 @@ export function useAddInboxFlow() {
   prefetchEmailConnectionProviders();
   const initGmailLink = useInitGmailLink();
   const initOutlookLink = useInitOutlookLink();
-  const { query, initEmailLink } = useEmailLinks();
+  const { query, initEmailLink, finishYandexLink } = useEmailLinks();
   const { showPaywall } = usePaywallState();
 
   const completeNativeLink = async (
@@ -482,6 +529,26 @@ export function useAddInboxFlow() {
       toast.alert(t('emailConnect.yandexPending'));
       return;
     }
+    if (provider === 'YANDEX' && auth.token) {
+      await finishYandexLink(result.value.link_id, auth.token).match(
+        async (connectedLinkId) => {
+          if (!isCurrentQueryAccount(viewer)) return;
+          await query.refetch();
+          if (isCurrentQueryAccount(viewer)) announceLinkedInbox(connectedLinkId, addition);
+        },
+        (error) => {
+          if (!isCurrentQueryAccount(viewer)) return;
+          if (error.tag === 'PaymentRequired') {
+            showPaywall(PaywallKey.MULTI_INBOX);
+            return;
+          }
+          toast.failure(t(error.tag === 'Unavailable'
+            ? 'emailConnect.yandexUnavailable'
+            : 'emailConnect.yandexNotCompleted'));
+        }
+      );
+      return;
+    }
     // The sheet hands back the callback's `token`: what proves this device
     // consented.
     await completeNativeLink(result.value.link_id, auth.token, false, addition);
@@ -573,9 +640,40 @@ export function useAddInboxFlow() {
   ): Promise<void> => {
     const viewer = currentQueryAccount();
     const scopes = options?.scopes ?? 'gmail';
+    let requestedProvider = options?.provider;
+    // The catalog owns the authentication mode. IMAP is still the persisted
+    // provider for both credential types, so settings/empty-state reconnects
+    // must not open a password form for an OAuth mailbox. Do not infer this
+    // from an address or from a caller's requested provider.
+    if (
+      options?.reconnectLinkId &&
+      (requestedProvider === 'IMAP' || requestedProvider === 'YANDEX')
+    ) {
+      if (!isCurrentQueryAccount(viewer)) return;
+      const refreshed = await query.refetch().catch(() => undefined);
+      if (!isCurrentQueryAccount(viewer)) return;
+      const link = refreshed?.isSuccess
+        ? refreshed.data?.links.find((candidate) =>
+            candidate.id === options?.reconnectLinkId)
+        : undefined;
+      const mode = link && 'imap_auth_mode' in link
+        ? link.imap_auth_mode
+        : undefined;
+      if (
+        !link || link.removing || link.provider !== 'IMAP' ||
+        link.rox_id !== viewer.userId ||
+        (mode !== undefined && mode !== 'PASSWORD' && mode !== 'YANDEX_OAUTH') ||
+        (requestedProvider === 'YANDEX' && mode !== 'YANDEX_OAUTH')
+      ) {
+        toast.failure(INBOX_CHANGED_MESSAGE);
+        return;
+      }
+      requestedProvider = mode === 'YANDEX_OAUTH' ? 'YANDEX' : 'IMAP';
+      options = { ...options, emailAddress: link.email_address };
+    }
     let connectingImap: Promise<void> | undefined;
     const provider =
-      options?.provider ??
+      requestedProvider ??
       (await selectEmailProvider(
         owner,
         scopes === 'gmail',
@@ -697,6 +795,12 @@ export function useEmailLinks() {
     isConnected: () => hasEmailLinks(query),
     initEmailLink: (args?: InitEmailLinkArgs) =>
       initEmailLink(args).map(async (linkId) => {
+        startEmailPolling();
+        await invalidations();
+        return linkId;
+      }),
+    finishYandexLink: (requestId: string, completionToken: string) =>
+      finishYandexLink(requestId, completionToken).map(async (linkId) => {
         startEmailPolling();
         await invalidations();
         return linkId;

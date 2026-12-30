@@ -102,7 +102,15 @@ function OpenDownloadsButton() {
         action
         caption={t('nav.downloads')}
         shortcut={shortcut}
-        glyph={<NavGlyph icon={DownloadIcon} size={ACTION_GLYPH_SIZE} />}
+        glyph={
+          <NavGlyph
+            icon={DownloadIcon}
+            itemId="download"
+            iconSet={frame.style().iconSet}
+            isometricLook={frame.style().isometricLook}
+            size={ACTION_GLYPH_SIZE}
+          />
+        }
       />
     </Button>
   );
@@ -208,6 +216,7 @@ export const FooterActions = (props: {
                 activeStyle={frame.style().activeGlyph}
                 itemId="settings"
                 iconSet={frame.style().iconSet}
+                isometricLook={frame.style().isometricLook}
                 size={ACTION_GLYPH_SIZE}
               />
             }

@@ -225,7 +225,7 @@ async fn revocation_uses_access_token_and_reports_provider_limitation() {
 }
 #[tokio::test]
 async fn encrypted_refresh_grant_cannot_be_opened_by_other_owner_or_generation() {
-    let kms = std::sync::Arc::new(rox_kms::fake::FakeKms::new());
+    let kms = std::sync::Arc::new(rox_kms::FakeKms::new());
     let cipher = YandexGrantCipher::new(kms, config().token_kms_key_id);
     let identity = YandexIdentity {
         subject: "provider-id".into(),
@@ -265,7 +265,7 @@ fn yandex_state_cannot_be_used_as_existing_account_link_state() {
 #[tokio::test]
 async fn sealed_pending_verifier_is_bound_to_attempt_owner_expiry_and_device() {
     let cipher = YandexGrantCipher::new(
-        std::sync::Arc::new(rox_kms::fake::FakeKms::new()),
+        std::sync::Arc::new(rox_kms::FakeKms::new()),
         config().token_kms_key_id,
     );
     let owner = Uuid::now_v7();
@@ -308,13 +308,16 @@ impl YandexGrantStore for RefreshStore {
         &self,
         owner: Uuid,
         link: Uuid,
+        sync_generation: i64,
         generation: i64,
     ) -> Result<YandexRefreshLease, YandexMailError> {
         let mut lease = self.lease.lock().unwrap();
-        if !lease
-            .as_ref()
-            .is_some_and(|l| l.owner == owner && l.link == link && l.generation == generation)
-        {
+        if !lease.as_ref().is_some_and(|l| {
+            l.owner == owner
+                && l.link == link
+                && l.sync_generation == sync_generation
+                && l.generation == generation
+        }) {
             return Err(YandexMailError::InvalidAttempt);
         }
         lease.take().ok_or(YandexMailError::InvalidAttempt)
@@ -358,7 +361,7 @@ async fn refreshed_access_is_returned_only_after_rotated_grant_commit() {
         .mount(&server)
         .await;
     let cipher = YandexGrantCipher::new(
-        std::sync::Arc::new(rox_kms::fake::FakeKms::new()),
+        std::sync::Arc::new(rox_kms::FakeKms::new()),
         config().token_kms_key_id,
     );
     let identity = YandexIdentity {
@@ -381,7 +384,9 @@ async fn refreshed_access_is_returned_only_after_rotated_grant_commit() {
             lease: Mutex::new(Some(YandexRefreshLease {
                 lease_id: Uuid::now_v7(),
                 owner: binding.owner,
+                owner_user_id: "macro|owner@example.com".into(),
                 link: binding.link,
+                sync_generation: 1,
                 generation: binding.generation,
                 device_id: binding.device_id,
                 identity: identity.clone(),
@@ -391,7 +396,15 @@ async fn refreshed_access_is_returned_only_after_rotated_grant_commit() {
             accept_commit,
         };
         let access = flow
-            .refresh_for_link(&store, &cipher, binding.owner, binding.link, 1, Utc::now())
+            .refresh_for_link(
+                &store,
+                &cipher,
+                binding.owner,
+                binding.link,
+                1,
+                1,
+                Utc::now(),
+            )
             .await;
         if accept_commit {
             assert_eq!(access.unwrap().access_token().expose(), "synthetic-access");

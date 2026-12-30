@@ -96,3 +96,54 @@ function resumeSavedStep(
     return teamSkipped ? 'routines' : 'team';
   return ONBOARDING_STEPS.find((step) => step === saved);
 }
+
+export type StepProgressOptions = {
+  /** Omit `personal` when the work inbox step was skipped. */
+  personalSkipped?: boolean;
+  /** Omit `team` when the viewer already belongs to a team. */
+  teamSkipped?: boolean;
+  /** Include `routines` only when routine suggestions are enabled. */
+  routinesEnabled?: boolean;
+};
+
+export type OnboardingProgressState = {
+  steps: OnboardingStep[];
+  current: OnboardingStep;
+  /** 0-based active index within `steps`. */
+  index: number;
+  total: number;
+};
+
+/** Returns the ordered steps actually shown to this user in onboarding. */
+export function visibleOnboardingSteps(
+  options: StepProgressOptions = {}
+): OnboardingStep[] {
+  return ONBOARDING_STEPS.filter((step) => {
+    if (step === 'personal' && options.personalSkipped) return false;
+    if (step === 'team' && options.teamSkipped) return false;
+    if (step === 'routines' && !options.routinesEnabled) return false;
+    return true;
+  });
+}
+
+/** Computes the active step position inside the dynamically filtered flow. */
+export function onboardingStepProgress(
+  current: OnboardingStep,
+  options: StepProgressOptions = {}
+): OnboardingProgressState {
+  const steps = visibleOnboardingSteps(options);
+  const rawIndex = steps.indexOf(current);
+  if (rawIndex >= 0) {
+    return { steps, current, index: rawIndex, total: steps.length };
+  }
+  const order = ONBOARDING_STEPS.indexOf(current);
+  const precedingCount = steps.filter(
+    (step) => ONBOARDING_STEPS.indexOf(step) < order
+  ).length;
+  return {
+    steps,
+    current,
+    index: Math.min(precedingCount, Math.max(0, steps.length - 1)),
+    total: steps.length,
+  };
+}

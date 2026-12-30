@@ -6,7 +6,7 @@ export default {
   openSettings: 'Open settings panel',
   goSearch: 'Go to search view',
   focusChat: 'Focus AI chat',
-  goTo: 'Go to a view: then h Home, i Notifications (Home without them), a Agents, e Email (Signal), s Sent, f Files, d Documents, t Tasks, j Projects, p Extensions, r Calendar, c Channels, o Customers; ? lists every letter, including those behind flags',
+  goTo: 'Go to a view (press R, then): h Home, i Notifications, a Agents, e Email (Signal), s Sent, f Drive, d Documents, t Tasks, j Projects, r Calendar, c Channels, l Calls, o Customers, b Contacts, w Knowledge base, q Passwords, m Scheduling, k Skills, p Extensions, 1 Routines, 3 Feed; ? lists every key',
   showShortcuts: 'Show shortcuts for the current view',
   splits: 'Splits',
   back: 'Go back in current split',

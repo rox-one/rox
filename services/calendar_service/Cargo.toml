@@ -38,6 +38,8 @@ email_links_outbound = { workspace = true }
 email_utils = { workspace = true }
 google_token = { workspace = true }
 rox_auth = { workspace = true }
+rox_kms = { workspace = true }
+zeroize = { workspace = true }
 rox_aws_config = { workspace = true }
 rox_config = { workspace = true }
 rox_cors = { workspace = true }
@@ -72,7 +74,7 @@ bots_outbound = {workspace = true, default-features = false}
 scheduled_action_outbound = {workspace = true, default-features = false}
 calendar_events_core = {workspace = true, features = ["gateway-refresh", "outlook", "schema", "postgres"], default-features = false}
 calendar_events_inbound = {workspace = true, features = ["gateway-refresh", "postgres"], default-features = false}
-calendar_events_outbound = {workspace = true, features = ["gateway-refresh", "google", "outlook", "postgres"], default-features = false}
+calendar_events_outbound = {workspace = true, features = ["gateway-refresh", "google", "outlook", "postgres", "icloud", "icloud-write"], default-features = false}
 calendar_scheduling_core = {workspace = true, features = ["schema"], default-features = false}
 calendar_scheduling_inbound = {workspace = true, features = ["postgres"], default-features = false}
 calendar_scheduling_outbound = {workspace = true, features = ["calendar", "postgres"], default-features = false}

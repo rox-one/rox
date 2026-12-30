@@ -52,7 +52,7 @@ export function DatabaseFormEditors(props: { databaseId: string }) {
     );
   return (
     <Show when={listed().length > 0}>
-      <div class="flex flex-col gap-1.5 rounded-lg border border-edge-muted bg-panel px-3 py-2 text-xs text-ink-muted">
+      <div class="flex flex-col gap-1.5 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-xs text-ink-muted">
         <p>
           Editors of these forms can also edit this database, its rows and
           columns. Change who edits a form in its sharing.

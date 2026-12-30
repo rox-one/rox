@@ -80,6 +80,7 @@ export const SidebarRailCreateButton = () => {
               icon={PlusIcon}
               itemId="create"
               iconSet={frame.style().iconSet}
+              isometricLook={frame.style().isometricLook}
               size={ACTION_GLYPH_SIZE}
             />
           </span>

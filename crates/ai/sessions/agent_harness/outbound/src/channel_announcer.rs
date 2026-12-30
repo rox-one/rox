@@ -55,6 +55,7 @@ use agent_harness_core::ports::SessionAnnouncer;
 const EMPTY_RESPONSE_FALLBACK: &str = "I wasn't able to come up with a response.";
 const CANCELLED_FALLBACK: &str = "I stopped before finishing that.";
 const ERROR_FALLBACK: &str = "Sorry — I ran into an error while responding.";
+const TURN_FAILED_REPLY: &str = "I ran into an error and stopped before finishing.";
 /// Introduces the agent's question when a turn stops to ask one. Only the
 /// session view can answer it, and the link ahead of every reply is how the
 /// reader gets there.
@@ -156,7 +157,16 @@ fn segments_body(
             (!has_prose && shown.is_empty()).then(|| EMPTY_RESPONSE_FALLBACK.to_owned())
         }
         Some(ReplyOutcome::Cancelled) => Some(CANCELLED_FALLBACK.to_owned()),
-        Some(ReplyOutcome::Failed) => Some(ERROR_FALLBACK.to_owned()),
+        Some(ReplyOutcome::Failed) => {
+            let already_reported = shown.last().is_some_and(|segment| {
+                matches!(
+                    segment,
+                    AgentReplySegment::Prose { markdown }
+                        if markdown.trim_end().ends_with(TURN_FAILED_REPLY)
+                )
+            });
+            (!already_reported).then(|| ERROR_FALLBACK.to_owned())
+        }
         Some(ReplyOutcome::NeedsInput { question }) => {
             shown.push(AgentReplySegment::Prose {
                 markdown: format!("{NEEDS_INPUT_LEAD}\n\n{question}"),

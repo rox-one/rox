@@ -268,7 +268,7 @@ function FileField(props: {
         }
       >
         {(url) => (
-          <div class="flex items-center gap-2 rounded-lg border border-edge-muted bg-panel px-3 py-2 text-sm">
+          <div class="flex items-center gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-sm">
             <Paperclip
               class="size-4 shrink-0 text-ink-muted"
               aria-hidden="true"

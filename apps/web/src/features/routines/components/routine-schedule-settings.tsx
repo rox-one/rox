@@ -566,7 +566,7 @@ export function RoutineSponsorshipConsent(props: {
       ref={props.ref}
       tabIndex={-1}
       aria-label={t('routinesUi.payConsent')}
-      class="grid min-w-0 gap-3 rounded-xl border border-edge-muted bg-control/40 px-4 py-3 text-sm"
+      class="grid min-w-0 gap-3 rounded-xl border border-card-line bg-card-fill mercury:bg-control/40 px-4 py-3 text-sm"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="grid min-w-0 gap-0.5">

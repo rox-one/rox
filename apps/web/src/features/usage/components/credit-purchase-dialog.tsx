@@ -92,7 +92,7 @@ export function CreditPurchaseDialog(props: {
               <InputGroup.Addon aria-hidden="true">$</InputGroup.Addon>
             </InputGroup>
           </Show>
-          <div class="rounded-xl border border-edge-muted p-4 text-sm text-ink">
+          <div class="rounded-xl border border-card-line bg-card-fill p-4 text-sm text-ink">
             <div class="flex justify-between gap-4">
               <span>
                 {props.sharedWithTeam

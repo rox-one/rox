@@ -77,6 +77,12 @@ pub trait LinkPurgeTransaction: Send {
         link_id: Uuid,
         ids: &[Uuid],
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
+    /// Delete every recipient's notifications about the selected threads: they
+    /// quote the sender, the subject and the start of the message.
+    fn delete_thread_notifications(
+        &mut self,
+        ids: &[Uuid],
+    ) -> impl Future<Output = anyhow::Result<u64>> + Send;
     /// Delete the selected threads, scoped to the link, returning actual affected rows.
     fn delete_thread_rows(
         &mut self,

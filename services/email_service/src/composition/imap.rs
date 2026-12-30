@@ -1,9 +1,20 @@
 //! The in-process IMAP engine: one per email process, on its own small pool.
 use crate::config::Config;
+use authentication_service_rpc::{
+    ErrorCode, ProviderTokens,
+    api::{RoxUserIdStr, YandexMailGrantBinding},
+    client::AuthRpcClient,
+};
 use imap_engine_core::ports::Notifier;
 use imap_engine_core::service::Engine;
 use imap_engine_core::service::RuntimePorts;
 use imap_engine_core::service::VerificationScopeKey;
+use imap_engine_core::{
+    models::{Binding, Error, GrantGeneration, Secret, SyncGeneration},
+    oauth_credentials::{
+        OAuthAccessResolver, OAuthGrantReference, OAuthProvider, ResolvedOAuthAccess,
+    },
+};
 use imap_engine_outbound::crypto::KmsCipher;
 use imap_engine_outbound::discovery::MailDiscovery;
 use imap_engine_outbound::network::Connector;
@@ -22,20 +33,68 @@ const ENGINE_POOL_CONNECTIONS: u32 = 10;
 /// Idle engine connections close well before the scheduler's next poll.
 const ENGINE_POOL_IDLE: Duration = Duration::from_secs(10);
 
+/// The active-token request runs over the existing authenticated internal RPC.
+struct YandexGrantResolver(AuthRpcClient);
+
+#[async_trait::async_trait]
+impl OAuthAccessResolver for YandexGrantResolver {
+    async fn resolve(&self, reference: &OAuthGrantReference) -> Result<ResolvedOAuthAccess, Error> {
+        let owner = RoxUserIdStr::try_from(reference.owner_user_id.clone())
+            .map_err(|_| Error::Forbidden)?;
+        if owner.to_string() != reference.owner_user_id {
+            return Err(Error::Forbidden);
+        }
+        let mut token = self
+            .0
+            .yandex_mail_access_token(YandexMailGrantBinding {
+                owner_user_id: owner,
+                link_id: reference.binding.link_id,
+                sync_generation: reference.binding.sync_generation.get(),
+                grant_generation: reference.binding.grant_generation.get(),
+            })
+            .await
+            .map_err(|error| match error.code() {
+                Some(ErrorCode::ReauthorizationRequired) => Error::CredentialsRejected,
+                Some(ErrorCode::Forbidden | ErrorCode::NotFound | ErrorCode::Conflict) => {
+                    Error::Forbidden
+                }
+                _ => Error::CredentialsUnavailable,
+            })?;
+        let actual = OAuthGrantReference {
+            owner_user_id: token.binding.owner_user_id.into(),
+            binding: Binding {
+                link_id: token.binding.link_id,
+                sync_generation: SyncGeneration::new(token.binding.sync_generation),
+                grant_generation: GrantGeneration::new(token.binding.grant_generation),
+            },
+            provider: OAuthProvider::Yandex,
+            provider_subject: token.provider_subject,
+            provider_email: token.provider_email,
+        };
+        Ok(ResolvedOAuthAccess {
+            reference: actual,
+            access_token: Secret(std::mem::take(&mut *token.access_token)),
+            expires_at: token.expires_at,
+        })
+    }
+}
+
 /// Build the engine. `tasks` and `shutdown` are the process's own: admitted
 /// submissions and, when the process calls `run`, account actors are tracked
 /// there and drained on shutdown.
 pub fn imap_engine<'config>(
     config: &'config Config,
+    auth: AuthRpcClient,
     notifier: Arc<dyn Notifier>,
     tasks: TaskTracker,
     shutdown: CancellationToken,
 ) -> impl std::future::Future<Output = anyhow::Result<Arc<Engine>>> + 'config {
-    build(config, notifier, tasks, shutdown)
+    build(config, auth, notifier, tasks, shutdown)
 }
 
 async fn build(
     config: &Config,
+    auth: AuthRpcClient,
     notifier: Arc<dyn Notifier>,
     tasks: TaskTracker,
     shutdown: CancellationToken,
@@ -73,7 +132,11 @@ async fn build(
                 rox_kms::AwsKms::new(&aws),
                 config.imap_credential_kms_key_id.to_string().parse()?,
             )?),
-            Arc::new(ProtocolTransport::new(connector).with_settings(repository.clone())),
+            Arc::new(
+                ProtocolTransport::new(connector)
+                    .with_settings(repository.clone())
+                    .with_oauth_resolver(Arc::new(YandexGrantResolver(auth))),
+            ),
             tasks,
             shutdown,
             RuntimePorts {

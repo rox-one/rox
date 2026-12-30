@@ -110,7 +110,7 @@ export function RelationField(props: {
           </Button>
         }
       >
-        <div class="flex flex-col gap-1 rounded-md border border-edge-muted p-2">
+        <div class="flex flex-col gap-1 rounded-md border border-card-line bg-card-fill p-2">
           <Show
             when={picking() === 'here'}
             fallback={

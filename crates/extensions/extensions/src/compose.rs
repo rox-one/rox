@@ -55,6 +55,7 @@ pub mod dispatch;
 pub mod executor_gateway;
 pub mod http;
 pub mod maintenance;
+mod personal_actions;
 pub mod test_bundle;
 pub mod tool_gate;
 

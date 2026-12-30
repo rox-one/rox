@@ -31,11 +31,20 @@ type CallChatHistoryProps = {
 export function CallChatHistory(props: CallChatHistoryProps) {
   if (props.render) return <CallChatHistoryContent {...props} />;
   return (
-    <section class="flex min-w-0 flex-col gap-3" aria-label="Call chat">
-      <h3 class="text-sm font-semibold text-ink">Call chat</h3>
+    <section
+      class="flex min-w-0 flex-col gap-3"
+      aria-label={t('channelView.callChatTitle')}
+    >
+      <h3 class="text-sm font-semibold text-ink">
+        {t('channelView.callChatTitle')}
+      </h3>
       <Suspense
         fallback={
-          <Skeleton.List label="Loading chat" variant="message" count={3} />
+          <Skeleton.List
+            label={t('channelsUi.loadingChat')}
+            variant="message"
+            count={3}
+          />
         }
       >
         <CallChatHistoryContent {...props} />
@@ -127,7 +136,7 @@ export function CallDiscussionHistory(
         <Suspense
           fallback={
             <Skeleton.List
-              label="Loading discussion"
+              label={t('channelView.loadingDiscussion')}
               variant="message"
               count={3}
             />
@@ -153,24 +162,26 @@ function CallChatHistoryContent(props: CallChatHistoryProps) {
   return (
     <StaticMarkdownContext>
       <Show when={chat.loading()}>
-        <Skeleton.List label="Loading chat" variant="message" count={3} />
+        <Skeleton.List
+          label={t('channelsUi.loadingChat')}
+          variant="message"
+          count={3}
+        />
       </Show>
       <Show when={chat.empty()}>
-        <p class="text-sm text-ink-muted">
-          No messages were sent during this call.
-        </p>
+        <p class="text-sm text-ink-muted">{t('channelView.callChatEmpty')}</p>
       </Show>
       <Show when={chat.failed()}>
         <div>
           <p role="alert" class="text-sm text-ink-muted">
-            Could not load chat.
+            {t('channelView.callChatLoadFailed')}
           </p>
           <button
             type="button"
             class="mt-2 text-sm text-accent"
             onClick={() => fireAndForget(chat.refresh(), 'channel-call')}
           >
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       </Show>

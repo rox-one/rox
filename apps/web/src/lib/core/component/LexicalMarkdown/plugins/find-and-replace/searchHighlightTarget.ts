@@ -58,11 +58,11 @@ function rangesFromTextOffsets(
 }
 
 /**
- * Skill chips render a leading `/` that is not in getTextContent(). User and
+ * Skill chips render a leading `$` that is not in getTextContent(). User and
  * group mentions already include `@` in searchable text, so do not shift those.
  */
 function mentionMatchShift(text: string, offset: SplitOffset): number {
-  if (text.startsWith('/') && text.length - 1 >= offset.end) {
+  if (text.startsWith('$') && text.length - 1 >= offset.end) {
     return 1;
   }
   return 0;

@@ -146,7 +146,7 @@ export function EventReplacementDialog(props: {
           >
             {(preview) => (
               <>
-                <div class="rounded-md border border-edge-muted p-3">
+                <div class="rounded-md border border-card-line bg-card-fill p-3">
                   <p class="font-medium">
                     {preview().title || t('calendar.replacementUntitled')}
                   </p>

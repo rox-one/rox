@@ -41,20 +41,20 @@
   --rx-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   /* Headings of the product, pricing and text pages. */
   --site-heading-font: var(--rx-font);
-  --site-heading-weight: 480;
-  --rx-heading: 480;
-  --rx-width: 1280px;
+  --site-heading-weight: 300;
+  --rx-heading: 300;
+  --rx-width: 1240px;
   --rx-pad: clamp(20px, 2.8vw, 40px);
-  --rx-gap: clamp(72px, 8.9vw, 128px);
+  --rx-gap: clamp(64px, 7.6vw, 112px);
   /* The menu floats: a gap, the bar and a gap. */
   --rx-header-gap: 10px;
   --rx-header-bar: 48px;
   --rx-header: calc(2 * var(--rx-header-gap) + var(--rx-header-bar));
-  /* How much of a tone colors a card, see `--rx-tile`. */
-  --rx-tile-mail: #16212c;
-  --rx-tile-task: #14251f;
-  --rx-tile-call: #241d19;
-  --rx-tile-doc: #221f2e;
+  /* Subtle monochrome card surfaces; dark keeps a quiet contrast. */
+  --rx-tile-mail: #15171a;
+  --rx-tile-task: #15171a;
+  --rx-tile-call: #15171a;
+  --rx-tile-doc: #15171a;
   --rx-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* A spring with one soft overshoot (stiffness 180, damping 17), sampled. */
   --rx-spring: linear(
@@ -66,13 +66,13 @@
 html[data-palette="cream"] {
   --rx-bg: #fafaf8;
   --rx-ink: #0c0d0f;
-  --rx-muted: #63676d;
-  --rx-line: #e6e6e2;
-  --rx-line-strong: #d0d0cb;
-  --rx-card: #f1f1ed;
-  --rx-card-hover: #e9e9e4;
+  --rx-muted: #64686f;
+  --rx-line: #e8e8e3;
+  --rx-line-strong: #d3d3cd;
+  --rx-card: #f3f3ef;
+  --rx-card-hover: #ecece6;
   --rx-raised: #fff;
-  --rx-soft: #e3f1fe;
+  --rx-soft: #e6f2fe;
   --rx-soft-ink: #14507f;
   --rx-accent: #1766a8;
   --rx-vivid: #2586dd;
@@ -81,24 +81,24 @@ html[data-palette="cream"] {
   --rx-button: #0c0d0f;
   --rx-button-ink: #fff;
   --rx-shadow:
-    0 2px 4px rgb(24 22 16 / 4%), 0 28px 64px -18px rgb(24 22 16 / 22%);
+    0 2px 4px rgb(24 22 16 / 3%), 0 24px 56px -18px rgb(24 22 16 / 16%);
   --rx-float:
-    0 0 0 1px rgb(24 22 16 / 5%), 0 1px 2px rgb(24 22 16 / 5%),
-    0 4px 10px -3px rgb(24 22 16 / 7%), 0 12px 24px -12px rgb(24 22 16 / 13%);
-  --rx-glass: rgb(255 255 255 / 38%);
+    0 0 0 1px rgb(24 22 16 / 5%), 0 1px 2px rgb(24 22 16 / 4%),
+    0 8px 22px -12px rgb(24 22 16 / 12%);
+  --rx-glass: rgb(255 255 255 / 52%);
   --rx-glass-edge:
     inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(255 255 255 / 40%);
   --rx-pill: #fff;
   --rx-pill-shadow:
-    0 1px 2px rgb(15 23 42 / 6%), 0 0 0 0.5px rgb(15 23 42 / 6%);
+    0 1px 2px rgb(15 23 42 / 5%), 0 0 0 0.5px rgb(15 23 42 / 6%);
   --rx-bar-shadow:
-    0 0 0 1px rgb(24 22 16 / 7%), 0 2px 4px rgb(24 22 16 / 4%),
-    0 14px 36px -10px rgb(24 22 16 / 16%);
-  --rx-tile-mail: #e6eff9;
-  --rx-tile-task: #e3f2ea;
-  --rx-tile-call: #faeee4;
-  --rx-tile-doc: #eeeaf9;
-  --rx-shine: rgb(255 255 255 / 78%);
+    0 0 0 1px rgb(24 22 16 / 6%), 0 2px 4px rgb(24 22 16 / 3%),
+    0 12px 32px -12px rgb(24 22 16 / 12%);
+  --rx-tile-mail: #f3f3ef;
+  --rx-tile-task: #f3f3ef;
+  --rx-tile-call: #f3f3ef;
+  --rx-tile-doc: #f3f3ef;
+  --rx-shine: rgb(255 255 255 / 72%);
   --rx-mail: #1766b8;
   --rx-task: #0b7a4b;
   --rx-call: #b34a0c;
@@ -117,30 +117,30 @@ html[data-palette="cream"] {
   border-radius: 999px;
   background: var(--rx-button);
   color: var(--rx-button-ink);
-  font: 500 14px/20px var(--rx-font);
+  font: 400 14px/20px var(--rx-font);
+  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
-    box-shadow 320ms var(--rx-ease),
-    transform 320ms var(--rx-ease);
+    box-shadow 260ms var(--rx-ease),
+    transform 260ms var(--rx-ease);
 }
 .rx-button-big {
   height: 46px;
   padding: 0 24px;
-  font-size: 16px;
+  font-size: 15.5px;
 }
 .rx-button-line {
   border-color: var(--rx-line-strong);
-  background: var(--rx-bg);
+  background: var(--rx-raised);
   color: var(--rx-ink);
 }
 .rx-button:hover {
-  background: color-mix(in srgb, var(--rx-button) 84%, var(--rx-accent));
-  box-shadow: 0 10px 24px -12px
-    color-mix(in srgb, var(--rx-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--rx-button) 88%, var(--rx-accent));
+  box-shadow: 0 8px 20px -12px rgb(12 13 15 / 35%);
   transform: translateY(-1px);
 }
 .rx-button-line:hover {
@@ -149,7 +149,7 @@ html[data-palette="cream"] {
   box-shadow: none;
 }
 .rx-button:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 .rx-button:focus-visible {
   outline: 2px solid var(--rx-accent);

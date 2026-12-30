@@ -192,7 +192,7 @@ export function BillingLabView(props: {
           <div class="flex items-center gap-3">
             <span class="flex items-center gap-1.5 rounded-full border border-success/20 bg-success/5 px-2.5 py-1 text-[11px] text-success">
               <span class="size-1.5 rounded-full bg-success" />
-              Local simulation
+              Local test
             </span>
             <Button
               variant="ghost"
@@ -702,7 +702,7 @@ export function BillingLabView(props: {
                 disabled={lab.pending()}
                 onClick={() => fireAndForget(completePayment(), 'billing-lab')}
               >
-                {lab.pending() ? 'Processing…' : 'Complete simulation'}
+                {lab.pending() ? 'Processing…' : 'Complete test run'}
               </Button>
             </div>
           </div>

@@ -7,7 +7,9 @@ use authentication_service_rpc::{AccountLinks, ErrorCode};
 use serde_json::json;
 use tokio::sync::Notify;
 use uuid::Uuid;
-use wiremock::matchers::{body_partial_json, method, path, query_param, query_param_is_missing};
+use wiremock::matchers::{
+    body_partial_json, body_string, method, path, query_param, query_param_is_missing,
+};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 use super::*;
@@ -104,7 +106,41 @@ async fn fusionauth_with_links(active: Option<bool>, links: Vec<serde_json::Valu
         .respond_with(user)
         .mount(&server)
         .await;
+    Mock::given(method("POST"))
+        .and(path("/revoke"))
+        .respond_with(ResponseTemplate::new(200))
+        .with_priority(DEFAULT_ANSWER)
+        .mount(&server)
+        .await;
     server
+}
+
+/// Behind every answer a test mounts itself.
+const DEFAULT_ANSWER: u8 = 10;
+
+/// Google answers the revocation of `token` with `status`, exactly `times` times.
+async fn expect_revoke(server: &MockServer, token: &str, status: u16, times: u64) {
+    Mock::given(method("POST"))
+        .and(path("/revoke"))
+        .and(body_string(format!("token={token}")))
+        .respond_with(ResponseTemplate::new(status))
+        .expect(times)
+        .mount(server)
+        .await;
+}
+
+/// The paths of the calls that end a grant or a link, in order.
+async fn ending_calls(server: &MockServer) -> Vec<String> {
+    server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|request| {
+            request.url.path() == "/revoke" || request.method == wiremock::http::Method::DELETE
+        })
+        .map(|request| request.url.path().to_owned())
+        .collect()
 }
 
 async fn expect_unlink(server: &MockServer, google_identity: &str, status: u16, times: u64) {
@@ -196,6 +232,79 @@ async fn removing_the_link_of_a_user_deleted_meanwhile_removes_it() {
     remove_gmail_link(&server, "own@example.com").await.unwrap();
 }
 
+/// The token goes with the link, so Google hears of it first.
+#[tokio::test]
+async fn removing_an_inbox_ends_only_its_grant_at_google_before_unlinking() {
+    let server = fusionauth_with_links(Some(true), vec![own_link(), other_link()]).await;
+    expect_revoke(&server, "other-grant", 200, 1).await;
+    expect_revoke(&server, "own-grant", 200, 0).await;
+    expect_unlink(&server, "other-google-identity", 200, 1).await;
+
+    remove_gmail_link(&server, "other@example.com")
+        .await
+        .unwrap();
+
+    assert_eq!(
+        ending_calls(&server).await,
+        ["/revoke", "/api/identity-provider/link"]
+    );
+}
+
+#[tokio::test]
+async fn removing_the_accounts_own_inbox_ends_its_grant_at_google() {
+    let server = fusionauth_with_links(Some(true), vec![own_link()]).await;
+    expect_revoke(&server, "own-grant", 200, 1).await;
+    expect_unlink(&server, "own-google-identity", 200, 1).await;
+    expect_relink(&server, "", ResponseTemplate::new(200), 1).await;
+
+    remove_gmail_link(&server, "own@example.com").await.unwrap();
+}
+
+/// Google answers 400 for a grant that has already ended.
+#[tokio::test]
+async fn a_grant_already_ended_at_google_is_not_revoked_again() {
+    let server = fusionauth_with_links(Some(true), vec![other_link()]).await;
+    expect_revoke(&server, "other-grant", 400, 1).await;
+    expect_unlink(&server, "other-google-identity", 200, 1).await;
+
+    remove_gmail_link(&server, "other@example.com")
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_revocation_google_refuses_is_retried_and_never_keeps_the_link() {
+    let server = fusionauth_with_links(Some(true), vec![other_link()]).await;
+    expect_revoke(&server, "other-grant", 503, 3).await;
+    expect_unlink(&server, "other-google-identity", 200, 1).await;
+
+    remove_gmail_link(&server, "other@example.com")
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn every_grant_of_a_user_about_to_be_deleted_ends_at_google() {
+    let server = fusionauth_with_links(
+        Some(false),
+        vec![
+            own_link(),
+            other_link(),
+            gmail_link("empty@example.com", "empty-google-identity", ""),
+        ],
+    )
+    .await;
+    expect_revoke(&server, "own-grant", 200, 1).await;
+    expect_revoke(&server, "other-grant", 200, 1).await;
+    expect_revoke(&server, "", 200, 0).await;
+
+    crate::outbound::google_identity_links::revoke_google_grants(
+        &fusionauth_fixture::client(&server),
+        "account",
+    )
+    .await;
+}
+
 #[tokio::test]
 async fn removing_an_own_inbox_again_changes_nothing() {
     let server = fusionauth_with_links(
@@ -203,6 +312,7 @@ async fn removing_an_own_inbox_again_changes_nothing() {
         vec![gmail_link("own@example.com", "own-google-identity", "")],
     )
     .await;
+    expect_revoke(&server, "", 200, 0).await;
     expect_unlink(&server, "own-google-identity", 200, 0).await;
     expect_relink(&server, "", ResponseTemplate::new(200), 0).await;
 

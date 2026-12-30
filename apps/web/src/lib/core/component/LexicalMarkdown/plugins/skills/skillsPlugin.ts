@@ -5,12 +5,14 @@ import {
   $createInlineSearchNode,
   $handleInlineSearchNodeMutation,
   $handleInlineSearchNodeTransform,
+  $isNodePeerIdValid,
   $removeInlineSearch,
   InlineSearchNode,
   InlineSearchNodesType,
   validTriggerPosition,
 } from '@rox-one/lexical-core';
 import {
+  $createTextNode,
   $insertNodes,
   COMMAND_PRIORITY_CRITICAL,
   COMMAND_PRIORITY_HIGH,
@@ -41,20 +43,20 @@ type SkillsPluginProps = {
   peerIdValidator?: PeerIdValidator;
 };
 
-// Validators for the position of the / trigger: start of line or after
-// whitespace, matching the standard slash (actions) menu trigger.
+// Validators for the position of the $ trigger: start of line or after
+// whitespace, matching the other inline menu triggers.
 const beforeRegex = /\s$/;
 const afterRegex = /^\s/;
 
 /**
- * Registers the `/` trigger for the skills menu in AI markdown areas. Typing
- * `/` at a valid trigger position (start of line or after whitespace) opens a
- * typeahead listing skill documents; selecting one inserts a document mention
- * for the skill at the cursor (see SkillsMenu).
+ * Registers the `$` trigger for the skills menu. Typing `$` at a valid trigger
+ * position (start of line or after whitespace) opens a typeahead listing skill
+ * documents; selecting one inserts a document mention for the skill at the
+ * cursor (see SkillsMenu).
  *
- * Skills share the `/` symbol with the standard markdown slash (actions)
- * menu, so this plugin must only be enabled in editors where the actions
- * menu is disabled — AI chat inputs.
+ * Because `$` does not collide with the `/` markdown actions or agent commands
+ * triggers, this plugin can run alongside them. Currency patterns such as
+ * `$100` collapse back to plain text instead of keeping the menu open.
  */
 function registerSkillsPlugin(editor: LexicalEditor, props: SkillsPluginProps) {
   const { menu } = props;
@@ -63,7 +65,7 @@ function registerSkillsPlugin(editor: LexicalEditor, props: SkillsPluginProps) {
     const shouldTrigger = validTriggerPosition(editor, beforeRegex, afterRegex);
     if (shouldTrigger) {
       editor.update(() => {
-        $insertNodes([$createInlineSearchNode('/')]);
+        $insertNodes([$createInlineSearchNode('$')]);
       });
       return true;
     }
@@ -71,10 +73,10 @@ function registerSkillsPlugin(editor: LexicalEditor, props: SkillsPluginProps) {
   }
 
   return mergeRegister(
-    registerInlineMenuTrigger(editor, '/', () =>
+    registerInlineMenuTrigger(editor, '$', () =>
       editor.dispatchCommand(TYPE_SKILL_SYMBOL_COMMAND, undefined)
     ),
-    // When you type /
+    // When you type $
     editor.registerCommand(
       TYPE_SKILL_SYMBOL_COMMAND,
       typeSymbolCommand,
@@ -101,9 +103,18 @@ function registerSkillsPlugin(editor: LexicalEditor, props: SkillsPluginProps) {
       () => menu.isOpen(),
       COMMAND_PRIORITY_CRITICAL
     ),
-    editor.registerNodeTransform(InlineSearchNode, (node: InlineSearchNode) =>
-      $handleInlineSearchNodeTransform(node, InlineSearchNodesType.Actions)
-    ),
+    editor.registerNodeTransform(InlineSearchNode, (node: InlineSearchNode) => {
+      $handleInlineSearchNodeTransform(node, InlineSearchNodesType.Skills);
+      if (
+        node.isAttached() &&
+        /^\$\d/.test(node.getTextContent()) &&
+        $isNodePeerIdValid(node, props.peerIdValidator)
+      ) {
+        const text = $createTextNode(node.getTextContent());
+        node.replace(text);
+        text.selectEnd();
+      }
+    }),
     editor.registerMutationListener(
       InlineSearchNode,
       (mutatedNodes, { prevEditorState }) =>
@@ -111,7 +122,7 @@ function registerSkillsPlugin(editor: LexicalEditor, props: SkillsPluginProps) {
           editor,
           prevEditorState,
           mutatedNodes,
-          InlineSearchNodesType.Actions,
+          InlineSearchNodesType.Skills,
           {
             onDestroy: () => menu.closeMenu(),
             onCreate: () => menu.openMenu(),

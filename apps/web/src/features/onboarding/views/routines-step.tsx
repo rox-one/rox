@@ -10,6 +10,7 @@ import {
   RoutineSuggestionRow,
   SuggestionToggle,
 } from '../components/routine-suggestion-row';
+import { SkillsShortcutCallout } from '../components/skills-shortcut-callout';
 import { useOnboardingContext } from '../context/onboarding-context';
 import { groupBySurface } from '../core/routine-suggestions';
 import {
@@ -102,7 +103,7 @@ function StepBody(props: { finishing: boolean; onFinish(): void }) {
         >
           Поставьте рутину на автопилот.
         </h1>
-        <p class="mx-auto mt-6 max-w-[440px] text-sm leading-6 text-ink-muted text-balance sm:text-[15px]">
+        <p class="mx-auto mt-5 max-w-[440px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted text-balance sm:mt-6 sm:text-[15px]">
           <Show
             when={forYou()}
             fallback="Рутины — это ИИ-агенты, которые работают сами. Включите нужные — их всегда можно изменить."
@@ -128,11 +129,11 @@ function StepBody(props: { finishing: boolean; onFinish(): void }) {
                     <section aria-labelledby={`routine-group-${group.surface}`}>
                       <h2
                         id={`routine-group-${group.surface}`}
-                        class="mb-1 px-3 text-xs font-medium tracking-wide text-ink-muted uppercase"
+                        class="mb-2 px-3 text-xs font-medium tracking-wide text-ink-muted uppercase"
                       >
                         {group.label}
                       </h2>
-                      <ul class="flex flex-col gap-1">
+                      <ul class="flex flex-col gap-2">
                         <For each={group.items}>
                           {(item) => (
                             <SuggestionItem
@@ -158,8 +159,8 @@ function StepBody(props: { finishing: boolean; onFinish(): void }) {
             )}
           </Match>
           <Match when={step.view().kind === 'loading'}>
-            <div class="flex flex-col gap-3">
-              <p class="px-3 text-xs text-ink-muted" aria-live="polite">
+            <div class="flex flex-col gap-3 rounded-2xl border border-edge-muted bg-surface-1/60 p-4">
+              <p class="px-2 text-xs text-ink-muted" aria-live="polite">
                 Изучаем ваше рабочее пространство, чтобы предложить подходящие
                 рутины…
               </p>
@@ -169,7 +170,7 @@ function StepBody(props: { finishing: boolean; onFinish(): void }) {
           <Match when={step.view().kind === 'error'}>
             <div
               role="alert"
-              class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-ink-muted"
+              class="flex flex-col items-center gap-3 rounded-2xl border border-failure/25 bg-failure-bg/25 px-6 py-8 text-center text-sm text-ink-muted"
             >
               Не удалось загрузить предложения.
               <Button
@@ -183,7 +184,7 @@ function StepBody(props: { finishing: boolean; onFinish(): void }) {
             </div>
           </Match>
           <Match when={step.view().kind === 'empty'}>
-            <div class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-ink-muted">
+            <div class="flex flex-col items-center gap-3 rounded-2xl border border-edge-muted bg-surface-1/80 px-6 py-8 text-center text-sm text-ink-muted">
               <RoutineSparkGlyph />
               Пока нечего предложить. Когда рабочее пространство наполнится,
               идеи появятся в боковых панелях.
@@ -192,11 +193,15 @@ function StepBody(props: { finishing: boolean; onFinish(): void }) {
         </Switch>
       </div>
       <Show when={step.anyFailed()}>
-        <p role="alert" class="mt-6 text-center text-sm text-failure">
+        <p
+          role="alert"
+          class="mt-6 rounded-xl border border-failure/25 bg-failure-bg/25 px-4 py-3 text-center text-sm text-failure"
+        >
           Не удалось включить некоторые рутины. Попробуйте снова или пропустите
           их.
         </p>
       </Show>
+      <SkillsShortcutCallout class="mt-8" />
       <ContinueButton
         label={continueLabel()}
         disabled={busy()}

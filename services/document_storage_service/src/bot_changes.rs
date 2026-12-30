@@ -18,8 +18,9 @@ use bots_core::{
     },
 };
 use bots_outbound::{
-    approved_changes::ApprovedSkills, browser_access::PgBrowserAccess,
-    browser_sessions::PgBrowserSessions, pg_bots_repo::PgBotsRepo,
+    action_modes::PgActionModes, approved_changes::ApprovedSkills,
+    browser_access::PgBrowserAccess, browser_sessions::PgBrowserSessions,
+    pg_bots_repo::PgBotsRepo,
 };
 use memory_core::BotMemoryRepo;
 use memory_outbound::pg_memory_repo::PgMemoryRepo;
@@ -102,17 +103,20 @@ where
             routines,
             sites,
         )),
-        lifecycle: Arc::new(BotLifecycleService::new(
-            bots,
-            repo,
-            Arc::new(RunsOfBots {
-                runs: BotSessionRuns::new(db.clone(), sessions),
-                db: db.clone(),
-                browsers,
-            }),
-            routine_holds,
-            cleanup,
-        )),
+        lifecycle: Arc::new(
+            BotLifecycleService::new(
+                bots,
+                repo,
+                Arc::new(RunsOfBots {
+                    runs: BotSessionRuns::new(db.clone(), sessions),
+                    db: db.clone(),
+                    browsers,
+                }),
+                routine_holds,
+                cleanup,
+            )
+            .with_action_approvals(Arc::new(PgActionModes::new(db.clone()))),
+        ),
     }
 }
 

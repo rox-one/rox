@@ -3,3 +3,6 @@
 
 /// Paced, retried reads through a user's connected app.
 pub mod connection;
+
+/// Bounded provider task reads prepared for explicit activation.
+pub mod task_management;

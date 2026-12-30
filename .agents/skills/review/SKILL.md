@@ -37,7 +37,7 @@ changes first. Pass the same base to every review you run.
 When a database row matches, the general review is optional; extension changes still need the general review alongside the permissions check. For cross-package
 changes or PRs touching shared services or routes, run
 `just x code-graph impact --base "$base"` to inspect reachable routes, effects,
-and unknown blind spots.
+and unknown blind spots. If the task has a [local graph checkpoint](../../../docs/development/code-graph.md#agent-checkpoints-local-advisory), run `python3 tooling/xtask/code_graph_context.py after` and consult its current impact and pinned peer overlap instead of repeating the same impact query. A failed or missing checkpoint requires ordinary review; never treat it as clean.
 
 These reviews check finished work. The author of a service query follows
 the [`query-writing`](../query-writing/SKILL.md) skill while writing it, and

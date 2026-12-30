@@ -118,15 +118,32 @@ Refresh verifies that the provider subject and address are unchanged; the
 refresh token is sealed using a dedicated envelope key with owner, link,
 grant generation, device and hashed account identity in its context.
 
-No HTTP callback route or UI provider is exposed by this layer. The production
-host still needs a durable encrypted attempt and grant repository, completion
-token/owner confirmation, entitlement checks, generation-fenced refresh
-serialization (commit a rotated encrypted grant before handing out access),
-RPC to the email engine, protocol verification and durable OAuth credential
-binding. Disconnect must fence the existing generation and delete locally even
-if provider revocation fails; never treat an OAuth error as a password prompt.
-Do not start a consent screen until enrollment can commit successfully. Existing
-password credentials and Gmail/Outlook flows are not changed.
+Host staging persists a KMS-encrypted PKCE verifier with one-use claims and
+pending encrypted Yandex grants behind the shared pending-inbox cap.
+Enrollment requires the configured mailbox client and explicit
+`YANDEX_MAIL_OAUTH_ENROLLMENT_ENABLED=true` on both authentication and email
+services, as well as the existing IMAP enrollment policy. Keep it off until
+all IMAP readers and workers run a compatible release.
+
+The signed callback invokes the trusted authentication-service-only mTLS
+`YandexMailConsent.Verify` RPC, which probes IMAP and SMTP at fixed TLS
+endpoints and returns only a short-lived reference verification receipt.
+The host stages the exact sealed grant and redirects the consenting browser
+with an opaque completion proof; the provider tokens never leave the server
+boundary. The authenticated owner must finish using
+`POST /email/links/imap/yandex/finish` with that proof. Reservation repeats
+entitlement, canonical owner, exact link/generation and mailbox checks and
+the existing IMAP durable promotion path atomically activates the pending
+grant, link and streams. A callback by itself is never success.
+
+Runtime refresh claims join the current canonical owner and active IMAP row,
+and validate both stored and live sync and grant generations with an exclusive
+durable lease; rotated token commit repeats those checks before access returns.
+Password or OAuth replacement erases superseded local ciphertext. Disconnect
+immediately fences access and bounded cleanup erases released sealed grants,
+independently of provider availability. Provider-side device-token revocation
+is a separate follow-up; users can also revoke ROX Mail in their Yandex account.
+Existing password credentials and Gmail/Outlook flows are not changed.
 
 ## Move identity
 

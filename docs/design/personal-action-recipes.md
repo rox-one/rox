@@ -107,3 +107,61 @@ session scopes, cancellation and result limits);
 advisory decisions), and the consent/activation service and store.
 Existing package tests are the model for stale-registration and cross-account
 regressions. Keep arbitrary host execution out of scope.
+
+## Phase 2a — persistence and owner activation boundary
+
+The management API has a separate owner-only catalog per personal profile:
+`GET/POST /extensions/profiles/{profile}/personal-actions`,
+`POST .../{action}/versions`, `POST .../{action}/activate`, and
+`POST .../{action}/revoke`. Existing human-session extraction, Person
+attribution, CSRF and private/no-store policy apply. The adapter verifies the
+profile’s actual owner under a transaction lock; a team profile never qualifies.
+No author/owner id exists in any body.
+
+A create returns an inactive version and SHA-256 digest binding the fixed
+schema identifier, displayed name and exact validated recipe bytes. To activate
+the person reviews those fields and submits the returned version, digest and
+activation_epoch; this exact CAS is the consent record, never previewConsent.
+Edits append a new immutable definition, retire the previous version and clear
+its activation. Revocation increments the epoch; an old activation request
+cannot silently revive it. The bounded catalog accepts 10 live actions per
+profile, 20 versions per action, 200 total retained versions per owner and
+30-day expiry. The fixed schema ID binds future object-input registration; the
+API in this slice cannot execute recipes. There is deliberately **no live agent
+discovery or invocation** yet. Follow-up UI must render exact content before
+activation; runtime must recheck the selected profile, safe mode, session gate
+and active epoch at dispatch. Do not enable a pilot before these gates and the
+owner-driven turn integration tests are in place.
+
+## Phase 2b — direct-owner runtime pilot
+
+The optional interpreter is composed beside signed package tools, inside the
+existing native GatedToolSet (including ScopedToolGate and acting_as). It does
+not fabricate install records or alter the package dispatcher. It is enabled
+only if the composing agent harness sets `ROX_PERSONAL_ACTIONS_PILOT=true`;
+the default is off. No deployment configuration changes are included.
+
+The source is offered only for streamed ordinary conversation turns, not
+delegating orchestrator turns, summaries, child agents or unseen turns.
+It requires the existing session-scope reader to answer All, direct first-party
+Rox chat bot, a direct Requested session with matching actor and owner, no
+parent/thread/message lineage, and the persisted **current** human prompter,
+UI client and action ID. A session originally requested by a person may later
+be prompted by a program: that turn is not eligible. The actual existing
+personal profile selection (or default personal profile), safe mode, current
+version, exact digest, expiry and activation epoch are rechecked on every call.
+A foreign acting_as account is refused, even if the native gate admitted it.
+No unattended scope is widened. Team profiles remain unavailable.
+
+The registration uses a server-generated reserved name and refuses collisions
+with the actual inner tool catalog; no routing authority comes from parsing
+a name. Its fixed schema takes exactly `{"input":{...}}`, the recipe sees
+only that object, and the result is bounded JSON. Input bytes are counted before
+allocation; content digest is recomputed from stored bytes before use. The
+read is the authorization linearization point; evaluation performs no await
+or effects after it. The source logs action/version/epoch/outcome only; no
+recipe, arguments or output are included in its audit event.
+
+The pilot flag must stay off until management UI review and real Postgres,
+router, owner-turn, host-gate and regression tests pass. No unrestricted code,
+network, models, filesystem, secrets or other host capabilities are included.

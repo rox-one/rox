@@ -1,6 +1,8 @@
 /**
- * Rox still reads the settings of the app it grew from, so the release pages
- * warn whoever has had that app. These are their words; keep them the same.
+ * Published 2.6.0 installers still read the settings of the app Rox grew from;
+ * isolating roxd from Macro's binary lookup, environment, and autostart marker
+ * landed in 2.7.0. Keep this warning while download-redirects.json serves
+ * 2.6.0.
  */
 export function OlderAppWarning() {
   return (
@@ -8,10 +10,12 @@ export function OlderAppWarning() {
       <p class="rx-warning">
         <strong>
           Если на компьютере есть или раньше была программа Macro, пока не
-          устанавливайте эту версию.
+          устанавливайте версию 2.6.0.
         </strong>{' '}
-        Это касается и macOS, и Windows. При открытии Rox может запустить службу
-        локальных агентов с настройками Macro и подключиться к серверам Macro.
+        Это касается и macOS, и Windows. При открытии эта версия может запустить
+        службу локальных агентов с настройками Macro и подключиться к серверам
+        Macro. В версии 2.7.0 служба локальных агентов изолирована от настроек и
+        окружения Macro.
       </p>
     </aside>
   );

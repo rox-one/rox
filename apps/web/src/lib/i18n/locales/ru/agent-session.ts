@@ -36,6 +36,8 @@ export default {
   wantsTo: 'Хочет {{action}}',
   sessionOwner: 'владелец сессии',
   waitingApproval: 'Ждёт разрешения',
+  waitingYourApproval: 'Ждёт вашего разрешения',
+  reviewRequest: 'Открыть запрос',
   alwaysAllowed: 'Разрешено всегда',
   approved: 'Разрешено',
   notApprovedInTime: 'Разрешение не получено вовремя',

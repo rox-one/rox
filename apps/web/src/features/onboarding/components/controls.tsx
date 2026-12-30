@@ -8,6 +8,19 @@ export function FormInput(props: {
   placeholder?: string;
   value: string;
   autoFocus?: boolean;
+  autoComplete?: string;
+  autoCorrect?: 'on' | 'off';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  spellCheck?: boolean;
+  enterKeyHint?:
+    | 'enter'
+    | 'done'
+    | 'go'
+    | 'next'
+    | 'previous'
+    | 'search'
+    | 'send';
+  describedBy?: string;
   label?: string;
   invalid?: boolean;
   onInput: (value: string) => void;
@@ -35,13 +48,18 @@ export function FormInput(props: {
       id={props.id}
       name={props.id}
       aria-label={props.label}
-      aria-invalid={props.invalid || undefined}
+      aria-invalid={props.invalid ? 'true' : undefined}
+      aria-describedby={props.describedBy}
       type={props.type ?? 'text'}
       placeholder={props.placeholder}
       value={props.value}
-      autocomplete={props.id}
+      autocomplete={props.autoComplete ?? props.id}
+      autocorrect={props.autoCorrect}
+      autocapitalize={props.autoCapitalize}
+      spellcheck={props.spellCheck}
+      enterkeyhint={props.enterKeyHint}
       onInput={(e) => props.onInput(e.currentTarget.value)}
-      class="obf-input w-full px-4 py-3 rounded-2xl border border-edge bg-input text-sm text-ink placeholder:text-ink-placeholder focus:border-ink/40 focus:outline-none transition-colors"
+      class="obf-input min-h-12 w-full rounded-2xl border border-edge bg-input px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink/25 focus:border-ink/50 focus:ring-2 focus:ring-ink/10 focus:outline-none motion-reduce:transition-none"
     />
   );
 }
@@ -54,7 +72,7 @@ export function SkipButton(props: {
   return (
     <button
       type="button"
-      class="self-center rounded-full border border-edge-muted bg-surface px-4 py-2 text-xs text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40"
+      class="self-center rounded-full border border-edge-muted bg-surface px-4 py-2 text-xs font-normal text-ink-muted transition-colors duration-150 hover:border-edge hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 motion-reduce:transition-none"
       disabled={props.disabled}
       onClick={props.onClick}
     >
@@ -85,7 +103,7 @@ export function ContinueButton(props: {
           aria-label={props.label ?? 'Продолжить'}
           disabled={props.disabled}
           onClick={props.onClick}
-          class="flex min-h-14 min-w-44 max-w-full items-center justify-center gap-4 rounded-full bg-ink px-7 py-3.5 text-base font-medium text-surface transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ink disabled:opacity-40"
+          class="flex min-h-14 min-w-44 max-w-full items-center justify-center gap-4 rounded-full bg-ink px-7 py-3.5 text-base font-medium text-surface transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none"
         >
           <span>{props.label ?? 'Продолжить'}</span>
           <ArrowRightIcon class="size-5 shrink-0" aria-hidden="true" />
@@ -109,7 +127,7 @@ export function SecondaryButton(props: {
       type="button"
       disabled={props.disabled}
       onClick={props.onClick}
-      class="flex min-h-14 items-center justify-center gap-2.5 rounded-full border border-edge bg-surface px-7 py-3.5 text-base font-medium text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ink disabled:opacity-40"
+      class="flex min-h-14 items-center justify-center gap-2.5 rounded-full border border-edge bg-surface px-7 py-3.5 text-base font-medium text-ink transition-[background-color,border-color,transform] duration-150 hover:border-ink/25 hover:bg-ink/5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none"
     >
       <Show when={props.copied !== undefined} fallback={props.icon}>
         <CopyFeedback copied={props.copied ?? false}>{props.icon}</CopyFeedback>

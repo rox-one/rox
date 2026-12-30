@@ -298,47 +298,125 @@ fn macrod_path_env() -> String {
     directories.join(if cfg!(windows) { ";" } else { ":" })
 }
 
-/// Locate the macrod binary: an explicit override, the bundled copy next to
-/// this executable, the resource directory, then the development `PATH`.
-fn macrod_binary(app: &AppHandle) -> Option<PathBuf> {
-    let name = if cfg!(windows) { "roxd.exe" } else { "roxd" };
-    if let Ok(path) = std::env::var("MACROD_PATH") {
-        let path = PathBuf::from(path);
-        if path.is_file() {
-            return Some(path);
-        }
+/// Whether an explicit opt-in allows falling back to the legacy `MACROD_PATH`
+/// binary override when neither `ROXD_PATH` nor a bundled `roxd` is present.
+fn truthy_env(value: Option<&str>) -> bool {
+    value.is_some_and(|raw| {
+        matches!(
+            raw.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
+}
+
+/// Filter login-shell environment variables forwarded to the bundled `roxd`
+/// daemon. Drops shell bookkeeping vars and legacy `MACROD_*` overrides so a
+/// Macro installation's shell profile cannot redirect Rox Desktop's daemon to
+/// Macro servers or binaries.
+fn forwardable_shell_env(vars: &[(String, String)]) -> Vec<(&str, &str)> {
+    vars.iter()
+        .filter(|(name, _)| {
+            !SHELL_ONLY_VARS.contains(&name.as_str()) && !name.starts_with("MACROD_")
+        })
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect()
+}
+
+/// Check explicit `ROXD_PATH` override first; legacy `MACROD_PATH` is only
+/// honored when `allow_legacy_macrod` is explicitly opted in.
+fn binary_override(
+    roxd_path: Option<&str>,
+    macrod_path: Option<&str>,
+    allow_legacy_macrod: bool,
+) -> Option<PathBuf> {
+    let legacy = allow_legacy_macrod.then_some(macrod_path).flatten();
+    [roxd_path, legacy]
+        .into_iter()
+        .flatten()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
+}
+
+/// Candidate paths for the bundled daemon binary, in lookup order.
+fn bundled_binary_candidates(
+    exe_dir: Option<&std::path::Path>,
+    resource_dir: Option<&std::path::Path>,
+    name: &str,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::with_capacity(3);
+    if let Some(dir) = exe_dir {
+        candidates.push(dir.join(name));
+        candidates.push(dir.join("binaries").join(name));
     }
-    if let Some(path) = std::env::current_exe()
-        .ok()
-        .and_then(|exe| Some(exe.parent()?.join(name)))
-        .filter(|path| path.is_file())
+    if let Some(dir) = resource_dir {
+        candidates.push(dir.join(name));
+    }
+    candidates
+}
+
+/// Resolve the daemon binary without silently falling back to an external
+/// legacy `macrod` binary:
+/// 1. Explicit `ROXD_PATH` override (when it points to a file).
+/// 2. Bundled `roxd` next to this executable, under `binaries/`, or in resources.
+/// 3. `roxd` on `PATH`.
+/// 4. Legacy `MACROD_PATH` ONLY when `ROXD_ALLOW_LEGACY_MACROD` is explicitly truthy.
+fn resolve_daemon_binary(
+    roxd_override: Option<&str>,
+    macrod_override: Option<&str>,
+    allow_legacy_macrod: bool,
+    exe_dir: Option<&std::path::Path>,
+    resource_dir: Option<&std::path::Path>,
+    path_env: &str,
+    name: &str,
+) -> Option<PathBuf> {
+    if let Some(path) = binary_override(roxd_override, None, false) {
+        return Some(path);
+    }
+    if let Some(path) = bundled_binary_candidates(exe_dir, resource_dir, name)
+        .into_iter()
+        .find(|path| path.is_file())
     {
         return Some(path);
     }
-    if let Some(path) = app
-        .path()
-        .resource_dir()
-        .ok()
-        .map(|resources| resources.join(name))
-        .filter(|path| path.is_file())
-    {
-        return Some(path);
-    }
-    std::env::split_paths(&macrod_path_env())
+    if let Some(path) = std::env::split_paths(path_env)
         .map(|directory| directory.join(name))
         .find(|path| path.is_file())
+    {
+        return Some(path);
+    }
+    binary_override(None, macrod_override, allow_legacy_macrod)
+}
+
+/// Locate the roxd binary: `ROXD_PATH`, the bundled copy next to this
+/// executable or under its `binaries/` directory, the resource directory,
+/// `roxd` on `PATH`, and legacy `MACROD_PATH` only when explicitly opted in via
+/// `ROXD_ALLOW_LEGACY_MACROD=1`.
+fn macrod_binary(app: &AppHandle) -> Option<PathBuf> {
+    let name = if cfg!(windows) { "roxd.exe" } else { "roxd" };
+    let roxd_override = std::env::var("ROXD_PATH").ok();
+    let macrod_override = std::env::var("MACROD_PATH").ok();
+    let allow_legacy = truthy_env(std::env::var("ROXD_ALLOW_LEGACY_MACROD").ok().as_deref());
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
+    let resource_dir = app.path().resource_dir().ok();
+    let path_env = macrod_path_env();
+    resolve_daemon_binary(
+        roxd_override.as_deref(),
+        macrod_override.as_deref(),
+        allow_legacy,
+        exe_dir.as_deref(),
+        resource_dir.as_deref(),
+        &path_env,
+        name,
+    )
 }
 
 fn macrod_command(app: &AppHandle) -> Result<tokio::process::Command, String> {
     let binary =
-        macrod_binary(app).ok_or_else(|| "macrod is not bundled with this build".to_owned())?;
+        macrod_binary(app).ok_or_else(|| "roxd is not bundled with this build".to_owned())?;
     let mut command = tokio::process::Command::new(binary);
-    command.envs(
-        login_shell_env()
-            .iter()
-            .filter(|(name, _)| !SHELL_ONLY_VARS.contains(&name.as_str()))
-            .map(|(name, value)| (name.as_str(), value.as_str())),
-    );
+    command.envs(forwardable_shell_env(login_shell_env()));
     command.env("PATH", macrod_path_env());
     if crate::AppEnvironment::current() == crate::AppEnvironment::Development {
         // A config created by this daemon must target the dev deployment,
@@ -353,7 +431,7 @@ fn macrod_command(app: &AppHandle) -> Result<tokio::process::Command, String> {
     Ok(command)
 }
 
-/// Run a one-shot macrod query and parse its stdout as JSON.
+/// Run a one-shot roxd query and parse its stdout as JSON.
 async fn macrod_query(app: &AppHandle, args: &[&str]) -> Result<serde_json::Value, String> {
     let output = macrod_command(app)?
         .args(args)
@@ -363,17 +441,17 @@ async fn macrod_query(app: &AppHandle, args: &[&str]) -> Result<serde_json::Valu
         .kill_on_drop(true)
         .output()
         .await
-        .map_err(|error| format!("could not run macrod: {error}"))?;
+        .map_err(|error| format!("could not run roxd: {error}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!(
-            "macrod {} failed: {}",
+            "roxd {} failed: {}",
             args.join(" "),
             stderr.trim().lines().last().unwrap_or("no output")
         ));
     }
     serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("macrod {} returned invalid JSON: {error}", args.join(" ")))
+        .map_err(|error| format!("roxd {} returned invalid JSON: {error}", args.join(" ")))
 }
 
 /// Whether this build can run a local agent runtime, and the daemon facts the
@@ -401,7 +479,11 @@ pub(crate) fn macrod_support(app: AppHandle) -> MacrodSupport {
     MacrodSupport {
         supported,
         default_workspace,
-        custom_agents: cfg!(any(target_os = "macos", target_os = "windows")),
+        custom_agents: cfg!(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux"
+        )),
     }
 }
 
@@ -588,7 +670,63 @@ async fn ask_to_run(
     .map_err(|error| format!("the question could not be shown: {error}"))
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+/// Uses the app's existing GTK main loop rather than rfd's separate GTK
+/// thread. The refusing button is both default and focused so Enter refuses.
+#[cfg(target_os = "linux")]
+async fn ask_to_run(
+    window: &tauri::Window,
+    title: &str,
+    description: String,
+) -> Result<bool, String> {
+    use gtk::prelude::{DialogExt as _, GtkWindowExt as _, WidgetExt as _};
+
+    let (tx, rx) = tokio::sync::oneshot::channel::<Result<bool, String>>();
+    let tx = Arc::new(Mutex::new(Some(tx)));
+    let window_for_ui = window.clone();
+    let title = title.to_owned();
+    let result_tx = tx.clone();
+
+    window
+        .run_on_main_thread(move || {
+            let parent = match window_for_ui.gtk_window() {
+                Ok(parent) => parent,
+                Err(error) => {
+                    if let Some(sender) = result_tx.lock().expect("dialog sender lock").take() {
+                        let _ = sender.send(Err(format!("the window is gone: {error}")));
+                    }
+                    return;
+                }
+            };
+            let dialog = gtk::MessageDialog::builder()
+                .transient_for(&parent)
+                .modal(true)
+                .message_type(gtk::MessageType::Warning)
+                .text(&title)
+                .secondary_text(&description)
+                .build();
+            dialog.add_button("Don’t Run", gtk::ResponseType::Cancel);
+            dialog.add_button("Run", gtk::ResponseType::Accept);
+            dialog.set_default_response(gtk::ResponseType::Cancel);
+
+            let response_tx = result_tx.clone();
+            dialog.connect_response(move |dialog, response| {
+                if let Some(sender) = response_tx.lock().expect("dialog sender lock").take() {
+                    let _ = sender.send(Ok(response == gtk::ResponseType::Accept));
+                }
+                dialog.close();
+            });
+            dialog.show_all();
+            if let Some(cancel) = dialog.widget_for_response(gtk::ResponseType::Cancel) {
+                cancel.grab_focus();
+            }
+            dialog.present();
+        })
+        .map_err(|error| format!("the question could not be shown: {error}"))?;
+
+    rx.await.unwrap_or(Ok(false))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 async fn ask_to_run(
     _window: &tauri::Window,
     _title: &str,
@@ -697,11 +835,11 @@ fn launch(
     }
     let mut child = command
         .spawn()
-        .map_err(|error| format!("could not start macrod: {error}"))?;
+        .map_err(|error| format!("could not start roxd: {error}"))?;
     let stdout = child
         .stdout
         .take()
-        .ok_or_else(|| "macrod started without stdout".to_owned())?;
+        .ok_or_else(|| "roxd started without stdout".to_owned())?;
     if let Some(stderr) = child.stderr.take() {
         tauri::async_runtime::spawn(async move {
             let mut lines = tokio::io::BufReader::new(stderr).lines();
@@ -899,11 +1037,21 @@ async fn stop_child(inner: &Arc<Mutex<Inner>>) {
 
 /// Where the auto-start marker lives: a tiny JSON file in the app's config
 /// directory, read before the webview exists.
+fn autostart_marker_in(directory: &std::path::Path) -> PathBuf {
+    directory.join("roxd.json")
+}
+
+/// Legacy auto-start marker name from earlier desktop builds, kept as a
+/// read-only fallback so an existing stop preference is still honored.
+fn legacy_autostart_marker_in(directory: &std::path::Path) -> PathBuf {
+    directory.join("macrod.json")
+}
+
 fn autostart_marker(app: &AppHandle) -> Option<PathBuf> {
     app.path()
         .app_config_dir()
         .ok()
-        .map(|directory| directory.join("macrod.json"))
+        .map(|directory| autostart_marker_in(&directory))
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -923,17 +1071,33 @@ fn set_autostart(app: &AppHandle, autostart: bool) {
         &path,
         serde_json::to_vec(&marker).expect("marker is plain data"),
     ) {
-        tracing::warn!(?error, "failed to persist macrod autostart marker");
+        tracing::warn!(?error, "failed to persist roxd autostart marker");
     }
+}
+
+/// Whether the user explicitly stopped the daemon in `config_dir`. Reads
+/// `roxd.json` first and falls back to the legacy `macrod.json` only if
+/// `roxd.json` does not exist yet.
+fn stopped_by_user_in(config_dir: &std::path::Path) -> bool {
+    let primary = autostart_marker_in(config_dir);
+    let path = if primary.exists() {
+        primary
+    } else {
+        legacy_autostart_marker_in(config_dir)
+    };
+    std::fs::read(path)
+        .ok()
+        .and_then(|raw| serde_json::from_slice::<AutostartMarker>(&raw).ok())
+        .is_some_and(|marker| !marker.autostart)
 }
 
 /// Whether the user explicitly stopped the daemon. Only a stop opts out of
 /// auto-start; a missing or unreadable marker does not.
 fn stopped_by_user(app: &AppHandle) -> bool {
-    autostart_marker(app)
-        .and_then(|path| std::fs::read(path).ok())
-        .and_then(|raw| serde_json::from_slice::<AutostartMarker>(&raw).ok())
-        .is_some_and(|marker| !marker.autostart)
+    app.path()
+        .app_config_dir()
+        .ok()
+        .is_some_and(|directory| stopped_by_user_in(&directory))
 }
 
 /// At app launch: resume the daemon whenever a config exists and the user has
@@ -1046,5 +1210,137 @@ mod tests {
     #[test]
     fn shell_env_without_markers_is_empty() {
         assert!(parse_shell_env("PATH=/usr/bin\n").is_empty());
+    }
+
+    #[test]
+    fn legacy_macrod_path_is_ignored_without_explicit_opt_in_and_bundled_roxd_wins() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let exe_dir = dir.path().join("bin");
+        let resource_dir = dir.path().join("resources");
+        std::fs::create_dir_all(&exe_dir).expect("exe dir");
+        std::fs::create_dir_all(&resource_dir).expect("resource dir");
+
+        let roxd_override = dir.path().join("custom-roxd");
+        let bundled_roxd = exe_dir.join("roxd");
+        let legacy_bin = dir.path().join("legacy-daemon");
+        std::fs::write(&roxd_override, b"").expect("write roxd override");
+        std::fs::write(&bundled_roxd, b"").expect("write bundled roxd");
+        std::fs::write(&legacy_bin, b"").expect("write legacy daemon");
+        let missing = dir.path().join("missing");
+
+        // Explicit ROXD_PATH always wins.
+        assert_eq!(
+            resolve_daemon_binary(
+                roxd_override.to_str(),
+                legacy_bin.to_str(),
+                true,
+                Some(&exe_dir),
+                Some(&resource_dir),
+                "",
+                "roxd",
+            ),
+            Some(roxd_override.clone())
+        );
+
+        // Bundled roxd always wins over legacy MACROD_PATH even if legacy opt-in is set.
+        assert_eq!(
+            resolve_daemon_binary(
+                missing.to_str(),
+                legacy_bin.to_str(),
+                true,
+                Some(&exe_dir),
+                Some(&resource_dir),
+                "",
+                "roxd",
+            ),
+            Some(bundled_roxd)
+        );
+
+        // Without bundled roxd or PATH roxd, legacy MACROD_PATH is ignored unless explicitly opted in.
+        let empty_dir = dir.path().join("empty");
+        std::fs::create_dir_all(&empty_dir).expect("empty dir");
+        assert_eq!(
+            resolve_daemon_binary(
+                None,
+                legacy_bin.to_str(),
+                false,
+                Some(&empty_dir),
+                None,
+                "",
+                "roxd",
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_daemon_binary(
+                None,
+                legacy_bin.to_str(),
+                true,
+                Some(&empty_dir),
+                None,
+                "",
+                "roxd",
+            ),
+            Some(legacy_bin)
+        );
+    }
+
+    #[test]
+    fn shell_env_forwarding_strips_legacy_macrod_variables() {
+        let env = vec![
+            ("PATH".to_owned(), "/usr/bin".to_owned()),
+            ("CLAUDE_CODE_OAUTH_TOKEN".to_owned(), "tok".to_owned()),
+            ("ROXD_PATH".to_owned(), "/opt/rox/roxd".to_owned()),
+            ("MACROD_PATH".to_owned(), "/opt/other/macrod".to_owned()),
+            (
+                "MACROD_UPDATE_SOURCE".to_owned(),
+                "https://other.example/releases".to_owned(),
+            ),
+            ("MACROD_NO_AUTO_START".to_owned(), "1".to_owned()),
+        ];
+        assert_eq!(
+            forwardable_shell_env(&env),
+            vec![
+                ("CLAUDE_CODE_OAUTH_TOKEN", "tok"),
+                ("ROXD_PATH", "/opt/rox/roxd"),
+            ]
+        );
+    }
+
+    #[test]
+    fn autostart_marker_prefers_roxd_json_with_legacy_fallback() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        assert!(!stopped_by_user_in(dir.path()));
+
+        // Legacy macrod.json opt-out is still honored until roxd.json is written.
+        std::fs::write(
+            legacy_autostart_marker_in(dir.path()),
+            br#"{"autostart":false}"#,
+        )
+        .expect("write legacy marker");
+        assert!(stopped_by_user_in(dir.path()));
+
+        // Once roxd.json exists, it takes precedence over legacy macrod.json.
+        std::fs::write(autostart_marker_in(dir.path()), br#"{"autostart":true}"#)
+            .expect("write roxd marker");
+        assert!(!stopped_by_user_in(dir.path()));
+    }
+
+    #[test]
+    fn bundled_binary_candidates_check_exe_dir_binaries_then_resources() {
+        let exe_dir = std::path::Path::new("/app/bin");
+        let resource_dir = std::path::Path::new("/app/resources");
+        assert_eq!(
+            bundled_binary_candidates(Some(exe_dir), Some(resource_dir), "roxd"),
+            vec![
+                PathBuf::from("/app/bin/roxd"),
+                PathBuf::from("/app/bin/binaries/roxd"),
+                PathBuf::from("/app/resources/roxd"),
+            ]
+        );
+        assert_eq!(
+            bundled_binary_candidates(None, Some(resource_dir), "roxd.exe"),
+            vec![PathBuf::from("/app/resources/roxd.exe")]
+        );
     }
 }

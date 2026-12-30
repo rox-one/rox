@@ -18,14 +18,19 @@ export function MobileAuthWelcome() {
   });
 
   return (
-    <div class="flex items-center justify-center size-full p-8 overflow-hidden relative">
+    <div class="relative flex size-full items-center justify-center overflow-hidden p-5 sm:p-8">
       <div class="w-full max-w-105">
-        <Surface depth={1}>
-          <div class="flex flex-col items-center gap-2 py-10">
+        <Surface depth={1} class="rounded-3xl border border-edge-muted/70">
+          <div class="flex flex-col items-center gap-3 px-6 py-10 text-center sm:px-8">
             <RoxMark state="intro" class="size-20" />
-            <div class="text-lg font-medium">Welcome to Rox</div>
+            <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
+              Welcome to Rox
+            </h1>
+            <p class="max-w-xs font-[Inter_Variable] text-sm font-normal leading-5 text-ink-muted">
+              Your mail, docs, tasks, and AI agents in one calm workspace.
+            </p>
           </div>
-          <div class="flex flex-col gap-3 px-8 pb-8">
+          <div class="flex flex-col gap-3 px-6 pb-8 sm:px-8">
             <Button
               variant="secondary"
               size="xl"

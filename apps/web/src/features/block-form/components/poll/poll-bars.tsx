@@ -181,7 +181,7 @@ export function PollResults(props: {
     <section
       ref={props.ref}
       aria-label="Poll results"
-      class="flex flex-col gap-3 rounded-lg border border-edge-muted bg-panel px-3 py-2.5"
+      class="flex flex-col gap-3 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2.5"
     >
       <For each={props.bars}>
         {(bar) => (

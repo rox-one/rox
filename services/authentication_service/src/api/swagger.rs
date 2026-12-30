@@ -186,6 +186,7 @@ impl Modify for StableTags {
                 link::gmail::init_gmail_link_handler,
                 link::gmail::check_gmail_link_status_handler,
                 link::outlook::init_outlook_link_handler,
+                link::yandex::init_yandex_link_handler,
                 link::outlook::email_connection_providers,
 
                 // Cursor API key (settings -> Connections). Fully qualified:
@@ -476,6 +477,7 @@ impl Modify for StableTags {
                         InitGmailLinkResponse,
                         GmailLinkStatusResponse,
                         InitOutlookLinkResponse,
+                        crate::api::link::yandex::InitYandexLinkResponse,
                         CursorApiKeyStatus,
                         PutCursorApiKeyRequest,
                         AgentApiKey,

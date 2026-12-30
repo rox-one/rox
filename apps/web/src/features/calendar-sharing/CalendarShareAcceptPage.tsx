@@ -30,7 +30,7 @@ export function CalendarShareAcceptPage(props: { token: string }) {
 
   return (
     <div class="flex h-full min-h-[60vh] items-center justify-center p-6">
-      <div class="max-w-md rounded-2xl border border-edge bg-surface p-6 text-center">
+      <div class="max-w-md rounded-2xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-6 text-center">
         <Show
           when={errorMessage()}
           fallback={

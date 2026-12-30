@@ -162,6 +162,7 @@ impl<R: BrowserRuntime + 'static> BrowserTools<R> {
         let entries: Vec<ToolEntry> = offered()
             .map(|tool| ToolEntry {
                 package_id: PACKAGE_ID.to_owned(),
+                release_version: None,
                 contribution_id: tool.id.to_owned(),
                 part: None,
                 description: tool.description.to_owned(),

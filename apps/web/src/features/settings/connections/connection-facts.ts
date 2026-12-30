@@ -16,7 +16,7 @@ export type ConnectionFact = { id: ConnectionFactId; text: string };
 /** What the facts are about. */
 export type ConnectionSubject =
   | {
-      kind: 'gmail' | 'outlook' | 'imap';
+      kind: 'gmail' | 'outlook' | 'imap' | 'yandex';
       /** Addresses of the viewer's own inboxes. */
       own: readonly string[];
       /** Addresses of inboxes other people shared with the viewer. */
@@ -70,23 +70,30 @@ function inboxOwner(own: readonly string[], shared: readonly string[]): string {
  */
 export function connectionFacts(subject: ConnectionSubject): ConnectionFact[] {
   return match(subject)
-    .with({ kind: 'gmail' }, { kind: 'outlook' }, { kind: 'imap' }, (mail) => [
-      { id: 'owner' as const, text: inboxOwner(mail.own, mail.shared) },
-      {
-        id: 'access' as const,
-        text: match(mail.kind)
-          .with('gmail', () => t('settingsIntegrations.gmailAccess'))
-          .with('outlook', () => t('settingsIntegrations.outlookAccess'))
-          .with('imap', () => t('settingsIntegrations.imapAccess'))
-          .exhaustive(),
-      },
-      { id: 'sync' as const, text: t('settingsIntegrations.mailSync') },
-      { id: 'history' as const, text: t('settingsIntegrations.mailHistory') },
-      {
-        id: 'disconnect' as const,
-        text: t('settingsIntegrations.mailDisconnect'),
-      },
-    ])
+    .with(
+      { kind: 'gmail' },
+      { kind: 'outlook' },
+      { kind: 'imap' },
+      { kind: 'yandex' },
+      (mail) => [
+        { id: 'owner' as const, text: inboxOwner(mail.own, mail.shared) },
+        {
+          id: 'access' as const,
+          text: match(mail.kind)
+            .with('gmail', () => t('settingsIntegrations.gmailAccess'))
+            .with('outlook', () => t('settingsIntegrations.outlookAccess'))
+            .with('imap', () => t('settingsIntegrations.imapAccess'))
+            .with('yandex', () => t('settingsIntegrations.yandexAccess'))
+            .exhaustive(),
+        },
+        { id: 'sync' as const, text: t('settingsIntegrations.mailSync') },
+        { id: 'history' as const, text: t('settingsIntegrations.mailHistory') },
+        {
+          id: 'disconnect' as const,
+          text: t('settingsIntegrations.mailDisconnect'),
+        },
+      ]
+    )
     .with({ kind: 'github' }, ({ username }) => [
       {
         id: 'owner' as const,

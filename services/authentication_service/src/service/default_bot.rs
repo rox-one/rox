@@ -56,16 +56,14 @@ impl<Languages: UserLanguageService, Bots: DefaultBotRecords> UserLanguageServic
         user_id: &RoxUserIdStr<'_>,
         language: Option<Language>,
     ) -> Result<(), UserLanguageError> {
-        // A bot is created with an English name unless its owner's team reads
-        // Russian, the only other language it is named in.
-        let names_bot = language == Some(Language::Russian)
-            && self.languages.get_language(user_id).await?.is_none();
+        let names_bot =
+            language.is_some() && self.languages.get_language(user_id).await?.is_none();
         self.languages.set_language(user_id, language).await?;
-        if names_bot {
+        if let (true, Some(chosen)) = (names_bot, language) {
             // The language is saved. The owner can still rename their bot.
             let _ = self
                 .bots
-                .name_default_bot(user_id.clone().into_owned(), Language::Russian.as_str())
+                .name_default_bot(user_id.clone().into_owned(), chosen.as_str())
                 .await
                 .inspect_err(|error| tracing::error!(?error, "failed to name a default bot"));
         }

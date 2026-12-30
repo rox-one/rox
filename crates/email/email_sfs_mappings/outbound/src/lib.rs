@@ -1,9 +1,12 @@
 //! The Postgres store behind `email_sfs_mappings_core`'s port.
 #![deny(missing_docs)]
 
+mod cleanup;
 mod mappings;
+#[cfg(test)]
+mod test;
 
-use email_sfs_mappings_core::SfsMappingStore;
+use email_sfs_mappings_core::{SfsMappingCleanup, SfsMappingStore, StoredMapping};
 use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
 
@@ -53,5 +56,25 @@ impl SfsMappingStore for PgSfsMappings {
         mappings: &HashMap<String, String>,
     ) -> Result<u64, Self::Err> {
         Ok(mappings::insert_sfs_mappings(&self.pool, mappings).await?)
+    }
+
+    async fn insert_copies(&self, destinations: &[String]) -> Result<(), Self::Err> {
+        Ok(mappings::insert_copies(&self.pool, destinations).await?)
+    }
+}
+
+impl SfsMappingCleanup for PgSfsMappings {
+    type Err = Error;
+
+    async fn page(&self, after: &str, limit: u32) -> Result<Vec<StoredMapping>, Self::Err> {
+        Ok(cleanup::page(&self.pool, after, limit).await?)
+    }
+
+    async fn retire(&self, mapping: &StoredMapping) -> Result<bool, Self::Err> {
+        Ok(cleanup::retire(&self.pool, mapping).await?)
+    }
+
+    async fn forget(&self, copy: &StoredMapping) -> Result<(), Self::Err> {
+        Ok(cleanup::forget(&self.pool, copy).await?)
     }
 }

@@ -28,14 +28,14 @@ export function SetupRow(props: {
   return (
     <Switch
       fallback={
-        <div class="group flex w-full items-center gap-3.5 rounded-xl border border-edge-muted bg-active px-4 py-3 text-left">
+        <div class="group flex w-full items-center gap-3.5 rounded-xl border border-card-line bg-(--card-fill,var(--color-active)) px-4 py-3 text-left">
           {inner}
         </div>
       }
     >
       <Match when={props.href}>
         <a
-          class="group flex w-full items-center gap-3.5 rounded-xl border border-edge-muted bg-active px-4 py-3 text-left transition-colors hover:bg-hover"
+          class="group flex w-full items-center gap-3.5 rounded-xl border border-card-line bg-(--card-fill,var(--color-active)) px-4 py-3 text-left transition-colors hover:bg-card-hover"
           href={props.href}
           target="_blank"
           rel="noreferrer"
@@ -46,7 +46,7 @@ export function SetupRow(props: {
       <Match when={props.onActivate}>
         <button
           type="button"
-          class="group flex w-full items-center gap-3.5 rounded-xl border border-edge-muted bg-active px-4 py-3 text-left transition-colors hover:bg-hover"
+          class="group flex w-full items-center gap-3.5 rounded-xl border border-card-line bg-(--card-fill,var(--color-active)) px-4 py-3 text-left transition-colors hover:bg-card-hover"
           onClick={props.onActivate}
         >
           {inner}

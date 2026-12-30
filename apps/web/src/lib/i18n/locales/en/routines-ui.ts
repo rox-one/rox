@@ -114,7 +114,7 @@ export default {
   flowCurrent: 'Current revision',
   flowFailure: 'Step failed',
   flowOk: 'Recorded',
-  flowSimulation: 'Simulate',
+  flowSimulation: 'Dry run',
   flowSimNote: 'Order only. No tools or credits used.',
   flowCheck: 'Check',
   flowOrder: 'Step order before and after',

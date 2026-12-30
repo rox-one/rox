@@ -1194,10 +1194,14 @@ fn refresh_token_digest(refresh_token: &RefreshToken) -> String {
 fn redirect_host(uri: &str) -> Option<String> {
     let parsed = url::Url::parse(uri).ok()?;
     let host = parsed.host_str()?;
+    let host_port = match parsed.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
+    };
 
-    match parsed.port() {
-        Some(port) => Some(format!("{host}:{port}")),
-        None => Some(host.to_owned()),
+    match parsed.scheme() {
+        "http" | "https" => Some(host_port),
+        scheme => Some(format!("{scheme}://{host_port}")),
     }
 }
 

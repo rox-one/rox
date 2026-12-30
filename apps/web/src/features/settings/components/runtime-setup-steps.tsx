@@ -89,7 +89,7 @@ export function RuntimeSetupSteps(props: {
                 {t('localRuntime.thisComputerDescription')}
               </p>
             </div>
-            <div class="rounded-xl border border-edge-muted">
+            <div class="rounded-xl border border-card-line bg-card-fill">
               {thisComputer()}
             </div>
           </section>

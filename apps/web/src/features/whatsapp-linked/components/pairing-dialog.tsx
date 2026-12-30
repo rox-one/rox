@@ -18,7 +18,7 @@ function CodeBox(props: { children: JSX.Element; role?: 'status' }) {
   return (
     <div
       role={props.role}
-      class="flex size-56 flex-col items-center justify-center gap-3 rounded-xl border border-edge-muted text-sm text-ink-muted"
+      class="flex size-56 flex-col items-center justify-center gap-3 rounded-xl border border-card-line bg-card-fill text-sm text-ink-muted"
     >
       {props.children}
     </div>

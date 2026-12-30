@@ -1645,3 +1645,9 @@ html[data-touch-device="true"] .calendar-view-content {
 		-webkit-print-color-adjust: exact;
 	}
 }
+
+/* Independent owner-private iCloud read-only chips use a distinct accent. */
+.calendar-view .fc .calendar-icloud-event {
+	--calendar-event-provider-fill: var(--color-accent);
+	border-style: dashed;
+}

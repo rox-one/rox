@@ -942,3 +942,37 @@ impl TryFrom<proto::DraftAheadResponse> for DraftAheadOutcome {
         })
     }
 }
+
+pub(crate) fn yandex_consent(
+    request: proto::VerifyYandexMailConsentRequest,
+) -> Result<crate::api::YandexMailConsentRequest, ConversionError> {
+    let access_token = zeroize::Zeroizing::new(request.access_token);
+    if access_token.is_empty()
+        || access_token.len() > 4096
+        || !access_token.bytes().all(|b| b.is_ascii_graphic())
+    {
+        return Err(invalid("access_token", "invalid"));
+    }
+    if request.sync_generation <= 0
+        || request.grant_generation <= 0
+        || request.provider_subject.is_empty()
+        || request.provider_subject.chars().any(char::is_control)
+        || !request.provider_email.contains('@')
+        || request
+            .provider_email
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace())
+    {
+        return Err(invalid("binding", "invalid"));
+    }
+    Ok(crate::api::YandexMailConsentRequest {
+        owner_user_id: rox_user_id(request.owner_user_id, "owner_user_id")?,
+        link_id: uuid(&request.link_id, "link_id")?,
+        sync_generation: request.sync_generation,
+        grant_generation: request.grant_generation,
+        provider_subject: request.provider_subject,
+        provider_email: request.provider_email,
+        access_token,
+        expires_at: date_time(request.expires_at, "expires_at")?,
+    })
+}

@@ -8,7 +8,8 @@ use crate::api::{
     AgentEnrollment, CompletedMicrosoftGrant, ComputerId, EnrollmentGeneration, FusionAuthUserId,
     GithubLink, GoogleAccessToken, IdentityProviderName, InboxGrantRelocation, LinkedEmail,
     MicrosoftAccessToken, MicrosoftGrantBinding, ReleasedMicrosoftGrant, RoxUserIdStr,
-    StripeCustomerId, SubscriptionPeriod, SubscriptionScope,
+    StripeCustomerId, SubscriptionPeriod, SubscriptionScope, YandexMailAccessToken,
+    YandexMailGrantBinding,
 };
 use crate::errors::CallError;
 
@@ -41,6 +42,13 @@ pub trait ProviderTokens: Send + Sync + 'static {
         &self,
         binding: MicrosoftGrantBinding,
     ) -> impl Future<Output = Result<MicrosoftAccessToken, Self::Error>> + Send;
+
+    /// A fresh Yandex access token for the exact currently active mailbox grant.
+    /// Returns ReauthorizationRequired only when the provider revoked the grant.
+    fn yandex_mail_access_token(
+        &self,
+        binding: YandexMailGrantBinding,
+    ) -> impl Future<Output = Result<YandexMailAccessToken, Self::Error>> + Send;
 
     /// Where `user`'s GitHub link stands. `Unavailable` when GitHub could
     /// not say.

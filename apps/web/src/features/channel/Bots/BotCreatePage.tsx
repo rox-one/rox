@@ -192,7 +192,7 @@ export function BotCreate(props: { channelId?: string; onBack: () => void }) {
         </Button>
         <Show when={stage() !== 'ready'}>
           <header class="flex items-center gap-3">
-            <div class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-edge-muted bg-ink/[0.025] text-ink-muted">
+            <div class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-card-line bg-card-fill mercury:bg-ink/[0.025] text-ink-muted">
               <RobotIcon class="size-5" />
             </div>
             <div class="min-w-0">

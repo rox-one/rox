@@ -92,7 +92,7 @@ export function ShareTabView(props: {
   return (
     <div class="h-full min-h-0 overflow-y-auto bg-canvas-base touch:pb-(--mobile-content-inset-bottom)">
       <div class="mx-auto flex w-full max-w-[680px] flex-col gap-4 px-4 py-6">
-        <div class="rounded-xl border border-edge bg-surface p-4">
+        <div class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
           <AudiencePanel
             audience={form().audience}
             canChange={isOwner()}
@@ -106,7 +106,7 @@ export function ShareTabView(props: {
             }
           />
         </div>
-        <div class="flex flex-col gap-4 rounded-xl border border-edge bg-surface p-4">
+        <div class="flex flex-col gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
           <h3 class="text-sm font-semibold text-ink">Responses</h3>
           <ToggleSwitch
             size="md"
@@ -234,7 +234,7 @@ export function ShareTabView(props: {
           pending={pending()}
           onChange={update}
         />
-        <div class="flex items-center gap-3 rounded-xl border border-edge bg-surface p-4">
+        <div class="flex items-center gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
           <UsersThree
             class="size-5 shrink-0 text-ink-muted"
             aria-hidden="true"
@@ -252,7 +252,7 @@ export function ShareTabView(props: {
           </Button>
         </div>
         <Show when={isOwner()}>
-          <div class="flex items-center gap-3 rounded-xl border border-edge bg-surface p-4">
+          <div class="flex items-center gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
             <div class="flex min-w-0 flex-1 flex-col">
               <span class="text-sm font-medium text-ink">Move to trash</span>
               <span class="text-xs text-ink-muted">

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { Skeleton } from '@ui';
@@ -52,7 +53,11 @@ export function CallDiscussionContent(props: {
   return (
     <Suspense
       fallback={
-        <Skeleton.List label="Loading discussion" variant="message" count={3} />
+        <Skeleton.List
+          label={t('channelView.loadingDiscussion')}
+          variant="message"
+          count={3}
+        />
       }
     >
       <Switch>

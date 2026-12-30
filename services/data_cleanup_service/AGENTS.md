@@ -30,3 +30,5 @@ Lambdas instead (`services/deleted_item_poller_service` and the others in the
   in the delete worker.
 - Deleting a project deletes its child projects by foreign key, so `outbound/projects.rs`
   erases leaves only and holds a project with an unexpired descendant.
+- A new column that can hold a static file's URL or id goes into
+  `outbound/email_pictures/references.rs`, or `email-pictures` erases files it uses.

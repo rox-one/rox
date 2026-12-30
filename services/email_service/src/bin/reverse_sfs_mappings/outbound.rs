@@ -276,7 +276,7 @@ impl ReverseSfsStore for PgReverseSfsStore {
 
         retry_with_timeout("lookup_source_urls_bulk", || async {
             let rows = sqlx::query_as::<_, DbSfsMapping>(
-                "SELECT source, destination FROM public.email_sfs_mappings WHERE destination = ANY($1)",
+                "SELECT source, destination FROM public.email_sfs_mappings WHERE destination = ANY($1) AND source NOT LIKE 'copy/%'",
             )
             .bind(destination_urls)
             .fetch_all(&self.pool)

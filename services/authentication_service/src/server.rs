@@ -188,6 +188,9 @@ async fn run_server() -> anyhow::Result<()> {
     let microsoft_credentials = config
         .microsoft_credentials()
         .context("invalid Microsoft OAuth configuration")?;
+    let yandex_mail_config = config
+        .yandex_mail_oauth()
+        .context("invalid Yandex Mail OAuth configuration")?;
     let microsoft_token_cipher = microsoft_credentials.as_ref().map(|credentials| {
         Arc::new(EnvelopeMicrosoftTokenCipher::new(
             rox_kms::AwsKms::new(&aws_config),
@@ -369,6 +372,21 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .context("failed to configure email service RPC client")?;
     tracing::trace!("initialized email service RPC client");
+
+    let yandex_mail = yandex_mail_config
+        .map(|mail| {
+            crate::yandex_mail::host::YandexMailboxService::new(
+                db.clone(),
+                mail,
+                account_link_state_key.clone(),
+                rox_kms::AwsKms::new(&aws_config),
+                email_rpc_client.clone(),
+                config.yandex_mail_oauth_enrollment_enabled,
+            )
+            .map(Arc::new)
+        })
+        .transpose()
+        .context("unable to configure Yandex Mail OAuth")?;
 
     let email_service_client =
         email_outbound::EmailServiceHttpClient::new(EmailServiceUrl::new()?.to_string());
@@ -1041,6 +1059,7 @@ async fn run_server() -> anyhow::Result<()> {
 
     // Cleanup continues while new connections are disabled or OAuth is unconfigured.
     let grant_repository = crate::outbound::microsoft::PgMicrosoftGrants::new(db.clone());
+    let yandex_grant_cleanup = yandex_mail.clone();
     let grant_cleanup = tokio::spawn(async move {
         let mut interval = tokio::time::interval(MICROSOFT_GRANT_CLEANUP_INTERVAL);
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -1050,6 +1069,11 @@ async fn run_server() -> anyhow::Result<()> {
                 crate::domain::microsoft::collect_expired_grants(&grant_repository).await
             {
                 tracing::error!(?error, "Microsoft grant expiry cleanup failed");
+            }
+            if let Some(yandex) = yandex_grant_cleanup.as_ref() {
+                if let Err(error) = yandex.collect_expired().await {
+                    tracing::warn!(%error, "Yandex grant expiry cleanup failed");
+                }
             }
         }
     });
@@ -1152,6 +1176,7 @@ async fn run_server() -> anyhow::Result<()> {
         db.clone(),
         document_storage_rpc_client.clone(),
         channel_service.clone(),
+        default_bots.clone(),
         rox_event_broker.clone(),
     );
     let provisioning_worker = crate::service::provisioning::spawn_provisioning_worker_with_deps(
@@ -1228,6 +1253,7 @@ async fn run_server() -> anyhow::Result<()> {
         github_link_service,
         auth_client,
         microsoft_auth,
+        yandex_mail,
         cursor_api_key_cipher,
         agent_api_keys,
         bots,
@@ -1323,6 +1349,7 @@ async fn run_server() -> anyhow::Result<()> {
     let rpc = Arc::new(crate::rpc::AuthRpc {
         auth_client: api_context.auth_client.clone(),
         microsoft_auth: api_context.microsoft_auth.clone(),
+        yandex_mail: api_context.yandex_mail.clone(),
         github: api_context.github_link_service.clone(),
         billing: api_context.ai_billing_service.clone(),
         payments: ai_payment_gateway,

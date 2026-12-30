@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH retired AS (\n             DELETE FROM email_sfs_mappings WHERE source = $1 AND destination = $2\n             RETURNING destination\n         )\n         INSERT INTO email_sfs_mappings (source, destination)\n         SELECT $3, destination FROM retired\n         ON CONFLICT (source) DO UPDATE SET created_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2f31c687b03afaa7906b6cfd9dc3d21f8c973f76fb82ee3c896bc0849076cc67"
+}

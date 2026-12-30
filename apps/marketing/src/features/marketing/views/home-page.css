@@ -1,27 +1,25 @@
 /* The home page only; what it shares with the product pages is in page.css. */
-/* The opening is short, so the first cards start on the first screen. */
+/* Generous, calm opening with clear Inter Light hierarchy. */
 .rx-home .rx-hero {
   gap: 18px;
-  padding-block: clamp(28px, 3.2vw, 46px) clamp(28px, 2.8vw, 40px);
+  padding-block: clamp(32px, 4.2vw, 56px) clamp(24px, 2.8vw, 36px);
 }
 .rx-home .rx-hero h1 {
-  font-size: clamp(36px, 4.7vw, 64px);
+  font-size: clamp(2.15rem, 1.15rem + 2.75vw, 3.75rem);
 }
 .rx-home .rx-hero > p {
-  max-width: 600px;
+  max-width: 620px;
 }
 .rx-home-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  padding-top: 4px;
 }
-/* Room for the line about the file, which comes once the visitor's computer is
-   known, so the page below stays where it is. */
 @media (hover: hover) and (pointer: fine) {
   .rx-home-actions {
     align-content: start;
-    min-height: 98px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -38,22 +36,7 @@
 }
 
 /* ---- Modules ---- */
-/* Every other card takes one of the four tones, so a row never has two. */
-.rx-home .rx-tile:is([data-kind="agent"], [data-kind="database"]) {
-  --rx-tile: var(--rx-tile-mail);
-}
-.rx-home .rx-tile:is([data-kind="task"], [data-kind="form"]) {
-  --rx-tile: var(--rx-tile-task);
-}
-.rx-home .rx-tile:is([data-kind="drive"], [data-kind="canvas"]) {
-  --rx-tile: var(--rx-tile-call);
-}
-.rx-home .rx-tile:is([data-kind="chat"], [data-kind="note"]) {
-  --rx-tile: var(--rx-tile-doc);
-}
-.rx-home .rx-tile[data-kind="calendar"] {
-  --rx-tile: var(--rx-tile-mail);
-}
+/* Unified calm card surface so the live product scenes stand out. */
 /* Below these widths a card keeps the full row that page.css gives it. */
 @media (min-width: 1024px) {
   .rx-home
@@ -76,14 +59,18 @@
 /* ---- Linked objects ---- */
 /* A chapter below the cards: a heading and cards on the same grid. */
 .rx-chapter {
-  padding-top: clamp(56px, 6.6vw, 96px);
+  padding-top: clamp(48px, 5.8vw, 84px);
+}
+.rx-chapter-lead {
+  padding-top: 0;
+  padding-bottom: clamp(48px, 5.8vw, 80px);
 }
 .rx-chapter:last-child {
   padding-bottom: clamp(40px, 4.4vw, 64px);
 }
 .rx-page .rx-chapter > h2 {
-  max-width: 820px;
-  padding-bottom: 28px;
+  max-width: 860px;
+  padding-bottom: 24px;
 }
 .rx-quiet {
   color: var(--rx-muted);
@@ -92,7 +79,7 @@
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 .rx-point {
   display: grid;
@@ -100,15 +87,16 @@
   align-content: start;
   gap: 4px 12px;
   padding: 22px 24px;
-  border-radius: 28px;
-  background: var(--rx-card);
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
+  background: var(--rx-raised);
   transition:
-    background-color 240ms ease,
-    transform 560ms var(--rx-spring);
+    border-color 220ms ease,
+    transform 460ms var(--rx-ease);
 }
 .rx-point:hover {
-  background: var(--rx-card-hover);
-  transform: translateY(-3px);
+  border-color: var(--rx-line-strong);
+  transform: translateY(-2px);
 }
 .rx-point svg {
   margin-top: 2px;
@@ -116,7 +104,7 @@
 }
 .rx-point h3 {
   font-size: 17px;
-  font-weight: var(--rx-heading);
+  font-weight: 400;
   line-height: 24px;
   letter-spacing: -0.015em;
 }
@@ -124,17 +112,19 @@
   grid-column: 2;
   color: var(--rx-muted);
   font-size: 15px;
+  font-weight: 300;
   line-height: 22px;
 }
 .rx-linked {
   box-sizing: border-box;
   display: grid;
   grid-column: 1 / -1;
-  gap: 28px;
+  gap: 24px;
   min-width: 0;
   padding: 26px;
-  border-radius: 28px;
-  background: var(--rx-tile-mail);
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
+  background: var(--rx-card);
 }
 .rx-linked-stories {
   display: flex;
@@ -146,17 +136,17 @@
   border: 0;
 }
 .rx-linked-stories button {
-  height: 40px;
+  height: 38px;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--rx-muted);
-  font: 400 15px/20px var(--rx-font);
+  font: 350 14.5px/20px var(--rx-font);
   cursor: pointer;
   transition:
-    background-color 240ms ease,
-    color 240ms ease;
+    background-color 220ms ease,
+    color 220ms ease;
 }
 .rx-linked-stories button:hover {
   color: var(--rx-ink);
@@ -324,14 +314,16 @@ li[data-state="now"] .rx-linked-time {
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
-  padding: 26px;
-  border-radius: 28px;
+  padding: 28px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
   background: var(--rx-card);
 }
 .rx-dev > p {
   max-width: 400px;
-  font-size: clamp(18px, 1.6vw, 22px);
-  line-height: 1.36;
+  font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.3rem);
+  font-weight: 300;
+  line-height: 1.45;
   letter-spacing: -0.015em;
   text-wrap: pretty;
 }
@@ -340,11 +332,25 @@ li[data-state="now"] .rx-linked-time {
   flex-wrap: wrap;
   gap: 10px;
 }
+.rx-dev-actions .rx-button-sdk {
+  background: var(--rx-button);
+  color: var(--rx-button-ink);
+}
+.rx-dev-actions .rx-button-api {
+  border: 1px solid color-mix(in srgb, var(--rx-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--rx-accent) 10%, var(--rx-raised));
+  color: color-mix(in srgb, var(--rx-accent) 88%, var(--rx-ink));
+}
+.rx-dev-actions .rx-button-api:hover {
+  border-color: color-mix(in srgb, var(--rx-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--rx-accent) 16%, var(--rx-raised));
+}
 .rx-code {
   grid-column: span 7;
   min-width: 0;
   overflow: hidden;
-  border-radius: 28px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
   background: var(--rx-raised);
   box-shadow: var(--rx-float);
 }
@@ -363,7 +369,7 @@ li[data-state="now"] .rx-linked-time {
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--rx-muted);
-  font: 400 14px/20px var(--rx-font);
+  font: 350 14px/20px var(--rx-font);
   cursor: pointer;
 }
 .rx-code-tabs button[aria-pressed="true"] {
@@ -381,7 +387,7 @@ li[data-state="now"] .rx-linked-time {
   grid-area: 1 / 1;
   min-width: 0;
   margin: 0;
-  padding: 32px;
+  padding: 28px 32px;
   overflow-x: auto;
   font: 400 13.5px/1.7 var(--rx-mono);
 }
@@ -430,6 +436,7 @@ li[data-state="now"] .rx-linked-time {
   .rx-linked-now {
     display: block;
     font-size: 19px;
+    font-weight: 300;
     line-height: 24px;
     letter-spacing: -0.02em;
   }
@@ -450,10 +457,10 @@ li[data-state="now"] .rx-linked-time {
 }
 @media (max-width: 767px) {
   :is(.rx-linked, .rx-point, .rx-dev, .rx-code) {
-    border-radius: 24px;
+    border-radius: 20px;
   }
   .rx-linked {
-    gap: 22px;
+    gap: 20px;
     padding: 20px;
   }
   .rx-linked-stories button {

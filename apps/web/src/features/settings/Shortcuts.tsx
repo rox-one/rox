@@ -933,8 +933,8 @@ const shortcutSections: ShortcutSection[] = [
         },
       },
       {
-        keys: ['g'],
-        codes: ['KeyG'],
+        keys: ['r'],
+        codes: ['KeyR'],
         get description() {
           return t('settingsShortcuts.goTo');
         },

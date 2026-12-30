@@ -1,9 +1,8 @@
 //! Server-side Yandex Mail OAuth grant building blocks, separate from ROX SSO.
 //!
-//! The browser sees only an authorization URL and signed state. A future
-//! enrollment adapter must claim the pending attempt atomically, verify the
-//! mailbox via the IMAP transport, and commit a fenced link and sealed grant.
-//! Until that wiring exists, no HTTP route or provider offer uses this module.
+//! The browser sees an authorization URL, signed state and opaque completion proof.
+//! The host claims the attempt atomically, uses the trusted IMAP verification RPC,
+//! then the email service commits a fenced link and sealed grant after owner proof.
 
 use crate::account_link_state::{
     AccountLinkStateKey, YandexMailState, sign_yandex_mail_state, verify_yandex_mail_state,
@@ -20,6 +19,9 @@ use sha2::{Digest, Sha256};
 use url::Url;
 use uuid::Uuid;
 use zeroize::{ZeroizeOnDrop, Zeroizing};
+
+pub(crate) mod host;
+pub mod pg;
 
 /// Keep registered callback distinct from any sign-in route.
 pub const REDIRECT_URI: &str = "https://app.rox.one/auth/oauth2/yandex/callback";
@@ -46,6 +48,14 @@ pub enum YandexMailError {
     MissingPermissions,
     #[error("Yandex Mail returned an invalid account identity")]
     InvalidIdentity,
+    #[error("Yandex Mail enrollment is not ready")]
+    ActivationNotReady,
+    #[error("a professional subscription is required to link an additional inbox")]
+    PaymentRequired,
+    #[error("too many pending connect attempts")]
+    TooManyAttempts { retry_at: DateTime<Utc> },
+    #[error("Yandex Mail mailbox ownership or identity changed")]
+    OwnershipConflict,
     #[error("Yandex Mail authorization is temporarily unavailable")]
     Unavailable,
     #[error("Yandex Mail grant encryption is unavailable")]
@@ -259,14 +269,22 @@ pub struct YandexMailFlow {
 
 impl YandexMailFlow {
     pub fn new(config: YandexMailConfig, state_secret: &str) -> Result<Self, YandexMailError> {
+        let state_key = AccountLinkStateKey::new(state_secret)
+            .map_err(|_| YandexMailError::InvalidConfiguration)?;
+        Self::with_state_key(config, state_key)
+    }
+
+    pub(crate) fn with_state_key(
+        config: YandexMailConfig,
+        state_key: AccountLinkStateKey,
+    ) -> Result<Self, YandexMailError> {
         Ok(Self {
             client: Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(std::time::Duration::from_secs(15))
                 .build()
                 .map_err(|_| YandexMailError::Unavailable)?,
-            state_key: AccountLinkStateKey::new(state_secret)
-                .map_err(|_| YandexMailError::InvalidConfiguration)?,
+            state_key,
             config,
             authorize_url: Url::parse(AUTHORIZE_URL)
                 .map_err(|_| YandexMailError::InvalidConfiguration)?,
@@ -320,6 +338,17 @@ impl YandexMailFlow {
             authorization_url: url,
             attempt_id: id,
         })
+    }
+
+    /// Resolve authenticated callback identifiers for a safe error redirect.
+    pub(crate) fn callback_identity(
+        &self,
+        signed_state: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(Uuid, Uuid), YandexMailError> {
+        let state = verify_yandex_mail_state(signed_state, &self.state_key, now.timestamp())
+            .map_err(|_| YandexMailError::InvalidState)?;
+        Ok((state.attempt, state.owner))
     }
 
     /// Validate signed state and consume the owner-bound attempt before
@@ -542,7 +571,9 @@ fn classify_error(status: StatusCode, body: &[u8]) -> YandexMailError {
 pub struct YandexRefreshLease {
     pub lease_id: Uuid,
     pub owner: Uuid,
+    pub owner_user_id: String,
     pub link: Uuid,
+    pub sync_generation: i64,
     pub generation: i64,
     pub device_id: Uuid,
     pub identity: YandexIdentity,
@@ -558,6 +589,7 @@ pub trait YandexGrantStore: Send + Sync {
         &self,
         owner: Uuid,
         link: Uuid,
+        sync_generation: i64,
         generation: i64,
     ) -> Result<YandexRefreshLease, YandexMailError>;
     /// Commit only if this exact lease/generation is still active, consuming
@@ -580,6 +612,11 @@ pub trait YandexGrantStore: Send + Sync {
 pub struct YandexAccessGrant {
     access: SecretString,
     pub expires_at: DateTime<Utc>,
+    pub owner_user_id: String,
+    pub link_id: Uuid,
+    pub sync_generation: i64,
+    pub grant_generation: i64,
+    pub identity: YandexIdentity,
 }
 impl YandexAccessGrant {
     pub fn access_token(&self) -> &SecretString {
@@ -596,11 +633,19 @@ impl YandexMailFlow {
         cipher: &YandexGrantCipher<K>,
         owner: Uuid,
         link: Uuid,
+        sync_generation: i64,
         generation: i64,
         now: DateTime<Utc>,
     ) -> Result<YandexAccessGrant, YandexMailError> {
-        let lease = store.claim_refresh(owner, link, generation).await?;
-        if lease.owner != owner || lease.link != link || lease.generation != generation {
+        let lease = store
+            .claim_refresh(owner, link, sync_generation, generation)
+            .await?;
+        if lease.owner != owner
+            || lease.link != link
+            || lease.sync_generation != sync_generation
+            || lease.generation != generation
+            || lease.owner_user_id.is_empty()
+        {
             return Err(YandexMailError::InvalidAttempt);
         }
         let binding = YandexGrantBinding {
@@ -622,6 +667,11 @@ impl YandexMailFlow {
             Ok(YandexAccessGrant {
                 access: tokens.access,
                 expires_at: tokens.expires_at,
+                owner_user_id: lease.owner_user_id.clone(),
+                link_id: lease.link,
+                sync_generation: lease.sync_generation,
+                grant_generation: lease.generation,
+                identity: lease.identity.clone(),
             })
         }
         .await;

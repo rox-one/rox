@@ -966,13 +966,33 @@ pub(in crate::api) async fn register_passkey(
     .await
     .map_err(map_webauthn_error)?;
 
-    if refreshed_state.status == Some(AccountStatus::Pending) {
+    let activated_pending = refreshed_state.status == Some(AccountStatus::Pending);
+    if activated_pending {
         activate_pending_registration(&mut tx, account_id, &email, &registration_auth).await?;
     }
 
     tx.commit()
         .await
         .map_err(|e| map_webauthn_error(WebAuthnError::Database(e.to_string())))?;
+
+    if activated_pending {
+        ctx.spawn_provisioning_tick_for_owner(account_id);
+        tokio::spawn({
+            let db = ctx.db.clone();
+            let default_bots = ctx.default_bots.clone();
+            async move {
+                use crate::service::provisioning::AccountIdentityLookup as _;
+                let lookup = crate::service::provisioning::PgAccountIdentityLookup::new(db);
+                if let Ok(Ok(identity)) = lookup.resolve_account_identity(account_id).await {
+                    crate::service::default_bot::give_default_bot(
+                        default_bots.as_ref(),
+                        identity.rox_user_profile_id,
+                    )
+                    .await;
+                }
+            }
+        });
+    }
 
     let held = upgrade_registration_session(
         &cookies,

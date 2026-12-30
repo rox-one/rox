@@ -13,7 +13,7 @@ use rig_agent::agent::hook::{
     ToolCallDelta, ToolResultAction, ToolResultEvent,
 };
 use rig_agent::tool::ToolOutput;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -163,9 +163,13 @@ pub struct StreamBridge {
     /// [`Self::on_invalid_tool_call`] to recover calls to tools the model
     /// discovered but never loaded.
     searchable_catalog: Arc<Vec<SearchableTool>>,
-    /// Retries spent this run on names not in the catalog; capped at
+    /// Retries spent this run on names not in the catalog (or catalog tools
+    /// that remained invalid after being auto-loaded); capped at
     /// [`MAX_UNKNOWN_TOOL_CALL_RETRIES`].
     unknown_tool_call_retries: Arc<AtomicUsize>,
+    /// Catalog tools already auto-loaded during this run, so a tool that stays
+    /// invalid cannot loop unboundedly.
+    auto_loaded_tools: Arc<Mutex<HashSet<String>>>,
     /// Finishes a user tool's pending answer before the model reads it, on
     /// hosts that can reach the user mid-turn (see [`UserToolFinisher`]).
     user_tool_finisher: Option<UserToolFinisher>,
@@ -226,6 +230,7 @@ impl StreamBridge {
                 register_loaded,
                 searchable_catalog,
                 unknown_tool_call_retries: Arc::default(),
+                auto_loaded_tools: Arc::default(),
                 user_tool_finisher,
                 streamed: stream_tool_calls.then(Arc::default),
                 result_limit,
@@ -358,13 +363,12 @@ impl StreamBridge {
         if matches!(action, Some(InvalidToolCallAction::Retry { .. })) {
             self.drop_started_calls();
             // Rig abandons the reply without asking whether it stands, so
-            // the text guard must start the next reply afresh here.
-            let held = self
-                .text_calls
+            // drop any held text from the abandoned attempt instead of
+            // flushing partial output ahead of the retried reply.
+            self.text_calls
                 .lock()
                 .expect("text_calls poisoned")
-                .abandon();
-            self.send_text(held);
+                .discard();
         }
         action
     }
@@ -386,39 +390,47 @@ impl StreamBridge {
     }
 
     async fn recover_invalid_tool_call(&self, tool_name: &str) -> Option<InvalidToolCallAction> {
-        match self
+        if let Some(tool) = self
             .searchable_catalog
             .iter()
             .find(|tool| tool.name == tool_name)
         {
-            Some(tool) => {
+            let first_load = self
+                .auto_loaded_tools
+                .lock()
+                .expect("auto_loaded_tools poisoned")
+                .insert(tool.name.clone());
+            if first_load {
                 (self.register_loaded)(vec![tool.clone()]).await;
                 tracing::info!(
                     tool = %tool_name,
                     "auto-loaded searchable tool the model called without loading"
                 );
                 let parameters = serde_json::to_string(&tool.schema).unwrap_or_default();
-                Some(InvalidToolCallAction::retry(format!(
+                return Some(InvalidToolCallAction::retry(format!(
                     "The tool `{tool_name}` exists but was not loaded when you called it. \
                      It is loaded now: call it again, by name if it is in your tool list and \
                      otherwise through `{CALL_LOADED_TOOL}`, checking your arguments against \
                      its parameters: {parameters}"
-                )))
+                )));
             }
-            None => {
-                let spent = self
-                    .unknown_tool_call_retries
-                    .fetch_add(1, Ordering::Relaxed);
-                if spent >= MAX_UNKNOWN_TOOL_CALL_RETRIES {
-                    return Some(InvalidToolCallAction::fail());
-                }
-                Some(InvalidToolCallAction::retry(format!(
-                    "Unknown tool `{tool_name}`: no tool with that name exists in this session \
-                     or its connected integrations. Use `SearchTools` to find the \
-                     right tool, or continue without it."
-                )))
-            }
+            tracing::warn!(
+                tool = %tool_name,
+                "searchable tool remained invalid after auto-loading; counting against retry budget"
+            );
         }
+
+        let spent = self
+            .unknown_tool_call_retries
+            .fetch_add(1, Ordering::Relaxed);
+        if spent >= MAX_UNKNOWN_TOOL_CALL_RETRIES {
+            return Some(InvalidToolCallAction::fail());
+        }
+        Some(InvalidToolCallAction::retry(format!(
+            "Unknown tool `{tool_name}`: no tool with that name exists in this session \
+             or its connected integrations. Use `SearchTools` to find the \
+             right tool, or continue without it."
+        )))
     }
 
     fn capture_provider_id(&self, provider_id: &str, internal_call_id: &str) {

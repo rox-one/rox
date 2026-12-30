@@ -199,6 +199,8 @@ export default {
     'Rox asks Google for permission to read, send and organize mail, read contacts, and manage basic mail settings. Calendar access is a separate permission.',
   outlookAccess:
     'Rox asks Microsoft for permission to read, send and organize mail, change mailbox settings, and read contacts. Calendar access is a separate permission.',
+  yandexAccess:
+    'Rox reads and sends mail with the permissions you grant when signing in to Yandex. This connection does not sync your calendar.',
   imapAccess:
     'Rox signs in to your mail server with the address and password you enter, to read and send mail. The password is stored encrypted.',
   mailSync:

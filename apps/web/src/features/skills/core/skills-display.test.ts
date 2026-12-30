@@ -4,9 +4,11 @@ import { readSkillInstructions, skillDisplayText } from './builtin-skills';
 import {
   type BindingTarget,
   bindingTargetName,
+  countSkillsByHarness,
   filterSkillsCatalog,
   isBindingIgnored,
   openSkillVisibility,
+  skillHarnessOf,
   splitSkillMarkdown,
   suggestSkillSlug,
   unboundTargets,
@@ -152,5 +154,32 @@ describe('searching translated names', () => {
       expect(
         filterSkillsCatalog([skill], { tab: 'all', query }, shown)
       ).toHaveLength(1);
+  });
+});
+
+describe('harness filtering', () => {
+  it('filters skills by omp/agy/codex tag and ignores archived items in counts', () => {
+    const omp = summary({ id: 'omp-1', slug: 'system-prompts', tags: ['omp', 'starter'] });
+    const agy = summary({ id: 'agy-1', slug: 'brainstorming', tags: ['agy', 'starter'] });
+    const codex = summary({ id: 'codex-1', slug: 'query-writing', tags: ['codex', 'starter'] });
+    const archived = summary({
+      id: 'old-1',
+      slug: 'old-skill',
+      tags: ['omp'],
+      archivedAt: '2026-12-21T00:00:00Z',
+    });
+    const all = [omp, agy, codex, archived];
+
+    expect(skillHarnessOf(omp)).toBe('omp');
+    expect(skillHarnessOf(summary({ tags: ['starter'] }))).toBeUndefined();
+    expect(countSkillsByHarness(all)).toEqual({ all: 3, omp: 1, agy: 1, codex: 1 });
+    expect(
+      filterSkillsCatalog(all, { tab: 'all', query: '', harness: 'agy' }).map(
+        (item) => item.id
+      )
+    ).toEqual(['agy-1']);
+    expect(
+      filterSkillsCatalog(all, { tab: 'all', query: '', harness: 'all' })
+    ).toHaveLength(3);
   });
 });

@@ -53,7 +53,7 @@ export function SkillScene() {
                   note: `Навык, правил: ${skill.rules.length}`,
                   rows: [
                     ['Автор', 'Анна'],
-                    ['Вызов', `/${skill.title}`],
+                    ['Вызов', `$${skill.title}`],
                   ],
                 })}
               >
@@ -76,7 +76,8 @@ export function SkillScene() {
               })}
             >
               <span class="rs-tag" data-tone="blue">
-                /{skill.title}
+                {'$'}
+                {skill.title}
               </span>{' '}
               {skill.ask}
             </p>

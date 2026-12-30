@@ -21,7 +21,7 @@ export default function DashboardToolView(props: {
       when={props.view}
       fallback={
         <Show when={!props.pending}>
-          <div class="text-ink-extra-muted rounded-lg border border-edge-muted p-3 text-xs">
+          <div class="text-ink-extra-muted rounded-lg border border-card-line bg-card-fill p-3 text-xs">
             Couldn't render dashboard.
           </div>
         </Show>

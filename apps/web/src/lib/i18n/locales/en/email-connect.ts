@@ -17,6 +17,7 @@ export default {
     'Yandex Mail connects mail only. Gmail and Outlook can also connect calendar. Keep the requested mail permissions on the provider’s screen.',
   yandexUnavailable: 'Yandex Mail is not available to connect right now.',
   yandexPending: 'Yandex sign-in returned, but your mailbox is not connected yet.',
+  yandexFinishing: 'Finishing your Yandex Mail connection…',
   yandexNotCompleted: 'The Yandex Mail connection did not finish. Please try again.',
   yandexIdentityConflict: 'This mailbox is linked through a different account.',
   otherProviderWithoutYandex: 'Mail.ru and other IMAP accounts',

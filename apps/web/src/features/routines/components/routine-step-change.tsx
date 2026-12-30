@@ -266,7 +266,7 @@ function CodeChanges(props: { before: string; after: string }) {
   return (
     <pre
       aria-label={t('routinesUi.codeChanges')}
-      class="max-h-80 min-w-0 select-text select-children overflow-auto rounded-xl border border-edge-frame bg-control py-2 font-mono text-xs leading-relaxed"
+      class="max-h-80 min-w-0 select-text select-children overflow-auto rounded-xl border border-(color:--card-line,var(--color-edge-frame)) bg-(--card-fill,var(--color-control)) py-2 font-mono text-xs leading-relaxed"
     >
       <For each={lines()}>
         {(line) => (

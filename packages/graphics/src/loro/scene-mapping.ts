@@ -39,7 +39,12 @@ export function readScene(
   };
   const frameConflicts: string[] = [];
   const sources = new Map<string, NodeData>();
-  function visit(nodes: CanvasForest, parentId: string, parentWorld: Matrix) {
+  function visit(
+    rawNodes: CanvasForest,
+    parentId: string,
+    parentWorld: Matrix
+  ) {
+    const nodes = flattenDissolved(rawNodes);
     // Loro owns durable ordering. These keys are a disposable core projection.
     const keys = sortKeysBetween(null, null, nodes.length);
     nodes.forEach((node, index) => {
@@ -183,13 +188,25 @@ export function writeScene(
     if (before.items[id] && before.items[id]!.type !== next.items[id]!.type)
       throw new Error('Shared node kinds are immutable');
   }
+  const newlyDissolved = new Set<string>();
+  for (const [id, old] of Object.entries(before.items)) {
+    if (old.type !== 'group' || next.items[id]) continue;
+    if (children(before, id).some((childId) => Boolean(next.items[childId]))) {
+      newlyDissolved.add(id);
+    }
+  }
   function project(parent: string): CanvasForest {
     const previous = previousChildren.get(parent) ?? [];
-    const next = keepNewerKinds(previous, projectKnown(parent));
+    const projected = keepPreserved(
+      previous,
+      projectKnown(parent),
+      newlyDissolved,
+      next.items
+    );
     const unchanged =
-      next.length === previous.length &&
-      next.every((node, index) => node === previous[index]);
-    return unchanged ? previous : next;
+      projected.length === previous.length &&
+      projected.every((node, index) => node === previous[index]);
+    return unchanged ? previous : projected;
   }
   function projectKnown(parent: string): CanvasForest {
     return children(next, parent).map((id) => {
@@ -199,7 +216,7 @@ export function writeScene(
         previous = previousNode?.data;
       if (node.type === 'surface')
         throw new Error('Surface cannot be a tree node');
-      if (previousNode && old === node) {
+      if (previousNode && !previous?.dissolved && old === node) {
         const inside = project(id);
         return inside === previousNode.children
           ? previousNode
@@ -239,7 +256,9 @@ export function writeScene(
             labelStyle: labelStyle(node),
             ...appearance,
             ...artifactRegisters(node),
+            dissolved: null,
           };
+      if (nextData.dissolved) nextData.dissolved = null;
       if (poseChanged)
         nextData.pose = {
           parentId: node.placement.parentId,
@@ -282,17 +301,80 @@ function writeChangedAppearance(
 const isNewerKind = (node: CanvasForest[number]) =>
   node.data.kind !== 'group' && !isShapeKind(node.data.kind);
 
-/** Nodes of kinds this client cannot read keep their registers, subtree and
- * place after the sibling that preceded them; writing the projection alone
- * would delete them. */
-function keepNewerKinds(previous: CanvasForest, known: CanvasForest) {
-  if (!previous.some(isNewerKind)) return known;
+const isDissolvedGroup = (node: CanvasForest[number]) =>
+  node.data.kind === 'group' && node.data.dissolved === true;
+
+/** Lift live children of dissolved groups into their parent's sibling list. */
+function flattenDissolved(nodes: CanvasForest): CanvasForest {
+  if (!nodes.some(isDissolvedGroup)) return nodes;
+  const flat: CanvasForest[number][] = [];
+  for (const node of nodes) {
+    if (isDissolvedGroup(node)) flat.push(...flattenDissolved(node.children));
+    else flat.push(node);
+  }
+  return flat;
+}
+
+/** Inside a dissolved group, keep only newer-kind nodes and nested dissolved
+ * groups; known live children are projected under the enclosing parent. */
+function preserveHidden(nodes: CanvasForest): CanvasForest {
+  if (nodes.length === 0) return nodes;
+  const kept: CanvasForest[number][] = [];
+  let same = true;
+  for (const node of nodes) {
+    if (isNewerKind(node)) {
+      kept.push(node);
+    } else if (isDissolvedGroup(node)) {
+      const inner = preserveHidden(node.children);
+      if (inner === node.children) kept.push(node);
+      else {
+        kept.push({ data: node.data, children: inner });
+        same = false;
+      }
+    } else {
+      same = false;
+    }
+  }
+  return same && kept.length === nodes.length ? nodes : kept;
+}
+
+/** Keep newer-kind nodes and dissolved groups at their place after the sibling
+ * that preceded them; writing the projection alone would delete them. */
+function keepPreserved(
+  previous: CanvasForest,
+  known: CanvasForest,
+  newlyDissolved: ReadonlySet<string>,
+  nextItems: GraphicsDocument['items']
+) {
+  const needsPreserve = previous.some(
+    (node) =>
+      isNewerKind(node) ||
+      (isDissolvedGroup(node) && !nextItems[node.data.id]) ||
+      newlyDissolved.has(node.data.id)
+  );
+  if (!needsPreserve) return known;
 
   const result = [...known];
   let insertAt = 0;
   for (const node of previous) {
     if (isNewerKind(node)) {
       result.splice(insertAt, 0, node);
+      insertAt += 1;
+      continue;
+    }
+    if (isDissolvedGroup(node) && !nextItems[node.data.id]) {
+      const inner = preserveHidden(node.children);
+      const preserved =
+        inner === node.children ? node : { data: node.data, children: inner };
+      result.splice(insertAt, 0, preserved);
+      insertAt += 1;
+      continue;
+    }
+    if (newlyDissolved.has(node.data.id)) {
+      result.splice(insertAt, 0, {
+        data: { ...node.data, dissolved: true },
+        children: preserveHidden(node.children),
+      });
       insertAt += 1;
       continue;
     }

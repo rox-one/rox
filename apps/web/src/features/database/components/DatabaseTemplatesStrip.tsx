@@ -125,7 +125,7 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                 onClick={() => props.onSelectTemplate?.(template)}
                 class="group flex flex-col gap-2 rounded-xl border border-card-line bg-card-fill p-3 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
               >
-                <span class="flex size-8 items-center justify-center rounded-lg border border-edge-muted text-ink-muted transition-colors group-hover:text-ink">
+                <span class="flex size-8 items-center justify-center rounded-lg border border-card-line bg-card-fill text-ink-muted transition-colors group-hover:text-ink">
                   <Icon aria-hidden={true} class="size-4" />
                 </span>
                 <div class="flex flex-col gap-0.5">
@@ -163,7 +163,7 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
           <div class="flex flex-wrap gap-2">
             <For each={pinnedBases()}>
               {(base) => (
-                <div class="inline-flex items-center gap-1.5 rounded-xl border border-edge-muted px-2.5 py-1.5">
+                <div class="inline-flex items-center gap-1.5 rounded-xl border border-card-line bg-card-fill px-2.5 py-1.5">
                   <button
                     type="button"
                     onClick={() => props.onOpenBase?.(base.id)}
