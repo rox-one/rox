@@ -317,7 +317,7 @@ jobs:
       - name: Functional Browser Tests
         run: just test-functional --shard="${SHARD}/${SHARDS}"
         env:
-          FUNCTIONAL_TEST_WORKERS: '8'
+          FUNCTIONAL_TEST_WORKERS: '3'
           SHARD: ${{ matrix.shard }}
           SHARDS: '2'
         working-directory: apps/web

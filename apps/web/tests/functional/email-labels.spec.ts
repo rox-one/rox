@@ -84,7 +84,7 @@ async function stubMail(page: Page) {
     if (!BACKEND_PATH.test(url.pathname)) {
       // Serve Vite assets through the runner as well. Host interface changes
       // must not abort Chromium module loads before the test starts.
-      await route.fulfill({ response: await route.fetch() });
+      await route.fulfill({ response: await route.fetch({ maxRetries: 2 }) });
       return;
     }
     if (url.pathname === '/email/email/links') {

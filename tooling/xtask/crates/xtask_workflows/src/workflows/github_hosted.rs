@@ -49,6 +49,13 @@ const NEXTEST_THREADS: &str = "NEXTEST_TEST_THREADS";
 /// vCPUs of GitHub's standard Linux machine on a public repository.
 const GITHUB_LINUX_CPUS: &str = "4";
 
+/// How many browsers the functional suite runs at once.
+const FUNCTIONAL_TEST_WORKERS: &str = "FUNCTIONAL_TEST_WORKERS";
+
+/// One browser fewer than [`GITHUB_LINUX_CPUS`]. With the 8 meant for
+/// Namespace's 16 vCPUs, pages load so slowly that healthy tests time out.
+const GITHUB_LINUX_BROWSERS: &str = "3";
+
 /// Move every Namespace job of `workflow` to a GitHub-hosted runner.
 pub fn github_hosted(mut workflow: Workflow) -> Workflow {
     for job in workflow.jobs.iter_mut().flat_map(|jobs| jobs.values_mut()) {
@@ -103,13 +110,20 @@ fn hosted_label(label: &str) -> Option<&'static str> {
 
 /// The step as it runs on a GitHub-hosted machine, or `None` when it only
 /// works on Namespace.
-fn hosted_step(step: StepValue) -> Option<StepValue> {
+fn hosted_step(mut step: StepValue) -> Option<StepValue> {
     if step
         .name
         .as_deref()
         .is_some_and(|name| NAMESPACE_STEPS.contains(&name))
     {
         return None;
+    }
+    if let Some(workers) = step
+        .env
+        .as_mut()
+        .and_then(|env| env.0.get_mut(FUNCTIONAL_TEST_WORKERS))
+    {
+        *workers = GITHUB_LINUX_BROWSERS.into();
     }
     let uses = step.uses.as_ref().map(ToString::to_string);
     let uses = uses.as_deref().unwrap_or_default();

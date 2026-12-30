@@ -55,12 +55,13 @@ auth, database, i18n, and comments suites live in `tests/ui/`. From `apps/web`, 
 corresponding `just test-*-browser` recipe or pass the suite's
 `playwright.config.ts` to `bunx playwright test --config`.
 
-- `just test-functional` builds a production-like bundle of its fixtures and runs Playwright against it, not a dev server (fixtures that depend on dev-only behavior fail there). CI sets `FUNCTIONAL_TEST_WORKERS` and retries once; local runs default to one worker and no retries.
+- `just test-functional` builds a production-like bundle of its fixtures and runs Playwright against it, not a dev server (fixtures that depend on dev-only behavior fail there). CI sets `FUNCTIONAL_TEST_WORKERS`, retries once and records no trace; without `CI` set, runs default to one worker, no retries and a trace of each failure. More workers than CPUs make healthy tests time out.
 - On Linux hosts whose network interfaces flap (`net::ERR_NETWORK_CHANGED`), run Vite + Playwright through `tests/view-parity/isolated-network.sh ""` (pass `""` for fixture-only suites or explicit ports for stack suites), or `bwrap --dev-bind / / --unshare-net`.
 - Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when using a Nix-provided Chromium binary, and `PLAYWRIGHT_WEBKIT_EXECUTABLE_PATH` (or `bunx playwright install webkit`) for WebKit projects.
 
 ### Isolated fixture requirements
 
+- When a route handler passes a bundle file through, use `route.fetch({ maxRetries: 2 })`: the preview server may have just closed the connection it reuses (`socket hang up`).
 - Call `initializeLexical()` before mounting isolated Lexical editor fixtures so decorator nodes use the app's renderer registry.
 - Set `data-touch-device` on the root and call `applyTheme` (setting `data-theme-light` alone does not apply theme tokens).
 - Include the app's viewport `<meta>` tag and assert CSS viewport width when verifying phone layouts (emulation can otherwise keep a desktop layout viewport).
