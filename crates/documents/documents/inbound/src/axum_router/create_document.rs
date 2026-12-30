@@ -64,9 +64,17 @@ pub async fn create_document_handler<
         }
 
         let job_id = req.job_id.clone();
+        let document = new_document(req);
+        // An upload reaches storage without a word about who wrote it, and a
+        // document's text has to say when a program did.
+        if document.file_type == Some(FileType::Md) && agent_attribution::context::by_program() {
+            return Err(DocumentError::BadRequest(
+                "create a Markdown document from its text instead of uploading a file".to_string(),
+            ));
+        }
         let response_data = state
             .service
-            .create_document(&principal, new_document(req), job_id)
+            .create_document(&principal, document, job_id)
             .await?;
 
         Ok(Json(CreateDocumentResponse {

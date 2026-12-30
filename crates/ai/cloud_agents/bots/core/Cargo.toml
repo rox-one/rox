@@ -33,11 +33,13 @@ rand = { workspace = true }
 rootcause = {workspace = true}
 serde = { workspace = true }
 serde_json = { workspace = true }
+service_urls = { workspace = true }
 sha2 = { workspace = true }
 strum = { workspace = true }
 system_properties_core = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+url = { workspace = true }
 utoipa = {workspace = true}
 uuid = { workspace = true }
 

@@ -1,6 +1,7 @@
 import { type InferType, Mirror } from '@loro-mirror/core';
 import type { SerializedEditorState } from 'lexical';
 import { LoroDoc } from 'loro-crdt';
+import { nextAiPeerId } from './ai-peer';
 import { MARKDOWN_GOLDEN } from './markdown-golden.1';
 import { MARKDOWN_LORO_SCHEMA } from './markdown-loro-schema';
 import { markdownToSerializedEditorStateWithIds } from './utils/markdown-state';
@@ -14,11 +15,19 @@ async function awaitMirrorSync() {
   await Promise.resolve();
 }
 
+/** Who wrote the content of a new snapshot. */
+export interface SnapshotAuthor {
+  /** A program wrote it, such as an agent: it is written by an AI peer. */
+  writtenByProgram?: boolean;
+}
+
 export async function rawMarkdownStateToLoroSnapshot(
   state: InferType<typeof MARKDOWN_LORO_SCHEMA>,
-  base?: Uint8Array
+  base?: Uint8Array,
+  author: SnapshotAuthor = {}
 ): Promise<Uint8Array | undefined> {
   const loroDoc = new LoroDoc();
+  if (author.writtenByProgram) loroDoc.setPeerId(nextAiPeerId());
   loroDoc.setRecordTimestamp(true);
 
   // Seed from the golden base so every document shares a common ancestor — this
@@ -52,14 +61,16 @@ export function markdownToSerializedEditorState(
 
 /** A new document's snapshot holding `state`, seeded from the golden base. */
 export function serializedEditorStateToLoroSnapshot(
-  state: SerializedEditorState
+  state: SerializedEditorState,
+  author?: SnapshotAuthor
 ): Promise<Uint8Array | undefined> {
-  return rawMarkdownStateToLoroSnapshot(state as any, MARKDOWN_GOLDEN);
+  return rawMarkdownStateToLoroSnapshot(state as any, MARKDOWN_GOLDEN, author);
 }
 
 export async function markdownToLoroSnapshot(
   markdown: string,
-  initialPins?: readonly string[]
+  initialPins?: readonly string[],
+  author?: SnapshotAuthor
 ): Promise<Uint8Array | undefined> {
   // Keep the golden ancestor verbatim only when no explicit root pins exist.
   if (markdown === '' && initialPins === undefined) return MARKDOWN_GOLDEN;
@@ -70,5 +81,5 @@ export async function markdownToLoroSnapshot(
       pinnedPropertyIds: [...new Set(initialPins.map((id) => `pending:${id}`))],
     };
   }
-  return serializedEditorStateToLoroSnapshot(state);
+  return serializedEditorStateToLoroSnapshot(state, author);
 }

@@ -6,6 +6,7 @@ import { URL_PARAMS } from '@block-md/constants';
 import { keyNavigationPlugin } from '@block-md/plugins/keyboardNavigation';
 import { SplitBottomPanel } from '@components/app/split-layout/components/SplitBottomPanel';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
+import { $isWrittenByAgent } from '@core/component/LexicalMarkdown/collaboration/agent-content';
 import { FocusClickTarget } from '@core/component/LexicalMarkdown/component/core/FocusClickTarget';
 import {
   HighlightLayer,
@@ -19,6 +20,7 @@ import {
   getErrorDescription,
   MarkdownEditorErrors,
 } from '@core/component/LexicalMarkdown/constants';
+import { AgentContentProvider } from '@core/component/LexicalMarkdown/context/AgentContentContext';
 import {
   createLexicalWrapper,
   LexicalWrapperContext,
@@ -681,187 +683,193 @@ export function MarkdownEditor(props: {
 
   return (
     <LexicalWrapperContext.Provider value={lexicalWrapper}>
-      <Show when={editorError()}>
-        {(error) => (
-          <EditorSystemMessage variant="warning" class="mb-2">
-            {getErrorDescription(error())}
-          </EditorSystemMessage>
-        )}
-      </Show>
-      {/* Note: the mt-1.5 here is to preserve markdown node margin tops. which means this div should avoid padding and border. */}
-      <div
-        class="group/md-editor relative mt-1.5 text-base"
-        ref={editorContainerRef}
-        use:fileFolderDrop={{
-          onDrop: (fileEntries, folderEntries, e) => {
-            if (!e) return;
-            editing.dropFiles(fileEntries, folderEntries, e, 'md');
-          },
-        }}
-        use:droppable
+      <AgentContentProvider
+        $writtenByAgent={(node, fields) =>
+          $isWrittenByAgent(props.loroManager, node, fields)
+        }
       >
+        <Show when={editorError()}>
+          {(error) => (
+            <EditorSystemMessage variant="warning" class="mb-2">
+              {getErrorDescription(error())}
+            </EditorSystemMessage>
+          )}
+        </Show>
+        {/* Note: the mt-1.5 here is to preserve markdown node margin tops. which means this div should avoid padding and border. */}
         <div
-          ref={(el) => {
-            onElementConnect(el, () => {
-              onConnect(el);
-            });
+          class="group/md-editor relative mt-1.5 text-base"
+          ref={editorContainerRef}
+          use:fileFolderDrop={{
+            onDrop: (fileEntries, folderEntries, e) => {
+              if (!e) return;
+              editing.dropFiles(fileEntries, folderEntries, e, 'md');
+            },
           }}
-          contentEditable={isContentEditable()}
-          role="textbox"
-          aria-multiline="true"
-          aria-readonly={!isContentEditable()}
-          aria-label="Document content"
-          class="ph-no-capture w-full max-w-full min-h-52"
-          classList={{
-            'select-auto': !canEdit(),
-            'md-no-comments': !ENABLE_MARKDOWN_COMMENTS,
-          }}
-        />
-
-        <Show when={IS_SYNC()}>
-          <MarkdownCollabProvider
-            editor={editor}
-            pluginManager={plugins}
-            editorContainerRef={editorContainerRef}
-            highlighLayerRef={highlightLayerRef() ?? editorContainerRef}
-            mappings={lexicalWrapper.mapping!}
-            editorFocus={editorFocus}
-            setEditorReady={setEditorReady}
-            setEditorError={setEditorError}
-            loroManager={props.loroManager}
+          use:droppable
+        >
+          <div
+            ref={(el) => {
+              onElementConnect(el, () => {
+                onConnect(el);
+              });
+            }}
+            contentEditable={isContentEditable()}
+            role="textbox"
+            aria-multiline="true"
+            aria-readonly={!isContentEditable()}
+            aria-label="Document content"
+            class="ph-no-capture w-full max-w-full min-h-52"
+            classList={{
+              'select-auto': !canEdit(),
+              'md-no-comments': !ENABLE_MARKDOWN_COMMENTS,
+            }}
           />
-        </Show>
 
-        <FocusClickTarget
-          editor={editor}
-          editorFocus={editorFocus}
-          style={{ height: `${clickTargetHeight()}px` }}
-        />
-        <Show when={isMarkdownEditorLoading(editorReady(), editorError())}>
-          <Skeleton.Root
-            label={t('documentLoading.document')}
-            class="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-4"
-          >
-            <Skeleton.Text lines={4} size="base" />
-            <Skeleton.Text lines={3} size="base" />
-          </Skeleton.Root>
-        </Show>
-        <Show when={editorReady() && isBlankMarkdown()}>
-          {/* A pending embed's placeholder takes the blank line's place. */}
-          <div class="pointer-events-none text-ink-placeholder absolute top-0 group-has-[[data-pending-embed]]/md-editor:hidden">
-            {getBlankMarkdownPlaceholder(canEdit())}
-          </div>
-        </Show>
-        <Suspense fallback={null}>
-          <BlameTooltip state={blameTooltipStore} documentId={blockId} />
-        </Suspense>
-        <HighlightLayer
-          editor={editor}
-          ref={(el) => {
-            setHighlightLayerRef(el as HTMLDivElement);
-          }}
-        />
-
-        <Show when={locationReady()}>
-          <LocationHighlight
-            editor={editor}
-            mountRef={highlightLayerRef() ?? editorContainerRef}
-            location={activeLocation()}
-            mapping={lexicalWrapper.mapping}
-            class="bg-accent/50"
-          />
-        </Show>
-
-        <HeadingFoldControls editor={editor} folds={headingFolds} />
-
-        <MarkdownEditingOverlays
-          editor={editor}
-          editing={editing}
-          source={editingSource}
-          canEdit={() => canEdit() ?? false}
-          useBlockBoundary={true}
-          showOpenTabs
-          onBlockHandleHover={(hover) =>
-            setBlameTooltipStore(blameStateForHandle(editor, hover))
-          }
-          floatingMenus={
-            <MarkdownPopup
-              highlightLayerRef={highlightLayerRef() ?? editorContainerRef}
-              lexicalMapping={lexicalWrapper.mapping}
-            />
-          }
-        />
-
-        <TagsMenu
-          editor={editor}
-          menu={tagsMenuOperations}
-          useBlockBoundary={true}
-          applyTargetLabel={tagApplyTargetLabel()}
-          isApplied={(tag) => documentTags.isApplied(tag.optionId)}
-          onApplyTag={(tag) => {
-            if (!canEdit()) return;
-            fireAndForget(
-              documentTags.applyTag(tag.scope, tag.optionId),
-              'markdown-editor'
-            );
-          }}
-        />
-
-        <Show when={findAndReplaceStore.searchIsOpen}>
-          <SearchHighlight
-            anchorElem={highlightLayerRef() ?? editorContainerRef}
-            listOffset={findAndReplaceStore.listOffset}
-            onStylesChange={(styles) =>
-              setFindAndReplaceStore('styles', styles)
-            }
-            onMatchesChange={(matches) =>
-              setFindAndReplaceStore('matches', matches)
-            }
-          />
-          <FloatingSearchHighlight
-            anchorElem={highlightLayerRef() ?? editorContainerRef}
-            styles={findAndReplaceStore.styles}
-            currentMatch={findAndReplaceStore.currentMatch}
-          />
-        </Show>
-
-        <Show when={ENABLE_MARKDOWN_COMMENTS && authenticated() === true}>
-          <Suspense fallback={null}>
-            <MessageCommentsProvider
-              activeComment={activeCommentIdParam}
+          <Show when={IS_SYNC()}>
+            <MarkdownCollabProvider
+              editor={editor}
+              pluginManager={plugins}
+              editorContainerRef={editorContainerRef}
+              highlighLayerRef={highlightLayerRef() ?? editorContainerRef}
+              mappings={lexicalWrapper.mapping!}
+              editorFocus={editorFocus}
+              setEditorReady={setEditorReady}
+              setEditorError={setEditorError}
               loroManager={props.loroManager}
             />
-          </Suspense>
-        </Show>
-
-        <Show when={ENABLE_MARKDOWN_AI_GENERATE}>
-          <GenerateMenu
-            generateCallback={_generateContentCallback}
-            menuOpen={generateMenuSignal}
-            completionSignal={completionSignal[0]}
-            generatedAndWaiting={generatedAndWaiting}
-            isGenerating={isGenerating}
-            editor={editor}
-          />
-        </Show>
-
-        <Show when={props.showLexicalStateDebugger}>
-          <Show when={state()}>
-            {(state) => (
-              <SplitBottomPanel
-                id="lexical-state-debugger"
-                title="Lexical state debugger"
-                onClose={props.onLexicalStateDebuggerClose}
-              >
-                <LexicalStateDebugger
-                  state={state()}
-                  editor={editor}
-                ></LexicalStateDebugger>
-              </SplitBottomPanel>
-            )}
           </Show>
-        </Show>
-      </div>
+
+          <FocusClickTarget
+            editor={editor}
+            editorFocus={editorFocus}
+            style={{ height: `${clickTargetHeight()}px` }}
+          />
+          <Show when={isMarkdownEditorLoading(editorReady(), editorError())}>
+            <Skeleton.Root
+              label={t('documentLoading.document')}
+              class="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-4"
+            >
+              <Skeleton.Text lines={4} size="base" />
+              <Skeleton.Text lines={3} size="base" />
+            </Skeleton.Root>
+          </Show>
+          <Show when={editorReady() && isBlankMarkdown()}>
+            {/* A pending embed's placeholder takes the blank line's place. */}
+            <div class="pointer-events-none text-ink-placeholder absolute top-0 group-has-[[data-pending-embed]]/md-editor:hidden">
+              {getBlankMarkdownPlaceholder(canEdit())}
+            </div>
+          </Show>
+          <Suspense fallback={null}>
+            <BlameTooltip state={blameTooltipStore} documentId={blockId} />
+          </Suspense>
+          <HighlightLayer
+            editor={editor}
+            ref={(el) => {
+              setHighlightLayerRef(el as HTMLDivElement);
+            }}
+          />
+
+          <Show when={locationReady()}>
+            <LocationHighlight
+              editor={editor}
+              mountRef={highlightLayerRef() ?? editorContainerRef}
+              location={activeLocation()}
+              mapping={lexicalWrapper.mapping}
+              class="bg-accent/50"
+            />
+          </Show>
+
+          <HeadingFoldControls editor={editor} folds={headingFolds} />
+
+          <MarkdownEditingOverlays
+            editor={editor}
+            editing={editing}
+            source={editingSource}
+            canEdit={() => canEdit() ?? false}
+            useBlockBoundary={true}
+            showOpenTabs
+            onBlockHandleHover={(hover) =>
+              setBlameTooltipStore(blameStateForHandle(editor, hover))
+            }
+            floatingMenus={
+              <MarkdownPopup
+                highlightLayerRef={highlightLayerRef() ?? editorContainerRef}
+                lexicalMapping={lexicalWrapper.mapping}
+              />
+            }
+          />
+
+          <TagsMenu
+            editor={editor}
+            menu={tagsMenuOperations}
+            useBlockBoundary={true}
+            applyTargetLabel={tagApplyTargetLabel()}
+            isApplied={(tag) => documentTags.isApplied(tag.optionId)}
+            onApplyTag={(tag) => {
+              if (!canEdit()) return;
+              fireAndForget(
+                documentTags.applyTag(tag.scope, tag.optionId),
+                'markdown-editor'
+              );
+            }}
+          />
+
+          <Show when={findAndReplaceStore.searchIsOpen}>
+            <SearchHighlight
+              anchorElem={highlightLayerRef() ?? editorContainerRef}
+              listOffset={findAndReplaceStore.listOffset}
+              onStylesChange={(styles) =>
+                setFindAndReplaceStore('styles', styles)
+              }
+              onMatchesChange={(matches) =>
+                setFindAndReplaceStore('matches', matches)
+              }
+            />
+            <FloatingSearchHighlight
+              anchorElem={highlightLayerRef() ?? editorContainerRef}
+              styles={findAndReplaceStore.styles}
+              currentMatch={findAndReplaceStore.currentMatch}
+            />
+          </Show>
+
+          <Show when={ENABLE_MARKDOWN_COMMENTS && authenticated() === true}>
+            <Suspense fallback={null}>
+              <MessageCommentsProvider
+                activeComment={activeCommentIdParam}
+                loroManager={props.loroManager}
+              />
+            </Suspense>
+          </Show>
+
+          <Show when={ENABLE_MARKDOWN_AI_GENERATE}>
+            <GenerateMenu
+              generateCallback={_generateContentCallback}
+              menuOpen={generateMenuSignal}
+              completionSignal={completionSignal[0]}
+              generatedAndWaiting={generatedAndWaiting}
+              isGenerating={isGenerating}
+              editor={editor}
+            />
+          </Show>
+
+          <Show when={props.showLexicalStateDebugger}>
+            <Show when={state()}>
+              {(state) => (
+                <SplitBottomPanel
+                  id="lexical-state-debugger"
+                  title="Lexical state debugger"
+                  onClose={props.onLexicalStateDebuggerClose}
+                >
+                  <LexicalStateDebugger
+                    state={state()}
+                    editor={editor}
+                  ></LexicalStateDebugger>
+                </SplitBottomPanel>
+              )}
+            </Show>
+          </Show>
+        </div>
+      </AgentContentProvider>
     </LexicalWrapperContext.Provider>
   );
 }

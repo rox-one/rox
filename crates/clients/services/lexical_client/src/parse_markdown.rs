@@ -31,6 +31,9 @@ struct LexicalResponse {
 pub struct MarkdownSnapshotOptions {
     /// Property definition IDs to pin; `None` preserves implicit editor defaults.
     pub initial_pins: Option<Vec<String>>,
+    /// A program wrote the markdown, such as an agent. The document then says
+    /// so, and its readers' apps ask before loading what it links to.
+    pub written_by_program: bool,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -39,6 +42,8 @@ struct MarkdownSnapshotRequest<'a> {
     markdown: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     initial_pins: Option<&'a [String]>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    written_by_program: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -658,6 +663,7 @@ impl LexicalClient {
                 .json(&MarkdownSnapshotRequest {
                     markdown,
                     initial_pins: options.initial_pins.as_deref(),
+                    written_by_program: options.written_by_program,
                 })
                 .send()
                 .await?,

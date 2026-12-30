@@ -6,6 +6,7 @@ mod default_bot;
 mod harness_agents;
 mod keyed_creation;
 mod personal;
+mod picture;
 
 pub use agent_dm::BotServiceDmAuthorizer;
 

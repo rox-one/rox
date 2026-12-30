@@ -8,18 +8,9 @@
  * in this block is 2^-24.
  */
 
-import { AI_PEER_BASE } from '@rox-one/collaboration/collab/ai-peer';
-
 export {
   AI_PEER_BASE,
   AI_PEER_COUNT,
   isAiPeer,
 } from '@rox-one/collaboration/collab/ai-peer';
-
-/** A fresh AI peer id. Uniform over the 2^40 block, so two editors (live or
- *  across isolates) sharing one is vanishingly unlikely. */
-export const nextAiPeerId = (): bigint => {
-  const [high, low] = crypto.getRandomValues(new Uint32Array(2));
-  const offset = (BigInt(high & 0xff) << 32n) | BigInt(low);
-  return AI_PEER_BASE + offset;
-};
+export { nextAiPeerId } from '@rox-one/lexical-core/ai-peer';

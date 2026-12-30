@@ -1,11 +1,7 @@
 import { getDisplayName, tryRoxId } from '@core/user';
 import { ThrownResultError } from '@core/util/result';
-import {
-  buildDiffState,
-  buildWhoMap,
-  diffStates,
-} from '@rox-one/lexical-core';
 import { useDocumentPeersQuery } from '@queries/sync/document-peers';
+import { buildDiffState, buildWhoMap, diffStates } from '@rox-one/lexical-core';
 import type { HistorySession, HistoryVersionId } from '@service-sync/client';
 import { syncServiceClient } from '@service-sync/client';
 import type { SerializedEditorState } from 'lexical';
@@ -20,6 +16,7 @@ import {
   mapArray,
   useContext,
 } from 'solid-js';
+import { agentWrittenNodeIds } from './agentWrittenNodes';
 import { type PeerRecord, peerAuthorId, useAuthorName } from './author';
 import { sessionize } from './sessionize';
 import { buildTimestampIndex } from './timestampIndex';
@@ -60,6 +57,9 @@ type HistoryContextValue = {
     view: (session: HistorySession) => void;
     clear: () => void;
   };
+  /** Whether an agent pointed this node at something to load. True until the
+   *  history that says so has loaded. */
+  loadsForAgent: (nodeId: string) => boolean;
   userByPeer: (peerId: string) => HistoryUser;
   userById: (userId: string) => HistoryUser;
 };
@@ -211,6 +211,12 @@ export function HistoryProvider(props: {
     // });
   });
 
+  const agentNodes = createMemo(() => {
+    const doc = loadedDoc();
+    return doc ? agentWrittenNodeIds(doc) : undefined;
+  });
+  const loadsForAgent = (nodeId: string) => agentNodes()?.has(nodeId) ?? true;
+
   const checkoutAt = (ms: number): SerializedEditorState | null =>
     historyIndex()?.checkoutAt(ms) ?? null;
 
@@ -269,6 +275,7 @@ export function HistoryProvider(props: {
     error,
     checkoutAt,
     versionIdAt,
+    loadsForAgent,
     userByPeer,
     userById,
     diff: {

@@ -7219,7 +7219,7 @@ export interface BotProposalSummary {
   expiresAt: string;
 }
 /**
- * Configure a manageable bot's profile. Provide only fields that should change. Use avatarUrl to set a profile picture from an image already uploaded to Rox static files or another reachable image URL; pass an empty string to clear the current picture. Passing an empty string for description clears it. Confirm handle changes because integrations and mentions may rely on the stable handle. A change to a personal bot is proposed to its owner instead of being made, and the call reports that it is waiting.
+ * Configure a manageable bot's profile. Provide only fields that should change. Use avatarUrl to set a profile picture from an image uploaded to Rox; pass an empty string to clear the current picture. Passing an empty string for description clears it. Confirm handle changes because integrations and mentions may rely on the stable handle. A change to a personal bot is proposed to its owner instead of being made, and the call reports that it is waiting.
  */
 export interface ConfigureBot {
   /**
@@ -7239,7 +7239,7 @@ export interface ConfigureBot {
    */
   description?: string | null;
   /**
-   * New profile-picture URL. Use a Rox static-file URL or another reachable image URL. Omit to keep the current picture; pass an empty string to clear it.
+   * New profile-picture URL. Use the URL of an image uploaded to Rox static files; other addresses are refused. Omit to keep the current picture; pass an empty string to clear it.
    */
   avatarUrl?: string | null;
   /**
@@ -8410,7 +8410,7 @@ export interface CreateBot {
    */
   description?: string | null;
   /**
-   * Optional URL for the bot profile picture. Pass the URL of an image already uploaded to Rox static files or another reachable image URL.
+   * Optional URL for the bot profile picture. Pass the URL of an image uploaded to Rox static files; other addresses are refused.
    */
   avatarUrl?: string | null;
   /**
