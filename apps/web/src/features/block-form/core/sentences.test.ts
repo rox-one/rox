@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   dateInputFromInstant,
   instantFromDateInput,
@@ -12,6 +13,8 @@ import {
   primaryAction,
 } from './form-status';
 import { rulesSentence } from './rule-sentence';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('rulesSentence', () => {
   it('reads the RFC example back as one line', () => {
@@ -96,6 +99,18 @@ describe('rulesSentence', () => {
         columns
       )
     ).toBe('IF Rate is more than 25%');
+  });
+
+  it('reads rules holding a stored group with no conditions', () => {
+    expect(
+      rulesSentence(
+        {
+          conjunction: 'and',
+          conditions: [{ kind: 'group', conjunction: 'or', conditions: [] }],
+        },
+        new Map()
+      )
+    ).toBe('IF ()');
   });
 });
 

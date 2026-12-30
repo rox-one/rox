@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CheckCircle from '@icon/system/fill/check-circle-fill.svg';
 import Circle from '@icon/system/regular/circle.svg';
 import { Key } from '@solid-primitives/keyed';
@@ -121,9 +122,9 @@ export function PollBars(props: {
                 </span>
                 <Show when={props.showResults}>
                   <span class="relative flex shrink-0 items-center gap-2 text-xs text-ink-muted tabular-nums">
-                    {bar().count}
+                    <span aria-hidden="true">{bar().count}</span>
                     <span class="sr-only">
-                      {bar().count === 1 ? ' vote' : ' votes'}
+                      {t('formEditor.votes', { count: bar().count })}
                     </span>
                     {/* w-8 (32px) is narrower than tabular "100%" (~35px),
                         and some engines break before "%". */}
@@ -180,7 +181,7 @@ export function PollResults(props: {
   return (
     <section
       ref={props.ref}
-      aria-label="Poll results"
+      aria-label={t('formEditor.pollResults')}
       class="flex flex-col gap-3 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2.5"
     >
       <For each={props.bars}>
@@ -191,12 +192,14 @@ export function PollResults(props: {
                 {bar.label}
               </span>
               <span class="shrink-0 text-ink-muted tabular-nums">
-                {bar.count === 1 ? '1 vote' : `${bar.count} votes`}
+                {t('formEditor.votes', { count: bar.count })}
               </span>
             </div>
             <Show
               when={(bar.voters ?? []).length > 0}
-              fallback={<p class="text-xs text-ink-muted">No votes yet</p>}
+              fallback={
+                <p class="text-xs text-ink-muted">{t('formEditor.noVotes')}</p>
+              }
             >
               <ul class="flex flex-col gap-1 text-xs text-ink">
                 <For each={bar.voters}>
@@ -204,7 +207,9 @@ export function PollResults(props: {
                     <li class="flex min-w-0 items-center gap-1.5">
                       {props.renderPerson(voter)}
                       <Show when={voter === props.viewerId}>
-                        <span class="shrink-0 text-ink-muted">(you)</span>
+                        <span class="shrink-0 text-ink-muted">
+                          {t('formEditor.you')}
+                        </span>
                       </Show>
                     </li>
                   )}
@@ -222,7 +227,7 @@ export function PollResults(props: {
               class="text-accent-ink hover:underline"
               onClick={() => open()()}
             >
-              Responses table
+              {t('formEditor.responsesTable')}
             </button>
           </div>
         )}

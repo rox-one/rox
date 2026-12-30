@@ -1,6 +1,15 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { err, errAsync, ok, type Result, ResultAsync } from 'neverthrow';
 import { createRoot, createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type {
   FormColumnWrites,
   FormWriteFailure,
@@ -9,6 +18,8 @@ import type { FormColumn, FormDetail, FormLayout } from '../core/form-model';
 import { QUESTION_TYPE_CHOICES } from '../core/question-types';
 import { createFakeCollaboration } from '../tests/fake-collaboration';
 import { createBuilder } from './create-builder';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const NAME_COLUMN = 'column-name';
 

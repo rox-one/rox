@@ -1,5 +1,6 @@
 import { timeRangeFromInstants } from '@app/features/database/core/cell-date-range';
 import { percentagePointsText } from '@app/features/database/core/column-inference';
+import { t } from '@app/lib/i18n';
 import CheckCircle from '@icon/system/regular/check-circle.svg';
 import Lock from '@icon/system/regular/lock.svg';
 import Prohibit from '@icon/system/regular/prohibit.svg';
@@ -23,16 +24,22 @@ import type {
 /** "Section 1 of 3" with a bar. */
 export function ProgressStrip(props: { position: number; total: number }) {
   return (
-    <div class="flex flex-col gap-1.5" aria-label="Progress">
+    <div class="flex flex-col gap-1.5" aria-label={t('formEditor.progress')}>
       <p class="text-xs font-medium text-ink-muted">
-        Section {props.position} of {props.total}
+        {t('formEditor.sectionOf', {
+          number: props.position,
+          total: props.total,
+        })}
       </p>
       <div
         role="progressbar"
         aria-valuemin={1}
         aria-valuemax={props.total}
         aria-valuenow={props.position}
-        aria-valuetext={`Section ${props.position} of ${props.total}`}
+        aria-valuetext={t('formEditor.sectionOf', {
+          number: props.position,
+          total: props.total,
+        })}
         class="h-1 overflow-hidden rounded-full bg-active"
       >
         <div
@@ -130,24 +137,24 @@ export function StopScreen(props: {
     >
       <p class="flex items-center gap-2 text-xs font-semibold tracking-wide text-failure-ink uppercase">
         <Prohibit class="size-4" aria-hidden="true" />
-        This form can’t take your response
+        {t('formEditor.cannotTake')}
       </p>
       <p class="text-base whitespace-pre-wrap text-ink wrap-anywhere">
-        {props.message || 'Your answers don’t meet this form’s requirements.'}
+        {props.message || t('formEditor.requirementsNotMet')}
       </p>
       <p class="text-sm text-ink-muted">
         {props.editing
-          ? 'Your changes weren’t submitted. Your earlier response is still saved.'
-          : 'Nothing you entered was submitted.'}
+          ? t('formEditor.editNotSubmitted')
+          : t('formEditor.nothingSubmitted')}
       </p>
       <div class="flex flex-wrap gap-2 pt-1">
         <Button variant="secondary" size="sm" onClick={props.onCheckAnswers}>
-          Check my answers
+          {t('formEditor.checkAnswers')}
         </Button>
         <Show when={props.onMessageOwner}>
           {(message) => (
             <Button variant="ghost" size="sm" onClick={message()}>
-              Message the owner
+              {t('formEditor.messageOwner')}
             </Button>
           )}
         </Show>
@@ -164,9 +171,11 @@ export function ClosedNotice(props: {
       <Lock class="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
       <Switch>
         <Match when={props.reason === 'table-gone'}>
-          This form isn’t available right now.
+          {t('formEditor.notAvailableNow')}
         </Match>
-        <Match when={props.reason !== 'table-gone'}>This form is closed.</Match>
+        <Match when={props.reason !== 'table-gone'}>
+          {t('formEditor.formClosed')}
+        </Match>
       </Switch>
     </div>
   );
@@ -182,14 +191,15 @@ export function AnswerValue(props: {
   const optionLabel = (reference: FormOptionReference) =>
     'id' in reference
       ? (props.column.options.find((option) => option.id === reference.id)
-          ?.label ?? 'A removed option')
+          ?.label ?? t('formEditor.removedOption'))
       : reference.label;
   const shown = (): JSX.Element => {
     const value = props.value;
-    if (!value) return <span class="text-ink-muted">No answer</span>;
+    if (!value)
+      return <span class="text-ink-muted">{t('formEditor.noAnswer')}</span>;
     return match(value)
       .with({ type: 'clear' }, () => (
-        <span class="text-ink-muted">No answer</span>
+        <span class="text-ink-muted">{t('formEditor.noAnswer')}</span>
       ))
       .with({ type: 'text' }, (text) => (
         <span class="whitespace-pre-wrap wrap-anywhere">{text.value}</span>
@@ -202,7 +212,7 @@ export function AnswerValue(props: {
         </span>
       ))
       .with({ type: 'boolean' }, (checked) => (
-        <span>{checked.value ? 'Yes' : 'No'}</span>
+        <span>{checked.value ? t('formEditor.yes') : t('formEditor.no')}</span>
       ))
       .with({ type: 'date' }, (date) => (
         <span>{displayDate(date.value, props.widget !== 'date')}</span>
@@ -227,7 +237,7 @@ export function AnswerValue(props: {
                 rel="noreferrer"
                 class="truncate text-link hover:underline"
               >
-                {props.widget === 'file' ? 'Uploaded file' : url}
+                {props.widget === 'file' ? t('formEditor.uploadedFile') : url}
               </a>
             )}
           </For>
@@ -244,9 +254,7 @@ export function AnswerValue(props: {
         </span>
       ))
       .with({ type: 'rows' }, (rows) => (
-        <span>
-          {rows.value.length === 1 ? '1 row' : `${rows.value.length} rows`}
-        </span>
+        <span>{t('formEditor.rows', { count: rows.value.length })}</span>
       ))
       .exhaustive(() => null);
   };
@@ -283,29 +291,29 @@ export function Confirmation(props: {
       >
         <CheckCircle class="size-7 text-success" aria-hidden="true" />
         <p class="text-base font-medium whitespace-pre-wrap text-ink wrap-anywhere">
-          {props.message.trim() || 'Your response is saved.'}
+          {props.message.trim() || t('formEditor.responseSaved')}
         </p>
         <Show when={!props.fresh && props.submittedAt}>
           {(at) => (
             <p class="text-xs text-ink-muted">
-              You responded {displayDate(at(), true)}.
+              {t('formEditor.youResponded', { date: displayDate(at(), true) })}
             </p>
           )}
         </Show>
         {props.notice}
         <Show when={props.canEdit}>
           <Button variant="secondary" size="sm" onClick={props.onEdit}>
-            Edit my response
+            {t('formEditor.editResponse')}
           </Button>
         </Show>
       </div>
       <Show when={props.receipt.length > 0}>
         <section
-          aria-label="Your answers"
+          aria-label={t('formEditor.yourAnswers')}
           class="overflow-hidden rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface))"
         >
           <h2 class="border-b border-edge-divider px-4 py-2.5 text-xs font-semibold tracking-wide text-ink-muted uppercase">
-            Your answers
+            {t('formEditor.yourAnswers')}
           </h2>
           <dl class="flex flex-col divide-y divide-edge-divider">
             <For each={props.receipt}>

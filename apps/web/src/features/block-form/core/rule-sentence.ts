@@ -1,4 +1,5 @@
 import { percentagePointsText } from '@app/features/database/core/column-inference';
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import type { FormColumn, GateNode, GateRules, GateTest } from './form-model';
 
@@ -6,7 +7,7 @@ import type { FormColumn, GateNode, GateRules, GateTest } from './form-model';
 export function ruleDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(formatLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -14,82 +15,115 @@ export function ruleDate(value: string): string {
   });
 }
 
-function joinOptions(labels: string[], conjunction: 'or' | 'and') {
-  if (labels.length <= 1) return labels[0] ?? '';
-  return `${labels.slice(0, -1).join(', ')} ${conjunction} ${labels.at(-1)}`;
+function joinOptions(labels: string[], type: 'disjunction' | 'conjunction') {
+  return new Intl.ListFormat(formatLocale(), { type }).format(labels);
 }
 
-function testPhrase(test: GateTest, column: FormColumn | undefined): string {
+/** One rule as a whole sentence, so each language orders its own words. */
+function testSentence(test: GateTest, column: FormColumn | undefined): string {
+  const question = column?.name ?? t('formEditor.removedQuestion');
   const optionLabel = (id: string) =>
     column?.options.find((option) => option.id === id)?.label ??
-    'a removed option';
+    t('formEditor.removedOptionInline');
   return match(test)
-    .with({ kind: 'presence', operator: 'isEmpty' }, () => 'is empty')
-    .with({ kind: 'presence', operator: 'isNotEmpty' }, () => 'is answered')
+    .with({ kind: 'presence', operator: 'isEmpty' }, () =>
+      t('formEditor.ruleEmpty', { question })
+    )
+    .with({ kind: 'presence', operator: 'isNotEmpty' }, () =>
+      t('formEditor.ruleAnswered', { question })
+    )
     .with({ kind: 'text' }, ({ operator, value }) => {
-      const verb = match(operator)
-        .with('is', () => 'is')
-        .with('isNot', () => 'is not')
-        .with('contains', () => 'contains')
-        .with('doesNotContain', () => 'does not contain')
-        .with('startsWith', () => 'starts with')
-        .with('endsWith', () => 'ends with')
+      const key = match(operator)
+        .returnType<TranslationKey>()
+        .with('is', () => 'formEditor.ruleTextIs')
+        .with('isNot', () => 'formEditor.ruleTextIsNot')
+        .with('contains', () => 'formEditor.ruleContains')
+        .with('doesNotContain', () => 'formEditor.ruleNotContains')
+        .with('startsWith', () => 'formEditor.ruleStartsWith')
+        .with('endsWith', () => 'formEditor.ruleEndsWith')
         .exhaustive();
-      return `${verb} “${value}”`;
+      return t(key, { question, value });
     })
     .with({ kind: 'number' }, ({ operator, value }) => {
-      const verb = match(operator)
-        .with('is', () => 'is')
-        .with('isNot', () => 'is not')
-        .with('greaterThan', () => 'is more than')
-        .with('greaterThanOrEqual', () => 'is at least')
-        .with('lessThan', () => 'is less than')
-        .with('lessThanOrEqual', () => 'is at most')
+      const key = match(operator)
+        .returnType<TranslationKey>()
+        .with('is', () => 'formEditor.ruleNumberIs')
+        .with('isNot', () => 'formEditor.ruleNumberIsNot')
+        .with('greaterThan', () => 'formEditor.ruleMoreThan')
+        .with('greaterThanOrEqual', () => 'formEditor.ruleAtLeast')
+        .with('lessThan', () => 'formEditor.ruleLessThan')
+        .with('lessThanOrEqual', () => 'formEditor.ruleAtMost')
         .exhaustive();
-      return column?.percentage
-        ? `${verb} ${percentagePointsText(value)}%`
-        : `${verb} ${value}`;
+      return t(key, {
+        question,
+        value: column?.percentage
+          ? `${percentagePointsText(value)}%`
+          : String(value),
+      });
     })
     .with({ kind: 'date' }, ({ operator, value }) => {
-      const verb = match(operator)
-        .with('before', () => 'is before')
-        .with('after', () => 'is after')
-        .with('onOrBefore', () => 'is on or before')
-        .with('onOrAfter', () => 'is on or after')
+      const key = match(operator)
+        .returnType<TranslationKey>()
+        .with('before', () => 'formEditor.ruleBefore')
+        .with('after', () => 'formEditor.ruleAfter')
+        .with('onOrBefore', () => 'formEditor.ruleOnOrBefore')
+        .with('onOrAfter', () => 'formEditor.ruleOnOrAfter')
         .exhaustive();
-      return `${verb} ${ruleDate(value)}`;
+      return t(key, { question, value: ruleDate(value) });
     })
     .with({ kind: 'dateRange' }, ({ operator, value }) => {
-      const verb = match(operator)
-        .with('contains', () => 'includes')
-        .with('doesNotContain', () => 'does not include')
-        .with('endsBefore', () => 'ends before')
-        .with('endsOnOrAfter', () => 'ends on or after')
-        .with('startsAfter', () => 'starts after')
-        .with('startsOnOrBefore', () => 'starts on or before')
+      const key = match(operator)
+        .returnType<TranslationKey>()
+        .with('contains', () => 'formEditor.ruleIncludesDate')
+        .with('doesNotContain', () => 'formEditor.ruleNotIncludesDate')
+        .with('endsBefore', () => 'formEditor.ruleEndsBefore')
+        .with('endsOnOrAfter', () => 'formEditor.ruleEndsOnOrAfter')
+        .with('startsAfter', () => 'formEditor.ruleStartsAfter')
+        .with('startsOnOrBefore', () => 'formEditor.ruleStartsOnOrBefore')
         .exhaustive();
-      return `${verb} ${ruleDate(value)}`;
+      return t(key, { question, value: ruleDate(value) });
     })
     .with({ kind: 'checkbox' }, ({ checked }) =>
-      checked ? 'is checked' : 'is unchecked'
+      checked
+        ? t('formEditor.ruleChecked', { question })
+        : t('formEditor.ruleUnchecked', { question })
     )
     .with({ kind: 'options' }, ({ operator, options }) => {
       const labels = options.map(optionLabel);
+      const any = joinOptions(labels, 'disjunction');
       return match(operator)
-        .with('isAnyOf', () => `is ${joinOptions(labels, 'or')}`)
-        .with('isNoneOf', () => `is not ${joinOptions(labels, 'or')}`)
-        .with('hasAny', () => `includes ${joinOptions(labels, 'or')}`)
-        .with('hasAll', () => `includes ${joinOptions(labels, 'and')}`)
-        .with('hasNone', () => `includes none of ${joinOptions(labels, 'or')}`)
+        .with('isAnyOf', () =>
+          t('formEditor.ruleAnyOf', { question, options: any })
+        )
+        .with('isNoneOf', () =>
+          t('formEditor.ruleNoneOf', { question, options: any })
+        )
+        .with('hasAny', () =>
+          t('formEditor.ruleHasAny', { question, options: any })
+        )
+        .with('hasAll', () =>
+          t('formEditor.ruleHasAll', {
+            question,
+            options: joinOptions(labels, 'conjunction'),
+          })
+        )
+        .with('hasNone', () =>
+          t('formEditor.ruleHasNone', { question, options: any })
+        )
         .exhaustive();
     })
     .with({ kind: 'entities' }, ({ operator, entities }) => {
-      const count =
-        entities.length === 1 ? '1 item' : `${entities.length} items`;
+      const count = entities.length;
       return match(operator)
-        .with('isAnyOf', 'hasAny', () => `is one of ${count}`)
-        .with('isNoneOf', 'hasNone', () => `is none of ${count}`)
-        .with('hasAll', () => `includes all of ${count}`)
+        .with('isAnyOf', 'hasAny', () =>
+          t('formEditor.ruleEntityAnyOf', { question, count })
+        )
+        .with('isNoneOf', 'hasNone', () =>
+          t('formEditor.ruleEntityNoneOf', { question, count })
+        )
+        .with('hasAll', () =>
+          t('formEditor.ruleEntityHasAll', { question, count })
+        )
         .exhaustive();
     })
     .exhaustive();
@@ -100,17 +134,22 @@ function nodeSentence(
   columns: ReadonlyMap<string, FormColumn>
 ): string {
   if (node.kind === 'group') return `(${groupSentence(node, columns)})`;
-  const column = columns.get(node.column);
-  return `${column?.name ?? 'A removed question'} ${testPhrase(node.test, column)}`;
+  return testSentence(node.test, columns.get(node.column));
 }
 
 function groupSentence(
   rules: GateRules,
   columns: ReadonlyMap<string, FormColumn>
 ): string {
+  // A stored nested group may hold no conditions.
+  if (rules.conditions.length === 0) return '';
   return rules.conditions
     .map((node) => nodeSentence(node, columns))
-    .join(rules.conjunction === 'and' ? ' AND ' : ' OR ');
+    .reduce((left, right) =>
+      rules.conjunction === 'and'
+        ? t('formEditor.ruleAnd', { left, right })
+        : t('formEditor.ruleOr', { left, right })
+    );
 }
 
 /** A gate's rules as one line: "IF Team is not Contractor AND Start date is before Sep 1, 2026". */
@@ -119,5 +158,5 @@ export function rulesSentence(
   columns: ReadonlyMap<string, FormColumn>
 ): string | undefined {
   if (!rules || rules.conditions.length === 0) return undefined;
-  return `IF ${groupSentence(rules, columns)}`;
+  return t('formEditor.ruleIf', { rules: groupSentence(rules, columns) });
 }

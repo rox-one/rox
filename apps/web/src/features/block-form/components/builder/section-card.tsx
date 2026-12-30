@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowBendDownRight from '@icon/system/regular/arrow-bend-down-right.svg';
 import ArrowDown from '@icon/system/regular/arrow-down.svg';
 import ArrowUp from '@icon/system/regular/arrow-up.svg';
@@ -29,20 +30,20 @@ export function SectionMenu(props: {
       <Dropdown.Content class="w-52">
         <Dropdown.Item disabled={!props.canMoveUp} onSelect={props.onMoveUp}>
           <ArrowUp class="size-4" />
-          <span class="flex-1">Move up</span>
+          <span class="flex-1">{t('viewMenus.moveUp')}</span>
         </Dropdown.Item>
         <Dropdown.Item
           disabled={!props.canMoveDown}
           onSelect={props.onMoveDown}
         >
           <ArrowDown class="size-4" />
-          <span class="flex-1">Move down</span>
+          <span class="flex-1">{t('viewMenus.moveDown')}</span>
         </Dropdown.Item>
         <Show when={props.onAddCondition}>
           {(onAddCondition) => (
             <Dropdown.Item onSelect={onAddCondition()}>
               <GitBranch class="size-4" />
-              <span class="flex-1">Show only when…</span>
+              <span class="flex-1">{t('formEditor.showOnlyWhen')}</span>
             </Dropdown.Item>
           )}
         </Show>
@@ -121,22 +122,20 @@ export function SectionCard(props: {
             <span>{props.eyebrow}</span>
             <span aria-hidden="true">·</span>
             <span>
-              {props.questionCount === 1
-                ? '1 question'
-                : `${props.questionCount} questions`}
+              {t('formEditor.questionCount', { count: props.questionCount })}
             </span>
           </div>
           <LiveTextInput
-            aria-label="Section title"
-            placeholder="Untitled section"
+            aria-label={t('formEditor.sectionTitle')}
+            placeholder={t('formEditor.untitledSection')}
             value={props.title}
             maxlength={200}
             class="h-8 w-full rounded-md border border-transparent bg-transparent px-1.5 text-base font-semibold text-ink outline-none placeholder:text-ink-placeholder hover:border-edge-muted focus:border-edge-focus focus:bg-input"
             onEdit={props.onTitle}
           />
           <LiveTextInput
-            aria-label="Section description"
-            placeholder="Description (optional)"
+            aria-label={t('formEditor.sectionDescription')}
+            placeholder={t('formEditor.descriptionOptional')}
             value={props.description}
             maxlength={2000}
             class="h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 text-xs text-ink-muted outline-none placeholder:text-ink-placeholder hover:border-edge-muted focus:border-edge-focus focus:bg-input"
@@ -182,14 +181,14 @@ export function SectionCondition(props: {
       <div class="flex min-h-7 items-center gap-2">
         <GitBranch class="size-3.5 text-ink-muted" aria-hidden="true" />
         <span class="flex-1 text-xs font-medium text-ink-muted">
-          Show this section only
+          {t('formEditor.showSectionOnly')}
         </span>
         <Show when={!props.editing}>
           <Button variant="ghost" size="sm" onClick={props.onEdit}>
-            Edit
+            {t('viewMenus.editView')}
           </Button>
           <Button variant="ghost" size="sm" onClick={props.onRemove}>
-            Remove
+            {t('formEditor.remove')}
           </Button>
         </Show>
       </div>
@@ -204,12 +203,10 @@ export function SectionCondition(props: {
           class="flex flex-wrap items-center gap-2 rounded-lg border border-failure/40 bg-failure-bg px-3 py-2 text-xs text-failure-ink"
         >
           <span class="flex-1">
-            {props.brokenRules === 1
-              ? 'A rule checks a question that is no longer before this section. Responses are refused until it is fixed.'
-              : `${props.brokenRules} rules check questions that are no longer before this section. Responses are refused until they are fixed.`}
+            {t('formEditor.brokenSectionRules', { count: props.brokenRules })}
           </span>
           <Button variant="secondary" size="sm" onClick={props.onRepair}>
-            Remove broken rules
+            {t('formEditor.removeBrokenRules')}
           </Button>
         </div>
       </Show>
@@ -260,8 +257,8 @@ export function GateCard(props: {
             <span>{props.eyebrow}</span>
           </div>
           <LiveTextInput
-            aria-label="Gate title"
-            placeholder="Untitled gate"
+            aria-label={t('formEditor.gateTitle')}
+            placeholder={t('formEditor.untitledGate')}
             value={props.title}
             maxlength={200}
             class="h-8 w-full rounded-md border border-transparent bg-transparent px-1.5 text-base font-semibold text-ink outline-none placeholder:text-ink-placeholder hover:border-edge-muted focus:border-edge-focus focus:bg-input"
@@ -277,12 +274,10 @@ export function GateCard(props: {
             class="flex flex-wrap items-center gap-2 rounded-lg border border-failure/40 bg-failure-bg px-3 py-2 text-xs text-failure-ink"
           >
             <span class="flex-1">
-              {props.brokenRules === 1
-                ? 'A rule checks a question that is no longer before this gate. Responses are refused until it is fixed.'
-                : `${props.brokenRules} rules check questions that are no longer before this gate. Responses are refused until they are fixed.`}
+              {t('formEditor.brokenGateRules', { count: props.brokenRules })}
             </span>
             <Button variant="secondary" size="sm" onClick={props.onRepair}>
-              Remove broken rules
+              {t('formEditor.removeBrokenRules')}
             </Button>
           </div>
         </Show>
@@ -290,8 +285,7 @@ export function GateCard(props: {
           when={!props.noQuestionsBefore}
           fallback={
             <p class="rounded-lg border border-card-line bg-(--card-fill,var(--color-surface)) px-3 py-2 text-xs text-ink-muted">
-              A gate checks answers from the sections before it. Move it below a
-              section with questions to add rules.
+              {t('formEditor.gateNeedsQuestions')}
             </p>
           }
         >
@@ -299,9 +293,7 @@ export function GateCard(props: {
             <Show
               when={props.sentence}
               fallback={
-                <p class="text-sm text-ink-muted">
-                  No rules yet: everyone continues.
-                </p>
+                <p class="text-sm text-ink-muted">{t('formEditor.noRules')}</p>
               }
             >
               <p class="font-mono text-xs leading-relaxed text-ink wrap-anywhere">
@@ -318,7 +310,9 @@ export function GateCard(props: {
                 class="self-start"
                 onClick={props.onEditRules}
               >
-                {props.sentence ? 'Edit rules' : 'Add rule'}
+                {props.sentence
+                  ? t('formEditor.editRules')
+                  : t('formEditor.addRule')}
               </Button>
             }
           >
@@ -327,7 +321,7 @@ export function GateCard(props: {
         </Show>
         <label class="flex flex-col gap-1">
           <span class="text-xs font-medium text-ink-muted">
-            Message when a rule fails
+            {t('formEditor.gateMessageLabel')}
           </span>
           <LiveTextarea
             value={props.message}
@@ -338,8 +332,7 @@ export function GateCard(props: {
           />
         </label>
         <p class="text-[11px] text-ink-muted">
-          Rules are sent to respondents’ browsers. Keep confidential information
-          out of them. A response that fails one is not saved.
+          {t('formEditor.rulesArePublic')}
         </p>
       </div>
     </section>

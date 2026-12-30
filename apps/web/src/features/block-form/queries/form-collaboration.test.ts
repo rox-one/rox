@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { noopChatter } from '@rox-one/collaboration/collab/chatter';
 import type { SnapshotStore } from '@rox-one/collaboration/collab/snapshot-store';
 import {
@@ -15,7 +16,7 @@ import {
   createSignal,
   type Setter,
 } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   type CollaborativeLayout,
   readLayout,
@@ -27,6 +28,8 @@ import {
   type FormConnection,
   FormFlushError,
 } from './form-collaboration';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const FORM = '0199b000-0000-7000-8000-000000000001';
 const CONTACT = '0199b000-0000-7000-8000-000000000002';

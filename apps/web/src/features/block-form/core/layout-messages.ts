@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import type { LayoutRefusal } from './form-layout';
 import type { FormLayout, FormSection } from './form-model';
@@ -25,13 +26,15 @@ export function sectionPosition(layout: FormLayout, sectionId: string): number {
 /** A section's name as the outline shows it: its title, or its place. */
 export function sectionName(layout: FormLayout, sectionId: string): string {
   const section = layout.sections.find((item) => item.id === sectionId);
-  if (!section) return 'This section';
+  if (!section) return t('formEditor.thisSection');
   if (section.title.trim()) return section.title.trim();
   const position = sectionPosition(layout, sectionId);
   return match(section.kind)
-    .with('questions', () => `Section ${position}`)
-    .with('gate', () => `Gate ${position}`)
-    .with('booking', () => 'Booking')
+    .with('questions', () =>
+      t('formEditor.sectionNumber', { number: position })
+    )
+    .with('gate', () => t('formEditor.gateNumber', { number: position }))
+    .with('booking', () => t('formEditor.booking'))
     .exhaustive();
 }
 
@@ -43,39 +46,48 @@ export function routingLine(layout: FormLayout, sectionId: string): string {
   const gates = (nextAt < 0 ? later : later.slice(0, nextAt)).filter(
     (item) => item.kind === 'gate'
   ).length;
-  const check = gates === 1 ? 'Check gate' : `Check ${gates} gates`;
   if (nextAt < 0) {
     const booking = later.some((item) => item.kind === 'booking');
     if (gates > 0)
       return booking
-        ? `${check}, then submit and book a time`
-        : `${check}, then submit`;
-    return booking ? 'Submit, then book a time' : 'Submit form';
+        ? t('formEditor.routeGatesSubmitBook', { count: gates })
+        : t('formEditor.routeGatesSubmit', { count: gates });
+    return booking
+      ? t('formEditor.routeSubmitBook')
+      : t('formEditor.routeSubmit');
   }
   const next = later[nextAt];
-  const target = `section ${sectionPosition(layout, next.id)}`;
-  const line =
+  const section = sectionPosition(layout, next.id);
+  const route =
     gates > 0
-      ? `${check}, then continue to ${target}`
-      : `Continue to ${target}`;
+      ? t('formEditor.routeGatesSection', { count: gates, section })
+      : t('formEditor.routeSection', { section });
   return next.showWhen
-    ? `${line}, or ${skipLine(layout, later.slice(nextAt + 1))}`
-    : line;
+    ? withSkip(route, layout, later.slice(nextAt + 1))
+    : route;
 }
 
-/** Where a respondent goes past a skipped section, when one step says it; else "skip ahead". */
-function skipLine(layout: FormLayout, later: readonly FormSection[]): string {
+/** `route` with where a respondent goes past a skipped section, when one step says it; else "skip ahead". */
+function withSkip(
+  route: string,
+  layout: FormLayout,
+  later: readonly FormSection[]
+): string {
   const nextAt = later.findIndex((item) => item.kind === 'questions');
   const between = nextAt < 0 ? later : later.slice(0, nextAt);
-  if (between.some((item) => item.kind === 'gate')) return 'skip ahead';
+  if (between.some((item) => item.kind === 'gate'))
+    return t('formEditor.routeOrAhead', { route });
   if (nextAt < 0)
     return between.some((item) => item.kind === 'booking')
-      ? 'submit and book a time'
-      : 'submit';
+      ? t('formEditor.routeOrSubmitBook', { route })
+      : t('formEditor.routeOrSubmit', { route });
   const next = later[nextAt];
   return next.showWhen
-    ? 'skip ahead'
-    : `skip to section ${sectionPosition(layout, next.id)}`;
+    ? t('formEditor.routeOrAhead', { route })
+    : t('formEditor.routeOrSection', {
+        route,
+        section: sectionPosition(layout, next.id),
+      });
 }
 
 /** Why a layout edit was refused, in the builder's words. */
@@ -84,42 +96,28 @@ export function layoutRefusalMessage(
   names: LayoutNames
 ): string {
   return match(refusal)
-    .with(
-      { kind: 'gate-before-question' },
-      ({ gateSectionId, columnId }) =>
-        `“${names.section(gateSectionId)}” checks “${names.column(columnId)}”, so that question has to come before it.`
+    .with({ kind: 'gate-before-question' }, ({ gateSectionId, columnId }) =>
+      t('formEditor.refusalGateFirst', {
+        section: names.section(gateSectionId),
+        question: names.column(columnId),
+      })
     )
-    .with(
-      { kind: 'condition-before-question' },
-      ({ sectionId, columnId }) =>
-        `“${names.section(sectionId)}” is shown depending on “${names.column(columnId)}”, so that question has to come before it.`
+    .with({ kind: 'condition-before-question' }, ({ sectionId, columnId }) =>
+      t('formEditor.refusalConditionFirst', {
+        section: names.section(sectionId),
+        question: names.column(columnId),
+      })
     )
-    .with(
-      { kind: 'gate-section' },
-      () => 'A gate holds rules, not questions. Drop it in a section.'
+    .with({ kind: 'gate-section' }, () => t('formEditor.refusalGate'))
+    .with({ kind: 'booking-section' }, () => t('formEditor.refusalBooking'))
+    .with({ kind: 'booking-must-be-last' }, ({ sectionId }) =>
+      t('formEditor.refusalBookingLast', { section: names.section(sectionId) })
     )
-    .with(
-      { kind: 'booking-section' },
-      () =>
-        'The booking step shows a calendar, not questions. Drop it in a section.'
+    .with({ kind: 'column-on-form' }, ({ columnId }) =>
+      t('formEditor.refusalOnForm', { question: names.column(columnId) })
     )
-    .with(
-      { kind: 'booking-must-be-last' },
-      ({ sectionId }) =>
-        `The booking step comes last, after every question and gate. Move “${names.section(sectionId)}” to the end.`
-    )
-    .with(
-      { kind: 'column-on-form' },
-      ({ columnId }) => `“${names.column(columnId)}” is already on this form.`
-    )
-    .with(
-      { kind: 'unknown-question' },
-      () => 'That question is no longer on this form.'
-    )
-    .with(
-      { kind: 'unknown-section' },
-      () => 'That section is no longer on this form.'
-    )
+    .with({ kind: 'unknown-question' }, () => t('formEditor.questionGone'))
+    .with({ kind: 'unknown-section' }, () => t('formEditor.sectionGone'))
     .exhaustive();
 }
 
@@ -137,5 +135,12 @@ export function placementDescription(
     (question) => question.id !== questionId
   ).length;
   const title = section.title.trim();
-  return `Section ${sectionPosition(layout, section.id)}${title ? ` (${title})` : ''}, position ${placement.index + 1} of ${others + 1}`;
+  const place = {
+    number: sectionPosition(layout, section.id),
+    position: placement.index + 1,
+    total: others + 1,
+  };
+  return title
+    ? t('formEditor.placementTitled', { ...place, title })
+    : t('formEditor.placement', place);
 }

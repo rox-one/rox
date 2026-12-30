@@ -191,6 +191,7 @@ import extWorkspaces from './en/extWorkspaces';
 import extXcode from './en/extXcode';
 import feed from './en/feed';
 import feedCategories from './en/feed-categories';
+import formEditor from './en/form-editor';
 import githubConnect from './en/github-connect';
 import home from './en/home';
 import homeWidgets from './en/home-widgets';
@@ -302,6 +303,7 @@ export default {
   emailReminder,
   emailMessage,
   crmExtra,
+  formEditor,
   schedulingExtra,
   calendarExtra,
   meetings,

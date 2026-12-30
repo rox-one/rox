@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { FormLayout, FormSection } from './form-model';
 import {
   layoutRefusalMessage,
@@ -6,6 +7,8 @@ import {
   routingLine,
   sectionName,
 } from './layout-messages';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 function section(
   id: string,

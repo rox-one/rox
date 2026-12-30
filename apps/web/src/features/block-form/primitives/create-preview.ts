@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ResultAsync } from 'neverthrow';
 import { createSignal, onCleanup } from 'solid-js';
 import type { FormWriteFailure } from '../context/form-context';
@@ -41,7 +42,7 @@ export function createPreview(options: {
     if (opening()) return;
     const tab = options.reserveTab();
     if (!tab) {
-      options.notify.failure('Allow pop-ups to open the preview.');
+      options.notify.failure(t('formEditor.allowPopups'));
       return;
     }
     setOpening(true);
@@ -51,7 +52,9 @@ export function createPreview(options: {
       () => tab.show(options.url()),
       (failure) => {
         tab.close();
-        options.notify.failure(`The preview wasn’t opened: ${failure.message}`);
+        options.notify.failure(
+          t('formEditor.previewNotOpened', { reason: failure.message })
+        );
       }
     );
   }

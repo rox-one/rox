@@ -90,6 +90,7 @@ import externalChat from './ru/external-chat';
 import externalConversation from './ru/external-conversation';
 import feed from './ru/feed';
 import feedCategories from './ru/feed-categories';
+import formEditor from './ru/form-editor';
 import githubConnect from './ru/github-connect';
 import home from './ru/home';
 import homeWidgets from './ru/home-widgets';
@@ -201,6 +202,7 @@ export default {
   emailReminder,
   emailMessage,
   crmExtra,
+  formEditor,
   schedulingExtra,
   calendarExtra,
   meetings,

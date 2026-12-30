@@ -1,7 +1,10 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { TitleCard } from './builder-chrome';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 

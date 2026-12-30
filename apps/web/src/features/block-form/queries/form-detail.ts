@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { readEntityAppearance } from '../../entity-appearance/core/appearance';
 /** The forms service's wire shapes, projected into the feature's vocabulary and back. */
 
@@ -292,7 +293,7 @@ export function toSubmitOutcome(outcome: SubmissionOutcome): SubmitOutcome {
     .exhaustive(() => ({
       kind: 'stopped',
       sectionId: '',
-      message: 'Update Rox to see whether your response was submitted.',
+      message: t('formEditor.updateToSee'),
     }));
 }
 

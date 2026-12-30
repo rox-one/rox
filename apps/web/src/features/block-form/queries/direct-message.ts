@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { getOrCreateDirectMessageChannel } from '@queries/channel/get-or-create-dm';
 import type { ResultAsync } from 'neverthrow';
 import type { FormWriteFailure } from '../context/form-context';
@@ -7,6 +8,6 @@ export function directMessageWith(
   recipientId: string
 ): ResultAsync<string, FormWriteFailure> {
   return getOrCreateDirectMessageChannel(recipientId).mapErr(([error]) => ({
-    message: error?.message ?? 'The conversation could not be opened.',
+    message: error?.message ?? t('formEditor.conversationNotOpened'),
   }));
 }

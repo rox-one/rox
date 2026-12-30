@@ -1,8 +1,11 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { err, ok, type Result, ResultAsync } from 'neverthrow';
 import { createRoot } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { FormWriteFailure } from '../context/form-context';
 import { createPreview, type PreviewTab } from './create-preview';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /** A write the test answers by hand, recording when it was asked. */
 function deferredWrite(name: string, events: string[]) {

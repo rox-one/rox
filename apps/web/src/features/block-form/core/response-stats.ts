@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 /** The ledger's counts and the table's row count, as the Responses tab reads them. */
 export type ResponseCounts = {
   submitted: number;
@@ -16,7 +17,7 @@ export type ResponseTile = { label: string; value: string; hint?: string };
  */
 export type ChannelReach = 'none' | 'unknown' | 'public' | number;
 
-const count = (value: number) => value.toLocaleString('en-US');
+const count = (value: number) => value.toLocaleString(formatLocale());
 
 /**
  * Responses, stopped at a gate (per gate), rows, and the people its
@@ -32,35 +33,35 @@ export function responseTiles(
     .filter((entry) => entry.count > 0)
     .map((entry) => `${gateName(entry.sectionId)} ${count(entry.count)}`);
   const tiles: ResponseTile[] = [
-    { label: 'Responses', value: count(counts.submitted) },
+    { label: t('formEditor.responses'), value: count(counts.submitted) },
     {
-      label: 'Stopped submissions',
+      label: t('formEditor.stoppedSubmissions'),
       value: count(counts.stopped),
-      hint: ['Signed-in respondents only', ...byGate].join(' · '),
+      hint: [t('formEditor.signedInOnly'), ...byGate].join(' · '),
     },
     {
-      label: 'Rows in the table',
+      label: t('formEditor.rowsInTable'),
       value: count(counts.rows),
       hint:
         counts.rows !== counts.submitted
-          ? 'Includes rows added in the grid'
+          ? t('formEditor.includesGridRows')
           : undefined,
     },
   ];
-  const label = 'People in its channels';
+  const label = t('formEditor.peopleInChannels');
   if (reach === 'public')
-    tiles.push({ label, value: '—', hint: 'Anyone with the link can respond' });
+    tiles.push({ label, value: '—', hint: t('formEditor.anyoneCanRespond') });
   else if (reach === 'unknown')
     tiles.push({
       label,
       value: '—',
-      hint: 'Counting the people in its channels…',
+      hint: t('formEditor.countingPeople'),
     });
   else if (reach !== 'none')
     tiles.push({
       label,
       value: count(reach),
-      hint: 'Can respond through its channel posts, you excluded',
+      hint: t('formEditor.channelReach'),
     });
   return tiles;
 }

@@ -1,3 +1,5 @@
+import { formatLocale } from '@app/lib/i18n';
+
 /**
  * Native date inputs speak local wall-clock strings; a Date cell holds an
  * instant. A date-and-time answer is the respondent's local time; a date
@@ -39,14 +41,14 @@ export function displayDate(instant: string, withTime: boolean): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) return instant;
   return withTime
-    ? date.toLocaleString('en-US', {
+    ? date.toLocaleString(formatLocale(), {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
       })
-    : date.toLocaleDateString('en-US', {
+    : date.toLocaleDateString(formatLocale(), {
         month: 'short',
         day: 'numeric',
         year: 'numeric',

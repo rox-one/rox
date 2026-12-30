@@ -58,26 +58,26 @@ function exportTableCsv(
 ): ResultAsync<void, FormWriteFailure> {
   return ResultAsync.fromPromise(
     queryClient.fetchQuery(databaseDetailQueryOptions(databaseId)),
-    (): FormWriteFailure => ({ message: 'The database couldn’t be read.' })
+    (): FormWriteFailure => ({ message: t('formEditor.databaseUnreadable') })
   ).andThen((detail) => {
     const table = detail.tables.find((entry) => entry.table.id === tableId);
     if (!table)
       return errAsync<void, FormWriteFailure>({
-        message: 'This form’s table no longer exists.',
+        message: t('formEditor.tableGone'),
       });
     return exportDatabaseTableCsv(detail, table)
       .mapErr(
         (failure): FormWriteFailure => ({
           message:
             failure.kind === 'too-large'
-              ? 'This table is too large for CSV export.'
-              : 'Could not export this table.',
+              ? t('formEditor.tableTooLarge')
+              : t('formEditor.exportFailed'),
         })
       )
       .andThen((blob) =>
         ResultAsync.fromPromise(
           downloadFile(blob, `${table.table.name}.csv`),
-          (): FormWriteFailure => ({ message: 'The download failed.' })
+          (): FormWriteFailure => ({ message: t('formEditor.downloadFailed') })
         )
       )
       .map(() => undefined);
@@ -95,7 +95,8 @@ function uploadStaticFileId(file: File): ResultAsync<string, FormWriteFailure> {
     return result.id;
   };
   return ResultAsync.fromPromise(uploaded(), (error) => ({
-    message: error instanceof Error ? error.message : 'The upload failed.',
+    message:
+      error instanceof Error ? error.message : t('formEditor.uploadFailed'),
   }));
 }
 

@@ -1,4 +1,5 @@
 /** Renaming and trashing a form: the unified entity mutation router, as for databases. */
+import { t } from '@app/lib/i18n';
 import { queryClient } from '@queries/client';
 import { invalidatePreview, setPreviewName } from '@queries/preview';
 import { refreshCatalogSoupLists } from '@queries/soup/graphql/catalog-refresh';
@@ -44,7 +45,7 @@ function outcomeOf(
 ): Result<void, FormWriteFailure> {
   if (error || !result)
     return err({
-      message: 'The change could not be sent. Check your connection.',
+      message: t('formEditor.changeNotSentOffline'),
     });
   if (result.__typename === 'GraphqlMutationError')
     return err({ message: result.message });
@@ -67,7 +68,7 @@ export function renameForm(
   name: string
 ): ResultAsync<void, FormWriteFailure> {
   const displayName = name.trim();
-  if (!displayName) return errAsync({ message: 'A form needs a name.' });
+  if (!displayName) return errAsync({ message: t('formEditor.nameNeeded') });
   const renamed = async () => {
     const response = await client
       .mutation(RenameFormDocument, { id: formId, displayName })
@@ -124,7 +125,7 @@ export function restoreForm(
 ): ResultAsync<void, FormWriteFailure> {
   return ResultAsync.fromPromise(
     restoreEntity({ type: 'FORM', id: formId }),
-    () => ({ message: 'The form could not be restored.' })
+    () => ({ message: t('formEditor.notRestored') })
   ).map(() => refreshFormLists('form-restore'));
 }
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   toFormDetail,
   toFormLayout,
@@ -6,6 +7,8 @@ import {
   toMyResponse,
   toSubmitOutcome,
 } from './form-detail';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 it('refuses to send a gate without rules rather than inventing an empty rule group', () => {
   expect(() =>

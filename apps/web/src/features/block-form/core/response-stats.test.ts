@@ -1,5 +1,8 @@
-import { expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, expect, it } from 'vitest';
 import { responseTiles } from './response-stats';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const gateName = (sectionId: string) =>
   sectionId === 'gate-eligibility' ? 'Eligibility' : 'Travel';

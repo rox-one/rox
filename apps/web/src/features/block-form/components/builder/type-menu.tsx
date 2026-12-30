@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
 import Check from '@icon/system/regular/check.svg';
@@ -39,7 +40,7 @@ function TypeItems(props: {
         </Dropdown.SubTrigger>
         <Dropdown.SubContent>
           <Dropdown.Group>
-            <Dropdown.GroupLabel>Rows of</Dropdown.GroupLabel>
+            <Dropdown.GroupLabel>{t('formEditor.rowsOf')}</Dropdown.GroupLabel>
             <For each={props.tables}>
               {(table) => (
                 <Dropdown.Item onSelect={() => props.onChoose(choice, table)}>
@@ -96,7 +97,7 @@ export function TypeMenu(props: {
         variant="secondary"
         size="sm"
         disabled={props.disabled}
-        aria-label={`Question type: ${props.label}`}
+        aria-label={t('formEditor.questionType', { type: props.label })}
         class="max-w-48 gap-1.5"
       >
         <QuestionTypeIcon type={props.current} />
@@ -152,12 +153,16 @@ export function AddQuestionMenu(props: {
         <Show when={props.hiddenColumns.length > 0}>
           <Dropdown.Separator class="my-1 h-px bg-edge-divider" />
           <Dropdown.Group>
-            <Dropdown.GroupLabel>From database</Dropdown.GroupLabel>
+            <Dropdown.GroupLabel>
+              {t('formEditor.fromDatabase')}
+            </Dropdown.GroupLabel>
             <Show when={props.onAddAllColumns}>
               {(addAll) => (
                 <Dropdown.Item onSelect={() => addAll()()}>
                   <Plus class="size-4" />
-                  Add all {props.hiddenColumns.length} columns
+                  {t('formEditor.addAllColumns', {
+                    count: props.hiddenColumns.length,
+                  })}
                 </Dropdown.Item>
               )}
             </Show>

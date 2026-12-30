@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { FormColumnKind } from './form-model';
 import {
   hasOptions,
@@ -10,6 +11,8 @@ import {
   widgetFits,
   widgetsFor,
 } from './question-types';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('widgetsFor', () => {
   it('follows the RFC 01 §4 table, default first', () => {
@@ -62,13 +65,13 @@ describe('questionTypeOf', () => {
     ).toBe('Number dropdown');
     expect(
       questionTypeLabel({ type: 'entity', target: 'USER', multi: true }, null)
-    ).toBe('Persons');
+    ).toBe('People');
     expect(
       questionTypeLabel(
         { type: 'entity', target: 'PROJECT', multi: false },
         null
       )
-    ).toBe('Project');
+    ).toBe('Folder');
     expect(questionTypeLabel({ type: 'boolean' }, null)).toBe('Checkbox');
   });
 });

@@ -1,10 +1,13 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { errAsync, okAsync } from 'neverthrow';
 import { createRoot, createSignal } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { MyResponse, SubmitOutcome } from '../context/form-context';
 import type { SubmittedAnswer } from '../core/answers';
 import type { FormDetail } from '../core/form-model';
 import { createRespond } from './create-respond';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const TEAM = 'column-team';
 const CONTRACTOR = 'option-contractor';

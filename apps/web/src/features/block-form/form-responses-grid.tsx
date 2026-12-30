@@ -4,6 +4,7 @@
  * gateway sync. Form editors hold edit on the database through the derived
  * access rule, so the grid edits as it does on the database page.
  */
+import { t } from '@app/lib/i18n';
 import { DatabaseGrid } from '@block-database/component/DatabaseGrid';
 import { useDatabaseDetailQuery } from '@queries/storage/databases';
 import { useDatabaseTableChangedSync } from '@queries/storage/databases-sync';
@@ -42,7 +43,12 @@ export function FormResponsesGrid(props: {
   return (
     <Show
       when={!detail.isPending}
-      fallback={<Skeleton.Table label="Loading responses" class="flex-1" />}
+      fallback={
+        <Skeleton.Table
+          label={t('formEditor.loadingResponses')}
+          class="flex-1"
+        />
+      }
     >
       <Show
         when={table()}
@@ -52,8 +58,8 @@ export function FormResponsesGrid(props: {
             class="grid flex-1 place-items-center p-6 text-sm text-ink-muted"
           >
             {detail.isError
-              ? 'The responses couldn’t be loaded. You may no longer have access to the database.'
-              : 'This form’s table no longer exists.'}
+              ? t('formEditor.responsesUnavailable')
+              : t('formEditor.tableGone')}
           </div>
         }
       >

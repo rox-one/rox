@@ -2,6 +2,7 @@ import {
   type BookingGuestDetails,
   BookingPicker,
 } from '@app/features/scheduling/components/booking-picker';
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import Check from '@icon/system/regular/check-circle.svg';
 import Eye from '@icon/system/regular/eye.svg';
@@ -31,7 +32,7 @@ export function BookingStepView(props: {
   return (
     <section
       class="flex flex-col gap-3"
-      aria-label={props.booking.title || 'Book a time'}
+      aria-label={props.booking.title || t('formEditor.bookATime')}
     >
       <Show
         when={props.preview}
@@ -42,25 +43,25 @@ export function BookingStepView(props: {
           >
             <Check class="size-4 shrink-0 text-success" aria-hidden="true" />
             {props.guest
-              ? 'Your request is saved. Pick a time or we’ll follow up.'
-              : 'Your response is saved. Choose a time to finish.'}
+              ? t('formEditor.requestSavedBook')
+              : t('formEditor.responseSavedBook')}
           </p>
         }
       >
         <p class="flex items-center gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-sm text-ink-muted">
           <Eye class="size-4 shrink-0" aria-hidden="true" />
-          Preview: browse the real availability. Nothing is booked.
+          {t('formEditor.previewBooking')}
         </p>
       </Show>
       <Show when={!props.guest}>
         <SectionHeading
-          title={props.booking.title || 'Book a time'}
+          title={props.booking.title || t('formEditor.bookATime')}
           description={props.booking.description}
         />
       </Show>
       <Switch
         fallback={
-          <Skeleton.Root label="Loading the calendar">
+          <Skeleton.Root label={t('formEditor.loadingCalendar')}>
             <Skeleton.Box radius="xl" class="h-80 w-full rounded-2xl" />
           </Skeleton.Root>
         }
@@ -71,8 +72,8 @@ export function BookingStepView(props: {
             class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3 text-sm text-ink"
           >
             {props.guest
-              ? 'The calendar couldn’t be loaded. We’ll follow up by email.'
-              : 'The calendar couldn’t be loaded. Reload the page to try again.'}
+              ? t('formEditor.calendarFailedFollowUp')
+              : t('formEditor.calendarFailedReload')}
           </p>
         </Match>
         <Match when={event.value() === null}>
@@ -80,8 +81,7 @@ export function BookingStepView(props: {
             role="alert"
             class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3 text-sm text-ink"
           >
-            This booking link is no longer available. The form’s owner can share
-            another way to book.
+            {t('formEditor.bookingUnavailable')}
           </p>
         </Match>
         <Match when={event.value()}>

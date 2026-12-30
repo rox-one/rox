@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { FormAudience, FormDetail } from './form-model';
 import { resolvedWidget } from './question-types';
 
@@ -20,9 +21,8 @@ export function audienceRefusal(
   detail: FormDetail,
   audience: FormAudience
 ): string | undefined {
-  if (detail.access !== 'owner')
-    return 'Only the owner can change who responds.';
+  if (detail.access !== 'owner') return t('formEditor.ownerOnlyAudience');
   if (audience === 'public' && hasFileQuestion(detail))
-    return 'Anyone-with-the-link forms can’t ask for files. Change or remove the file upload questions first.';
+    return t('formEditor.noFilesOnPublic');
   return undefined;
 }

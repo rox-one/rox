@@ -1,4 +1,5 @@
 import { DocumentOutline } from '@app/components/DocumentOutline';
+import { t } from '@app/lib/i18n';
 import { FloatRegion } from '@components/app/mobile/float-regions/FloatRegion';
 import {
   MobileCreateMenu,
@@ -222,12 +223,9 @@ function LayoutFailure(props: { message: string }) {
 
 /** Where edits stand when the server doesn't hold them all; nothing when it does. */
 function saveNotice(collaboration: FormLayoutCollaboration) {
-  if (collaboration.save() === 'unstored')
-    return 'Your changes couldn’t be stored on this device. Keep this tab open until they’re saved.';
-  if (collaboration.connection() === 'offline')
-    return 'You’re offline. Your changes are kept on this device and sync when you reconnect.';
-  if (collaboration.save() === 'unsaved')
-    return 'Some changes haven’t reached the server yet. They’re kept on this device and sent again when it answers.';
+  if (collaboration.save() === 'unstored') return t('formEditor.unstored');
+  if (collaboration.connection() === 'offline') return t('formEditor.offline');
+  if (collaboration.save() === 'unsaved') return t('formEditor.unsaved');
   return undefined;
 }
 
@@ -263,7 +261,7 @@ function BuilderCanvas(
     ResultAsync.fromSafePromise(Promise.all(metadataWrites)).andThen((saved) =>
       saved.every(Boolean)
         ? okAsync(undefined)
-        : errAsync({ message: 'The form’s name or description wasn’t saved.' })
+        : errAsync({ message: t('formEditor.metadataNotSaved') })
     )
   );
   const editorsOn = (sectionId: string, questionId: string | null) =>
@@ -280,7 +278,7 @@ function BuilderCanvas(
         get peers() {
           return editorsOn(sectionId, questionId);
         },
-        selected: questionId ? 'this question' : 'this section',
+        selected: questionId ? 'question' : 'section',
       })}
     </Show>
   );
@@ -318,7 +316,7 @@ function BuilderCanvas(
         class="self-end"
         onClick={() => setEditingRules(undefined)}
       >
-        Done
+        {t('databaseEditor.done')}
       </Button>
     </div>
   );
@@ -355,7 +353,7 @@ function BuilderCanvas(
       name: entry.name,
     }));
   const columnTitle = (columnId: string) =>
-    builder.column(columnId)?.name ?? 'Untitled question';
+    builder.column(columnId)?.name ?? t('formEditor.untitledQuestion');
   const questionTitle = (questionId: string) => {
     const placement = placementOf(layout(), questionId);
     const question = placement
@@ -363,7 +361,9 @@ function BuilderCanvas(
           (item) => item.id === questionId
         )
       : undefined;
-    return question ? columnTitle(question.columnId) : 'question';
+    return question
+      ? columnTitle(question.columnId)
+      : t('formEditor.dragUnknownQuestion');
   };
 
   function measureQuestions(): MeasuredSection[] {
@@ -395,14 +395,19 @@ function BuilderCanvas(
 
   const describe = (target: DragTarget) =>
     match(target)
-      .with({ kind: 'question' }, ({ id }) => `question “${questionTitle(id)}”`)
-      .with({ kind: 'section' }, ({ id }) => `“${sectionName(layout(), id)}”`)
-      .with({ kind: 'new-section' }, ({ id }) =>
-        id === 'gate' ? 'gate' : 'section'
+      .with({ kind: 'question' }, ({ id }) =>
+        t('formEditor.dragQuestion', { name: questionTitle(id) })
       )
-      .with(
-        { kind: 'new-question' },
-        ({ id }) => `${questionChoice(id).label} question`
+      .with({ kind: 'section' }, ({ id }) =>
+        t('formEditor.dragSection', { name: sectionName(layout(), id) })
+      )
+      .with({ kind: 'new-section' }, ({ id }) =>
+        id === 'gate'
+          ? t('formEditor.dragGate')
+          : t('formEditor.dragNewSection')
+      )
+      .with({ kind: 'new-question' }, ({ id }) =>
+        t('formEditor.dragNewQuestion', { type: questionChoice(id).label })
       )
       .exhaustive();
 
@@ -430,7 +435,7 @@ function BuilderCanvas(
     );
     question?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     question
-      ?.querySelector<HTMLInputElement>('input[aria-label="Question"]')
+      ?.querySelector<HTMLInputElement>('input[data-question-title]')
       ?.focus({ preventScroll: true });
   }
 
@@ -498,10 +503,17 @@ function BuilderCanvas(
   async function confirmDeleteColumn(questionId: string, columnId: string) {
     const name = columnTitle(columnId);
     const rows = summary.value()?.rows;
+    const tableName = table.tableName() ?? t('formEditor.thisTable');
     const confirmed = await context.confirm({
-      title: `Delete the column “${name}”?`,
-      body: `This deletes the column from ${table.tableName() ?? 'the table'} with every answer in it${rows !== undefined ? ` (${rows === 1 ? '1 row' : `${rows} rows`})` : ''}. To keep the answers, remove the question from the form instead.`,
-      confirmLabel: 'Delete column',
+      title: t('formEditor.deleteColumnTitle', { name }),
+      body:
+        rows === undefined
+          ? t('formEditor.deleteColumnBody', { table: tableName })
+          : t('formEditor.deleteColumnBodyRows', {
+              table: tableName,
+              rows: t('formEditor.rows', { count: rows }),
+            }),
+      confirmLabel: t('formEditor.deleteColumn'),
       tone: 'danger',
     });
     if (confirmed) await builder.deleteColumn(questionId);
@@ -510,9 +522,13 @@ function BuilderCanvas(
   async function confirmRemoveSection(section: FormSection) {
     if (section.kind === 'questions' && section.questions.length > 0) {
       const confirmed = await context.confirm({
-        title: `Delete “${sectionName(layout(), section.id)}”?`,
-        body: `Its ${section.questions.length === 1 ? 'question leaves' : `${section.questions.length} questions leave`} the form. The columns and their answers stay in the table.`,
-        confirmLabel: 'Delete section',
+        title: t('formEditor.deleteSectionTitle', {
+          name: sectionName(layout(), section.id),
+        }),
+        body: t('formEditor.deleteSectionBody', {
+          count: section.questions.length,
+        }),
+        confirmLabel: t('formEditor.deleteSection'),
         tone: 'danger',
       });
       if (!confirmed) return;
@@ -583,13 +599,13 @@ function BuilderCanvas(
   // Touch floats these above the dock, in place of the page's New.
   const addActions = (): MobileCreateMenuItem[] => [
     {
-      label: 'Section',
+      label: t('formEditor.section'),
       icon: Plus,
       disabled: props.detail.tableGone,
       onSelect: () => addSectionAndFocus('questions'),
     },
     {
-      label: 'Gate',
+      label: t('formEditor.gate'),
       icon: ShieldCheck,
       disabled: props.detail.tableGone,
       onSelect: () => addSectionAndFocus('gate'),
@@ -597,7 +613,9 @@ function BuilderCanvas(
     ...(booking() || context.booking.available()
       ? [
           {
-            label: booking() ? 'View meeting link' : 'Meeting link',
+            label: booking()
+              ? t('formEditor.viewMeetingLink')
+              : t('formEditor.meetingLink'),
             icon: CalendarCheck,
             disabled: props.detail.tableGone,
             onSelect: addBooking,
@@ -654,16 +672,19 @@ function BuilderCanvas(
                     size: 'sm',
                     class: 'max-w-full text-ink-muted',
                   })}
-                  aria-label={`Open database ${table.databaseName() ?? 'Database'}`}
+                  aria-label={t('formEditor.openDatabase', {
+                    name: table.databaseName() ?? t('databaseEditor.database'),
+                  })}
                   tooltip={{
-                    content: table.databaseName() ?? 'Database',
+                    content:
+                      table.databaseName() ?? t('databaseEditor.database'),
                     measureTarget: () => databaseName,
                   }}
                   onClick={() => props.onOpenDatabase(form().databaseId)}
                 >
                   <Database class="size-3 text-code" aria-hidden="true" />
                   <span ref={databaseName} class="truncate">
-                    {table.databaseName() ?? 'Database'}
+                    {table.databaseName() ?? t('databaseEditor.database')}
                   </span>
                   <ArrowSquareOut class="size-3" aria-hidden="true" />
                 </Button>
@@ -687,7 +708,9 @@ function BuilderCanvas(
                   () => true,
                   (failure) => {
                     context.notify.failure(
-                      `The form couldn’t be renamed: ${failure.message}`
+                      t('formEditor.formNotRenamed', {
+                        reason: failure.message,
+                      })
                     );
                     return false;
                   }
@@ -700,7 +723,9 @@ function BuilderCanvas(
                   () => true,
                   (failure) => {
                     context.notify.failure(
-                      `The description wasn’t saved: ${failure.message}`
+                      t('formEditor.descriptionNotSaved', {
+                        reason: failure.message,
+                      })
                     );
                     return false;
                   }
@@ -710,7 +735,7 @@ function BuilderCanvas(
           />
           <div
             role="region"
-            aria-label="Form canvas"
+            aria-label={t('formEditor.formCanvas')}
             data-form-builder-background
             class="flex w-full min-w-0 flex-col gap-4"
           >
@@ -720,8 +745,7 @@ function BuilderCanvas(
                 class="flex items-start gap-2 rounded-lg border border-failure bg-failure-bg px-3 py-2.5 text-sm text-failure-ink"
               >
                 <Warning class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                This form’s table was deleted or its database is in the trash.
-                It can’t take responses until the database is restored.
+                {t('formEditor.tableDeletedNotice')}
               </div>
             </Show>
             <Show when={props.failure}>
@@ -730,7 +754,9 @@ function BuilderCanvas(
             <Show when={props.collaboration.publicationError()}>
               {(problem) => (
                 <LayoutFailure
-                  message={`Respondents still see the last valid version of this form. ${problem()}`}
+                  message={t('formEditor.lastValidVersion', {
+                    problem: problem(),
+                  })}
                 />
               )}
             </Show>
@@ -759,7 +785,7 @@ function BuilderCanvas(
             <div ref={column} class="relative flex flex-col gap-10">
               <Show when={layout().sections.length === 0}>
                 <div class="flex min-h-72 items-center justify-center rounded-xl border border-dashed border-edge bg-surface p-6 text-sm text-ink-muted">
-                  Click a question type or drag it here.
+                  {t('formEditor.clickOrDrag')}
                 </div>
               </Show>
               <For each={sectionIds()}>
@@ -777,7 +803,9 @@ function BuilderCanvas(
                     <DragHandle
                       instructionsId={instructionsId}
                       data-drag-handle={`section:${sectionId}`}
-                      label={`Move ${sectionName(layout(), sectionId)}`}
+                      label={t('formEditor.moveSection', {
+                        name: sectionName(layout(), sectionId),
+                      })}
                       dragging={drag.isDragging(sectionTarget)}
                       disabled={props.detail.tableGone}
                       handle={drag.handleProps(() => sectionTarget)}
@@ -785,7 +813,9 @@ function BuilderCanvas(
                   );
                   const menu = () => (
                     <SectionMenu
-                      label={`${sectionName(layout(), sectionId)} actions`}
+                      label={t('formEditor.actionsOf', {
+                        name: sectionName(layout(), sectionId),
+                      })}
                       canMoveUp={
                         index() > 0 &&
                         !builder.sectionMoveRefusal(sectionId, index() - 1)
@@ -796,8 +826,8 @@ function BuilderCanvas(
                       }
                       deleteLabel={
                         section()?.kind === 'gate'
-                          ? 'Delete gate'
-                          : 'Delete section'
+                          ? t('formEditor.deleteGate')
+                          : t('formEditor.deleteSection')
                       }
                       onMoveUp={() =>
                         builder.moveSection(sectionId, index() - 1)
@@ -832,10 +862,12 @@ function BuilderCanvas(
                               variant="secondary"
                               size="sm"
                               class="h-6 shrink-0 bg-surface px-2"
-                              aria-label={`Insert before ${sectionName(layout(), sectionId)}`}
+                              aria-label={t('formEditor.insertBefore', {
+                                name: sectionName(layout(), sectionId),
+                              })}
                             >
                               <Plus class="size-3.5" />
-                              Add
+                              {t('common.add')}
                             </Dropdown.Trigger>
                             <Dropdown.Content onCloseAutoFocus={runAfterClose}>
                               <Dropdown.Item
@@ -844,7 +876,7 @@ function BuilderCanvas(
                                 }
                               >
                                 <Plus class="size-4" />
-                                Section
+                                {t('formEditor.section')}
                               </Dropdown.Item>
                               <Dropdown.Item
                                 onSelect={() =>
@@ -852,7 +884,7 @@ function BuilderCanvas(
                                 }
                               >
                                 <ShieldCheck class="size-4" />
-                                Gate
+                                {t('formEditor.gate')}
                               </Dropdown.Item>
                             </Dropdown.Content>
                           </Dropdown>
@@ -864,7 +896,9 @@ function BuilderCanvas(
                             <Match when={current().kind === 'gate'}>
                               <GateCard
                                 sectionId={sectionId}
-                                eyebrow={`Gate ${sectionPosition(layout(), sectionId)}`}
+                                eyebrow={t('formEditor.gateNumber', {
+                                  number: sectionPosition(layout(), sectionId),
+                                })}
                                 title={current().title}
                                 sentence={rulesSentence(
                                   current().gateRules,
@@ -919,10 +953,17 @@ function BuilderCanvas(
                                     link={link()}
                                     menu={
                                       <SectionMenu
-                                        label={`${sectionName(layout(), sectionId)} actions`}
+                                        label={t('formEditor.actionsOf', {
+                                          name: sectionName(
+                                            layout(),
+                                            sectionId
+                                          ),
+                                        })}
                                         canMoveUp={false}
                                         canMoveDown={false}
-                                        deleteLabel="Remove booking step"
+                                        deleteLabel={t(
+                                          'formEditor.removeBookingStep'
+                                        )}
                                         onMoveUp={() => {}}
                                         onMoveDown={() => {}}
                                         onDelete={() =>
@@ -931,8 +972,10 @@ function BuilderCanvas(
                                       />
                                     }
                                     change={bookingMenu({
-                                      trigger: 'Change',
-                                      triggerLabel: 'Change booking link',
+                                      trigger: t('databaseEditor.change'),
+                                      triggerLabel: t(
+                                        'formEditor.changeBookingLink'
+                                      ),
                                       triggerClass: 'shrink-0',
                                       triggerVariant: 'secondary',
                                       selected:
@@ -960,7 +1003,10 @@ function BuilderCanvas(
                             <Match when={current().kind === 'questions'}>
                               <SectionCard
                                 sectionId={sectionId}
-                                eyebrow={`Section ${sectionPosition(layout(), sectionId)} of ${questionSections().length}`}
+                                eyebrow={t('formEditor.sectionOf', {
+                                  number: sectionPosition(layout(), sectionId),
+                                  total: questionSections().length,
+                                })}
                                 title={current().title}
                                 description={current().description}
                                 questionCount={current().questions.length}
@@ -982,7 +1028,7 @@ function BuilderCanvas(
                                     trigger={
                                       <>
                                         <Plus class="size-3.5" />
-                                        Add question
+                                        {t('formEditor.addQuestion')}
                                       </>
                                     }
                                     tables={relationTables()}
@@ -1127,7 +1173,10 @@ function BuilderCanvas(
                   }
                 >
                   <div class="flex justify-end px-(--mobile-chrome-gutter)">
-                    <MobileCreateMenu label="Add" items={addActions()} />
+                    <MobileCreateMenu
+                      label={t('common.add')}
+                      items={addActions()}
+                    />
                   </div>
                 </FloatRegion>
               }
@@ -1135,7 +1184,7 @@ function BuilderCanvas(
               <div
                 class="mt-6 flex flex-wrap gap-3"
                 role="group"
-                aria-label="Add to form"
+                aria-label={t('formEditor.addToForm')}
               >
                 <Button
                   variant="secondary"
@@ -1145,7 +1194,7 @@ function BuilderCanvas(
                   onClick={() => addSectionAndFocus('questions')}
                 >
                   <Plus class="size-4" />
-                  Add section
+                  {t('formEditor.addSection')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -1155,7 +1204,7 @@ function BuilderCanvas(
                   onClick={() => addSectionAndFocus('gate')}
                 >
                   <ShieldCheck class="size-4" />
-                  Add gate
+                  {t('formEditor.addGate')}
                 </Button>
                 <Show when={booking() || context.booking.available()}>
                   <Button
@@ -1174,7 +1223,9 @@ function BuilderCanvas(
                     }}
                   >
                     <CalendarCheck class="size-4" />
-                    {booking() ? 'View meeting link' : 'Add meeting link'}
+                    {booking()
+                      ? t('formEditor.viewMeetingLink')
+                      : t('formEditor.addMeetingLink')}
                   </Button>
                 </Show>
               </div>
@@ -1185,7 +1236,7 @@ function BuilderCanvas(
           <Show when={outlineViewport()}>
             {(mount) => (
               <DocumentOutline
-                label="Form outline"
+                label={t('formEditor.formOutline')}
                 items={layout().sections.flatMap((section) => [
                   {
                     key: section.id,
@@ -1264,10 +1315,10 @@ function BuilderCanvas(
               <Panel.Body>
                 <div class="flex flex-col gap-3 p-5">
                   <Dialog.Title class="text-base font-semibold">
-                    Choose a table
+                    {t('formEditor.chooseTable')}
                   </Dialog.Title>
                   <Dialog.Description class="text-sm text-ink-muted">
-                    Respondents choose a row from this table.
+                    {t('formEditor.chooseTableHint')}
                   </Dialog.Description>
                   <For each={relationTables()}>
                     {(relation) => (
@@ -1296,7 +1347,7 @@ function BuilderCanvas(
                     variant="ghost"
                     onClick={() => setPendingRelation(undefined)}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </Button>
                 </div>
               </Panel.Body>
@@ -1375,7 +1426,9 @@ function BuilderCanvas(
             <>
               <Plus class="size-3.5" />
               <span class="sr-only">
-                Insert question before {questionTitle(insertion.beforeId)}
+                {t('formEditor.insertBeforeQuestion', {
+                  name: questionTitle(insertion.beforeId),
+                })}
               </span>
             </>
           }
@@ -1419,7 +1472,7 @@ function BuilderCanvas(
               when={columnOf()}
               fallback={
                 <div class="px-4 py-3 text-xs text-ink-muted">
-                  This question’s column was deleted.
+                  {t('formEditor.columnDeleted')}
                 </div>
               }
             >
@@ -1435,6 +1488,12 @@ function BuilderCanvas(
                     ? table.tables().find((entry) => entry.id === kind.table)
                         ?.name
                     : undefined;
+                };
+                const accessNote = () => {
+                  const name = relationName();
+                  return name
+                    ? t('formEditor.needAccessTo', { table: name })
+                    : t('formEditor.needAccessToTable');
                 };
                 const placement = () => placementOf(layout(), current().id);
                 const canStep = (direction: 'up' | 'down') => {
@@ -1469,7 +1528,9 @@ function BuilderCanvas(
                       <DragHandle
                         instructionsId={instructionsId}
                         data-drag-handle={`question:${current().id}`}
-                        label={`Move question “${columnFacts().name}”`}
+                        label={t('formEditor.moveQuestion', {
+                          name: columnFacts().name,
+                        })}
                         dragging={drag.isDragging(target)}
                         disabled={props.detail.tableGone}
                         handle={drag.handleProps(() => target)}
@@ -1525,9 +1586,7 @@ function BuilderCanvas(
                             />
                             <Show when={typeId() === 'relation'}>
                               <p class="text-xs text-ink-muted">
-                                Respondents need access to{' '}
-                                {relationName() ?? 'that table'} to pick its
-                                rows.
+                                {accessNote()}
                               </p>
                             </Show>
                           </div>

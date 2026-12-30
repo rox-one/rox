@@ -1,4 +1,5 @@
 import type { BookingGuestDetails } from '@app/features/scheduling/components/booking-picker';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { TraceFlow, usePending } from '@app/observability/flow';
 import {
   startUiOperation,
@@ -102,7 +103,11 @@ export function RespondView(props: {
     const offer = props.bookingOffer;
     if (view.kind !== 'confirmation' || !offer) return undefined;
     return {
-      booking: { title: 'Book a time', description: '', target: offer.target },
+      booking: {
+        title: t('formEditor.bookATime'),
+        description: '',
+        target: offer.target,
+      },
       guest: offer.guest,
       preview: false,
     };
@@ -134,8 +139,10 @@ export function RespondView(props: {
     if (props.preview || !signedIn() || !open()) return undefined;
     const closesAt = form().closesAt;
     return closesAt
-      ? `You can edit your response until the form closes on ${shortDate(new Date(closesAt), new Date())}.`
-      : 'You can edit your response while the form is open.';
+      ? t('formEditor.editUntil', {
+          date: shortDate(new Date(closesAt), new Date()),
+        })
+      : t('formEditor.editWhileOpen');
   };
 
   function revealTop() {
@@ -194,9 +201,7 @@ export function RespondView(props: {
       read = false;
     }
     if (!read) {
-      context.notify.failure(
-        'The form couldn’t be read again. Try again in a moment.'
-      );
+      context.notify.failure(t('formEditor.rereadFailed'));
       return;
     }
     respond.checkAnswers();
@@ -217,7 +222,7 @@ export function RespondView(props: {
     finished();
     if (uploaded.isOk()) return uploaded.value;
     context.notify.failure(
-      `The file couldn’t be uploaded: ${uploaded.error.message}`
+      t('formEditor.fileUploadFailed', { reason: uploaded.error.message })
     );
     return undefined;
   };
@@ -279,7 +284,9 @@ export function RespondView(props: {
           >
             {(completed) => (
               <Confirmation
-                message={form().confirmationMessage || 'Preview complete.'}
+                message={
+                  form().confirmationMessage || t('formEditor.previewComplete')
+                }
                 fresh
                 submittedAt={undefined}
                 receipt={receipt(completed().answers)}
@@ -288,7 +295,9 @@ export function RespondView(props: {
                 renderEntityLabel={context.ui.renderEntityLabel}
                 onEdit={respond.restartPreview}
                 notice={
-                  <p class="text-sm text-ink-muted">No response was saved.</p>
+                  <p class="text-sm text-ink-muted">
+                    {t('formEditor.noResponseSaved')}
+                  </p>
                 }
                 footer={
                   <Button
@@ -299,7 +308,7 @@ export function RespondView(props: {
                       revealTop();
                     }}
                   >
-                    Start over
+                    {t('formEditor.startOver')}
                   </Button>
                 }
               />
@@ -327,14 +336,17 @@ export function RespondView(props: {
                       revealTop();
                     }}
                   >
-                    Start over
+                    {t('formEditor.startOver')}
                   </Button>
                 </Show>
               </>
             )}
           </Match>
           <Match when={respond.view().kind === 'loading'}>
-            <Skeleton.Root label="Loading form" class="flex flex-col gap-3">
+            <Skeleton.Root
+              label={t('formEditor.loadingForm')}
+              class="flex flex-col gap-3"
+            >
               <Skeleton.Box radius="xl" class="h-24 w-full" />
               <Skeleton.Box radius="xl" class="h-24 w-full" />
             </Skeleton.Root>
@@ -358,9 +370,11 @@ export function RespondView(props: {
                 role="alert"
                 class="flex flex-col gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-5"
               >
-                <p class="font-medium text-ink">You’ve already responded</p>
+                <p class="font-medium text-ink">
+                  {t('formEditor.alreadyResponded')}
+                </p>
                 <p class="text-sm text-ink-muted">
-                  Your saved response couldn’t be loaded.
+                  {t('formEditor.savedResponseFailed')}
                 </p>
                 <Button
                   variant="secondary"
@@ -371,7 +385,7 @@ export function RespondView(props: {
                     fireAndForget(respond.retryResponse(), 'form-respond')
                   }
                 >
-                  Try again
+                  {t('common.tryAgain')}
                 </Button>
               </div>
             )}
@@ -382,10 +396,10 @@ export function RespondView(props: {
               class="flex flex-col gap-1 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-5"
             >
               <p class="text-sm font-medium text-ink">
-                This form is being updated
+                {t('formEditor.beingUpdated')}
               </p>
               <p class="text-sm text-ink-muted">
-                Nothing you entered was submitted. Try again in a moment.
+                {t('formEditor.beingUpdatedHint')}
               </p>
               <Button
                 variant="secondary"
@@ -393,7 +407,7 @@ export function RespondView(props: {
                 class="mt-2 self-start"
                 onClick={() => fireAndForget(retry(), 'form-respond')}
               >
-                Try again
+                {t('common.tryAgain')}
               </Button>
             </div>
           </Match>
@@ -414,13 +428,13 @@ export function RespondView(props: {
                 onMessageOwner={
                   signedIn() && context.viewer.userId() !== form().ownerId
                     ? () => {
-                        context
-                          .messageOwner(form().ownerId)
-                          .mapErr((failure) =>
-                            context.notify.failure(
-                              `The conversation couldn’t be opened: ${failure.message}`
-                            )
-                          );
+                        context.messageOwner(form().ownerId).mapErr((failure) =>
+                          context.notify.failure(
+                            t('formEditor.conversationFailed', {
+                              reason: failure.message,
+                            })
+                          )
+                        );
                       }
                     : undefined
                 }
@@ -460,21 +474,19 @@ export function RespondView(props: {
                       }
                     >
                       <p class="text-xs text-ink">
-                        This form is closed, so your response can’t be changed.
+                        {t('formEditor.closedCannotChange')}
                       </p>
                     </Show>
                     <Show when={confirmation().alreadyResponded}>
                       <p class="text-xs text-ink">
                         {form().anonymous
-                          ? 'You had already responded, so the answers you just gave weren’t sent.'
-                          : 'You had already responded, so the answers you just gave weren’t sent. This is your saved response.'}
+                          ? t('formEditor.duplicateAnonymous')
+                          : t('formEditor.duplicateNamed')}
                       </p>
                     </Show>
                     <Show when={!confirmation().fresh && form().anonymous}>
                       <p class="text-xs text-ink">
-                        You responded. This form is anonymous, so your answers
-                        aren’t kept with your name and can’t be shown or
-                        changed.
+                        {t('formEditor.anonymousReceipt')}
                       </p>
                     </Show>
                   </>
@@ -491,7 +503,7 @@ export function RespondView(props: {
                         }}
                       >
                         <CalendarCheck class="size-3.5" />
-                        Book a time
+                        {t('formEditor.bookATime')}
                       </Button>
                     </Show>
                     <Show when={props.onOpenResponses}>
@@ -501,17 +513,17 @@ export function RespondView(props: {
                           class="self-start"
                           onClick={() => open()()}
                         >
-                          See responses
+                          {t('formEditor.seeResponses')}
                         </Button>
                       )}
                     </Show>
                     <p class="px-1 text-xs text-ink-muted">
-                      Stored as a row in a database the form owner controls.{' '}
+                      {t('formEditor.storedAsRow')}{' '}
                       {props.detail.form.anonymous
-                        ? 'This form is anonymous: nobody in Rox, its owner included, can see which response is yours, and it can’t be changed.'
+                        ? t('formEditor.anonymousFooter')
                         : props.detail.form.responsesVisible
-                          ? 'Everyone who can open this form sees your answers and your name.'
-                          : 'Your answers are visible to the form’s editors.'}
+                          ? t('formEditor.visibleFooter')
+                          : t('formEditor.editorsFooter')}
                     </p>
                   </>
                 }
@@ -586,13 +598,15 @@ export function RespondView(props: {
                               );
                             // Files and Macro pickers need an account; an
                             // anonymous visitor is told so, not shown a dead end.
-                            const needsSignIn = () => {
+                            const needsSignIn = ():
+                              | TranslationKey
+                              | undefined => {
                               if (signedIn()) return undefined;
                               if (widget() === 'file' && isPublic())
-                                return 'asks for a file';
+                                return 'formEditor.fileNeedsSignIn';
                               const kind = columnFacts().kind.type;
                               return kind === 'entity' || kind === 'relation'
-                                ? 'picks from Rox'
+                                ? 'formEditor.pickNeedsSignIn'
                                 : undefined;
                             };
                             return (
@@ -607,8 +621,15 @@ export function RespondView(props: {
                                     }
                                   >
                                     <p>
-                                      “{columnFacts().name}” {needsSignIn()},
-                                      which needs you to sign in.
+                                      <Show when={needsSignIn()}>
+                                        {(reason) => (
+                                          <>
+                                            {t(reason(), {
+                                              question: columnFacts().name,
+                                            })}
+                                          </>
+                                        )}
+                                      </Show>
                                     </p>
                                     <Show
                                       when={respond.problems()[question.id]}
@@ -676,7 +697,7 @@ export function RespondView(props: {
                 >
                   <div
                     role="note"
-                    aria-label="Form guidance"
+                    aria-label={t('formEditor.formGuidance')}
                     class="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-1 text-xs text-ink-muted"
                   >
                     <Show
@@ -688,7 +709,7 @@ export function RespondView(props: {
                         <span class="text-failure-ink" aria-hidden="true">
                           *
                         </span>
-                        <span>Required fields</span>
+                        <span>{t('formEditor.requiredFields')}</span>
                       </p>
                     </Show>
                     <Show when={editNote()}>{(note) => <p>{note()}</p>}</Show>
@@ -720,7 +741,7 @@ export function RespondView(props: {
                       }}
                     >
                       <ArrowLeft class="size-3.5" />
-                      Back
+                      {t('common.back')}
                     </Button>
                   </Show>
                   <Button
@@ -732,13 +753,13 @@ export function RespondView(props: {
                   >
                     <Show
                       when={!answering().uploading}
-                      fallback={<>Waiting for upload…</>}
+                      fallback={<>{t('formEditor.waitingForUpload')}</>}
                     >
                       <Show
                         when={answering().isLast}
                         fallback={
                           <>
-                            Next
+                            {t('formEditor.next')}
                             <ArrowRight class="size-3.5" />
                           </>
                         }
@@ -750,10 +771,10 @@ export function RespondView(props: {
                           <Spinner size="sm" decorative class="size-3.5" />
                         </Show>
                         {respond.editing()
-                          ? 'Update response'
+                          ? t('formEditor.updateResponse')
                           : answering().continuesToBooking
-                            ? 'Continue to booking'
-                            : 'Submit'}
+                            ? t('formEditor.continueToBooking')
+                            : t('formEditor.submit')}
                       </Show>
                     </Show>
                   </Button>

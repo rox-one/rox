@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { FormCollaboration } from '@service-storage/generated/schemas/formCollaboration';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { publicationMessage } from './form-publication';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const detail: FormCollaboration['detail'] = {
   form: {

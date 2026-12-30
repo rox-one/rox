@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { errAsync, okAsync } from 'neverthrow';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishPoll } from './publish-poll';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 // The storage client's imports open a realtime socket on load.
 vi.hoisted(() => {

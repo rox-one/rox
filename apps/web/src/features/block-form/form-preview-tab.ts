@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isTauri } from '@core/util/platform';
 import { openExternalUrl } from '@core/util/url';
 import type { PreviewTab } from './primitives/create-preview';
@@ -12,8 +13,8 @@ export function reservePreviewTab(): PreviewTab | undefined {
   const tab = window.open('about:blank', '_blank');
   if (!tab) return undefined;
   tab.opener = null;
-  tab.document.title = 'Opening preview…';
-  tab.document.body.textContent = 'Saving your changes for the preview…';
+  tab.document.title = t('formEditor.openingPreview');
+  tab.document.body.textContent = t('formEditor.savingForPreview');
   return {
     show: (url) => {
       if (!tab.closed) tab.location.replace(url);

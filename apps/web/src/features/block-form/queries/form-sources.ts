@@ -1,5 +1,6 @@
 /** Adapters from the shared form and database queries to the feature's sources. */
 
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError } from '@core/util/result';
 import { queryReadyGate } from '@queries/gate';
@@ -72,7 +73,7 @@ export function loadFailureOf(error: unknown): FormLoadFailure {
     kind: 'failed',
     message:
       first?.message ??
-      (error instanceof Error ? error.message : 'Unknown error'),
+      (error instanceof Error ? error.message : t('formEditor.unknownError')),
   };
 }
 
@@ -110,7 +111,7 @@ function refusalOf(code: FormErrorCode): FormRefusal {
 /** A refused write in the words the UI shows, naming the question it refused. */
 export function writeFailureOf(errors: FormsError[]): FormWriteFailure {
   const [first] = errors;
-  if (!first) return { message: 'Something went wrong. Try again.' };
+  if (!first) return { message: t('formEditor.somethingWrong') };
   const refusal = first.refusal;
   return {
     message: refusal?.message ?? first.message,

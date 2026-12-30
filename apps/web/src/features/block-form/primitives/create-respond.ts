@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ResultAsync } from 'neverthrow';
 import { type Accessor, batch, createMemo, createSignal } from 'solid-js';
 import type {
@@ -342,7 +343,7 @@ export function createRespond(options: RespondOptions) {
     try {
       await options.reloadMine();
     } catch {
-      setFailure('Your saved response couldn’t be loaded. Try again.');
+      setFailure(t('formEditor.savedResponseFailedRetry'));
     }
     setPhase({ kind: 'already-responded' });
   }
