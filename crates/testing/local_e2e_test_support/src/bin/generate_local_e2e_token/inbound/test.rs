@@ -32,7 +32,7 @@ fn parses_all_flags_in_separate_and_equals_forms() {
         "generate_local_e2e_token",
         "--email",
         "bob@example.com",
-        "--macro-user-id",
+        "--rox-user-id",
         "macro|bob@example.com",
         "--fusion-user-id",
         "macro|bob@example.com",
@@ -48,7 +48,7 @@ fn parses_all_flags_in_separate_and_equals_forms() {
     let equals = Cli::try_parse_from([
         "generate_local_e2e_token",
         "--email=bob@example.com",
-        "--macro-user-id=macro|bob@example.com",
+        "--rox-user-id=macro|bob@example.com",
         "--fusion-user-id=macro|bob@example.com",
         "--expiry-seconds=28800",
         "--organization-id=42",
@@ -115,11 +115,11 @@ fn rejects_invalid_email_and_rox_user_id() {
         "",
     ] {
         let error =
-            Cli::try_parse_from(["generate_local_e2e_token", "--macro-user-id", raw]).unwrap_err();
+            Cli::try_parse_from(["generate_local_e2e_token", "--rox-user-id", raw]).unwrap_err();
         assert_eq!(
             error.kind(),
             ErrorKind::ValueValidation,
-            "--macro-user-id {raw:?}"
+            "--rox-user-id {raw:?}"
         );
     }
 }

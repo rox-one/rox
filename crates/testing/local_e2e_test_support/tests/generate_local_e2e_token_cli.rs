@@ -56,7 +56,7 @@ fn help_exits_zero_on_stdout_with_empty_stderr() {
     assert!(output.stderr.is_empty());
     let stdout = String::from_utf8(output.stdout).expect("UTF-8 help output");
     assert!(stdout.contains("--email"));
-    assert!(stdout.contains("--macro-user-id"));
+    assert!(stdout.contains("--rox-user-id"));
     assert!(stdout.contains("--fusion-user-id"));
     assert!(stdout.contains("--expiry-seconds"));
     assert!(stdout.contains("--organization-id"));
@@ -70,7 +70,7 @@ fn invalid_and_unknown_arguments_exit_2_with_empty_stdout() {
         &["--unknown-flag", "value"],
         &["--expiry-seconds", "0"],
         &["--organization-id", "not-an-int"],
-        &["--macro-user-id", "not-a-user-id"],
+        &["--rox-user-id", "not-a-user-id"],
         &["--issuer", "   "],
     ];
 
@@ -152,7 +152,7 @@ fn explicit_flags_override_claims_and_preserve_bare_token_output() {
         .args([
             "--email",
             "custom@example.com",
-            "--macro-user-id",
+            "--rox-user-id",
             "macro|custom@example.com",
             "--fusion-user-id",
             "macro|custom@example.com",
