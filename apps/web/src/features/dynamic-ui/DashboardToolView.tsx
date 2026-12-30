@@ -28,7 +28,7 @@ export default function DashboardToolView(props: {
       }
     >
       {(view) => (
-        <StaticMarkdownContext theme={aiChatTheme}>
+        <StaticMarkdownContext theme={aiChatTheme} externalContent="on-press">
           <Widget.Compose view={view()} />
         </StaticMarkdownContext>
       )}

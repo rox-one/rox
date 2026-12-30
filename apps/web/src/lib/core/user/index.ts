@@ -16,6 +16,7 @@ export {
   hasNoAccount,
   isAgentAccount,
   isDeactivatedAccount,
+  isPersonAccount,
   isPlaceholderAddress,
   seedMockDisplayNames,
   shownEmail,

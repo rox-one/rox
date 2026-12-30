@@ -3,9 +3,10 @@ import { useTranslation } from '@app/features/message-translation/message-transl
 import { t } from '@app/lib/i18n';
 import { AgentReplyLinks } from '@components/app/split-layout/split-router/agent-reply-links';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
+import { ExternalContent } from '@core/component/LexicalMarkdown/context/ExternalContentContext';
 
 import { channelTheme } from '@core/component/LexicalMarkdown/theme';
-import { isAgentAccount, tryRoxId } from '@core/user';
+import { isAgentAccount, isPersonAccount, tryRoxId } from '@core/user';
 import { isEmojiOnly } from '@core/util/string';
 import CaretRight from '@icon/system/regular/caret-right.svg';
 import { isBotSenderId } from '@queries/messages/message-sender';
@@ -88,6 +89,13 @@ export function Content(props: ContentProps) {
   const fromAgent = () => isBotSenderId(message().sender_id);
   // An agent teammate writes as its own account, not as a bot.
   const fromAgentTeammate = () => isAgentAccount(tryRoxId(message().sender_id));
+  // What an agent wrote, or a client wrote for a person, loads nothing from
+  // outside Rox until the reader presses it, nor does an account not known yet.
+  const externalContent = () => {
+    if (fromAgent() || message().sender?.triggered_via) return 'on-press';
+    const account = tryRoxId(message().sender_id);
+    return !account || isPersonAccount(account) ? 'automatic' : 'on-press';
+  };
   const terms = createMemo(() => termsLookup?.(message().id));
   // A translation is shown to the viewer only; its body is cut the same way.
   const translation = useTranslation();
@@ -103,7 +111,7 @@ export function Content(props: ContentProps) {
   createSearchHighlightOverlay({ root: markdownRoot, content: shown, terms });
 
   const body = () => (
-    <>
+    <ExternalContent policy={externalContent()}>
       <StaticMarkdown
         markdown={shown()}
         theme={channelTheme}
@@ -112,7 +120,7 @@ export function Content(props: ContentProps) {
       />
       <MentionedImages content={content()} />
       <MentionedRoutineTemplates content={content()} />
-    </>
+    </ExternalContent>
   );
 
   const shownBody = () => (

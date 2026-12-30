@@ -29,12 +29,12 @@ import GitCommitIcon from '@icon/system/regular/git-commit.svg';
 import GitPullRequestIcon from '@icon/system/regular/git-pull-request.svg';
 import TimerIcon from '@icon/system/regular/timer.svg';
 import XCircleIcon from '@icon/system/regular/x-circle.svg';
+import GithubLogoIcon from '@phosphor/github-logo.svg';
+import SlackLogoIcon from '@phosphor/slack-logo.svg';
 import {
   type CursorSystemNotificationDecoratorProps,
   normalizeGithubMarkdown,
 } from '@rox-one/lexical-core';
-import GithubLogoIcon from '@phosphor/github-logo.svg';
-import SlackLogoIcon from '@phosphor/slack-logo.svg';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Button, Card, cn } from '@ui';
 import {
@@ -508,7 +508,7 @@ export function CursorSystemNotification(
                   </p>
                 }
               >
-                <StaticMarkdownContext>
+                <StaticMarkdownContext externalContent="on-press">
                   <StaticMarkdown
                     markdown={notificationMarkdown(props.text)}
                     target="internal"

@@ -4,10 +4,16 @@ import {
   PENDING_REPLY_TEXT,
 } from '@rox-one/lexical-core';
 import { composeAgentChatReply } from '@rox-one/lexical-core/utils/agent-chat-reply';
-import { render, waitFor } from '@solidjs/testing-library';
+import { UnfurlServiceClient } from '@service-unfurl/client';
+import { fireEvent, render, waitFor } from '@solidjs/testing-library';
+import { ok } from 'neverthrow';
 import { createSignal, type JSX } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import { replaceCitations } from '../../citationsUtils';
+import {
+  ExternalContent,
+  type ExternalContentPolicy,
+} from '../../context/ExternalContentContext';
 import { MarkdownImageSourceContext } from '../../context/MarkdownImageSourceContext';
 import {
   StaticLexical,
@@ -687,11 +693,17 @@ describe('GitHub images in static markdown', () => {
     );
     const rendered = render(() => (
       <StaticMarkdownContext>
-        <MarkdownImageSourceContext.Provider
-          value={(url) => ({ src: url, credentials: false })}
-        >
-          <StaticMarkdown markdown={markdown} target="internal" lazy={false} />
-        </MarkdownImageSourceContext.Provider>
+        <ExternalContent policy="automatic">
+          <MarkdownImageSourceContext.Provider
+            value={(url) => ({ src: url, credentials: false })}
+          >
+            <StaticMarkdown
+              markdown={markdown}
+              target="internal"
+              lazy={false}
+            />
+          </MarkdownImageSourceContext.Provider>
+        </ExternalContent>
       </StaticMarkdownContext>
     ));
     const [inline, linked, ...cells] = [
@@ -715,11 +727,17 @@ describe('GitHub images in static markdown', () => {
     );
     const rendered = render(() => (
       <StaticMarkdownContext>
-        <MarkdownImageSourceContext.Provider
-          value={(url) => ({ src: url, credentials: false })}
-        >
-          <StaticMarkdown markdown={markdown} target="internal" lazy={false} />
-        </MarkdownImageSourceContext.Provider>
+        <ExternalContent policy="automatic">
+          <MarkdownImageSourceContext.Provider
+            value={(url) => ({ src: url, credentials: false })}
+          >
+            <StaticMarkdown
+              markdown={markdown}
+              target="internal"
+              lazy={false}
+            />
+          </MarkdownImageSourceContext.Provider>
+        </ExternalContent>
       </StaticMarkdownContext>
     ));
     const boxes = [...rendered.container.querySelectorAll('img')].map(
@@ -730,5 +748,126 @@ describe('GitHub images in static markdown', () => {
       false,
     ]);
     rendered.unmount();
+  });
+});
+
+describe('external content in static markdown', () => {
+  const REMOTE = 'https://pictures.example/a.png?q=1';
+  const IMAGE = `![Chart](${REMOTE})`;
+  const sources = (container: Element) =>
+    [...container.querySelectorAll('img, video')].flatMap(
+      (element) => element.getAttribute('src') ?? []
+    );
+  const loadButton = (container: Element) =>
+    container.querySelector<HTMLButtonElement>('[data-external-media]');
+  const renderWith = (
+    markdown: () => string,
+    policy?: ExternalContentPolicy
+  ) => {
+    const text = () => (
+      <StaticMarkdownContext>
+        <StaticMarkdown markdown={markdown()} target="internal" lazy={false} />
+      </StaticMarkdownContext>
+    );
+    return render(() =>
+      policy ? (
+        <ExternalContent policy={policy}>{text()}</ExternalContent>
+      ) : (
+        text()
+      )
+    ).container;
+  };
+
+  it.each([undefined, 'on-press'] as const)(
+    'loads an outside image only after a press with policy %s',
+    async (policy) => {
+      const container = renderWith(() => IMAGE, policy);
+      expect(sources(container)).toEqual([]);
+      const button = loadButton(container);
+      if (!button) throw new Error('Load button not rendered');
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(sources(container).join()).toContain(encodeURIComponent(REMOTE))
+      );
+    }
+  );
+
+  it('loads an outside image at once where the policy is automatic', () => {
+    const container = renderWith(() => IMAGE, 'automatic');
+    expect(loadButton(container)).toBeNull();
+    expect(sources(container).join()).toContain(encodeURIComponent(REMOTE));
+  });
+
+  it('holds back an outside video', () => {
+    const video =
+      '<m-video>{"url":"https://v.example/a.mp4","srcType":"url","id":""}</m-video>';
+    const container = renderWith(() => video, 'on-press');
+    expect(sources(container)).toEqual([]);
+    expect(loadButton(container)).not.toBeNull();
+  });
+
+  it('keeps on-press below an on-press surface', () => {
+    const { container } = render(() => (
+      <ExternalContent policy="on-press">
+        <ExternalContent policy="automatic">
+          <StaticMarkdown markdown={IMAGE} target="internal" lazy={false} />
+        </ExternalContent>
+      </ExternalContent>
+    ));
+    expect(sources(container)).toEqual([]);
+  });
+
+  it('loads an image once its author is known to be a person', async () => {
+    const [policy, setPolicy] = createSignal<ExternalContentPolicy>('on-press');
+    const { container } = render(() => (
+      <ExternalContent policy={policy()}>
+        <StaticMarkdown markdown={IMAGE} target="internal" lazy={false} />
+      </ExternalContent>
+    ));
+    expect(sources(container)).toEqual([]);
+    setPolicy('automatic');
+    await waitFor(() => expect(sources(container)).toHaveLength(1));
+  });
+
+  it('shows an image as text in a preview that takes no presses', () => {
+    const { container } = render(() => (
+      <StaticMarkdown inert markdown={IMAGE} target="internal" lazy={false} />
+    ));
+    expect(container.querySelector('button, img')).toBeNull();
+    expect(container.querySelector('.markdown-content')?.textContent).toContain(
+      'Chart'
+    );
+  });
+
+  it('keeps a pressed image shown while the text around it grows', async () => {
+    const [markdown, setMarkdown] = createSignal(IMAGE);
+    const container = renderWith(markdown, 'on-press');
+    const button = loadButton(container);
+    if (!button) throw new Error('Load button not rendered');
+    fireEvent.click(button);
+    setMarkdown(`${IMAGE}\n\nMore text`);
+    await waitFor(() => expect(container.textContent).toContain('More text'));
+    expect(loadButton(container)).toBeNull();
+    expect(sources(container)).toHaveLength(1);
+  });
+
+  it('asks for a link preview only where the policy is automatic', async () => {
+    const requested: string[] = [];
+    const bulk = vi
+      .spyOn(UnfurlServiceClient, 'unfurlBulk')
+      .mockImplementation(async ({ url_list }) => {
+        requested.push(...url_list);
+        return ok({ responses: [] });
+      });
+    const link = renderWith(
+      () => '[Report](https://held.example/r)',
+      'on-press'
+    ).querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://held.example/r');
+    renderWith(() => '[Report](https://shown.example/r)', 'automatic');
+    // Requests are batched, so the held link would be in the same one.
+    await waitFor(() => expect(requested).toContain('https://shown.example/r'));
+    expect(requested).not.toContain('https://held.example/r');
+    bulk.mockRestore();
   });
 });

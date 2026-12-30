@@ -30,7 +30,7 @@ export function ExampleMaterialCard(props: { material: ExampleMaterial }) {
         icon={DocumentIcon}
       >
         <div class="max-w-[75ch] text-sm leading-relaxed text-ink">
-          <StaticMarkdownContext lazy={false}>
+          <StaticMarkdownContext lazy={false} externalContent="automatic">
             <StaticMarkdown
               markdown={material.markdown}
               target="external"

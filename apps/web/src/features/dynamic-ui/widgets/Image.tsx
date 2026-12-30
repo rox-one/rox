@@ -1,3 +1,4 @@
+import { ExternalMedia } from '@core/component/ExternalMedia';
 import { Card } from '@ui';
 import { Show } from 'solid-js';
 import type { WidgetOf } from '../view';
@@ -24,25 +25,33 @@ export function ImageWidget(props: ImageWidgetProps) {
       }
     >
       {(url) => (
-        <figure
-          class="overflow-hidden rounded-xl border border-edge-muted bg-surface"
-          data-testid="dynamic-ui-image"
+        <ExternalMedia
+          kind="image"
+          media={{ srcType: 'url', url: url() }}
+          alt={props.alt}
         >
-          <img
-            src={url()}
-            alt={props.alt}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            class="max-h-96 w-full object-contain"
-          />
-          <Show when={props.caption}>
-            {(caption) => (
-              <figcaption class="border-t border-edge-muted px-3 py-1.5 text-xs text-ink-muted">
-                {caption()}
-              </figcaption>
-            )}
-          </Show>
-        </figure>
+          {() => (
+            <figure
+              class="overflow-hidden rounded-xl border border-edge-muted bg-surface"
+              data-testid="dynamic-ui-image"
+            >
+              <img
+                src={url()}
+                alt={props.alt}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                class="max-h-96 w-full object-contain"
+              />
+              <Show when={props.caption}>
+                {(caption) => (
+                  <figcaption class="border-t border-edge-muted px-3 py-1.5 text-xs text-ink-muted">
+                    {caption()}
+                  </figcaption>
+                )}
+              </Show>
+            </figure>
+          )}
+        </ExternalMedia>
       )}
     </Show>
   );
