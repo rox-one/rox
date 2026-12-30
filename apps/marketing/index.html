@@ -5,19 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fafaf8" />
     <script>
-      // Opt-in experiment traffic only. Decide before the first paint.
-      (function () {
-        if (location.pathname !== '/') return;
-        try {
-          var arm = sessionStorage.getItem('rox.headline.v1');
-          if (arm !== 'team' && arm !== 'proof') {
-            if (new URLSearchParams(location.search).get('headline') !== 'test') return;
-            arm = Math.random() < 0.5 ? 'team' : 'proof';
-            sessionStorage.setItem('rox.headline.v1', arm);
-          }
-          document.documentElement.dataset.roxHeadline = arm;
-        } catch (error) { /* Keep the original headline. */ }
-      })();
       // First-paint palette. Keep in sync with src/features/setup/sitePalette.ts.
       (function () {
         var theme = new URLSearchParams(location.search).get('theme');
@@ -37,6 +24,21 @@
         if (location.pathname === '/') root.setAttribute('data-homepage', '');
         if (!light) delete root.dataset.palette;
         document.querySelector('meta[name="theme-color"]').content = light ? '#fafaf8' : '#0c0d0e';
+      })();
+    </script>
+    <script>
+      // Opt-in experiment traffic only. Decide before the first paint.
+      (function () {
+        if (location.pathname !== '/') return;
+        try {
+          var arm = sessionStorage.getItem('rox.headline.v1');
+          if (arm !== 'team' && arm !== 'proof') {
+            if (new URLSearchParams(location.search).get('headline') !== 'test') return;
+            arm = Math.random() < 0.5 ? 'team' : 'proof';
+            sessionStorage.setItem('rox.headline.v1', arm);
+          }
+          document.documentElement.dataset.roxHeadline = arm;
+        } catch (error) { /* Keep the original headline. */ }
       })();
     </script>
     <!-- The light page color for the first paint, before the stylesheet that

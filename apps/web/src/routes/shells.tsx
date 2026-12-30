@@ -1,5 +1,5 @@
 import { CreateContextProvider } from '@app/features/command/context/create-context';
-import { DemoContinuation } from '@app/features/onboarding/components/DemoContinuation';
+import { DemoJourneyView } from '@app/features/onboarding/views/DemoJourneyView';
 import { useInterfaceLanguageSync } from '@app/lib/i18n/use-interface-language-sync';
 import { SplitRouter, useSplitRouter } from '@app/lib/split-router';
 import { AppProviders } from '@components/app/AppProviders';
@@ -212,7 +212,7 @@ export function AppShell(): JSX.Element {
       <SplitLayoutProvider>
         <AppPage>
           <SplitLayout />
-          <DemoContinuation />
+          <DemoJourneyView />
         </AppPage>
       </SplitLayoutProvider>
     </AppProviders>
