@@ -6,6 +6,7 @@ import {
 } from '@app/components/gantt/gantt-date';
 import type { GanttGroupMove } from '@app/components/gantt/gantt-group-drag';
 import { ganttPlacedRange } from '@app/components/gantt/gantt-time';
+import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
@@ -190,6 +191,7 @@ function TimelineChart(
   }
 ) {
   let container: HTMLDivElement | undefined;
+  const [calendar] = useCalendarPreferences();
   const [collapsed, setCollapsed] = createSignal<ReadonlySet<string>>(
     new Set()
   );
@@ -401,6 +403,7 @@ function TimelineChart(
             range={range()}
             labelWidth={0}
             hours
+            clock={calendar.timeFormat}
             defaultSidebar="closed"
             class="flex-1"
           >
@@ -553,6 +556,7 @@ function TimelineRecordRow(props: {
   onOpen: (rowId: string) => void;
   onSchedule: (dates: GanttCreation) => Promise<boolean>;
 }) {
+  const [calendar] = useCalendarPreferences();
   const rowId = () => props.record.row.rowId;
   const title = () => cellTitle(props.record.row, props.labelColumn);
   // A company's or person's name exists only as its rendered mention.
@@ -674,7 +678,7 @@ function TimelineRecordRow(props: {
             >
               <TimelineBarText
                 title={name()}
-                time={timelineBarTime(range())}
+                time={timelineBarTime(range(), calendar.timeFormat)}
                 fields={timelineBarFields(
                   props.record.row,
                   props.layout,

@@ -91,26 +91,45 @@ const launch = {
 describe('a bar’s times', () => {
   it('shows the hours within one day, the days and hours across days, and nothing all day', () => {
     expect(
-      timelineBarTime({
-        allDay: false,
-        start: new Date(2026, 2, 9, 9, 30),
-        end: new Date(2026, 2, 9, 16, 0),
-      })
-    ).toBe('9:30 AM – 4 PM');
+      timelineBarTime(
+        {
+          allDay: false,
+          start: new Date(2026, 2, 9, 9, 30),
+          end: new Date(2026, 2, 9, 16, 0),
+        },
+        '12-hour'
+      )
+    ).toBe('9:30am – 4pm');
     expect(
-      timelineBarTime({
-        allDay: false,
-        start: new Date(2026, 9, 9, 10, 30),
-        end: new Date(2026, 9, 13, 17, 0),
-      })
-    ).toBe('Oct 9, 10:30 AM → Oct 13, 5 PM');
+      timelineBarTime(
+        {
+          allDay: false,
+          start: new Date(2026, 9, 9, 10, 30),
+          end: new Date(2026, 9, 13, 17, 0),
+        },
+        '12-hour'
+      )
+    ).toBe('Oct 9, 10:30am → Oct 13, 5pm');
     expect(
-      timelineBarTime({
-        allDay: true,
-        start: new Date(2026, 9, 9),
-        end: new Date(2026, 9, 13),
-      })
+      timelineBarTime(
+        {
+          allDay: true,
+          start: new Date(2026, 9, 9),
+          end: new Date(2026, 9, 13),
+        },
+        '12-hour'
+      )
     ).toBeUndefined();
+  });
+
+  it('follow the account’s clock', () => {
+    const day = {
+      allDay: false,
+      start: new Date(2026, 2, 9, 9, 0),
+      end: new Date(2026, 2, 9, 17, 0),
+    };
+    expect(timelineBarTime(day, '24-hour')).toBe('09:00 – 17:00');
+    expect(timelineBarTime(day, '12-hour')).toBe('9am – 5pm');
   });
 });
 
