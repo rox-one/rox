@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 405
 title: "fix(web): offer database templates in the new Drive and say when an address is taken"
 date: 2026-12-30
 area: web
@@ -37,7 +37,7 @@ source: written
 
 # fix(web): offer database templates in the new Drive and say when an address is taken
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#405](https://github.com/rox-one/rox/pull/405)
 
 ## Symptom
 
