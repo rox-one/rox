@@ -340,7 +340,8 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         "auth.redeemGtmInviteLink",
         "auth.joinTeamByInviteLink",
         "auth.toggleTeamNonAdminInvites",
-        // Its route refuses every program.
+        // Their routes refuse every program.
+        "auth.askDeviceSignIn",
         "auth.patchTeamMemberPlan",
         "auth.postProfilePictures",
         // Marks the person's own daily brief as seen that day.

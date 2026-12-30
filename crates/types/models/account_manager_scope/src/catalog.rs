@@ -1157,6 +1157,8 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("GET", "/forms/{id}/tally", NEVER),
     // github
     ("GET", "/github/install-sync", NEVER),
+    // github_issues
+    ("POST", "/github_issues/search", NEVER),
     // github_pull_requests
     ("POST", "/github_pull_requests/auto_merge", NEVER),
     ("POST", "/github_pull_requests/draft", NEVER),
@@ -1695,6 +1697,14 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("GET", "/session/login/{session_code}", NEVER),
     ("POST", "/session/desktop/authorize", NEVER),
     ("POST", "/session/desktop/token", NEVER),
+    ("POST", "/session/device/complete", NEVER),
+    ("POST", "/session/device/email_code", NEVER),
+    ("POST", "/session/device/link", NEVER),
+    ("POST", "/session/device/link/claim", NEVER),
+    ("POST", "/session/device/link/owner", NEVER),
+    ("GET", "/session/device/requests", NEVER),
+    ("POST", "/session/device/requests/{id}/approve", NEVER),
+    ("POST", "/session/device/requests/{id}/decline", NEVER),
     ("POST", "/session/site/authorize", NEVER),
     ("GET", "/session/site/ready", NEVER),
     ("GET", "/session/site/start", NEVER),

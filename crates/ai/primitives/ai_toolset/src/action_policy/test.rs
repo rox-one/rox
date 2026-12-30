@@ -151,6 +151,15 @@ fn the_fixed_list_goes_to_the_owner_whatever_the_mode_or_grant() {
             Action::tool("DecideReview", &json!({})),
             HardAction::OwnerDecision,
         ),
+        (
+            Action::request(
+                "POST",
+                "/auth/session/device/requests/1/approve",
+                None,
+                &Value::Null,
+            ),
+            HardAction::OwnerDecision,
+        ),
     ] {
         for mode in [
             ActionMode::DoIt,
