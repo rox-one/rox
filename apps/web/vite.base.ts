@@ -977,6 +977,10 @@ function defineEnv(mode: string, command: string) {
         ? 'https://dev-gateway.rox.one'
         : process.env.VITE_ROX_SELF_HOSTED_ORIGIN || 'https://gateway.rox.one'
     ),
+    // A developer's exported key must not send dev-server clicks to PostHog.
+    ...(command === 'serve'
+      ? { 'import.meta.env.VITE_POSTHOG_API_KEY': '""' }
+      : {}),
     'import.meta.env.__LOCAL_DOCKER__': process.env.LOCAL_DOCKER === 'true',
     'import.meta.env.__LOCAL_JWT__': JSON.stringify(process.env.LOCAL_JWT),
     'import.meta.env.__GIT_BRANCH__': JSON.stringify(
