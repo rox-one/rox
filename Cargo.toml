@@ -1124,7 +1124,6 @@ ammonia = "4.1.9"
 html-escape = "0.2"
 subtle = "2.6.1"
 zstd = "0.14.3"
-mobile_welcome_email_db_client = { path = "crates/accounts/mobile_welcome_email_db_client" }
 
 # Workspace crates other members depend on, kept by `cargo x deps` at their
 # current paths. Depend on them with `name = { workspace = true }`.

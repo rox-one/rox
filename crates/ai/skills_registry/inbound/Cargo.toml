@@ -34,7 +34,6 @@ workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
 bot_id = { workspace = true, features = ["test-utils"] }
 skills_core = { workspace = true, default-features = false, features = ["test-utils"] }
 skills_registry_core = { workspace = true, features = ["test-utils"] }
-chrono = { workspace = true }
 http-body-util = { workspace = true }
 model_user = { workspace = true }
 rootcause = { workspace = true }

@@ -19,7 +19,6 @@ encoding_rs = { workspace = true }
 flate2 = { workspace = true }
 hex = { workspace = true }
 mailparse = { workspace = true }
-model_file_type = { workspace = true, features = ["utoipa"] }
 schemars = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

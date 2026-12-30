@@ -25068,7 +25068,6 @@
       "crates/documents/kb",
       "crates/documents/kb/core",
       "crates/email/email_utils",
-      "crates/types/models/model_file_type",
       "crates/workspace_hack"
     ],
     "kb_inbound": [
@@ -25093,7 +25092,6 @@
       "crates/types/models/account_manager_scope",
       "crates/types/models/agent_attribution",
       "crates/types/models/ai_tool_annotations",
-      "crates/types/models/model_file_type",
       "crates/types/models/model_user",
       "crates/types/primitives/cowlike",
       "crates/types/primitives/model_error_response",
@@ -35122,7 +35120,6 @@
     "support_desk_outbound": [
       "crates/accounts/last_online_tracker",
       "crates/accounts/last_online_tracker/core",
-      "crates/accounts/last_online_tracker/outbound",
       "crates/comms/support_desk",
       "crates/comms/support_desk/core",
       "crates/comms/support_desk/outbound",
