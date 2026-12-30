@@ -1,5 +1,5 @@
+import { invoke } from '@app/lib/tauri/invoke';
 import type { CreateKbRecordCommand } from '@service-storage/generated/schemas/createKbRecordCommand';
-import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 export type KbLocalIndexDeltaKind = 'added' | 'modified' | 'removed';

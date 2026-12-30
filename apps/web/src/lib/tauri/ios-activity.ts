@@ -1,9 +1,9 @@
+import { invoke } from '@app/lib/tauri/invoke';
 import { markMaterial } from '@core/identity/material';
 import { type RoxStage, roxOverview } from '@core/rox-activity';
 import { isPlatform } from '@core/util/platform';
 import { subscribeAgentSessionRows } from '@queries/agent-session/list-sync';
 import { makePersisted } from '@solid-primitives/storage';
-import { invoke } from '@tauri-apps/api/core';
 import {
   type Accessor,
   createEffect,
