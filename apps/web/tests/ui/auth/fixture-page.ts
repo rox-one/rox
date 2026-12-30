@@ -38,7 +38,11 @@ export async function expectLanded(page: Page, target: string) {
 }
 
 export async function signInWithCode(page: Page, email: string, code: string) {
-  await page.getByPlaceholder('name@company.com').fill(email);
+  await page
+    .getByPlaceholder(
+      /^(name@company\.com|Email or username|Почта или имя пользователя)$/
+    )
+    .fill(email);
   const handle = page.getByPlaceholder('Ваше имя');
   if (await handle.count()) await handle.fill('ada');
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();

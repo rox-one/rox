@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE device_sign_in_requests SET status = $3\n             WHERE id = $1 AND account_id = $2 AND status = 'waiting' AND expires_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e2ce3e7a0449422b53e59bfc3e0be25ea4629b44ca83ca04e8069c96e5178364"
+}

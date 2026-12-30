@@ -4,6 +4,7 @@ pub mod activation;
 pub mod default_bot;
 pub mod inference_keys;
 pub mod inference_usage;
+pub mod login_sessions;
 pub(crate) mod owner_admins;
 pub(crate) mod owner_allocations;
 pub(crate) mod owner_bot_limit;

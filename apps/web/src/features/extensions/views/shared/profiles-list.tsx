@@ -1,9 +1,29 @@
-import { t } from '@app/lib/i18n';
-import { PersonalActionsPanel } from './personal-actions-panel';
+import { inEnglish, type TranslationKey, t } from '@app/lib/i18n';
 import { Badge, Button, cn } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
 import type { ExtensionProfile } from '../../core/types';
 import type { PackView } from '../../primitives/screen';
+import { PersonalActionsPanel } from './personal-actions-panel';
+
+// Translate only the built-in copy served by the pack catalog. A future
+// catalog entry or a customized field retains its server-provided value.
+function packText(pack: PackView, field: 'name' | 'description') {
+  let key: TranslationKey;
+  if (pack.id === 'agent-observability') {
+    key =
+      field === 'name'
+        ? 'extensions.packObservability'
+        : 'extensions.packObservabilityDescription';
+  } else if (pack.id === 'knowledge-workflow') {
+    key =
+      field === 'name'
+        ? 'extensions.packKnowledge'
+        : 'extensions.packKnowledgeDescription';
+  } else {
+    return pack[field];
+  }
+  return inEnglish(() => t(key)) === pack[field] ? t(key) : pack[field];
+}
 
 /** The Profiles tab: each profile, its kind, how many extensions it has, plus packs (U19) and optional theme selector (U20). */
 export function ProfilesList(props: {
@@ -85,7 +105,17 @@ export function ProfilesList(props: {
           </For>
         </ul>
       </Show>
-      <Show when={props.profiles.find((profile) => profile.kind === 'personal' && profile.id === props.inUseId && profile.id === props.selectedId)?.id} keyed>
+      <Show
+        when={
+          props.profiles.find(
+            (profile) =>
+              profile.kind === 'personal' &&
+              profile.id === props.inUseId &&
+              profile.id === props.selectedId
+          )?.id
+        }
+        keyed
+      >
         {(profileId) => <PersonalActionsPanel profileId={profileId} />}
       </Show>
       <Show when={props.themeSlot}>{props.themeSlot}</Show>
@@ -116,9 +146,11 @@ export function ProfilesList(props: {
                 >
                   <div class="min-w-0 flex-1 basis-72">
                     <p class="text-sm font-medium text-ink wrap-anywhere">
-                      {pack.name}
+                      {packText(pack, 'name')}
                     </p>
-                    <p class="text-xs text-ink-muted">{pack.description}</p>
+                    <p class="text-xs text-ink-muted">
+                      {packText(pack, 'description')}
+                    </p>
                     <ul class="mt-1.5 flex flex-wrap gap-1.5">
                       <For each={pack.items}>
                         {(item) => (

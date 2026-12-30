@@ -1,4 +1,5 @@
 use crate::api::context::ApiContext;
+use axum::http::{HeaderMap, header::USER_AGENT};
 use cookie::{Cookie, SameSite};
 use rand::{RngExt, seq::SliceRandom};
 use rox_auth::constant::{
@@ -16,6 +17,16 @@ pub const REGISTRATION_SESSION_COOKIE_TTL_MINUTES: i64 = 15;
 maybe_env_vars! {
     struct FrontendPort;
     struct FrontendOrigin;
+}
+
+/// The browser or app a sign-in comes from, as its `User-Agent` says it. Its
+/// session is listed under this name in the account settings.
+pub fn device_name(headers: &HeaderMap) -> Option<&str> {
+    const MAX_BYTES: usize = 255;
+    let agent = headers.get(USER_AGENT)?.to_str().ok()?.trim();
+    // `to_str` answers visible ASCII only, so a byte is a character.
+    let name = agent.get(..MAX_BYTES).unwrap_or(agent);
+    (!name.is_empty()).then_some(name)
 }
 
 /// Generates a random 25 character session code

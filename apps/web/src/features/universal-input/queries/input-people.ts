@@ -1,3 +1,4 @@
+import { contactToUser } from '@queries/contacts/directory';
 import { useContactReferences } from '@queries/contacts/use-references';
 import { type Accessor, createMemo } from 'solid-js';
 import type { InputFields, Intent } from '../core/input';
@@ -45,7 +46,7 @@ export function useInputPeople(
       (person): Recipient => ({
         id: person.userId,
         email: person.email,
-        label: person.name || person.email,
+        label: contactToUser(person).name,
         kind: 'user',
       })
     );

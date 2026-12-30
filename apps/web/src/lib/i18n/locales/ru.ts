@@ -70,6 +70,7 @@ import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
 import databaseView from './ru/database-view';
 import desktopSignIn from './ru/desktop-sign-in';
+import deviceSignIn from './ru/device-sign-in';
 import dictation from './ru/dictation';
 import documentLoading from './ru/document-loading';
 import drive from './ru/drive';
@@ -83,6 +84,7 @@ import emailViews from './ru/email-views';
 import entityActions from './ru/entity-actions';
 import entityIcons from './ru/entity-icons';
 import examples from './ru/examples';
+import extensionGuide from './ru/extension-guide';
 import externalChat from './ru/external-chat';
 import externalConversation from './ru/external-conversation';
 import feed from './ru/feed';
@@ -184,8 +186,10 @@ import teammatePeople from './ru/teammate-people';
 import teammateSidebar from './ru/teammate-sidebar';
 import themeNames from './ru/theme-names';
 import timeTracking from './ru/time-tracking';
+import tokenUsage from './ru/token-usage';
 import tutorials from './ru/tutorials';
 import unsentEdits from './ru/unsent-edits';
+import userCard from './ru/user-card';
 import video from './ru/video';
 import viewMenus from './ru/view-menus';
 import workspaceLayouts from './ru/workspace-layouts';
@@ -207,6 +211,7 @@ export default {
   routineCatalog,
   connectorImport,
   channelsUi,
+  extensionGuide,
   externalChat,
   externalConversation,
   messengerBots,
@@ -340,6 +345,7 @@ export default {
   modelPicker,
   codexConnection,
   desktopSignIn,
+  deviceSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,
@@ -360,6 +366,7 @@ export default {
   teamAgents,
   teamBotLimits,
   teamConsumption,
+  tokenUsage,
   teamJoin,
   teammatePeople,
   teammateSidebar,
@@ -368,6 +375,7 @@ export default {
   timeTracking,
   tutorials,
   unsentEdits,
+  userCard,
   video,
   viewMenus,
   workspaceLayouts,

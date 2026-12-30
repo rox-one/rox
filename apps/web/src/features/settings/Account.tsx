@@ -70,6 +70,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from './primitives';
+import { RecentTokens } from './RecentTokens';
 import {
   AccountQuotaSection,
   OverviewSections,
@@ -696,6 +697,7 @@ export function Account(props: { onNavigateTab?: (tab: OverviewTab) => void }) {
             <ProfileHero
               overview={data()}
               profile={profile.data()}
+              tokens={<RecentTokens />}
               onNavigateTab={props.onNavigateTab}
             />
           )}

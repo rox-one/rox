@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use super::*;
 
-/// A person with a claimed handle, who may choose to be shown by it.
+/// A person with a claimed handle, who may choose to be written to at it.
 async fn person(db: &PgPool, email: &str, handle: &str, show_rox_email: bool) -> Uuid {
     let account = Uuid::now_v7();
     let user = Uuid::now_v7();
@@ -53,11 +53,20 @@ async fn person(db: &PgPool, email: &str, handle: &str, show_rox_email: bool) ->
     .execute(db)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO rox_mailboxes (account_id, handle, state, inbound_ready)
+         VALUES ($1, $2, 'inbound_ready', true)",
+    )
+    .bind(account)
+    .bind(handle)
+    .execute(db)
+    .await
+    .unwrap();
     account
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
-async fn only_people_who_chose_it_are_shown_by_their_active_rox_address(db: PgPool) {
+async fn a_person_has_the_rox_address_of_their_active_handle(db: PgPool) {
     person(&db, "lin.private@example.com", "lin", true).await;
     person(&db, "grace@example.com", "grace", false).await;
     let retired = person(&db, "ada.private@example.com", "ada", true).await;
@@ -67,20 +76,52 @@ async fn only_people_who_chose_it_are_shown_by_their_active_rox_address(db: PgPo
         .await
         .unwrap();
 
-    let chosen = PgPersonAddresses::new(db)
-        .chosen_addresses(&[
+    // A profile is made on first use: Max has a handle and none yet.
+    let max = person(&db, "max@example.com", "max", true).await;
+    sqlx::query("DELETE FROM public_profiles WHERE owner_id = $1")
+        .bind(max)
+        .execute(&db)
+        .await
+        .unwrap();
+
+    // Bo chose to be written to, but his mailbox is not made yet.
+    let bo = person(&db, "bo@example.com", "bo", true).await;
+    sqlx::query("DELETE FROM rox_mailboxes WHERE account_id = $1")
+        .bind(bo)
+        .execute(&db)
+        .await
+        .unwrap();
+
+    let addresses = PgPersonAddresses::new(db)
+        .rox_addresses(&[
             "macro|lin.private@example.com".to_owned(),
             "macro|grace@example.com".to_owned(),
             "macro|ada.private@example.com".to_owned(),
+            "macro|max@example.com".to_owned(),
+            "macro|bo@example.com".to_owned(),
+            "macro|nobody@example.com".to_owned(),
         ])
         .await
         .unwrap();
 
+    let own = |id: &str, address: &str, takes_mail| {
+        let address = address.to_owned();
+        (
+            id.to_owned(),
+            Some(RoxAddress {
+                address,
+                takes_mail,
+            }),
+        )
+    };
     assert_eq!(
-        chosen,
-        HashMap::from([(
-            "macro|lin.private@example.com".to_owned(),
-            "lin@rox.one".to_owned()
-        )])
+        addresses,
+        HashMap::from([
+            own("macro|lin.private@example.com", "lin@rox.one", true),
+            own("macro|grace@example.com", "grace@rox.one", false),
+            own("macro|max@example.com", "max@rox.one", false),
+            own("macro|bo@example.com", "bo@rox.one", false),
+            ("macro|ada.private@example.com".to_owned(), None),
+        ])
     );
 }

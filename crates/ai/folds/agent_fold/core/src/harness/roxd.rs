@@ -34,7 +34,7 @@ fn delegate(frame: &ToolFrame<'_>) -> &'static dyn HarnessReader {
 
 impl HarnessReader for Macrod {
     fn announces(&self, name: &str) -> bool {
-        regex_is_match!(r"(?i)^macrod(?:$|[^a-z0-9])", name)
+        regex_is_match!(r"(?i)^(?:macro|rox)d(?:$|[^a-z0-9])", name)
     }
 
     fn reported_tool_name(&self, frame: &ToolFrame<'_>) -> Option<ToolName> {

@@ -19,18 +19,15 @@ export function ReleaseComputerDialog(props: {
     <DeleteDialog
       open
       onOpenChange={(open) => !open && props.onClose()}
-      title={`Release ${props.computerName} now?`}
-      deleteLabel="Release now"
+      title={t('computers.releaseTitle', { name: props.computerName })}
+      deleteLabel={t('computers.releaseNow')}
       confirmationPhrase={props.computerName}
       pending={props.pending}
       class="w-[min(440px,calc(100vw-16px))] [&_[data-surface]]:h-auto"
       onDelete={props.onRelease}
     >
       <div class="space-y-2">
-        <p>
-          The computer is destroyed right away and its disk is deleted, with
-          everything on it.
-        </p>
+        <p>{t('computers.releaseWarning')}</p>
         <Show when={props.agentCount > 0}>
           <p class="font-medium text-ink">
             {t('computers.releaseDeletesAgents', {

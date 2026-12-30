@@ -1,5 +1,11 @@
+import type {
+  NewDeviceStatus,
+  ScannedDeviceSource,
+  SignedInDeviceSource,
+} from '@app/features/device-sign-in/context/device-sign-in-source';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type {
   AuthSession,
   PasskeyLookup,
@@ -24,9 +30,19 @@ vi.mock('@core/util/fireAndForget', () => ({
     work.catch(() => {});
   },
 }));
+beforeEach(() => setInterfaceLanguage('en'));
+afterAll(() => setInterfaceLanguage('ru'));
+
 afterEach(() => {
   pending.length = 0;
 });
+
+/** No signed-in device to ask. */
+const deviceApproval = {
+  ask: async (): Promise<string | undefined> => undefined,
+  check: async (): Promise<NewDeviceStatus | undefined> => undefined,
+  scanned: {} as ScannedDeviceSource,
+};
 
 function setup() {
   const failure = new Error('Contact cleanup failed');
@@ -48,6 +64,7 @@ function setup() {
     ),
     registerPasskey: vi.fn(async () => ({ t: 'registered' as const })),
     assertPasskey: vi.fn(async () => ({ t: 'asserted' as const })),
+    deviceApproval,
   };
   const owner = createRoot((dispose) => ({
     login: createEmailLogin(context, {
@@ -288,6 +305,7 @@ it('runs onEmailCodeVerified after code verification and before completeLogin', 
     passkeyMode: vi.fn(async (): Promise<PasskeyLookup> => 'none'),
     registerPasskey: vi.fn(async () => ({ t: 'registered' as const })),
     assertPasskey: vi.fn(async () => ({ t: 'asserted' as const })),
+    deviceApproval,
   };
   const owner = createRoot((dispose) => ({
     login: createEmailLogin(context, {
@@ -337,6 +355,7 @@ it('rolls back onEmailCodeVerified when completeLogin fails and re-applies on re
     passkeyMode: vi.fn(async (): Promise<PasskeyLookup> => 'none'),
     registerPasskey: vi.fn(async () => ({ t: 'registered' as const })),
     assertPasskey: vi.fn(async () => ({ t: 'asserted' as const })),
+    deviceApproval,
   };
   const owner = createRoot((dispose) => ({
     login: createEmailLogin(context, {
@@ -359,5 +378,164 @@ it('rolls back onEmailCodeVerified when completeLogin fails and re-applies on re
     expect(rollback).toHaveBeenCalledTimes(1);
   } finally {
     owner.dispose();
+  }
+});
+
+function setupKnownAccount(intent: 'login' | 'signup' = 'login') {
+  let status: NewDeviceStatus = 'waiting';
+  const { login, dispose, context } = createRoot((dispose) => {
+    const context = {
+      session: (): AuthSession => ({ t: 'signed-out' }),
+      sendEmailCode: vi.fn(async () => ({ t: 'code-sent' as const })),
+      verifyEmailCode: vi.fn(
+        async (): Promise<VerifyCodeResult> => ({
+          t: 'pending-passkey',
+          mode: intent === 'login' ? 'assert' : 'enroll',
+          email: 'alice@example.org',
+        })
+      ),
+      completeLogin: vi.fn(async () => {}),
+      identify: vi.fn(),
+      track: vi.fn(),
+      passkeyMode: vi.fn(async (): Promise<PasskeyLookup> => 'assert'),
+      registerPasskey: vi.fn(async () => ({ t: 'registered' as const })),
+      assertPasskey: vi.fn(async () => ({ t: 'asserted' as const })),
+      deviceApproval: {
+        ...deviceApproval,
+        ask: vi.fn(async (): Promise<string | undefined> => '4821'),
+        check: vi.fn(async (): Promise<NewDeviceStatus | undefined> => status),
+      },
+      connectPhone: {} as SignedInDeviceSource,
+    };
+    return { login: createEmailLogin(context, { intent }), dispose, context };
+  });
+  return {
+    login,
+    dispose,
+    context,
+    answer: (next: NewDeviceStatus) => {
+      status = next;
+    },
+  };
+}
+/** Work started by other work is awaited too. */
+async function settle() {
+  for (let seen = 0; seen < pending.length; seen += 1) await pending[seen];
+}
+
+it('signs in by username once a signed-in device confirms, without a passkey', async () => {
+  vi.useFakeTimers();
+  const { login, dispose, context, answer } = setupKnownAccount();
+  try {
+    login.setEmail('@Alice');
+    login.submitEmail();
+    await settle();
+    expect(context.sendEmailCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'alice@rox.one',
+        existingAccountOnly: true,
+      })
+    );
+    expect(login.username()).toBe('alice');
+
+    login.verify('424242');
+    await settle();
+    expect(context.verifyEmailCode).toHaveBeenCalledWith({
+      email: 'alice@rox.one',
+      code: '424242',
+    });
+    expect(login.step()).toBe('passkey');
+    expect(login.approval()).toEqual({ t: 'waiting', matchCode: '4821' });
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(context.completeLogin).not.toHaveBeenCalled();
+    answer('signed-in');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(context.completeLogin).toHaveBeenCalledOnce();
+    expect(context.assertPasskey).not.toHaveBeenCalled();
+  } finally {
+    dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('uses the passkey with the address the account signs in with', async () => {
+  vi.useFakeTimers();
+  const { login, dispose, context } = setupKnownAccount();
+  try {
+    login.setEmail('alice');
+    login.submitEmail();
+    await settle();
+    login.verify('424242');
+    await settle();
+    login.submitPasskey();
+    await settle();
+    expect(context.assertPasskey).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'alice@example.org' })
+    );
+    // The passkey answered, so nobody is asked any more.
+    const asked = context.deviceApproval.check.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(context.deviceApproval.check).toHaveBeenCalledTimes(asked);
+  } finally {
+    dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('stops asking when the person goes back', async () => {
+  vi.useFakeTimers();
+  const { login, dispose, context, answer } = setupKnownAccount();
+  try {
+    login.setEmail('alice@example.org');
+    login.submitEmail();
+    await settle();
+    login.verify('424242');
+    await settle();
+    login.back();
+    answer('signed-in');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(login.approval()).toEqual({ t: 'idle' });
+    expect(context.completeLogin).not.toHaveBeenCalled();
+  } finally {
+    dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('refuses text that is neither an address nor a username', async () => {
+  const { login, dispose, context } = setupKnownAccount();
+  try {
+    login.setEmail('two words');
+    login.submitEmail();
+    await settle();
+    expect(login.sendError()).toBe('Enter an email address or a username.');
+    expect(context.sendEmailCode).not.toHaveBeenCalled();
+  } finally {
+    dispose();
+  }
+});
+
+it('offers to connect a phone right after a new passkey, before the app opens', async () => {
+  const { login, dispose, context } = setupKnownAccount('signup');
+  try {
+    login.setEmail('alice@example.org');
+    login.submitEmail();
+    await settle();
+    login.verify('424242');
+    await settle();
+    expect(context.deviceApproval.ask).not.toHaveBeenCalled();
+    login.submitPasskey();
+    await settle();
+    expect(login.step()).toBe('phone');
+    expect(login.offeringPhone()).toBe(true);
+    expect(context.completeLogin).not.toHaveBeenCalled();
+
+    login.leavePhoneOffer();
+    await settle();
+    expect(context.completeLogin).toHaveBeenCalledOnce();
+    expect(login.offeringPhone()).toBe(false);
+  } finally {
+    dispose();
   }
 });

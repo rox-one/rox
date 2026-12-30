@@ -1,4 +1,5 @@
 export default {
+  editorLabel: 'Email signature',
   noSaved: 'No signature saved.',
   writeHint: 'Write in Rich text or paste your HTML.',
   updateOnDesktop: 'Update your signature on desktop.',

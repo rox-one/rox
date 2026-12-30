@@ -130,6 +130,15 @@ export default {
   },
   callStartedVerb: 'начат звонок',
   callStartedConnector: '·',
+  callEnded: 'завершён звонок',
+  callEndedMany: {
+    one: 'завершён {{count}} звонок',
+    few: 'завершены {{count}} звонка',
+    many: 'завершено {{count}} звонков',
+    other: 'завершены {{count}} звонка',
+  },
+  callEndedVerb: 'завершён звонок',
+  callEndedConnector: '·',
   responded: 'отправлен ответ',
   respondedMany: {
     one: 'отправлен {{count}} ответ',

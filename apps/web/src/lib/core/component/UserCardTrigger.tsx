@@ -16,6 +16,11 @@ type UserCardTriggerProps = {
   triggerAs?: 'span' | 'div';
   triggerClass?: string;
   triggerTabIndex?: number;
+  /**
+   * A press shows the card and keeps it open. For a trigger with no action of
+   * its own, such as a name; an avatar's press starts a direct message.
+   */
+  openOnPress?: boolean;
 };
 
 /**
@@ -25,6 +30,11 @@ type UserCardTriggerProps = {
  */
 export function UserCardTrigger(props: UserCardTriggerProps) {
   const [open, setOpen] = createSignal(false);
+  const openFromPress = (event: MouseEvent) => {
+    // The row around the name has its own press action.
+    event.stopPropagation();
+    setOpen(true);
+  };
 
   return (
     <Show
@@ -62,6 +72,8 @@ export function UserCardTrigger(props: UserCardTriggerProps) {
         open={open()}
         onOpenChange={setOpen}
         isolateClicks
+        keepOpenOnTriggerPress={props.openOnPress}
+        triggerOnClick={props.openOnPress ? openFromPress : undefined}
         triggerAs={props.triggerAs ?? 'span'}
         triggerClass={props.triggerClass}
         triggerTabIndex={props.triggerTabIndex}

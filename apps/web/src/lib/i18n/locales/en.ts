@@ -68,6 +68,7 @@ import dailyBrief from './en/daily-brief';
 import databaseAnswers from './en/database-answers';
 import databaseView from './en/database-view';
 import desktopSignIn from './en/desktop-sign-in';
+import deviceSignIn from './en/device-sign-in';
 import dictation from './en/dictation';
 import documentLoading from './en/document-loading';
 import drive from './en/drive';
@@ -122,6 +123,7 @@ import extDream from './en/extDream';
 import extEnvironmentModalSandbox from './en/extEnvironmentModalSandbox';
 import extEvolve from './en/extEvolve';
 import extExternalTaskboard from './en/extExternalTaskboard';
+import extensionGuide from './en/extension-guide';
 import extensionHost from './en/extension-host';
 import extensions from './en/extensions';
 import externalChat from './en/external-chat';
@@ -285,8 +287,10 @@ import teammatePeople from './en/teammate-people';
 import teammateSidebar from './en/teammate-sidebar';
 import themeNames from './en/theme-names';
 import timeTracking from './en/time-tracking';
+import tokenUsage from './en/token-usage';
 import tutorials from './en/tutorials';
 import unsentEdits from './en/unsent-edits';
+import userCard from './en/user-card';
 import video from './en/video';
 import viewMenus from './en/view-menus';
 import workspaceLayouts from './en/workspace-layouts';
@@ -440,6 +444,7 @@ export default {
   extWorkCost,
   extWorkProgress,
   extWorkspaceEditor,
+  extensionGuide,
   extensionHost,
   extensions,
   githubConnect,
@@ -502,6 +507,7 @@ export default {
   modelPicker,
   codexConnection,
   desktopSignIn,
+  deviceSignIn,
   settingsBots,
   settingsBilling,
   settingsDownloads,
@@ -525,6 +531,7 @@ export default {
   teamAgents,
   teamBotLimits,
   teamConsumption,
+  tokenUsage,
   teamJoin,
   teamMembers,
   teammatePeople,
@@ -533,6 +540,7 @@ export default {
   timeTracking,
   tutorials,
   unsentEdits,
+  userCard,
   video,
   viewMenus,
   workspaceLayouts,

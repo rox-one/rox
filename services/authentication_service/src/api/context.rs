@@ -101,8 +101,8 @@ use {
     system_status_outbound::pg_system_status_repo::PgSystemStatusRepo,
 };
 use {
-    team_usage_core::service::TeamConsumptionServiceImpl,
     team_usage_core::service::TeamUsageServiceImpl,
+    team_usage_core::service::{RecentConsumptionServiceImpl, TeamConsumptionServiceImpl},
     team_usage_outbound::pg_team_usage_repo::PgTeamUsageRepo,
 };
 use {
@@ -220,6 +220,7 @@ pub(crate) type GtmInviteServiceType = GtmInviteServiceImpl<PgGtmInviteRepo>;
 
 pub(crate) type TeamUsageServiceType = TeamUsageServiceImpl<PgTeamUsageRepo>;
 pub(crate) type TeamConsumptionServiceType = TeamConsumptionServiceImpl<PgTeamUsageRepo>;
+pub(crate) type RecentConsumptionServiceType = RecentConsumptionServiceImpl<PgTeamUsageRepo>;
 pub(crate) type DailyBriefsServiceType = DailyBriefsServiceImpl<PgDailyBriefsRepo>;
 pub(crate) type HomeLayoutsServiceType = HomeLayoutsServiceImpl<PgHomeLayoutsRepo>;
 pub(crate) type HomeWidgetsServiceType = HomeWidgetsServiceImpl<PgHomeWidgetsRepo>;
@@ -491,6 +492,8 @@ pub(crate) struct ApiContext {
         Arc<email_core::inbox_entitlement::InboxConnectionService<email_outbound::EmailPgRepo>>,
     pub github_link_service: Arc<GithubLinkServiceType>,
     pub auth_client: Arc<fusionauth::FusionAuthClient>,
+    /// Tells a person's open apps that a new device asks to be signed in.
+    pub connection_gateway: Arc<connection_gateway_client::ConnectionGatewayClient>,
     pub microsoft_auth: Option<Arc<dyn MicrosoftAuth>>,
     pub yandex_mail: Option<Arc<crate::yandex_mail::host::YandexMailboxService>>,
     /// Encrypts users' Cursor API keys.
@@ -560,6 +563,8 @@ pub(crate) struct ApiContext {
     pub user_language_service: Arc<UserLanguageServiceType>,
     pub team_usage_service: Arc<TeamUsageServiceType>,
     pub team_consumption_service: Arc<TeamConsumptionServiceType>,
+    /// What a person, or their team, used in the last day, week or month.
+    pub recent_consumption_service: Arc<RecentConsumptionServiceType>,
     pub daily_briefs_service: Arc<DailyBriefsServiceType>,
     pub home_layouts_service: Arc<HomeLayoutsServiceType>,
     pub home_widgets_service: Arc<HomeWidgetsServiceType>,

@@ -138,6 +138,8 @@ export type SecurityDevicesSnapshot = {
   externalSignInEmail: string;
   passkeys: PasskeyItem[];
   sessions: ActiveSessionItem[];
+  /** The login server did not answer, so other devices are missing. */
+  sessionsUnavailable?: boolean;
 };
 
 export type RoxMailSnapshot = {

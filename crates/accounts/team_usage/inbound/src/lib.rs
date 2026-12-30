@@ -3,3 +3,7 @@
 
 pub mod axum_router;
 pub mod consumption_router;
+pub mod recent_router;
+
+#[cfg(test)]
+mod fakes;

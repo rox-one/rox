@@ -1,9 +1,14 @@
-//! Letters and pushes name a person by the address they chose to show.
+//! Letters and pushes name a person by their Rox address.
 //!
 //! A person's id is their login address, so producers write it into subjects,
 //! bodies, reply addresses and push titles. This is the last step every letter
-//! and push passes, so the login address of a person who is shown by their Rox
-//! address is replaced here, whoever wrote the text.
+//! and push passes, so the login address of a person with a Rox handle is
+//! replaced here, whoever wrote the text. Someone without a handle has no
+//! address to show: only the part before the "@" stays, as elsewhere in the app.
+//!
+//! An answer to a letter goes to the person's Rox address only when they chose
+//! to be written to at it. For anyone else the letter carries no reply address:
+//! theirs is private, and mail to their Rox address may not reach them.
 //!
 //! A digest letter calls a sender by the first part of the address alone, which
 //! no longer reads as an address in the finished text. Its notifications get the
@@ -69,17 +74,25 @@ impl<S> ShownAddresses<S> {
         }
         profiles.sort_unstable();
         profiles.dedup();
-        let rows = sqlx::query_as::<_, (String, String)>(
-            "SELECT user_profile_id, address FROM person_shown_addresses
-             WHERE user_profile_id = ANY($1)",
+        let rows = sqlx::query_as::<_, (String, Option<String>, Option<bool>)>(
+            // An agent's placeholder address stays: it is nobody's.
+            "SELECT link.user_profile_id, own.address, own.takes_mail
+             FROM account_user_links link
+             LEFT JOIN person_rox_addresses own ON own.user_profile_id = link.user_profile_id
+             WHERE link.user_profile_id = ANY($1) AND link.user_profile_id NOT LIKE '%.invalid'",
         )
         .bind(&profiles)
         .fetch_all(&self.db)
         .await?;
         Ok(Shown(
             rows.into_iter()
-                .filter_map(|(profile, address)| {
-                    Some((profile.strip_prefix("macro|")?.to_owned(), address))
+                .filter_map(|(profile, address, takes_mail)| {
+                    let login = profile.strip_prefix("macro|")?.to_owned();
+                    let own = address.map(|address| RoxAddress {
+                        address,
+                        takes_mail: takes_mail.unwrap_or(false),
+                    });
+                    Some((login, own))
                 })
                 .collect(),
         ))
@@ -127,9 +140,16 @@ impl<S> ShownAddresses<S> {
     }
 }
 
-/// The address to show, by lowercase login address.
+/// A person's Rox address, and whether they chose to be written to at it.
+struct RoxAddress {
+    address: String,
+    takes_mail: bool,
+}
+
+/// The Rox address of each person, if they have a handle, by lowercase login
+/// address.
 #[derive(Default)]
-struct Shown(HashMap<String, String>);
+struct Shown(HashMap<String, Option<RoxAddress>>);
 
 impl Shown {
     /// Leaves the reader's own address as it is: a notice about their mailbox
@@ -146,18 +166,34 @@ impl Shown {
             return Cow::Borrowed(text);
         }
         ADDRESS.replace_all(text, |found: &lazy_regex::Captures<'_>| {
-            self.0
-                .get(&found[0].to_lowercase())
-                .cloned()
-                .unwrap_or_else(|| found[0].to_owned())
+            let login = &found[0];
+            match self.0.get(&login.to_lowercase()) {
+                None => login.to_owned(),
+                Some(Some(own)) => own.address.clone(),
+                Some(None) => login.split('@').next().unwrap_or_default().to_owned(),
+            }
         })
     }
 
     /// The user id made of the address to show, if `id` is a person's who hides
     /// their login address.
     fn write_id(&self, id: &str) -> Option<String> {
-        let address = self.0.get(&id.strip_prefix("macro|")?.to_lowercase())?;
-        Some(format!("macro|{address}"))
+        let own = self
+            .0
+            .get(&id.strip_prefix("macro|")?.to_lowercase())?
+            .as_ref()?;
+        Some(format!("macro|{}", own.address))
+    }
+
+    /// Where an answer meant for `address` goes, if anywhere.
+    fn reply_to(&self, address: &EmailStr<'static>) -> Result<Option<EmailStr<'static>>, Report> {
+        match self.0.get(&address.0.email_str().to_lowercase()) {
+            None => Ok(Some(address.clone())),
+            Some(Some(own)) if own.takes_mail => {
+                Ok(Some(EmailStr::parse_from_str(&own.address)?.into_owned()))
+            }
+            Some(_) => Ok(None),
+        }
     }
 
     fn write_optional(&self, text: Option<&String>) -> Option<String> {
@@ -189,9 +225,7 @@ impl<S: EmailSender> EmailSender for ShownAddresses<S> {
                 .await;
         }
         let reply_to = match &content.reply_to {
-            Some(address) => {
-                Some(EmailStr::parse_from_str(&shown.write(address.0.email_str()))?.into_owned())
-            }
+            Some(address) => shown.reply_to(address)?,
             None => None,
         };
         let content = EmailContent {

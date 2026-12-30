@@ -210,10 +210,10 @@ CROSS JOIN LATERAL (
                     WHERE u.id = other.user_id
                 ),
                 (
-                    -- Someone shown by their Rox address goes by its handle,
-                    -- never by the address they sign in with.
+                    -- Someone with a Rox handle goes by it, never by the
+                    -- address they sign in with.
                     SELECT split_part(shown.address, '@', 1)
-                    FROM person_shown_addresses shown
+                    FROM person_rox_addresses shown
                     WHERE shown.user_profile_id = other.user_id
                     LIMIT 1
                 ),

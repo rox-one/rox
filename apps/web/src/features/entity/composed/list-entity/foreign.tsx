@@ -1,3 +1,4 @@
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import ChatCircle from '@icon/system/regular/chat-circle.svg';
 import Check from '@icon/system/regular/check.svg';
@@ -34,8 +35,6 @@ function Pill(props: PillProps) {
     </span>
   );
 }
-
-const numberFormatter = new Intl.NumberFormat();
 
 function checkFailed(conclusion: string | null | undefined): boolean {
   return (
@@ -94,16 +93,16 @@ function checkCounts(entity: GithubPullRequestEntity): CheckCounts {
 }
 
 function checkOverviewTitle(counts: CheckCounts) {
-  if (counts.total === 0) return 'No checks';
+  if (counts.total === 0) return t('prPage.noChecks');
 
   if (counts.failed > 0) {
     return counts.failed === counts.total
-      ? 'All checks failed'
-      : 'Some checks failed';
+      ? t('reviewsView.allFailed')
+      : t('reviewsView.someFailed');
   }
-  if (counts.pending > 0) return 'Checks pending';
-  if (counts.successful === counts.total) return 'All checks succeeded';
-  return 'Checks completed';
+  if (counts.pending > 0) return t('prPage.checksPending');
+  if (counts.successful === counts.total) return t('prPage.allChecksPassed');
+  return t('reviewsView.checksComplete');
 }
 
 function checkOverviewTitleClass(state: CheckVisualState): string {
@@ -123,23 +122,23 @@ function showCheckCountSummary(counts: CheckCounts) {
   return counts.failed > 0 || counts.pending > 0;
 }
 
-const CHECK_RUN_STATE_LABELS: Record<string, string> = {
-  action_required: 'Action required',
-  cancelled: 'Cancelled',
-  completed: 'Completed',
-  failure: 'Failed',
-  in_progress: 'In progress',
-  neutral: 'Neutral',
-  pending: 'Pending',
-  queued: 'Queued',
-  requested: 'Requested',
-  skipped: 'Skipped',
-  stale: 'Stale',
-  startup_failure: 'Startup failure',
-  success: 'Success',
-  timed_out: 'Timed out',
-  waiting: 'Waiting',
-};
+const CHECK_RUN_STATE_LABELS = new Map<string, TranslationKey>([
+  ['action_required', 'reviewsView.checkActionRequired'],
+  ['cancelled', 'reviewsView.checkCancelled'],
+  ['completed', 'reviewsView.checkCompleted'],
+  ['failure', 'reviewsView.checkFailure'],
+  ['in_progress', 'reviewsView.checkInProgress'],
+  ['neutral', 'reviewsView.checkNeutral'],
+  ['pending', 'reviewsView.checkPending'],
+  ['queued', 'reviewsView.checkQueued'],
+  ['requested', 'reviewsView.checkRequested'],
+  ['skipped', 'reviewsView.checkSkipped'],
+  ['stale', 'reviewsView.checkStale'],
+  ['startup_failure', 'reviewsView.checkStartupFailure'],
+  ['success', 'reviewsView.checkSuccess'],
+  ['timed_out', 'reviewsView.checkTimedOut'],
+  ['waiting', 'reviewsView.checkWaiting'],
+]);
 
 type CheckVisualState =
   | 'success'
@@ -178,7 +177,8 @@ function checkStatusText(
   check: GithubPullRequestEntity['metadata']['checks'][number]
 ) {
   const state = check.conclusion ?? check.status;
-  return CHECK_RUN_STATE_LABELS[state] ?? state.replaceAll('_', ' ');
+  const key = CHECK_RUN_STATE_LABELS.get(state);
+  return key ? t(key) : state.replaceAll('_', ' ');
 }
 
 function formatDuration(milliseconds: number): string | undefined {
@@ -188,13 +188,17 @@ function formatDuration(milliseconds: number): string | undefined {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours >= 24)
+    return t('reviewsView.daysHours', {
+      days: Math.floor(hours / 24),
+      hours: hours % 24,
+    });
 
-  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (hours > 0) return t('reviewsView.hoursMinutes', { hours, minutes });
 
-  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  if (minutes > 0) return t('reviewsView.minutesSeconds', { minutes, seconds });
 
-  return `${seconds}s`;
+  return t('reviewsView.seconds', { seconds });
 }
 
 export function checkDurationText(
@@ -337,10 +341,13 @@ function GithubPullRequestChecksPopover(props: {
             {checkOverviewTitle(counts())}
           </div>
           <Show when={showCheckCountSummary(counts())}>
-            <div class="flex items-center gap-2 text-xs text-ink-extra-muted tabular-nums">
-              <span>{counts().successful} succeeded</span>
-              <span>{counts().failed} failed</span>
-              <span>{counts().skipped} skipped</span>
+            <div class="max-w-sm text-xs text-ink-extra-muted tabular-nums">
+              {t('prPage.checksBreakdown', {
+                passed: counts().successful,
+                failed: counts().failed,
+                running: counts().pending,
+                skipped: counts().skipped,
+              })}
             </div>
           </Show>
         </div>
@@ -352,9 +359,11 @@ function GithubPullRequestChecksPopover(props: {
             <div class="flex flex-col items-center gap-2 px-4 py-6 text-center">
               <CircleDashed class="size-6 text-ink-extra-muted" />
               <div class="flex flex-col gap-1">
-                <div class="text-sm font-medium text-ink">No checks yet</div>
+                <div class="text-sm font-medium text-ink">
+                  {t('reviewsView.noRuns')}
+                </div>
                 <div class="max-w-56 text-xs text-ink-extra-muted">
-                  GitHub has not reported any check runs for this pull request.
+                  {t('reviewsView.noRunsDescription')}
                 </div>
               </div>
             </div>
@@ -385,18 +394,18 @@ function GithubPullRequestChecksPopover(props: {
                       <span class="truncate font-semibold text-ink">
                         {check.name}
                       </span>{' '}
-                      <span class="shrink-0 text-ink-extra-muted/70 capitalize">
-                        {checkStatusText(check).replaceAll('_', ' ')}
+                      <span class="shrink-0 text-ink-extra-muted/70">
+                        {checkStatusText(check)}
                       </span>
                     </div>
                     <Show when={checkDurationText(check, now())}>
                       {(duration) => (
                         <span
-                          class="w-[7ch] shrink-0 text-right tabular-nums text-ink-extra-muted/70"
+                          class="min-w-[7ch] shrink-0 text-right tabular-nums text-ink-extra-muted/70"
                           title={
                             check.status === 'completed'
-                              ? 'Duration'
-                              : 'Elapsed'
+                              ? t('reviewsView.duration')
+                              : t('reviewsView.elapsed')
                           }
                         >
                           {duration()}
@@ -431,6 +440,7 @@ export function GithubPullRequestChecksIndicator(props: {
     <Popover placement="bottom-start" gutter={4} flip={true}>
       <Popover.Trigger
         as={Button}
+        aria-label={checkOverviewTitle(checkCounts(props.entity))}
         type="button"
         variant="ghost"
         size="icon-sm"
@@ -463,7 +473,8 @@ export function GithubAuthorBadge(props: {
 }) {
   const login = () =>
     props.entity.metadata.authorLogin?.replace(/\[bot\]$/, '');
-  const name = () => props.displayName || login() || 'GitHub user';
+  const name = () =>
+    props.displayName || login() || t('reviewsView.githubUser');
   const avatarUrl = () => {
     const id = props.entity.metadata.authorId;
     if (id !== undefined)
@@ -476,7 +487,7 @@ export function GithubAuthorBadge(props: {
   return (
     <span
       class="inline-flex min-w-0 items-center gap-1.5"
-      title={`Authored by ${name()}`}
+      title={t('reviewsView.authoredBy', { name: name() })}
     >
       <Show when={avatarUrl()}>
         {(url) => (
@@ -511,8 +522,11 @@ export function GithubPullRequestPills(props: {
           props.entity.metadata.hasConflicts
         }
       >
-        <Pill class="text-failure" title="The branch conflicts with its base">
-          Conflicts
+        <Pill
+          class="text-failure"
+          title={t('reviewsView.stageConflictsDescription')}
+        >
+          {t('reviewsView.stageConflicts')}
         </Pill>
       </Show>
       <Show
@@ -534,7 +548,7 @@ export function GithubPullRequestPills(props: {
             largestChanges() === 'additions' && 'font-semibold'
           )}
         >
-          +{numberFormatter.format(additions())}
+          +{additions().toLocaleString(formatLocale())}
         </span>
         <span
           class={cn(
@@ -542,12 +556,12 @@ export function GithubPullRequestPills(props: {
             largestChanges() === 'deletions' && 'font-semibold'
           )}
         >
-          −{numberFormatter.format(deletions())}
+          −{deletions().toLocaleString(formatLocale())}
         </span>
       </Pill>
       <Pill class="text-ink-muted tabular-nums">
         <ChatCircle class="size-3 shrink-0" />
-        {numberFormatter.format(props.entity.metadata.comments.length)}
+        {props.entity.metadata.comments.length.toLocaleString(formatLocale())}
       </Pill>
       <PrAgentSessionsChip url={props.entity.metadata.url} />
     </>

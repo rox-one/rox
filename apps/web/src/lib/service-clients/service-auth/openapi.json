@@ -4798,6 +4798,468 @@
         }
       }
     },
+    "/session/device/complete": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "The new device asks whether it was let in; the first ask after the\napproval sets its session.",
+        "operationId": "complete_device_sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteDeviceSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSignInState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/email_code": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Asks the person's signed-in devices to let this one in, in place of the\npasskey. Needs the session the emailed code earned. Asking again answers\nthe same number.",
+        "operationId": "ask_device_sign_in",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCodeDeviceRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/link": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Creates the one-time code a signed-in device shows as a QR code.",
+        "operationId": "create_device_link",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/link/claim": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Spends a scanned code and asks the signed-in device about this one.",
+        "operationId": "claim_device_link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceLinkCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimedDeviceLink"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/link/owner": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Names the account a scanned code belongs to, before the person joins it.",
+        "operationId": "read_device_link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceLinkCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkOwner"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/requests": {
+      "get": {
+        "tags": ["session::device_sign_in"],
+        "summary": "The new devices that wait for the caller's answer.",
+        "operationId": "list_device_sign_ins",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRequests"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/requests/{id}/approve": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Lets a waiting device in. The device collects its session with [`complete`].",
+        "operationId": "approve_device_sign_in",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The waiting request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/device/requests/{id}/decline": {
+      "post": {
+        "tags": ["session::device_sign_in"],
+        "summary": "Refuses a waiting device.",
+        "operationId": "decline_device_sign_in",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The waiting request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/session/login/{session_code}": {
       "get": {
         "tags": ["session::session_login"],
@@ -6123,6 +6585,88 @@
           },
           "503": {
             "description": "The period is too long to add up in time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team/consumption/recent": {
+      "get": {
+        "tags": ["team"],
+        "summary": "What the caller's own team consumed lately, by hour or day, by resource and\nby person. Only the team's owner, signed in themselves, gets it: it names\npeople and what each of them used.",
+        "operationId": "get_team_recent_consumption",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "description": "The last 24 hours, 7 days or 30 days, up to now.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "How far back to look.",
+              "enum": ["24h", "7d", "30d"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamRecentConsumption"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The window is too long to add up in time",
             "content": {
               "application/json": {
                 "schema": {
@@ -9124,6 +9668,88 @@
         }
       }
     },
+    "/user/consumption": {
+      "get": {
+        "tags": ["user"],
+        "summary": "What the caller consumed lately, by hour or day and by resource, with cost\nat model prices. It counts their usage on every team and on none. Only the\nperson themselves gets it, not a program with their credential.",
+        "operationId": "get_own_consumption",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "description": "The last 24 hours, 7 days or 30 days, up to now.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "How far back to look.",
+              "enum": ["24h", "7d", "30d"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnRecentConsumption"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The window is too long to add up in time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/user/daily-brief": {
       "get": {
         "tags": ["user"],
@@ -11593,6 +12219,24 @@
           }
         }
       },
+      "ClaimedDeviceLink": {
+        "type": "object",
+        "required": ["secret", "match_code", "expires_at"],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "match_code": {
+            "type": "string",
+            "description": "The number both devices show."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Only this device knows it; [`complete`] asks for it."
+          }
+        }
+      },
       "CodexConfigRequest": {
         "type": "object",
         "description": "Explicit remote environment for future Codex sessions.",
@@ -11721,6 +12365,15 @@
         "type": "string",
         "description": "Device authorization state visible to its initiating user.",
         "enum": ["pending", "connected", "expired", "failed"]
+      },
+      "CompleteDeviceSignInRequest": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": ["string", "null"],
+            "description": "The secret from the claimed QR code. A device that used an emailed\ncode leaves it out: its registration session cookie names it."
+          }
+        }
       },
       "CompleteRegistrationRequest": {
         "type": "object",
@@ -12652,6 +13305,99 @@
           }
         }
       },
+      "DeviceLink": {
+        "type": "object",
+        "required": ["request_id", "code", "expires_at"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "One-time code for the QR code."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The request the new device will make by claiming the code."
+          }
+        }
+      },
+      "DeviceLinkCode": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code read from the QR code."
+          }
+        }
+      },
+      "DeviceLinkOwner": {
+        "type": "object",
+        "description": "Whom a QR code signs in, so nobody joins a stranger's account unaware.",
+        "required": ["display_name"],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "DeviceRequest": {
+        "type": "object",
+        "required": ["id", "match_code", "created_at", "expires_at"],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "match_code": {
+            "type": "string",
+            "description": "The number both devices show."
+          },
+          "user_agent": {
+            "type": ["string", "null"],
+            "description": "The new device's `User-Agent`, as it sent it."
+          }
+        }
+      },
+      "DeviceRequests": {
+        "type": "object",
+        "required": ["requests"],
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRequest"
+            }
+          }
+        }
+      },
+      "DeviceSignInState": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceSignInStatus"
+          }
+        }
+      },
+      "DeviceSignInStatus": {
+        "type": "string",
+        "enum": ["waiting", "signed_in", "declined", "expired"]
+      },
       "DisableMemberReport": {
         "type": "object",
         "description": "Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.",
@@ -12673,6 +13419,20 @@
             "type": "integer",
             "description": "Server-side harness registrations and their token records revoked by this action.",
             "minimum": 0
+          }
+        }
+      },
+      "EmailCodeDeviceRequest": {
+        "type": "object",
+        "required": ["match_code", "expires_at"],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "match_code": {
+            "type": "string",
+            "description": "The number both devices show."
           }
         }
       },
@@ -14638,6 +15398,25 @@
           }
         }
       },
+      "MemberRecentConsumption": {
+        "type": "object",
+        "description": "Someone's part of a team's recent consumption.",
+        "required": ["userId", "seat", "used"],
+        "properties": {
+          "seat": {
+            "$ref": "#/components/schemas/MemberSeat",
+            "description": "Whether they still are on the team."
+          },
+          "used": {
+            "$ref": "#/components/schemas/Consumption",
+            "description": "What they used while they were on the team."
+          },
+          "userId": {
+            "type": "string",
+            "description": "Who."
+          }
+        }
+      },
       "MemberSeat": {
         "type": "string",
         "description": "Whether someone is still on the team.",
@@ -14775,6 +15554,35 @@
           }
         ],
         "description": "A merge's actual state, including accepted work and queue admission."
+      },
+      "OwnRecentConsumption": {
+        "type": "object",
+        "description": "What one person consumed lately, on every team and on none.",
+        "required": ["window", "step", "since", "readAt", "used"],
+        "properties": {
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this was read. Later usage isn't in it."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The first instant counted."
+          },
+          "step": {
+            "$ref": "#/components/schemas/RecentStep",
+            "description": "What `used.steps` are."
+          },
+          "used": {
+            "$ref": "#/components/schemas/RecentBreakdown",
+            "description": "What they used."
+          },
+          "window": {
+            "$ref": "#/components/schemas/RecentWindow",
+            "description": "How far back it goes."
+          }
+        }
       },
       "OwnerTimeZone": {
         "type": "object",
@@ -15451,6 +16259,41 @@
             "description": "The accepted operation handle."
           }
         }
+      },
+      "RecentBreakdown": {
+        "type": "object",
+        "description": "The same consumption three ways: `steps` and `resources` each add up to\n`total`.",
+        "required": ["total", "steps", "resources"],
+        "properties": {
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceConsumption"
+            },
+            "description": "By resource, the most expensive first."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepConsumption"
+            },
+            "description": "By hour or day, oldest first, without those nothing was used in."
+          },
+          "total": {
+            "$ref": "#/components/schemas/Consumption",
+            "description": "The whole window."
+          }
+        }
+      },
+      "RecentStep": {
+        "type": "string",
+        "description": "How wide the parts of a window are, in UTC.",
+        "enum": ["hour", "day"]
+      },
+      "RecentWindow": {
+        "type": "string",
+        "description": "How far back to look.",
+        "enum": ["24h", "7d", "30d"]
       },
       "RedeemGtmInviteLinkRequest": {
         "type": "object",
@@ -16135,6 +16978,22 @@
           }
         ],
         "description": "One status a staff member set. The newest is the current status."
+      },
+      "StepConsumption": {
+        "type": "object",
+        "description": "The consumption of one step of a window.",
+        "required": ["start", "used"],
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the UTC hour or day starts. The first one may start before the\nwindow and then holds only what is in the window."
+          },
+          "used": {
+            "$ref": "#/components/schemas/Consumption",
+            "description": "What was used in it."
+          }
+        }
       },
       "StripeSessionResponse": {
         "type": "object",
@@ -17390,6 +18249,47 @@
         "description": "Team plans",
         "enum": ["idea", "pre_seed", "seed", "series_a", "growth"]
       },
+      "TeamRecentConsumption": {
+        "type": "object",
+        "description": "A team's recent consumption, for its owner.",
+        "required": ["window", "step", "since", "readAt", "used", "members"],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberRecentConsumption"
+            },
+            "description": "Everyone who used something, the most tokens first. They add up to the\nteam."
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this was read. Later usage isn't in it."
+          },
+          "recordedSince": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Since when it is recorded who is on the team. Earlier usage can't be\ntold apart from people's own and isn't counted."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The first instant counted."
+          },
+          "step": {
+            "$ref": "#/components/schemas/RecentStep",
+            "description": "What `used.steps` are."
+          },
+          "used": {
+            "$ref": "#/components/schemas/RecentBreakdown",
+            "description": "The whole team."
+          },
+          "window": {
+            "$ref": "#/components/schemas/RecentWindow",
+            "description": "How far back it goes."
+          }
+        }
+      },
       "TeamRole": {
         "type": "string",
         "description": "Ordered from least to most access top -> bottom",
@@ -17809,7 +18709,7 @@
         "properties": {
           "email": {
             "type": ["string", "null"],
-            "description": "The address to show and copy for this account. A person's is the\nemail their id carries; an agent teammate's is its mailbox address,\nand it has none until its mailbox is made. Never an address under\n`.invalid`, the placeholder an agent teammate's account is made with."
+            "description": "An address letters to this account may be sent to: an agent teammate's\nmailbox, once it is made, the Rox address of a person who chose to be\nwritten to at it, or the address someone without an account was invited\nby. A person who made no such choice has none here."
           },
           "first_name": {
             "type": ["string", "null"]
@@ -17823,6 +18723,10 @@
           },
           "last_name": {
             "type": ["string", "null"]
+          },
+          "shown_email": {
+            "type": ["string", "null"],
+            "description": "The address to show and copy for this account, which may take no mail.\nA person's is their Rox address, and they have none without a handle;\nan agent teammate's is its mailbox address. Never the email another\nperson signs in with, nor an address under `.invalid`, the placeholder\nan agent teammate's account is made with."
           },
           "status": {
             "$ref": "#/components/schemas/AccountStatus",

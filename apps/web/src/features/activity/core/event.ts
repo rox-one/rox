@@ -8,6 +8,7 @@ export type ActivityAction =
   | { kind: 'messaged' }
   | { kind: 'email-sent' }
   | { kind: 'call-started' }
+  | { kind: 'call-ended' }
   /** Someone answered a form; attributed to the respondent when signed in. */
   | { kind: 'responded' }
   | { kind: 'property-changed'; property: string; from: unknown; to: unknown }

@@ -157,7 +157,11 @@ export type ContactDirectoryHost = Pick<
 >;
 
 /** Already-resolved scalar labels, not entries in the global display-name store. */
-export function contactToUser(contact: ContactDirectoryFieldsFragment): IUser {
+export function contactToUser(
+  contact: Pick<ContactDirectoryFieldsFragment, 'userId' | 'email'> & {
+    name?: string | null;
+  }
+): IUser {
   return {
     id: contact.userId,
     email: contact.email,

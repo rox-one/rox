@@ -9,6 +9,9 @@ export function FormInput(props: {
   value: string;
   autoFocus?: boolean;
   autocomplete?: string;
+  inputMode?: 'email';
+  /** Names the field where its placeholder is the only text beside it. */
+  label?: string;
   onInput: (value: string) => void;
 }) {
   let inputEl: HTMLInputElement | undefined;
@@ -35,6 +38,9 @@ export function FormInput(props: {
       name={props.id}
       type={props.type ?? 'text'}
       placeholder={props.placeholder}
+      aria-label={props.label}
+      inputMode={props.inputMode}
+      autocapitalize={props.inputMode === 'email' ? 'none' : undefined}
       value={props.value}
       required={props.required ?? true}
       autocomplete={props.autocomplete ?? props.id}

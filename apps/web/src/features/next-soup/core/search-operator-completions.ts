@@ -42,6 +42,7 @@ const MAX_ROWS = 8;
 /** Someone `assignee:`, `author:` and `from:` can name. */
 export type SearchOperatorPerson = {
   id?: string;
+  /** The address they are shown by, or empty when there is none to show. */
   email: string;
   name?: string;
 };
@@ -204,6 +205,20 @@ export function searchPersonValueContinued(text: string):
 /** `value` as a token's value: quoted when it holds whitespace. */
 export const asSearchValue = (value: string) =>
   /\s/.test(value) ? `"${value}"` : value;
+
+/**
+ * What an operator names `person` by: their address, or their name when the
+ * address shown isn't the one their id carries, since a typed address finds
+ * the account signed in with it.
+ */
+export function searchPersonValue(person: SearchOperatorPerson): string {
+  const named =
+    person.id === undefined ||
+    person.id.toLowerCase() === `macro|${person.email.toLowerCase()}`;
+  return named || !person.name
+    ? person.email
+    : asSearchValue(nameAsTyped(person.name));
+}
 
 const startsWith = (candidate: string, typed: string) =>
   candidate.toLowerCase().startsWith(typed.toLowerCase());
@@ -375,7 +390,7 @@ function offeredRows(
       return people.map((person) => ({
         kind: 'person',
         person,
-        insert: `${continued.minus}${continued.name}:${person.email}`,
+        insert: `${continued.minus}${continued.name}:${searchPersonValue(person)}`,
         replaces: continued.typed,
       }));
     }
@@ -414,7 +429,7 @@ function offeredRows(
             kind: 'named' as const,
             name,
             person,
-            insert: `${name}:${person.email}`,
+            insert: `${name}:${searchPersonValue(person)}`,
             replaces,
           }))
         ),
@@ -444,7 +459,7 @@ function offeredRows(
               (person): SearchOperatorCompletion => ({
                 kind: 'person',
                 person,
-                insert: `${minus}${name}:${person.email}`,
+                insert: `${minus}${name}:${searchPersonValue(person)}`,
               })
             ),
           ];

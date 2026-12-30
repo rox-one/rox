@@ -62,7 +62,9 @@ test('changing the email after cleanup failure starts fresh verification', async
   await expect(
     page.getByRole('status', { name: 'Notifications' })
   ).toContainText('Local cleanup failed');
-  await page.getByRole('button', { name: 'Изменить почту', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Изменить почту', exact: true })
+    .click();
   await signInWithCode(page, 'second@example.com', 'aB3kX9mQ');
   await expect(
     page.getByRole('heading', {
@@ -148,7 +150,11 @@ test('a password account signs in with its password', async ({ page }) => {
     accounts: { 'demo@acme.com': { tutorialComplete: true } },
   });
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await page.getByPlaceholder('name@company.com').fill('demo@acme.com');
+  await page
+    .getByPlaceholder(
+      /^(name@company\.com|Email or username|Почта или имя пользователя)$/
+    )
+    .fill('demo@acme.com');
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await page.getByPlaceholder('Пароль').fill('hunter2');
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();

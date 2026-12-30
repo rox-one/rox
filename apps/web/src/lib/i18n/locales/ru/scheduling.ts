@@ -17,6 +17,11 @@ export default {
   couldNotCopyBookingLink: 'Не удалось скопировать ссылку для записи',
   createWithAgent: 'Создать с агентом',
   newButton: 'Создать',
+  loadingTabLinks: 'Загрузка ссылок для записи…',
+  loadingTabAvailability: 'Загрузка доступных часов…',
+  loadingTabBookings: 'Загрузка записей…',
+  loadingTabInsights: 'Загрузка аналитики…',
+  loadingTabPage: 'Загрузка страницы записи…',
   tabLinks: 'Ссылки для записи',
   tabLinksDescription:
     'Создайте ссылку, настройте доступность и принимайте записи на встречи.',

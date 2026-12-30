@@ -19,11 +19,11 @@ const CODE: &str = "Ab3dEf7h";
 struct RecordingMailer(Mutex<Vec<(String, String)>>);
 
 impl SignInCodeMailer for RecordingMailer {
-    async fn send_code(&self, email: &str, code: &str) -> anyhow::Result<()> {
+    async fn send_code(&self, recipient: Recipient<'_>, code: &str) -> anyhow::Result<()> {
         self.0
             .lock()
             .unwrap()
-            .push((email.to_owned(), code.to_owned()));
+            .push((recipient.account_email.to_owned(), code.to_owned()));
         Ok(())
     }
 }
@@ -103,7 +103,7 @@ async fn an_address_without_an_account_gets_no_account_and_no_code() {
         &fusionauth(&server),
         &unreachable_cache(),
         &mailer,
-        &email,
+        Recipient::same(&email),
         REDIRECT_URI,
         None,
     )
@@ -129,7 +129,7 @@ async fn a_failed_account_lookup_sends_nothing() {
         &fusionauth(&server),
         &unreachable_cache(),
         &mailer,
-        &email,
+        Recipient::same(&email),
         REDIRECT_URI,
         None,
     )
@@ -179,7 +179,7 @@ async fn an_address_with_an_account_is_emailed_a_code_it_can_redeem() {
         &fusionauth(&server),
         &cache,
         &mailer,
-        &email,
+        Recipient::same(&email),
         REDIRECT_URI,
         None,
     )

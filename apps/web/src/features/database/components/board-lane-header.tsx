@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import DotsIcon from '@icon/system/regular/dots-three.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
@@ -55,7 +56,7 @@ export function BoardLaneHeader(props: {
       </Show>
       <KanbanBoard.ColumnCount
         count={props.count}
-        aria-label={`${props.count} records`}
+        aria-label={t('databaseView.laneCount', { count: props.count })}
       />
       <span
         class="ml-auto flex shrink-0 items-center gap-0.5"
@@ -71,13 +72,13 @@ export function BoardLaneHeader(props: {
         <Show when={props.onAdd}>
           <Button
             variant="ghost"
-            aria-label={`Add record to ${props.label}`}
+            aria-label={t('databaseView.addToLane', { name: props.label })}
             tooltip={{
-              content: `Add record to ${props.label}`,
+              content: t('databaseView.addToLane', { name: props.label }),
               disabled: true,
             }}
             size="icon-xs"
-            title={`Add record to ${props.label}`}
+            title={t('databaseView.addToLane', { name: props.label })}
             onClick={props.onAdd}
           >
             <PlusIcon class="size-3.5" />
@@ -97,7 +98,12 @@ function LaneName(props: { option: EditableOption }) {
     rename: (current, label) =>
       current.editing.update(current.column.id, current.option.id, { label }),
     failureMessage: (failure) => databaseOpMessage(failure, 'this group'),
-    emptyName: { message: 'Enter a group name.', onBlur: 'cancel' },
+    emptyName: {
+      get message() {
+        return t('databaseView.enterGroupName');
+      },
+      onBlur: 'cancel',
+    },
     validate: (label, current) => {
       if (
         isDatabaseNameTaken(
@@ -107,12 +113,12 @@ function LaneName(props: { option: EditableOption }) {
             .map((entry) => entry.label)
         )
       )
-        return 'Another option already has this name.';
+        return t('databaseView.optionNameTaken');
       if (
         current.column.dataType === 'SELECT_NUMBER' &&
         inferDatabaseNumber(label) === undefined
       )
-        return 'Enter a number.';
+        return t('databaseView.optionNumber');
     },
     input: () => input,
     restoreFocus: () => trigger?.focus(),
@@ -128,7 +134,9 @@ function LaneName(props: { option: EditableOption }) {
           classList={{ invisible: !!rename.target() }}
           aria-hidden={rename.target() ? true : undefined}
           tabIndex={rename.target() ? -1 : 0}
-          aria-label={`Rename ${props.option.option.label}`}
+          aria-label={t('databaseView.renameGroup', {
+            name: props.option.option.label,
+          })}
           onClick={() => rename.begin(props.option)}
         >
           {rename.target()
@@ -141,7 +149,7 @@ function LaneName(props: { option: EditableOption }) {
           ref={input}
           value={rename.draft()}
           maxlength={200}
-          aria-label="Group name"
+          aria-label={t('databaseView.groupName')}
           aria-invalid={!!rename.error()}
           aria-describedby={rename.error() ? errorId : undefined}
           readOnly={rename.pending()}
@@ -196,9 +204,13 @@ function LaneColor(props: { option: EditableOption; children: JSX.Element }) {
     >
       <Popover.Trigger
         variant="ghost"
-        aria-label={`Change ${props.option.option.label} color`}
+        aria-label={t('databaseView.changeGroupColor', {
+          name: props.option.option.label,
+        })}
         tooltip={{
-          content: `Change ${props.option.option.label} color`,
+          content: t('databaseView.changeGroupColor', {
+            name: props.option.option.label,
+          }),
           disabled: true,
         }}
         as={Button}
@@ -209,7 +221,9 @@ function LaneColor(props: { option: EditableOption; children: JSX.Element }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content class="menu-surface z-action-menu w-56 p-2.5 text-xs outline-none">
-          <Popover.Title class="mb-2 font-medium">Group color</Popover.Title>
+          <Popover.Title class="mb-2 font-medium">
+            {t('databaseView.groupColor')}
+          </Popover.Title>
           <ColorSwatches
             size="sm"
             value={props.option.option.color}
@@ -225,7 +239,7 @@ function LaneColor(props: { option: EditableOption; children: JSX.Element }) {
           />
           <Show when={props.option.column.sharedOutsideDatabase}>
             <p class="mt-2 text-ink-muted">
-              Changes everywhere this property is used.
+              {t('databaseView.changesEverywhere')}
             </p>
           </Show>
           <Show when={error()}>
@@ -273,14 +287,16 @@ function LaneMenu(props: {
         <Dropdown.Trigger
           variant="ghost"
           size="icon-xs"
-          aria-label={`${props.label} lane menu`}
+          aria-label={t('databaseView.laneMenu', { name: props.label })}
         >
           <DotsIcon class="size-4" />
         </Dropdown.Trigger>
         <Dropdown.Content class="min-w-44" onCloseAutoFocus={finishMenuClose}>
           <Dropdown.Group>
             <Show when={props.onHide}>
-              <Dropdown.Item onSelect={props.onHide}>Hide lane</Dropdown.Item>
+              <Dropdown.Item onSelect={props.onHide}>
+                {t('databaseView.hideLane')}
+              </Dropdown.Item>
             </Show>
             <Show when={props.option}>
               <Dropdown.Item
@@ -290,7 +306,7 @@ function LaneMenu(props: {
                 }}
               >
                 <TrashIcon class="size-3.5" />
-                Delete group
+                {t('databaseView.deleteGroup')}
               </Dropdown.Item>
             </Show>
           </Dropdown.Group>
@@ -300,19 +316,18 @@ function LaneMenu(props: {
         open={confirming()}
         onOpenChange={setConfirming}
         pending={pending()}
-        title={`Delete “${props.label}”?`}
-        deleteLabel={pending() ? 'Deleting…' : 'Delete group'}
+        title={t('databaseView.deleteGroupTitle', { name: props.label })}
+        deleteLabel={
+          pending()
+            ? t('databaseView.deletingGroup')
+            : t('databaseView.deleteGroup')
+        }
         onDelete={() => fireAndForget(remove(), 'database')}
         body={
           <>
-            <p>
-              Cells using “{props.label}” will be cleared. Records will not be
-              deleted.
-            </p>
+            <p>{t('databaseView.deleteGroupBody', { name: props.label })}</p>
             <Show when={props.option?.column.sharedOutsideDatabase}>
-              <p class="mt-2">
-                This change affects everywhere this property is used.
-              </p>
+              <p class="mt-2">{t('databaseView.sharedGroupWarning')}</p>
             </Show>
           </>
         }

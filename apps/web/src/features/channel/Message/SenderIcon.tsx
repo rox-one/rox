@@ -5,18 +5,15 @@ import {
 } from '@core/component/firstPartyBotMark';
 import { UserCardTrigger } from '@core/component/UserCardTrigger';
 import { UserIcon } from '@core/component/UserIcon';
-import type { UserCardTarget } from '@core/component/userCardActions';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { useLiveBotSender } from '@queries/bots/profiles';
-import {
-  getBotDisplayName,
-  senderFromStorageId,
-} from '@queries/messages/message-sender';
+import { senderFromStorageId } from '@queries/messages/message-sender';
 import type { MessageSender } from '@service-storage/messages';
 import { cn } from '@ui';
 import { Match, Show, Switch } from 'solid-js';
 import { BotIcon } from './BotIcon';
 import { useMessage } from './context';
+import { agentSenderCard } from './sender-card';
 
 type SenderIconProps = {
   class?: string;
@@ -71,16 +68,7 @@ export function SenderIcon(props: SenderIconProps) {
 
   // An agent's avatar hovers like a person's, with the card that leads to its
   // settings. UserIcon gives people that card but draws bots without one.
-  const agentCard = (): UserCardTarget | undefined => {
-    const current = sender();
-    if (message().guest_name || current.type !== 'bot') return undefined;
-    return {
-      displayName:
-        getBotDisplayName(message().sender_id, current) ?? current.id,
-      id: message().sender_id,
-      photoUrl: current.avatar_url ?? undefined,
-    };
-  };
+  const agentCard = () => agentSenderCard(message(), sender());
 
   const avatar = () => (
     <Switch

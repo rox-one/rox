@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { type IUser, idToEmail, recipientEntityMapper } from '@core/user';
+import { getShownEmailFor } from '@core/user/displayName';
 import XIcon from '@icon/system/regular/x.svg';
 import { PropertyEntitySelector } from '@property/editors/selectors/PropertyEntitySelector';
 import { Button } from '@ui';
@@ -53,6 +54,10 @@ export function EventGuestRow(props: {
   guest: SelectedEventEditorGuest;
   children?: JSX.Element;
 }) {
+  // A guest with an account is shown by their Rox address; the invitation
+  // still goes to the one the event holds.
+  const email = () =>
+    getShownEmailFor(guestKey(props.guest), guestEmail(props.guest));
   return (
     <div class="flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-ink touch:min-h-11">
       <UserIcon
@@ -64,10 +69,10 @@ export function EventGuestRow(props: {
       />
       <div class="min-w-0 flex-1 truncate text-sm">
         {guestDisplayName(props.guest)}
-        <Show when={guestDisplayName(props.guest) !== guestEmail(props.guest)}>
+        <Show when={email() && guestDisplayName(props.guest) !== email()}>
           {/* An en space is the 0.5em gap; unlike a margin, Safari's truncated-text tooltip keeps it. */}
           {' '}
-          <span class="text-ink-muted">{guestEmail(props.guest)}</span>
+          <span class="text-ink-muted">{email()}</span>
         </Show>
       </div>
       {props.children}

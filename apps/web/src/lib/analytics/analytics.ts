@@ -64,7 +64,12 @@ const FLAG_ENVIRONMENT_PROPERTY = 'environment' as const;
 /** PostHog group type for team analytics; server events send the same key. */
 const TEAM_GROUP_TYPE = 'team' as const;
 
-function getEnvironment(): 'dev' | 'prod' | 'unknown' {
+/**
+ * A self-hosted release is a local-only build in development mode, so `local`
+ * is checked first. The same word its servers and flag requests send.
+ */
+function getEnvironment(): 'local' | 'dev' | 'prod' | 'unknown' {
+  if (isLocalOnly()) return 'local';
   if (PROD_MODE_ENV) return 'prod';
   if (DEV_MODE_ENV) return 'dev';
   return 'unknown';
@@ -176,10 +181,7 @@ function setFlagEnvironment(
   instance: Pick<PostHog, 'setPersonPropertiesForFlags'>
 ) {
   instance.setPersonPropertiesForFlags(
-    // Local stack bundles say `local`, as local backends do.
-    {
-      [FLAG_ENVIRONMENT_PROPERTY]: isLocalOnly() ? 'local' : getEnvironment(),
-    },
+    { [FLAG_ENVIRONMENT_PROPERTY]: getEnvironment() },
     false
   );
 }
@@ -210,6 +212,10 @@ const initializePosthog = (instance: PostHog) => {
     // PostHog captures utm_* and click ids on its own. `signup_flow` is added
     // on the mobile-email desktop link so that path is its own campaign field.
     custom_campaign_params: ['signup_flow'],
+    // A self-hosted site takes its flags from the code, not from PostHog. The
+    // `/flags` request also skips `before_send`, so it would carry the team's
+    // name and the first page's URL as they are.
+    advanced_disable_flags: isLocalOnly(),
     // Runs before the first `/flags` request.
     loaded: setFlagEnvironment,
     prepare_external_dependency_script: (script) => {
@@ -241,11 +247,13 @@ const initializePosthog = (instance: PostHog) => {
         cr.properties = hashEmailsDeep(cr.properties);
         if (cr.$set) cr.$set = hashEmailsDeep(cr.$set);
         if (cr.$set_once) cr.$set_once = hashEmailsDeep(cr.$set_once);
-        cr.properties.env = DEV_MODE_ENV
-          ? 'DEV'
-          : PROD_MODE_ENV
-            ? 'PROD'
-            : 'LOCAL';
+        cr.properties.env = isLocalOnly()
+          ? 'LOCAL'
+          : DEV_MODE_ENV
+            ? 'DEV'
+            : PROD_MODE_ENV
+              ? 'PROD'
+              : 'LOCAL';
       }
 
       if (cr?.event !== '$exception') return cr;
@@ -272,7 +280,10 @@ const tryInitialize = (callback: VoidFunction) => {
 const createAnalytics = () => {
   const posthog = new PostHog();
 
-  const disabled = import.meta.env.DEV === true;
+  // `DEV` is also true in a self-hosted release: any bundle that talks to a
+  // same-origin backend keeps it (`defineEnv` in vite.base.ts). There the
+  // PostHog key decides. The Vite dev server never has one (`defineEnv` too).
+  const disabled = import.meta.env.DEV === true && !posthogSettings();
   // Meta can submit events through hidden frames. Native navigation handlers
   // can mistake those loads for external links and open the system browser.
   // The production pixel stays off dev, preview, and staging hosts even when

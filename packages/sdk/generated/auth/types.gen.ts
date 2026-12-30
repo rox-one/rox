@@ -276,6 +276,18 @@ export type ClaimHandleResponse = {
     handle: string;
 };
 
+export type ClaimedDeviceLink = {
+    expires_at: string;
+    /**
+     * The number both devices show.
+     */
+    match_code: string;
+    /**
+     * Only this device knows it; [`complete`] asks for it.
+     */
+    secret: string;
+};
+
 /**
  * Explicit remote environment for future Codex sessions.
  */
@@ -384,6 +396,14 @@ export type CodexLoginStart = {
  * Device authorization state visible to its initiating user.
  */
 export type CodexLoginState = 'pending' | 'connected' | 'expired' | 'failed';
+
+export type CompleteDeviceSignInRequest = {
+    /**
+     * The secret from the claimed QR code. A device that used an emailed
+     * code leaves it out: its registration session cookie names it.
+     */
+    secret?: string | null;
+};
 
 /**
  * Request payload for `POST /auth/registration/complete`.
@@ -1107,6 +1127,57 @@ export type DesktopSignInTokenRequest = {
     code_verifier: string;
 };
 
+export type DeviceLink = {
+    /**
+     * One-time code for the QR code.
+     */
+    code: string;
+    expires_at: string;
+    /**
+     * The request the new device will make by claiming the code.
+     */
+    request_id: string;
+};
+
+export type DeviceLinkCode = {
+    /**
+     * The code read from the QR code.
+     */
+    code: string;
+};
+
+/**
+ * Whom a QR code signs in, so nobody joins a stranger's account unaware.
+ */
+export type DeviceLinkOwner = {
+    display_name: string;
+    handle?: string | null;
+};
+
+export type DeviceRequest = {
+    created_at: string;
+    expires_at: string;
+    id: string;
+    /**
+     * The number both devices show.
+     */
+    match_code: string;
+    /**
+     * The new device's `User-Agent`, as it sent it.
+     */
+    user_agent?: string | null;
+};
+
+export type DeviceRequests = {
+    requests: Array<DeviceRequest>;
+};
+
+export type DeviceSignInState = {
+    status: DeviceSignInStatus;
+};
+
+export type DeviceSignInStatus = 'waiting' | 'signed_in' | 'declined' | 'expired';
+
 /**
  * Honest result of disabling a member: remote mailbox and laptop-file work remain gaps.
  */
@@ -1123,6 +1194,14 @@ export type DisableMemberReport = {
      * Server-side harness registrations and their token records revoked by this action.
      */
     server_records_revoked: number;
+};
+
+export type EmailCodeDeviceRequest = {
+    expires_at: string;
+    /**
+     * The number both devices show.
+     */
+    match_code: string;
 };
 
 /**
@@ -2496,6 +2575,24 @@ export type MemberDisk = {
 };
 
 /**
+ * Someone's part of a team's recent consumption.
+ */
+export type MemberRecentConsumption = {
+    /**
+     * Whether they still are on the team.
+     */
+    seat: MemberSeat;
+    /**
+     * What they used while they were on the team.
+     */
+    used: Consumption;
+    /**
+     * Who.
+     */
+    userId: string;
+};
+
+/**
  * Whether someone is still on the team.
  */
 export type MemberSeat = 'current' | 'former';
@@ -2570,6 +2667,32 @@ export type MergeGithubPullRequestRequest = {
  */
 export type MergeGithubPullRequestResponse = GithubAsyncMergeResult & {
     pullRequest?: null | EnrichedGithubPullRequest;
+};
+
+/**
+ * What one person consumed lately, on every team and on none.
+ */
+export type OwnRecentConsumption = {
+    /**
+     * When this was read. Later usage isn't in it.
+     */
+    readAt: string;
+    /**
+     * The first instant counted.
+     */
+    since: string;
+    /**
+     * What `used.steps` are.
+     */
+    step: RecentStep;
+    /**
+     * What they used.
+     */
+    used: RecentBreakdown;
+    /**
+     * How far back it goes.
+     */
+    window: RecentWindow;
 };
 
 /**
@@ -3068,6 +3191,35 @@ export type ReadGithubPullRequestMergeStatus = {
      */
     uuid: string;
 };
+
+/**
+ * The same consumption three ways: `steps` and `resources` each add up to
+ * `total`.
+ */
+export type RecentBreakdown = {
+    /**
+     * By resource, the most expensive first.
+     */
+    resources: Array<ResourceConsumption>;
+    /**
+     * By hour or day, oldest first, without those nothing was used in.
+     */
+    steps: Array<StepConsumption>;
+    /**
+     * The whole window.
+     */
+    total: Consumption;
+};
+
+/**
+ * How wide the parts of a window are, in UTC.
+ */
+export type RecentStep = 'hour' | 'day';
+
+/**
+ * How far back to look.
+ */
+export type RecentWindow = '24h' | '7d' | '30d';
 
 /**
  * Request body to redeem a link.
@@ -3578,6 +3730,21 @@ export type StatusUpdate = SystemStatus & {
      * The staff member who set it.
      */
     userId: string;
+};
+
+/**
+ * The consumption of one step of a window.
+ */
+export type StepConsumption = {
+    /**
+     * When the UTC hour or day starts. The first one may start before the
+     * window and then holds only what is in the window.
+     */
+    start: string;
+    /**
+     * What was used in it.
+     */
+    used: Consumption;
 };
 
 /**
@@ -4506,6 +4673,42 @@ export type TeamMemberBotLimit = {
 export type TeamPlan = 'idea' | 'pre_seed' | 'seed' | 'series_a' | 'growth';
 
 /**
+ * A team's recent consumption, for its owner.
+ */
+export type TeamRecentConsumption = {
+    /**
+     * Everyone who used something, the most tokens first. They add up to the
+     * team.
+     */
+    members: Array<MemberRecentConsumption>;
+    /**
+     * When this was read. Later usage isn't in it.
+     */
+    readAt: string;
+    /**
+     * Since when it is recorded who is on the team. Earlier usage can't be
+     * told apart from people's own and isn't counted.
+     */
+    recordedSince?: string | null;
+    /**
+     * The first instant counted.
+     */
+    since: string;
+    /**
+     * What `used.steps` are.
+     */
+    step: RecentStep;
+    /**
+     * The whole team.
+     */
+    used: RecentBreakdown;
+    /**
+     * How far back it goes.
+     */
+    window: RecentWindow;
+};
+
+/**
  * Ordered from least to most access top -> bottom
  */
 export type TeamRole = 'member' | 'admin' | 'owner';
@@ -4829,10 +5032,10 @@ export type UserLinkResponse = {
 
 export type UserName = {
     /**
-     * The address to show and copy for this account. A person's is the
-     * email their id carries; an agent teammate's is its mailbox address,
-     * and it has none until its mailbox is made. Never an address under
-     * `.invalid`, the placeholder an agent teammate's account is made with.
+     * An address letters to this account may be sent to: an agent teammate's
+     * mailbox, once it is made, the Rox address of a person who chose to be
+     * written to at it, or the address someone without an account was invited
+     * by. A person who made no such choice has none here.
      */
     email?: string | null;
     first_name?: string | null;
@@ -4842,6 +5045,14 @@ export type UserName = {
      */
     is_agent?: boolean;
     last_name?: string | null;
+    /**
+     * The address to show and copy for this account, which may take no mail.
+     * A person's is their Rox address, and they have none without a handle;
+     * an agent teammate's is its mailbox address. Never the email another
+     * person signs in with, nor an address under `.invalid`, the placeholder
+     * an agent teammate's account is made with.
+     */
+    shown_email?: string | null;
     /**
      * Whether the account can still act. A removed agent teammate's account
      * is deactivated: it stays, with what it shared, but answers nothing.
@@ -6903,6 +7114,187 @@ export type DesktopSignInTokenResponses = {
 
 export type DesktopSignInTokenResponse = DesktopSignInTokenResponses[keyof DesktopSignInTokenResponses];
 
+export type CompleteDeviceSignInData = {
+    body: CompleteDeviceSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/session/device/complete';
+};
+
+export type CompleteDeviceSignInErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    502: ErrorResponse;
+};
+
+export type CompleteDeviceSignInError = CompleteDeviceSignInErrors[keyof CompleteDeviceSignInErrors];
+
+export type CompleteDeviceSignInResponses = {
+    200: DeviceSignInState;
+};
+
+export type CompleteDeviceSignInResponse = CompleteDeviceSignInResponses[keyof CompleteDeviceSignInResponses];
+
+export type AskDeviceSignInData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/device/email_code';
+};
+
+export type AskDeviceSignInErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type AskDeviceSignInError = AskDeviceSignInErrors[keyof AskDeviceSignInErrors];
+
+export type AskDeviceSignInResponses = {
+    200: EmailCodeDeviceRequest;
+};
+
+export type AskDeviceSignInResponse = AskDeviceSignInResponses[keyof AskDeviceSignInResponses];
+
+export type CreateDeviceLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/device/link';
+};
+
+export type CreateDeviceLinkErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type CreateDeviceLinkError = CreateDeviceLinkErrors[keyof CreateDeviceLinkErrors];
+
+export type CreateDeviceLinkResponses = {
+    200: DeviceLink;
+};
+
+export type CreateDeviceLinkResponse = CreateDeviceLinkResponses[keyof CreateDeviceLinkResponses];
+
+export type ClaimDeviceLinkData = {
+    body: DeviceLinkCode;
+    path?: never;
+    query?: never;
+    url: '/session/device/link/claim';
+};
+
+export type ClaimDeviceLinkErrors = {
+    410: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ClaimDeviceLinkError = ClaimDeviceLinkErrors[keyof ClaimDeviceLinkErrors];
+
+export type ClaimDeviceLinkResponses = {
+    200: ClaimedDeviceLink;
+};
+
+export type ClaimDeviceLinkResponse = ClaimDeviceLinkResponses[keyof ClaimDeviceLinkResponses];
+
+export type ReadDeviceLinkData = {
+    body: DeviceLinkCode;
+    path?: never;
+    query?: never;
+    url: '/session/device/link/owner';
+};
+
+export type ReadDeviceLinkErrors = {
+    410: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ReadDeviceLinkError = ReadDeviceLinkErrors[keyof ReadDeviceLinkErrors];
+
+export type ReadDeviceLinkResponses = {
+    200: DeviceLinkOwner;
+};
+
+export type ReadDeviceLinkResponse = ReadDeviceLinkResponses[keyof ReadDeviceLinkResponses];
+
+export type ListDeviceSignInsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/session/device/requests';
+};
+
+export type ListDeviceSignInsErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListDeviceSignInsError = ListDeviceSignInsErrors[keyof ListDeviceSignInsErrors];
+
+export type ListDeviceSignInsResponses = {
+    200: DeviceRequests;
+};
+
+export type ListDeviceSignInsResponse = ListDeviceSignInsResponses[keyof ListDeviceSignInsResponses];
+
+export type ApproveDeviceSignInData = {
+    body?: never;
+    path: {
+        /**
+         * The waiting request
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/session/device/requests/{id}/approve';
+};
+
+export type ApproveDeviceSignInErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ApproveDeviceSignInError = ApproveDeviceSignInErrors[keyof ApproveDeviceSignInErrors];
+
+export type ApproveDeviceSignInResponses = {
+    204: void;
+};
+
+export type ApproveDeviceSignInResponse = ApproveDeviceSignInResponses[keyof ApproveDeviceSignInResponses];
+
+export type DeclineDeviceSignInData = {
+    body?: never;
+    path: {
+        /**
+         * The waiting request
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/session/device/requests/{id}/decline';
+};
+
+export type DeclineDeviceSignInErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeclineDeviceSignInError = DeclineDeviceSignInErrors[keyof DeclineDeviceSignInErrors];
+
+export type DeclineDeviceSignInResponses = {
+    204: void;
+};
+
+export type DeclineDeviceSignInResponse = DeclineDeviceSignInResponses[keyof DeclineDeviceSignInResponses];
+
 export type SessionLoginData = {
     body?: never;
     path: {
@@ -7446,6 +7838,37 @@ export type GetTeamConsumptionResponses = {
 };
 
 export type GetTeamConsumptionResponse = GetTeamConsumptionResponses[keyof GetTeamConsumptionResponses];
+
+export type GetTeamRecentConsumptionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * How far back to look.
+         */
+        window: '24h' | '7d' | '30d';
+    };
+    url: '/team/consumption/recent';
+};
+
+export type GetTeamRecentConsumptionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * The window is too long to add up in time
+     */
+    503: ErrorResponse;
+};
+
+export type GetTeamRecentConsumptionError = GetTeamRecentConsumptionErrors[keyof GetTeamRecentConsumptionErrors];
+
+export type GetTeamRecentConsumptionResponses = {
+    200: TeamRecentConsumption;
+};
+
+export type GetTeamRecentConsumptionResponse = GetTeamRecentConsumptionResponses[keyof GetTeamRecentConsumptionResponses];
 
 export type PatchTeamCrmSettingsData = {
     body: PatchTeamCrmSettingsRequest;
@@ -8550,6 +8973,37 @@ export type AgentSetupResponses = {
 };
 
 export type AgentSetupResponse2 = AgentSetupResponses[keyof AgentSetupResponses];
+
+export type GetOwnConsumptionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * How far back to look.
+         */
+        window: '24h' | '7d' | '30d';
+    };
+    url: '/user/consumption';
+};
+
+export type GetOwnConsumptionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * The window is too long to add up in time
+     */
+    503: ErrorResponse;
+};
+
+export type GetOwnConsumptionError = GetOwnConsumptionErrors[keyof GetOwnConsumptionErrors];
+
+export type GetOwnConsumptionResponses = {
+    200: OwnRecentConsumption;
+};
+
+export type GetOwnConsumptionResponse = GetOwnConsumptionResponses[keyof GetOwnConsumptionResponses];
 
 export type GetDailyBriefData = {
     body?: never;

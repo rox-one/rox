@@ -73,9 +73,9 @@ export default {
     'По умолчанию профиль закрыт. Закрытый профиль видите только вы.',
   profileHideWarning:
     'Скрытие профиля не отзывает отдельно выданные приглашения, ссылки доступа и членство в командах.',
-  profileShowRoxEmailLabel: 'Показывать всем адрес @rox.one',
+  profileShowRoxEmailLabel: 'Получать письма на адрес @rox.one',
   profileShowRoxEmailNotice:
-    'Его увидят в профиле, приложении, письмах и уведомлениях вместо адреса входа. Если выключить, адрес всё равно можно угадать по вашему @handle.',
+    'Адрес появится на публичной странице, и письма вам из Rox пойдут на него. В приложении люди всегда видят его вместо адреса входа.',
   profileAllowIndexingLabel: 'Разрешить индексацию поисковиками',
   profileAllowIndexingDesc:
     'По умолчанию установлено noindex — поисковики не индексируют страницу.',
@@ -116,6 +116,12 @@ export default {
   securitySessionLastActive: 'Последняя активность: {{date}}',
   securityRevokeSession: 'Завершить сессию',
   securityRevokeOtherSessions: 'Завершить остальные сессии',
+  securitySessionsDesc:
+    'Здесь видны и подключённые приложения, и устройства, с которых вы вышли меньше месяца назад. Завершённая сессия может проработать ещё до часа.',
+  securitySessionsUnavailable:
+    'Не удалось загрузить другие устройства. Обновите страницу или войдите заново.',
+  securityRevokeSessionFailed:
+    'Не удалось подтвердить завершение сессии. Проверьте список и попробуйте ещё раз.',
   securityRecoveryDesc:
     'Сохраните резервный passkey на втором устройстве для безопасного восстановления.',
   securityRecoveryReady: 'Резервный ключ настроен',
@@ -246,6 +252,15 @@ export default {
   teamWorkspaceNoApplications: 'Новых заявок на вступление нет.',
   teamWorkspaceApprove: 'Одобрить',
   teamWorkspaceReject: 'Отклонить',
+  teamWorkspaceErrorInvite:
+    'Эта ссылка-приглашение больше не действует. Попросите новую.',
+  teamWorkspaceErrorHandle: 'Этот адрес команды занят или недоступен.',
+  teamWorkspaceErrorInTeam: 'Вы уже состоите в команде.',
+  teamWorkspaceErrorApplicantInTeam:
+    'Этот человек уже состоит в другой команде.',
+  teamWorkspaceErrorBilling:
+    'У команды подключена оплата, поэтому одобрить заявку здесь нельзя. Пригласите человека по почте.',
+  teamWorkspaceErrorGeneric: 'Что-то пошло не так. Попробуйте ещё раз.',
   teamWorkspaceDriveSection: 'Общий диск команды',
   teamWorkspaceDriveBase: 'Базовая квота команды (10 ГБ)',
   teamWorkspaceDriveContributions: 'Суммарный вклад участников',
@@ -302,6 +317,7 @@ export default {
   securityPasskeyCount: 'Ключей passkey: {{count}}',
   securitySessionCount: 'Устройств со входом: {{count}}',
   heroDiskLabel: 'Диск',
+  heroTokensLabel: 'Токены за 30 дней',
   storageUsedOf: '{{used}} из {{total}}',
   storageOfTotal: 'из {{total}}',
   storageMeterLabel: 'Занятое место',

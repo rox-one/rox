@@ -1,5 +1,6 @@
 import { throwOnErr } from '@core/util/result';
 import { authServiceClient } from '@service-auth/client';
+import type { RecentWindow } from '@service-auth/generated/schemas/recentWindow';
 import { queryOptions, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
 import { teamKeys } from './keys';
@@ -46,4 +47,31 @@ export function useTeamConsumptionQuery(
   request: Accessor<TeamConsumptionRequest | undefined>
 ) {
   return useQuery(() => teamConsumptionQueryOptions(request()));
+}
+
+const teamRecentConsumptionQueryOptions = (
+  teamId: string | undefined,
+  window: RecentWindow
+) =>
+  queryOptions({
+    queryKey: teamKeys.recentConsumption(teamId ?? '', window).queryKey,
+    queryFn: ({ signal }) =>
+      throwOnErr(() =>
+        authServiceClient.getTeamRecentConsumption(window, { signal })
+      ),
+    enabled: teamId !== undefined,
+    staleTime: STALE_MS,
+    retry: false,
+    throwOnError: false,
+  });
+
+/**
+ * What the viewer's current team consumed lately, for its owner. `teamId` must
+ * be that team. Nothing is read while it is undefined.
+ */
+export function useTeamRecentConsumptionQuery(
+  teamId: Accessor<string | undefined>,
+  window: Accessor<RecentWindow>
+) {
+  return useQuery(() => teamRecentConsumptionQueryOptions(teamId(), window()));
 }

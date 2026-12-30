@@ -26,7 +26,8 @@ repository. Never use a personal key (`phx_…`) here; the site build refuses on
 - All traces with an error or longer than two seconds are kept, and a tenth of
   the rest. Metrics are all kept.
 
-A self-hosted stack runs as `ENVIRONMENT=local`, so filter by `local` in PostHog.
+A self-hosted stack runs as `ENVIRONMENT=local`, and its site calls itself
+`local` too, so filter by `local` in PostHog.
 
 ## Feature flags
 
@@ -36,7 +37,8 @@ server key, check that the servers read flags from the internal service
 (`FEATURE_FLAGS_SOURCE=flagpig` and `OVERRIDE_FLAG_PIG_URL`). A server build
 without that setting takes flags from PostHog: don't give it the key.
 
-The site falls back to the defaults in its code for flags the project lacks.
+A self-hosted site never asks PostHog for flags. It uses the defaults in its
+code, the same with and without a key.
 
 ## Turn it on
 
@@ -64,6 +66,10 @@ Do the steps one at a time and check each before the next.
    ```
 
    `--posthog-host` changes the region; the default is `https://us.i.posthog.com`.
+
+   The key being in `dist` does not prove that the site reports. Open the build
+   in a browser and check that requests to the PostHog host leave the page. Give
+   a build you only try out a made-up key.
 
 Add the compose file to whatever starts the stack on boot. With
 `--remove-orphans` a start without it removes the collector; the services keep

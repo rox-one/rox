@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { getShownEmail } from '@core/user/displayName';
-import { tryRoxId } from '@core/user/roxId';
+import { roxIdToEmail, tryRoxId } from '@core/user/roxId';
+import { isPlaceholderAddress } from '@core/user/shown-email';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import * as EmailValidator from 'email-validator';
@@ -30,10 +31,13 @@ export function useMeetingTeammatesSource(
         (member): MeetingInvitePerson[] => {
           const id = tryRoxId(member.user_id);
           if (!id || id.toLowerCase() === viewerId.toLowerCase()) return [];
+          // Invited by id, so someone with no address to show is offered too.
           const email = getShownEmail(id) ?? '';
-          const emailKey = email.toLowerCase();
-          if (!EmailValidator.validate(email) || seen.has(emailKey)) return [];
-          seen.add(emailKey);
+          const account = roxIdToEmail(id).toLowerCase();
+          if (!EmailValidator.validate(email || account) || seen.has(account))
+            return [];
+          if (!email && isPlaceholderAddress(account)) return [];
+          seen.add(account);
           return [{ id, email, name: displayName(id) || email }];
         }
       );

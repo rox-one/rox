@@ -1,11 +1,15 @@
+import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { Show } from 'solid-js';
-import { entryCopy } from './entry-copy';
 import { AuthButton, FormError, FormInput } from './form-fields';
+
+const emailOrUsername = () => t('deviceSignIn.emailOrUsername');
 
 export function EmailForm(props: {
   email: string;
+  /** Sign-in also takes a username; a new account needs an address. */
+  acceptsUsername: boolean;
   password: string;
   passwordRequired: boolean;
   sending: boolean;
@@ -15,7 +19,6 @@ export function EmailForm(props: {
   onSubmit: () => void;
   onBack?: () => void;
 }) {
-  const copy = () => entryCopy();
   return (
     <form
       class="flex flex-col gap-3"
@@ -26,8 +29,13 @@ export function EmailForm(props: {
     >
       <FormInput
         id="email"
-        type="email"
-        placeholder="name@company.com"
+        type={props.acceptsUsername ? 'text' : 'email'}
+        inputMode="email"
+        autocomplete={props.acceptsUsername ? 'username' : 'email'}
+        label={props.acceptsUsername ? emailOrUsername() : undefined}
+        placeholder={
+          props.acceptsUsername ? emailOrUsername() : 'name@company.com'
+        }
         value={props.email}
         onInput={props.onEmailInput}
       />
@@ -35,7 +43,7 @@ export function EmailForm(props: {
         <FormInput
           id="password"
           type="password"
-          placeholder={copy().passwordPlaceholder}
+          placeholder={t('signIn.passwordPlaceholder')}
           value={props.password}
           onInput={props.onPasswordInput}
         />
@@ -44,8 +52,8 @@ export function EmailForm(props: {
       <AuthButton
         type="submit"
         disabled={props.sending}
-        aria-label={copy().continue}
-        title={copy().continue}
+        aria-label={t('signIn.continue')}
+        title={t('signIn.continue')}
       >
         <ArrowRight class="size-6 shrink-0" aria-hidden="true" />
       </AuthButton>
@@ -53,8 +61,8 @@ export function EmailForm(props: {
         <AuthButton
           variant="ghost"
           onClick={props.onBack}
-          aria-label={copy().back}
-          title={copy().back}
+          aria-label={t('signIn.back')}
+          title={t('signIn.back')}
         >
           <ArrowLeft class="size-6 shrink-0" aria-hidden="true" />
         </AuthButton>

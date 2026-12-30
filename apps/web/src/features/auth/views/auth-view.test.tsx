@@ -3,11 +3,25 @@ import { resolve } from 'node:path';
 import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { AuthIntent } from '../context/auth-context';
 import type { FakeAuthWorld } from '../tests/fake-auth-context';
 import { renderWithFakeAuth } from '../tests/render';
 import { AuthView, type SignupJourneySlots } from './auth-view';
+
+/** Sign-in also takes a username, so its field says so. */
+const EMAIL_FIELD =
+  /^(name@company\.com|Email or username|Почта или имя пользователя)$/;
+beforeEach(() => setInterfaceLanguage('en'));
+afterAll(() => setInterfaceLanguage('ru'));
 
 afterEach(() => {
   cleanup();
@@ -92,7 +106,7 @@ const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 // Stepper swaps steps on the next frame, so each step is awaited.
 const typeEmail = async (value: string) => {
-  fireEvent.input(await screen.findByPlaceholderText('name@company.com'), {
+  fireEvent.input(await screen.findByPlaceholderText(EMAIL_FIELD), {
     target: { value },
   });
   const handle = screen.queryByPlaceholderText('your-name');
@@ -509,7 +523,7 @@ describe('email sign-in', () => {
     expect(changeBtn.className).toContain('border-0');
     expect(changeBtn.className).toContain('bg-transparent');
     click('Change email');
-    await screen.findByPlaceholderText('name@company.com');
+    await screen.findByPlaceholderText(EMAIL_FIELD);
     click('Back to sign in');
     await screen.findByRole('button', { name: 'Continue with email' });
   });
@@ -565,31 +579,18 @@ describe('email sign-in', () => {
 });
 
 describe('canonical sign-in screen contract (R-00..R-11)', () => {
-  afterEach(() => {
+  it('switches language without losing the active sign-in step', async () => {
     setInterfaceLanguage('ru');
-  });
-
-  it('renders canonical RU/EN headings, untranslated tagline, RoxMark cover, arrow-only buttons, Lapis light, and zero forbidden copy', async () => {
-    setInterfaceLanguage('ru');
-    const { fake } = setup();
-    void fake;
-
-    // R-03 & R-11: Russian heading with translate="no"
+    setup();
     const h1 = screen.getByRole('heading', { level: 1 });
-    expect(h1.textContent?.trim()).toBe('Welcome to Rox');
+    expect(h1.textContent?.trim()).toBe('Добро пожаловать в Rox');
     expect(h1.getAttribute('translate')).toBe('no');
 
-    // R-04 & R-11: Exact untranslated English tagline from OMP spec with translate="no"
-    const expectedTagline =
-      'One workspace - for you, agents and teams. AI-native and 2027-ready. Engineered for speed and security in Rust. Open source & free.';
-    const findTagline = () =>
-      screen.getByText(
-        (_content, element) =>
-          element?.tagName === 'P' &&
-          element.textContent?.replace(/\s+/g, ' ').trim() === expectedTagline
-      );
-    const tagline = findTagline();
-    expect(tagline.getAttribute('translate')).toBe('no');
+    const tagline = screen.getByText(/Общее пространство для вас/).closest('p');
+    expect(tagline?.getAttribute('translate')).toBe('no');
+    expect(tagline?.textContent).toContain(
+      'Быстрая и безопасная работа благодаря Rust.'
+    );
 
     // R-02: The decorative entry animation must not be announced over the heading.
     const mark = document.querySelector('svg.rox-mark-cover');
@@ -602,29 +603,29 @@ describe('canonical sign-in screen contract (R-00..R-11)', () => {
 
     // Initial LoginPicker button is arrow-only with accessible label
     const pickerEmailBtn = screen.getByRole('button', {
-      name: 'Continue with email',
+      name: 'Продолжить с почтой',
     });
     expect(pickerEmailBtn.textContent?.trim()).toBe('');
     expect(pickerEmailBtn.getAttribute('aria-label')).toBe(
-      'Continue with email'
+      'Продолжить с почтой'
     );
-    expect(pickerEmailBtn.getAttribute('title')).toBe('Continue with email');
+    expect(pickerEmailBtn.getAttribute('title')).toBe('Продолжить с почтой');
     expect(pickerEmailBtn.querySelectorAll('svg')).toHaveLength(1);
 
     // Advance to email step and verify R-05, R-06, R-07, R-08
-    click('Continue with email');
-    await screen.findByPlaceholderText('name@company.com');
+    click('Продолжить с почтой');
+    await screen.findByPlaceholderText(EMAIL_FIELD);
 
-    const continueBtn = screen.getByRole('button', { name: 'Continue' });
+    const continueBtn = screen.getByRole('button', { name: 'Продолжить' });
     expect(continueBtn.textContent?.trim()).toBe('');
-    expect(continueBtn.getAttribute('aria-label')).toBe('Continue');
-    expect(continueBtn.getAttribute('title')).toBe('Continue');
+    expect(continueBtn.getAttribute('aria-label')).toBe('Продолжить');
+    expect(continueBtn.getAttribute('title')).toBe('Продолжить');
     expect(continueBtn.querySelectorAll('svg')).toHaveLength(1);
 
-    const backBtn = screen.getByRole('button', { name: 'Back to sign in' });
+    const backBtn = screen.getByRole('button', { name: 'Вернуться ко входу' });
     expect(backBtn.textContent?.trim()).toBe('');
-    expect(backBtn.getAttribute('aria-label')).toBe('Back to sign in');
-    expect(backBtn.getAttribute('title')).toBe('Back to sign in');
+    expect(backBtn.getAttribute('aria-label')).toBe('Вернуться ко входу');
+    expect(backBtn.getAttribute('title')).toBe('Вернуться ко входу');
     expect(backBtn.querySelectorAll('svg')).toHaveLength(1);
     expect(backBtn.className).toContain('bg-transparent');
     expect(backBtn.className).toContain('border-0');
@@ -636,13 +637,14 @@ describe('canonical sign-in screen contract (R-00..R-11)', () => {
       /The open source workspace|Рабочее пространство с открытым исходным кодом|Продолжая|соглашаетесь|модифицированная версия|modified version|macro-inc\/macro|одноразов|one-time code/i
     );
 
-    // R-03 & R-04 & R-11: English locale keeps tagline untranslated and updates lang
     setInterfaceLanguage('en');
     expect(document.documentElement.lang).toBe('en');
+    expect(tagline?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'One workspace - for you, agents and teams. AI-native and 2027-ready. Engineered for speed and security in Rust. Open source & free.'
+    );
     expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).toBe(
       'Welcome to Rox'
     );
-    expect(findTagline()).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Back to sign in' })
@@ -799,7 +801,7 @@ describe('desktop sign-up', () => {
       signupJourney: (slots) => <Journey {...slots} />,
     });
     expect(screen.getByTestId('showing-email').textContent).toBe('false');
-    expect(screen.queryByPlaceholderText('name@company.com')).toBeNull();
+    expect(screen.queryByPlaceholderText(EMAIL_FIELD)).toBeNull();
     click('Connect work email');
     expect(screen.queryByTestId('signed-in')).toBeNull();
     await googleSignup;

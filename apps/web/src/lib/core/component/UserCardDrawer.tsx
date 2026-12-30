@@ -1,4 +1,5 @@
 import { AgentRuntime } from '@app/features/runtime-sharing/views/AgentRuntime';
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import { getShownEmailFor, isAgentAccount, tryRoxId } from '@core/user';
@@ -49,7 +50,7 @@ export function UserCardDrawer() {
     >
       <MobileDrawer.Portal>
         <MobileDrawer.Overlay />
-        <MobileDrawer.Content aria-label="Profile">
+        <MobileDrawer.Content aria-label={t('userCard.profile')}>
           <MobileDrawer.Handle />
           {/* The target outlives the close so the sheet animates out with its
               contents rather than emptying first. */}

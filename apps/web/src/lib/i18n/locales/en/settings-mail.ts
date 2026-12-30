@@ -46,6 +46,14 @@ export default {
   accountsDescription: 'Connect email accounts and manage their sync with Rox.',
   mailAccounts: 'Mail accounts',
   loadingAccounts: 'Loading accounts',
+  createLabel: 'Create label “{{name}}”',
+  deleteLabel: 'Delete label “{{name}}”',
+  blockSender: 'Block {{sender}}',
+  unblockSender: 'Unblock {{sender}}',
+  operationRetry:
+    '{{action}}: Waiting to retry. Check that this inbox is connected and the change is allowed in your mailbox.',
+  operationPending: '{{action}}: Waiting for mailbox confirmation.',
+  aliasFallback: "Aliases without a signature use the inbox's.",
   signatures: 'Signatures',
   signaturesDescription:
     'Create a signature for each email account and preview it before sending.',

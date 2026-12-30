@@ -17,6 +17,7 @@ import {
   canOpenInNewTab,
   openInNewTab,
 } from '@components/app/tab-layout/open-in-new-tab';
+import { RoxMark } from '@core/component/RoxMark';
 import { USE_MACRO_PR_SUMMARY_BLOCK } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { getActiveCommandsFromScope } from '@core/hotkey/getCommands';
@@ -35,7 +36,6 @@ import { lazyNamed } from '@core/util/lazyNamed';
 import { createSelectionAnchor } from '@core/util/selection-anchor';
 import { type EntityData, isGithubPrEntity } from '@entity';
 import { EntitySelectionBadge } from '@entity/components/EntitySelectionBadge';
-import { RoxMark } from '@core/component/RoxMark';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import { useDatabaseDiscoverySync } from '@queries/storage/databases';
 import {
@@ -362,7 +362,7 @@ export function CommandMenuInner(props: CommandMenuInnerProps) {
             >
               <Suspense
                 fallback={
-                  <Skeleton.Root label="Opening composer">
+                  <Skeleton.Root label={t('commandMenu.openingComposer')}>
                     <Skeleton.Box radius="lg" class="h-20 w-full" />
                   </Skeleton.Root>
                 }
@@ -407,7 +407,7 @@ function CommandComposerMenu(
   registerHotkey({
     scopeId,
     hotkey: 'escape',
-    description: 'Close command menu',
+    description: () => t('commandMenu.closeCommandMenu'),
     runWithInputFocused: true,
     hide: true,
     keyDownHandler: (event) => {
@@ -1065,7 +1065,7 @@ function CommandSearchMenu(
                 }}
               >
                 <Tabs
-                  aria-label="Result categories"
+                  aria-label={t('commandMenu.resultCategories')}
                   size="sm"
                   options={categoryTabs()}
                   value={categoryFilter()}

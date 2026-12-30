@@ -8,6 +8,7 @@ use chrono::Utc;
 use maud::html;
 use rox_cache_client::RoxCache;
 use rox_middleware::tracking::ClientIp;
+use rox_user_id::handle::MailboxHandle;
 use tracing::Instrument;
 
 use url::Url;
@@ -15,11 +16,15 @@ use url::Url;
 use super::sso::{is_allowed_original_url, redact_original_url_for_logging};
 use crate::{
     api::{
-        context::ApiContext, middleware::rate_limit::RATE_LIMIT_ENABLED,
-        new_session::is_email_blocked, signup_policy::signup_forbidden_response,
-        utils::default_redirect_url, webhooks::user::create_user_webhook::revert_unconfirmed_agent,
+        context::ApiContext,
+        middleware::rate_limit::RATE_LIMIT_ENABLED,
+        new_session::{ensure_may_sign_in, is_email_blocked},
+        signup_policy::signup_forbidden_response,
+        utils::default_redirect_url,
+        webhooks::user::create_user_webhook::revert_unconfirmed_agent,
     },
     generate_password::generate_random_password,
+    outbound::device_sign_in::profile_of_handle,
     service::owner_directory::authorize_signup,
     service::user::email_code_signup::email_code_signup_data,
     service::user::email_code_signup_ceiling::admit_new_address,
@@ -255,7 +260,7 @@ pub async fn handler(
                 let handle = req.handle.as_deref().ok_or_else(|| {
                     (StatusCode::BAD_REQUEST, "handle is required for signup").into_response()
                 })?;
-                let handle = rox_user_id::handle::MailboxHandle::parse(handle).map_err(|_| {
+                let handle = MailboxHandle::parse(handle).map_err(|_| {
                     (StatusCode::BAD_REQUEST, "invalid or reserved handle").into_response()
                 })?;
                 if handle_is_taken(&ctx.db, &handle, &lowercase_email)
@@ -328,7 +333,7 @@ pub async fn handler(
         &ctx.auth_client,
         &ctx.rox_cache_client,
         ctx.ses_client.as_ref(),
-        &lowercase_email,
+        Recipient::same(&lowercase_email),
         return_page.as_str(),
         req.referral_code.as_deref(),
     )
@@ -357,7 +362,7 @@ pub async fn handler(
 /// it, or its address belongs to or is held for another person.
 async fn handle_is_taken(
     db: &sqlx::PgPool,
-    handle: &rox_user_id::handle::MailboxHandle,
+    handle: &MailboxHandle,
     email: &str,
 ) -> anyhow::Result<bool> {
     Ok(
@@ -385,19 +390,42 @@ enum SendCodeError {
     Send(#[source] anyhow::Error),
 }
 
+/// Whose code it is and under which address it is redeemed.
+#[derive(Clone, Copy)]
+pub(crate) struct Recipient<'a> {
+    /// What the person typed: the code is filed under it, and the email links
+    /// back to it.
+    pub typed: &'a str,
+    /// The address the account signs in with, where the code is sent. It
+    /// differs from `typed` when the person typed their username.
+    pub account_email: &'a str,
+}
+
+impl<'a> Recipient<'a> {
+    pub(crate) fn same(email: &'a str) -> Self {
+        Self {
+            typed: email,
+            account_email: email,
+        }
+    }
+}
+
 /// Emails a sign-in code.
 pub(crate) trait SignInCodeMailer: Sync {
-    fn send_code(&self, email: &str, code: &str)
-    -> impl Future<Output = anyhow::Result<()>> + Send;
+    fn send_code(
+        &self,
+        recipient: Recipient<'_>,
+        code: &str,
+    ) -> impl Future<Output = anyhow::Result<()>> + Send;
 }
 
 /// Rox's own message through the configured email transport (SES in dev and
 /// prod, SMTP when configured), not FusionAuth's mailer.
 impl SignInCodeMailer for ses_client::Ses {
-    async fn send_code(&self, email: &str, code: &str) -> anyhow::Result<()> {
+    async fn send_code(&self, recipient: Recipient<'_>, code: &str) -> anyhow::Result<()> {
         let subject = format!("Ваш код для входа в Rox: {code}");
-        let html = render_passwordless_email_html(email, code);
-        self.send_email(OTP_EMAIL_FROM, email, &subject, &html)
+        let html = render_passwordless_email_html(recipient.typed, code);
+        self.send_email(OTP_EMAIL_FROM, recipient.account_email, &subject, &html)
             .await
     }
 }
@@ -408,20 +436,20 @@ async fn send_code(
     auth_client: &FusionAuthClient,
     codes: &RoxCache,
     mailer: &impl SignInCodeMailer,
-    email: &str,
+    recipient: Recipient<'_>,
     redirect_uri: &str,
     referral_code: Option<&str>,
 ) -> Result<String, SendCodeError> {
     let code = auth_client
-        .start_passwordless_login(email, redirect_uri, referral_code)
+        .start_passwordless_login(recipient.account_email, redirect_uri, referral_code)
         .await
         .map_err(SendCodeError::Start)?;
     codes
-        .set_passwordless_login_code(email, &code)
+        .set_passwordless_login_code(recipient.typed, &code)
         .await
         .map_err(SendCodeError::Store)?;
     mailer
-        .send_code(email, &code)
+        .send_code(recipient, &code)
         .await
         .map_err(SendCodeError::Send)?;
     Ok(code)
@@ -463,11 +491,14 @@ async fn send_code_if_account_exists(
     auth_client: &FusionAuthClient,
     codes: &RoxCache,
     mailer: &impl SignInCodeMailer,
-    email: &str,
+    recipient: Recipient<'_>,
     redirect_uri: &str,
     referral_code: Option<&str>,
 ) -> Result<ExistingAccountCode, ExistingAccountCodeError> {
-    match auth_client.get_user_id_by_email(email).await {
+    match auth_client
+        .get_user_id_by_email(recipient.account_email)
+        .await
+    {
         Ok(_) => {}
         Err(FusionAuthClientError::UserDoesNotExist) => return Ok(ExistingAccountCode::NoAccount),
         Err(e) => return Err(ExistingAccountCodeError::Lookup(e)),
@@ -476,12 +507,39 @@ async fn send_code_if_account_exists(
         auth_client,
         codes,
         mailer,
-        email,
+        recipient,
         redirect_uri,
         referral_code,
     )
     .await?;
     Ok(ExistingAccountCode::Sent)
+}
+
+/// The address behind a username, which arrives as `username@rox.one`. `None`
+/// when `typed` is an account's own address, names nobody, or names someone
+/// who may not sign in this way: the request then ends as it would for the
+/// typed address.
+async fn username_owner(ctx: &ApiContext, typed: &str) -> Option<String> {
+    let username = MailboxHandle::from_email_address(typed)?;
+    match ctx.auth_client.get_user_id_by_email(typed).await {
+        Err(FusionAuthClientError::UserDoesNotExist) => {}
+        Ok(_) | Err(_) => return None,
+    }
+    let profile = profile_of_handle(&ctx.db, &username)
+        .await
+        .inspect_err(|e| tracing::error!(error=?e, "unable to look up a username"))
+        .ok()??;
+    let email = profile.strip_prefix("macro|").unwrap_or(&profile);
+    let email = email.to_lowercase();
+    let managed = ctx
+        .auth_client
+        .lookup_identity_provider(&email)
+        .await
+        .inspect_err(|_| tracing::error!("unable to look up identity providers"))
+        .ok()?
+        .is_some();
+    let may_sign_in = !managed && ensure_may_sign_in(&ctx.db, &email).await.is_ok();
+    may_sign_in.then_some(email)
 }
 
 /// Runs a sign-in-only request after it is answered, so neither the answer
@@ -499,11 +557,16 @@ fn spawn_code_for_existing_account(
     );
     ctx.sign_in_code_tasks.clone().spawn(
         async move {
+            let owner = username_owner(&ctx, &email).await;
+            let recipient = Recipient {
+                typed: &email,
+                account_email: owner.as_deref().unwrap_or(&email),
+            };
             match send_code_if_account_exists(
                 &ctx.auth_client,
                 &ctx.rox_cache_client,
                 ctx.ses_client.as_ref(),
-                &email,
+                recipient,
                 return_page.as_str(),
                 req.referral_code.as_deref(),
             )
@@ -512,7 +575,8 @@ fn spawn_code_for_existing_account(
                 Ok(outcome) => {
                     tracing::Span::current().record("outcome", <&'static str>::from(outcome));
                     if outcome == ExistingAccountCode::Sent && !req.is_agent {
-                        revert_unconfirmed_agent(&ctx, &format!("macro|{email}"), &email).await;
+                        let email = recipient.account_email;
+                        revert_unconfirmed_agent(&ctx, &format!("macro|{email}"), email).await;
                     }
                 }
                 Err(e) => {

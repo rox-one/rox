@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
 
@@ -14,7 +15,7 @@ export function registerHomeComposerEnter(
   registerHotkey({
     hotkey: 'enter',
     scopeId,
-    description: 'Focus Chat Input',
+    description: () => t('settingsShortcuts.focusChat'),
     hotkeyToken: TOKENS.block.focus,
     hide: true,
     keyDownHandler: (event) => {

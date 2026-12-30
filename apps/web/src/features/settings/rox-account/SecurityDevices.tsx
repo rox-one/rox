@@ -1,3 +1,4 @@
+import { ConnectDeviceSettings } from '@app/features/device-sign-in/connect-device-settings';
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import DeviceIcon from '@icon/system/regular/device-mobile-speaker.svg';
@@ -20,6 +21,7 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
+import type { ScopeRequestContext } from './api';
 import { QueryNotice } from './QueryNotice';
 import {
   formatSecurityDate,
@@ -27,7 +29,7 @@ import {
   sessionDescription,
   sessionTitle,
 } from './session-display';
-import type { SecurityDevicesSnapshot } from './types';
+import type { ActiveSessionItem, SecurityDevicesSnapshot } from './types';
 
 /** The one-line verdict on the account's protection, before the details. */
 function ProtectionSummary(props: { passkeys: number; sessions: number }) {
@@ -84,6 +86,7 @@ export function SecurityDevices() {
   const [renameDraft, setRenameDraft] = useScopedDraft(() => '');
   const [busy, setBusy] = createSignal(false);
   const [addFailed, setAddFailed] = useScopedDraft(() => false);
+  const [endFailed, setEndFailed] = useScopedDraft(() => false);
 
   const handleAddPasskey = async () => {
     const label = newPasskeyName().trim() || 'Backup Passkey';
@@ -167,18 +170,30 @@ export function SecurityDevices() {
     }
   };
 
-  const handleRevokeSession = async (sessionId: string) => {
+  /** Ends sessions with `end`, then keeps those `stays` names in the list. */
+  const endSessions = async (
+    end: (context: ScopeRequestContext) => Promise<void>,
+    stays: (session: ActiveSessionItem) => boolean
+  ) => {
     const current = query.data();
     if (!current || busy()) return;
     setBusy(true);
+    setEndFailed(false);
     const req = scope.beginScopedRequest();
+    const isCurrent = () =>
+      !req.context.signal.aborted && scope.scopeEpoch() === req.epoch;
     try {
-      await scope.client().revokeSession(req.context, sessionId);
-      if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
+      await end(req.context);
+      if (isCurrent()) {
         query.mutateLocal({
           ...current,
-          sessions: current.sessions.filter((s) => s.id !== sessionId),
+          sessions: current.sessions.filter(stays),
         });
+      }
+    } catch {
+      if (isCurrent()) {
+        setEndFailed(true);
+        query.refetch();
       }
     } finally {
       req.finish();
@@ -186,24 +201,17 @@ export function SecurityDevices() {
     }
   };
 
-  const handleRevokeOtherSessions = async () => {
-    const current = query.data();
-    if (!current || busy()) return;
-    setBusy(true);
-    const req = scope.beginScopedRequest();
-    try {
-      await scope.client().revokeOtherSessions(req.context);
-      if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        query.mutateLocal({
-          ...current,
-          sessions: current.sessions.filter((s) => s.current),
-        });
-      }
-    } finally {
-      req.finish();
-      setBusy(false);
-    }
-  };
+  const handleRevokeSession = (sessionId: string) =>
+    endSessions(
+      (context) => scope.client().revokeSession(context, sessionId),
+      (session) => session.id !== sessionId
+    );
+
+  const handleRevokeOtherSessions = () =>
+    endSessions(
+      (context) => scope.client().revokeOtherSessions(context),
+      (session) => session.current
+    );
 
   return (
     <SettingsPage
@@ -232,6 +240,8 @@ export function SecurityDevices() {
                 passkeys={data().passkeys.length}
                 sessions={data().sessions.length}
               />
+
+              <ConnectDeviceSettings onConnected={query.refetch} />
 
               <SettingsSection title={t('roxAccount.securitySignInSection')}>
                 <SettingsCard>
@@ -377,6 +387,7 @@ export function SecurityDevices() {
 
               <SettingsSection
                 title={t('roxAccount.securitySessionsSection')}
+                description={t('roxAccount.securitySessionsDesc')}
                 actions={
                   <Show
                     when={data().sessions.some((session) => !session.current)}
@@ -398,6 +409,16 @@ export function SecurityDevices() {
                 }
               >
                 <SettingsCard>
+                  <Show when={endFailed()}>
+                    <p role="alert" class="px-4 py-2 text-sm text-ink">
+                      {t('roxAccount.securityRevokeSessionFailed')}
+                    </p>
+                  </Show>
+                  <Show when={data().sessionsUnavailable}>
+                    <p role="note" class="px-4 py-2 text-sm text-ink-muted">
+                      {t('roxAccount.securitySessionsUnavailable')}
+                    </p>
+                  </Show>
                   <For each={data().sessions}>
                     {(session) => (
                       <IntegrationRow

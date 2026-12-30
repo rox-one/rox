@@ -202,9 +202,13 @@ files:
   - apps/web/src/features/onboarding/components/**
   - apps/web/src/features/onboarding/views/**
   - apps/web/src/features/auth/primitives/**
+  - apps/web/src/features/device-sign-in/primitives/**
   - apps/web/src/features/auth/components/**
+  - apps/web/src/features/device-sign-in/components/**
   - apps/web/src/features/auth/views/**
+  - apps/web/src/features/device-sign-in/views/**
   - apps/web/src/features/auth/queries/**
+  - apps/web/src/features/device-sign-in/queries/**
   - apps/web/src/features/block-form/context/**
   - apps/web/src/features/block-form/queries/**
   - apps/web/src/features/block-form/primitives/**

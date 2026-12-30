@@ -38,6 +38,7 @@ import { useChannelDirectory } from '@core/context/channels';
 import { useQuickAccess } from '@core/context/quickAccess';
 import { useAddInboxFlow } from '@core/email-link';
 import { recipientEntityMapper } from '@core/user/combinedRecipient';
+import { hiddenAddressName } from '@core/user/displayName';
 import { encodeBase64UrlUtf8 } from '@core/util/base64';
 import {
   assertQueryAccount,
@@ -194,6 +195,7 @@ export function createInputActions(
       inboxes: email.accounts.inboxes(),
       names: {
         userId,
+        person: hiddenAddressName,
         tag: (id) => tagOptions.optionsById().get(id)?.label,
         channel: (id) =>
           searchChannels().find((channel) => channel.id === id)?.label,

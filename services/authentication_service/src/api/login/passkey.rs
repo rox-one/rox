@@ -23,6 +23,7 @@ use uuid::Uuid;
 use crate::{
     api::{
         context::{ApiContext, AuthorizationService},
+        session::device_sign_in::withdraw_email_code_request,
         utils::{
             clear_legacy_domain_session_cookies, clear_registration_session_cookie,
             create_access_token_cookie, create_refresh_token_cookie,
@@ -142,7 +143,7 @@ fn authenticates_by_cookie(parts: &mut Parts) -> bool {
 
 /// Best-effort owner reporting for passkey sign-in outcomes. Never blocks the
 /// request and never changes its result; failures are only logged.
-pub(super) fn note_signin(
+pub(in crate::api) fn note_signin(
     db: &sqlx::PgPool,
     source: &'static str,
     kind: &str,
@@ -232,7 +233,7 @@ pub(super) fn map_webauthn_error(err: WebAuthnError) -> Response {
     }
 }
 
-fn registration_session_token(cookies: &Cookies) -> Option<String> {
+pub(in crate::api) fn registration_session_token(cookies: &Cookies) -> Option<String> {
     cookies
         .get(ROX_REGISTRATION_SESSION_COOKIE)
         .map(|c| c.value().to_owned())
@@ -1207,6 +1208,7 @@ pub(in crate::api) async fn assert_passkey(
         .await
         .map_err(map_webauthn_error)?;
 
+    let held_token = registration_session_token(&cookies);
     let issued_access_token = upgrade_registration_session(
         &cookies,
         &email,
@@ -1228,6 +1230,10 @@ pub(in crate::api) async fn assert_passkey(
     // Only a session upgrade is an interactive login; a bare assertion (for
     // example a step-up check) is not recorded as one.
     if session_upgraded {
+        if let Some(token) = held_token {
+            // The signed-in devices were asked about this one as well.
+            withdraw_email_code_request(&ctx, &token).await;
+        }
         note_signin(
             &ctx.db,
             "passkey_assert",

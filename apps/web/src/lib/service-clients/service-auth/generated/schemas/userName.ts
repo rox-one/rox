@@ -8,10 +8,10 @@ import type { AccountStatus } from './accountStatus.ts';
 
 export interface UserName {
   /**
-   * The address to show and copy for this account. A person's is the
-   * email their id carries; an agent teammate's is its mailbox address,
-   * and it has none until its mailbox is made. Never an address under
-   * `.invalid`, the placeholder an agent teammate's account is made with.
+   * An address letters to this account may be sent to: an agent teammate's
+   * mailbox, once it is made, the Rox address of a person who chose to be
+   * written to at it, or the address someone without an account was invited
+   * by. A person who made no such choice has none here.
    * @nullable
    */
   email?: string | null;
@@ -22,6 +22,15 @@ export interface UserName {
   is_agent?: boolean;
   /** @nullable */
   last_name?: string | null;
+  /**
+   * The address to show and copy for this account, which may take no mail.
+   * A person's is their Rox address, and they have none without a handle;
+   * an agent teammate's is its mailbox address. Never the email another
+   * person signs in with, nor an address under `.invalid`, the placeholder
+   * an agent teammate's account is made with.
+   * @nullable
+   */
+  shown_email?: string | null;
   /**
    * Whether the account can still act. A removed agent teammate's account
    * is deactivated: it stays, with what it shared, but answers nothing.
