@@ -211,7 +211,7 @@ impl XmlFormatter for GuestTextFormatter {
             .display_name
             .as_deref()
             .map(str::trim)
-            .filter(|name| !name.is_empty());
+            .filter(|name| !name.is_empty() && user.user_id.as_bot().is_none());
         match (name, user.user_id.as_user()) {
             (Some(name), _) => write!(f, "@{name}"),
             (None, Some(account)) => write!(f, "@{}", account.email_part().local_part()),

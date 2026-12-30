@@ -192,9 +192,10 @@ SOURCE_KEPT_RE = re.compile(
     r"""\bMacro/(?=[A-Z])|\bMacro block |\bMacro Archive\b|\bMacro Support\b|"""
     r"""\bMacro API error\b|\b(?:type|name) 'Macro\b|\binstanceof Macro\b|\bMacro comes from the SDK\b|"""
     r"""\bEdited in Macro: |\bparagraph added in Macro\b|"""
-    # The class imported or declared in text, and the title starter documents had,
+    # The class imported or declared in text, and the titles starter documents had,
     # which their ids are made from.
-    r"""`Macro` client\b|\bimport ?\{ ?Macro ?\}|\btype Macro =|\bMacro how to guide\b"""
+    r"""`Macro` client\b|\bimport ?\{ ?Macro ?\}|\btype Macro =|\bMacro how to guide\b|"""
+    r"""\bHow we use tasks at Macro\b"""
 )
 SQL_RE = re.compile(r"\b(?:SELECT\b[\s\S]*\bFROM|INSERT INTO|UPDATE\b[\s\S]*\bSET|DELETE FROM)\b|^\s*--", re.MULTILINE)
 # What the API reference says about a status or a group of endpoints.

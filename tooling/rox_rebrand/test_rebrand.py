@@ -823,6 +823,7 @@ checksum = "unchanged-third-party-checksum"
             "const hint = 'import { Macro } from \"@rox-one/sdk\"';\n",
             "const folder = 'Macro Archive';\n",
             "const channel = 'Macro Support x someone';\n",
+            'const TITLE: &str = "How we use tasks at Macro";\n',
         ):
             self.assertEqual(rename_visible_name("services/example/src/a.ts", text), text)
 

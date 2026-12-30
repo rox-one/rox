@@ -263,6 +263,8 @@ fn references_reach_guests_as_names_without_ids() {
         "\"collapsed\":false}</m-document-mention> ",
         "<m-user-mention>{\"userId\":\"macro|author@example.com\",",
         "\"email\":\"author@example.com\"}</m-user-mention> ",
+        "<m-user-mention>{\"userId\":\"bot|00000000-0000-0000-0000-00000000a9e7\",",
+        "\"email\":\"Macro Coder\",\"displayName\":\"Macro Coder\"}</m-user-mention> ",
         "<m-link>{\"url\":\"https://example.com/a\",\"text\":\"a link\",\"title\":\"\"}</m-link> ",
         "if a < b <m-image>{\"id\":\"secret\"}</m-image>",
         "<m-user-mention>{\"userId\":\"macro|broken@example.com\"",
@@ -270,7 +272,7 @@ fn references_reach_guests_as_names_without_ids() {
     assert_eq!(
         rewrite_quote_content(content, call, &senders, false).unwrap(),
         concat!(
-            "see Quick Call @author ",
+            "see Quick Call @author @Rox Coder ",
             "<m-link>{\"url\":\"https://example.com/a\",\"text\":\"a link\",\"title\":\"\"}</m-link> ",
             "if a < b ",
         )
