@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 358
 title: "fix(auth): list the devices a person is signed in on and sign them out"
 date: 2026-12-28
 area: auth
@@ -35,7 +35,7 @@ source: written
 
 # Account settings did not show or sign out other devices
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#358](https://github.com/rox-one/rox/pull/358)
 
 ## Symptom
 
