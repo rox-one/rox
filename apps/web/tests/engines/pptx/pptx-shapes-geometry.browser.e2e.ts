@@ -26,8 +26,8 @@ function outline(page: Page) {
 }
 
 /**
- * Adds a blank slide holding `shapes` (as an edit made elsewhere, which the
- * editor reloads) and shows it; returns its index and the shapes' ids.
+ * Adds a blank slide holding `shapes` (as an edit made elsewhere) and
+ * shows it; returns its index and the shapes' ids.
  */
 async function slideWith(page: Page, shapes: Box[]) {
   const layouts = (await outline(page)).layouts;
@@ -281,7 +281,7 @@ test('Edit Points on a rotated shape follows the pointer, and the menu exits', a
   const id = ids[0];
   await page.evaluate(
     async ({ index, id }) => {
-      // Turn and flip it (an edit made elsewhere, which the editor reloads).
+      // Turn and flip it (an edit made elsewhere).
       const deck = await window.pptxFixture.engine()?.outline();
       const slide = deck?.slides[index].id ?? 0;
       await window.pptxFixture.externalEdit([

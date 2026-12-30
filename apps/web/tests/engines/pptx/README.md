@@ -2,8 +2,7 @@
 
 This entry mounts the real `PptxEditor` with the wasm engine in its module
 worker, over decks from `crates/engines/pptx/pptx_engine/tests/corpus`. It loads no
-authentication, document storage, or product routes: saves are kept in memory
-and exposed to tests. It verifies the editor and engine integration, not
+authentication, document storage, or product routes. It verifies the editor and engine integration, not
 storage or permissions.
 
 From `apps/web` (build the engine first with `just ensure-pptx-engine-wasm`):
@@ -19,11 +18,10 @@ bunx vite --config tests/engines/pptx/vite.config.ts
 Open `http://127.0.0.1:3018/?deck=generated/kitchen-sink-financial.pptx`
 (`PPTX_BROWSER_PORT` picks another port, for the server and the tests). The
 header switches between corpus decks or opens a local `.pptx`. Query
-parameters: `readonly` for a viewer, `autosave=<ms>` (`0` saves only on
-demand), `collab` to open the deck over a local Loro document with the app's
-collaborative engine and undo history (no sync service; `collab=2` shares
-slide text as rich text, format 2, and `pptxFixture.remoteInsert` types in
-it as another person would), `theme=<name>`
+parameters: `readonly` for a viewer, `collab` to open the deck over a local Loro document with the app's
+collaborative engine and undo history (no sync service; slide text is shared
+as rich text, and `pptxFixture.remoteInsert` types in it as another person
+would), `theme=<name>`
 (`Macro Light`, `Macro Dark`) to draw in a theme, `googleFonts` to download
 the fonts the deck names (and picked ones) from Google Fonts, as the app does
 (off by default so the regressions stay offline). The editor renders
@@ -31,14 +29,11 @@ under a `<Suspense>`, as split-layout mounts the block in the app, so a
 resource read that would suspend the whole block shows up here too: read
 resources through `createSettledResource`. Test-only `window.pptxFixture`:
 
-- `saved()` / `saves()`: bytes and count of saves;
 - `engine()`: the open `PresentationEngine` (outline, render, apply…);
-- `errors()` / `notices()`: messages the editor reported;
-- `externalEdit(ops, { announce })`: applies `EditOp`s to the stored copy
-  with a second engine instance, stores a new version and announces the
-  change, as an AI `EditPresentation` call does in the app; `announce: false`
-  stores it without telling the editor;
-- `storedOutline()`: the stored copy's outline.
+- `errors()`: messages the editor reported;
+- `externalEdit(ops)`: applies `EditOp`s as an edit made elsewhere, such as an
+  AI `EditPresentation` call; the editor hears of it as a remote change
+  (unlike a real one, Ctrl+Z takes it back; not with `collab`).
 
 Run the browser regressions from `apps/web`; the recipe builds the engine and
 the sync Worker first when their sources changed, and the configuration starts
@@ -56,15 +51,14 @@ with its reason. `pptx-keyboard.browser.e2e.ts` covers keyboard focus
 
 They cover the slide show staying full screen as it resizes, builds, and
 advances (`pptx-present.browser.e2e.ts`), rendering (thumbnails, native charts, real-world decks), typing
-with undo and autosave, selecting text by click, double-click, triple-click,
+with undo and saving a copy, selecting text by click, double-click, triple-click,
 drag, Shift and Ctrl+A (`pptx-text-selection.browser.e2e.ts`), two people
 typing in one shared text (`pptx-shared-text.browser.e2e.ts`), dragging and
 resizing, panning a zoomed stage with the middle button or Space and a drag
 (`pptx-pan.browser.e2e.ts`), the handles' rotate and resize cursors, also on a
 rotated shape and while dragged (`pptx-cursors.browser.e2e.ts`), inserting
 text boxes, adding
-and deleting slides, reloading after an outside edit with and without unsaved
-local changes, read-only viewing, and the loading skeleton
+and deleting slides, an outside edit, also while someone types, read-only viewing, and the loading skeleton
 (`pptx-loading.browser.e2e.ts`: it holds the slide and the first thumbnail
 where the editor draws them, on desktop and phone, until the first slide has
 painted). `pptx-ribbon-layout.browser.e2e.ts`
@@ -108,17 +102,11 @@ compiled Rust sync Worker in Miniflare (`sync-server.ts`), which
 `services/sync_service/build`.
 
 It covers live edits and selections, concurrent edits to one slide, slides
-added at the same time, undo of only your own change, a late joiner, and an
-agent's edit to the stored file that no open editor was told about: kept
-whether the deck was open (the next save is refused and brings it in) or not
-(the next person to open it brings it in). With `document`, `user`, `worker`,
-`socket`, and `token` query parameters the fixture is one collaborator
-(`collab-fixture.tsx`); `window.pptxFixture.collab` exposes the connection
-status, peers, shared entries, and the latest stored version's outline.
-`files` points it at a versioned file store (`startFileStore` in
-`sync-server.ts`), which refuses a save based on an older version as the
-storage service does; `externalEdit` then stores a version as an agent's edit
-does, and `autosave=<ms>` saves to it.
+added at the same time, undo of only your own change, and a late joiner. An
+agent's edit reaches an open deck the same way, through the shared document.
+With `document`, `user`, `worker`, `socket`, and `token` query parameters the
+fixture is one collaborator (`collab-fixture.tsx`); `window.pptxFixture.collab`
+exposes the connection status, peers, and shared entries.
 
 ## In CI
 

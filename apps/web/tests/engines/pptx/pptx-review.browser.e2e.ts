@@ -40,15 +40,12 @@ async function textWith(page: Page, index: number, needle: string) {
     .filter((t) => t.includes(needle));
 }
 
-/** Adds text boxes the way another client would, then waits for the reload. */
+/** Adds text boxes the way another client would. */
 async function seed(page: Page, ops: EditOp[]) {
   await page.evaluate(
     (json) => window.pptxFixture.externalEdit(JSON.parse(json) as EditOp[]),
     JSON.stringify(ops)
   );
-  await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.notices().length))
-    .toBeGreaterThan(0);
 }
 
 test('adds, replies to, resolves, and deletes comments', async ({ page }) => {

@@ -1,9 +1,8 @@
 /**
  * Mounts the real PPTX editor (wasm engine in its worker) without the app:
- * no authentication, routes, or document storage. Saving keeps the bytes in
- * memory; `window.pptxFixture` exposes them to tests, and `externalEdit`
- * stands in for an edit saved elsewhere (an AI tool call) by applying
- * operations to the stored copy with a second engine instance. With
+ * no authentication, routes, or document storage. `window.pptxFixture`
+ * exposes the engine to tests, and `externalEdit` stands in for an edit made
+ * elsewhere (an AI tool call): the editor hears of it as a remote change. With
  * `?collab`, the deck opens over shared maps on a local Loro document, as the
  * app opens it (its undo history included), without a sync service.
  */
@@ -26,8 +25,6 @@ import {
 } from '@core/pptx-engine/client';
 import type {
   CollabEntries,
-  CollabFormat,
-  DeckOutline,
   EditOp,
   EditResult,
   OpcAssetDescriptor,
@@ -82,25 +79,15 @@ declare global {
     /** Engine timings through the worker (`pptx-perf.browser.bench.ts`). */
     pptxBench: (path: string, options: BenchOptions) => Promise<BenchTiming>;
     pptxFixture: {
-      /** Bytes of the last save, or null. */
-      saved: () => Uint8Array | null;
-      saves: () => number;
       /** Every slide render the editor asked for, finished, in order. */
       renders: () => RenderRecord[];
       engine: () => PresentationEngine | undefined;
       errors: () => string[];
-      notices: () => string[];
       /**
-       * Applies `ops` to the stored copy as another client would, then
-       * announces it (unless `announce` is false); in collaboration mode it
-       * stores a version and tells nobody, as an agent's edit does.
+       * Applies `ops` as an edit made elsewhere, which reaches the editor.
+       * Unlike a real one, Ctrl+Z takes it back. Not with `?collab`.
        */
-      externalEdit: (
-        ops: EditOp[],
-        options?: { announce?: boolean }
-      ) => Promise<EditResult>;
-      /** The stored copy's outline (single-user mode). */
-      storedOutline: () => Promise<DeckOutline>;
+      externalEdit: (ops: EditOp[]) => Promise<EditResult>;
       /** `?collab`: each shared text's plain text, by key. */
       sharedTexts?: () => Record<string, string>;
       /**
@@ -121,8 +108,6 @@ declare global {
         peers: () => PresentationPeer[];
         ready: () => boolean;
         entries: () => CollabEntries;
-        /** The latest stored version's outline (with a `files` store). */
-        storedOutline: () => Promise<DeckOutline>;
       };
     };
   }
@@ -130,9 +115,9 @@ declare global {
 
 /**
  * The app's collaborative engine over a document no one else shares, in the
- * layout `format` names.
+ * layout the app writes.
  */
-async function openLocalCollab(bytes: ArrayBuffer, format: CollabFormat) {
+async function openLocalCollab(bytes: ArrayBuffer) {
   const doc = new LoroDoc();
   const assets = new Map<string, Uint8Array>();
   let seq = 0;
@@ -152,7 +137,7 @@ async function openLocalCollab(bytes: ArrayBuffer, format: CollabFormat) {
   const key = `fixture-seed-${Date.now().toString(36)}-${seq++}`;
   try {
     await openPresentation(key, bytes.slice(0));
-    const seed = await enableCollab(key, 1, format === 1 ? 1 : 3);
+    const seed = await enableCollab(key, 1, 3);
     const changes = await offloadAssetChanges(doc, seed, uploadAsset);
     writeEntryChanges(doc, changes, 'pptx-seed');
   } finally {
@@ -184,6 +169,24 @@ interface RenderRecord {
   done: number;
 }
 
+type RemoteListeners = Set<
+  Parameters<NonNullable<PresentationEngine['onRemoteChange']>>[0]
+>;
+
+/** `engine` telling `listeners` of remote changes, as a collaborative one does. */
+function withRemote(
+  engine: PresentationEngine,
+  listeners: RemoteListeners
+): PresentationEngine {
+  return {
+    ...engine,
+    onRemoteChange: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
 /** `engine` with each finished `render` appended to `log`. */
 function logRenders(
   engine: PresentationEngine,
@@ -204,58 +207,30 @@ function Fixture() {
   const panesAsSheets = createPanesAsSheets();
   const readonly = params.has('readonly');
   const collab = params.has('collab');
-  // `?collab=2`: the shared texts layout (format 2).
-  const collabFormat: CollabFormat = params.get('collab') === '2' ? 2 : 1;
   const [engine, setEngine] = createSignal<PresentationEngine>();
   const [error, setError] = createSignal<string>();
   const [name, setName] = createSignal('Presentation.pptx');
-  const [saved] = createSignal<Uint8Array | null>(null);
-  const [saves] = createSignal(0);
   const [errors, setErrors] = createSignal<string[]>([]);
-  const [notices, setNotices] = createSignal<string[]>([]);
   const [animatedDialog, setAnimatedDialog] = createSignal(false);
   const renders: RenderRecord[] = [];
-  /** The "server" copy: what was opened, then each save, and its version. */
-  let stored: Uint8Array = new Uint8Array();
-  const watchers = new Set<() => void>();
+  const remoteListeners: RemoteListeners = new Set();
 
-  async function externalEdit(
-    ops: EditOp[],
-    { announce = true }: { announce?: boolean } = {}
-  ): Promise<EditResult> {
-    const other = await openWorkerPresentation(
-      stored.slice().buffer as ArrayBuffer
-    );
-    try {
-      const { result } = await other.apply(ops);
-      if (!result) throw new Error('The edit was refused.');
-      stored = await other.save();
-      if (announce) for (const watcher of watchers) watcher();
-      return result;
-    } finally {
-      other.close();
-    }
+  async function externalEdit(ops: EditOp[]): Promise<EditResult> {
+    const open = engine();
+    if (!open) throw new Error('No deck is open.');
+    if (collab) throw new Error('Use remoteInsert with `collab`.');
+    const { result, history } = await open.apply(ops);
+    if (!result) throw new Error('The edit was refused.');
+    for (const listener of remoteListeners) listener(result, history);
+    return result;
   }
 
   window.pptxBench = (path, options) => benchDeck(CORPUS + path, options);
 
   window.pptxFixture = {
-    saved,
-    saves,
     engine,
     errors,
-    notices,
     externalEdit,
-    storedOutline: async () => {
-      const copy = await openWorkerPresentation(
-        stored.slice().buffer as ArrayBuffer
-      );
-      try {
-        return await copy.outline();
-      } finally {
-        copy.close();
-      }
-    },
     renders: () => renders,
     openAnimatedDialog: () => setAnimatedDialog(true),
   };
@@ -268,16 +243,13 @@ function Fixture() {
     setEngine(undefined);
     setError(undefined);
     setName(fileName);
-    stored = new Uint8Array(bytes.slice(0));
     try {
       if (!collab) {
-        setEngine(logRenders(await openWorkerPresentation(bytes), renders));
+        const opened = await openWorkerPresentation(bytes);
+        setEngine(logRenders(withRemote(opened, remoteListeners), renders));
         return;
       }
-      const { engine: opened, doc } = await openLocalCollab(
-        bytes,
-        collabFormat
-      );
+      const { engine: opened, doc } = await openLocalCollab(bytes);
       window.pptxFixture.sharedTexts = () =>
         Object.fromEntries(
           doc
@@ -328,8 +300,6 @@ function Fixture() {
       downloadBlob(await e.save(), name());
     },
     notifyError: (message) => setErrors((list) => [...list, message]),
-    notifyInfo: (message) => setNotices((list) => [...list, message]),
-    notifyWarning: (message) => setNotices((list) => [...list, message]),
     currentUser: () => ({ name: params.get('author') ?? 'Alex Morgan' }),
     // Downloads from Google Fonts only when asked, so regressions stay offline.
     googleFonts: params.has('googleFonts')
@@ -367,23 +337,6 @@ function Fixture() {
             }}
           />
         </label>
-        <Show when={notices().at(-1)}>
-          {(notice) => (
-            <span
-              class="ml-auto rounded bg-success-bg px-2 py-0.5 text-success text-xs"
-              data-testid="fixture-notice"
-            >
-              {notice()}
-            </span>
-          )}
-        </Show>
-        <span
-          class="text-ink-muted text-xs"
-          classList={{ 'ml-auto': notices().length === 0 }}
-          data-testid="fixture-saves"
-        >
-          {saves()} saves
-        </span>
       </header>
       <main class="min-h-0 flex-1">
         <Show when={error()}>

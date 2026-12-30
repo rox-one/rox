@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { saveCopy } from './save-copy';
 
 const CHARTS = 'generated/charts-basic.pptx';
 
@@ -32,7 +33,7 @@ async function firstChart(page: Page) {
 /** Opens a chart's data grid from its context menu: the first chart of
  * `deck`'s first slide, or of the slide holding a chart of `kind`. */
 async function openChartData(page: Page, deckName = CHARTS, kind?: string) {
-  await page.goto(`/?deck=${encodeURIComponent(deckName)}&autosave=0`);
+  await page.goto(`/?deck=${encodeURIComponent(deckName)}`);
   await showChartData(page, kind);
 }
 
@@ -169,18 +170,12 @@ test('grid edits, formulas included, are saved into the file', async ({
   await page.getByTestId('pptx-chart-data-close').click();
 
   // Save, then open the saved file as a new deck.
-  await page.keyboard.press('ControlOrMeta+s');
-  await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.saves()))
-    .toBe(1);
-  const bytes = await page.evaluate(() =>
-    Array.from(window.pptxFixture.saved() ?? [])
-  );
+  const saved = await saveCopy(page);
   await page.getByTestId('fixture-open').setInputFiles({
     name: 'saved.pptx',
     mimeType:
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    buffer: Buffer.from(bytes),
+    buffer: saved,
   });
   await expect(page.getByText('saved.pptx', { exact: true })).toBeVisible();
   await expect(page.getByTestId('pptx-editor')).toBeVisible();
@@ -304,7 +299,7 @@ test("edits a bubble chart's sizes in the grid", async ({ page }) => {
 test('undoing a deleted series in the grid brings back its plot', async ({
   page,
 }) => {
-  await page.goto(`/?deck=${encodeURIComponent(CHARTS)}&autosave=0`);
+  await page.goto(`/?deck=${encodeURIComponent(CHARTS)}`);
   await expect(page.getByTestId('pptx-editor')).toBeVisible();
   await page.getByTestId('pptx-tab-insert').click();
   await page.getByTestId('pptx-insert-chart').click();
@@ -372,7 +367,7 @@ test('a chart without workbook cells edits in the simple dialog, keeping untouch
 }) => {
   // This deck's charts carry their values but no embedded workbook.
   await page.goto(
-    `/?deck=${encodeURIComponent('generated/lo-roundtrip-kitchen-sink.pptx')}&autosave=0`
+    `/?deck=${encodeURIComponent('generated/lo-roundtrip-kitchen-sink.pptx')}`
   );
   await expect(page.getByTestId('pptx-thumbnail').first()).toBeVisible();
   const chartOn = async () => {

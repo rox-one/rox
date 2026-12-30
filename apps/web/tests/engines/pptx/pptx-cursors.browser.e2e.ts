@@ -32,9 +32,16 @@ async function rotateSubtitle(page: Page, rotation: number) {
       ]),
     { slide: SUBTITLE.slide, shape: SUBTITLE.shape, rotation }
   );
-  await expect(page.getByTestId('fixture-notice')).toContainText(
-    'made elsewhere'
-  );
+  await expect
+    .poll(() =>
+      page.evaluate(async ({ slide, shape }) => {
+        const deck = await window.pptxFixture.engine()?.outline();
+        return deck?.slides
+          .find((s) => s.id === slide)
+          ?.shapes.find((s) => s.id === shape)?.rotation;
+      }, SUBTITLE)
+    )
+    .toBe(rotation);
 }
 
 test('the rotation handle shows a rotate cursor, never the hand', async ({

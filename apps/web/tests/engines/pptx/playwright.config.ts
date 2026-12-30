@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+import { englishInterface } from '../../english';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const webDirectory = fileURLToPath(new URL('../../../', import.meta.url));
@@ -7,6 +8,7 @@ const externalBaseURL = process.env.PPTX_BROWSER_BASE_URL;
 // Another checkout's fixture on the same port would be reused silently, so a
 // second worktree picks its own (the Vite config reads the same variable).
 const port = process.env.PPTX_BROWSER_PORT ?? '3018';
+const baseURL = externalBaseURL ?? `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: directory,
@@ -27,7 +29,8 @@ export default defineConfig({
       ]
     : 'line',
   use: {
-    baseURL: externalBaseURL ?? `http://127.0.0.1:${port}`,
+    baseURL,
+    storageState: englishInterface(new URL(baseURL).origin),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     acceptDownloads: true,
