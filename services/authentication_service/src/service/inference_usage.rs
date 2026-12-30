@@ -22,11 +22,10 @@ use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
-use zeroize::Zeroizing;
 
 use crate::service::inference_keys::{
-    ENV_OMNIROUTE_CORE_TOKEN, InferenceKeyCaller, InferenceKeyError, OmniRouteCoreConfig,
-    ROX_PAID_ACTIVE_MESSAGE, ROX_PAID_NOT_CONFIGURED_MESSAGE, validate_bearer_for_inference,
+    InferenceKeyCaller, InferenceKeyError, OmniRouteCoreConfig, ROX_PAID_ACTIVE_MESSAGE,
+    ROX_PAID_NOT_CONFIGURED_MESSAGE, validate_bearer_for_inference,
 };
 
 /// Billing domain identifier for built-in Rox AI (`crates/ai_billing`).
@@ -248,14 +247,12 @@ pub fn validate_single_financial_posting(
 pub struct OmniRouteUsageConfig {
     /// Core base URL, issuer, and timeout from [`OmniRouteCoreConfig`].
     pub core: OmniRouteCoreConfig,
-    token: Zeroizing<String>,
 }
 
 impl fmt::Debug for OmniRouteUsageConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("OmniRouteUsageConfig")
             .field("core", &self.core)
-            .field("token", &"[REDACTED]")
             .finish()
     }
 }
@@ -263,19 +260,8 @@ impl fmt::Debug for OmniRouteUsageConfig {
 impl OmniRouteUsageConfig {
     /// Construct usage client configuration from base URL and management Bearer token.
     pub fn new(base_url: impl Into<String>, token: impl Into<String>) -> Self {
-        let token = token.into();
-        let core = OmniRouteCoreConfig::new(base_url, token.clone());
         Self {
-            core,
-            token: Zeroizing::new(token),
-        }
-    }
-
-    /// Wrap an existing [`OmniRouteCoreConfig`] with its management Bearer token.
-    pub fn from_core_config(core: OmniRouteCoreConfig, token: impl Into<String>) -> Self {
-        Self {
-            core,
-            token: Zeroizing::new(token.into()),
+            core: OmniRouteCoreConfig::new(base_url, token),
         }
     }
 
@@ -290,16 +276,7 @@ impl OmniRouteUsageConfig {
     ///
     /// Returns `None` when `ROX_OMNIROUTE_CORE_URL` is unset or blank (fail-closed disabled).
     pub fn from_env() -> Option<Self> {
-        let core = OmniRouteCoreConfig::from_env()?;
-        let token = std::env::var(ENV_OMNIROUTE_CORE_TOKEN)
-            .unwrap_or_default()
-            .trim()
-            .to_owned();
-        Some(Self::from_core_config(core, token))
-    }
-
-    fn bearer_token(&self) -> &str {
-        self.token.as_str()
+        OmniRouteCoreConfig::from_env().map(|core| Self { core })
     }
 }
 
@@ -1399,7 +1376,7 @@ impl OmniRouteUsageClient {
     }
 
     fn with_auth(&self, builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-        let token = self.config.bearer_token();
+        let token = self.config.core.bearer_token();
         if token.is_empty() {
             builder
         } else {

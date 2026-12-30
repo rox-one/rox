@@ -91,8 +91,9 @@ pub enum PostOtpSessionAction {
 /// Reads `ROX_REQUIRE_PASSKEY` to optionally enforce passkey enrollment for
 /// legacy active accounts that do not yet have a passkey.
 fn passkey_required_by_env() -> bool {
-    std::env::var("ROX_REQUIRE_PASSKEY")
+    rox_env_var::optional_read_env_var("ROX_REQUIRE_PASSKEY")
         .ok()
+        .flatten()
         .is_some_and(|v| v.trim().eq_ignore_ascii_case("true") || v.trim() == "1")
 }
 

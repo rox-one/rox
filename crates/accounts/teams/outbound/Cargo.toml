@@ -18,6 +18,7 @@ contacts_core = { workspace = true }
 email_types = { workspace = true }
 enterprise = { workspace = true, features = ["outbound"] }
 entity_access_db_utils = { workspace = true }
+rox_env_var = { workspace = true }
 rox_event_broker_core = { workspace = true, default-features = false }
 rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
