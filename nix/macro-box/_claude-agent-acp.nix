@@ -26,7 +26,7 @@ pkgs.importNpmLock.buildNodeModules {
     pname = "claude-agent-acp";
     npmInstallFlags = [ "--omit=optional" ];
     postInstall = "test -x $out/node_modules/.bin/claude-agent-acp";
-    # The directory under ~/.macrod/adapters macrod looks for.
+    # The directory under ~/.roxd/adapters macrod looks for.
     passthru.adapterDirectory = "@agentclientprotocol/claude-agent-acp@${package.version}";
   };
 }

@@ -29,7 +29,7 @@ let
     credential = "${cfg.harnessd.stateDirectory}/claude/credential.json";
   };
   herdr = pkgs.callPackage "${cfg.herdrSource}/nix/package.nix" { };
-  adapterDirectory = "${home}/.macrod/adapters/${cfg.claudeAgentAcp.adapterDirectory}";
+  adapterDirectory = "${home}/.roxd/adapters/${cfg.claudeAgentAcp.adapterDirectory}";
   display = ":0";
   waitForDisplay = pkgs.writeShellScript "wait-for-display" ''
     until [ -S /tmp/.X11-unix/X0 ]; do sleep 0.2; done
@@ -327,9 +327,12 @@ in
       ${workspace}.d = macroDirectory;
       "${home}/.config".d = macroDirectory;
       "${home}/.config/chromium".d = macroDirectory;
+      # Keep the existing --config path across disk upgrades. RoxD discovers
+      # installed adapters under ~/.roxd regardless of that path.
       "${home}/.macrod".d = macroDirectory;
-      "${home}/.macrod/adapters".d = macroDirectory;
-      "${home}/.macrod/adapters/@agentclientprotocol".d = macroDirectory;
+      "${home}/.roxd".d = macroDirectory;
+      "${home}/.roxd/adapters".d = macroDirectory;
+      "${home}/.roxd/adapters/@agentclientprotocol".d = macroDirectory;
       # Where macrod installs the ACP adapter, so it never runs npm.
       ${adapterDirectory}."L+".argument = "${cfg.claudeAgentAcp}";
       "${home}/.claude".d = macroDirectory;

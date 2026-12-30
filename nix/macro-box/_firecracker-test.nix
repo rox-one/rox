@@ -128,7 +128,7 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds("findmnt --noheadings --output SOURCE,FSTYPE /home | grep -x '/dev/vdb ext4'")
         machine.wait_for_unit("macro-home-setup.service")
         machine.succeed("stat -c '%U %a' /home/macro | grep -x 'macro 700'")
-        machine.succeed("test -L /home/macro/.macrod/adapters/@agentclientprotocol/claude-agent-acp*")
+        machine.succeed("test -L /home/macro/.roxd/adapters/@agentclientprotocol/claude-agent-acp*")
         machine.succeed("test -d /home/.system/macrod")
         machine.wait_for_unit("macro-home.target")
         machine.wait_for_unit("harnessd.service")

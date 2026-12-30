@@ -188,24 +188,24 @@ step role
 # volume.
 if ! mountpoint --quiet /home; then
   waited=0
-  read -r sectors < "/sys/class/block/${MACRO_HOME_DEVICE##*/}/size"
+  read -r sectors < "/sys/class/block/${ROX_HOME_DEVICE##*/}/size"
   while [ "$sectors" -lt $((64 * 2048)) ]; do
     if [ "$waited" -ge 500 ]; then
-      echo "macro-restore: $MACRO_HOME_DEVICE is still the placeholder; attach the computer's volume before resuming" >&2
+      echo "macro-restore: $ROX_HOME_DEVICE is still the placeholder; attach the computer's volume before resuming" >&2
       exit 1
     fi
     sleep 0.01
     waited=$((waited + 1))
-    read -r sectors < "/sys/class/block/${MACRO_HOME_DEVICE##*/}/size"
+    read -r sectors < "/sys/class/block/${ROX_HOME_DEVICE##*/}/size"
   done
   step volume-size
-  blockdev --flushbufs "$MACRO_HOME_DEVICE"
-  if [ "$(blkid --probe --match-tag TYPE --output value "$MACRO_HOME_DEVICE" || true)" != ext4 ]; then
-    echo "macro-restore: $MACRO_HOME_DEVICE has no ext4 filesystem; the host attaches a formatted volume" >&2
+  blockdev --flushbufs "$ROX_HOME_DEVICE"
+  if [ "$(blkid --probe --match-tag TYPE --output value "$ROX_HOME_DEVICE" || true)" != ext4 ]; then
+    echo "macro-restore: $ROX_HOME_DEVICE has no ext4 filesystem; the host attaches a formatted volume" >&2
     exit 1
   fi
-  mkdir -p "${MACRO_HOME_READY%/*}"
-  : > "$MACRO_HOME_READY"
+  mkdir -p "${ROX_HOME_READY%/*}"
+  : > "$ROX_HOME_READY"
 fi
 
 # macro-home.target requires home.mount, so systemd mounts /home on the way

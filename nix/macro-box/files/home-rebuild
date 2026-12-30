@@ -28,7 +28,7 @@ fi
 exec 9>"$state/lock"
 flock 9
 # For the runtime's agent.home.rebuild span (and the activation's record).
-export MACRO_HOME_SOURCE=rebuild
+export ROX_HOME_SOURCE=rebuild
 record() {
   printf '{"kind":"rebuild","outcome":"%s","at":%s,"durationMs":%s}\n' \
     "$1" "$(date +%s%3N)" "$(($(date +%s%3N) - started))" >>"$state/activations.jsonl"

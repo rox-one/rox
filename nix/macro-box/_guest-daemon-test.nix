@@ -631,7 +631,7 @@ pkgs.testers.runNixOSTest {
         return agent.succeed("systemctl show -P InvocationID macro-agent").strip()
 
     agent_env = "/var/lib/macrod/agent.env"
-    delivered_agent_env = 'ROX_AGENT_NAME="Ada"\nMACRO_API_KEY="mak_fixture"\n'
+    delivered_agent_env = 'ROX_AGENT_NAME="Ada"\nROX_API_KEY="mak_fixture"\n'
 
     with subtest("a deliver installs the environment and restarts the agent"):
         before = invocation()
