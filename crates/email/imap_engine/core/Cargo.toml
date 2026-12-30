@@ -16,7 +16,7 @@ chrono = { workspace = true, features = ["serde"] }
 egress_guard = { workspace = true }
 email_api_client_core = { workspace = true }
 email_types = { workspace = true }
-email_utils = { workspace = true, features = ["mime"] }
+email_utils = { workspace = true, features = ["mime", "off_async_workers"] }
 futures = { workspace = true, optional = true }
 hmac = { workspace = true }
 lazy-regex = { workspace = true }

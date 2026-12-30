@@ -371,3 +371,64 @@ async fn organization_reads_live_version_before_a_conditional_write() {
     assert_eq!(organization.writes.load(Ordering::SeqCst), 1);
     assert!(!organization.seen.load(Ordering::SeqCst));
 }
+
+/// The blocking pool's only thread is taken, so a read that finishes parsed the
+/// letter on the async worker.
+async fn waits_for_the_blocking_pool<T: std::fmt::Debug>(read: impl Future<Output = T>) -> T {
+    let (release, taken) = std::sync::mpsc::channel::<()>();
+    let holder = tokio::task::spawn_blocking(move || taken.recv());
+    let mut read = std::pin::pin!(read);
+    let early = tokio::time::timeout(std::time::Duration::from_millis(500), read.as_mut()).await;
+    assert!(early.is_err(), "parsed on the async worker: {early:?}");
+    drop(release);
+    assert!(holder.await.unwrap().is_err());
+    read.await
+}
+
+#[test]
+fn letters_and_attachments_are_parsed_off_the_async_worker() {
+    let source = b"Message-ID: <ingestion@example.net>\r\nSubject: Synthetic\r\n\
+        Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n\r\nText\r\n--b\r\n\
+        Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n\
+        RmlsZQ==\r\n--b--\r\n";
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let ReadFixture {
+            engine,
+            repository,
+            control,
+            binding,
+            message_id,
+            observed: _observed,
+        } = read_fixture(source.to_vec(), BTreeMap::new(), None);
+        control.released.add_permits(1);
+        let class = OperationClass::Interactive;
+        let message =
+            waits_for_the_blocking_pool(engine.message(binding, class, &message_id)).await;
+        let message = message.unwrap().unwrap();
+        assert!(message.classification.is_some());
+
+        // The letter is stored whole, so only the attachment is left to parse.
+        repository
+            .state
+            .lock()
+            .unwrap()
+            .messages
+            .insert(message_id.clone(), message);
+        let part = "2".parse::<PartPath>().unwrap();
+        let file =
+            waits_for_the_blocking_pool(engine.attachment(binding, class, &message_id, &part))
+                .await;
+        assert_eq!(file.unwrap(), b"File");
+    });
+}
+
+#[tokio::test]
+async fn a_message_that_stops_the_parser_is_no_connection_failure() {
+    let result = super::super::parse(|| -> () { panic!("a parser gave up") }).await;
+    assert!(matches!(result, Err(Error::Invalid)));
+}
