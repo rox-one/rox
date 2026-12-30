@@ -9,12 +9,8 @@ import { verifyProductPages } from './verifyProductPages';
 const PAPER = 'rgb(250, 250, 248)';
 const BLACK = 'rgb(12, 13, 14)';
 
-/** Verify the prerendered homepage keeps its first paint while becoming interactive. */
-export async function verifyHomepage(
-  directory: string,
-  browserType: typeof chromium = chromium
-): Promise<void> {
-  const server = Bun.serve({
+export function serveMarketingBuild(directory: string) {
+  return Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
     async fetch(request) {
@@ -32,6 +28,14 @@ export async function verifyHomepage(
         : new Response(null, { status: 404 });
     },
   });
+}
+
+/** Verify the prerendered homepage keeps its first paint while becoming interactive. */
+export async function verifyHomepage(
+  directory: string,
+  browserType: typeof chromium = chromium
+): Promise<void> {
+  const server = serveMarketingBuild(directory);
   let browser: Browser | undefined;
   try {
     browser = await browserType.launch();
@@ -586,6 +590,70 @@ async function verifySignupNavigation(
   }
 }
 
+export const MAIL_GZIP_BUDGET = 134_000;
+
+export function newMailPage(browser: Browser) {
+  return browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+}
+
+/** Start before navigation so moving work to the entry cannot hide bytes. */
+export async function measureColdMail(
+  page: Page,
+  origin: string,
+  directory: string,
+  version: 'current' | 'baseline'
+) {
+  const errors: string[] = [];
+  const chunks: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    // Include scripts outside the bundle, such as /rox-favicon.js.
+    if (url.origin === origin && url.pathname.endsWith('.js'))
+      chunks.push(url.pathname);
+  });
+  await page.goto(origin);
+  await page.locator('#root[data-public-ready="true"]').waitFor({
+    state: 'attached',
+  });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const mail = page.locator('[data-kind="mail"] .rs-deck');
+  const host = mail.locator('.rs-host');
+  await expect(host).not.toHaveAttribute('data-live', 'true');
+  await host.evaluate((node) => {
+    const ready = new MutationObserver(() => {
+      if (node.getAttribute('data-live') !== 'true') return;
+      ready.disconnect();
+      performance.measure('mail-ready', 'mail-scroll');
+    });
+    ready.observe(node, { attributeFilter: ['data-live'] });
+    performance.mark('mail-scroll');
+    node.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  await expect(host).toHaveAttribute('data-live', 'true');
+  const step = mail.locator('.rs-deck-step-count');
+  await expect(step).toContainText('2 из 7');
+  await mail.getByRole('button', { name: 'Следующий шаг' }).tap();
+  await expect(step).toContainText('3 из 7');
+  // The original homepage had no deep links.
+  if (version === 'current')
+    await expect(page).toHaveURL(origin + '/?demo=mail&step=3');
+  const ms = await page.evaluate(() =>
+    Math.round(performance.getEntriesByName('mail-ready')[0].duration)
+  );
+  const bytes = chunks.reduce(
+    (total, file) =>
+      total + gzipSync(readFileSync(path.join(directory, file))).length,
+    0
+  );
+  expect(errors).toEqual([]);
+  return { ms, bytes, chunks, errors, mail };
+}
+
 /** Test the actual cold path before any other example or hint is used.
  * Machine load affects timings, so gate on work performed and a real tap. */
 async function verifyColdMail(
@@ -593,63 +661,24 @@ async function verifyColdMail(
   origin: string,
   directory: string
 ) {
-  const page = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    reducedMotion: 'reduce',
-  });
-  const errors: string[] = [];
-  const chunks: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (url.origin === origin && /^\/assets\/[^/]+\.js$/.test(url.pathname))
-      chunks.push(path.basename(url.pathname));
-  });
+  const page = await newMailPage(browser);
   const positioning = /^floating-ui\.dom-.*\.js$/;
   try {
     await page.route('**/floating-ui.dom-*.js', (route) => route.abort());
-    await page.goto(origin);
-    await page.locator('#root[data-public-ready="true"]').waitFor({
-      state: 'attached',
-    });
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const mail = page.locator('[data-kind="mail"] .rs-deck');
-    const host = mail.locator('.rs-host');
-    await expect(host).not.toHaveAttribute('data-live', 'true');
-    await host.evaluate((node) => {
-      const ready = new MutationObserver(() => {
-        if (node.getAttribute('data-live') !== 'true') return;
-        ready.disconnect();
-        performance.measure('mail-ready', 'mail-scroll');
-      });
-      ready.observe(node, { attributeFilter: ['data-live'] });
-      performance.mark('mail-scroll');
-      node.scrollIntoView({ block: 'center', behavior: 'instant' });
-    });
-    await expect(host).toHaveAttribute('data-live', 'true');
-    const step = mail.locator('.rs-deck-step-count');
-    await expect(step).toContainText('2 из 7');
-    await mail.getByRole('button', { name: 'Следующий шаг' }).tap();
-    await expect(step).toContainText('3 из 7');
-    await expect(page).toHaveURL(origin + '/?demo=mail&step=3');
-    const ms = await page.evaluate(() =>
-      Math.round(performance.getEntriesByName('mail-ready')[0].duration)
-    );
-    // Count the initial scripts and lazy imports together. Moving work before
-    // the scroll must not hide a larger payload. The previous split cost 134 KB.
-    const bytes = chunks.reduce(
-      (total, file) =>
-        total +
-        gzipSync(readFileSync(path.join(directory, 'assets', file))).length,
-      0
+    const { ms, bytes, chunks, errors, mail } = await measureColdMail(
+      page,
+      origin,
+      directory,
+      'current'
     );
     console.log(
       `[prerender] Cold Mail ready in ${ms} ms, ${bytes} bytes gzip across ${chunks.length} JS requests through the first tap`
     );
-    expect(bytes).toBeLessThan(134_000);
+    expect(bytes).toBeLessThan(MAIL_GZIP_BUDGET);
     expect(
-      chunks.filter((chunk) => /^(conversations|floating-ui\.dom)-/.test(chunk))
+      chunks.filter((chunk) =>
+        /^(conversations|floating-ui\.dom)-/.test(path.basename(chunk))
+      )
     ).toEqual([]);
     await expect(
       page.locator('.rx-tile .rs-host[data-live="true"]')
@@ -660,7 +689,9 @@ async function verifyColdMail(
     const hint = mail.locator('[data-hint="part"]:focus');
     await expect(hint).toHaveAttribute('aria-describedby', 'rs-hint');
     await expect
-      .poll(() => chunks.some((chunk) => positioning.test(chunk)))
+      .poll(() =>
+        chunks.some((chunk) => positioning.test(path.basename(chunk)))
+      )
       .toBe(true);
     await page
       .locator('#app-scroll-root')

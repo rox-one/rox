@@ -155,6 +155,15 @@ tap and verifies that Mail leaves its neighbors unmounted. It also checks that
 keyboard hints work if the positioning module fails to load. Compare timings
 across multiple fresh contexts on the same machine.
 
+Keep a copy of the original production build outside the checkout. After
+building the candidate in `apps/marketing/dist`, run
+`bun scripts/compareMail.ts /path/to/original/dist` from `apps/marketing`.
+It alternates visit order for 24 pairs in Chromium, taps from step 2 to 3
+and reports median and p90 ready times, peak requests and peak gzip bytes
+including scripts outside the bundle. The command fails on a slower median
+or a budget overrun. Pass an even pair count as the second argument to
+repeat a noisy result with more samples.
+
 `SiteHeader` and `SiteFooter` are the same on every page. Their links, titles and
 icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
