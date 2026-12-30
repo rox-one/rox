@@ -1,5 +1,5 @@
 ---
-pr: NNN
+pr: 411
 title: "fix(web): follow the account's clock on the database timeline"
 date: 2026-12-30
 area: web
@@ -16,14 +16,14 @@ paths:
   - "apps/web/src/lib/i18n/locales/ru/tasks-view.ts"
   - "apps/web/src/lib/i18n/locales/ru/tutorials.ts"
   - "apps/web/src/lib/i18n/locales/translated-from.json"
-  - "postmortems/2026/2026-12-30-prNNN-follow-the-clock-on-the-database-timeline.md"
+  - "postmortems/2026/2026-12-30-pr411-follow-the-clock-on-the-database-timeline.md"
 severity: user-facing
 source: written
 ---
 
 # Follow the account's clock on the database timeline
 
-[#NNN](https://github.com/rox-one/rox/pull/NNN)
+[#411](https://github.com/rox-one/rox/pull/411)
 
 ## Symptom
 
