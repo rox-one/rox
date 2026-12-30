@@ -46,11 +46,15 @@ pub async fn off_async_workers<T: Send + 'static>(
         .await
         .map_err(|_| ParserStopped)?;
     let span = tracing::info_span!("email.parse_bodies");
-    tokio::task::spawn_blocking(move || {
+    let (parsed, _span) = tokio::task::spawn_blocking(move || {
         // Held by the work: a caller that stops waiting does not stop it.
         let _permit = permit;
-        span.in_scope(parse)
+        let parsed = span.in_scope(parse);
+        // Closed by the caller: this thread does not know a subscriber set for
+        // the caller's thread alone, and the caller's spans would stay open.
+        (parsed, span)
     })
     .await
-    .map_err(|_| ParserStopped)
+    .map_err(|_| ParserStopped)?;
+    Ok(parsed)
 }
