@@ -45,9 +45,27 @@ async function readFileBytes(file: File): Promise<Uint8Array> {
   });
 }
 
+function isTextExtension(ext: string): boolean {
+  return (
+    EML_EXTENSIONS.has(ext) ||
+    HTML_EXTENSIONS.has(ext) ||
+    TEXT_EXTENSIONS.has(ext)
+  );
+}
+
+/** The text of a UTF-8 file. The server reads files in another encoding. */
+function decodeUtf8(bytes: Uint8Array): string | undefined {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return text.includes('\0') ? undefined : text;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Convert a browser `File` into a `CreateKbRecordCommand` for `/kb/v1/records`.
- * Text/HTML/EML files preserve UTF-8 fields alongside binary base64 where needed.
+ * UTF-8 text, HTML and EML files go as text, everything else as base64.
  */
 export async function fileToCreateKbRecordCommand(
   file: File,
@@ -56,6 +74,8 @@ export async function fileToCreateKbRecordCommand(
     groupId?: string;
     captureSource?: CaptureSource;
     tags?: string[];
+    /** Reads the words of a PDF, which the server only finds by name. */
+    readPdfText?: (bytes: Uint8Array) => Promise<string>;
   } = {}
 ): Promise<CreateKbRecordCommand> {
   if (file.size > MAX_KB_FILE_CAPTURE_BYTES) {
@@ -81,53 +101,23 @@ export async function fileToCreateKbRecordCommand(
     tags: options.tags ?? [],
   };
 
-  function assertUtf8WithinLimit(text: string, fileName: string): string {
-    if (new TextEncoder().encode(text).byteLength > MAX_KB_FILE_CAPTURE_BYTES) {
-      throw new Error(
-        `KB file "${fileName}" exceeds the ${Math.floor(MAX_KB_FILE_CAPTURE_BYTES / (1024 * 1024))} MiB upload limit`
-      );
-    }
-    return text;
-  }
-
-  if (EML_EXTENSIONS.has(ext)) {
-    const rawEml = assertUtf8WithinLimit(
-      new TextDecoder().decode(bytes),
-      file.name
-    );
+  const captureSource =
+    options.captureSource ??
+    (EML_EXTENSIONS.has(ext) ? 'mail_forward' : base.captureSource);
+  const text = isTextExtension(ext) ? decodeUtf8(bytes) : undefined;
+  if (text === undefined) {
+    const pdfText = ext === 'pdf' ? await options.readPdfText?.(bytes) : '';
     return {
       ...base,
-      captureSource: options.captureSource ?? 'mail_forward',
-      rawEml,
+      captureSource,
+      contentBase64: encodeBytesBase64(bytes),
+      ...(pdfText && { content: pdfText }),
     };
   }
 
-  if (HTML_EXTENSIONS.has(ext)) {
-    const html = assertUtf8WithinLimit(
-      new TextDecoder().decode(bytes),
-      file.name
-    );
-    return {
-      ...base,
-      html,
-    };
-  }
-
-  if (TEXT_EXTENSIONS.has(ext)) {
-    const content = assertUtf8WithinLimit(
-      new TextDecoder().decode(bytes),
-      file.name
-    );
-    return {
-      ...base,
-      content,
-    };
-  }
-
-  return {
-    ...base,
-    contentBase64: encodeBytesBase64(bytes),
-  };
+  if (EML_EXTENSIONS.has(ext)) return { ...base, captureSource, rawEml: text };
+  if (HTML_EXTENSIONS.has(ext)) return { ...base, html: text };
+  return { ...base, content: text };
 }
 
 /** Split a comma-separated list into trimmed non-empty strings. */

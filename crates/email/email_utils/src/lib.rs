@@ -3,6 +3,8 @@ pub mod body_replyless;
 pub mod bounded_html;
 pub mod generic_email;
 pub mod inline_images;
+#[cfg(feature = "mime")]
+pub mod mime;
 pub mod normalize_contact;
 #[cfg(feature = "off_async_workers")]
 pub mod off_async_workers;

@@ -18,6 +18,7 @@ import {
 import { fileToCreateKbRecordCommand } from '../core/file-capture';
 import { buildKbUri, parseKbUri } from '../core/kb-uri';
 import type { KbRecordType } from '../core/record-type';
+import { readPdfText } from '../queries/pdf-text';
 import {
   createKbRecord,
   invalidateKbAll,
@@ -334,6 +335,7 @@ export function createKbContextValue(
               captureSource: file.name.toLowerCase().endsWith('.eml')
                 ? 'mail_forward'
                 : batch.source,
+              readPdfText,
             });
             const created = await createKbRecord(cmd);
             capturedIds.push(created.id);

@@ -5,6 +5,8 @@ publish = false
 edition = "2024"
 
 [features]
+# Reads the source of a mail message.
+mime = ["dep:mailparse"]
 # Parses on Tokio's blocking pool. Browser builds have none.
 off_async_workers = ["dep:thiserror", "dep:tokio"]
 
@@ -15,6 +17,7 @@ html2text = "0.16.5"
 html5ever = { workspace = true }
 lazy_static = { workspace = true }
 lazy-regex = { workspace = true }
+mailparse = { workspace = true, optional = true }
 regex = { workspace = true }
 scraper = { workspace = true, features = ["deterministic"] }
 thiserror = { workspace = true, optional = true }

@@ -38,11 +38,11 @@ checks. Used across email crates, `services/email_service` and `services/calenda
 - Walk parsed messages with loops, not recursion; reply stripping checks depth before it
   recurses.
 - Async code reads a batch through `off_async_workers`: one limit for the whole process.
+- Ask `mime::mime_is_cheap_to_parse` before `mailparse::parse_mail`: some letters take it hours.
 - Gather a body's text once, never per element: that costs text times nesting depth.
 - Keep the `reparent_children` override in `bounded_html`'s sink until ego-tree fixes
   child reparenting (plain scraper drops nodes).
-- Enable `scraper`'s `deterministic` feature, or recomputed replyless HTML changes on
-  every thread read.
+- Enable `scraper`'s `deterministic` feature: without it recomputed HTML changes on each read.
 - Reply cuts: Outlook starts the quote at `<hr>` + `div#divRplyFwdMsg`; "On ... wrote:"
   may share a text node with the reply, so cut at the text node and never return an
   empty reply.
