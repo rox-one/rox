@@ -45,3 +45,21 @@ export function drawConnection(path: SVGPathElement) {
     return () => drawing.revert();
   });
 }
+
+/** The timer owns the deadline. A late Anime.js import draws only what is left. */
+export function showTime(
+  ring: SVGCircleElement,
+  deadline: number,
+  total: number
+) {
+  return withAnime(({ animate }) => {
+    const duration = deadline - performance.now();
+    if (duration <= 0) return;
+    const clock = animate(ring, {
+      strokeDashoffset: [duration / total, 0],
+      duration,
+      ease: 'linear',
+    });
+    return () => clock.revert();
+  });
+}
