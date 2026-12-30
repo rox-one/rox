@@ -11,7 +11,7 @@ axum = { workspace = true }
 chrono = { workspace = true }
 gtm_invite_core = { workspace = true, default-features = false  }
 ip_extractor = { workspace = true }
-rox_user_id = { workspace = true }
+rox_user_id = { workspace = true, features = ["staff-env"] }
 model_error_response = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }

@@ -48,7 +48,7 @@ impl SessionCookieScope {
 
     /// Reads the active cookie scope from `ROX_SESSION_COOKIE_SCOPE`.
     pub fn from_env() -> Self {
-        Self::parse(std::env::var(ROX_SESSION_COOKIE_SCOPE_ENV).ok().as_deref())
+        Self::parse(rox_env_var::maybe_read_env(ROX_SESSION_COOKIE_SCOPE_ENV).as_deref())
     }
 
     /// Returns `true` when operating in strict host-only cookie mode.

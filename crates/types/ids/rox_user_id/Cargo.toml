@@ -7,11 +7,15 @@ version = "0.1.0"
 [features]
 schema = ["dep:utoipa"]
 sqlx = ["dep:sqlx"]
+# Only server consumers bootstrap staff grants from process secrets. Keep
+# the shared ID crate usable in WASM and native clients without workspace-hack.
+staff-env = ["dep:rox_env_var"]
 
 [dependencies]
 cowlike = { workspace = true }
 doppleganger = { workspace = true }
 nom = { workspace = true }
+rox_env_var = { workspace = true, optional = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

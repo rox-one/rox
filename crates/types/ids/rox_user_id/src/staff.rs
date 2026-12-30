@@ -183,11 +183,9 @@ pub fn normalize_staff_principal(input: &str) -> Option<String> {
 
 static GLOBAL_STAFF_REGISTRY: OnceLock<RwLock<StaffRegistry>> = OnceLock::new();
 
-fn init_from_env() -> StaffRegistry {
+#[cfg(any(test, feature = "staff-env"))]
+fn parse_staff_ids(raw: &str) -> StaffRegistry {
     let mut registry = StaffRegistry::new();
-    let Ok(raw) = std::env::var("ROX_STAFF_USER_IDS") else {
-        return registry;
-    };
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return registry;
@@ -203,9 +201,19 @@ fn init_from_env() -> StaffRegistry {
     registry
 }
 
-/// Returns the process-wide managed staff registry.
+/// Returns the process-wide managed staff registry. Server consumers enable
+/// `staff-env` for initial grants. Client builds start with no grants.
 pub fn global_staff_registry() -> &'static RwLock<StaffRegistry> {
-    GLOBAL_STAFF_REGISTRY.get_or_init(|| RwLock::new(init_from_env()))
+    GLOBAL_STAFF_REGISTRY.get_or_init(|| {
+        #[cfg(feature = "staff-env")]
+        let registry = rox_env_var::maybe_read_env("ROX_STAFF_USER_IDS")
+            .as_deref()
+            .map(parse_staff_ids)
+            .unwrap_or_default();
+        #[cfg(not(feature = "staff-env"))]
+        let registry = StaffRegistry::new();
+        RwLock::new(registry)
+    })
 }
 
 /// Checks whether an exact user id is registered as staff in the process-wide managed registry.
@@ -264,6 +272,21 @@ impl Drop for ScopedStaffGrant {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staff_bootstrap_accepts_only_exact_entries_in_lists_and_csv() {
+        for raw in [
+            r#"["Admin@Example.org", "macro|staff@example.org", "*"]"#,
+            "Admin@Example.org, macro|staff@example.org, *",
+        ] {
+            let registry = parse_staff_ids(raw);
+            assert!(registry.is_staff_user("macro|admin@example.org"));
+            assert!(registry.is_staff_user("macro|staff@example.org"));
+            assert!(!registry.is_staff_user("macro|admin+alias@example.org"));
+            assert!(!registry.is_staff_user("macro|other@example.org"));
+        }
+        assert!(parse_staff_ids("").active_user_ids().is_empty());
+    }
 
     #[test]
     fn rox_domain_alone_never_grants_staff() {

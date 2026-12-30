@@ -26292,6 +26292,7 @@ dependencies = [
  "cowlike",
  "doppleganger",
  "nom 8.0.0",
+ "rox_env_var",
  "serde",
  "sqlx",
  "thiserror 2.0.18",
