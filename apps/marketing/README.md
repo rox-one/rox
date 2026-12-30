@@ -77,8 +77,8 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the strip of statistics, the AI value
-cards (free unlimited model and 70%+ cost-saving harness), a card for every
+in order: one headline with one action, the strip of statistics, the model
+cards (the free model and Rox Cyber), a card for every
 module, how the records link to each other, the code sample, and the
 closing action. The modules, their
 order, names and texts are in `core/modules.ts`; the widths of the cards in
@@ -90,9 +90,10 @@ link.
 
 The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
 and displays the figures without an inline disclaimer note. Without an answer it
-keeps its height and shows words. `components/home/ModelCards.tsx` highlights the
-free unlimited model and the Rox agent harness (−70%+ standard AI spend while
-preserving quality). `LinkedObjects.tsx` holds the stories about linked records:
+keeps its height and shows words. `components/home/ModelCards.tsx` shows the
+free model and Rox Cyber. The free model is named on those cards only, and the
+70%+ saving once, in the heading of the agents card in `core/modules.ts`: do not
+repeat either in the headline, the scenes or the closing. `LinkedObjects.tsx` holds the stories about linked records:
 every step names what is done by hand without the link and what happens with it.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,

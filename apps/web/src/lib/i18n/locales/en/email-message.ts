@@ -5,6 +5,7 @@ export default {
   bcc: 'Bcc',
   collapseHeader: 'Collapse Message Header',
   expandHeader: 'Expand Message Header',
+  showImages: 'Show images',
   showQuoted: 'Show quoted text',
   viewOriginal: 'View original email',
   attachmentUnavailable: 'Attachment unavailable',

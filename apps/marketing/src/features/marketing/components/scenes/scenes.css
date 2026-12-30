@@ -525,19 +525,14 @@ html[data-palette="cream"] [data-tone] {
   }
   to {
     opacity: 0;
-    transform: scale(1.6);
+    transform: scale(1.32);
   }
 }
 .rs-core-mark p {
   position: absolute;
-  top: calc(100% + 8px);
-  padding: 0 6px;
-  background: var(--rx-raised);
+  top: calc(100% + 14px);
   text-align: center;
   white-space: nowrap;
-}
-.rs-core-mark small {
-  display: block;
 }
 /* The same height with the words and with the object. */
 .rs-core-result {

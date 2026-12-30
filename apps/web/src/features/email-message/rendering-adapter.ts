@@ -4,6 +4,7 @@ import {
   SERVER_HOSTS,
 } from '@core/constant/servers';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { isStaticFileUrl } from '@core/util/externalMedia';
 import { interceptMailtoLinks } from '@core/util/interceptMailtoLinks';
 import type { EmailRenderingContextValue } from './context/email-rendering-context';
 import { readReceiptPixelPrefixes } from './core/read-receipt';
@@ -18,7 +19,7 @@ export function createEmailRenderingContext(): EmailRenderingContextValue {
     // under a finger; a pointer and wheel scroll it fine at native size.
     reflowWideContent: isTouchDevice,
     images: {
-      remote: 'allow',
+      ownUrl: isStaticFileUrl,
       proxyUrl: ENABLE_PROXY_EMAIL_IMAGES
         ? `${SERVER_HOSTS['image-proxy-service']}/proxy`
         : undefined,

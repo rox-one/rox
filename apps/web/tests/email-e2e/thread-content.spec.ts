@@ -214,6 +214,10 @@ for (const provider of PROVIDERS) {
         await mailbox.open(`/app/mail/${thread.id}`);
         did('AL-910');
         await expect(page.getByText('A banner follows.')).toBeVisible();
+        const show = page.getByRole('button', { name: 'Show images' });
+        await expect(show).toBeVisible();
+        expect(pictures.asked).toEqual([]);
+        await show.click();
         await expect
           .poll(() =>
             page

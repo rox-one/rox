@@ -2707,6 +2707,22 @@ should keep the original checked states and text, and sending it again should
 produce one marker per item. Copying a checklist from the editor keeps the
 ordinary clipboard export.
 
+## Pictures in an email
+
+Every email, whoever sent it, loads nothing from other sites by itself. When a
+visible picture waits, **Show images** stands above the body; one press shows
+all of the email's pictures, its quoted text included, until the thread is
+closed. In a body written in Rox the pictures' own **Load image** buttons do the
+same: pressing one shows them all. Attached (`cid:`) pictures and files uploaded
+to Rox show at once, and tracking pixels and hidden pictures bring no button.
+
+In a reply or a forward, the quoted email's pictures wait for one press too,
+while the person's own load at once. The message sent keeps every picture either
+way (`QuotedPictures` in `features/email-compose`).
+
+Check it with the browser's network panel: open a newsletter and see no request
+to its picture hosts before the press.
+
 ## Pictures in drafts an agent writes
 
 In a draft an agent, a routine or an artifact's page saves, a picture from

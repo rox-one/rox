@@ -5,6 +5,7 @@ export default {
   bcc: 'Скрытая копия',
   collapseHeader: 'Скрыть подробности письма',
   expandHeader: 'Показать подробности письма',
+  showImages: 'Показать картинки',
   showQuoted: 'Показать цитату',
   viewOriginal: 'Показать исходное письмо',
   attachmentUnavailable: 'Вложение недоступно',

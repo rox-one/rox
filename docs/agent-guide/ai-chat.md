@@ -434,7 +434,11 @@ once. A link opens on a press, and its hover card shows only the address.
 Messages people write in channels keep loading images and link previews as they
 render. In documents and descriptions, an image, video or link preview an agent
 wrote waits for the same press, and one a person added loads at once: see
-[Images and links an agent added](documents.md#images-and-links-an-agent-added). A new surface that renders Markdown waits for a press unless it sets
+[Images and links an agent added](documents.md#images-and-links-an-agent-added).
+Emails wait for one press each: see [Pictures in an email](email.md#pictures-in-an-email).
+Database text, sheet cells, canvas text and routine prompts keep no record of who
+wrote what, so everyone's images there wait for a press, and a link in a
+property shows its site's name alone. A new surface that renders Markdown waits for a press unless it sets
 `externalContent="automatic"` (`StaticMarkdownContext`, `ExternalContent`), and
 nothing inside an agent's surface can turn that back on.
 

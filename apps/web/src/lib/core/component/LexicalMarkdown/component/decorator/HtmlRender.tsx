@@ -4,6 +4,7 @@ import {
   hasLayoutTable,
   processEmailColors,
 } from '@core/email';
+import { isStaticFileUrl } from '@core/util/externalMedia';
 import { interceptMailtoLinks } from '@core/util/interceptMailtoLinks';
 import ImageIcon from '@icon/system/regular/image.svg';
 import { sanitizeEmailHtml } from '@rox-one/email-renderer';
@@ -29,11 +30,14 @@ export const HtmlRender: Component<HtmlRenderDecoratorProps> = (props) => {
   const [content, setContent] = createSignal<HTMLDivElement>();
   // Memoized: theme changes re-run the effect below, not the parse.
   const allowedHtml = createMemo(() => sanitizeEmailHtml(props.html));
-  // Pictures in HTML an agent wrote wait for a press.
+  // Pictures in HTML someone else wrote wait for a press.
   const agentContent = useAgentContent();
   const heldHtml = createMemo(() => {
     if (!agentContent?.writtenByAgent(props.key, { html: props.html })) return;
-    const held = sanitizeEmailHtml(props.html, { remote: 'block' });
+    const held = sanitizeEmailHtml(props.html, {
+      remote: 'block',
+      ownUrl: isStaticFileUrl,
+    });
     return held === allowedHtml() ? undefined : held;
   });
   const waits = () =>
@@ -121,7 +125,8 @@ export const HtmlRender: Component<HtmlRenderDecoratorProps> = (props) => {
             variant="secondary"
             size="sm"
             class="my-1 max-w-full"
-            onClick={(event: MouseEvent) => {
+            // Native: an editor's shell stops clicks before Solid's delegated ones.
+            on:click={(event: MouseEvent) => {
               event.preventDefault();
               event.stopPropagation();
               agentContent?.pressed.set(props.html, true);

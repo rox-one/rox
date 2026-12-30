@@ -14,6 +14,7 @@ import { VideoPreview } from '@core/component/VideoPreview';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretRight from '@icon/system/regular/caret-right.svg';
 import { Key } from '@solid-primitives/keyed';
+import { ReactiveMap } from '@solid-primitives/map';
 import type { JSX } from 'solid-js';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { CalendarFilePreview } from '../components/calendar-file-preview';
@@ -92,6 +93,13 @@ export function EmailMessageView(props: EmailMessageViewProps) {
     const [showFullHTML, setShowFullHTML] = createSignal(false);
     const [originalOpen, setOriginalOpen] = createSignal(false);
     return { showFullHTML, setShowFullHTML, originalOpen, setOriginalOpen };
+  });
+  // The pictures a reader asked for stay while the message collapses or its
+  // thread refreshes; another message asks again.
+  const messageId = createMemo(() => props.message.db_id);
+  const pressedImages = createMemo(() => {
+    messageId();
+    return new ReactiveMap<string, true>();
   });
   const showFullHTML = () => bodyState()?.showFullHTML() ?? false;
   const setShowFullHTML = (shown: boolean) =>
@@ -191,6 +199,7 @@ export function EmailMessageView(props: EmailMessageViewProps) {
         showFullContent={props.showFullContent}
         isFocused={props.isSelected}
         showReadReceiptPixel={props.showReadReceiptPixel}
+        pressedImages={pressedImages()}
         showFullHTML={showFullHTML}
         setShowFullHTML={setShowFullHTML}
         onOpenInlineImage={openInlineImage()}
