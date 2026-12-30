@@ -12,6 +12,7 @@ use rox_tower_layers::RoxRequestIdAndTracingLayer;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
+use team_usage_inbound::recent_router::RecentConsumptionRouterState;
 use teams_core::team_service::invite_link_v2::{InviteLinkV2Keyring, InviteLinkV2KeyringError};
 use tower_http::compression::CompressionLayer;
 use utoipa::OpenApi;
@@ -483,12 +484,12 @@ fn api_router(state: ApiContext) -> Router {
                     ),
                 ))
                 .merge(team_usage_inbound::recent_router::own_consumption_router(
-team_usage_inbound::recent_router::RecentConsumptionRouterState {
-                    service: state.recent_consumption_service.clone(),
-                    entity_access_service: state.entity_access_service.clone(),
-                    authorization_state: state.authorization_state.clone(),
-                },
-            ))
+                    RecentConsumptionRouterState {
+                        service: state.recent_consumption_service.clone(),
+                        entity_access_service: state.entity_access_service.clone(),
+                        authorization_state: state.authorization_state.clone(),
+                    },
+                ))
                 .merge(
                     workspace_layouts_inbound::axum_router::workspace_layouts_router(
                         workspace_layouts_inbound::axum_router::WorkspaceLayoutsRouterState::new(
@@ -526,7 +527,7 @@ team_usage_inbound::recent_router::RecentConsumptionRouterState {
                 },
             ))
             .merge(team_usage_inbound::recent_router::team_recent_consumption_router(
-team_usage_inbound::recent_router::RecentConsumptionRouterState {
+                RecentConsumptionRouterState {
                     service: state.recent_consumption_service.clone(),
                     entity_access_service: state.entity_access_service.clone(),
                     authorization_state: state.authorization_state.clone(),

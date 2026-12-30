@@ -19,6 +19,7 @@ import { useAiUsagePreview } from '../paywall/ai-usage-preview';
 import { useMonthlyRuns } from '../routines/queries/monthly-runs';
 import type { UsageContext } from './context/usage-context';
 import {
+  PUBLIC_STATS_ORIGIN,
   type PublicStatsVisibility,
   readPublicStatsAccount,
 } from './core/public-stats';
@@ -47,11 +48,10 @@ export function Usage() {
   const [statsIsOwner, setStatsIsOwner] = createSignal(false);
   const [statsPending, setStatsPending] = createSignal(true);
   const [statsError, setStatsError] = createSignal<string | null>(null);
-  const STATS_ORIGIN = 'https://stats.rox.one';
 
   onMount(() => {
     fireAndForget(
-      fetch(`${STATS_ORIGIN}/api/v1/auth/me`, { credentials: 'include' })
+      fetch(`${PUBLIC_STATS_ORIGIN}/api/v1/auth/me`, { credentials: 'include' })
         .then(readPublicStatsAccount)
         .then((account) => {
           if (account.state === 'unreachable') {
@@ -79,7 +79,7 @@ export function Usage() {
     setStatsPending(true);
     setStatsError(null);
     try {
-      const res = await fetch(`${STATS_ORIGIN}/api/v1/me/visibility`, {
+      const res = await fetch(`${PUBLIC_STATS_ORIGIN}/api/v1/me/visibility`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
@@ -213,14 +213,14 @@ export function Usage() {
       pending: statsPending,
       error: statsError,
       toggleVisibility: togglePublicStatsVisibility,
-      openStatsPortal: () => openExternalUrl(STATS_ORIGIN),
+      openStatsPortal: () => openExternalUrl(PUBLIC_STATS_ORIGIN),
       openMyProfile: () => {
         const h = statsHandle();
         openExternalUrl(
-          h ? `https://rox.one/@${encodeURIComponent(h)}` : STATS_ORIGIN
+          h ? `https://rox.one/@${encodeURIComponent(h)}` : PUBLIC_STATS_ORIGIN
         );
       },
-      openAdminStudio: () => openExternalUrl(`${STATS_ORIGIN}/admin`),
+      openAdminStudio: () => openExternalUrl(`${PUBLIC_STATS_ORIGIN}/admin`),
     },
     existingUsageBilling: {
       pending: () => overage.isPending,

@@ -362,6 +362,7 @@ export function TokenUsageSection(props: {
             <Tabs
               aria-label={t('tokenUsage.whose')}
               size="sm"
+              touch="pills"
               value={props.scope}
               onChange={onScope()}
               options={[
@@ -374,6 +375,7 @@ export function TokenUsageSection(props: {
         <Tabs
           aria-label={t('tokenUsage.period')}
           size="sm"
+          touch="pills"
           value={props.window}
           onChange={props.onWindow}
           options={[

@@ -9,6 +9,7 @@ import { useTeamRecentConsumptionQuery } from '@queries/team/consumption';
 import { useCurrentTeamQuery, useIsTeamOwner } from '@queries/team/teams';
 import type { RecentWindow } from '@service-auth/generated/schemas/recentWindow';
 import { createSignal, Show } from 'solid-js';
+import { PUBLIC_STATS_ORIGIN } from '../usage/core/public-stats';
 import type { MemberIdentity } from './components/team-consumption-section';
 import {
   PublicStatsSection,
@@ -20,9 +21,7 @@ import { SHARED_WINDOW } from './core/public-stats-row';
 import { tokensOf } from './core/token-usage';
 import { SettingsPage } from './primitives';
 import { usePublicStatsRowQuery } from './queries/public-stats-row';
-
-const STATS_SITE = 'https://stats.rox.one';
-const PUBLIC_PROFILES = 'https://rox.one/@';
+import { publicProfileUrl } from './rox-account/public-profile';
 
 function identityOf(userId: string): MemberIdentity {
   const id = tryRoxId(userId);
@@ -98,8 +97,8 @@ export function TokenUsage() {
           onOpen={(handle) =>
             openExternalUrl(
               handle
-                ? `${PUBLIC_PROFILES}${encodeURIComponent(handle)}`
-                : STATS_SITE
+                ? publicProfileUrl(encodeURIComponent(handle))
+                : PUBLIC_STATS_ORIGIN
             )
           }
         />

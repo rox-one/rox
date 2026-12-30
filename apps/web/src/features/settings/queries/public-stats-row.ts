@@ -1,20 +1,26 @@
 import { useUserId } from '@core/context/user';
 import { authKeys } from '@queries/auth/keys';
+import { Telemetry } from '@rox-one/observability';
 import { queryOptions, useQuery } from '@tanstack/solid-query';
-import { readPublicStatsAccount } from '../../usage/core/public-stats';
+import {
+  PUBLIC_STATS_ORIGIN,
+  readPublicStatsAccount,
+} from '../../usage/core/public-stats';
 import {
   type PublicStatsRow,
   readPublicStatsRow,
   SHARED_WINDOW,
 } from '../core/public-stats-row';
 
-const STATS_ORIGIN = 'https://stats.rox.one';
 const STALE_MS = 5 * 60_000;
 
 // Another site, not a Rox service: `safeFetch` would add trace headers that
 // its CORS rules don't allow, and the whole read would be refused.
 const read = (path: string, signal: AbortSignal) =>
-  fetch(`${STATS_ORIGIN}/api/v1${path}`, { credentials: 'include', signal });
+  fetch(`${PUBLIC_STATS_ORIGIN}/api/v1${path}`, {
+    credentials: 'include',
+    signal,
+  });
 
 /** The site tells who is asking; a row is never guessed from a username. */
 async function fetchPublicStatsRow(
@@ -36,7 +42,12 @@ async function fetchPublicStatsRow(
 const publicStatsRowQueryOptions = (userId: string | undefined) =>
   queryOptions({
     queryKey: authKeys.publicStatsRow(userId ?? '').queryKey,
-    queryFn: ({ signal }) => fetchPublicStatsRow(signal),
+    queryFn: ({ signal }) =>
+      Telemetry.span('settings.public_stats_row.read', async (span) => {
+        const row = await fetchPublicStatsRow(signal);
+        span.setAttr('public_stats.state', row.state);
+        return row;
+      }),
     enabled: userId !== undefined,
     staleTime: STALE_MS,
     retry: false,

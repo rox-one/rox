@@ -179,15 +179,15 @@ test('adds up 30 days by day, kind of work and model', async ({ page }) => {
 test('tells a day in words by pointer and by keyboard', async ({ page }) => {
   await open(page);
   const readout = page.locator('[data-token-readout]');
-  await expect(readout).toContainText('Busiest: Dec 27: 700K tokens');
+  await expect(readout).toContainText('Busiest: Dec 27: tokens 700K');
   const bars = page.getByRole('group', { name: 'By day' }).getByRole('button');
   await bars.nth(26).hover();
-  await expect(readout).toContainText('Dec 24: 300K tokens');
+  await expect(readout).toContainText('Dec 24: tokens 300K');
   await expect(readout).toContainText('$1.50');
   await bars.nth(26).focus();
   await page.keyboard.press('ArrowRight');
   await expect(bars.nth(27)).toBeFocused();
-  await expect(readout).toContainText('Dec 25: 0 tokens');
+  await expect(readout).toContainText('Dec 25: tokens 0');
 });
 
 test('shows the same amounts as a table', async ({ page }) => {

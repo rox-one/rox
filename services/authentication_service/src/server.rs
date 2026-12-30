@@ -115,8 +115,8 @@ use {
     system_status_outbound::pg_system_status_repo::PgSystemStatusRepo,
 };
 use {
-    team_usage_core::service::{RecentConsumptionServiceImpl, TeamConsumptionServiceImpl},
     team_usage_core::service::TeamUsageServiceImpl,
+    team_usage_core::service::{RecentConsumptionServiceImpl, TeamConsumptionServiceImpl},
     team_usage_outbound::pg_team_usage_repo::PgTeamUsageRepo,
 };
 use {
