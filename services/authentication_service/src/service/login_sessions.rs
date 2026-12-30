@@ -92,7 +92,8 @@ impl LoginSessions {
     /// who is there, and FusionAuth does not say which device holds one, so all
     /// of them end.
     async fn end_sso(&self, fusion_user_id: &str) -> Result<(), LoginSessionsError> {
-        within(END_DEADLINE, self.client.end_sso_sessions(fusion_user_id)).await
+        within(END_DEADLINE, self.client.end_sso_sessions(fusion_user_id)).await?;
+        Ok(())
     }
 
     async fn end(&self, sessions: Vec<Uuid>) -> Result<(), LoginSessionsError> {
