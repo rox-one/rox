@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, sfs_id, created_at FROM email_attachments_sfs\n           WHERE attachment_id IS NULL ORDER BY created_at, id LIMIT $1",
+  "query": "SELECT id, sfs_id, created_at FROM email_attachments_sfs\n           WHERE attachment_id IS NULL ORDER BY created_at, id",
   "describe": {
     "columns": [
       {
@@ -20,9 +20,7 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Int8"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -30,5 +28,5 @@
       false
     ]
   },
-  "hash": "ac5d54f7a420cfee49020bb9b73a2979271bdf2a8079e0df86c82529a465420d"
+  "hash": "4edb676c4d0610797c57ce234611d2eb5404e858c6a4b81bf1ee10ee65c2e4ee"
 }

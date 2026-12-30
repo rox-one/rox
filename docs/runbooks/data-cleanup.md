@@ -14,7 +14,7 @@ scheduled Lambdas; use one or the other, not both.
 | `crm-trash` | CRM removals past their 30 days in the CRM Trash | `deleted_item_poller` |
 | `notifications` | Notifications older than 30 days ([policy](notification-retention.md)) | `notification_retention_handler` |
 | `link-attempts` | Sign-in and mailbox link attempts older than a day | the user link cleanup Lambda |
-| `email-attachments` | Queues stored attachment copies whose email is gone; the email workers erase them | the email SFS delete Lambda |
+| `email-attachments` | Queues stored attachment copies whose email is gone and whose file nothing else shows; the email workers erase them | the email SFS delete Lambda |
 | `email-pictures` | Stored pictures of emails and photos of contacts that nothing uses, a day after a first run set them aside | nothing; hosted environments keep them |
 
 Two sweeps are not jobs here:
@@ -71,8 +71,8 @@ data_cleanup chats --list 200 --json
 ```
 
 `due` is everything that may be erased now. `held` is old enough but kept: a project with
-an unexpired descendant, a link attempt whose identity link still has to be released, or a
-picture whose file can't be told.
+an unexpired descendant, a link attempt whose identity link still has to be released, a
+picture whose file can't be told, or an attachment copy whose file something still shows.
 The list has ids and dates, never names.
 
 ## Erase
@@ -132,8 +132,9 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-Add `email-pictures` as a second, later service of its own: it needs more time than the
-other jobs, and it erases a picture only on a second run, a day after the first.
+Add `email-pictures` and `email-attachments` as a second, later service of their own: both
+search every email, so they need more time than the other jobs. `email-pictures` erases a
+picture only on a second run, a day after the first.
 
 Keep it clear of the backup's time, so a backup holds a day's data before its cleanup.
 Disabling the timer stops all erasing; queued documents and attachments are still erased.

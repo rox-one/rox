@@ -299,10 +299,10 @@ fn ids_are_found_in_any_url_form() {
         ),
     ] {
         assert_eq!(
-            references::file_ids(&text).collect::<Vec<_>>(),
+            stored_file_uses::file_ids(&text).collect::<Vec<_>>(),
             [file],
             "{text}"
         );
     }
-    assert_eq!(references::file_ids("no-id-here").count(), 0);
+    assert_eq!(stored_file_uses::file_ids("no-id-here").count(), 0);
 }

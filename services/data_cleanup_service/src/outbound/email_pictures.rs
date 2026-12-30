@@ -7,7 +7,6 @@
 //! the mapping, and a run at least [`UNUSED_PICTURE_GRACE`] later erases the
 //! file, if still nothing uses it.
 
-mod references;
 #[cfg(test)]
 mod test;
 
@@ -21,6 +20,7 @@ use sqlx::PgPool;
 use static_file_service_client::StaticFileServiceClient;
 use uuid::Uuid;
 
+use super::stored_file_uses;
 use crate::domain::{Bounds, Candidate, Due, Erased, UNUSED_PICTURE_GRACE};
 
 /// Mappings read at once.
@@ -72,7 +72,7 @@ struct Unused {
 
 /// The file a destination URL ends in.
 fn file_of(mapping: &StoredMapping) -> Option<Uuid> {
-    references::file_ids(&mapping.destination).last()
+    stored_file_uses::file_ids(&mapping.destination).last()
 }
 
 /// Every row of the mapping table, a page at a time.
@@ -114,7 +114,7 @@ async fn unused(pool: &PgPool, bounds: &Bounds) -> Result<Unused, Report> {
     .await?;
     let cutoff = bounds.now - UNUSED_PICTURE_GRACE;
     files.retain(|_, picture| picture.since < cutoff);
-    if !references::drop_used(pool, bounds, &mut files).await? {
+    if !stored_file_uses::drop_used(pool, bounds, &mut files).await? {
         // A file not looked for everywhere may be in use.
         bail!("the time ran out before every email was searched, nothing was decided");
     }

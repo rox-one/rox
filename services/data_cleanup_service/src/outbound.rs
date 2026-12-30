@@ -9,6 +9,7 @@ pub mod link_attempts;
 pub mod notifications;
 pub mod projects;
 pub mod session;
+mod stored_file_uses;
 #[cfg(test)]
 mod test_support;
 
