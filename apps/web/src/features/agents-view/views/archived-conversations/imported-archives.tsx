@@ -2,7 +2,12 @@ import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { debouncedDependent } from '@core/util/debounce';
 import { thrownResultErrorHasCode } from '@core/util/result';
-import { useInfiniteQuery, useQuery } from '@tanstack/solid-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/solid-query';
 import { Button } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
@@ -10,8 +15,8 @@ import {
   archiveSearchQuery,
   createArchiveContinuation,
   getImportedArchive,
-  listImportedArchives,
   type ImportedArchiveMessage,
+  listImportedArchives,
 } from '../../core/imported-archives';
 
 const text = (ru: string, en: string) => (interfaceLanguage() === 'en' ? en : ru);
@@ -55,6 +60,30 @@ function ArchiveTime(props: { value: string; formatter: Intl.DateTimeFormat }) {
   );
 }
 
+function importedArchivesOptions(
+  ownerId: string | undefined,
+  search: string | undefined
+) {
+  return infiniteQueryOptions({
+    queryKey: ['imported-agent-archives', ownerId, search],
+    enabled: Boolean(ownerId) && search !== undefined,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      listImportedArchives(search ?? '', pageParam, signal),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    retry: false,
+  });
+}
+
+function importedArchiveOptions(ownerId: string | undefined, id: string) {
+  return queryOptions({
+    queryKey: ['imported-agent-archive', ownerId, id],
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getImportedArchive(id, signal),
+    retry: false,
+  });
+}
+
 export function ImportedArchives(props: {
   view: 'live' | 'archived';
   search: string;
@@ -66,18 +95,9 @@ export function ImportedArchives(props: {
     archiveSearchQuery(props.view, props.search)
   );
   const search = debouncedDependent(requested, 250);
-  const query = useInfiniteQuery(() => {
-    const q = search();
-    return {
-      queryKey: ['imported-agent-archives', ownerId(), q],
-      enabled: Boolean(ownerId()) && q !== undefined,
-      initialPageParam: undefined as string | undefined,
-      queryFn: ({ pageParam, signal }) =>
-        listImportedArchives(q ?? '', pageParam, signal),
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-      retry: false,
-    };
-  });
+  const query = useInfiniteQuery(() =>
+    importedArchivesOptions(ownerId(), search())
+  );
   const pending = () => requested() !== search() || query.isPending;
   const items = createMemo(() =>
     pending() ? [] : (query.data?.pages.flatMap((page) => page.items) ?? [])
@@ -177,15 +197,7 @@ export function ImportedArchiveDetail(props: {
 }) {
   const ownerId = useUserId();
   const formatDate = createArchiveDateFormatter(true);
-  const query = useQuery(() => {
-    const id = props.id;
-    return {
-      queryKey: ['imported-agent-archive', ownerId(), id],
-      enabled: Boolean(ownerId()),
-      queryFn: ({ signal }) => getImportedArchive(id, signal),
-      retry: false,
-    };
-  });
+  const query = useQuery(() => importedArchiveOptions(ownerId(), props.id));
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   const start = createArchiveContinuation(props.id, controller.signal);

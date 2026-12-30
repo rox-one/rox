@@ -3,7 +3,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { teamAgentKeys } from '@queries/team-agents/keys';
 import { teamAgentsClient } from '@service-auth/team-agents';
-import { useQuery } from '@tanstack/solid-query';
+import { queryOptions, useQuery } from '@tanstack/solid-query';
 import { ActionDialogShell, Button, Dialog } from '@ui';
 import {
   createSignal,
@@ -105,6 +105,19 @@ export function revokedInSession(agentUserId: string): string | undefined {
 
 let dialogsOpened = 0;
 
+function mailboxDependentsOptions(agentUserId: string, opening: number) {
+  return queryOptions({
+    queryKey: [
+      ...teamAgentKeys.mailboxDependents(agentUserId).queryKey,
+      opening,
+    ],
+    queryFn: () =>
+      throwOnErr(() => teamAgentsClient.mailboxDependents(agentUserId)),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
 function RevokeDialog(props: {
   agentUserId: string;
   name: string;
@@ -115,16 +128,9 @@ function RevokeDialog(props: {
   // Never from a cache or an earlier opening: the revoke is confirmed against
   // what depends on the address now.
   const opening = ++dialogsOpened;
-  const dependents = useQuery(() => ({
-    queryKey: [
-      ...teamAgentKeys.mailboxDependents(props.agentUserId).queryKey,
-      opening,
-    ],
-    queryFn: () =>
-      throwOnErr(() => teamAgentsClient.mailboxDependents(props.agentUserId)),
-    staleTime: 0,
-    gcTime: 0,
-  }));
+  const dependents = useQuery(() =>
+    mailboxDependentsOptions(props.agentUserId, opening)
+  );
   const fresh = () => dependents.isSuccess && !dependents.isFetching;
   const [pending, setPending] = createSignal(false);
   const [failed, setFailed] = createSignal(false);

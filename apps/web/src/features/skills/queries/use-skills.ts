@@ -104,33 +104,39 @@ export function useSkillsCrossTabSync(accountId: Accessor<string | undefined>) {
   });
 }
 
+function skillsListOptions(userId: string | undefined) {
+  return queryOptions<ListRegisteredSkillsResponse>({
+    queryKey: skillsKeys.list(userId).queryKey,
+    enabled: Boolean(userId),
+    queryFn: ({ signal }) =>
+      throwOnErr(() => storageServiceClient.skills.list({}, signal)),
+    staleTime: 15_000,
+  });
+}
+
 export function useSkillsListQuery() {
   const account = useQueryAccount();
-  return useQuery<ListRegisteredSkillsResponse>(() =>
-    queryOptions<ListRegisteredSkillsResponse>({
-      queryKey: skillsKeys.list(account()?.userId).queryKey,
-      enabled: Boolean(account()?.userId),
-      queryFn: ({ signal }) =>
-        throwOnErr(() => storageServiceClient.skills.list({}, signal)),
-      staleTime: 15_000,
-    })
-  );
+  return useQuery(() => skillsListOptions(account()?.userId));
+}
+
+function skillDetailOptions(
+  userId: string | undefined,
+  skillId: string | undefined
+) {
+  return queryOptions<RegisteredSkillDetail>({
+    queryKey: skillsKeys.detail(userId, skillId).queryKey,
+    enabled: Boolean(userId && skillId),
+    queryFn: ({ signal }) => {
+      if (!skillId) throw new Error('missing skill id');
+      return throwOnErr(() => storageServiceClient.skills.get(skillId, signal));
+    },
+    staleTime: 15_000,
+  });
 }
 
 export function useSkillDetailQuery(skillId: Accessor<string | undefined>) {
   const account = useQueryAccount();
-  return useQuery<RegisteredSkillDetail>(() =>
-    queryOptions<RegisteredSkillDetail>({
-      queryKey: skillsKeys.detail(account()?.userId, skillId()).queryKey,
-      enabled: Boolean(account()?.userId && skillId()),
-      queryFn: ({ signal }) => {
-        const id = skillId();
-        if (!id) throw new Error('missing skill id');
-        return throwOnErr(() => storageServiceClient.skills.get(id, signal));
-      },
-      staleTime: 15_000,
-    })
-  );
+  return useQuery(() => skillDetailOptions(account()?.userId, skillId()));
 }
 
 export function useToggleSkillMutation() {

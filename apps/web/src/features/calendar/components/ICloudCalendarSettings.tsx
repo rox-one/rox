@@ -7,7 +7,7 @@ import {
   type ICloudConnection,
   icloudCalendarClient,
 } from '@service-email/icloud-calendar';
-import { useQuery, useQueryClient } from '@tanstack/solid-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/solid-query';
 import { Button, ToggleSwitch } from '@ui';
 import { createEffect, createSignal, For, on, onCleanup, Show } from 'solid-js';
 import {
@@ -21,6 +21,22 @@ import {
 } from '../hooks/use-icloud-events';
 import { ICloudWriteDialog, type ICloudWriteTarget } from './ICloudWriteDialog';
 
+function calendarCollectionsOptions(
+  userId: string | undefined,
+  id: string,
+  generation: number,
+  active: boolean
+) {
+  return queryOptions({
+    queryKey: [...icloudKey(userId), 'calendars', id, generation],
+    enabled: userId !== undefined && active,
+    queryFn: ({ signal }) =>
+      throwOnErr(() => icloudCalendarClient.calendars(id, generation, signal)),
+    refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
 function CollectionRows(props: {
   connection: ICloudConnection;
   userId: string | undefined;
@@ -30,25 +46,14 @@ function CollectionRows(props: {
   const [busy, setBusy] = createSignal<string | null>(null);
   const [createTarget, setCreateTarget] =
     createSignal<ICloudWriteTarget | null>(null);
-  const query = useQuery(() => ({
-    queryKey: [
-      ...icloudKey(props.userId),
-      'calendars',
+  const query = useQuery(() =>
+    calendarCollectionsOptions(
+      props.userId,
       props.connection.id,
       props.connection.generation,
-    ],
-    enabled: props.userId !== undefined && props.connection.status === 'active',
-    queryFn: ({ signal }) =>
-      throwOnErr(() =>
-        icloudCalendarClient.calendars(
-          props.connection.id,
-          props.connection.generation,
-          signal
-        )
-      ),
-    refetchInterval: 30_000,
-    retry: false,
-  }));
+      props.connection.status === 'active'
+    )
+  );
   const createAllowed = () => {
     const target = createTarget();
     return (

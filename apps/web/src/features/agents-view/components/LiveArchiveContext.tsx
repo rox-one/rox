@@ -1,7 +1,7 @@
 import { interfaceLanguage } from '@app/lib/i18n';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { useUserId } from '@core/context/user';
-import { useQuery } from '@tanstack/solid-query';
+import { queryOptions, useQuery } from '@tanstack/solid-query';
 import { Show } from 'solid-js';
 import { getLiveArchiveContext } from '../core/imported-archives';
 import {
@@ -31,17 +31,20 @@ export function LiveArchiveContext(props: {
   );
 }
 
+function liveArchiveOptions(ownerId: string, sessionId: string) {
+  return queryOptions({
+    queryKey: ['agent-archive-context', ownerId, sessionId],
+    queryFn: ({ signal }) => getLiveArchiveContext(sessionId, signal),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 function LiveArchiveLink(props: { sessionId: string; ownerId: string }) {
   const panel = useSplitPanel();
-  const context = useQuery(() => {
-    const id = props.sessionId;
-    return {
-      queryKey: ['agent-archive-context', props.ownerId, id],
-      queryFn: ({ signal }) => getLiveArchiveContext(id, signal),
-      staleTime: 60_000,
-      retry: false,
-    };
-  });
+  const context = useQuery(() =>
+    liveArchiveOptions(props.ownerId, props.sessionId)
+  );
   const archiveId = () => {
     if (context.isPending) return;
     const parsed = importedArchiveIdSchema.safeParse(context.data?.archiveId);
@@ -70,7 +73,9 @@ function LiveArchiveLink(props: { sessionId: string; ownerId: string }) {
               });
             }}
           >
-            {interfaceLanguage() === 'en' ? 'Open source archive' : 'Открыть исходный архив'}
+            {interfaceLanguage() === 'en'
+              ? 'Open source archive'
+              : 'Открыть исходный архив'}
           </a>
         </div>
       )}
