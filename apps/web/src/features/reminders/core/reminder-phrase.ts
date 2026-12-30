@@ -44,6 +44,9 @@ export function readReminderPhrase(
   if (guess.outcome === 'unread') {
     return { kind: 'unread', reason: unreadReason(guess.error) };
   }
+  // A reminder shows up once.
+  if (guess.repeat)
+    return { kind: 'unread', reason: t('emailReminder.noRepeat') };
 
   const readings: NaturalTimeOutcome[] = [guess];
   if (guess.assumed.meridiem) {
@@ -105,7 +108,7 @@ function instantOf(moment: NaturalTimeMoment, now: Date): Date | undefined {
 function unreadReason(error: NaturalTimeError): string {
   return match(error)
     .with('unrecognized', () => t('emailReminder.unread'))
-    .with('repeating', () => t('emailReminder.noRepeat'))
+    .with('unsupportedRepeat', () => t('emailReminder.noRepeat'))
     .with('conflict', () => t('emailReminder.twoDates'))
     .with('invalidDate', () => t('emailReminder.noDate'))
     .with('invalidTime', () => t('emailReminder.noTime'))

@@ -1,8 +1,9 @@
 /* The SDK page is read like the documentation: two pixels smaller and closer
    together than the other product pages. */
 .rx-page.rx-sdk:not(.rx-home) .rx-hero {
+  --rx-hero-top: clamp(24px, 3vw, 40px);
   gap: 14px;
-  padding-block: clamp(24px, 3vw, 40px) clamp(24px, 2.4vw, 34px);
+  padding-block: var(--rx-hero-top) clamp(24px, 2.4vw, 34px);
 }
 .rx-page.rx-sdk:not(.rx-home) .rx-hero h1 {
   font-size: clamp(30px, 3.4vw, 46px);

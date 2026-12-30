@@ -9,9 +9,12 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import { createSignal, type JSX } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const [userInfoReady, setUserInfoReady] = createSignal(true);
+
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   init: vi.fn(),
+  finishYandex: vi.fn(),
   refetch: vi.fn(),
   failure: vi.fn(),
   success: vi.fn(),
@@ -43,6 +46,7 @@ vi.mock('@core/email-link', () => ({
   useEmailLinks: () => ({
     query: { isSuccess: false, isError: false, refetch: mocks.refetch },
     initEmailLink: mocks.init,
+    finishYandexLink: mocks.finishYandex,
   }),
 }));
 vi.mock('@core/auth', () => ({ updateUserAuth: vi.fn() }));
@@ -76,6 +80,9 @@ vi.mock('@queries/auth/user-info', () => ({
   invalidateAllAfterLogin: vi.fn(),
   useUserInfoQuery: () => ({
     data: { tutorialComplete: mocks.tutorialComplete },
+    get isSuccess() { return userInfoReady(); },
+    isError: false,
+    error: null,
   }),
 }));
 vi.mock('@ui', () => ({
@@ -116,6 +123,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.linkId = 'oauth-link';
   mocks.tutorialComplete = true;
+  setUserInfoReady(true);
   mocks.searchParams = { link_id: mocks.linkId, token: 'consent-token' };
   mocks.fetchProviders.mockReturnValue({
     gmail: true,
@@ -130,6 +138,7 @@ beforeEach(() => {
   });
   mocks.custom.mockReturnValue(7);
   mocks.init.mockReturnValue(okAsync('new-inbox'));
+  mocks.finishYandex.mockReturnValue(okAsync('activated-imap'));
 });
 afterEach(() => {
   cleanup();
@@ -323,6 +332,71 @@ describe('inbox consent callback', () => {
     });
     expect(mocks.navigate).toHaveBeenCalledOnce();
   });
+});
+
+describe('Yandex consent callback', () => {
+  it('reports pending activation, restores the layout and never calls init', async () => {
+    mocks.searchParams = {
+      provider: 'yandex',
+      link_id: 'oauth-link',
+      email_link_notice: 'yandex_activation_pending',
+    };
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.alert).toHaveBeenCalledOnce());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.init).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+  });
+
+  it('requires a completion token instead of guessing success', async () => {
+    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link' };
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.init).not.toHaveBeenCalled();
+  });
+
+  it('requires the token even if the provider query was omitted from a Yandex return', async () => {
+    mocks.searchParams = { link_id: 'oauth-link' };
+    mocks.restore.mockReturnValue({ url: '/email', provider: 'YANDEX' });
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.init).not.toHaveBeenCalled();
+  });
+
+  it('passes an opaque completion proof only to dedicated Yandex activation', async () => {
+    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+    render(() => <EmailLinkCallback />);
+    await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
+    expect(mocks.finishYandex).toHaveBeenCalledExactlyOnceWith('oauth-link', 'completion');
+    expect(mocks.init).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+  });
+
+  it('waits for the authenticated identity on a fresh browser callback', async () => {
+    setUserInfoReady(false);
+    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+    render(() => <EmailLinkCallback />);
+    expect(mocks.finishYandex).not.toHaveBeenCalled();
+    setUserInfoReady(true);
+    await waitFor(() => expect(mocks.finishYandex).toHaveBeenCalledOnce());
+    expect(mocks.init).not.toHaveBeenCalled();
+  });
+
+  it.each(['Unavailable', 'Changed', 'PaymentRequired'] as const)(
+    'does not claim success after a Yandex finish refusal %s',
+    async (tag) => {
+      mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+      mocks.finishYandex.mockReturnValue(errAsync({ tag }));
+      render(() => <EmailLinkCallback />);
+      await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
+      expect(mocks.finishYandex).toHaveBeenCalledOnce();
+      expect(mocks.init).not.toHaveBeenCalled();
+      expect(mocks.success).not.toHaveBeenCalled();
+      expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+    }
+  );
 });
 
 describe('consent that ended without a grant', () => {

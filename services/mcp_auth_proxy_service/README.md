@@ -129,11 +129,14 @@ groups, and a registration can only narrow what it allows:
   browser-based MCP clients Macro has vetted. Subdomains of a listed host are
   not themselves trusted.
 - **Delivered after consent.** `https` on any other host, such as a self-hosted
-  MCP gateway. `/authorize` shows the consent screen described below before
-  sending the user to sign in. So does a loopback redirect when the user asks to
-  carry the code to another machine.
-- **Refused.** Every other scheme, `http` off loopback, and any URI carrying a
-  fragment or credentials in its authority.
+  MCP gateway, and supported native IDE schemes (`cursor://`, `vscode://`,
+  `windsurf://`, `claude://`) with a non-empty host. `/authorize` shows the
+  consent screen described below before sending the user to sign in (displaying
+  `scheme://host` for native schemes so they cannot imitate an `https` host). So
+  does a loopback redirect when the user asks to carry the code to another
+  machine.
+- **Refused.** Every other scheme, empty-host native URIs, `http` off loopback,
+  and any URI carrying a fragment or credentials in its authority.
 
 Loopback hosts are interchangeable for this policy, but not for a registration:
 a client that registered `http://localhost:6274/...` cannot have a code sent to

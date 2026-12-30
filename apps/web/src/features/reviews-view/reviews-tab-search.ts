@@ -1,6 +1,6 @@
 import { createSearchParamsCodec } from '@app/lib/split-router';
 import { z } from 'zod';
-import type { ReviewsScope } from './reviews-types';
+import type { ReviewsTab } from './reviews-types';
 
 export const reviewsTabSearch = {
   namespace: 'reviews',
@@ -11,9 +11,10 @@ export const reviewsTabSearch = {
       'assigned',
       'involving',
       'review_requests',
+      'issues',
     ]),
   }),
-  defaults: { tab: 'involving' as ReviewsScope },
+  defaults: { tab: 'involving' as ReviewsTab },
 };
 
 export const reviewsTabSearchCodec = createSearchParamsCodec(reviewsTabSearch);

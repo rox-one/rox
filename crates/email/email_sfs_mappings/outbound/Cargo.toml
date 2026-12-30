@@ -11,3 +11,7 @@ rootcause = { workspace = true }
 sqlx = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+
+[dev-dependencies]
+chrono = { workspace = true }
+rox_db_migrator = { workspace = true }

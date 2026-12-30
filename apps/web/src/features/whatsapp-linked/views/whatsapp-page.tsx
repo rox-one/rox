@@ -62,7 +62,7 @@ function NoneChosen() {
   return (
     <div
       role="status"
-      class="mx-4 mt-3 flex flex-col gap-1 rounded-xl border border-edge-muted px-4 py-3 text-sm"
+      class="mx-4 mt-3 flex flex-col gap-1 rounded-xl border border-card-line bg-card-fill px-4 py-3 text-sm"
     >
       <p class="font-medium text-ink">{t('externalChat.noneChosenTitle')}</p>
       <p class="leading-5 text-ink-muted">{t('externalChat.noneChosenBody')}</p>

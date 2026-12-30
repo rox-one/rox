@@ -6,6 +6,7 @@ mod test;
 #[cfg(feature = "sync")]
 mod app_jwt;
 mod installation_state;
+mod issue;
 mod link;
 mod repository;
 mod sync;
@@ -35,6 +36,11 @@ pub use github_pull_requests_core::models::{
 };
 pub use installation_state::{
     InstallationState, InstallationStateError, sign_installation_state, verify_installation_state,
+};
+pub use issue::{
+    GithubIssue, GithubIssueInvolvement, GithubIssueLabel, GithubIssueState,
+    GithubIssueStateFilter, GithubRepositoryName, SearchGithubIssuesRequest,
+    SearchGithubIssuesResponse,
 };
 pub use link::{
     GithubAccessToken, GithubExchangeTokenResponse, GithubGrantLinkOutcome, GithubLink,
@@ -124,6 +130,10 @@ pub enum GithubError {
     /// The request asked for more pull requests than one call may cover.
     #[error("too many pull requests requested")]
     TooManyPullRequests,
+    /// The issue search named no repository it can read: too many of them, or
+    /// a name GitHub does not allow.
+    #[error("invalid repositories for an issue search")]
+    InvalidIssueSearch,
     /// GitHub, or the sign-in service holding the user's GitHub grant, was
     /// down, throttling, or answered with something unusable. Not the
     /// caller's fault and not ours; retrying later can help.

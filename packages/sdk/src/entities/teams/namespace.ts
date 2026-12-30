@@ -2,7 +2,7 @@ import type { RoxClient } from '../../utils/client';
 import { Team } from './team';
 
 /**
- * @routing Use when managing teams and membership or inviting people to a team; not inviting people to Macro, which is referrals.
+ * @routing Use when managing teams and membership or inviting people to a team; not inviting people to Rox, which is referrals.
  */
 export class TeamNamespace {
   constructor(private readonly client: RoxClient) {}

@@ -223,7 +223,7 @@ export function PublicCalendarPage(props: { token: string }) {
         <Show
           when={!feedQuery.isError}
           fallback={
-            <div class="mx-auto mt-16 max-w-md rounded-2xl border border-edge bg-surface p-8 text-center">
+            <div class="mx-auto mt-16 max-w-md rounded-2xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-8 text-center">
               <div class="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
                 <CalendarBlankIcon class="size-6" />
               </div>

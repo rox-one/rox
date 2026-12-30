@@ -93836,6 +93836,26 @@
                 "description": "The routine."
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "Let the bot's browser visit a site.",
+            "required": [
+              "site",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "allow_site"
+                ]
+              },
+              "site": {
+                "type": "string",
+                "description": "The site, with everything under it."
+              }
+            }
           }
         ],
         "description": "A change to a personal bot waiting for its owner."

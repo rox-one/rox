@@ -40,7 +40,7 @@ export function RequestCard(props: {
   return (
     <article
       aria-label={title()}
-      class="grid min-w-0 gap-3 rounded-xl border border-edge bg-surface px-4 py-3"
+      class="grid min-w-0 gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3"
       data-action-request={props.request.id}
     >
       <div class="grid min-w-0 gap-1">
@@ -76,7 +76,7 @@ export function RequestCard(props: {
         aria-label={t('botProfile.requestContent')}
         // It scrolls, so the keyboard has to reach it.
         tabIndex={0}
-        class="grid max-h-80 min-w-0 content-start gap-2 overflow-y-auto rounded-lg border border-edge-muted px-3 py-2 outline-none focus-visible:outline-2 focus-visible:outline-accent"
+        class="grid max-h-80 min-w-0 content-start gap-2 overflow-y-auto rounded-lg border border-card-line bg-card-fill px-3 py-2 outline-none focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span class="text-xs text-ink-muted">
           {t('botProfile.requestContent')}

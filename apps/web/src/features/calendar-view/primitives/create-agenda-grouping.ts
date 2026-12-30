@@ -16,25 +16,37 @@ export type AgendaItem =
 export interface AgendaWindowGroups {
   groups: AgendaDayGroup<AgendaItem>[];
   complete: boolean;
+  /** Separate owner-private day markers prevent collapsing a populated day. */
+  privateDates?: readonly number[];
 }
 type WindowSource = Accessor<AgendaWindowGroups>;
 
 /** Merge only confirmed empty boundaries; query ownership stays with each bounded window. */
-function mergeAgendaWindowGroups(
+export function mergeAgendaWindowGroups(
   windows: { index: number; value: AgendaWindowGroups }[],
   today = new Date()
 ) {
   const output: { index: number; groups: AgendaDayGroup<AgendaItem>[] }[] =
     windows.map((window) => ({ index: window.index, groups: [] }));
   let previous:
-    | { group: AgendaDayGroup<AgendaItem>; complete: boolean }
+    | {
+        group: AgendaDayGroup<AgendaItem>;
+        complete: boolean;
+        hasPrivateEvents: boolean;
+      }
     | undefined;
   const todayTime = startOfDay(today).getTime();
   windows.forEach((window, index) => {
     for (const group of window.value.groups) {
+      const hasPrivateEvents =
+        window.value.privateDates?.some(
+          (date) => date >= group.start.getTime() && date <= group.end.getTime()
+        ) ?? false;
       const emptyBoundary =
         previous &&
         previous.complete &&
+        !previous.hasPrivateEvents &&
+        !hasPrivateEvents &&
         window.value.complete &&
         previous.group.events.length === 0 &&
         group.events.length === 0;
@@ -49,7 +61,11 @@ function mergeAgendaWindowGroups(
       else {
         const copy = { ...group };
         output[index].groups.push(copy);
-        previous = { group: copy, complete: window.value.complete };
+        previous = {
+          group: copy,
+          complete: window.value.complete,
+          hasPrivateEvents,
+        };
       }
     }
   });

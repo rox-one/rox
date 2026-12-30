@@ -40,3 +40,18 @@ fn everything_else_is_the_harness() {
         );
     }
 }
+
+#[test]
+fn the_transport_url_names_mcp_once() {
+    for (public_url, transport) in [
+        (
+            "https://mcp-server.rox.one",
+            "https://mcp-server.rox.one/mcp",
+        ),
+        ("http://localhost:8101/", "http://localhost:8101/mcp"),
+        ("https://app.rox.one/mcp", "https://app.rox.one/mcp"),
+        ("https://app.rox.one/mcp/", "https://app.rox.one/mcp"),
+    ] {
+        assert_eq!(transport_url(public_url), transport, "{public_url}");
+    }
+}

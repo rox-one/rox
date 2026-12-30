@@ -158,6 +158,7 @@ const postLinkFallbackRoute = () =>
  * after they approve Macro for their Microsoft 365 tenant.
  */
 const ADMIN_CONSENT_GRANTED_NOTICE = 'admin_consent_granted';
+const YANDEX_PENDING_NOTICE = 'yandex_activation_pending';
 
 /**
  * The `email_link_error` values the auth service redirects back with when a
@@ -198,7 +199,7 @@ const telemetryCode = (value: string, known: readonly string[]) =>
   known.includes(value) ? value : 'other';
 
 /** What the callback shows while it connects the account. */
-function FinishingConnection(props: { onBack: () => void }) {
+function FinishingConnection(props: { onBack: () => void; yandex?: boolean }) {
   return (
     <div class="flex size-full items-center justify-center p-6">
       <div
@@ -210,8 +211,9 @@ function FinishingConnection(props: { onBack: () => void }) {
           Finishing account connection…
         </h1>
         <p class="text-sm text-ink-muted">
-          We’re applying your Google permissions. Calendar events may take a few
-          minutes to sync after you return.
+          {props.yandex
+            ? t('emailConnect.yandexFinishing')
+            : 'We’re applying your Google permissions. Calendar events may take a few minutes to sync after you return.'}
         </p>
         <Button variant="secondary" size="sm" onClick={props.onBack}>
           Back to app
@@ -349,7 +351,7 @@ function EmailLinkCallback(
 function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { query, initEmailLink } = useEmailLinks();
+  const { query, initEmailLink, finishYandexLink } = useEmailLinks();
   const analytics = useAnalytics();
   const flow = useFlow();
   const trackOutcome = (
@@ -382,6 +384,10 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
   // plain add, the inboxes already connected when it started. It is cleared
   // only on leaving, so a reload while init runs can still use it.
   const stashed = linkId ? readInboxLinkReturn(linkId) : undefined;
+  const isYandex =
+    stringParam(searchParams.provider) === 'yandex' ||
+    stashed?.provider === 'YANDEX' ||
+    stashed?.addition?.provider === 'YANDEX';
 
   // Reports true when it navigated, so callers can fall through otherwise.
   const restoreLayoutBeforeConsent = () => {
@@ -427,6 +433,36 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     const track = (
       outcome: AppEvents['email_link_callback_result']['outcome']
     ) => trackOutcome(outcome, span);
+    if (isYandex) {
+      // Never pass a Yandex attempt to Gmail/Microsoft init, even on failure.
+      if (!completionToken?.trim()) {
+        track('failed');
+        toast.failure(t('emailConnect.yandexNotCompleted'));
+        navigateAfterLink();
+        return;
+      }
+      await finishYandexLink(linkId, completionToken).match(
+        async (connectedLinkId) => {
+          if (disposed) return;
+          await query.refetch();
+          if (disposed) return;
+          track(announceLinkedInbox(connectedLinkId, stashed?.addition));
+          navigateAfterLink();
+        },
+        (error) => {
+          if (disposed) return;
+          track(error.tag === 'PaymentRequired' ? 'payment_required'
+            : error.tag === 'Changed' ? 'changed' : 'failed');
+          toast.failure(error.tag === 'PaymentRequired'
+            ? 'A professional subscription is required to add another inbox.'
+            : t(error.tag === 'Unavailable'
+              ? 'emailConnect.yandexUnavailable'
+              : 'emailConnect.yandexNotCompleted'));
+          navigateAfterLink();
+        }
+      );
+      return;
+    }
     const initResult = await initEmailLink({
       linkId,
       completionToken,
@@ -481,7 +517,11 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
         }
         if (err.tag === 'IdentityConflict') {
           track('identity_conflict');
-          toast.failure(INBOX_IDENTITY_CONFLICT_MESSAGE);
+          toast.failure(
+            isYandex
+              ? t('emailConnect.yandexIdentityConflict')
+              : INBOX_IDENTITY_CONFLICT_MESSAGE
+          );
           navigateAfterLink();
           return;
         }
@@ -556,11 +596,15 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     }
     if (error === LINK_EXPIRED_ERROR) {
       trackOutcome('expired');
-      announceLinkExpired(stashed?.scopes);
+      if (isYandex) {
+        toast.failure(t('emailConnect.yandexNotCompleted'));
+      } else {
+        announceLinkExpired(stashed?.scopes);
+      }
       navigateAfterLink();
       return;
     }
-    if (error === GMAIL_NOT_GRANTED_ERROR) {
+    if (error === GMAIL_NOT_GRANTED_ERROR && !isYandex) {
       trackOutcome('gmail_not_granted');
       // The retry asks for what this flow asked for: a calendar entry point
       // wants email and calendar together, not email alone.
@@ -570,11 +614,15 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     }
     if (error === IDENTITY_CONFLICT_ERROR) {
       trackOutcome('identity_conflict');
-      toast.failure(INBOX_IDENTITY_CONFLICT_MESSAGE);
+      toast.failure(
+        isYandex
+          ? t('emailConnect.yandexIdentityConflict')
+          : INBOX_IDENTITY_CONFLICT_MESSAGE
+      );
       navigateAfterLink();
       return;
     }
-    if (error !== ADMIN_CONSENT_REQUIRED_ERROR) {
+    if (isYandex || error !== ADMIN_CONSENT_REQUIRED_ERROR) {
       trackOutcome('failed');
       toast.failure('Failed to connect your account. Please try again.');
       navigateAfterLink();
@@ -596,18 +644,29 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     );
     if (linkId) {
       span.setAttr('email.link.id', linkId);
-      markInboxLinkHandled(linkId);
+      // A pending Yandex return must not suppress a later completed callback
+      // for the same attempt if activation subsequently issues its token.
+      if (
+        !isYandex ||
+        linkError ||
+        (notice !== YANDEX_PENDING_NOTICE && completionToken?.trim())
+      ) {
+        markInboxLinkHandled(linkId);
+      }
     }
     if (linkError) {
       const code = telemetryCode(linkError, KNOWN_LINK_ERRORS);
       span.setAttr('email.link.callback.error', code);
     }
     if (notice) {
-      const code = telemetryCode(notice, [ADMIN_CONSENT_GRANTED_NOTICE]);
+      const code = telemetryCode(notice, [
+        ADMIN_CONSENT_GRANTED_NOTICE,
+        YANDEX_PENDING_NOTICE,
+      ]);
       span.setAttr('email.link.callback.notice', code);
     }
 
-    if (notice === ADMIN_CONSENT_GRANTED_NOTICE) {
+    if (!isYandex && notice === ADMIN_CONSENT_GRANTED_NOTICE) {
       toast.success('Approved. Try connecting again.');
       openAddInboxFlow();
       navigateAfterLink();
@@ -624,11 +683,43 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
       return;
     }
 
+    // A positive Yandex OAuth return can still be awaiting mailbox activation.
+    // Never call init or claim success until the server issues its completion
+    // token. The token is an owner completion proof for the dedicated endpoint.
+    if (isYandex && notice === YANDEX_PENDING_NOTICE) {
+      toast.alert(t('emailConnect.yandexPending'));
+      navigateAfterLink();
+      return;
+    }
+    if (isYandex && !completionToken?.trim()) {
+      trackOutcome('failed');
+      toast.failure(t('emailConnect.yandexNotCompleted'));
+      navigateAfterLink();
+      return;
+    }
+    if (isYandex) {
+      // A fresh browser callback can arrive before the current authenticated
+      // account is in the query cache. Wait for identity, not the mailbox list.
+      whenSettled(
+        userInfoQuery,
+        () => {
+          if (!disposed)
+            fireAndForget(runInit(linkId, completionToken), 'email-auth');
+        },
+        () => {
+          if (disposed) return;
+          trackOutcome('failed');
+          toast.failure(t('emailConnect.yandexNotCompleted'));
+          navigateAfterLink();
+        }
+      );
+      return;
+    }
     fireAndForget(runInit(linkId, completionToken), 'email-auth');
   });
 
   return (
-    <Switch fallback={<FinishingConnection onBack={navigateAfterLink} />}>
+    <Switch fallback={<FinishingConnection onBack={navigateAfterLink} yandex={isYandex} />}>
       <Match when={adminConsent()}>
         <AdminConsentRequiredDialog
           open

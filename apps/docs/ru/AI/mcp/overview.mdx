@@ -1,5 +1,5 @@
 ---
-source: "c7c23196f6ec"
+source: "c638a687cbce"
 description: "Подключите программы с ИИ к MCP-серверу Rox."
 ---
 
@@ -10,7 +10,7 @@ description: "Подключите программы с ИИ к MCP-серве�
 Адрес MCP-сервера Rox:
 
 ```text
-https://mcp-server.rox.one/mcp
+https://app.rox.one/mcp
 ```
 
 Сервер удалённый, запускать что-либо на своём компьютере не нужно. При подключении программа откроет вход Rox по OAuth. Войдите через Google, Microsoft, по коду из письма или по паролю.
@@ -36,24 +36,24 @@ https://mcp-server.rox.one/mcp
 ## Claude Code
 
 ```bash
-claude mcp add --transport http macro https://mcp-server.rox.one/mcp
+claude mcp add --transport http rox https://app.rox.one/mcp
 ```
 
-Запустите Claude Code, обратитесь к MCP-серверу `macro` и войдите в браузере, когда программа попросит.
+Запустите Claude Code, обратитесь к MCP-серверу `rox` и войдите в браузере, когда программа попросит.
 
 ## Codex CLI
 
 ```bash
-codex mcp add macro --url https://mcp-server.rox.one/mcp
+codex mcp add rox --url https://app.rox.one/mcp
 ```
 
-Запустите Codex CLI, обратитесь к MCP-серверу `macro` и войдите через OAuth в браузере.
+Запустите Codex CLI, обратитесь к MCP-серверу `rox` и войдите через OAuth в браузере.
 
 ## Подключение с другого компьютера
 
 Если программа работает на другом компьютере, например по SSH или в контейнере, браузер на вашем компьютере не сможет вернуть ей результат входа. Тогда войдите так:
 
-1. Начните вход на том компьютере. В Claude Code выполните `claude mcp login macro --no-browser`, в Codex CLI `codex mcp login macro`.
+1. Начните вход на том компьютере. В Claude Code выполните `claude mcp login rox --no-browser`, в Codex CLI `codex mcp login rox`.
 2. Откройте выведенную ссылку в браузере на своём компьютере.
 3. Выберите **The app I'm connecting runs on another machine** (программа работает на другом компьютере), затем способ входа.
 4. После входа Rox покажет ссылку и команду `curl`. Если программа просит адрес перенаправления, как Claude Code, вставьте ссылку. Если нет, как Codex CLI, выполните команду `curl` на том компьютере, пока программа ждёт.
@@ -64,9 +64,9 @@ codex mcp add macro --url https://mcp-server.rox.one/mcp
 
 ```json
 {
-  "macro": {
+  "rox": {
     "type": "http",
-    "url": "https://mcp-server.rox.one/mcp"
+    "url": "https://app.rox.one/mcp"
   }
 }
 ```

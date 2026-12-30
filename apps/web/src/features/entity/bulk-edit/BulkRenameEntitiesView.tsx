@@ -126,7 +126,7 @@ export const BulkRenameEntitiesView = (props: {
                   {changes().length} of {props.entities.length} names change
                 </span>
               </div>
-              <div class="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)] items-center gap-2 rounded-lg border border-edge-muted bg-input/50 p-3 text-xs">
+              <div class="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)] items-center gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-input/50 p-3 text-xs">
                 <TruncatedText
                   class="min-w-0 text-ink-muted"
                   text={preview()?.entity.name ?? 'Untitled'}

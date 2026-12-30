@@ -11,6 +11,7 @@ import {
 import CheckIcon from '@icon/system/regular/check.svg';
 import { cn } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
+import { SkillsShortcutCallout } from '../onboarding/components/skills-shortcut-callout';
 
 const CURRENT_USER_ID = 'macro|current@example.com';
 
@@ -124,11 +125,16 @@ export function OnboardingInbox() {
   };
 
   return (
-    <div class="flex flex-col gap-4">
-      <h1 class="text-2xl font-semibold tracking-tight text-ink">The Inbox</h1>
-      <p class="text-sm/relaxed text-ink/60">
-        Swipe an email left to mark it done, or press and hold for more actions.
-      </p>
+    <div class="flex flex-col gap-4 py-2">
+      <header class="flex flex-col gap-2">
+        <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
+          The Inbox
+        </h1>
+        <p class="font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted">
+          Swipe an email left to mark it done, or press and hold for more
+          actions.
+        </p>
+      </header>
 
       <ListEntityNoopMetadataProvider>
         <ListLayoutProvider ref={listRef}>
@@ -137,13 +143,18 @@ export function OnboardingInbox() {
             canSwipeLeft={() => true}
             onSwipeLeft={(entityId) => markDone(entityId)}
           >
-            <div ref={setListRef} class="overflow-hidden border-t border-edge">
+            <div
+              ref={setListRef}
+              class="overflow-hidden rounded-2xl border border-edge bg-surface-1/60"
+            >
               <For
                 each={emails()}
                 fallback={
-                  <div class="flex flex-col items-center justify-center gap-1 py-12 text-center">
-                    <p class="text-sm font-medium text-ink">Inbox zero 🎉</p>
-                    <p class="text-sm text-ink/60">
+                  <div class="flex flex-col items-center justify-center gap-1.5 px-4 py-10 text-center">
+                    <p class="font-[Inter_Variable] text-sm font-medium text-ink">
+                      Inbox zero
+                    </p>
+                    <p class="font-[Inter_Variable] text-xs font-normal text-ink-muted">
                       You've cleared every email.
                     </p>
                   </div>
@@ -175,6 +186,8 @@ export function OnboardingInbox() {
           </SwipableRowProvider>
         </ListLayoutProvider>
       </ListEntityNoopMetadataProvider>
+
+      <SkillsShortcutCallout locale="en" compact class="mt-1" />
 
       {/* Long-press action drawer (markup modeled on SoupEntityActionDrawer). */}
       <MobileDrawer
@@ -218,7 +231,7 @@ export function OnboardingInbox() {
                           <button
                             type="button"
                             class={cn(
-                              'flex items-center gap-3 px-4 py-3 text-sm text-left not-last:mb-px bg-surface hover:bg-hover hover-transition-bg',
+                              'flex items-center gap-3 bg-surface px-4 py-3 text-left text-sm hover:bg-hover hover-transition-bg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink not-last:mb-px',
                               action.destructive
                                 ? 'text-failure-ink'
                                 : 'text-ink'

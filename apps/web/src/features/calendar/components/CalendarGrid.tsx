@@ -22,6 +22,7 @@ import type {
 } from '@fullcalendar/interaction';
 import interactionPlugin from '@fullcalendar/interaction';
 import timeGridPlugin from '@fullcalendar/timegrid';
+import type { ICloudEvent } from '@service-email/icloud-calendar';
 import {
   type Accessor,
   createEffect,
@@ -89,6 +90,11 @@ import {
 } from '../utils/fullcalendar-multi-day-selection';
 import { taskDayDragRenderingPlugin } from '../utils/fullcalendar-task-day-drag';
 import { intlTimeZonePlugin } from '../utils/fullcalendar-time-zone';
+import {
+  iCloudGridId,
+  isICloudGridId,
+  mapICloudGridEvents,
+} from '../utils/icloud-grid-events';
 import {
   CALENDAR_TIME_FORMAT_OPTIONS,
   formatCalendarTime,
@@ -222,6 +228,16 @@ function CalendarChipContent(props: CalendarChipContentProps) {
 
   return (
     <Switch>
+      <Match when={isICloudGridId(props.renderProps.event.id)}>
+        <div class="flex h-full min-w-0 flex-col overflow-hidden px-1 py-0.5 text-xs leading-tight">
+          <span class="truncate font-semibold">
+            {props.renderProps.event.title}
+          </span>
+          <Show when={props.renderProps.timeText}>
+            <span class="truncate">{props.renderProps.timeText}</span>
+          </Show>
+        </div>
+      </Match>
       <Match when={taskId() !== undefined}>
         <Show when={taskDue()}>
           {(initialDue) => {
@@ -474,6 +490,9 @@ export interface CalendarGridProps {
   initialScrollTop?: number;
   events: CalendarEvent[];
   eventsById: Map<string, CalendarEvent>;
+  /** Separate owner-private display-only lane; never in legacy event maps. */
+  icloudEvents?: readonly ICloudEvent[];
+  onICloudEventSelect?: (event: ICloudEvent) => void;
   settings: CalendarGridSettings;
   selection: CalendarGridSelection;
   /** Rendered occurrence ids that should visually stand out from nearby events. */
@@ -756,6 +775,10 @@ export function CalendarGrid(props: CalendarGridProps) {
     const range = draft?.range();
     return [
       ...mappedEvents(),
+      ...mapICloudGridEvents(
+        props.icloudEvents ?? [],
+        t('calendar.icloudUntitled')
+      ),
       ...taskEvents(),
       ...sessionEvents(),
       ...dropPreviewEvents(),
@@ -790,6 +813,13 @@ export function CalendarGrid(props: CalendarGridProps) {
   };
   const handleEventClick = ({ el, event, jsEvent }: EventClickArg) => {
     jsEvent.preventDefault();
+    if (isICloudGridId(event.id)) {
+      const selected = props.icloudEvents?.find(
+        (item) => iCloudGridId(item) === event.id
+      );
+      if (selected) props.onICloudEventSelect?.(selected);
+      return;
+    }
     if (
       props.composerPreviewId !== undefined &&
       calendarEventRenderIds(event).includes(props.composerPreviewId)
@@ -821,6 +851,10 @@ export function CalendarGrid(props: CalendarGridProps) {
 
   const handleTimeChange = (change: EventDropArg | EventResizeDoneArg) => {
     if (disposed) return;
+    if (isICloudGridId(change.oldEvent.id)) {
+      change.revert();
+      return;
+    }
     const active = interaction.dragging();
     if (active?.el !== change.el) {
       // FullCalendar can still merge a cancelled drag on the next mouseup.
@@ -920,6 +954,7 @@ export function CalendarGrid(props: CalendarGridProps) {
       eventTimeFormat={CALENDAR_TIME_FORMAT_OPTIONS[props.settings.timeFormat]}
       events={renderedEvents()}
       eventAllow={(drop, moving) => {
+        if (moving && isICloudGridId(moving.id)) return false;
         if (moving && isSessionBlockId(moving.id)) return !drop.allDay;
         return moving?.id === DAY_DRAFT_ID
           ? props.dayDraft?.canResize() === true
@@ -960,11 +995,15 @@ export function CalendarGrid(props: CalendarGridProps) {
       select={(selection) => props.selection.onDateSelect?.(selection)}
       dateClick={(selection) => props.selection.onDateClick?.(selection)}
       eventClick={
-        props.selection.onEventSelect || props.taskDues || props.taskSessions
+        props.selection.onEventSelect ||
+        props.taskDues ||
+        props.taskSessions ||
+        props.onICloudEventSelect
           ? handleEventClick
           : undefined
       }
       eventDidMount={({ el, event, isMirror }) => {
+        if (isICloudGridId(event.id)) return;
         if (isTaskDropPreviewId(event.id)) {
           if (event.id === TASK_DROP_SLOT_ID) props.taskDrops?.mounted(el);
           return;
@@ -1001,6 +1040,7 @@ export function CalendarGrid(props: CalendarGridProps) {
         notifyChipMount();
       }}
       eventWillUnmount={({ el, event, isMirror }) => {
+        if (isICloudGridId(event.id)) return;
         if (
           taskIdOfDueFlag(event.id) !== undefined ||
           isSessionBlockId(event.id) ||

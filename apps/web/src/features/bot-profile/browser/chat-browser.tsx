@@ -72,7 +72,7 @@ export function ChannelBrowser(props: { botId: string | undefined }) {
     <Show when={bot()}>
       {(own) => (
         <div class="pointer-events-auto flex shrink-0 flex-col items-center px-4 has-[section]:py-3">
-          <div class="macro-message-width min-w-0 max-w-full">
+          <div class="macro-message-width">
             <BotShortcuts botId={own().id} />
             <ChatBrowser botId={own().id} botName={own().name} />
           </div>

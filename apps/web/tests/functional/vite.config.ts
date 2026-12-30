@@ -55,6 +55,7 @@ export default defineConfig(async (environment) => {
             'block-views-performance/index.html'
           ),
           blockViews: resolve(directory, 'block-views/index.html'),
+          botChatShortcuts: resolve(directory, 'bot-chat-shortcuts/index.html'),
           assignAgents: resolve(directory, 'assign-agents/index.html'),
           blockWhiteboard: resolve(directory, 'block-whiteboard/index.html'),
           agentEvidence: resolve(directory, 'agent-evidence/index.html'),
@@ -153,6 +154,10 @@ export default defineConfig(async (environment) => {
           previewAndStageControls: resolve(
             directory,
             'preview-and-stage-controls/index.html'
+          ),
+          reviewsRepositories: resolve(
+            directory,
+            'reviews-repositories/index.html'
           ),
           routineTaskPlan: resolve(directory, 'routine-task-plan/index.html'),
           channelOpenLarge: resolve(directory, 'channel-open-large/index.html'),

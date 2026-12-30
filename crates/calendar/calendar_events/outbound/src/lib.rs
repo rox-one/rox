@@ -33,3 +33,23 @@ pub mod sqs_dispatch_queue;
 
 #[cfg(test)]
 mod test_spans;
+
+/// Dedicated iCloud CalDAV credential store; not composed into production yet.
+#[cfg(feature = "icloud")]
+pub mod icloud_connection;
+
+/// Bounded, read-only iCloud CalDAV transport.
+#[cfg(feature = "icloud")]
+pub mod icloud_caldav;
+
+/// Private iCloud collection catalog and durable non-destructive cache.
+#[cfg(feature = "icloud")]
+pub mod icloud_sync;
+
+/// Owner-only bounded recurrence projection of the private iCloud cache.
+#[cfg(feature = "icloud")]
+pub mod icloud_projection;
+
+/// Durable owner-fenced simple iCloud mutations, off in the read-only host.
+#[cfg(feature = "icloud-write")]
+pub mod icloud_writes;

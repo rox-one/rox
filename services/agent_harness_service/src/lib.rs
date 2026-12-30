@@ -73,6 +73,7 @@ mod test;
 #[cfg(test)]
 mod test_spans;
 
+use email_links_core::ports::InboxDirectory as _;
 pub use mcp_response_errors::DROPPED_RMCP_CALLSITES;
 use std::{future::Future, pin::Pin, sync::Arc};
 
@@ -574,6 +575,15 @@ pub async fn run() -> anyhow::Result<()> {
         .connect(config.database_url.as_ref())
         .await
         .context("failed to connect to roxdb")?;
+
+    // With the switch on, agent_loop asks this before every model call.
+    let email_links = email_links_outbound::PgEmailLinks::new(pool.clone());
+    agent_loop::install_direct_ai_policy(Arc::new(
+        move |user: rox_user_id::user_id::RoxUserIdStr<'static>| {
+            let email_links = email_links.clone();
+            async move { Ok(email_links.has_google_mail(user.as_ref()).await?) }
+        },
+    ));
 
     // Staff-only routes and agents read this process's copy of the staff list.
     // Without it everyone is refused, so a failure here does not stop the start.
@@ -1341,11 +1351,6 @@ pub async fn run() -> anyhow::Result<()> {
         // compositions (tests) without it.
         Some(public_code_mode),
         mcp_microsoft_sign_in,
-        // Without a PostHog key every known agent teammate is served.
-        anthropic_gateway::brain::BrainRollout::with_provider(
-            agent_credentials::rollout::PgAgentCreators::new(pool.clone()),
-            feature_flags.clone(),
-        ),
         public_mcp::EventFilterModels {
             admission: admission.clone(),
             recorder: recorder.clone(),
@@ -1605,6 +1610,15 @@ pub async fn run() -> anyhow::Result<()> {
             )
             .with_session_scopes(routine_extension_tools.clone()),
         );
+    // A deployment must deliberately opt in after the recipe lifecycle migration
+    // and direct-owner runtime acceptance tests. No default or production flag.
+    if std::env::var("ROX_PERSONAL_ACTIONS_PILOT").as_deref() == Ok("true") {
+        inmem_engine = inmem_engine.with_personal_actions(
+            extensions::inbound::personal_action_tools::PersonalActionSource::new(
+                pool.clone(), routine_extension_tools.clone(), bot_id::ROX_NEW_BOT_ID.as_uuid(),
+            ),
+        );
+    }
     if deployment_experiments.first_delegate_sdk_guidance {
         inmem_engine = inmem_engine.with_subagent_turn_watch(Arc::clone(&subagent_turns));
     }

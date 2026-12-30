@@ -200,7 +200,7 @@ export function RuntimePairingPage(props: {
               {(pairing) => (
                 <div class="flex flex-col gap-4">
                   <div class="flex flex-col gap-1.5">
-                    <div class="rounded-lg border border-edge-muted bg-ink/[0.025] px-3 py-3 text-center font-mono text-2xl tracking-[0.2em] text-ink">
+                    <div class="rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025] px-3 py-3 text-center font-mono text-2xl tracking-[0.2em] text-ink">
                       {pairing().code}
                     </div>
                     <p class="text-xs text-ink-muted">
@@ -321,7 +321,7 @@ export function RuntimePairingPage(props: {
                   >
                     {t('settingsMachines.pairingCode')}
                   </label>
-                  <div class="flex min-w-0 items-center gap-2 rounded-lg border border-edge-muted bg-ink/[0.025] px-3 py-2">
+                  <div class="flex min-w-0 items-center gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025] px-3 py-2">
                     <input
                       id="harness-pairing-code"
                       autocomplete="off"

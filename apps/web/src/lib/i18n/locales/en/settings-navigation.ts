@@ -14,6 +14,12 @@ export default {
   iconsLabel: 'Icon set',
   iconsRox: 'Rox',
   iconsRune: 'Rune',
+  iconsIsometric: 'Isometric 3D',
+  isometricLook: '3D style',
+  isometricLookLabel: 'Isometric icon style',
+  isometricAccent: 'Accent',
+  isometricGlass: 'Glass',
+  isometricMono: 'Mono',
   order: 'Order and visibility',
   orderHint:
     'Drag a section or use the arrows. A section turned off stays in the More menu.',
@@ -47,7 +53,7 @@ export default {
   windowTabsBelow: 'Under navigation',
   showShortcuts: 'Always show shortcuts',
   showShortcutsHint:
-    'Each button shows its keys, for example G → F for Drive. Press them one after the other.',
+    'Each button shows its keys, for example R → F for Drive. Press them one after the other.',
   activeGlyph: 'Icon of the open section',
   activeGlyphSoft: 'Light tint',
   activeGlyphOutline: 'Outline',

@@ -150,7 +150,7 @@ export function OptionEditor(props: {
             <div
               role="alertdialog"
               aria-label={`Delete ${props.option.label}?`}
-              class="flex flex-col gap-2 rounded-md border border-edge-muted p-2"
+              class="flex flex-col gap-2 rounded-md border border-card-line bg-card-fill p-2"
             >
               <p>Cells using “{props.option.label}” will be cleared.</p>
               <div class="flex gap-1.5">

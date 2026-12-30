@@ -25,23 +25,41 @@ type Box = { x: number; y: number; width: number; height: number };
 /** Less than this apart is rounding of `offsetWidth`, not a scale. */
 const ROUNDING_PX = 0.5;
 
+/** How much larger `element` is drawn than laid out, given its drawn width. */
+function scaleOf(element: HTMLElement, width: number): number {
+  const isScaled = Math.abs(width - element.offsetWidth) > ROUNDING_PX;
+  return isScaled ? width / element.offsetWidth || 1 : 1;
+}
+
 /**
  * Where `element` stands in `group`, in the group's own pixels. A menu or a
- * dialog is measured while it still grows into place, so its scale is taken
- * out: nothing reports the end of a transform.
+ * dialog is measured while it still grows into place, and an option while the
+ * press still shrinks it around its middle, so both scales are taken out:
+ * nothing reports the end of a transform.
  */
 export function boxWithin(element: HTMLElement, group: HTMLElement): Box {
   const own = element.getBoundingClientRect();
   const outer = group.getBoundingClientRect();
-  const isScaled = Math.abs(outer.width - group.offsetWidth) > ROUNDING_PX;
-  const scale = isScaled ? outer.width / group.offsetWidth || 1 : 1;
+  const scale = scaleOf(group, outer.width);
+  const drawn = { width: own.width / scale, height: own.height / scale };
+  const press = scaleOf(element, drawn.width);
+  const width = drawn.width / press;
+  const height = drawn.height / press;
+  const left = (own.left - outer.left) / scale - (width - drawn.width) / 2;
+  const top = (own.top - outer.top) / scale - (height - drawn.height) / 2;
   return {
-    x: (own.left - outer.left) / scale - group.clientLeft + group.scrollLeft,
-    y: (own.top - outer.top) / scale - group.clientTop + group.scrollTop,
-    width: own.width / scale,
-    height: own.height / scale,
+    x: left - group.clientLeft + group.scrollLeft,
+    y: top - group.clientTop + group.scrollTop,
+    width,
+    height,
   };
 }
+
+const frameOf = ({ x, y, width, height }: Box) => ({
+  transform: `translate(${x}px, ${y}px)`,
+  width: `${width}px`,
+  height: `${height}px`,
+});
 
 const isSameBox = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) < 0.5 &&
@@ -69,40 +87,32 @@ export function attachSelectionLens(
   let option: HTMLElement | null = null;
   let goal: Box | undefined;
   let isChosenAnew = false;
-  let trip: { stop: () => void } | undefined;
+  let trip: Animation | undefined;
   let light: { revert: () => unknown } | undefined;
 
   const stop = () => {
-    trip?.stop();
+    trip?.cancel();
     trip = undefined;
     light?.revert();
     light = undefined;
   };
 
-  const place = ({ x, y, width, height }: Box) => {
-    lens.style.transform = `translate(${x}px, ${y}px)`;
-    lens.style.width = `${width}px`;
-    lens.style.height = `${height}px`;
-  };
+  const place = (box: Box) => Object.assign(lens.style, frameOf(box));
 
+  /**
+   * The lens stands at its goal from the start and the trip only runs over
+   * that. The browser's own animation leaves no value behind, so a trip that
+   * is cut short cannot strand the lens on its way.
+   */
   const travel = (to: Box) => {
-    const engines = motionEngines();
-    if (!engines) return place(to);
     const from = boxWithin(lens, group);
     stop();
-    trip = engines.move(
-      lens,
-      {
-        transform: [
-          `translate(${from.x}px, ${from.y}px)`,
-          `translate(${to.x}px, ${to.y}px)`,
-        ],
-        width: [from.width, to.width],
-        height: [from.height, to.height],
-      },
-      { duration: MOTION_MS.travel / 1000, ease: MOVE_EASE }
-    );
-    light = engines.sequence(glint, {
+    place(to);
+    trip = lens.animate([frameOf(from), frameOf(to)], {
+      duration: MOTION_MS.travel,
+      easing: `cubic-bezier(${MOVE_EASE.join(', ')})`,
+    });
+    light = motionEngines()?.sequence(glint, {
       translateX: ['-100%', '220%'],
       opacity: [0, 1, 0],
       delay: MOTION_MS.travel / 2,
@@ -136,21 +146,15 @@ export function attachSelectionLens(
   };
 
   const sizes = new ResizeObserver(settle);
-  const follow = (changes: MutationRecord[] = []) => {
+  const follow = (changes: readonly MutationRecord[]) => {
     const chosen = chosenIn(group);
-    if (chosen === option) {
-      // A row that comes or goes moves the choice without resizing it, so ask
-      // for its box again after the next layout.
-      if (option && changes.some(({ type }) => type === 'childList')) {
-        sizes.unobserve(option);
-        sizes.observe(option);
-      }
-      return;
-    }
+    const isSame = chosen === option;
+    if (isSame && !changes.some(({ type }) => type === 'childList')) return;
     if (option) sizes.unobserve(option);
     option = chosen;
-    isChosenAnew = true;
-    // Its first report comes with the next layout.
+    if (!isSame) isChosenAnew = true;
+    // Its first report comes with the next layout. An option that only moved
+    // among the others keeps its size, so it is asked for that report again.
     if (option) sizes.observe(option);
     else settle();
   };
@@ -164,7 +168,7 @@ export function attachSelectionLens(
   });
   sizes.observe(group);
   sizes.observe(lens);
-  follow();
+  follow([]);
   onCleanup(() => {
     choices.disconnect();
     sizes.disconnect();

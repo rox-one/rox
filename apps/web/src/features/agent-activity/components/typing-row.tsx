@@ -13,6 +13,8 @@ export function TypingRow(
   props: ParentProps<{
     avatar: JSX.Element;
     rows: readonly ActivityRowView[];
+    /** Optional action beside Stop, such as opening a held approval request. */
+    action?: JSX.Element;
     /** Present when the viewer may stop the turn. */
     onStop?: () => void;
     stopping?: boolean;
@@ -32,6 +34,7 @@ export function TypingRow(
           <div class="min-w-0 flex-1">
             <ActivityLine steps={props.rows} />
           </div>
+          {props.action}
           <Show when={props.onStop}>
             {(stop) => (
               <Button

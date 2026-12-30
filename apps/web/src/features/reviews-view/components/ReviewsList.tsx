@@ -50,6 +50,7 @@ import {
   type ReviewsSortId,
   scopeMatchesViewerGithubId,
 } from '../reviews-types';
+import { RepositoryPill } from './RepositoryPill';
 import { ReviewContextMenuContent } from './ReviewContextMenu';
 import { ReviewsEmptyState } from './ReviewsEmptyState';
 
@@ -144,18 +145,24 @@ function ReviewRow(props: {
             </Show>
           }
           meta={
-            <Show
-              when={props.links.linksFor(props.review)}
-              fallback={<PrLinksPending />}
-            >
-              {(links) => (
-                <PrLinkChips
-                  links={links()}
-                  companyName={props.links.companyName}
-                  onOpen={props.links.onOpen}
-                />
-              )}
-            </Show>
+            <>
+              <RepositoryPill
+                owner={props.review.metadata.owner}
+                repo={props.review.metadata.repo}
+              />
+              <Show
+                when={props.links.linksFor(props.review)}
+                fallback={<PrLinksPending />}
+              >
+                {(links) => (
+                  <PrLinkChips
+                    links={links()}
+                    companyName={props.links.companyName}
+                    onOpen={props.links.onOpen}
+                  />
+                )}
+              </Show>
+            </>
           }
         />
       </ContextMenu.Trigger>

@@ -1024,11 +1024,7 @@ async fn a_refused_address_stays_in_the_email_field() {
     let hostile = flow.submit(r#"x"><b>@example.com"#, None).await;
 
     assert_eq!(refused.status, StatusCode::OK);
-    assert!(
-        refused.body.contains("sign in to Rox."),
-        "{}",
-        refused.body
-    );
+    assert!(refused.body.contains("sign in to Rox."), "{}", refused.body);
     assert!(
         refused.body.contains(r#"value="someone@example.com""#),
         "{}",

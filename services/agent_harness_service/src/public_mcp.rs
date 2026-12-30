@@ -45,9 +45,12 @@ pub struct PublicCodeMode {
 }
 
 /// Browser-based MCP clients Macro has vetted, whose users skip the consent
-/// screen. Any other `https` client works too, after the user approves it.
-const DEFAULT_MCP_ALLOWED_REDIRECT_HOSTS: [&str; 5] = [
+/// screen. Other `https` clients and supported native IDE schemes (`cursor://`,
+/// `vscode://`, `windsurf://`, `claude://`) work too, after the user approves
+/// them.
+const DEFAULT_MCP_ALLOWED_REDIRECT_HOSTS: [&str; 6] = [
     "claude.ai",
+    "claude.com",
     "chatgpt.com",
     "chat.openai.com",
     "cursor.com",
@@ -70,7 +73,6 @@ pub async fn router(
     cancellation: tokio_util::sync::CancellationToken,
     code_mode: Option<PublicCodeMode>,
     microsoft_sign_in: MicrosoftSignIn,
-    rollout: crate::anthropic_gateway::brain::BrainRollout,
     models: EventFilterModels,
     redis: redis::Client,
     feature_flags: Option<feature_flags_outbound::FeatureFlagsClient>,
@@ -95,14 +97,9 @@ pub async fn router(
         microsoft_sign_in,
     )
     .await?;
-    // Agent teammates' brains authenticate with their own Macro API key; no
-    // one else's user key is accepted here.
-    let user_api_keys = Arc::new(agent_keys::AgentUserApiKeys::new(
-        rox_authorization_outbound::PgUserApiKeyAuthorizer::new(
-            rox_authorization_outbound::PgUserApiKeyAuthorizationRepo::new(db.clone()),
-        ),
-        rollout,
-    ));
+    // Any active non-delegated user API key (human, registered agent, or agent
+    // teammate) can authenticate here; delegated and inference keys stay blocked.
+    let user_api_keys = agent_keys::user_api_keys(db.clone());
     let onboarding = Arc::new(onboarding::OnboardingBridge::new(
         agent_egress_outbound::rox_mcp::RoxApiTokenSigner::new(
             db.clone(),
@@ -294,7 +291,7 @@ async fn build_auth_proxy(
 
     // The ChatGPT MCP server is its own Worker that the broker signs in for.
     let resources = McpResources::new(
-        format!("{mcp_public_url}/mcp"),
+        mcp_auth_proxy::domain::resource::transport_url(&mcp_public_url),
         format!("{}/mcp", service_urls::McpChatgptServiceUrl::new()?),
     );
     let auth_proxy = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {
@@ -402,10 +399,13 @@ fn server_config(public_host: String, service_host: String) -> StreamableHttpSer
     let mut config = StreamableHttpServerConfig::default().with_allowed_hosts([
         public_host,
         service_host,
-        "localhost".into(),
-        "127.0.0.1".into(),
+        "app.rox.one".into(),
+        "rox.one".into(),
+        "mcp.rox.one".into(),
         "gateway.rox.one".into(),
         "dev-gateway.rox.one".into(),
+        "localhost".into(),
+        "127.0.0.1".into(),
     ]);
     config.legacy_session_mode = false;
     config.json_response = true;

@@ -6,11 +6,7 @@ import {
   within,
 } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import {
-  HEADER_ITEMS,
-  type HeaderMenu,
-  PRODUCT_GROUPS,
-} from '../core/site-links';
+import { HEADER_ITEMS, type HeaderMenu } from '../core/site-links';
 import { SiteHeader } from './SiteHeader';
 
 beforeEach(() => {
@@ -59,12 +55,15 @@ it('opens one menu at a time and returns focus on Escape', () => {
 
 it('shows an entry without an address as coming soon, not as a link', () => {
   render(() => <SiteHeader />);
-  fireEvent.click(menuButton('ИИ'));
-  const planned = PRODUCT_GROUPS.flatMap((group) => group.items).filter(
-    (link) => !link.href
+  const planned = menus.flatMap((menu) =>
+    menu.groups
+      .flatMap((group) => group.items)
+      .filter((link) => !link.href)
+      .map((link) => ({ menu: menu.title, link }))
   );
   expect(planned.length).toBeGreaterThan(0);
-  for (const link of planned) {
+  for (const { menu, link } of planned) {
+    fireEvent.click(menuButton(menu));
     expect(screen.getByText(link.title).closest('a')).toBeNull();
     expect(
       within(screen.getByText(link.title)).getByText('Скоро')
@@ -82,7 +81,6 @@ it('keeps the order of the sections and marks the changelog as new', () => {
     'Тарифы',
     'Changelog',
     'Расширения',
-    'Скачать',
   ]);
   expect(
     screen.getByRole('link', { name: 'Changelog New' }).getAttribute('href')

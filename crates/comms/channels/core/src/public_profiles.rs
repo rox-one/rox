@@ -37,6 +37,22 @@ const MAX_POSTS: usize = 100;
 const MAX_POST_TITLE_LEN: usize = 180;
 const MAX_POST_BODY_LEN: usize = 4000;
 const MAX_URL_LEN: usize = 2048;
+const MAX_PAGES: usize = 100;
+const MAX_OWNER_PAGES: usize = 200;
+const MAX_CUSTOM_DOMAINS: usize = 20;
+const MAX_PAGE_TITLE_LEN: usize = 180;
+const MAX_PAGE_DESCRIPTION_LEN: usize = 500;
+const MAX_PAGE_SNAPSHOT_LEN: usize = 100_000;
+const MAX_PAGE_ENTITY_KIND_LEN: usize = 48;
+
+/// Target hostname users point custom publication domain CNAME records at.
+pub const CUSTOM_DOMAIN_CNAME_TARGET: &str = "publish.rox.one";
+
+const RESERVED_PAGE_SLUGS: &[&str] = &[
+    "account", "admin", "api", "app", "assets", "auth", "book", "channels", "docs", "domains",
+    "form", "health", "internal", "join", "login", "logout", "mcp", "meet", "owner", "p", "pages",
+    "profile", "public", "settings", "signup", "static", "teams",
+];
 
 const BLOCKED_AVATAR_PATH_PREFIXES: &[&str] = &["/dss", "/private", "/internal", "/api/files"];
 
@@ -323,12 +339,291 @@ pub struct PublicProfileProjection {
     pub links: Vec<PublicProfileLink>,
     /// Active explicitly published channels.
     pub channels: Vec<PublicChannelProjection>,
+    /// Active published pages explicitly shown on the public profile.
+    pub pages: Vec<PublicPageSummary>,
     /// Bounded public actions for the owner kind.
     pub allowed_actions: Vec<AllowedProfileAction>,
     /// Search-engine indexing opt-in (defaults to `false`).
     pub allow_indexing: bool,
     /// Monotonic version string used for edge cache invalidation.
     pub version: String,
+}
+
+/// DNS verification status for a custom publication domain.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CustomDomainStatus {
+    /// DNS TXT record has not yet been verified.
+    #[default]
+    PendingDns,
+    /// DNS TXT record matched the verification token.
+    Verified,
+    /// Latest verification attempt did not find the expected TXT record.
+    Failed,
+}
+
+impl CustomDomainStatus {
+    /// Returns the PostgreSQL `status` text value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::PendingDns => "pending_dns",
+            Self::Verified => "verified",
+            Self::Failed => "failed",
+        }
+    }
+
+    /// Parses the PostgreSQL `status` text value.
+    pub fn parse(value: &str) -> Result<Self, PublicProfileError> {
+        match value {
+            "pending_dns" => Ok(Self::PendingDns),
+            "verified" => Ok(Self::Verified),
+            "failed" => Ok(Self::Failed),
+            other => Err(PublicProfileError::Storage(format!(
+                "invalid custom domain status: {other}"
+            ))),
+        }
+    }
+}
+
+/// Allowlisted summary of a published page listed on a public profile.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicPageSummary {
+    /// Canonical lowercase page slug.
+    pub slug: String,
+    /// Custom public page title.
+    pub title: String,
+    /// Optional short description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Kind of source entity (`document`, `database`, etc.).
+    pub entity_kind: String,
+    /// RFC 3339 timestamp when the page was published.
+    pub published_at: String,
+    /// Optional verified custom hostname bound to this page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom_domain_hostname: Option<String>,
+}
+
+/// Allowlisted projection of a single published page returned to anonymous readers.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicPageProjection {
+    /// Canonical lowercase page slug.
+    pub slug: String,
+    /// Custom public page title.
+    pub title: String,
+    /// Optional short description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Kind of source entity (`document`, `database`, etc.).
+    pub entity_kind: String,
+    /// Optional safe text/markdown snapshot rendered for public visitors.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_snapshot: Option<String>,
+    /// RFC 3339 timestamp when the page was published.
+    pub published_at: String,
+    /// Optional verified custom hostname bound to this page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom_domain_hostname: Option<String>,
+}
+
+/// Response payload for `GET /public/profiles/{handle}/pages/{slug}` and
+/// `GET /public/domains/{hostname}/pages/{slug}`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicPageResponse {
+    /// Canonical lowercase handle without `@`.
+    pub handle: String,
+    /// Author's public display name.
+    pub display_name: String,
+    /// Optional validated public `https://` avatar URL.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar_url: Option<String>,
+    /// Requested allowlisted published page.
+    pub page: PublicPageProjection,
+}
+
+/// Response payload for `GET /public/domains/{hostname}`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicDomainResponse {
+    /// Verified custom hostname.
+    pub hostname: String,
+    /// Canonical lowercase owner handle without `@`.
+    pub handle: String,
+    /// Owner's public display name.
+    pub display_name: String,
+    /// Optional validated public `https://` avatar URL.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar_url: Option<String>,
+    /// Active root page when `root_page_slug` resolves on this domain.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page: Option<PublicPageProjection>,
+    /// Active published pages visible on this domain or owner profile.
+    pub pages: Vec<PublicPageSummary>,
+    /// Owner's allowlisted public profile projection.
+    pub profile: PublicProfileProjection,
+}
+
+/// Stored representation of a `published_pages` row (authenticated management).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublishedPageRecord {
+    /// Unique published-page record ID.
+    pub id: Uuid,
+    /// Owner `(owner_kind, owner_id)`.
+    pub owner: ProfileOwner,
+    /// Optional underlying workspace entity ID.
+    pub entity_id: Option<Uuid>,
+    /// Source entity kind (e.g. `document`, `database`, `artifact`).
+    pub entity_kind: String,
+    /// Canonical lowercase URL slug.
+    pub slug: String,
+    /// Custom title displayed on the public page and profile directory.
+    pub custom_title: String,
+    /// Optional public description.
+    pub description: Option<String>,
+    /// Optional public markdown/text snapshot.
+    pub content_snapshot: Option<String>,
+    /// Whether this page appears in the owner's public profile directory.
+    pub show_on_profile: bool,
+    /// Optional custom publication domain binding.
+    pub custom_domain_id: Option<Uuid>,
+    /// Timestamp when publication became active.
+    pub published_at: Option<DateTime<Utc>>,
+    /// Timestamp when publication was revoked (`None` while active).
+    pub unpublished_at: Option<DateTime<Utc>>,
+    /// Creation timestamp.
+    pub created_at: DateTime<Utc>,
+    /// Last update timestamp.
+    pub updated_at: DateTime<Utc>,
+}
+
+impl PublishedPageRecord {
+    /// Returns `true` iff the page is currently published and not revoked.
+    pub fn is_active(&self, now: DateTime<Utc>) -> bool {
+        self.unpublished_at.is_none()
+            && self
+                .published_at
+                .is_some_and(|published_at| published_at <= now)
+    }
+}
+
+/// Stored representation of a `custom_publication_domains` row.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomDomainRecord {
+    /// Unique domain record ID.
+    pub id: Uuid,
+    /// Owner `(owner_kind, owner_id)`.
+    pub owner: ProfileOwner,
+    /// Normalized lowercase FQDN.
+    pub hostname: String,
+    /// Secret TXT verification token (`rox-...`).
+    pub verification_token: String,
+    /// Current DNS verification status.
+    pub status: CustomDomainStatus,
+    /// Optional page slug served at `https://<hostname>/`.
+    pub root_page_slug: Option<String>,
+    /// Timestamp of last successful verification.
+    pub verified_at: Option<DateTime<Utc>>,
+    /// Creation timestamp.
+    pub created_at: DateTime<Utc>,
+    /// Last update timestamp.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Input payload for publishing or updating a published page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublishPageInput {
+    /// Optional underlying workspace entity ID.
+    pub entity_id: Option<Uuid>,
+    /// Optional source entity kind (defaults to `"document"`).
+    pub entity_kind: Option<String>,
+    /// Desired URL slug (`[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?`).
+    pub slug: String,
+    /// Custom title shown publicly.
+    pub custom_title: String,
+    /// Optional short description.
+    pub description: Option<String>,
+    /// Optional rendered text/markdown snapshot.
+    pub content_snapshot: Option<String>,
+    /// Whether to list this page on the owner's public profile (defaults to `true`).
+    pub show_on_profile: Option<bool>,
+    /// Optional custom publication domain ID owned by the caller.
+    pub custom_domain_id: Option<Uuid>,
+}
+
+/// Input payload for registering a custom publication domain.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateCustomDomainInput {
+    /// Lowercase FQDN (excluding `rox.one`, `*.rox.one`, localhost, `.local`, and IPs).
+    pub hostname: String,
+    /// Optional page slug to serve at the domain root `/`.
+    pub root_page_slug: Option<String>,
+}
+
+/// Input payload for updating a custom publication domain.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCustomDomainInput {
+    /// Optional root page slug (`""` clears the root page).
+    pub root_page_slug: Option<String>,
+}
+
+/// Response returned by `POST /account/custom-domains/{domain_id}/verify`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyCustomDomainResponse {
+    /// Updated domain record.
+    pub domain: CustomDomainRecord,
+    /// Whether the TXT record check succeeded.
+    pub verified: bool,
+    /// DNS TXT record host the owner should configure.
+    pub txt_host: String,
+    /// Expected TXT record value.
+    pub expected_value: String,
+    /// Expected CNAME record target.
+    pub cname_target: String,
+    /// Human-readable status explanation.
+    pub message: String,
+}
+
+/// Result of publishing or unpublishing a page, including bumped profile version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PagePublicationOutcome {
+    /// Updated `published_pages` record.
+    pub page: PublishedPageRecord,
+    /// Incremented `public_profiles.version` for cache invalidation.
+    pub profile_version: i64,
+}
+
+/// Verifies `_rox-verify.<hostname>` DNS TXT records for custom domains.
+pub trait DnsTxtVerifier: Send + Sync {
+    /// Returns `Ok(true)` iff `_rox-verify.<hostname>` contains `expected_value`.
+    fn verify_txt_record<'a>(
+        &'a self,
+        hostname: &'a str,
+        expected_value: &'a str,
+    ) -> StoreFuture<'a, bool>;
+}
+
+/// Default DNS TXT verifier that never performs outbound network calls.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoopDnsTxtVerifier;
+
+impl DnsTxtVerifier for NoopDnsTxtVerifier {
+    fn verify_txt_record<'a>(
+        &'a self,
+        _hostname: &'a str,
+        _expected_value: &'a str,
+    ) -> StoreFuture<'a, bool> {
+        Box::pin(async { Ok(false) })
+    }
 }
 
 /// Response payload for `GET /public/profiles/{handle}/channels/{slug}`.
@@ -556,6 +851,16 @@ pub enum ProfileAuditAction {
     ChannelPublished,
     /// Channel immediately unpublished.
     ChannelUnpublished,
+    /// Page explicitly published or updated.
+    PagePublished,
+    /// Page immediately unpublished.
+    PageUnpublished,
+    /// Custom publication domain created.
+    CustomDomainCreated,
+    /// Custom publication domain verified.
+    CustomDomainVerified,
+    /// Custom publication domain deleted.
+    CustomDomainDeleted,
 }
 
 /// Structured audit event recorded for profile and publication mutations.
@@ -808,6 +1113,107 @@ pub trait PublicProfileStore: Send + Sync {
         account_a: Uuid,
         account_b: Uuid,
     ) -> StoreFuture<'a, bool>;
+
+    /// Lists active published pages marked `show_on_profile = true` (`LIMIT 100`).
+    fn list_profile_published_pages<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>>;
+
+    /// Lists active published pages bound to a specific custom domain (`LIMIT 100`).
+    fn list_active_pages_by_domain<'a>(
+        &'a self,
+        domain_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>>;
+
+    /// Lists all pages owned by `owner` (active and unpublished, `LIMIT 200`).
+    fn list_owner_pages<'a>(
+        &'a self,
+        owner: ProfileOwner,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>>;
+
+    /// Finds an owner's published page record by underlying `entity_id`.
+    fn get_owner_page_by_entity<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        entity_id: Uuid,
+    ) -> StoreFuture<'a, Option<PublishedPageRecord>>;
+
+    /// Finds an active published page by `(owner, slug)`.
+    fn get_active_published_page_by_slug<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        slug: &'a str,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Option<PublishedPageRecord>>;
+
+    /// Publishes or updates a page and increments `public_profiles.version`.
+    fn publish_page<'a>(
+        &'a self,
+        record: PublishedPageRecord,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, PagePublicationOutcome>;
+
+    /// Immediately unpublishes a page (`unpublished_at = now`) and bumps `public_profiles.version`.
+    fn unpublish_page<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        slug: &'a str,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, PagePublicationOutcome>;
+
+    /// Lists custom publication domains owned by `owner` (`LIMIT 20`).
+    fn list_owner_custom_domains<'a>(
+        &'a self,
+        owner: ProfileOwner,
+    ) -> StoreFuture<'a, Vec<CustomDomainRecord>>;
+
+    /// Finds a custom domain by primary key.
+    fn get_custom_domain_by_id<'a>(
+        &'a self,
+        domain_id: Uuid,
+    ) -> StoreFuture<'a, Option<CustomDomainRecord>>;
+
+    /// Finds a custom domain by normalized hostname.
+    fn get_custom_domain_by_hostname<'a>(
+        &'a self,
+        hostname: &'a str,
+    ) -> StoreFuture<'a, Option<CustomDomainRecord>>;
+
+    /// Inserts a new custom publication domain.
+    fn create_custom_domain<'a>(
+        &'a self,
+        record: CustomDomainRecord,
+    ) -> StoreFuture<'a, CustomDomainRecord>;
+
+    /// Updates a custom domain's `root_page_slug`.
+    fn update_custom_domain_root_slug<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        root_page_slug: Option<String>,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, CustomDomainRecord>;
+
+    /// Updates a custom domain's verification status and `verified_at`.
+    fn set_custom_domain_status<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        status: CustomDomainStatus,
+        verified_at: Option<DateTime<Utc>>,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, CustomDomainRecord>;
+
+    /// Deletes a custom domain owned by `owner` and clears references from its pages.
+    fn delete_custom_domain<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, bool>;
 }
 
 /// Validates and normalizes a public channel slug (`[a-z0-9][a-z0-9_-]{0,63}`, not `"join"`).
@@ -829,6 +1235,113 @@ pub fn parse_channel_slug(raw: &str) -> Result<String, PublicProfileError> {
         ));
     }
     Ok(normalized)
+}
+
+/// Validates and normalizes a published page slug (`^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$`),
+/// rejecting reserved path segments.
+pub fn parse_page_slug(raw: &str) -> Result<String, PublicProfileError> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    if normalized.is_empty() || normalized.len() > 80 {
+        return Err(PublicProfileError::InvalidInput(
+            "slug must be 1 to 80 lowercase letters, digits, or hyphens".to_owned(),
+        ));
+    }
+    if RESERVED_PAGE_SLUGS.contains(&normalized.as_str()) {
+        return Err(PublicProfileError::InvalidInput(
+            "slug is reserved".to_owned(),
+        ));
+    }
+    let bytes = normalized.as_bytes();
+    let is_alnum = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
+    if !is_alnum(bytes[0]) || !is_alnum(bytes[bytes.len() - 1]) {
+        return Err(PublicProfileError::InvalidInput(
+            "slug must start and end with a letter or digit".to_owned(),
+        ));
+    }
+    if !bytes.iter().all(|b| is_alnum(*b) || *b == b'-') {
+        return Err(PublicProfileError::InvalidInput(
+            "slug may contain only lowercase letters, digits, and hyphens".to_owned(),
+        ));
+    }
+    Ok(normalized)
+}
+
+/// Validates and normalizes a custom publication hostname.
+///
+/// Requires a lowercase FQDN with at least one dot and rejects `rox.one`,
+/// `*.rox.one`, `localhost`, `.local`, `.internal`, `.home.arpa`, IPv4/IPv6
+/// literals, and numeric/hex IP obfuscations.
+pub fn parse_custom_hostname(raw: &str) -> Result<String, PublicProfileError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.contains(':') || trimmed.contains('[') || trimmed.contains('/')
+    {
+        return Err(PublicProfileError::InvalidInput(
+            "invalid custom hostname".to_owned(),
+        ));
+    }
+    let normalized = trimmed.to_ascii_lowercase();
+    let host = normalized.strip_suffix('.').unwrap_or(&normalized);
+    if host.is_empty()
+        || host.len() > 253
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.starts_with('-')
+        || host.ends_with('-')
+        || host.contains("..")
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
+    {
+        return Err(PublicProfileError::InvalidInput(
+            "invalid custom hostname syntax".to_owned(),
+        ));
+    }
+    if host == "rox.one" || host.ends_with(".rox.one") {
+        return Err(PublicProfileError::InvalidInput(
+            "rox.one hostnames cannot be added as custom domains".to_owned(),
+        ));
+    }
+    let labels: Vec<&str> = host.split('.').collect();
+    if labels.len() < 2 {
+        return Err(PublicProfileError::InvalidInput(
+            "hostname must include a domain and TLD".to_owned(),
+        ));
+    }
+    for label in &labels {
+        if label.is_empty() || label.len() > 63 || label.starts_with('-') || label.ends_with('-') {
+            return Err(PublicProfileError::InvalidInput(
+                "invalid hostname label".to_owned(),
+            ));
+        }
+    }
+    let tld = labels[labels.len() - 1];
+    if tld.len() < 2 || !tld.bytes().all(|b| b.is_ascii_lowercase()) {
+        return Err(PublicProfileError::InvalidInput(
+            "hostname must end with a valid TLD".to_owned(),
+        ));
+    }
+    if is_private_or_internal_hostname(host) {
+        return Err(PublicProfileError::InvalidInput(
+            "private, local, or IP hostnames are not allowed".to_owned(),
+        ));
+    }
+    Ok(host.to_owned())
+}
+
+fn sanitize_entity_kind(raw: Option<&str>) -> String {
+    let cleaned = raw
+        .unwrap_or("document")
+        .trim()
+        .to_ascii_lowercase()
+        .chars()
+        .filter(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || *ch == '_' || *ch == '-')
+        .take(MAX_PAGE_ENTITY_KIND_LEN)
+        .collect::<String>();
+    if cleaned.is_empty() {
+        "document".to_owned()
+    } else {
+        cleaned
+    }
 }
 
 /// Validates an external profile link URL.
@@ -1224,10 +1737,74 @@ fn project_channel(
     })
 }
 
+fn project_page_summary(
+    record: &PublishedPageRecord,
+    domain_hostnames: &HashMap<Uuid, String>,
+    now: DateTime<Utc>,
+) -> Option<PublicPageSummary> {
+    if !record.is_active(now) {
+        return None;
+    }
+    let slug = parse_page_slug(&record.slug).ok()?;
+    let published_at = record.published_at?.to_rfc3339();
+    let title = sanitize_text(&record.custom_title, MAX_PAGE_TITLE_LEN, false)
+        .unwrap_or_else(|| slug.clone());
+    let description = record
+        .description
+        .as_deref()
+        .and_then(|value| sanitize_text(value, MAX_PAGE_DESCRIPTION_LEN, true));
+    let custom_domain_hostname = record
+        .custom_domain_id
+        .and_then(|id| domain_hostnames.get(&id).cloned());
+    Some(PublicPageSummary {
+        slug,
+        title,
+        description,
+        entity_kind: sanitize_entity_kind(Some(&record.entity_kind)),
+        published_at,
+        custom_domain_hostname,
+    })
+}
+
+fn project_page_detail(
+    record: &PublishedPageRecord,
+    domain_hostnames: &HashMap<Uuid, String>,
+    now: DateTime<Utc>,
+) -> Option<PublicPageProjection> {
+    if !record.is_active(now) {
+        return None;
+    }
+    let slug = parse_page_slug(&record.slug).ok()?;
+    let published_at = record.published_at?.to_rfc3339();
+    let title = sanitize_text(&record.custom_title, MAX_PAGE_TITLE_LEN, false)
+        .unwrap_or_else(|| slug.clone());
+    let description = record
+        .description
+        .as_deref()
+        .and_then(|value| sanitize_text(value, MAX_PAGE_DESCRIPTION_LEN, true));
+    let content_snapshot = record
+        .content_snapshot
+        .as_deref()
+        .and_then(|value| sanitize_text(value, MAX_PAGE_SNAPSHOT_LEN, true));
+    let custom_domain_hostname = record
+        .custom_domain_id
+        .and_then(|id| domain_hostnames.get(&id).cloned());
+    Some(PublicPageProjection {
+        slug,
+        title,
+        description,
+        entity_kind: sanitize_entity_kind(Some(&record.entity_kind)),
+        content_snapshot,
+        published_at,
+        custom_domain_hostname,
+    })
+}
+
 fn project_profile(
     handle: &MailboxHandle,
     record: &PublicProfileRecord,
     channels: Vec<PublicChannelProjection>,
+    pages: Vec<PublicPageSummary>,
 ) -> Option<PublicProfileProjection> {
     if record.visibility != ProfileVisibility::Public {
         return None;
@@ -1272,6 +1849,7 @@ fn project_profile(
         rox_email,
         links,
         channels,
+        pages,
         allowed_actions: compute_allowed_actions(record.owner.kind, record.dm_policy),
         allow_indexing: record.allow_indexing,
         version: record.version.to_string(),
@@ -1301,6 +1879,35 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
     /// Returns a reference to the underlying store.
     pub fn store(&self) -> &S {
         &self.store
+    }
+
+    async fn verified_domain_hostnames(
+        &self,
+        owner: ProfileOwner,
+    ) -> Result<HashMap<Uuid, String>, PublicProfileError> {
+        let domains = self.store.list_owner_custom_domains(owner).await?;
+        Ok(domains
+            .into_iter()
+            .filter(|domain| domain.status == CustomDomainStatus::Verified)
+            .map(|domain| (domain.id, domain.hostname))
+            .collect())
+    }
+
+    async fn load_projected_profile_pages(
+        &self,
+        owner: ProfileOwner,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<PublicPageSummary>, PublicProfileError> {
+        let raw_pages = self.store.list_profile_published_pages(owner, now).await?;
+        if raw_pages.is_empty() {
+            return Ok(Vec::new());
+        }
+        let domain_hostnames = self.verified_domain_hostnames(owner).await?;
+        Ok(raw_pages
+            .iter()
+            .take(MAX_PAGES)
+            .filter_map(|page| project_page_summary(page, &domain_hostnames, now))
+            .collect())
     }
 
     /// Loads an anonymous public profile projection (`GET /public/profiles/{handle}`).
@@ -1353,8 +1960,12 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
                 projected_channels.push(projected);
             }
         }
+        let projected_pages = self
+            .load_projected_profile_pages(binding.owner, now)
+            .await?;
 
-        project_profile(&handle, &profile, projected_channels).ok_or(PublicProfileError::NotFound)
+        project_profile(&handle, &profile, projected_channels, projected_pages)
+            .ok_or(PublicProfileError::NotFound)
     }
 
     /// Loads an anonymous published channel page (`GET /public/profiles/{handle}/channels/{slug}`).
@@ -1432,9 +2043,17 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
                 projected_channels.push(projected);
             }
         }
+        let projected_pages = self
+            .load_projected_profile_pages(binding.owner, now)
+            .await?;
 
-        let profile = project_profile(&handle, &profile_record, projected_channels)
-            .ok_or(PublicProfileError::NotFound)?;
+        let profile = project_profile(
+            &handle,
+            &profile_record,
+            projected_channels,
+            projected_pages,
+        )
+        .ok_or(PublicProfileError::NotFound)?;
 
         Ok(PublicChannelPageProjection {
             profile,
@@ -1888,6 +2507,606 @@ impl<S: PublicProfileStore> PublicProfileService<S> {
         }
         Ok(feeds)
     }
+
+    /// Loads a single published page for an anonymous visitor
+    /// (`GET /public/profiles/{handle}/pages/{slug}`).
+    ///
+    /// Fails closed with `NotFound` when the handle is missing, profile is
+    /// private, or the page is unpublished/missing.
+    pub async fn get_public_page(
+        &self,
+        raw_handle: &str,
+        raw_slug: &str,
+    ) -> Result<PublicPageResponse, PublicProfileError> {
+        self.get_public_page_at(raw_handle, raw_slug, Utc::now())
+            .await
+    }
+
+    /// Time-parameterized version of [`Self::get_public_page`] for tests.
+    pub async fn get_public_page_at(
+        &self,
+        raw_handle: &str,
+        raw_slug: &str,
+        now: DateTime<Utc>,
+    ) -> Result<PublicPageResponse, PublicProfileError> {
+        let handle = MailboxHandle::parse_issued_normalized(raw_handle)
+            .map_err(|_| PublicProfileError::NotFound)?;
+        let slug = parse_page_slug(raw_slug).map_err(|_| PublicProfileError::NotFound)?;
+
+        let binding = self
+            .store
+            .resolve_active_handle(handle.as_str())
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+
+        let profile_record = self
+            .store
+            .get_profile_by_owner(binding.owner)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if profile_record.visibility != ProfileVisibility::Public {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let page_record = self
+            .store
+            .get_active_published_page_by_slug(binding.owner, &slug, now)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        let domain_hostnames = self.verified_domain_hostnames(binding.owner).await?;
+        let page = project_page_detail(&page_record, &domain_hostnames, now)
+            .ok_or(PublicProfileError::NotFound)?;
+
+        let display_name = profile_record
+            .display_name
+            .as_deref()
+            .and_then(|value| sanitize_text(value, MAX_DISPLAY_NAME_LEN, false))
+            .unwrap_or_else(|| format!("@{}", handle.as_str()));
+        let avatar_url = profile_record
+            .avatar_public_url
+            .as_deref()
+            .and_then(|url| validate_public_avatar_url(url).ok());
+
+        Ok(PublicPageResponse {
+            handle: handle.as_str().to_owned(),
+            display_name,
+            avatar_url,
+            page,
+        })
+    }
+
+    /// Resolves a verified custom publication domain root (`GET /public/domains/{hostname}`).
+    pub async fn get_public_domain(
+        &self,
+        raw_hostname: &str,
+    ) -> Result<PublicDomainResponse, PublicProfileError> {
+        self.get_public_domain_at(raw_hostname, Utc::now()).await
+    }
+
+    /// Time-parameterized version of [`Self::get_public_domain`] for tests.
+    pub async fn get_public_domain_at(
+        &self,
+        raw_hostname: &str,
+        now: DateTime<Utc>,
+    ) -> Result<PublicDomainResponse, PublicProfileError> {
+        let hostname =
+            parse_custom_hostname(raw_hostname).map_err(|_| PublicProfileError::NotFound)?;
+        let domain = self
+            .store
+            .get_custom_domain_by_hostname(&hostname)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if domain.status != CustomDomainStatus::Verified {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let owner_handle = self
+            .store
+            .find_active_handle_by_owner(domain.owner)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        let handle = MailboxHandle::parse_issued_normalized(&owner_handle)
+            .map_err(|_| PublicProfileError::NotFound)?;
+
+        let profile_record = self
+            .store
+            .get_profile_by_owner(domain.owner)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if profile_record.visibility != ProfileVisibility::Public {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let domain_hostnames = HashMap::from([(domain.id, domain.hostname.clone())]);
+
+        let root_page = if let Some(ref root_slug) = domain.root_page_slug {
+            if let Some(page_record) = self
+                .store
+                .get_active_published_page_by_slug(domain.owner, root_slug, now)
+                .await?
+            {
+                if page_record.custom_domain_id.is_none()
+                    || page_record.custom_domain_id == Some(domain.id)
+                {
+                    project_page_detail(&page_record, &domain_hostnames, now)
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let bound_pages = self
+            .store
+            .list_active_pages_by_domain(domain.id, now)
+            .await?;
+        let profile_pages = self
+            .store
+            .list_profile_published_pages(domain.owner, now)
+            .await?;
+        let mut seen_slugs = HashSet::new();
+        let mut pages = Vec::new();
+        for page_record in bound_pages.iter().chain(profile_pages.iter()) {
+            if pages.len() >= MAX_PAGES {
+                break;
+            }
+            if page_record.custom_domain_id.is_some()
+                && page_record.custom_domain_id != Some(domain.id)
+            {
+                continue;
+            }
+            if !seen_slugs.insert(page_record.slug.clone()) {
+                continue;
+            }
+            if let Some(summary) = project_page_summary(page_record, &domain_hostnames, now) {
+                pages.push(summary);
+            }
+        }
+
+        let active_channels = self
+            .store
+            .list_active_published_channels(domain.owner, now)
+            .await?;
+        let mut projected_channels = Vec::with_capacity(active_channels.len().min(MAX_CHANNELS));
+        for channel in active_channels.into_iter().take(MAX_CHANNELS) {
+            let posts = self
+                .store
+                .list_active_published_posts(channel.id, now)
+                .await?;
+            if let Some(projected) = project_channel(&channel, &posts, now) {
+                projected_channels.push(projected);
+            }
+        }
+        let all_profile_pages = self.load_projected_profile_pages(domain.owner, now).await?;
+        let profile = project_profile(
+            &handle,
+            &profile_record,
+            projected_channels,
+            all_profile_pages,
+        )
+        .ok_or(PublicProfileError::NotFound)?;
+
+        Ok(PublicDomainResponse {
+            hostname: domain.hostname,
+            handle: profile.handle.clone(),
+            display_name: profile.display_name.clone(),
+            avatar_url: profile.avatar_url.clone(),
+            page: root_page,
+            pages,
+            profile,
+        })
+    }
+
+    /// Resolves a published page on a verified custom domain
+    /// (`GET /public/domains/{hostname}/pages/{slug}`).
+    pub async fn get_public_domain_page(
+        &self,
+        raw_hostname: &str,
+        raw_slug: &str,
+    ) -> Result<PublicPageResponse, PublicProfileError> {
+        self.get_public_domain_page_at(raw_hostname, raw_slug, Utc::now())
+            .await
+    }
+
+    /// Time-parameterized version of [`Self::get_public_domain_page`] for tests.
+    pub async fn get_public_domain_page_at(
+        &self,
+        raw_hostname: &str,
+        raw_slug: &str,
+        now: DateTime<Utc>,
+    ) -> Result<PublicPageResponse, PublicProfileError> {
+        let hostname =
+            parse_custom_hostname(raw_hostname).map_err(|_| PublicProfileError::NotFound)?;
+        let slug = parse_page_slug(raw_slug).map_err(|_| PublicProfileError::NotFound)?;
+
+        let domain = self
+            .store
+            .get_custom_domain_by_hostname(&hostname)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if domain.status != CustomDomainStatus::Verified {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let owner_handle = self
+            .store
+            .find_active_handle_by_owner(domain.owner)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        let handle = MailboxHandle::parse_issued_normalized(&owner_handle)
+            .map_err(|_| PublicProfileError::NotFound)?;
+
+        let profile_record = self
+            .store
+            .get_profile_by_owner(domain.owner)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if profile_record.visibility != ProfileVisibility::Public {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let page_record = self
+            .store
+            .get_active_published_page_by_slug(domain.owner, &slug, now)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if page_record.custom_domain_id.is_some() && page_record.custom_domain_id != Some(domain.id)
+        {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let domain_hostnames = HashMap::from([(domain.id, domain.hostname)]);
+        let page = project_page_detail(&page_record, &domain_hostnames, now)
+            .ok_or(PublicProfileError::NotFound)?;
+        let display_name = profile_record
+            .display_name
+            .as_deref()
+            .and_then(|value| sanitize_text(value, MAX_DISPLAY_NAME_LEN, false))
+            .unwrap_or_else(|| format!("@{}", handle.as_str()));
+        let avatar_url = profile_record
+            .avatar_public_url
+            .as_deref()
+            .and_then(|url| validate_public_avatar_url(url).ok());
+
+        Ok(PublicPageResponse {
+            handle: handle.as_str().to_owned(),
+            display_name,
+            avatar_url,
+            page,
+        })
+    }
+
+    /// Lists all published/draft pages owned by `owner`.
+    pub async fn list_owner_pages(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+    ) -> Result<Vec<PublishedPageRecord>, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        self.store.list_owner_pages(owner).await
+    }
+
+    /// Loads an owner's published page record associated with `entity_id`.
+    pub async fn get_owner_page_by_entity(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        entity_id: Uuid,
+    ) -> Result<PublishedPageRecord, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        self.store
+            .get_owner_page_by_entity(owner, entity_id)
+            .await?
+            .ok_or(PublicProfileError::NotFound)
+    }
+
+    /// Publishes or updates a page on `owner`'s profile (and optional custom domain).
+    pub async fn publish_page(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        input: PublishPageInput,
+    ) -> Result<PublishedPageRecord, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        let slug = parse_page_slug(&input.slug)?;
+        let custom_title = sanitize_text(&input.custom_title, MAX_PAGE_TITLE_LEN, false)
+            .ok_or_else(|| {
+                PublicProfileError::InvalidInput("custom title must not be empty".to_owned())
+            })?;
+        let description = input
+            .description
+            .as_deref()
+            .and_then(|value| sanitize_text(value, MAX_PAGE_DESCRIPTION_LEN, true));
+        let content_snapshot = input
+            .content_snapshot
+            .as_deref()
+            .and_then(|value| sanitize_text(value, MAX_PAGE_SNAPSHOT_LEN, true));
+        let entity_kind = sanitize_entity_kind(input.entity_kind.as_deref());
+        let show_on_profile = input.show_on_profile.unwrap_or(true);
+
+        if let Some(domain_id) = input.custom_domain_id {
+            let domain = self
+                .store
+                .get_custom_domain_by_id(domain_id)
+                .await?
+                .ok_or_else(|| {
+                    PublicProfileError::InvalidInput("custom domain not found".to_owned())
+                })?;
+            if domain.owner != owner {
+                return Err(PublicProfileError::Forbidden);
+            }
+        }
+
+        let now = Utc::now();
+        let record = PublishedPageRecord {
+            id: Uuid::now_v7(),
+            owner,
+            entity_id: input.entity_id,
+            entity_kind,
+            slug: slug.clone(),
+            custom_title,
+            description,
+            content_snapshot,
+            show_on_profile,
+            custom_domain_id: input.custom_domain_id,
+            published_at: Some(now),
+            unpublished_at: None,
+            created_at: now,
+            updated_at: now,
+        };
+
+        let outcome = self.store.publish_page(record, now).await?;
+        self.store
+            .record_audit_event(ProfileAuditEvent {
+                owner,
+                actor_account_id: actor.account_id,
+                action: ProfileAuditAction::PagePublished,
+                profile_version: outcome.profile_version,
+                channel_slug: Some(slug),
+                occurred_at: now,
+            })
+            .await?;
+        Ok(outcome.page)
+    }
+
+    /// Immediately unpublishes a page (`unpublished_at = now`).
+    pub async fn unpublish_page(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        raw_slug: &str,
+    ) -> Result<PublishedPageRecord, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        let slug = parse_page_slug(raw_slug)?;
+        let now = Utc::now();
+        let outcome = self.store.unpublish_page(owner, &slug, now).await?;
+        self.store
+            .record_audit_event(ProfileAuditEvent {
+                owner,
+                actor_account_id: actor.account_id,
+                action: ProfileAuditAction::PageUnpublished,
+                profile_version: outcome.profile_version,
+                channel_slug: Some(slug),
+                occurred_at: now,
+            })
+            .await?;
+        Ok(outcome.page)
+    }
+
+    /// Lists custom publication domains owned by `owner`.
+    pub async fn list_owner_custom_domains(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+    ) -> Result<Vec<CustomDomainRecord>, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        self.store.list_owner_custom_domains(owner).await
+    }
+
+    /// Registers a new pending custom publication domain for `owner`.
+    pub async fn create_custom_domain(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        input: CreateCustomDomainInput,
+    ) -> Result<CustomDomainRecord, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        let hostname = parse_custom_hostname(&input.hostname)?;
+        let root_page_slug = match input.root_page_slug.as_deref() {
+            Some(raw) if !raw.trim().is_empty() => Some(parse_page_slug(raw)?),
+            _ => None,
+        };
+
+        let existing_domains = self.store.list_owner_custom_domains(owner).await?;
+        if existing_domains.len() >= MAX_CUSTOM_DOMAINS {
+            return Err(PublicProfileError::InvalidInput(format!(
+                "at most {MAX_CUSTOM_DOMAINS} custom domains are allowed"
+            )));
+        }
+        if self
+            .store
+            .get_custom_domain_by_hostname(&hostname)
+            .await?
+            .is_some()
+        {
+            return Err(PublicProfileError::VersionConflict {
+                expected: 0,
+                actual: 1,
+            });
+        }
+
+        let now = Utc::now();
+        let record = CustomDomainRecord {
+            id: Uuid::now_v7(),
+            owner,
+            hostname,
+            verification_token: format!("rox-{}", Uuid::new_v4().simple()),
+            status: CustomDomainStatus::PendingDns,
+            root_page_slug,
+            verified_at: None,
+            created_at: now,
+            updated_at: now,
+        };
+
+        let created = self.store.create_custom_domain(record).await?;
+        self.store
+            .record_audit_event(ProfileAuditEvent {
+                owner,
+                actor_account_id: actor.account_id,
+                action: ProfileAuditAction::CustomDomainCreated,
+                profile_version: 0,
+                channel_slug: None,
+                occurred_at: now,
+            })
+            .await?;
+        Ok(created)
+    }
+
+    /// Updates a custom domain's optional root page slug.
+    pub async fn update_custom_domain(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        input: UpdateCustomDomainInput,
+    ) -> Result<CustomDomainRecord, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        let existing = self
+            .store
+            .get_custom_domain_by_id(domain_id)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if existing.owner != owner {
+            return Err(PublicProfileError::NotFound);
+        }
+        let root_page_slug = match input.root_page_slug.as_deref() {
+            Some(raw) if raw.trim().is_empty() => None,
+            Some(raw) => Some(parse_page_slug(raw)?),
+            None => existing.root_page_slug,
+        };
+        let now = Utc::now();
+        self.store
+            .update_custom_domain_root_slug(owner, domain_id, root_page_slug, now)
+            .await
+    }
+
+    /// Verifies a custom domain's `_rox-verify.<hostname>` TXT record using `verifier`.
+    pub async fn verify_custom_domain<V: DnsTxtVerifier + ?Sized>(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        verifier: &V,
+    ) -> Result<VerifyCustomDomainResponse, PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        let existing = self
+            .store
+            .get_custom_domain_by_id(domain_id)
+            .await?
+            .ok_or(PublicProfileError::NotFound)?;
+        if existing.owner != owner {
+            return Err(PublicProfileError::NotFound);
+        }
+
+        let txt_host = format!("_rox-verify.{}", existing.hostname);
+        let expected_value = format!("rox-verify={}", existing.verification_token);
+        let verified = verifier
+            .verify_txt_record(&existing.hostname, &expected_value)
+            .await
+            .unwrap_or(false);
+
+        let now = Utc::now();
+        let status = if verified {
+            CustomDomainStatus::Verified
+        } else {
+            CustomDomainStatus::Failed
+        };
+        let verified_at = verified.then_some(now);
+        let domain = self
+            .store
+            .set_custom_domain_status(owner, domain_id, status, verified_at, now)
+            .await?;
+
+        if verified {
+            self.store
+                .record_audit_event(ProfileAuditEvent {
+                    owner,
+                    actor_account_id: actor.account_id,
+                    action: ProfileAuditAction::CustomDomainVerified,
+                    profile_version: 0,
+                    channel_slug: None,
+                    occurred_at: now,
+                })
+                .await?;
+        }
+
+        let message = if verified {
+            "DNS TXT record verified. Your custom domain is ready.".to_owned()
+        } else {
+            format!(
+                "TXT record not found at {txt_host}. Add {expected_value} and CNAME {CUSTOM_DOMAIN_CNAME_TARGET}, then try again."
+            )
+        };
+
+        Ok(VerifyCustomDomainResponse {
+            domain,
+            verified,
+            txt_host,
+            expected_value,
+            cname_target: CUSTOM_DOMAIN_CNAME_TARGET.to_owned(),
+            message,
+        })
+    }
+
+    /// Deletes a custom domain owned by `owner` and unbinds its pages.
+    pub async fn delete_custom_domain(
+        &self,
+        actor: &ProfileActor,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+    ) -> Result<(), PublicProfileError> {
+        if !actor.can_manage(owner) {
+            return Err(PublicProfileError::Forbidden);
+        }
+        let now = Utc::now();
+        let deleted = self
+            .store
+            .delete_custom_domain(owner, domain_id, now)
+            .await?;
+        if !deleted {
+            return Err(PublicProfileError::NotFound);
+        }
+        self.store
+            .record_audit_event(ProfileAuditEvent {
+                owner,
+                actor_account_id: actor.account_id,
+                action: ProfileAuditAction::CustomDomainDeleted,
+                profile_version: 0,
+                channel_slug: None,
+                occurred_at: now,
+            })
+            .await?;
+        Ok(())
+    }
 }
 
 /// Deterministic in-memory implementation of [`PublicProfileStore`] for tests and local harnesses.
@@ -1902,6 +3121,8 @@ struct InMemoryState {
     profiles: HashMap<ProfileOwner, PublicProfileRecord>,
     channels: HashMap<Uuid, PublishedChannelRecord>,
     posts: HashMap<Uuid, Vec<PublishedChannelPostRecord>>,
+    pages: HashMap<Uuid, PublishedPageRecord>,
+    custom_domains: HashMap<Uuid, CustomDomainRecord>,
     subscriptions: HashMap<(Uuid, Uuid), ChannelSubscriptionRecord>,
     blocks: HashSet<(Uuid, Uuid)>,
     audit_events: Vec<ProfileAuditEvent>,
@@ -2354,6 +3575,372 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
                 || guard.blocks.contains(&(account_b, account_a)))
         })
     }
+
+    fn list_profile_published_pages<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let mut pages: Vec<PublishedPageRecord> = guard
+                .pages
+                .values()
+                .filter(|p| p.owner == owner && p.show_on_profile && p.is_active(now))
+                .cloned()
+                .collect();
+            pages.sort_by(|a, b| {
+                b.published_at
+                    .cmp(&a.published_at)
+                    .then_with(|| a.slug.cmp(&b.slug))
+            });
+            pages.truncate(MAX_PAGES);
+            Ok(pages)
+        })
+    }
+
+    fn list_active_pages_by_domain<'a>(
+        &'a self,
+        domain_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let mut pages: Vec<PublishedPageRecord> = guard
+                .pages
+                .values()
+                .filter(|p| p.custom_domain_id == Some(domain_id) && p.is_active(now))
+                .cloned()
+                .collect();
+            pages.sort_by(|a, b| a.slug.cmp(&b.slug));
+            pages.truncate(MAX_PAGES);
+            Ok(pages)
+        })
+    }
+
+    fn list_owner_pages<'a>(
+        &'a self,
+        owner: ProfileOwner,
+    ) -> StoreFuture<'a, Vec<PublishedPageRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let mut pages: Vec<PublishedPageRecord> = guard
+                .pages
+                .values()
+                .filter(|p| p.owner == owner)
+                .cloned()
+                .collect();
+            pages.sort_by(|a, b| {
+                b.updated_at
+                    .cmp(&a.updated_at)
+                    .then_with(|| a.slug.cmp(&b.slug))
+            });
+            pages.truncate(MAX_OWNER_PAGES);
+            Ok(pages)
+        })
+    }
+
+    fn get_owner_page_by_entity<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        entity_id: Uuid,
+    ) -> StoreFuture<'a, Option<PublishedPageRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            Ok(guard
+                .pages
+                .values()
+                .find(|p| p.owner == owner && p.entity_id == Some(entity_id))
+                .cloned())
+        })
+    }
+
+    fn get_active_published_page_by_slug<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        slug: &'a str,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, Option<PublishedPageRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            Ok(guard
+                .pages
+                .values()
+                .find(|p| p.owner == owner && p.slug == slug && p.is_active(now))
+                .cloned())
+        })
+    }
+
+    fn publish_page<'a>(
+        &'a self,
+        mut record: PublishedPageRecord,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, PagePublicationOutcome> {
+        Box::pin(async move {
+            let mut guard = self
+                .state
+                .write()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+
+            let existing_by_slug = guard
+                .pages
+                .values()
+                .find(|p| p.owner == record.owner && p.slug == record.slug)
+                .map(|p| (p.id, p.entity_id, p.created_at));
+            let existing_by_entity = record.entity_id.and_then(|eid| {
+                guard
+                    .pages
+                    .values()
+                    .find(|p| p.owner == record.owner && p.entity_id == Some(eid))
+                    .map(|p| (p.id, p.created_at))
+            });
+
+            if let (Some((slug_id, _, _)), Some((entity_row_id, _))) =
+                (existing_by_slug, existing_by_entity)
+            {
+                if slug_id != entity_row_id {
+                    return Err(PublicProfileError::VersionConflict {
+                        expected: 0,
+                        actual: 1,
+                    });
+                }
+            }
+            if let Some((_, slug_entity_id, _)) = existing_by_slug {
+                if record.entity_id.is_some()
+                    && slug_entity_id.is_some()
+                    && slug_entity_id != record.entity_id
+                {
+                    return Err(PublicProfileError::VersionConflict {
+                        expected: 0,
+                        actual: 1,
+                    });
+                }
+            }
+
+            if let Some((existing_id, created_at)) = existing_by_entity {
+                record.id = existing_id;
+                record.created_at = created_at;
+            } else if let Some((existing_id, _, created_at)) = existing_by_slug {
+                record.id = existing_id;
+                record.created_at = created_at;
+            }
+            record.published_at = Some(now);
+            record.unpublished_at = None;
+            record.updated_at = now;
+            guard.pages.insert(record.id, record.clone());
+            let profile_version = bump_in_memory_profile_version(&mut guard, record.owner, now);
+            Ok(PagePublicationOutcome {
+                page: record,
+                profile_version,
+            })
+        })
+    }
+
+    fn unpublish_page<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        slug: &'a str,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, PagePublicationOutcome> {
+        Box::pin(async move {
+            let mut guard = self
+                .state
+                .write()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let existing_id = guard
+                .pages
+                .values()
+                .find(|p| {
+                    p.owner == owner
+                        && p.slug == slug
+                        && p.published_at.is_some()
+                        && p.unpublished_at.is_none()
+                })
+                .map(|p| p.id)
+                .ok_or(PublicProfileError::NotFound)?;
+            let updated = {
+                let page = guard
+                    .pages
+                    .get_mut(&existing_id)
+                    .ok_or(PublicProfileError::NotFound)?;
+                page.unpublished_at = Some(now);
+                page.updated_at = now;
+                page.clone()
+            };
+            let profile_version = bump_in_memory_profile_version(&mut guard, owner, now);
+            Ok(PagePublicationOutcome {
+                page: updated,
+                profile_version,
+            })
+        })
+    }
+
+    fn list_owner_custom_domains<'a>(
+        &'a self,
+        owner: ProfileOwner,
+    ) -> StoreFuture<'a, Vec<CustomDomainRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let mut domains: Vec<CustomDomainRecord> = guard
+                .custom_domains
+                .values()
+                .filter(|d| d.owner == owner)
+                .cloned()
+                .collect();
+            domains.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            domains.truncate(MAX_CUSTOM_DOMAINS);
+            Ok(domains)
+        })
+    }
+
+    fn get_custom_domain_by_id<'a>(
+        &'a self,
+        domain_id: Uuid,
+    ) -> StoreFuture<'a, Option<CustomDomainRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            Ok(guard.custom_domains.get(&domain_id).cloned())
+        })
+    }
+
+    fn get_custom_domain_by_hostname<'a>(
+        &'a self,
+        hostname: &'a str,
+    ) -> StoreFuture<'a, Option<CustomDomainRecord>> {
+        Box::pin(async move {
+            let guard = self
+                .state
+                .read()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            Ok(guard
+                .custom_domains
+                .values()
+                .find(|d| d.hostname == hostname)
+                .cloned())
+        })
+    }
+
+    fn create_custom_domain<'a>(
+        &'a self,
+        record: CustomDomainRecord,
+    ) -> StoreFuture<'a, CustomDomainRecord> {
+        Box::pin(async move {
+            let mut guard = self
+                .state
+                .write()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            if guard
+                .custom_domains
+                .values()
+                .any(|d| d.hostname == record.hostname)
+            {
+                return Err(PublicProfileError::VersionConflict {
+                    expected: 0,
+                    actual: 1,
+                });
+            }
+            guard.custom_domains.insert(record.id, record.clone());
+            Ok(record)
+        })
+    }
+
+    fn update_custom_domain_root_slug<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        root_page_slug: Option<String>,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, CustomDomainRecord> {
+        Box::pin(async move {
+            let mut guard = self
+                .state
+                .write()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let domain = guard
+                .custom_domains
+                .get_mut(&domain_id)
+                .filter(|d| d.owner == owner)
+                .ok_or(PublicProfileError::NotFound)?;
+            domain.root_page_slug = root_page_slug;
+            domain.updated_at = now;
+            Ok(domain.clone())
+        })
+    }
+
+    fn set_custom_domain_status<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        status: CustomDomainStatus,
+        verified_at: Option<DateTime<Utc>>,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, CustomDomainRecord> {
+        Box::pin(async move {
+            let mut guard = self
+                .state
+                .write()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let domain = guard
+                .custom_domains
+                .get_mut(&domain_id)
+                .filter(|d| d.owner == owner)
+                .ok_or(PublicProfileError::NotFound)?;
+            domain.status = status;
+            domain.verified_at = verified_at;
+            domain.updated_at = now;
+            Ok(domain.clone())
+        })
+    }
+
+    fn delete_custom_domain<'a>(
+        &'a self,
+        owner: ProfileOwner,
+        domain_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> StoreFuture<'a, bool> {
+        Box::pin(async move {
+            let mut guard = self
+                .state
+                .write()
+                .map_err(|_| PublicProfileError::Storage("in-memory lock poisoned".to_owned()))?;
+            let owned = guard
+                .custom_domains
+                .get(&domain_id)
+                .is_some_and(|d| d.owner == owner);
+            if !owned {
+                return Ok(false);
+            }
+            guard.custom_domains.remove(&domain_id);
+            for page in guard.pages.values_mut() {
+                if page.owner == owner && page.custom_domain_id == Some(domain_id) {
+                    page.custom_domain_id = None;
+                    page.updated_at = now;
+                }
+            }
+            Ok(true)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -2494,6 +4081,7 @@ mod tests {
             "roxEmail",
             "links",
             "channels",
+            "pages",
             "allowedActions",
             "allowIndexing",
             "version",
@@ -3104,5 +4692,322 @@ mod tests {
             .expect("unblocked account can subscribe");
         assert_eq!(sub.account_id, dave_id);
         assert_eq!(sub.published_channel_id, published.channel.id);
+    }
+
+    #[test]
+    fn page_slug_and_custom_hostname_validation() {
+        for valid in ["a", "hello-world", "q4-plan-2026", "0", "note1"] {
+            assert_eq!(parse_page_slug(valid).unwrap(), valid);
+        }
+        assert_eq!(parse_page_slug("  My-Note  ").unwrap(), "my-note");
+
+        for invalid in [
+            "",
+            "-start",
+            "end-",
+            "has_underscore",
+            "has.dot",
+            "has space",
+            "api",
+            "app",
+            "login",
+            "admin",
+            "settings",
+            "p",
+            "public",
+            "mcp",
+        ] {
+            assert!(
+                parse_page_slug(invalid).is_err(),
+                "expected invalid slug for {invalid:?}"
+            );
+        }
+        assert!(parse_page_slug(&"a".repeat(81)).is_err());
+        assert_eq!(parse_page_slug(&"a".repeat(80)).unwrap().len(), 80);
+
+        for valid_host in ["notes.example.com", "EXAMPLE.ORG", "docs.my-site.io."] {
+            assert!(parse_custom_hostname(valid_host).is_ok());
+        }
+        for invalid_host in [
+            "",
+            "localhost",
+            "foo.localhost",
+            "printer.local",
+            "service.internal",
+            "rox.one",
+            "alice.rox.one",
+            "127.0.0.1",
+            "10.0.0.1",
+            "192.168.1.5",
+            "::1",
+            "[::1]",
+            "0177.0.0.1",
+            "no-dot",
+            "bad..example.com",
+            "-lead.example.com",
+            "trail-.example.com",
+            "example.123",
+            "https://notes.example.com",
+        ] {
+            assert!(
+                parse_custom_hostname(invalid_host).is_err(),
+                "expected invalid hostname for {invalid_host:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn publish_pages_profile_visibility_custom_domains_and_revocation() {
+        struct StaticVerifier(bool);
+        impl DnsTxtVerifier for StaticVerifier {
+            fn verify_txt_record<'a>(
+                &'a self,
+                _hostname: &'a str,
+                _expected_value: &'a str,
+            ) -> StoreFuture<'a, bool> {
+                let ok = self.0;
+                Box::pin(async move { Ok(ok) })
+            }
+        }
+
+        let store = Arc::new(InMemoryPublicProfileStore::new());
+        let service = Arc::new(PublicProfileService::new(Arc::clone(&store)));
+        let alice_id = Uuid::now_v7();
+        let bob_id = Uuid::now_v7();
+        let alice_owner = ProfileOwner::account(alice_id);
+        let alice_actor = ProfileActor::account(alice_id);
+        let bob_actor = ProfileActor::account(bob_id);
+
+        store.bind_active_handle("alice", alice_owner).unwrap();
+        service
+            .update_public_profile(
+                &alice_actor,
+                alice_owner,
+                UpdatePublicProfileInput {
+                    expected_version: 0,
+                    visibility: Some(ProfileVisibility::Public),
+                    display_name: Some("Alice".to_owned()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+
+        let domain = service
+            .create_custom_domain(
+                &alice_actor,
+                alice_owner,
+                CreateCustomDomainInput {
+                    hostname: "notes.alice.example".to_owned(),
+                    root_page_slug: Some("roadmap".to_owned()),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(domain.status, CustomDomainStatus::PendingDns);
+
+        // Unverified custom domain returns 404.
+        assert_eq!(
+            service
+                .get_public_domain("notes.alice.example")
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
+
+        // Stranger cannot bind or verify Alice's domain.
+        assert_eq!(
+            service
+                .verify_custom_domain(&bob_actor, alice_owner, domain.id, &StaticVerifier(true))
+                .await
+                .unwrap_err(),
+            PublicProfileError::Forbidden
+        );
+
+        // Verify domain fails gracefully when DNS returns false, then succeeds when true.
+        let failed = service
+            .verify_custom_domain(&alice_actor, alice_owner, domain.id, &StaticVerifier(false))
+            .await
+            .unwrap();
+        assert!(!failed.verified);
+        assert_eq!(failed.domain.status, CustomDomainStatus::Failed);
+
+        let verified = service
+            .verify_custom_domain(&alice_actor, alice_owner, domain.id, &StaticVerifier(true))
+            .await
+            .unwrap();
+        assert!(verified.verified);
+        assert_eq!(verified.domain.status, CustomDomainStatus::Verified);
+
+        let doc_id = Uuid::now_v7();
+        let page = service
+            .publish_page(
+                &alice_actor,
+                alice_owner,
+                PublishPageInput {
+                    entity_id: Some(doc_id),
+                    entity_kind: Some("document".to_owned()),
+                    slug: "roadmap".to_owned(),
+                    custom_title: "Product Roadmap".to_owned(),
+                    description: Some("Public milestones".to_owned()),
+                    content_snapshot: Some("# Roadmap\n\nShip publishing.".to_owned()),
+                    show_on_profile: Some(true),
+                    custom_domain_id: Some(domain.id),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(page.slug, "roadmap");
+
+        // Hidden-from-profile page is reachable directly but omitted from profile listing.
+        service
+            .publish_page(
+                &alice_actor,
+                alice_owner,
+                PublishPageInput {
+                    entity_id: Some(Uuid::now_v7()),
+                    entity_kind: Some("artifact".to_owned()),
+                    slug: "unlisted-demo".to_owned(),
+                    custom_title: "Unlisted Demo".to_owned(),
+                    description: None,
+                    content_snapshot: Some("Demo".to_owned()),
+                    show_on_profile: Some(false),
+                    custom_domain_id: None,
+                },
+            )
+            .await
+            .unwrap();
+
+        let profile = service.get_public_profile("alice").await.unwrap();
+        assert_eq!(profile.pages.len(), 1);
+        assert_eq!(profile.pages[0].slug, "roadmap");
+        assert_eq!(profile.pages[0].title, "Product Roadmap");
+        assert_eq!(
+            profile.pages[0].custom_domain_hostname.as_deref(),
+            Some("notes.alice.example")
+        );
+
+        let unlisted = service
+            .get_public_page("alice", "unlisted-demo")
+            .await
+            .unwrap();
+        assert_eq!(unlisted.page.title, "Unlisted Demo");
+
+        // Custom domain root resolves root page and slug route resolves directly.
+        let resolved = service
+            .get_public_domain("notes.alice.example")
+            .await
+            .unwrap();
+        assert_eq!(resolved.handle, "alice");
+        assert_eq!(resolved.page.as_ref().unwrap().slug, "roadmap");
+
+        let domain_page = service
+            .get_public_domain_page("notes.alice.example", "roadmap")
+            .await
+            .unwrap();
+        assert_eq!(domain_page.page.title, "Product Roadmap");
+
+        // Renaming slug for the same entity moves it cleanly and 404s old slug.
+        let renamed = service
+            .publish_page(
+                &alice_actor,
+                alice_owner,
+                PublishPageInput {
+                    entity_id: Some(doc_id),
+                    entity_kind: Some("document".to_owned()),
+                    slug: "plan-2027".to_owned(),
+                    custom_title: "Plan 2027".to_owned(),
+                    description: Some("Updated milestones".to_owned()),
+                    content_snapshot: Some("# Plan 2027".to_owned()),
+                    show_on_profile: Some(true),
+                    custom_domain_id: Some(domain.id),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(renamed.id, page.id);
+        assert_eq!(
+            service
+                .get_public_page("alice", "roadmap")
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
+        assert_eq!(
+            service
+                .get_public_page("alice", "plan-2027")
+                .await
+                .unwrap()
+                .page
+                .title,
+            "Plan 2027"
+        );
+
+        // Unpublishing immediately revokes both profile listing and direct/domain routes.
+        service
+            .unpublish_page(&alice_actor, alice_owner, "plan-2027")
+            .await
+            .unwrap();
+        assert_eq!(
+            service
+                .get_public_page("alice", "plan-2027")
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
+        assert_eq!(
+            service
+                .get_public_domain_page("notes.alice.example", "plan-2027")
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
+        assert!(
+            service
+                .get_public_profile("alice")
+                .await
+                .unwrap()
+                .pages
+                .is_empty()
+        );
+
+        // Deleting domain unbinds it and makes domain lookup 404.
+        service
+            .delete_custom_domain(&alice_actor, alice_owner, domain.id)
+            .await
+            .unwrap();
+        assert_eq!(
+            service
+                .get_public_domain("notes.alice.example")
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
+
+        // Hiding profile revokes unlisted-demo immediately.
+        let current = store
+            .get_profile_by_owner(alice_owner)
+            .await
+            .unwrap()
+            .unwrap();
+        service
+            .update_public_profile(
+                &alice_actor,
+                alice_owner,
+                UpdatePublicProfileInput {
+                    expected_version: current.version,
+                    visibility: Some(ProfileVisibility::Private),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            service
+                .get_public_page("alice", "unlisted-demo")
+                .await
+                .unwrap_err(),
+            PublicProfileError::NotFound
+        );
     }
 }

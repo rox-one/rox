@@ -25,6 +25,8 @@ use {
 pub mod context;
 
 mod calendar_watch;
+/// Independent owner-only iCloud read host.
+pub mod icloud;
 pub mod swagger;
 #[cfg(test)]
 mod test;
@@ -106,7 +108,11 @@ fn api_router(state: ApiContext) -> Router<ApiContext> {
     )))
     .merge(public_calendar_router(PublicCalendarRouterState::new(
         state.calendar_sharing_service.clone(),
-    )));
+    )))
+    .merge(icloud::router(
+        state.icloud.clone(),
+        state.authorization_state.clone(),
+    ));
     // Calendar mutations follow the calendar sync kill switch: without sync a
     // provider write would never be reflected locally.
     if state.config.calendar_sync_enabled {

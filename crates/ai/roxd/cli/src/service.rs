@@ -50,6 +50,8 @@ pub struct ServiceOptions {
     pub profile: Option<ProfileName>,
     /// Agent preset id from `detect-agents` to configure.
     pub agent: Option<String>,
+    /// Command line of any other ACP agent to configure instead.
+    pub agent_command: Option<String>,
     /// Workspace directory sessions run in; created when missing.
     pub workspace: Option<PathBuf>,
 }
@@ -57,7 +59,7 @@ pub struct ServiceOptions {
 impl ServiceOptions {
     /// Whether any setup flag was passed, i.e. the config should be (re)written.
     fn wants_setup(&self) -> bool {
-        self.agent.is_some() || self.workspace.is_some()
+        self.agent.is_some() || self.agent_command.is_some() || self.workspace.is_some()
     }
 }
 
@@ -69,7 +71,7 @@ enum Event {
     Config {
         path: String,
         agent_id: Option<&'static str>,
-        agent_name: Option<&'static str>,
+        agent_name: Option<String>,
         workspace: String,
         paired: bool,
         web_url: String,
@@ -200,12 +202,16 @@ async fn start(selection: &ConfigSelection, options: &ServiceOptions) -> rootcau
     let path = selection.path.as_path();
     if !path.exists() && !options.wants_setup() {
         rootcause::bail!(
-            "no config at {}; pass --agent and --workspace to create one",
+            "no config at {}; pass --agent (or --agent-command) and --workspace to create one",
             path.display()
         );
     }
     if options.wants_setup() {
-        let agent = options.agent.as_deref().map(installed_agent).transpose()?;
+        let agent = match (&options.agent_command, &options.agent) {
+            (Some(command), _) => Some(custom_agent(command)?),
+            (None, Some(id)) => Some(installed_agent(id)?),
+            (None, None) => None,
+        };
         configure(path, options, agent)?;
     }
 
@@ -214,11 +220,11 @@ async fn start(selection: &ConfigSelection, options: &ServiceOptions) -> rootcau
     let agent = config
         .harness
         .as_ref()
-        .and_then(|harness| agent_catalog::detected_for(harness, &commands));
+        .and_then(|harness| agent_catalog::configured(harness, &commands));
     emit(&Event::Config {
         path: path.display().to_string(),
         agent_id: agent.as_ref().map(|agent| agent.kind.id()),
-        agent_name: agent.as_ref().map(|agent| agent.name),
+        agent_name: agent.as_ref().map(DetectedAgent::display_name),
         workspace: config.workspace.path.display().to_string(),
         paired: config
             .credentials
@@ -367,9 +373,9 @@ pub(crate) fn configure(
     }
 
     if !path.exists() {
-        let agent = agent
-            .as_ref()
-            .ok_or_else(|| rootcause::report!("creating a config needs --agent"))?;
+        let agent = agent.as_ref().ok_or_else(|| {
+            rootcause::report!("creating a config needs --agent or --agent-command")
+        })?;
         let workspace = options
             .workspace
             .as_deref()
@@ -398,6 +404,12 @@ pub(crate) fn installed_agent(id: &str) -> rootcause::Result<DetectedAgent> {
                 "agent `{id}` is not installed on this machine; run `roxd detect-agents`"
             )
         })
+}
+
+/// The agent a command line names, when its program is on this machine.
+fn custom_agent(command_line: &str) -> rootcause::Result<DetectedAgent> {
+    agent_catalog::custom_installed(command_line, &crate::executable::search_paths())
+        .map_err(|message| rootcause::report!("{message}"))
 }
 
 /// Resolve when the embedder or operator asks the service to stop: SIGTERM,
@@ -484,7 +496,7 @@ struct Inspection {
     #[serde(skip_serializing_if = "Option::is_none")]
     agent_id: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    agent_name: Option<&'static str>,
+    agent_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     workspace: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -520,7 +532,7 @@ pub fn inspect_json(
                 let agent = config
                     .harness
                     .as_ref()
-                    .and_then(|harness| agent_catalog::detected_for(harness, &commands));
+                    .and_then(|harness| agent_catalog::configured(harness, &commands));
                 let credentials = config
                     .credentials
                     .as_ref()
@@ -529,7 +541,7 @@ pub fn inspect_json(
                 inspection.harness_id =
                     credentials.map(|credentials| credentials.harness_id.to_string());
                 inspection.agent_id = agent.as_ref().map(|agent| agent.kind.id());
-                inspection.agent_name = agent.as_ref().map(|agent| agent.name);
+                inspection.agent_name = agent.as_ref().map(DetectedAgent::display_name);
                 inspection.workspace = Some(config.workspace.path.display().to_string());
                 inspection.web_url = Some(config.rox_api.web_url.clone());
             }

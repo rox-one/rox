@@ -25,7 +25,7 @@ export function confirmMergePullRequest(
       get body() {
         return (
           <div class="space-y-4 pt-2">
-            <div class="flex items-start gap-3 rounded-lg border border-edge-muted bg-input p-3">
+            <div class="flex items-start gap-3 rounded-lg border border-card-line bg-(--card-fill,var(--color-input)) p-3">
               <GitMerge
                 aria-hidden="true"
                 class="mt-0.5 size-4 shrink-0 text-ink-muted"

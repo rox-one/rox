@@ -2805,6 +2805,12 @@ export const ListBotProposalsResponseItem = zod
           .describe(
             "Change which of the bot's routines stop first as the daily limit runs out."
           ),
+        zod
+          .object({
+            kind: zod.enum(['allow_site']),
+            site: zod.string().describe('The site, with everything under it.'),
+          })
+          .describe("Let the bot's browser visit a site."),
       ])
       .describe('The change.'),
     created_at: zod.iso
@@ -3148,6 +3154,12 @@ export const ApplyBotProposalResponse = zod
           .describe(
             "Change which of the bot's routines stop first as the daily limit runs out."
           ),
+        zod
+          .object({
+            kind: zod.enum(['allow_site']),
+            site: zod.string().describe('The site, with everything under it.'),
+          })
+          .describe("Let the bot's browser visit a site."),
       ])
       .describe('The change.'),
     created_at: zod.iso
@@ -3490,6 +3502,12 @@ export const RejectBotProposalResponse = zod
           .describe(
             "Change which of the bot's routines stop first as the daily limit runs out."
           ),
+        zod
+          .object({
+            kind: zod.enum(['allow_site']),
+            site: zod.string().describe('The site, with everything under it.'),
+          })
+          .describe("Let the bot's browser visit a site."),
       ])
       .describe('The change.'),
     created_at: zod.iso
@@ -4309,6 +4327,12 @@ export const ProposeBotChangeResponse = zod
           .describe(
             "Change which of the bot's routines stop first as the daily limit runs out."
           ),
+        zod
+          .object({
+            kind: zod.enum(['allow_site']),
+            site: zod.string().describe('The site, with everything under it.'),
+          })
+          .describe("Let the bot's browser visit a site."),
       ])
       .describe('The change.'),
     created_at: zod.iso

@@ -39,38 +39,39 @@ function step(
   return (t: number) => contour(from, to, curve(t), 0, move?.(t));
 }
 
-/** R plays and takes off, O is squared and squashed, X spins up from a plus.
+/** Every symbol spins while it turns into the next one, each by its own angle.
+ * Between square and O the outline is squashed, but it never rests there.
  * No two steps take equally long. Times are in ms and multiples of 40, the step of every exported track. */
 export const signature: Beat[] = [
   {
     from: 'r',
     tone: 0,
-    hold: 640,
-    move: 480,
-    // The foot curls in and the whole letter tips over onto its nose.
-    path: step('r', 'triangle', dart, (t) => ({
-      turn: (PI / 2) * swing(t),
+    hold: 560,
+    move: 640,
+    // The foot curls in and the letter rolls backwards onto its nose.
+    path: step('r', 'triangle', smooth, (t) => ({
+      turn: -1.5 * PI * swing(t),
     })),
   },
   {
     from: 'play',
     tone: 1,
-    hold: 240,
-    move: 520,
-    // Play turns its nose up, grows a shaft and jumps.
+    hold: 200,
+    move: 600,
+    // Play spins the long way round, grows a shaft and jumps.
     path: step('play', 'right', smooth, (t) => ({
-      turn: (-PI / 2) * swing(t),
+      turn: 1.5 * PI * swing(t),
       lift: 9 * bump(t) * t,
     })),
   },
   {
     from: 'up',
     tone: 2,
-    hold: 200,
-    move: 360,
-    // It tilts, the shaft splits and swings open into a square.
+    hold: 160,
+    move: 560,
+    // It whirls off and the shaft swings open into a square.
     path: step('arrow', 'square', drop, (t) => ({
-      turn: (PI / 4) * (1 - dart(t)),
+      turn: PI / 4 + 1.25 * PI * dart(t),
       x: ARROW_X + (1 - ARROW_X) * dart(t),
       y: SQRT1_2 + (1 - SQRT1_2) * dart(t),
       lift: 6 * bump(t),
@@ -80,17 +81,10 @@ export const signature: Beat[] = [
     from: 'square',
     tone: 3,
     hold: 160,
-    move: 280,
-    // The corners melt under a weight.
-    path: step('square', 'oval', dart, (t) => ({ turn: 0.18 * bump(t) })),
-  },
-  {
-    from: 'oval',
-    tone: 0,
-    hold: 80,
-    move: 640,
-    // Released, it wobbles into O.
-    path: step('oval', 'o', dart, (t) => ({
+    move: 720,
+    // The corners melt while it tumbles, then it wobbles into O.
+    path: step('square', 'o', dart, (t) => ({
+      turn: -PI * smooth(t),
       x: 1 - 0.3 * jelly(t, 2.5),
       y: 1 + 0.3 * jelly(t, 2.5),
     })),
@@ -98,11 +92,11 @@ export const signature: Beat[] = [
   {
     from: 'o',
     tone: 2,
-    hold: 560,
-    move: 440,
-    // The ring is pinched at four points.
+    hold: 360,
+    move: 520,
+    // The ring is pinched at four points as it turns.
     path: step('o', 'x', smooth, (t) => ({
-      turn: (PI / 4) * smooth(t),
+      turn: 0.75 * PI * dart(t),
       x: 1 - (1 - SQRT1_2) * smooth(t),
       y: 1 - (1 - SQRT1_2) * smooth(t),
     })),
@@ -110,17 +104,18 @@ export const signature: Beat[] = [
   {
     from: 'plus',
     tone: 1,
-    hold: 160,
-    move: 840,
+    hold: 120,
+    move: 880,
     // One and an eighth turns, slow to start, past the end and back.
     path: step('plus', 'x', smooth, (t) => ({ turn: 2 * PI * swing(t) })),
   },
   {
     from: 'x',
     tone: 3,
-    hold: 640,
-    move: 400,
-    path: step('x', 'r', dart, (t) => ({ y: 1 - 0.1 * bump(t) })),
+    hold: 520,
+    move: 680,
+    // X looks the same after half a turn, so R can unwind out of it.
+    path: step('x', 'r', smooth, (t) => ({ turn: PI * (swing(t) - 1) })),
   },
 ];
 export const signatureMs = signature.reduce((n, b) => n + b.hold + b.move, 0);

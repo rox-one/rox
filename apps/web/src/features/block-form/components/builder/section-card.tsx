@@ -289,13 +289,13 @@ export function GateCard(props: {
         <Show
           when={!props.noQuestionsBefore}
           fallback={
-            <p class="rounded-lg border border-edge-muted bg-surface px-3 py-2 text-xs text-ink-muted">
+            <p class="rounded-lg border border-card-line bg-(--card-fill,var(--color-surface)) px-3 py-2 text-xs text-ink-muted">
               A gate checks answers from the sections before it. Move it below a
               section with questions to add rules.
             </p>
           }
         >
-          <div class="rounded-lg border border-edge-muted bg-surface px-3 py-2">
+          <div class="rounded-lg border border-card-line bg-(--card-fill,var(--color-surface)) px-3 py-2">
             <Show
               when={props.sentence}
               fallback={

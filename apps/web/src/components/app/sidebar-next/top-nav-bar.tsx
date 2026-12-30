@@ -101,6 +101,9 @@ export const TopNavBar = (props: {
         data-nav-density={style().density}
         data-nav-look={style().look}
         data-icon-set={style().iconSet}
+        data-isometric-look={
+          style().iconSet === 'isometric' ? style().isometricLook : undefined
+        }
         data-tauri-drag-region={props.atWindowTop ? '' : undefined}
         style={{
           height: props.atWindowTop

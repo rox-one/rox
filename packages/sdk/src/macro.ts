@@ -347,7 +347,7 @@ export { RoxRateLimitedError } from './utils/unwrap';
 /**
  * The authenticated SDK client; every namespace hangs off it.
  *
- * @routing Use when a request is only about the Macro SDK client itself or its shared plumbing, such as live events or an item's access requests; not any request about the user's content, people or settings.
+ * @routing Use when a request is only about the Rox SDK client itself or its shared plumbing, such as live events or an item's access requests; not any request about the user's content, people or settings.
  */
 export class Macro<T extends RoxOpts = RoxOpts> {
   /** routines resources and operations. */
@@ -385,7 +385,7 @@ export class Macro<T extends RoxOpts = RoxOpts> {
 
   readonly agentSessions: AgentSessionNamespace;
 
-  /** HTML pages published as Macro items, with their version history. */
+  /** HTML pages published as Rox items, with their version history. */
   readonly artifacts: ArtifactNamespace;
 
   readonly ai: AiNamespace;
@@ -398,7 +398,7 @@ export class Macro<T extends RoxOpts = RoxOpts> {
 
   readonly channels: ChannelNamespace;
 
-  /** Chats from external providers (WhatsApp) added to Macro: read, share and send. */
+  /** Chats from external providers (WhatsApp) added to Rox: read, share and send. */
   readonly externalChats: ExternalChatsNamespace;
 
   /** The current user's WhatsApp account and chat list; add chats from it. */
@@ -423,7 +423,7 @@ export class Macro<T extends RoxOpts = RoxOpts> {
   /** Call the user's connected apps and MCP servers from a code execution. */
   readonly connectedApps: ConnectedAppNamespace;
 
-  /** Open items in the Macro app tab the user prompted from. */
+  /** Open items in the Rox app tab the user prompted from. */
   readonly ui: UiNamespace;
 
   readonly favorites: FavoritesNamespace;
@@ -438,7 +438,7 @@ export class Macro<T extends RoxOpts = RoxOpts> {
 
   /** Upload audio to attach to messages, where it plays inline. */
   readonly audio: AudioNamespace;
-  /** The import ledger: external items proposed for, or copied into, Macro. */
+  /** The import ledger: external items proposed for, or copied into, Rox. */
   readonly imports: ImportNamespace;
   /** Knowledge Base: Universal Inbox, databases, Groups, Smart Groups, tags, and search. */
   readonly kb: KbNamespace;
@@ -470,7 +470,7 @@ export class Macro<T extends RoxOpts = RoxOpts> {
 
   readonly properties: PropertiesNamespace;
 
-  /** Share the caller's referral link and email invites to join Macro. */
+  /** Share the caller's referral link and email invites to join Rox. */
   readonly referrals: ReferralNamespace;
 
   /** Saved views: named filter definitions shown in a surface's sidebar, such as Email. */
@@ -501,7 +501,7 @@ export class Macro<T extends RoxOpts = RoxOpts> {
 
   readonly events: RoxEvents;
 
-  /** Base URL of the Macro web app, used to build entity URLs. */
+  /** Base URL of the Rox web app, used to build entity URLs. */
   readonly webAppUrl: string;
 
   /** Direct access to the underlying hey-api service clients. */
@@ -700,6 +700,7 @@ export {
   type BotDailyLimit,
   type BotExternalAction,
   type BotInitiative,
+  type BotInitiativeChange,
   type BotPause,
   BotProposal,
   BotSkill,
@@ -763,6 +764,7 @@ export type {
   ConnectedToolResult,
 } from './entities/connected-apps/connected-app';
 export type {
+  BuiltInApp,
   ConnectorAction,
   ConnectorInspection,
 } from './entities/connected-apps/connector';

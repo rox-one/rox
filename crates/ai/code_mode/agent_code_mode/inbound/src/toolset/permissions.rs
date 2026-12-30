@@ -10,7 +10,7 @@
 
 use super::{
     CodeModeToolContext, CodeToolDescription, DescribeCodeTools, NEVER_GUESS, ReadCodeDocs,
-    SESSION_CHECK_BACK, SESSION_PRESENT, default_timeout, entities, tool_error,
+    SESSION_CHECK_BACK, SESSION_PRESENT, default_timeout, entities, lenient, tool_error,
 };
 use agent_code_mode_core::{
     CodeModeError, CodeModeKind, ExecutionId, ExecutionReceipt, PERMISSIONS_ONLY_PROGRAM, Program,
@@ -73,7 +73,7 @@ pub fn toolset() -> AsyncToolCollection<CodeModeToolContext> {
 )]
 pub struct PermissionsExecuteCode {
     /// Optional caller-chosen ID, as on the TypeScript `ExecuteCode`.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::execution_id")]
     #[schemars(
         description = "Optional; usually omit it. The server assigns an ID and the receipt reports it as executionId. Pass a new random UUID only when a repeated write would be harmful: if the reply is lost, resending the same execution_id with identical sdk and module returns the saved receipt instead of running again. Never use an example or placeholder UUID or an ID from another session; an ID already taken runs under a new ID."
     )]
@@ -89,13 +89,13 @@ pub struct PermissionsExecuteCode {
     )]
     pub sdk: String,
     /// Plain TypeScript the program calls.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::text")]
     #[schemars(
         description = "Optional plain TypeScript module, at most 64 KiB, exporting functions the program calls as await module.<name>(...) with plain data. It has no Rox access, no credentials and no SDK."
     )]
     pub module: Option<String>,
     /// Deadline including queueing and API calls.
-    #[serde(default = "default_timeout")]
+    #[serde(default = "default_timeout", deserialize_with = "lenient::timeout_ms")]
     #[schemars(
         description = "Total deadline in milliseconds, from 1 to 30000; defaults to 30000."
     )]
@@ -275,14 +275,26 @@ pub struct LanguageDescribeCodeTools {
     )]
     pub task: Option<String>,
     /// Entity names whose indexes to return; empty means list the catalog.
-    #[serde(default)]
+    // Clients often call it `entities` or send one comma-separated string.
+    #[serde(
+        default,
+        alias = "entities",
+        deserialize_with = "super::lenient::strings"
+    )]
     #[schemars(
+        with = "Vec<String>",
         description = "Up to five SDK entity names such as documents, email, ai, or core, for their indexes. Empty names, topics and task list the compact entity catalog."
     )]
     pub names: Vec<String>,
     /// Guides to read directly, without starting a code execution.
-    #[serde(default)]
+    // Clients often call it `topic` or send a single topic.
+    #[serde(
+        default,
+        alias = "topic",
+        deserialize_with = "super::lenient::one_or_many"
+    )]
     #[schemars(
+        with = "Vec<LanguageTopic>",
         description = "Guides to return, e.g. [\"language\", \"examples\"]: language, errors, module, examples, search, ai."
     )]
     pub topics: Vec<LanguageTopic>,
@@ -309,9 +321,11 @@ impl LanguageDescribeCodeTools {
             )));
         }
         let (task_documentation, tools) = entities(
-            self.task.as_deref(),
-            &self.names,
-            !self.topics.is_empty(),
+            super::EntityRequest {
+                task: self.task.as_deref(),
+                names: &self.names,
+                topics_requested: !self.topics.is_empty(),
+            },
             language_entity,
             user,
             cognition,
@@ -414,16 +428,14 @@ pub fn execute_code_kind(
     arguments: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<CodeModeKind, &'static str> {
     let has = |key: &str| arguments.get(key).is_some_and(|value| !value.is_null());
+    let has_typescript_program = has("source") || has("code") || has("revise");
+
     match kind {
-        CodeModeKind::TypeScript
-            if has("module") || (has("sdk") && (has("source") || has("revise"))) =>
-        {
+        CodeModeKind::TypeScript if has("module") || (has("sdk") && has_typescript_program) => {
             Err(TYPESCRIPT_ONLY_PROGRAM)
         }
         CodeModeKind::TypeScript if has("sdk") => Ok(CodeModeKind::Permissions),
-        CodeModeKind::Permissions if has("source") || has("revise") => {
-            Err(PERMISSIONS_ONLY_PROGRAM)
-        }
+        CodeModeKind::Permissions if has_typescript_program => Err(PERMISSIONS_ONLY_PROGRAM),
         kind => Ok(kind),
     }
 }

@@ -7,14 +7,22 @@ use nom::{
     branch::alt,
     bytes::complete::{tag, take_while1},
     character::complete::{char, digit1, one_of, space0},
-    combinator::{cut, eof, fail, map, map_opt, not, opt, peek, recognize, rest, value, verify},
+    combinator::{cut, eof, fail, map, map_opt, not, opt, peek, recognize, value, verify},
     multi::many0,
     sequence::{preceded, terminated},
 };
 
+use chrono::Weekday;
+
 use crate::Error;
-use crate::phrase::{Clock, DayRef, Daypart, Edge, Length, Meridiem, Period, Span, WeekRef};
+use crate::phrase::{
+    Clock, DayRef, Daypart, Days, Edge, Length, Meridiem, Period, Rule, Span, WeekRef,
+};
 use crate::words::{self, Relation, RelativeWord, Unit};
+
+mod repeat;
+
+use repeat::{count, day_list, nth_weekday, repeat};
 
 /// One thing a phrase says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,16 +31,32 @@ pub(crate) enum Item {
     Span(Span),
     Clock(Clock),
     Daypart(Daypart),
-    /// `for 45 minutes`.
-    Duration(Length),
+    /// `for 45 minutes`, `for 10 weeks`: an event's length, and with a
+    /// single unit, a count a repeat in that unit can use.
+    Lasting {
+        length: Option<Length>,
+        count: Option<(u32, Unit)>,
+    },
     /// Elapsed minutes from now: `in 2 hours`.
     Offset(i64),
     /// A quantity that says neither `in` nor `for`: `2 days`.
     Quantity(Quantity),
     /// A range separator: `-`, `to`, `until`, `through`.
     To,
-    /// A repeating phrase, such as `every friday`, which isn't read yet.
-    Repeat,
+    /// `every other tuesday`, `monthly`, `weekdays`.
+    Repeat(Rule),
+    /// `tue and thu`: days only a repeat can use.
+    DayList(Days),
+    /// `the first monday`: a weekday counted within a month.
+    Nth(i8, Weekday),
+    /// `5 times`: how many times a repeat comes round.
+    Count(u32),
+    /// `every hour`, `twice a week`: a repeat a calendar can't hold.
+    Unsupported,
+    /// `repeating`, `recurring`: a repeat is meant, however it is written.
+    RepeatWord,
+    /// `forever`: a repeat that doesn't end.
+    Forever,
 }
 
 /// A quantity written alone, as in `2 days`: when, if nothing else in the
@@ -107,25 +131,6 @@ const COUNTED_FROM: [&str; 13] = [
     "through", "thru",
 ];
 
-/// Words describing a repeat; the phrase is then not read.
-const REPEAT_WORDS: [&str; 15] = [
-    "every",
-    "each",
-    "daily",
-    "weekly",
-    "monthly",
-    "yearly",
-    "annually",
-    "biweekly",
-    "fortnightly",
-    "hourly",
-    "nightly",
-    "everyday",
-    "weekdays",
-    "weekends",
-    "recurring",
-];
-
 const FILLER_PHRASES: [&str; 3] = ["no later than", "not later than", "or so"];
 
 const FILLER_WORDS: &[&str] = &[
@@ -145,6 +150,7 @@ const FILLER_WORDS: &[&str] = &[
     "latest",
     "for",
     "starting",
+    "beginning",
     "sometime",
 ];
 
@@ -190,15 +196,18 @@ pub(crate) fn items(input: &str) -> Result<Vec<Item>, Error> {
 /// "3 days ago" before the clock "3", "nov 12" before the clock "12".
 fn element(i: &str) -> Res<'_, Vec<Item>> {
     alt((
-        one(repeat),
+        repeat,
         one(end_of_day),
         relative_day,
         offset,
-        one(duration),
+        one(count),
+        one(lasting),
         one(bare_quantity),
         one(numeric_date),
+        one(nth_weekday),
         one(named_date),
         one(period),
+        one(day_list),
         one(weekday),
         today_daypart,
         one(daypart),
@@ -216,9 +225,10 @@ fn one<'a>(
     map(parser, |item| vec![item])
 }
 
-/// Words and numbers end at a space, a range dash or the end of the phrase.
+/// Words and numbers end at a space, a range dash, a list slash (`mon/wed`)
+/// or the end of the phrase.
 fn boundary(i: &str) -> Res<'_, ()> {
-    value((), peek(alt((eof, tag(" "), tag("-"))))).parse(i)
+    value((), peek(alt((eof, tag(" "), tag("-"), tag("/"))))).parse(i)
 }
 
 fn word(i: &str) -> Res<'_, &str> {
@@ -318,20 +328,6 @@ fn date(month: u32, day: u32, year: Option<i32>) -> Option<Item> {
         day,
         year,
     }))
-}
-
-fn repeat(i: &str) -> Res<'_, Item> {
-    // The rest of a repeating phrase isn't read, so it needn't parse.
-    value(
-        Item::Repeat,
-        (
-            verify(word, |w: &str| {
-                REPEAT_WORDS.contains(&w) || words::weekday_plural(w)
-            }),
-            rest,
-        ),
-    )
-    .parse(i)
 }
 
 fn end_of_day(i: &str) -> Res<'_, Item> {
@@ -534,10 +530,18 @@ fn length(quantity: &[(f64, Unit)]) -> Option<Length> {
     }
 }
 
-/// `for 45 minutes`, `for an hour and a half`, `for 3 days`.
-fn duration(i: &str) -> Res<'_, Item> {
+/// `for 45 minutes`, `for an hour and a half`, `for 3 days`, `for 6 months`.
+fn lasting(i: &str) -> Res<'_, Item> {
     map_opt(preceded(spaced(kw("for")), quantity), |quantity| {
-        length(&quantity).map(Item::Duration)
+        let count = match quantity.as_slice() {
+            [(amount, unit)] => whole(*amount)
+                .and_then(|count| u32::try_from(count).ok())
+                .filter(|count| *count > 0)
+                .map(|count| (count, *unit)),
+            _ => None,
+        };
+        let length = length(&quantity);
+        (length.is_some() || count.is_some()).then_some(Item::Lasting { length, count })
     })
     .parse(i)
 }
@@ -845,7 +849,9 @@ fn separator(i: &str) -> Res<'_, Item> {
         Item::To,
         alt((
             tag("-"),
-            kws(&["to", "until", "till", "til", "through", "thru", "thro"]),
+            kws(&[
+                "to", "until", "till", "til", "through", "thru", "thro", "ending", "ends",
+            ]),
         )),
     )
     .parse(i)

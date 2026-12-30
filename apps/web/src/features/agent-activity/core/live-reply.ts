@@ -2,7 +2,9 @@ import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   ActivityRow,
   FoldedMessage,
+  PendingInteraction,
   Segment,
+  SessionMetadata,
   TurnPhase,
 } from '@service-agent-fold/generated/types';
 
@@ -38,6 +40,40 @@ export function segmentRows(
 ): ActivityRow[] | undefined {
   const found = reply.segments.find((candidate) => candidate.index === segment);
   return found?.kind === 'activity' ? found.rows : undefined;
+}
+
+/** Held tool-approval requests waiting on the current turn. */
+export function pendingToolApprovals(
+  metadata: SessionMetadata | undefined,
+  turn: number | undefined
+): Extract<PendingInteraction, { kind: 'tool_approval' }>[] {
+  const interactions = metadata?.pendingInteractions ?? [];
+  return interactions.filter(
+    (
+      request
+    ): request is Extract<PendingInteraction, { kind: 'tool_approval' }> =>
+      request.kind === 'tool_approval' &&
+      (turn !== undefined
+        ? request.turn === turn
+        : metadata?.turn === 'blocked')
+  );
+}
+
+/** Status step shown while a bot's turn is held waiting for its owner's approval. */
+export function waitingApprovalRow(
+  ownerLabel: string | undefined,
+  isOwner: boolean
+): ActivityRow {
+  return {
+    id: 'waiting-approval',
+    label: isOwner
+      ? t('agentSession.waitingYourApproval')
+      : t('agentSession.waitingOwner', {
+          owner: ownerLabel ?? t('agentSession.sessionOwner'),
+        }),
+    detail: null,
+    status: 'running',
+  };
 }
 
 const PHASE_LINES = {

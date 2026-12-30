@@ -174,16 +174,15 @@ export interface EditorConfig {
   /** Snippets (`;` menu) follow mentions by default; pass false to opt out. */
   snippets?: false;
   /**
-   * Skills (`/` menu) are opt-in for AI markdown areas. Skills share the `/`
-   * trigger with the actions slash menu, so this only takes effect when
-   * actions are disabled.
+   * Skills (`$`) typeahead menu. Because `$` does not collide with `/`, this
+   * can coexist with both the actions slash menu and agent commands.
    */
   skills?: boolean;
   /**
    * Agent commands (`/` menu) list the slash commands a connected coding
    * agent advertises over ACP — for agent composers. Shares the `/` trigger
-   * with the actions and skills menus, so this only takes effect when both
-   * are disabled.
+   * with the actions menu, so this only takes effect when actions are
+   * disabled.
    */
   agentCommands?: AgentCommandsOptions;
   emojis?: EmojisOptions;

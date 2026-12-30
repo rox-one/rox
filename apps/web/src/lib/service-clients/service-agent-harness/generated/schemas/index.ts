@@ -85,6 +85,7 @@ export * from './browserNetworkEvent.ts';
 export * from './browserNetworkEventKind.ts';
 export * from './browserNetworkEventReason.ts';
 export * from './browserNetworkEvents.ts';
+export * from './builtInApp.ts';
 export * from './byChannel.ts';
 export * from './calendarSuggestions.ts';
 export * from './callConnectedTool.ts';

@@ -656,7 +656,7 @@ describe('canonical sign-in screen contract (R-00..R-11)', () => {
     );
     expect(html).not.toContain('src="%ASSETS_PATH%/rox-mark.png"');
     expect(html).toContain(
-      '<img class="bs-mark" src="/rox-mark.svg?v=9fe0ffaf6504"'
+      '<img class="bs-mark" src="/rox-mark.svg?v=c962035917ac"'
     );
     // The build base is `/app`: `%BASE_URL%x` would become `/appx`.
     expect(html).not.toContain('%BASE_URL%');

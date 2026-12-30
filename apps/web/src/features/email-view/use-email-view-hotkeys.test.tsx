@@ -44,7 +44,7 @@ function setup(
     pushUndo = useMutationUndoContext().pushUndo;
     // The app-wide go-to letter, registered by the sidebar.
     registerHotkey({
-      hotkey: 'g',
+      hotkey: 'r',
       scopeId: 'global',
       description: 'Go to',
       keyDownHandler: () => true,
@@ -111,17 +111,17 @@ function setup(
   };
 }
 
-it('leaves g and a letter to the app-wide destinations inside Email', () => {
+it('leaves r and a letter to the app-wide destinations inside Email', () => {
   const { view, goHome, goTasks, tab } = setup();
   view.getByTestId('email').focus();
 
-  press('g');
+  press('r');
   press('t');
   expect(goTasks).toHaveBeenCalledOnce();
 
-  press('g');
+  press('r');
   press('i');
-  press('g');
+  press('r');
   press('h');
   expect(goHome).toHaveBeenCalledTimes(2);
   expect(tab()).toBe('noise');
@@ -205,7 +205,7 @@ it('works from the reading pane, where Escape stays with the reader', () => {
   expect(openCreateMenu).toHaveBeenCalledOnce();
   press('z');
   expect(undo).toHaveBeenCalledOnce();
-  press('g');
+  press('r');
   press('t');
   expect(goTasks).toHaveBeenCalledOnce();
   expect(tab()).toBe('archived');

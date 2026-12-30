@@ -2,6 +2,7 @@ import { t } from '@app/lib/i18n';
 
 export const CHANNEL_TAB_IDS = [
   'messages',
+  'tasks',
   'attachments',
   'calls',
   'participants',

@@ -145,7 +145,7 @@ function OverlapNotices(props: { automations: BotAutomations }) {
       {(overlap) => (
         <p
           role="note"
-          class="rounded-xl border border-edge bg-warning-bg px-4 py-3 text-sm break-words text-ink"
+          class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-warning-bg px-4 py-3 text-sm break-words text-ink"
         >
           {overlapInWords(overlap)}
         </p>

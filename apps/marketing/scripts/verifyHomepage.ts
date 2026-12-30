@@ -79,12 +79,16 @@ export async function verifyHomepage(
         );
         if (isPhone) {
           // A page rule for wide screens once squeezed the cards on a phone.
+          // Measure the border box: clientWidth excludes each card's 1px border.
           const narrow = await page
             .locator('.rx-bento')
             .first()
             .evaluate((grid) =>
               [...grid.children]
-                .filter((card) => card.clientWidth < grid.clientWidth)
+                .filter(
+                  (card) =>
+                    card.getBoundingClientRect().width < grid.clientWidth - 0.5
+                )
                 .map((card) => (card as HTMLElement).dataset.kind)
             );
           expect(narrow, `${label}: cards narrower than the screen`).toEqual(

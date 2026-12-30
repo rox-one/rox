@@ -22,6 +22,7 @@ import { useGoToKey } from './go-to-key';
 import { isNavItemActive } from './nav-active';
 import {
   NavButtonContent,
+  NavShortcut,
   navButton,
   navMenuPlacement,
   navTooltipPlacement,
@@ -121,7 +122,15 @@ export function MoreMenu(props: MoreMenuProps) {
             action
             caption={t('nav.more')}
             shortcut={shortcut}
-            glyph={<NavGlyph icon={DotsThreeIcon} size={iconSize()} />}
+            glyph={
+              <NavGlyph
+                icon={DotsThreeIcon}
+                itemId="more"
+                iconSet={frame.style().iconSet}
+                isometricLook={frame.style().isometricLook}
+                size={iconSize()}
+              />
+            }
           />
         </Dropdown.Trigger>
         <Dropdown.Content class="min-w-[14rem]">
@@ -148,9 +157,17 @@ export function MoreMenu(props: MoreMenuProps) {
                       icon={item.icon}
                       itemId={item.id}
                       iconSet={frame.style().iconSet}
+                      isometricLook={frame.style().isometricLook}
                       class="size-4 text-ink-muted"
                     />
                     <span class="flex-1 truncate text-ink">{item.label}</span>
+                    <Show when={item.hotkeyToken}>
+                      {(token) => (
+                        <NavShortcut
+                          tokens={[TOKENS.sidebar.goToLeader, token()]}
+                        />
+                      )}
+                    </Show>
                   </Dropdown.Item>
                 )}
               </For>

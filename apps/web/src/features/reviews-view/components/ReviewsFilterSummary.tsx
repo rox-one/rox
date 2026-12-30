@@ -3,12 +3,17 @@ import { Button } from '@ui';
 import { Show } from 'solid-js';
 
 /**
- * What the pull requests below are narrowed to, in words. It stays above the
- * list and the board, so a view chosen from a card, the sidebar or the filter
- * menu always shows what it did, and one press takes the filters away.
+ * What the pull requests or issues below are narrowed to, in words. It stays
+ * above the list and the board, so a view chosen from a card, the sidebar or
+ * the filter menu always shows what it did, and one press takes the filters
+ * away.
  */
 export function ReviewsFilterSummary(props: {
   scope: string;
+  /** The repositories shown, or that all of them are. */
+  repositories?: string;
+  /** Some repositories are chosen, which Clear undoes. */
+  repositoriesChosen?: boolean;
   /** The status shown, when one narrows the list. */
   status?: string;
   /** Filters past the status. */
@@ -21,6 +26,7 @@ export function ReviewsFilterSummary(props: {
   const text = () =>
     [
       props.scope,
+      props.repositories,
       props.status,
       props.filterCount > 0
         ? t('reviewsView.summaryFilters', { count: props.filterCount })
@@ -38,7 +44,7 @@ export function ReviewsFilterSummary(props: {
       <span role="status" class="min-w-0 break-words py-1.5">
         {t('reviewsView.summary', { filters: text() })}
       </span>
-      <Show when={props.filterCount > 0 || query()}>
+      <Show when={props.filterCount > 0 || props.repositoriesChosen || query()}>
         <Button variant="ghost" size="xs" onClick={props.onClear}>
           {t('reviewsView.clearFilters')}
         </Button>

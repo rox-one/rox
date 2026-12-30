@@ -354,6 +354,75 @@ async fn default_bot_failure_ends_at_the_signup_step() {
     assert_eq!(*default_bots.0.lock().unwrap(), [USER]);
 }
 
+#[derive(Default)]
+struct MemoryLanguages(Mutex<Option<Language>>);
+
+impl user_language_core::ports::UserLanguageService for MemoryLanguages {
+    async fn get_language(
+        &self,
+        _: &RoxUserIdStr<'_>,
+    ) -> Result<Option<Language>, user_language_core::models::UserLanguageError> {
+        Ok(*self.0.lock().unwrap())
+    }
+
+    async fn set_language(
+        &self,
+        _: &RoxUserIdStr<'_>,
+        language: Option<Language>,
+    ) -> Result<(), user_language_core::models::UserLanguageError> {
+        *self.0.lock().unwrap() = language;
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct RecordingDefaultBotRecords(Mutex<Vec<(String, String)>>);
+
+impl bots_core::ports::DefaultBotRecords for RecordingDefaultBotRecords {
+    async fn claim_default_bot(
+        &self,
+        _: RoxUserIdStr<'static>,
+    ) -> Result<bots_core::models::DefaultBotClaim, BotError> {
+        unreachable!("not called in language naming unit test")
+    }
+
+    async fn complete_default_bot(&self, _: RoxUserIdStr<'static>) -> Result<(), BotError> {
+        unreachable!("not called in language naming unit test")
+    }
+
+    async fn name_default_bot(
+        &self,
+        user_id: RoxUserIdStr<'static>,
+        language: &str,
+    ) -> Result<(), BotError> {
+        self.0
+            .lock()
+            .unwrap()
+            .push((user_id.as_ref().to_owned(), language.to_owned()));
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn language_names_default_bot_only_on_first_saved_language() {
+    let bots = Arc::new(RecordingDefaultBotRecords::default());
+    let languages = LanguageNamesDefaultBot::new(MemoryLanguages::default(), bots.clone());
+
+    languages
+        .set_language(&user(), Some(Language::Russian))
+        .await
+        .unwrap();
+    languages
+        .set_language(&user(), Some(Language::English))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        *bots.0.lock().unwrap(),
+        vec![(USER.to_owned(), "ru".to_owned())]
+    );
+}
+
 /// Signing up creates the bot before any language is known.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn the_first_saved_language_names_a_default_bot_nobody_changed(pool: PgPool) {

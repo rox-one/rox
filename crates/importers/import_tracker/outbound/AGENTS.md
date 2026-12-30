@@ -5,6 +5,9 @@ The outbound adapters behind the core's ports: storage, queues and external clie
 ## Map
 
 - `connection`: Paced, retried reads through a user's connected app.
+- `task_management`: dormant bounded Monday board API read and Bitrix24 task
+  page codec; no tool, import, grant or catalog activation. See
+  [`task-management-preparation.md`](../../../../docs/integrations/task-management-preparation.md).
 
 ## Transport and tests
 

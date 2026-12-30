@@ -40,7 +40,7 @@ export function QueryResults(props: {
   return (
     <div class="min-w-0" aria-label={t('databaseAnswers.questionResults')}>
       <Show when={props.answer.truncatedTables.length > 0}>
-        <p class="mb-3 rounded-md border border-edge-muted bg-hover px-3 py-2 text-xs text-ink-muted">
+        <p class="mb-3 rounded-md border border-card-line bg-(--card-fill,var(--color-hover)) px-3 py-2 text-xs text-ink-muted">
           {t('databaseAnswers.partialAnswer', {
             tables: props.answer.truncatedTables.join(', '),
           })}
@@ -69,7 +69,7 @@ export function QueryResults(props: {
               />
             }
           >
-            <div class="rounded-lg border border-edge-muted bg-hover/40 px-4 py-4">
+            <div class="rounded-lg border border-card-line bg-card-fill mercury:bg-hover/40 px-4 py-4">
               <div
                 class="text-3xl font-medium tracking-tight tabular-nums text-ink"
                 classList={{ 'text-xl': props.compact }}
@@ -138,7 +138,7 @@ function QueryResultTable(props: {
   const rows = () => props.answer.rows;
   return (
     <div
-      class="overflow-auto rounded-lg border border-edge-muted"
+      class="overflow-auto rounded-lg border border-card-line bg-card-fill"
       classList={{ 'max-h-80': !props.unbounded }}
     >
       <table class="w-full border-collapse text-left text-xs">

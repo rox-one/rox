@@ -31,11 +31,8 @@ html:not([data-theme-finish])[data-theme-light] {
   --site-card-hover: color-mix(in oklab, var(--color-ink) 6%, var(--color-panel));
 
   --site-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* A soft spring: about four per cent past the goal, then home. */
-  --site-spring: linear(
-    0, 0.047 4%, 0.166 8.2%, 0.51 17.6%, 0.713 23.9%, 0.862 30.4%, 0.96 37.4%,
-    1.01 44%, 1.034 51.5%, 1.038 58%, 1.012 76%, 1
-  );
+  /* What Safari before 17.2 gets: it does not know linear(). */
+  --site-spring: cubic-bezier(0.3, 1.25, 0.5, 1);
 
   --segment-track: color-mix(in oklab, var(--color-ink) 5%, transparent);
   --segment-thumb-shadow: var(--site-float);
@@ -140,9 +137,17 @@ html:not([data-theme-finish])[data-theme-light] {
     letter-spacing: -0.03em;
   }
 
+  /* The greeting over an empty chat speaks in the site's own letters. */
+  [data-composer-greeting] {
+    font-family: var(--font-sans);
+    font-weight: max(350, var(--font-weight-normal));
+    letter-spacing: -0.035em;
+  }
+
   &:is(:lang(ja), :lang(ko), :lang(zh), :lang(hi), :lang(th)) {
     :is(h1, h2):is(.text-xl, .text-2xl, .text-3xl, .text-4xl),
-    [data-empty-title]:not(.text-sm) {
+    [data-empty-title]:not(.text-sm),
+    [data-composer-greeting] {
       letter-spacing: normal;
     }
   }
@@ -232,6 +237,16 @@ html:not([data-theme-finish])[data-theme-light] {
       transform 420ms var(--site-spring),
       width 420ms var(--site-ease),
       height 420ms var(--site-ease);
+  }
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  html:not([data-theme-finish])[data-theme-light] {
+    /* A soft spring: about four per cent past the goal, then home. */
+    --site-spring: linear(
+      0, 0.047 4%, 0.166 8.2%, 0.51 17.6%, 0.713 23.9%, 0.862 30.4%, 0.96 37.4%,
+      1.01 44%, 1.034 51.5%, 1.038 58%, 1.012 76%, 1
+    );
   }
 }
 

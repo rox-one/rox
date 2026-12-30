@@ -891,3 +891,51 @@ async fn tasks_calendar_workspace_expands_key_data_types_and_namespace_methods()
         }
     }
 }
+
+#[test]
+fn read_symbols_suggests_closest_matches_for_unknown_symbols() {
+    let requested = [
+        "Documnt".to_owned(),
+        "document".to_owned(),
+        "create".to_owned(),
+        "ZzzTotallyUnrelatedSymbolName999".to_owned(),
+    ];
+    let result = read_symbols(&requested);
+
+    assert!(result.references.is_empty());
+    assert_eq!(result.unknown, requested);
+
+    let typo = result.suggestions.get("Documnt").unwrap();
+    assert!(typo.len() <= MAX_SYMBOL_SUGGESTIONS);
+    assert!(typo.contains(&"Document".to_owned()), "{typo:?}");
+
+    let case_variant = result.suggestions.get("document").unwrap();
+    assert!(case_variant.len() <= MAX_SYMBOL_SUGGESTIONS);
+    assert_eq!(case_variant[0], "Document");
+
+    let unqualified = result.suggestions.get("create").unwrap();
+    assert!(!unqualified.is_empty() && unqualified.len() <= MAX_SYMBOL_SUGGESTIONS);
+    assert!(
+        unqualified[0].ends_with(".create"),
+        "expected suffix match first, got {unqualified:?}"
+    );
+
+    assert!(
+        !result
+            .suggestions
+            .contains_key("ZzzTotallyUnrelatedSymbolName999")
+    );
+
+    // Determinism across repeated calls.
+    assert_eq!(read_symbols(&requested).suggestions, result.suggestions);
+
+    // Empty suggestions map is omitted from serialized JSON.
+    let unrelated_only = read_symbols(&["ZzzTotallyUnrelatedSymbolName999".to_owned()]);
+    assert!(unrelated_only.suggestions.is_empty());
+    let serialized = serde_json::to_value(&unrelated_only).unwrap();
+    assert!(serialized.get("suggestions").is_none(), "{serialized}");
+
+    // Single-character or punctuation-only queries emit no noisy suggestions.
+    let noisy = read_symbols(&[".".to_owned(), "a".to_owned(), "---".to_owned()]);
+    assert!(noisy.suggestions.is_empty(), "{:?}", noisy.suggestions);
+}

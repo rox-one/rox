@@ -4,7 +4,8 @@ import {
   setInterfaceLanguage,
 } from '@app/lib/i18n';
 import type { CatalogApp } from '@queries/connectors';
-import { cleanup, render, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
+import { For } from 'solid-js';
 import {
   afterAll,
   afterEach,
@@ -17,6 +18,7 @@ import {
 } from 'vitest';
 import {
   useAgentProviderItem,
+  useEmailItems,
   useGithubItem,
   useGranolaItem,
 } from './integration-items';
@@ -29,8 +31,32 @@ afterAll(() => setInterfaceLanguage(DEFAULT_LANGUAGE));
 const mocks = vi.hoisted(() => ({
   catalog: new Map<string, CatalogApp>(),
   catalogLoaded: true,
+  yandexOffered: false,
+  imapOffered: false,
+  emailLinks: [] as Array<Record<string, unknown>>,
+  connectInbox: vi.fn(),
+  manageEmail: vi.fn(),
 }));
 
+vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
+  ENABLE_EMAIL: true,
+}));
+vi.mock('@queries/auth/outlook-link', () => ({
+  useOutlookAvailable: () => () => false,
+  useImapAvailable: () => () => mocks.imapOffered,
+  useYandexAvailable: () => () => mocks.yandexOffered,
+}));
+vi.mock('@queries/email/link', () => ({
+  useEmailLinksQuery: () => ({
+    isPending: false,
+    isError: false,
+    data: { links: mocks.emailLinks },
+  }),
+}));
+vi.mock('../Email', () => ({
+  useConnectInbox: () => mocks.connectInbox,
+}));
 vi.mock('@app/lib/analytics/posthog', () => ({
   useFeatureFlag: () => () => ({ enabled: false, loading: false }),
 }));
@@ -121,6 +147,11 @@ function providerCell(): string {
 beforeEach(() => {
   mocks.catalog = new Map();
   mocks.catalogLoaded = true;
+  mocks.yandexOffered = false;
+  mocks.imapOffered = false;
+  mocks.emailLinks = [];
+  mocks.connectInbox.mockClear();
+  mocks.manageEmail.mockClear();
 });
 afterEach(cleanup);
 
@@ -224,5 +255,81 @@ describe('a featured row the user holds', () => {
       screen.queryByText('Linear can’t be connected right now.')
     ).toBeNull();
     expect(screen.getByRole('button', { name: 'Manage Linear' })).toBeTruthy();
+  });
+});
+
+function emailRows() {
+  render(() => {
+    const items = useEmailItems({
+      onOpenEmailSettings: mocks.manageEmail,
+      onOpenMacroMcp: vi.fn(),
+    });
+    return (
+      <>
+        <For each={items()}>{(item) => <IntegrationItemRow item={item} />}</For>
+      </>
+    );
+  });
+}
+
+function imapLink(email_address: string, imap_auth_mode?: string) {
+  return {
+    provider: 'IMAP',
+    email_address,
+    ...(imap_auth_mode && { imap_auth_mode }),
+    is_own: true,
+    removing: false,
+    needs_reauth: false,
+    sync_status: 'UP_TO_DATE',
+  };
+}
+
+describe('Yandex Mail in the integrations list', () => {
+  it('starts the dedicated OAuth flow directly from the Connect button', () => {
+    mocks.yandexOffered = true;
+    emailRows();
+    expect(screen.getByText('Yandex Mail')).toBeTruthy();
+    expect(
+      screen
+        .getByText('Yandex Mail')
+        .closest('[role="row"]')
+        ?.querySelector('img')
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Connect Yandex Mail' })
+    );
+    expect(mocks.connectInbox).toHaveBeenCalledExactlyOnceWith('YANDEX');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps held OAuth mail separate from password IMAP even when enrollment is off', () => {
+    mocks.emailLinks = [
+      imapLink('oauth@example.org', 'YANDEX_OAUTH'),
+      imapLink('legacy@yandex.ru', 'PASSWORD'),
+      imapLink('old@example.org'),
+    ];
+    emailRows();
+    const yandex = screen.getByText('Yandex Mail').closest('[role="row"]');
+    const imap = screen.getByText('IMAP / SMTP').closest('[role="row"]');
+    expect(yandex?.textContent).toContain('oauth@example.org');
+    expect(yandex?.textContent).toContain('Connected');
+    expect(yandex?.textContent).not.toContain('legacy@yandex.ru');
+    expect(imap?.textContent).toContain('legacy@yandex.ru');
+    expect(imap?.textContent).toContain('old@example.org');
+    expect(imap?.textContent).not.toContain('oauth@example.org');
+    expect(
+      screen.queryByRole('button', { name: 'Connect Yandex Mail' })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Yandex Mail' }));
+    expect(mocks.manageEmail).toHaveBeenCalledOnce();
+    expect(mocks.connectInbox).not.toHaveBeenCalled();
+  });
+
+  it('does not offer Yandex if enrollment is off and no OAuth link exists', () => {
+    mocks.imapOffered = true;
+    mocks.emailLinks = [imapLink('legacy@yandex.ru')];
+    emailRows();
+    expect(screen.queryByText('Yandex Mail')).toBeNull();
+    expect(screen.getByText('IMAP / SMTP')).toBeTruthy();
   });
 });

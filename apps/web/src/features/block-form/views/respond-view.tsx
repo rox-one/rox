@@ -356,7 +356,7 @@ export function RespondView(props: {
             {(unavailable) => (
               <div
                 role="alert"
-                class="flex flex-col gap-3 rounded-xl border border-edge bg-surface p-5"
+                class="flex flex-col gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-5"
               >
                 <p class="font-medium text-ink">You’ve already responded</p>
                 <p class="text-sm text-ink-muted">
@@ -379,7 +379,7 @@ export function RespondView(props: {
           <Match when={respond.view().kind === 'updating'}>
             <div
               role="status"
-              class="flex flex-col gap-1 rounded-xl border border-edge bg-surface p-5"
+              class="flex flex-col gap-1 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-5"
             >
               <p class="text-sm font-medium text-ink">
                 This form is being updated

@@ -9,6 +9,8 @@ use email_core::mailbox::link_manager::purge::{
 };
 use email_links_core::ports::LinkWrites;
 use email_links_outbound::PgEmailLinks;
+use entity_kind::EntityType;
+use notification_outbound::removal::delete_notifications_in;
 use sqlx::{Postgres, Transaction};
 use std::num::NonZeroU32;
 use uuid::Uuid;
@@ -84,6 +86,10 @@ impl LinkPurgeTransaction for PgLinkPurgeTransaction {
         statements::delete_thread_history(&mut self.0, link_id, ids)
             .await
             .map(|_| ())
+    }
+    async fn delete_thread_notifications(&mut self, ids: &[Uuid]) -> anyhow::Result<u64> {
+        let threads: Vec<String> = ids.iter().map(Uuid::to_string).collect();
+        Ok(delete_notifications_in(&mut self.0, EntityType::EmailThread, &threads).await?)
     }
     async fn delete_thread_rows(&mut self, link_id: Uuid, ids: &[Uuid]) -> anyhow::Result<u64> {
         statements::delete_thread_rows(&mut self.0, link_id, ids).await

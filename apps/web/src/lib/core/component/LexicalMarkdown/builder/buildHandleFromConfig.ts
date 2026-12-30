@@ -91,13 +91,12 @@ export function buildHandleFromConfig(config: EditorConfig): EditorHandle {
     config.mentions && !config.mentions.entities && config.snippets !== false
       ? createMenuOperations()
       : undefined;
-  // Skills (`/` menu) are opt-in for AI markdown areas. They share the `/`
-  // trigger with the actions slash menu, so they only activate when actions
-  // are disabled, and they read from quickAccess like snippets, so editors
-  // with a custom mention entity source are excluded.
+  // Skills (`$` menu) are opt-in markdown menus that read from quickAccess
+  // like snippets, so editors with a custom mention entity source are
+  // excluded. Because `$` does not collide with `/`, skills can coexist with
+  // both the actions slash menu and agent commands.
   const skillsMenuOps =
     config.skills &&
-    !actionsMenuOps &&
     config.mentions &&
     !config.mentions.entities &&
     config.type !== 'plain-text'
@@ -105,12 +104,9 @@ export function buildHandleFromConfig(config: EditorConfig): EditorHandle {
       : undefined;
   // Agent commands (`/` menu) list the slash commands a connected coding
   // agent advertises over ACP. They share the `/` trigger with the actions
-  // and skills menus, so they only activate when neither owns it.
+  // menu, so they only activate when actions are disabled.
   const agentCommandsMenuOps =
-    config.agentCommands &&
-    !actionsMenuOps &&
-    !skillsMenuOps &&
-    config.type !== 'plain-text'
+    config.agentCommands && !actionsMenuOps && config.type !== 'plain-text'
       ? createMenuOperations()
       : undefined;
 

@@ -66,7 +66,7 @@ pub(super) struct OnboardingRoutes {
 pub(super) fn router(rollback_items: Arc<dyn RollbackItems>) -> Router<ApiContext> {
     let mcp_url = service_urls::McpPublicUrl::new()
         .ok()
-        .map(|url| format!("{url}/mcp"));
+        .map(|url| mcp_auth_proxy::domain::resource::transport_url(&url));
     Router::new()
         .route("/onboarding/agent", get(get_agent_onboarding))
         .route("/onboarding/agent/start", post(start_agent_onboarding))

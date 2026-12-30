@@ -7,7 +7,7 @@ use rox_user_id::user_id::RoxUserIdStr;
 use crate::models::{
     AppJwt, EnrichedGithubPullRequest, GithubAppInstallationSource, GithubAuthenticatedUser,
     GithubError, GithubInstallationAccessToken, GithubKey, GithubPullRequestDetails,
-    GithubRepository, GithubSetupAccessToken, GithubUserInstallation,
+    GithubRepository, GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
     GithubUserInstallationRepository, PullRequestIndexPage, PullRequestIndexRequest,
     ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference, ValidatedGithubWebhookEvent,
 };
@@ -270,6 +270,14 @@ pub trait GithubSyncClient: Send + Sync + 'static {
     fn list_open_pull_requests(
         &self,
         access_token: &str,
+    ) -> impl Future<Output = Result<Vec<EnrichedGithubPullRequest>, GithubError>> + Send;
+
+    /// Lists open pull requests for the named repositories, read with a GitHub App
+    /// installation token. A repository that cannot be read is logged and left out.
+    fn list_repositories_open_pull_requests(
+        &self,
+        access_token: &str,
+        repositories: &[GithubRepositoryName],
     ) -> impl Future<Output = Result<Vec<EnrichedGithubPullRequest>, GithubError>> + Send;
 
     /// Branch names on one repository, as GitHub lists them.

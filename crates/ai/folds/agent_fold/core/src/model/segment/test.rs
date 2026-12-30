@@ -608,3 +608,53 @@ fn only_a_finished_presentation_with_a_view_has_a_card() {
         assert_eq!(segments(&parts, false)[0].rows[0].card, None);
     }
 }
+
+#[test]
+fn pending_and_dropped_retry_tool_calls_do_not_seal_or_split_prose_into_multiple_messages() {
+    let pending_call = MessagePart::ToolUse {
+        id: ToolUseId("call-1".into()),
+        name: ToolName::native("ExecuteCode"),
+        status: ToolStatus::Pending,
+        detail: ToolDetail::Macro {
+            input: serde_json::json!({}),
+            output: None,
+            error: None,
+        },
+    };
+    let dropped_call = MessagePart::ToolUse {
+        id: ToolUseId("call-1".into()),
+        name: ToolName::native("ExecuteCode"),
+        status: ToolStatus::Failed,
+        detail: ToolDetail::Macro {
+            input: serde_json::json!({}),
+            output: None,
+            error: Some(DROPPED_TOOL_CALL_ERROR.to_owned()),
+        },
+    };
+
+    // While the tool call is still pending (unvalidated), partial prose stays
+    // open and is never sealed for posting as a committed channel message.
+    let while_pending = project(&[text("Analyzing email thread..."), pending_call], false);
+    assert_eq!(while_pending.len(), 1);
+    assert_eq!(while_pending[0].segment.kind, SegmentKind::Prose);
+    assert!(!while_pending[0].segment.sealed);
+    assert_eq!(while_pending[0].text, None);
+
+    // Once the call is dropped on retry and the model writes its retried reply,
+    // the dropped call does not split the turn into separate prose messages.
+    let after_retry = project(
+        &[
+            text("Analyzing email thread..."),
+            dropped_call,
+            text("Consolidated summary."),
+        ],
+        true,
+    );
+    assert_eq!(after_retry.len(), 1);
+    assert_eq!(after_retry[0].segment.kind, SegmentKind::Prose);
+    assert!(after_retry[0].segment.sealed);
+    assert_eq!(
+        after_retry[0].text.as_deref(),
+        Some("Analyzing email thread...\n\nConsolidated summary.")
+    );
+}

@@ -2,16 +2,20 @@
 export default {
   title: 'Run agents on this computer',
   description:
-    'Rox runs the coding agents you already have, like Claude Code and Codex, right here with your own subscriptions and files.',
+    'Rox runs the agents you already have, like Claude Code, Codex, Gemini CLI, or any other that speaks ACP, right here with your own subscriptions and files.',
   scanning: 'Looking for agents on this computer…',
   found: 'Found {{agent}} on this computer.',
   noAgents:
-    'No supported agents were found. Install Claude Code, Codex, OpenCode, or OpenClaw, then scan again.',
+    'No agents were found. Install Claude Code, Codex, Gemini CLI, Cursor, or another agent that supports ACP (Agent Client Protocol), then scan again.',
   scanAgain: 'Scan again',
   setUp: 'Set up',
   setUpWith: 'Set up {{agent}}',
   options: 'Options',
   agentLabel: 'Agent',
+  commandLabel: 'Your own agent command',
+  commandHint:
+    'Any agent that speaks ACP over stdio. Used instead of the agent found here; your computer asks you before running it.',
+  commandDeclined: 'The command was not allowed on this computer.',
   workspaceLabel: 'Workspace folder',
   workspaceHint: "Where sessions run. Created if it doesn't exist.",
   fullAccess: 'Full access',

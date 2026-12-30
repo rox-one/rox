@@ -362,36 +362,67 @@ function TeamForm(props: {
         onAddEmail={form.addSlot}
       >
         <div class="flex w-full flex-col gap-4 border-t border-edge-muted pt-6">
-          <label class="flex flex-col gap-2 text-sm text-ink-muted">
+          <label
+            for="team-handle"
+            class="flex flex-col gap-2 text-sm text-ink-muted"
+          >
             Адрес организации на rox.one
-            <div class="flex h-12 items-center rounded-xl border border-edge bg-surface px-3 transition-colors focus-within:border-ink">
+            <div
+              class={
+                handleInput().length > 0 && handleInvalid()
+                  ? 'flex h-12 items-center rounded-2xl border border-failure/60 bg-failure-bg/20 px-3.5 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-failure focus-within:ring-2 focus-within:ring-failure/15 motion-reduce:transition-none'
+                  : 'flex h-12 items-center rounded-2xl border border-edge bg-input px-3.5 transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink/25 focus-within:border-ink/50 focus-within:ring-2 focus-within:ring-ink/10 motion-reduce:transition-none'
+              }
+            >
               <span
                 translate="no"
-                class="shrink-0 select-none text-sm text-ink-muted"
+                class="shrink-0 select-none text-sm text-ink-extra-muted"
               >
                 rox.one/@
               </span>
               <input
                 id="team-handle"
                 type="text"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck={false}
+                enterkeyhint="next"
                 value={handleInput()}
                 disabled={form.pending() || props.finishing}
                 placeholder="acme"
-                aria-invalid={handleInput().length > 0 && handleInvalid()}
+                aria-invalid={
+                  handleInput().length > 0 && handleInvalid()
+                    ? 'true'
+                    : undefined
+                }
+                aria-describedby={
+                  handleInput().length > 0 && handleInvalid()
+                    ? 'team-handle-error'
+                    : normalizedHandle() && !handleInvalid()
+                      ? 'team-handle-preview'
+                      : undefined
+                }
                 onInput={(e) => {
                   setHandleEditedManually(true);
                   setHandleInput(e.currentTarget.value);
                 }}
-                class="obf-input min-w-0 flex-1 bg-transparent pl-0.5 text-sm text-ink outline-none"
+                class="obf-input min-w-0 flex-1 bg-transparent pl-0.5 text-sm text-ink placeholder:text-ink-placeholder outline-none"
               />
             </div>
             <Show when={normalizedHandle() && !handleInvalid()}>
-              <span class="font-mono text-xs text-ink-muted">
+              <span
+                id="team-handle-preview"
+                class="inline-flex w-fit items-center rounded-lg border border-edge-muted bg-surface-1/85 px-2.5 py-1 font-mono text-xs text-ink-muted"
+              >
                 {formatTeamProfileUrl(normalizedHandle())}
               </span>
             </Show>
             <Show when={handleInput().length > 0 && handleInvalid()}>
-              <span class="text-xs text-failure-ink">
+              <span
+                id="team-handle-error"
+                role="alert"
+                class="text-xs text-failure-ink"
+              >
                 Используйте 3–32 символа (a–z, 0–9, ., _, -) без системных имён
               </span>
             </Show>
@@ -399,10 +430,11 @@ function TeamForm(props: {
 
           <div class="flex flex-col gap-2">
             <span class="text-sm text-ink-muted">Приватность организации</span>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
               <Button
                 type="button"
                 size="sm"
+                aria-pressed={visibility() === 'private'}
                 variant={visibility() === 'private' ? 'primary' : 'secondary'}
                 disabled={form.pending() || props.finishing}
                 onClick={() => setVisibility('private')}
@@ -412,6 +444,7 @@ function TeamForm(props: {
               <Button
                 type="button"
                 size="sm"
+                aria-pressed={visibility() === 'public'}
                 variant={visibility() === 'public' ? 'primary' : 'secondary'}
                 disabled={form.pending() || props.finishing}
                 onClick={() => setVisibility('public')}
@@ -442,7 +475,7 @@ function TeamForm(props: {
 
         <Show when={corporateDomain()}>
           {(domain) => (
-            <div class="flex w-full flex-col gap-4 border-t border-edge-muted pt-6">
+            <div class="flex w-full flex-col gap-4 rounded-2xl border border-edge-muted bg-surface-1/75 p-4">
               <RecommendedSwitch
                 checked={form.allowDomainJoin()}
                 onChange={form.setAllowDomainJoin}

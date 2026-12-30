@@ -61,6 +61,7 @@ import {
   $isRangeSelection,
   $setCompositionKey,
   createEditor,
+  KEY_ESCAPE_COMMAND,
   type LexicalEditor,
   type TextNode,
 } from 'lexical';
@@ -451,7 +452,7 @@ describe.each([
   { name: 'emoji', symbol: ':', plugin: emojisPlugin },
   { name: 'actions', symbol: '/', plugin: actionsPlugin },
   { name: 'agent commands', symbol: '/', plugin: agentCommandsPlugin },
-  { name: 'skills', symbol: '/', plugin: skillsPlugin },
+  { name: 'skills', symbol: '$', plugin: skillsPlugin },
   { name: 'snippets', symbol: ';', plugin: snippetsPlugin },
   { name: 'tags', symbol: '#', plugin: tagsPlugin },
 ])('$name menu input', ({ symbol, plugin }) => {
@@ -516,3 +517,28 @@ test.each([true, false])(
     expect(harness.children()).toEqual(['text:hello ##']);
   }
 );
+
+test.each([true, false])(
+  'typing $100 collapses the skills menu back to plain text (software keyboard: %s)',
+  (softwareKeyboard) => {
+    const harness = setup(paragraphWithCaret('price ', 6), skillsPlugin);
+
+    harness.type('$100', softwareKeyboard);
+
+    expect(harness.opened()).toBe(1);
+    expect(harness.children()).toEqual(['text:price $100']);
+  }
+);
+
+test('Escape collapses an active $skill search back to plain text', () => {
+  const harness = setup(paragraphWithCaret('use ', 4), skillsPlugin);
+
+  harness.type('$skill');
+  expect(harness.opened()).toBe(1);
+  expect(harness.children()).toEqual(['text:use ', 'inline-search:$skill']);
+
+  harness.editor.dispatchCommand(KEY_ESCAPE_COMMAND, new KeyboardEvent('keydown', { key: 'Escape' }));
+  harness.editor.read(() => {});
+
+  expect(harness.children()).toEqual(['text:use $skill']);
+});

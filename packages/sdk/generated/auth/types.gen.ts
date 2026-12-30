@@ -1460,6 +1460,89 @@ export type GithubAutoMerge = {
     mergeMethod: GithubMergeMethod;
 };
 
+/**
+ * One issue.
+ */
+export type GithubIssue = {
+    /**
+     * The logins of who it is assigned to.
+     */
+    assigneeLogins: Array<string>;
+    /**
+     * The login of who opened it, absent for a deleted account.
+     */
+    authorLogin?: string | null;
+    /**
+     * How many comments it has.
+     */
+    comments: number;
+    /**
+     * When it was opened.
+     */
+    createdAt: string;
+    /**
+     * The issue's labels.
+     */
+    labels: Array<GithubIssueLabel>;
+    /**
+     * The issue's number in its repository.
+     */
+    number: number;
+    /**
+     * The account the repository lives under.
+     */
+    owner: string;
+    /**
+     * The repository's name.
+     */
+    repo: string;
+    /**
+     * Whether the issue is open.
+     */
+    state: GithubIssueState;
+    /**
+     * The issue's title.
+     */
+    title: string;
+    /**
+     * When it last changed.
+     */
+    updatedAt: string;
+    /**
+     * The issue's page on GitHub.
+     */
+    url: string;
+};
+
+/**
+ * How the person asking takes part in the issues to list.
+ */
+export type GithubIssueInvolvement = 'any' | 'authored' | 'assigned' | 'involved';
+
+/**
+ * A label on an issue.
+ */
+export type GithubIssueLabel = {
+    /**
+     * The label's color, six hexadecimal digits without `#`.
+     */
+    color?: string | null;
+    /**
+     * The label's name.
+     */
+    name: string;
+};
+
+/**
+ * Whether an issue is open.
+ */
+export type GithubIssueState = 'open' | 'closed';
+
+/**
+ * Which issues to list by state.
+ */
+export type GithubIssueStateFilter = 'open' | 'closed' | 'all';
+
 export type GithubLinkStatusResponse = {
     /**
      * Stable ID of the authenticated user's linked GitHub account.
@@ -1802,6 +1885,20 @@ export type GithubPullRequestUser = {
      * The user's GitHub login, when known.
      */
     login?: string | null;
+};
+
+/**
+ * A repository named by its owner and name.
+ */
+export type GithubRepositoryName = {
+    /**
+     * The account the repository lives under.
+     */
+    owner: string;
+    /**
+     * The repository's name, without its owner.
+     */
+    repo: string;
 };
 
 /**
@@ -3199,6 +3296,50 @@ export type ScheduledSeatPlan = {
      * Plan that takes effect at renewal.
      */
     plan: SeatPlan;
+};
+
+/**
+ * Request body for one page of issues across several repositories.
+ */
+export type SearchGithubIssuesRequest = {
+    /**
+     * How the person asking takes part; every issue by default.
+     */
+    involvement?: GithubIssueInvolvement;
+    /**
+     * The page to read, from 1; the first by default.
+     */
+    page?: number | null;
+    /**
+     * The repositories to read, at most [`SearchGithubIssuesRequest::MAX_REPOSITORIES`].
+     */
+    repositories: Array<GithubRepositoryName>;
+    /**
+     * Which issues to list by state; open ones by default.
+     */
+    state?: GithubIssueStateFilter;
+    /**
+     * Words an issue's title, body or comments contain.
+     */
+    text?: string | null;
+};
+
+/**
+ * One page of issues, the most recently updated first.
+ */
+export type SearchGithubIssuesResponse = {
+    /**
+     * The page's issues. Repositories the person cannot see add none.
+     */
+    issues: Array<GithubIssue>;
+    /**
+     * The page to ask for next, absent on the last one.
+     */
+    nextPage?: number | null;
+    /**
+     * How many issues match in all.
+     */
+    totalCount: number;
 };
 
 /**
@@ -5561,6 +5702,41 @@ export type VerifyEmailLinkResponses = {
 
 export type VerifyEmailLinkResponse = VerifyEmailLinkResponses[keyof VerifyEmailLinkResponses];
 
+export type SearchGithubIssuesData = {
+    body: SearchGithubIssuesRequest;
+    path?: never;
+    query?: never;
+    url: '/github_issues/search';
+};
+
+export type SearchGithubIssuesErrors = {
+    401: ErrorResponse;
+    /**
+     * None of the repositories can be read
+     */
+    403: ErrorResponse;
+    /**
+     * No GitHub link
+     */
+    404: ErrorResponse;
+    /**
+     * Too many or malformed repositories
+     */
+    422: ErrorResponse;
+    428: ErrorResponse;
+    500: ErrorResponse;
+    502: UpstreamErrorResponse;
+    503: UpstreamErrorResponse;
+};
+
+export type SearchGithubIssuesError = SearchGithubIssuesErrors[keyof SearchGithubIssuesErrors];
+
+export type SearchGithubIssuesResponses = {
+    200: SearchGithubIssuesResponse;
+};
+
+export type SearchGithubIssuesResponse2 = SearchGithubIssuesResponses[keyof SearchGithubIssuesResponses];
+
 export type SetGithubPullRequestAutoMergeData = {
     body: SetGithubPullRequestAutoMergeRequest;
     path?: never;
@@ -6125,7 +6301,7 @@ export type InitGithubLinkData = {
 export type InitGithubLinkErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
-    429: ErrorResponse;
+    429: TooManyPendingLinksResponse;
     500: ErrorResponse;
     502: UpstreamErrorResponse;
     503: UpstreamErrorResponse;

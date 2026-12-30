@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sanitized_html_body AS \"text!\" FROM rox_inbound_deliveries WHERE sanitized_html_body IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "9630528236765805870cd7c29c345f291403989b88e48efafbb9ad3a4732e0b2"
+}

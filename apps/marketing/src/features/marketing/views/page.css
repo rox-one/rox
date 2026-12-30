@@ -24,14 +24,15 @@
   list-style: none;
 }
 .rx-page h2:not(.rx-sr-only) {
-  font-size: clamp(28px, 2.8vw, 40px);
+  font-size: clamp(1.75rem, 1.15rem + 1.65vw, 2.5rem);
   font-weight: var(--rx-heading);
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
   text-wrap: balance;
 }
 .rx-page small {
   font-size: 13px;
+  font-weight: 300;
   line-height: 18px;
   color: var(--rx-muted);
 }
@@ -41,23 +42,24 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding-block: clamp(44px, 5.8vw, 84px) clamp(40px, 4.4vw, 64px);
+  gap: 22px;
+  padding-block: clamp(44px, 5.4vw, 80px) clamp(36px, 4vw, 56px);
   text-align: center;
 }
 .rx-hero h1 {
-  max-width: 860px;
-  font-size: clamp(38px, 4.9vw, 68px);
+  max-width: 840px;
+  font-size: clamp(2.25rem, 1.2rem + 2.9vw, 4rem);
   font-weight: var(--rx-heading);
-  line-height: 1.04;
-  letter-spacing: -0.042em;
+  line-height: 1.06;
+  letter-spacing: -0.038em;
   text-wrap: balance;
 }
 .rx-hero > p {
-  max-width: 560px;
+  max-width: 600px;
   color: var(--rx-muted);
-  font-size: clamp(17px, 1.4vw, 19px);
-  line-height: 1.5;
+  font-size: clamp(1rem, 0.92rem + 0.35vw, 1.15rem);
+  font-weight: 300;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 .rx-hero-icon {
@@ -65,8 +67,8 @@
   z-index: 1;
   border-radius: 26%;
   box-shadow:
-    0 0 0 1px rgb(20 22 25 / 4%),
-    0 28px 56px -22px color-mix(in srgb, var(--rx-vivid) 60%, transparent);
+    0 0 0 1px rgb(20 22 25 / 5%),
+    0 18px 36px -18px rgb(12 13 15 / 22%);
 }
 .rx-word,
 .rx-letter {
@@ -152,33 +154,35 @@
 .rx-bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 .rx-tile {
   position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   grid-column: span 6;
   min-width: 0;
   padding: 26px;
-  border-radius: 28px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
   background: var(--rx-tile, var(--rx-card));
   transition:
-    background-color 240ms ease,
-    box-shadow 240ms ease;
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
   /* Cards out of view cost no layout, which matters most on a phone. */
   content-visibility: auto;
   contain-intrinsic-size: auto 480px;
 }
 .rx-tile:hover {
+  border-color: var(--rx-line-strong);
   background: color-mix(
     in srgb,
-    var(--rx-ink) 2%,
+    var(--rx-ink) 1.5%,
     var(--rx-tile, var(--rx-card))
   );
-  box-shadow: inset 0 0 0 1px var(--rx-line);
 }
 .rx-tile-head {
   display: grid;
@@ -189,8 +193,8 @@
   display: flex;
   align-items: baseline;
   gap: 9px;
-  font-size: 21px;
-  font-weight: 400;
+  font-size: 20px;
+  font-weight: 300;
   line-height: 26px;
   letter-spacing: -0.02em;
 }
@@ -205,13 +209,14 @@
 }
 .rx-tile:hover h3 svg {
   color: var(--rx-ink);
-  transform: scale(1.12);
+  transform: scale(1.1);
 }
 .rx-tile-head p {
   grid-column: 1 / -1;
   max-width: 520px;
   color: var(--rx-muted);
   font-size: 15px;
+  font-weight: 300;
   line-height: 22px;
   text-wrap: pretty;
 }
@@ -222,17 +227,18 @@
 /* The end of a heading, said more quietly. */
 .rx-tile-head h3 span {
   color: var(--rx-muted);
-  font-size: 0.86em;
+  font-size: 0.88em;
+  font-weight: 300;
 }
 .rx-tile-head h3 b {
-  font-weight: 650;
+  font-weight: 450;
 }
 /* The whole card follows its one link; the scene lies above it. */
 .rx-tile-head a::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 28px;
+  border-radius: 22px;
 }
 .rx-tile-head a:focus-visible {
   outline: none;
@@ -263,29 +269,127 @@
 
 /* ---- End ---- */
 .rx-closing {
-  padding-block: clamp(56px, 6.6vw, 96px) clamp(40px, 4.4vw, 64px);
+  padding-block: clamp(56px, 6.4vw, 92px) clamp(40px, 4.4vw, 64px);
 }
 .rx-end {
+  --rx-ink: #f6f7f9;
+  --rx-muted: #96a0b0;
+  --rx-line: rgb(255 255 255 / 11%);
+  --rx-line-strong: rgb(255 255 255 / 26%);
+  --rx-raised: rgb(255 255 255 / 6%);
+  --rx-button: #f6f7f9;
+  --rx-button-ink: #0b0e14;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  padding: clamp(48px, 6.4vw, 92px) 20px;
-  border-radius: 28px;
-  background:
-    radial-gradient(
-      60% 90% at 50% 110%,
-      color-mix(in srgb, var(--rx-vivid) 30%, transparent),
-      transparent
-    ),
-    var(--rx-card);
+  padding: clamp(52px, 6.4vw, 88px) 24px;
+  overflow: hidden;
+  border: 1px solid #1d222b;
+  border-radius: 26px;
+  background: #0c0f15;
+  color: var(--rx-ink);
   text-align: center;
+  box-shadow: 0 28px 64px -32px rgb(9 12 18 / 45%);
+}
+.rx-end::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 5%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 5%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(
+    72% 85% at 50% 42%,
+    #000 0%,
+    rgb(0 0 0 / 35%) 55%,
+    transparent 88%
+  );
+  mask-image: radial-gradient(
+    72% 85% at 50% 42%,
+    #000 0%,
+    rgb(0 0 0 / 35%) 55%,
+    transparent 88%
+  );
+}
+.rx-end::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 26%),
+    transparent
+  );
+}
+.rx-end > * {
+  position: relative;
+  z-index: 1;
+}
+.rx-end-kicker {
+  padding: 4px 12px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 4%);
+  color: #b7c0ce;
+  font: 400 12px/16px var(--rx-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rx-end h2 {
+  max-width: 720px;
 }
 .rx-end p {
   color: var(--rx-muted);
+  font-size: clamp(0.98rem, 0.92rem + 0.25vw, 1.08rem);
+  font-weight: 300;
+  line-height: 1.5;
 }
-.rx-end .rx-button {
+.rx-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   margin-top: 8px;
+}
+.rx-end .rx-button-line {
+  background: rgb(255 255 255 / 5%);
+  color: var(--rx-ink);
+}
+.rx-end .rx-button-line:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.rx-end-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 9%);
+  color: #8791a2;
+  font: 300 13px/18px var(--rx-font);
+}
+.rx-end-meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rx-end-meta li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 32%);
 }
 
 @media (max-width: 1023px) {
@@ -303,4 +407,16 @@
   .rx-tile-head {
     padding: 0 8px;
   }
+}
+
+/* What the offered file runs on, under its button. */
+.rx-needs {
+  flex-basis: 100%;
+  color: var(--rx-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.rx-needs:empty {
+  position: absolute;
 }

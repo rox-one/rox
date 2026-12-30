@@ -149,7 +149,7 @@ function EventSettings(
             />
           </button>
           <Show when={choosing()}>
-            <div class="max-h-60 overflow-y-auto rounded-lg border border-edge-muted">
+            <div class="max-h-60 overflow-y-auto rounded-lg border border-card-line bg-card-fill">
               {props.renderEventScope(trigger, (ids) =>
                 props.onChange({ ...props.trigger, ids })
               )}

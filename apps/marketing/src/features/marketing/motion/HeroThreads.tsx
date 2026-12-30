@@ -6,12 +6,12 @@ import { loadAnime, onEngine } from './engines';
 import './hero-threads.css';
 
 /** Where a thread starts on a 1200 by 300 sheet and how it reaches the icon of
-    the page in the middle. */
+    the page in the middle, above the heading and never through it. */
 const PLACES = [
   { x: 118, y: 62, d: 'M144 62C250 62 300 32 400 32L556 32' },
   { x: 1082, y: 62, d: 'M1056 62C950 62 900 32 800 32L644 32' },
-  { x: 48, y: 214, d: 'M74 214C190 214 196 40 384 40L556 40' },
-  { x: 1152, y: 214, d: 'M1126 214C1010 214 1004 40 816 40L644 40' },
+  { x: 48, y: 214, d: 'M74 214C140 214 110 40 300 40L556 40' },
+  { x: 1152, y: 214, d: 'M1126 214C1060 214 1090 40 900 40L644 40' },
 ];
 
 /** What a thread starts from: a picture and its colour. */

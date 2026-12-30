@@ -1582,7 +1582,7 @@ function ReviewSections(props: {
       >
         <Section title={t('crm.mergeConflicts')}>
           <div
-            class="max-h-64 divide-y divide-edge-divider overflow-y-auto rounded-lg border border-edge-divider text-sm"
+            class="max-h-64 divide-y divide-edge-divider overflow-y-auto rounded-lg border border-(color:--card-line,var(--color-edge-divider)) bg-card-fill text-sm"
             data-merge-conflicts
           >
             <div class="grid grid-cols-[6rem_1fr_1fr] gap-3 px-3 py-1.5 text-xs text-ink-muted">
@@ -2053,7 +2053,7 @@ function Refusal(props: { title: string; children: JSX.Element }) {
   return (
     <div
       role="alert"
-      class="flex gap-3 rounded-lg border border-edge-divider p-3"
+      class="flex gap-3 rounded-lg border border-(color:--card-line,var(--color-edge-divider)) bg-card-fill p-3"
     >
       <WarningIcon class="mt-0.5 size-4 shrink-0 text-failure" />
       <div class="min-w-0 space-y-2 text-sm text-ink-muted">

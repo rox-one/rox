@@ -4748,6 +4748,169 @@ async fn call_record_reader_reports_a_deleted_record_as_not_found() {
     ));
 }
 
+#[tokio::test]
+async fn bot_user_scope_receipt_reads_dm_call_record_and_transcript() {
+    use crate::ports::CallRecordReader;
+    use entity_access_core::models::{AccessLevel, BotReceiptScope, Entity, EntityPermission};
+
+    let acting_user = user("dm-member@example.com");
+    let mut record = call_record_for_mutation();
+    record.is_active = true;
+    record.transcript = vec![CallRecordTranscriptSegment {
+        transcript_id: Uuid::from_u128(0x0198a1b2_c3d4_7e5f_8061_728394a5b709),
+        segment_id: Some("seg-dm-1".to_string()),
+        speaker_id: acting_user.to_string(),
+        diarized_speaker_id: None,
+        content: "Discussed Q4 priorities on the DM call.".to_string(),
+        started_at: chrono::Utc::now(),
+        ended_at: None,
+        sequence_num: 1,
+    }];
+
+    let bot = bot_id::BotId::new_from_uuid(Uuid::from_u128(0x0198a1b2_c3d4_7e5f_8061_728394a5b710));
+    let receipt = EntityAccessReceipt::<ViewAccessLevel>::try_new_bot(
+        bot.into_storage_id(),
+        BotReceiptScope::User {
+            acting_user: acting_user.clone(),
+        },
+        Entity {
+            entity_id: MUTATED_EVENT_CALL_ID.to_string(),
+            entity_type: EntityType::Call,
+        },
+        EntityPermission::AccessLevel {
+            access_level: AccessLevel::Edit,
+        },
+    )
+    .expect("valid user-scoped bot receipt");
+
+    let mut query_repo = MockCallRepository::new();
+    let query_record = record.clone();
+    query_repo
+        .expect_get_call_record_by_call_id()
+        .times(1)
+        .return_once(move |_| Box::pin(async move { Ok(Some(query_record)) }));
+    query_repo
+        .expect_resolve_channel_name()
+        .times(1)
+        .returning(|channel_id, user_id| {
+            assert_eq!(*channel_id, MUTATED_EVENT_CHANNEL_ID);
+            assert_eq!(user_id.as_ref(), "macro|dm-member@example.com");
+            Box::pin(async { Ok(Some("Direct message peer".to_string())) })
+        });
+
+    let read = super::CallRecordQueryServiceImpl::new(query_repo)
+        .get_call_record(receipt.clone())
+        .await
+        .expect("user-scoped bot should read DM call transcript");
+    assert_eq!(read.call_id, MUTATED_EVENT_CALL_ID);
+    assert_eq!(read.channel_name.as_deref(), Some("Direct message peer"));
+    assert_eq!(read.transcript.len(), 1);
+    assert_eq!(
+        read.transcript[0].content,
+        "Discussed Q4 priorities on the DM call."
+    );
+
+    let mut svc_repo = MockCallRepository::new();
+    svc_repo
+        .expect_get_call_record_by_call_id()
+        .times(1)
+        .return_once(move |_| Box::pin(async move { Ok(Some(record)) }));
+    svc_repo
+        .expect_resolve_channel_name()
+        .times(1)
+        .returning(|_, _| Box::pin(async { Ok(Some("Direct message peer".to_string())) }));
+    svc_repo
+        .expect_has_declined()
+        .times(1)
+        .returning(|call_id, user_id| {
+            assert_eq!(*call_id, MUTATED_EVENT_CALL_ID);
+            assert_eq!(user_id, "macro|dm-member@example.com");
+            Box::pin(async { Ok(false) })
+        });
+
+    let service = build_mutation_service(svc_repo, RecordingEventBroker::default());
+    let fetched = service
+        .get_call_record(receipt)
+        .await
+        .expect("CallService::get_call_record should accept user-scoped bot receipt");
+    assert_eq!(fetched.transcript.len(), 1);
+    assert!(!fetched.viewer_has_declined);
+}
+
+#[tokio::test]
+async fn bot_team_scope_and_internal_receipts_read_call_record_and_unauthenticated_is_rejected() {
+    use crate::ports::CallRecordReader;
+    use entity_access_core::models::{
+        AccessLevel, BotReceiptScope, Entity, EntityAccessAuth, EntityPermission,
+    };
+
+    let bot = bot_id::BotId::new_from_uuid(Uuid::from_u128(0x0198a1b2_c3d4_7e5f_8061_728394a5b710));
+    let team_bot_receipt = EntityAccessReceipt::<ViewAccessLevel>::try_new_bot(
+        bot.into_storage_id(),
+        BotReceiptScope::Team {
+            team_id: Uuid::from_u128(99),
+        },
+        Entity {
+            entity_id: MUTATED_EVENT_CALL_ID.to_string(),
+            entity_type: EntityType::Call,
+        },
+        EntityPermission::AccessLevel {
+            access_level: AccessLevel::View,
+        },
+    )
+    .expect("valid team-scoped bot receipt");
+
+    let mut repo = MockCallRepository::new();
+    let record = call_record_for_mutation();
+    repo.expect_get_call_record_by_call_id()
+        .times(1)
+        .return_once(move |_| Box::pin(async move { Ok(Some(record)) }));
+    repo.expect_resolve_channel_name().never();
+
+    let fetched = super::CallRecordQueryServiceImpl::new(repo)
+        .get_call_record(team_bot_receipt)
+        .await
+        .expect("team-scoped bot receipt should read call record");
+    assert_eq!(fetched.channel_name, None);
+
+    let internal_receipt = EntityAccessReceipt::<ViewAccessLevel>::dangerously_assert_internal_user(
+        &MUTATED_EVENT_CALL_ID.to_string(),
+        EntityType::Call,
+    );
+    let mut internal_repo = MockCallRepository::new();
+    let record = call_record_for_mutation();
+    internal_repo
+        .expect_get_call_record_by_call_id()
+        .times(1)
+        .return_once(move |_| Box::pin(async move { Ok(Some(record)) }));
+    internal_repo.expect_resolve_channel_name().never();
+    let fetched = super::CallRecordQueryServiceImpl::new(internal_repo)
+        .get_call_record(internal_receipt)
+        .await
+        .expect("internal receipt should read call record");
+    assert_eq!(fetched.channel_name, None);
+
+    let unauthenticated_receipt = EntityAccessReceipt::<ViewAccessLevel>::try_new(
+        EntityAccessAuth::Unauthenticated,
+        Entity {
+            entity_id: MUTATED_EVENT_CALL_ID.to_string(),
+            entity_type: EntityType::Call,
+        },
+        EntityPermission::AccessLevel {
+            access_level: AccessLevel::View,
+        },
+    )
+    .expect("valid unauthenticated receipt");
+    let mut unauth_repo = MockCallRepository::new();
+    unauth_repo.expect_get_call_record_by_call_id().never();
+    assert!(matches!(
+        super::CallRecordQueryServiceImpl::new(unauth_repo)
+            .get_call_record(unauthenticated_receipt)
+            .await,
+        Err(CallError::Auth)
+    ));
+}
+
 #[test]
 fn native_call_fallback_persists_only_users_with_unhandled_platforms() {
     use notification_core::models::{MobilePushRecipients, NativeCallPushResult};

@@ -619,3 +619,27 @@ fn local_stacks_route_flagpig_through_the_proxy_and_vite() {
     let dev = caddyfile(&test_instance(), Mode::Dev, false);
     assert!(!dev.contains("{$FLAGPIG_PORT}"));
 }
+
+/// An MCP client given `https://host/mcp` asks the origin's root for the OAuth
+/// metadata, so those paths must reach the harness and never the app's page.
+#[test]
+fn mcp_oauth_metadata_at_the_root_reaches_the_harness() {
+    let caddy = caddyfile(&test_instance(), Mode::Local, true);
+    for path in [
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-authorization-server",
+    ] {
+        let matcher = matcher_name(path);
+        assert!(
+            caddy.contains(&format!(
+                "    {matcher} path {path} {path}/*\n    handle {matcher} {{\n        reverse_proxy agent_harness_service:8080\n    }}"
+            )),
+            "missing the route for {path}"
+        );
+        assert!(frontend_path_prefixes().contains(&path));
+    }
+    assert_eq!(
+        matcher_name("/.well-known/oauth-protected-resource"),
+        "@well_known_oauth_protected_resource"
+    );
+}

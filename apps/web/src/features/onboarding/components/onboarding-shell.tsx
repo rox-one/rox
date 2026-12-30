@@ -4,14 +4,32 @@ import { hasOverlayTitleBar } from '@core/util/platform';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
 import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import { cn } from '@ui/utils/classname';
-import { children, createMemo, createUniqueId, type JSX, Show } from 'solid-js';
+import {
+  children,
+  createMemo,
+  createUniqueId,
+  For,
+  type JSX,
+  Show,
+} from 'solid-js';
 import './onboarding.css';
+
+export type OnboardingShellProgress = {
+  /** 0-based active step index within `steps`. */
+  index: number;
+  /** Total visible steps in the active flow. */
+  total: number;
+  /** Ordered visible step metadata for labels and assistive tech. */
+  steps: ReadonlyArray<{ id: string; label: string }>;
+};
 
 export function OnboardingShell(props: {
   wide?: boolean;
   /** Force the Inter 300 auth typography & English chrome on top of the Lapis palette (R-09). */
   forceLapis?: boolean;
   onBack?: () => void;
+  /** Optional dynamic step progress tracker shown in the top bar. */
+  progress?: OnboardingShellProgress;
   children: JSX.Element;
   overlay?: JSX.Element;
   heroFooter?: JSX.Element;
@@ -25,6 +43,10 @@ export function OnboardingShell(props: {
   let details!: HTMLDivElement;
   const underTitleBar = hasOverlayTitleBar();
   useTitleBarOverPage();
+  const activeProgressLabel = () => {
+    const p = props.progress;
+    return p ? p.steps[p.index]?.label : undefined;
+  };
   return (
     <div
       data-theme-light="true"
@@ -74,10 +96,10 @@ export function OnboardingShell(props: {
       />
       <header
         class={cn(
-          'absolute left-6 z-50 sm:left-10',
+          'pointer-events-none absolute inset-x-0 z-50 flex min-h-12 items-center justify-center px-16 sm:min-h-[68px] sm:px-24',
           underTitleBar
             ? 'top-[calc(var(--title-bar-height)+0.25rem)]'
-            : 'top-5'
+            : 'top-4 sm:top-5'
         )}
       >
         <Show when={props.onBack}>
@@ -89,10 +111,73 @@ export function OnboardingShell(props: {
                 : 'Вернуться на предыдущий шаг'
             }
             onClick={() => props.onBack?.()}
-            class="grid size-[68px] -ml-2.5 place-items-center rounded-full text-ink hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ink"
+            class="pointer-events-auto absolute left-4 grid size-12 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:left-8 sm:size-[68px] motion-reduce:transition-none"
           >
-            <ArrowLeftIcon class="size-7" aria-hidden="true" />
+            <ArrowLeftIcon class="size-6 sm:size-7" aria-hidden="true" />
           </button>
+        </Show>
+        <Show
+          when={props.progress && props.progress.total > 1 && props.progress}
+        >
+          {(progress) => (
+            <nav
+              data-onboarding-progress
+              aria-label={
+                props.forceLapis ? 'Setup progress' : 'Прогресс настройки'
+              }
+              class="pointer-events-auto flex max-w-full flex-col items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1.5 backdrop-blur-xs"
+            >
+              <ol class="flex items-center gap-1.5">
+                <For each={progress().steps}>
+                  {(step, idx) => {
+                    const isCurrent = () => idx() === progress().index;
+                    const isDone = () => idx() < progress().index;
+                    return (
+                      <li
+                        aria-current={isCurrent() ? 'step' : undefined}
+                        class="flex items-center"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class={cn(
+                            'ob-progress-segment block h-1 rounded-full',
+                            isCurrent()
+                              ? 'w-7 bg-ink sm:w-8'
+                              : isDone()
+                                ? 'w-4 bg-ink/45 sm:w-5'
+                                : 'w-4 bg-edge sm:w-5'
+                          )}
+                        />
+                        <span class="sr-only">
+                          {step.label}
+                          {isDone()
+                            ? props.forceLapis
+                              ? ' (completed)'
+                              : ' — завершён'
+                            : isCurrent()
+                              ? props.forceLapis
+                                ? ' (current step)'
+                                : ' — текущий шаг'
+                              : ''}
+                        </span>
+                      </li>
+                    );
+                  }}
+                </For>
+              </ol>
+              <span
+                aria-hidden="true"
+                class="font-[Inter_Variable] text-[11px] font-normal leading-none tracking-[0.01em] text-ink-extra-muted tabular-nums"
+              >
+                {progress().index + 1} / {progress().total}
+                <Show when={activeProgressLabel()}>
+                  {(label) => (
+                    <span class="hidden sm:inline"> · {label()}</span>
+                  )}
+                </Show>
+              </span>
+            </nav>
+          )}
         </Show>
       </header>
 
@@ -105,10 +190,10 @@ export function OnboardingShell(props: {
         <div
           data-onboarding-hero
           class={cn(
-            'relative z-[3] flex min-h-full items-center justify-center px-6',
+            'relative z-[3] flex min-h-full items-center justify-center px-5 sm:px-6',
             // Clear of the back button, which the title bar pushes down.
             underTitleBar
-              ? 'pt-[calc(var(--title-bar-height)+4.5rem)]'
+              ? 'pt-[calc(var(--title-bar-height)+4.75rem)]'
               : 'pt-24',
             explainer() ? 'pb-32' : heroFooter() ? 'pb-24' : 'pb-10'
           )}

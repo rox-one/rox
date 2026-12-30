@@ -178,10 +178,9 @@ export class EditorConfigBuilder implements EditorBuilder {
   }
 
   /**
-   * Enable the skills (`/`) typeahead menu — for AI markdown areas. Lists
-   * skill documents; selecting one inserts a document mention for the skill.
-   * Requires mentions and only takes effect when actions are disabled, since
-   * both own the `/` trigger.
+   * Enable the skills (`$`) typeahead menu. Lists skill documents; selecting
+   * one inserts a document mention for the skill. Requires mentions and can
+   * coexist with both the `/` actions and agent commands menus.
    */
   withSkills(): this {
     this.state.skills = true;
@@ -198,8 +197,8 @@ export class EditorConfigBuilder implements EditorBuilder {
    * Enable the agent commands (`/`) typeahead menu — for agent composers.
    * Lists skills, pull requests, and commands advertised over ACP;
    * selecting one inserts `/name` as plain text, which is sent to the agent
-   * as ordinary prompt text. Shares the `/` trigger with the actions and
-   * skills menus, so it only takes effect when both are disabled.
+   * as ordinary prompt text. Shares the `/` trigger with the actions menu, so
+   * it only takes effect when actions are disabled.
    */
   withAgentCommands(config: AgentCommandsOptions): this {
     this.state.agentCommands = config;

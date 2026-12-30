@@ -2100,3 +2100,132 @@ describe('form share roles', () => {
     ).toBeTruthy();
   });
 });
+
+describe('localization and web publishing', () => {
+  it('renders ShareModal labels in Russian when interface language is ru', async () => {
+    setInterfaceLanguage(Language.ru);
+    mocks.getDocumentPermissions.mockResolvedValue(
+      ok({
+        linkShare: null,
+        linkShareAccessLevel: null,
+        channelSharePermissions: [],
+      })
+    );
+    render(() => (
+      <ShareModal
+        id="doc-ru"
+        name="План"
+        owner={ME}
+        itemType="document"
+        blockAlias="md"
+        userPermissions={Permissions.OWNER}
+        open
+        onOpenChange={vi.fn()}
+      />
+    ));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Опубликовать в веб' })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Опубликовать в веб' })
+    ).toBeTruthy();
+    expect(await screen.findByText('Только у кого есть доступ')).toBeTruthy();
+    expect(screen.getByText('У кого есть доступ: документ')).toBeTruthy();
+  });
+
+  it('publishes a document with custom title, slug, and showOnProfile and enables public link', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/account/profile')) {
+        return new Response(
+          JSON.stringify({ handle: 'alice', visibility: 'public' }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/account/custom-domains')) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'dom-1',
+              hostname: 'notes.alice.example',
+              status: 'verified',
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/account/pages/by-entity/')) {
+        return new Response(JSON.stringify({ error: 'not_found' }), {
+          status: 404,
+        });
+      }
+      if (url.endsWith('/account/pages/publish') && init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            id: 'page-1',
+            ...body,
+            publishedAt: '2026-12-28T12:00:00Z',
+            unpublishedAt: null,
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      mocks.inBlock = false;
+      mocks.getDocumentPermissions.mockResolvedValue(
+        ok({
+          linkShare: null,
+          linkShareAccessLevel: null,
+          channelSharePermissions: [],
+        })
+      );
+      render(() => (
+        <ShareModal
+          id="doc-pub"
+          name="Launch Plan"
+          owner={ME}
+          itemType="document"
+          blockAlias="md"
+          userPermissions={Permissions.OWNER}
+          open
+          onOpenChange={vi.fn()}
+        />
+      ));
+
+      const titleInput = await screen.findByLabelText(/Custom page title/);
+      fireEvent.input(titleInput, { target: { value: 'Public Launch Plan' } });
+      const slugInput = screen.getByLabelText(/Custom URL slug/);
+      fireEvent.input(slugInput, { target: { value: 'launch-plan-2027' } });
+
+      fireEvent.submit(titleInput.closest('form')!);
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('Page published.')).toBeTruthy();
+      });
+      const publishCall = fetchSpy.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/account/pages/publish') &&
+          init?.method === 'PUT'
+      );
+      expect(publishCall).toBeTruthy();
+      const sent = JSON.parse(String(publishCall![1]!.body));
+      expect(sent).toMatchObject({
+        entityId: 'doc-pub',
+        slug: 'launch-plan-2027',
+        customTitle: 'Public Launch Plan',
+        showOnProfile: true,
+      });
+      expect(mocks.graphqlShare).toHaveBeenCalledWith('document', 'doc-pub', {
+        linkShare: 'PUBLIC',
+        linkShareAccessLevel: 'view',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

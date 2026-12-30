@@ -330,3 +330,61 @@ fn team_agent_messages_round_trip_and_refuse_malformed() {
     .unwrap_err();
     assert!(bad.to_string().contains("agent_user_id"), "{bad}");
 }
+
+#[test]
+fn yandex_grant_binding_and_access_token_round_trip_and_reject_invalid_scope() {
+    let owner = RoxUserIdStr::parse_from_str("macro|user@example.com")
+        .unwrap()
+        .into_owned();
+    let binding = YandexMailGrantBinding {
+        owner_user_id: owner,
+        link_id: Uuid::from_u128(42),
+        sync_generation: 4,
+        grant_generation: 2,
+    };
+    let wire: proto::YandexMailGrantBinding = binding.clone().into();
+    assert_eq!(
+        YandexMailGrantBinding::try_from(wire.clone()).unwrap(),
+        binding
+    );
+    assert!(
+        YandexMailGrantBinding::try_from(proto::YandexMailGrantBinding {
+            sync_generation: 0,
+            ..wire.clone()
+        })
+        .is_err()
+    );
+    assert!(
+        YandexMailGrantBinding::try_from(proto::YandexMailGrantBinding {
+            owner_user_id: "macro|USER@example.com".into(),
+            ..wire
+        })
+        .is_err()
+    );
+    let token = YandexMailAccessToken {
+        binding: binding.clone(),
+        provider_subject: "verified-subject".into(),
+        provider_email: "mailbox@custom.example".into(),
+        access_token: zeroize::Zeroizing::new("synthetic-secret".into()),
+        expires_at: Utc.timestamp_opt(2_000_000_000, 0).unwrap(),
+    };
+    assert!(!format!("{token:?}").contains("synthetic-secret"));
+    let wire: proto::YandexMailAccessTokenResponse = token.into();
+    let decoded = YandexMailAccessToken::try_from(wire.clone()).unwrap();
+    assert_eq!(decoded.binding, binding);
+    assert_eq!(decoded.provider_email, "mailbox@custom.example");
+    assert_eq!(decoded.access_token.as_str(), "synthetic-secret");
+    let invalid = YandexMailAccessToken::try_from(proto::YandexMailAccessTokenResponse {
+        access_token: "secret\r\nvalue".into(),
+        ..wire.clone()
+    })
+    .unwrap_err();
+    assert!(!invalid.to_string().contains("secret"));
+    assert!(
+        YandexMailAccessToken::try_from(proto::YandexMailAccessTokenResponse {
+            binding: None,
+            ..wire
+        })
+        .is_err()
+    );
+}

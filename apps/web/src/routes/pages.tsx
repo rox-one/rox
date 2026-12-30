@@ -26,6 +26,8 @@ import {
   INBOX_LINK_CALLBACK_PATH,
   publicBookingRoute,
   publicCalendarRoute,
+  publicPageRoute,
+  publicProfileRoute,
   taskSlugRoute,
 } from './routes';
 import { TaskRoute } from './TaskRoute';
@@ -184,4 +186,18 @@ const CalendarShareAcceptPage = lazy(async () => ({
 export function CalendarShareAcceptRoutePage() {
   const params = useRouteParams(calendarShareAcceptRoute);
   return <CalendarShareAcceptPage token={params.token} />;
+}
+
+const PublishedPage = lazy(async () => ({
+  default: (await import('@app/features/published-page')).PublishedPageView,
+}));
+
+export function PublicProfileRoutePage() {
+  const params = useRouteParams(publicProfileRoute);
+  return <PublishedPage handle={params.handle} />;
+}
+
+export function PublicPageRoutePage() {
+  const params = useRouteParams(publicPageRoute);
+  return <PublishedPage handle={params.handle} slug={params.slug} />;
 }

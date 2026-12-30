@@ -13,19 +13,10 @@ import { toneCss, toneHex } from './tone';
 
 const numbers = (path: string) => (path.match(/-?[\d.]+/g) ?? []).map(Number);
 
-it('rests on whole symbols in the order R, play, up, square, oval, O, plus, X', () => {
+it('rests on whole symbols in the order R, play, up, square, O, plus, X', () => {
   expect(signaturePath(0)).toBe(initial);
   expect(signaturePath(signatureMs)).toBe(initial);
-  const order = [
-    'r',
-    'play',
-    'up',
-    'square',
-    'oval',
-    'o',
-    'plus',
-    'x',
-  ] as const;
+  const order = ['r', 'play', 'up', 'square', 'o', 'plus', 'x'] as const;
   const poses = signature.map((beat) => beat.path(0));
   expect(new Set(poses).size).toBe(order.length);
   for (const [i, symbol] of order.entries()) {

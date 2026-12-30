@@ -60,7 +60,7 @@ export class AccountManagerGrant extends RoxEntity<AccountManagerGrantRecord> {
   /**
    * When the grant stops being usable: a pending request's (or a legacy
    * approval not yet accepted) window, or active access's expiry (30 days
-   * from approval; the managed person can renew it in Macro).
+   * from approval; the managed person can renew it in Rox).
    */
   readonly expiresAt = this.field('expiresAt');
 
@@ -104,7 +104,7 @@ export class AccountManagerGrant extends RoxEntity<AccountManagerGrantRecord> {
   }
 
   /**
-   * Approve a request you didn't make. Only the side that didn't ask can, and a person approves only signed in to the Macro app (an API key or token is refused with 403).
+   * Approve a request you didn't make. Only the side that didn't ask can, and a person approves only signed in to the Rox app (an API key or token is refused with 403).
    * The managed person may approve different `scopes` than were asked for
    * (any non-empty set); without them, the requested scopes are approved.
    * A manager approving a person's request can't change them.

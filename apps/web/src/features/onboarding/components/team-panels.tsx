@@ -20,9 +20,9 @@ export function OnTeamPanel(props: {
 }) {
   return (
     <div class="flex flex-col gap-3">
-      <div class="flex flex-col items-center gap-2 py-4 text-center">
-        <span class="flex size-10 items-center justify-center rounded-full bg-success-bg text-success">
-          <CheckIcon class="size-5" />
+      <div class="flex flex-col items-center gap-2.5 rounded-2xl border border-edge bg-surface-1/85 px-5 py-6 text-center">
+        <span class="flex size-10 items-center justify-center rounded-full bg-success-bg text-success ring-1 ring-success/20">
+          <CheckIcon class="size-5" aria-hidden="true" />
         </span>
         <p class="text-sm font-medium text-ink">Вы в команде {props.name}</p>
         {/* Copy must stay true for auto-join, invite-accept, and the
@@ -30,13 +30,13 @@ export function OnTeamPanel(props: {
         <Show
           when={(props.invited ?? 0) > 0}
           fallback={
-            <p class="max-w-xs text-xs text-ink-muted leading-snug">
+            <p class="max-w-xs text-xs leading-5 text-ink-muted">
               Команда создана — всё, что добавляют коллеги в Rox, доступно и
               вам.
             </p>
           }
         >
-          <p class="max-w-xs text-xs text-ink-muted leading-snug">
+          <p class="max-w-xs text-xs leading-5 text-ink-muted">
             {props.invited === 1
               ? 'Приглашение отправлено. Предупредите коллегу: отправьте ему ссылку в Slack или сообщением, чтобы он проверил почту.'
               : `Приглашения отправлены ${props.invited} коллегам. Предупредите их: отправьте ссылку в Slack или сообщением, чтобы они проверили почту.`}
@@ -74,7 +74,7 @@ export function InvitesPanel(props: {
     <div class="flex flex-col gap-3">
       <For each={props.invites}>
         {(invite) => (
-          <div class="flex items-center gap-2.5 rounded-lg border border-edge bg-surface px-4 py-3 text-sm">
+          <div class="flex items-center gap-3 rounded-2xl border border-edge bg-surface-1/85 px-4 py-3.5 text-sm transition-colors hover:border-ink/25 motion-reduce:transition-none">
             <span class="min-w-0 truncate text-ink">
               {invite.invitedBy} invited you to their team
             </span>
@@ -114,9 +114,16 @@ export function TeamStatus(props: { message: string }) {
 
 export function TeamLoadError(props: { onRetry: () => void }) {
   return (
-    <p role="alert" class="text-center text-sm text-ink-muted">
+    <p
+      role="alert"
+      class="rounded-2xl border border-failure/25 bg-failure-bg/25 px-5 py-4 text-center text-sm text-ink-muted"
+    >
       Couldn't load your team.{' '}
-      <button type="button" class="underline" onClick={props.onRetry}>
+      <button
+        type="button"
+        class="rounded-sm font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        onClick={props.onRetry}
+      >
         Try again
       </button>
     </p>

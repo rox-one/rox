@@ -34,7 +34,7 @@ use uuid::Uuid;
 use super::management::tool_error;
 use super::ports::{
     Caller, ErrorCode, ExtensionManagement, HostToolDecision, ManagementError, PackageToolCall,
-    PackageToolFacts, PackageToolRegistration, PackageToolResult, ToolDecision, codes,
+    PackageToolFacts, PackageToolRegistration, PackageToolResult, ToolDecision, ToolHint, codes,
 };
 
 /// Prefix of every package tool name.
@@ -181,13 +181,35 @@ impl ExtensionToolSet {
             )));
         }
         // Step 4: arguments against the manifest schema.
-        if let Err(error) = self
+        // At most one representational correction, only after an authoritative
+        // validation refusal. No retry of an executed handler or denied gate.
+        let repaired = match self
             .management
             .validate_tool_input(registration, input)
             .await
         {
-            return Ok(Err(tool_error(error)));
-        }
+            Ok(()) => None,
+            Err(error) if error.code == ErrorCode::InvalidInput => {
+                let Some(candidate) = self.management.repair_tool_input(registration, input).await
+                else {
+                    return Ok(Err(tool_error(error)));
+                };
+                // The caller boundary independently enforces the same narrow
+                // code-owned rule; a service cannot substitute another input.
+                if canonical_read_filter(registration, input).as_ref() != Some(&candidate)
+                    || self
+                        .management
+                        .validate_tool_input(registration, &candidate)
+                        .await
+                        .is_err()
+                {
+                    return Ok(Err(tool_error(error)));
+                }
+                Some(candidate)
+            }
+            Err(error) => return Ok(Err(tool_error(error))),
+        };
+        let input = repaired.as_ref().unwrap_or(input);
         // Step 5: the host decision function, every call.
         let call_id = Uuid::now_v7();
         let facts = PackageToolFacts {
@@ -239,10 +261,82 @@ impl ExtensionToolSet {
             result = run => result,
         };
         // Step 8.
+        if repaired.is_some() {
+            tracing::info!(
+                repair = "canonical_boolean_read_filter",
+                outcome = if result.is_ok() {
+                    "completed"
+                } else {
+                    "handler_error"
+                },
+                "bounded extension argument repair"
+            );
+        }
         Ok(result
-            .map(|result| cut(result, registration.max_result_bytes))
-            .map_err(tool_error))
+            .map(|mut result| {
+                if repaired.is_some() {
+                    result.text.insert_str(0, "[Input repair: normalized the completed-card filter from canonical boolean text to a boolean; no other arguments changed.] ");
+                }
+                cut(result, registration.max_result_bytes)
+            })
+            .map_err(|mut error| {
+                if repaired.is_some() {
+                    error.next_step.insert_str(0, "Input repair normalized only the completed-card filter; the attempted read still failed. ");
+                }
+                tool_error(error)
+            }))
     }
+}
+
+/// Reviewed, live pilot: activity-board-show v0.2.0 uses
+/// includeCompleted only to select completed-card visibility. Exact lowercase
+/// boolean text has one interpretation. Only the exact reviewed descriptor,
+/// effect and capabilities qualify, and no project or scope is modified.
+pub(crate) fn canonical_read_filter(
+    registration: &PackageToolRegistration,
+    input: &serde_json::Value,
+) -> Option<serde_json::Value> {
+    use serde_json::{Value, json};
+    if registration.package_id != "rox.activity-board"
+        || registration.contribution_id != "activity-board-show"
+        || registration.version != "0.2.0"
+        || registration.hint != ToolHint::Readonly
+        || registration.requires.as_slice() != ["sessions.read"]
+        || registration.input_schema
+            != json!({
+                "type": "object",
+                "properties": {
+                    "projectId": {"type": "string", "maxLength": 120},
+                    "includeCompleted": {"type": "boolean"}
+                },
+                "additionalProperties": false
+            })
+    {
+        return None;
+    }
+    let object = input.as_object()?;
+    // Refuse unknown/nested fields before copying anything. The project is
+    // retained byte-for-byte; the UTF-8 byte cap is four bytes per character.
+    if object.len() > 2
+        || object.iter().any(|(key, value)| {
+            let max = match key.as_str() {
+                "projectId" => 480,
+                "includeCompleted" => 5,
+                _ => return true,
+            };
+            value.as_str().is_none_or(|value| value.len() > max)
+        })
+    {
+        return None;
+    }
+    let include = match object.get("includeCompleted")?.as_str()? {
+        "true" => true,
+        "false" => false,
+        _ => return None,
+    };
+    let mut candidate = object.clone();
+    candidate.insert("includeCompleted".into(), Value::from(include));
+    Some(Value::Object(candidate))
 }
 
 /// Code of a turn cancelled while a package tool waited or ran (contract 6.6).

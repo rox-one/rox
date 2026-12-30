@@ -38,7 +38,7 @@ export function BookingStepView(props: {
         fallback={
           <p
             role="status"
-            class="flex items-center gap-2 rounded-lg border border-edge-muted bg-panel px-3 py-2 text-sm text-ink"
+            class="flex items-center gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-sm text-ink"
           >
             <Check class="size-4 shrink-0 text-success" aria-hidden="true" />
             {props.guest
@@ -47,7 +47,7 @@ export function BookingStepView(props: {
           </p>
         }
       >
-        <p class="flex items-center gap-2 rounded-lg border border-edge-muted bg-panel px-3 py-2 text-sm text-ink-muted">
+        <p class="flex items-center gap-2 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-sm text-ink-muted">
           <Eye class="size-4 shrink-0" aria-hidden="true" />
           Preview: browse the real availability. Nothing is booked.
         </p>
@@ -68,7 +68,7 @@ export function BookingStepView(props: {
         <Match when={event.failure()}>
           <p
             role="alert"
-            class="rounded-xl border border-edge bg-surface px-4 py-3 text-sm text-ink"
+            class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3 text-sm text-ink"
           >
             {props.guest
               ? 'The calendar couldn’t be loaded. We’ll follow up by email.'
@@ -78,7 +78,7 @@ export function BookingStepView(props: {
         <Match when={event.value() === null}>
           <p
             role="alert"
-            class="rounded-xl border border-edge bg-surface px-4 py-3 text-sm text-ink"
+            class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3 text-sm text-ink"
           >
             This booking link is no longer available. The form’s owner can share
             another way to book.

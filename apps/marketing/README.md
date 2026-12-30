@@ -18,11 +18,11 @@ stylesheet loads, so keep the two in sync. The authenticated app is
 unaffected.
 
 `src/styles/site-tokens.css` holds the shared look: the `--rx-*` colors for both
-palettes, the font, the header height and the 1200px page width. The header,
+palettes, the font, the header height and the 1240px page width. The header,
 footer, homepage, search and documentation are written against these tokens and
 sit under the `.rx` class. Older pages keep their own styles, which
-`cream-preview.css` recolors for the light palette. Headings are Inter at weight
-480 through `--site-heading-font` and `--site-heading-weight`. Notes below that
+`cream-preview.css` recolors for the light palette. Headings are Inter Light at weight
+300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
 Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
 file. CSS and the browser's own animation timelines come first; what they cannot do
@@ -77,22 +77,23 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the strip of statistics, a card for every
-module, how the records link to each other, the own models, the code sample, and the
+in order: one headline with one action, the strip of statistics, the AI value
+cards (free unlimited model and 70%+ cost-saving harness), a card for every
+module, how the records link to each other, the code sample, and the
 closing action. The modules, their
-order, names and texts are in `core/modules.ts`; the widths and tints of the cards in
+order, names and texts are in `core/modules.ts`; the widths of the cards in
 `views/home-page.css`. A card may add a second, quiet part to its heading (`aside`). Each card shows a small working
 scene from `components/scenes/`, drawn in HTML with invented data; do not replace
 it with a screenshot. Never add customer logos, quotes or numbers without a
 source. Something planned but not available is shown with a «Скоро» label and no
 link.
 
-The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser and shows
-the same «Нагрузка смоделирована» note as that site while its answer has
-`dataSource: "demo"`. Without an answer it keeps its height and shows words. The prices in
-`components/home/ModelCards.tsx` are also in the guide `apps/docs/developers/api.mdx`.
-`LinkedObjects.tsx` holds the stories about linked records: every step names what is done
-by hand without the link and what happens with it.
+The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
+and displays the figures without an inline disclaimer note. Without an answer it
+keeps its height and shows words. `components/home/ModelCards.tsx` highlights the
+free unlimited model and the Rox agent harness (−70%+ standard AI spend while
+preserving quality). `LinkedObjects.tsx` holds the stories about linked records:
+every step names what is done by hand without the link and what happens with it.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
 waits while a pointer or focus is on it. A card of the home page has several scenes
@@ -128,9 +129,9 @@ icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
 1080px the menu opens over the page. The header never intercepts scrolling. Keep
 every menu link in the prerendered HTML, hidden until opened. The «New» badge
 above Changelog is always shown. The one action of the header is `SignupButton`,
-and the footer has none. «Скачать» is a plain link to `/download` in the header and
-the footer and a second button on the homepage; the header and the homepage show it
-only while something can be installed. Page actions use `.rx-button`.
+and the footer has none. «Скачать» is a plain link to `/download` in the footer
+and a second button on the homepage (`DownloadButton`), shown only while something can
+be installed; the header has none. Page actions use `.rx-button`.
 
 The header is a bar of glass that floats over the page (`site-header.css`). One pill
 slides to the item under the pointer, else to the open menu or the current page. The
@@ -311,8 +312,11 @@ rebuild the site. The page reads the version and the kind of file from the name
 (`readInstallerFile`): a `.dmg` and a `.zip` get their own first step. The releases are
 pre-releases, so `releases/latest` does not find them.
 
-The first screen offers a Mac or Windows visitor the file for that system and the
-browser as the second button; every other device gets the browser. The prerendered
+The homepage button names the visitor's computer («Скачать для Mac с Apple Silicon»)
+and opens this page, which starts the file: only here are the warning and the steps.
+Browsers do not reliably say which processor a Mac has, so a line under the button
+sends Intel Macs to the browser. The first screen offers a Mac or Windows visitor the
+file for that system and the browser as the second button; every other device gets the browser. The prerendered
 HTML offers every file. Below, each published system has a card with its requirements,
 the file and how to open it, since neither app is signed; the rest are «Скоро». The
 warning about computers with Macro repeats the release page: drop or change it here

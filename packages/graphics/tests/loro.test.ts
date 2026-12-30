@@ -279,7 +279,49 @@ it('delete wins over concurrent editing; native undo restores pre-delete data', 
   expect(a.document.items.a).toMatchObject({ appearance: { fill: 'red' } });
 });
 
-it('undo brings back whole shapes grouped inside a group another peer ungrouped', () => {
+it('keeps shapes visible when one peer groups them while another ungroups their group', () => {
+  for (const [grouperIndex, ungrouperIndex] of [
+    [0, 1],
+    [1, 0],
+  ] as const) {
+    const { lab } = setup();
+    const grouper = lab.peers[grouperIndex]!.editor;
+    const ungrouper = lab.peers[ungrouperIndex]!.editor;
+    grouper.select('a');
+    grouper.toggleSelection('b');
+    grouper.groupSelection('outer');
+    move(grouper, 'outer', 40);
+    lab.syncNow();
+    converge(grouper, ungrouper);
+
+    const expectedA = worldMatrix(grouper.document, 'a');
+    const expectedB = worldMatrix(grouper.document, 'b');
+
+    grouper.select('a');
+    grouper.toggleSelection('b');
+    grouper.groupSelection('inner');
+    ungrouper.select('outer');
+    ungrouper.ungroupSelection();
+    lab.syncNow();
+    converge(grouper, ungrouper);
+
+    expect(grouper.document.items.outer).toBeUndefined();
+    expect(grouper.document.items.a).toMatchObject({ type: 'rectangle' });
+    expect(grouper.document.items.b).toMatchObject({ type: 'rectangle' });
+    expect(worldMatrix(grouper.document, 'a')).toEqual(expectedA);
+    expect(worldMatrix(grouper.document, 'b')).toEqual(expectedB);
+
+    // Undoing the ungroup brings outer back cleanly without losing shapes.
+    ungrouper.undo();
+    lab.syncNow();
+    converge(grouper, ungrouper);
+    expect(grouper.document.items.outer).toMatchObject({ type: 'group' });
+    expect(grouper.document.items.a).toMatchObject({ type: 'rectangle' });
+    expect(grouper.document.items.b).toMatchObject({ type: 'rectangle' });
+  }
+});
+
+it('undo brings back whole shapes grouped inside a group another peer deleted or ungrouped', () => {
   const { lab, a, b } = setup();
   a.select('a');
   a.toggleSelection('b');
@@ -291,7 +333,7 @@ it('undo brings back whole shapes grouped inside a group another peer ungrouped'
   a.toggleSelection('b');
   a.groupSelection('inner');
   b.select('outer');
-  b.ungroupSelection();
+  b.deleteSelection();
   lab.syncNow();
   converge(a, b);
 
@@ -333,7 +375,7 @@ it('every update of an undo that returns shapes can be read on its own', () => {
   a.editor.toggleSelection('b');
   a.editor.groupSelection('inner');
   b.editor.select('outer');
-  b.editor.ungroupSelection();
+  b.editor.deleteSelection();
   a.backend.receive(b.doc.export({ mode: 'update' }));
   const reader = openDocument('3', a.doc.export({ mode: 'snapshot' }));
 
@@ -353,6 +395,49 @@ it('every update of an undo that returns shapes can be read on its own', () => {
     a: { type: 'rectangle' },
     b: { type: 'rectangle' },
   });
+});
+
+it('subsequent edits and nested dissolved groups keep lifted shapes consistent', () => {
+  const { lab, a, b } = setup();
+  a.select('a');
+  a.toggleSelection('b');
+  a.groupSelection('outer');
+  lab.syncNow();
+
+  a.select('a');
+  a.toggleSelection('b');
+  a.groupSelection('inner');
+  b.select('outer');
+  b.ungroupSelection();
+  lab.syncNow();
+  converge(a, b);
+
+  // Moving a lifted shape and editing a sibling keeps every item valid and converged.
+  move(a, 'a', 25);
+  b.select('g');
+  b.reorderSelection('back');
+  lab.syncNow();
+  converge(a, b);
+  expect(worldMatrix(a.document, 'a')).toEqual(translation(35, 20));
+  expect(worldMatrix(a.document, 'b')).toEqual(translation(130, 30));
+
+  // Ungrouping the lifted inner group leaves both shapes directly on the surface.
+  if (a.document.items.inner) {
+    a.select('inner');
+    a.ungroupSelection();
+    lab.syncNow();
+    converge(a, b);
+  }
+  expect(a.document.items.outer).toBeUndefined();
+  expect(a.document.items.inner).toBeUndefined();
+  expect(a.document.items.a).toMatchObject({
+    placement: { parentId: 'scene-root' },
+  });
+  expect(a.document.items.b).toMatchObject({
+    placement: { parentId: 'scene-root' },
+  });
+  expect(worldMatrix(a.document, 'a')).toEqual(translation(35, 20));
+  expect(worldMatrix(a.document, 'b')).toEqual(translation(130, 30));
 });
 
 it('opens a scene with a node that lost its registers, and edits keep that node', () => {

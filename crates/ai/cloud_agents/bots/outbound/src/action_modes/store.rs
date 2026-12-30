@@ -822,3 +822,13 @@ impl ActionModesRepo for PgActionModes {
         .collect()
     }
 }
+
+#[async_trait::async_trait]
+impl bots_core::lifecycle::BotActionApprovals for PgActionModes {
+    async fn cancel_open(&self, bot_id: BotId) -> Result<(), anyhow::Error> {
+        ActionModesRepo::cancel_open(self, bot_id)
+            .await
+            .map(drop)
+            .map_err(|error| anyhow::anyhow!("failed to cancel open action requests: {error:?}"))
+    }
+}

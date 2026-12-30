@@ -8,7 +8,7 @@ use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::schema::v1::{
     InitializeRequest, NewSessionRequest, SessionConfigOption,
 };
-use agent_client_protocol::{Agent, Channel, Client, ConnectionTo};
+use agent_client_protocol::{Agent, Channel, Client, ConnectionTo, ErrorCode};
 
 use crate::clients::acp_process::AcpProcess;
 
@@ -36,6 +36,11 @@ pub(crate) enum ProbeError {
     /// The initialize or session/new exchange failed.
     #[error("ACP model probe failed: {0}")]
     Protocol(String),
+    /// The agent opens no session before its owner signs in. A probe never
+    /// starts the login: anyone who may use the runtime can ask for its
+    /// models, and a login opens on its owner's computer.
+    #[error("the agent needs its owner to sign in")]
+    SignInRequired,
     /// The configured process stopped before the probe completed.
     #[error("ACP model probe process stopped: {0}")]
     Process(String),
@@ -62,14 +67,19 @@ async fn probe_channel(
         let opened = connection
             .send_request(NewSessionRequest::new(cwd))
             .block_task()
-            .await?;
-        Ok(opened.config_options.unwrap_or_default())
+            .await;
+        let opened = match opened {
+            Err(error) if error.code == ErrorCode::AuthRequired => return Ok(None),
+            opened => opened?,
+        };
+        Ok(Some(opened.config_options.unwrap_or_default()))
     });
 
     tokio::time::timeout(deadline, exchange)
         .await
         .map_err(|_| ProbeError::Timeout(deadline))?
-        .map_err(|error| ProbeError::Protocol(error.to_string()))
+        .map_err(|error| ProbeError::Protocol(error.to_string()))?
+        .ok_or(ProbeError::SignInRequired)
 }
 
 /// Spawn one configured ACP agent, perform a prompt-free model probe, and

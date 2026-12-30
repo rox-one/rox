@@ -8,11 +8,13 @@ import {
   topItemHeight,
   topNavSpec,
 } from './density-config';
+import { getIsometricGlyph, ISOMETRIC_GLYPHS } from './isometric-glyphs';
 import { NavGlyph, type NavIcon } from './nav-glyph';
 import { getRuneGlyph, RUNE_GLYPHS } from './rune-glyphs';
 import {
   DEFAULT_SIDEBAR_STYLE,
   type SidebarDensity,
+  type SidebarIsometricLook,
   type SidebarLabels,
 } from './use-sidebar-prefs';
 
@@ -198,6 +200,134 @@ describe('Rune glyphs catalog and NavGlyph switching', () => {
     ));
     const root = view.container.firstElementChild as HTMLElement;
     expect(root.getAttribute('data-icon-set')).toBe('phosphor');
+    view.unmount();
+  });
+});
+
+describe('Isometric 3D glyphs catalog and NavGlyph switching', () => {
+  const REQUIRED_NAV_IDS = [
+    'home',
+    'for-you',
+    'notifications',
+    'feed',
+    'documents',
+    'drive',
+    'kb',
+    'mail',
+    'channels',
+    'tasks',
+    'calendar',
+    'passwords',
+    'extensions',
+    'agents',
+    'skills',
+    'routines',
+    'companies',
+    'crm',
+    'contacts',
+    'calls',
+    'reviews',
+    'activity',
+    'booking-links',
+    'external',
+    'examples',
+    'settings',
+    'search',
+    'create',
+    'help',
+    'download',
+    'more',
+  ] as const;
+
+  const REQUIRED_ENTITY_TYPES = [
+    'md',
+    'write',
+    'document',
+    'spreadsheet',
+    'csv',
+    'database',
+    'database_row',
+    'canvas',
+    'pptx',
+    'pdf',
+    'form',
+    'artifact',
+    'code',
+    'snippet',
+    'project',
+    'sharedProject',
+    'initiative',
+    'folder',
+    'image',
+    'video',
+    'task',
+    'channel',
+    'channel_message',
+    'channel_thread',
+    'chat',
+    'ai',
+    'agent',
+    'agent_session',
+    'skill',
+    'routine',
+    'automation',
+    'email',
+    'call',
+    'crm_company',
+    'crm_contact',
+    'crm_pipeline',
+    'calendar_event',
+    'pr',
+    'default',
+  ] as const;
+
+  it('covers every required nav surface id and EntityIcon targetType', () => {
+    for (const id of [...REQUIRED_NAV_IDS, ...REQUIRED_ENTITY_TYPES]) {
+      expect(ISOMETRIC_GLYPHS[id]).toBeDefined();
+      const def = getIsometricGlyph(id);
+      expect(def?.shapes.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each<SidebarIsometricLook>(['accent', 'glass', 'mono'])(
+    'renders Isometric SVG with look=%s and aria-hidden="true"',
+    (look) => {
+      const view = render(() => (
+        <NavGlyph
+          icon={DummyOutlineIcon}
+          iconActive={DummyFillIcon}
+          itemId="home"
+          iconSet="isometric"
+          isometricLook={look}
+          active
+          class="size-5"
+        />
+      ));
+      const root = view.container.firstElementChild as HTMLElement;
+      expect(root.getAttribute('data-icon-set')).toBe('isometric');
+      expect(root.getAttribute('data-isometric-look')).toBe(look);
+      const svg = root.querySelector('svg[data-icon-set="isometric"]');
+      expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
+      expect(svg?.getAttribute('aria-hidden')).toBe('true');
+      expect(svg?.getAttribute('data-isometric-look')).toBe(look);
+      view.unmount();
+    }
+  );
+
+  it('falls back to Phosphor when a nav slot has no isometric glyph', () => {
+    const view = render(() => (
+      <NavGlyph
+        icon={DummyOutlineIcon}
+        iconActive={DummyFillIcon}
+        itemId="unknown-slot"
+        iconSet="isometric"
+        isometricLook="glass"
+        class="size-5"
+      />
+    ));
+    const root = view.container.firstElementChild as HTMLElement;
+    expect(root.getAttribute('data-icon-set')).toBe('phosphor');
+    expect(root.getAttribute('data-isometric-look')).toBeNull();
     view.unmount();
   });
 });

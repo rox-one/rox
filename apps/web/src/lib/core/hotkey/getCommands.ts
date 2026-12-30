@@ -134,7 +134,7 @@ export type ShortcutSheet = {
 /**
  * Every shortcut reachable from a scope, for the shortcut sheet. Unlike the
  * command menu it includes hidden navigation keys (j/k, Enter, Escape) and
- * expands leader keys into sequences (g then e). Conditions are evaluated
+ * expands leader keys into sequences (r then e). Conditions are evaluated
  * now, so read it before the sheet takes focus from the view.
  */
 export function getShortcutSheet(scopeId: string): ShortcutSheet {

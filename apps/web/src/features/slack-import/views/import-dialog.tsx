@@ -488,7 +488,7 @@ export function ImportDialog(props: Props): JSX.Element {
                   type="button"
                   aria-label={t('connectorImport.importWithHistory')}
                   disabled={importOff()}
-                  class="flex w-full items-center gap-4 rounded-lg border border-edge-muted p-4 text-left hover:bg-ink/4 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50"
+                  class="flex w-full items-center gap-4 rounded-lg border border-card-line bg-card-fill p-4 text-left hover:bg-card-hover mercury:hover:bg-ink/4 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50"
                   onClick={() => {
                     setImportSelected(true);
                     queueMicrotask(() => fileInput?.focus());
@@ -569,7 +569,7 @@ export function ImportDialog(props: Props): JSX.Element {
                     <DialogSectionTitle>
                       {t('connectorImport.options')}
                     </DialogSectionTitle>
-                    <div class="divide-y divide-edge-divider overflow-hidden rounded-lg border border-edge-muted">
+                    <div class="divide-y divide-edge-divider overflow-hidden rounded-lg border border-card-line bg-card-fill">
                       <label class="flex items-start gap-3 px-4 py-3">
                         <NativeCheckbox
                           class="mt-0.5"
@@ -910,7 +910,7 @@ function JobHistory(props: {
           </p>
         }
       >
-        <ul class="divide-y divide-edge-divider overflow-hidden rounded-lg border border-edge-muted">
+        <ul class="divide-y divide-edge-divider overflow-hidden rounded-lg border border-card-line bg-card-fill">
           <Index each={props.page?.jobs}>
             {(receipt) => (
               <li>

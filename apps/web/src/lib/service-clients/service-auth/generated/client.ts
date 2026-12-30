@@ -143,6 +143,8 @@ import type {
   RoxApiTokenParams,
   RoxApiTokenResponse,
   RuntimePresetAllowlist,
+  SearchGithubIssuesRequest,
+  SearchGithubIssuesResponse,
   SendDomainNoticeResponse,
   SendInviteBody,
   SendMobileWelcomeEmailRequest,
@@ -1691,6 +1693,100 @@ export const verifyEmailLink = async (
     status: res.status,
     headers: res.headers,
   } as verifyEmailLinkResponse;
+};
+
+export type searchGithubIssuesResponse200 = {
+  data: SearchGithubIssuesResponse;
+  status: 200;
+};
+
+export type searchGithubIssuesResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type searchGithubIssuesResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type searchGithubIssuesResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type searchGithubIssuesResponse422 = {
+  data: ErrorResponse;
+  status: 422;
+};
+
+export type searchGithubIssuesResponse428 = {
+  data: ErrorResponse;
+  status: 428;
+};
+
+export type searchGithubIssuesResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type searchGithubIssuesResponse502 = {
+  data: UpstreamErrorResponse;
+  status: 502;
+};
+
+export type searchGithubIssuesResponse503 = {
+  data: UpstreamErrorResponse;
+  status: 503;
+};
+
+export type searchGithubIssuesResponseSuccess =
+  searchGithubIssuesResponse200 & {
+    headers: Headers;
+  };
+export type searchGithubIssuesResponseError = (
+  | searchGithubIssuesResponse401
+  | searchGithubIssuesResponse403
+  | searchGithubIssuesResponse404
+  | searchGithubIssuesResponse422
+  | searchGithubIssuesResponse428
+  | searchGithubIssuesResponse500
+  | searchGithubIssuesResponse502
+  | searchGithubIssuesResponse503
+) & {
+  headers: Headers;
+};
+
+export type searchGithubIssuesResponse =
+  | searchGithubIssuesResponseSuccess
+  | searchGithubIssuesResponseError;
+
+export const getSearchGithubIssuesUrl = () => {
+  return `/github_issues/search`;
+};
+
+/**
+ * @summary Searches GitHub issues across the named repositories, newest change first,
+as the authenticated user sees them. Repositories the user cannot see are
+left out, and no repositories is an empty answer.
+ */
+export const searchGithubIssues = async (
+  searchGithubIssuesRequest: SearchGithubIssuesRequest,
+  options?: RequestInit
+): Promise<searchGithubIssuesResponse> => {
+  const res = await fetch(getSearchGithubIssuesUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', searchGithubIssuesRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: searchGithubIssuesResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as searchGithubIssuesResponse;
 };
 
 export type setGithubPullRequestAutoMergeResponse200 = {

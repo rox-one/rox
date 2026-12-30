@@ -4,6 +4,7 @@ import {
   calendarStoppedSyncing,
   inboxAuthorizationUrl,
   reconnectScopes,
+  yandexAuthorizationUrl,
 } from './consent';
 
 const connectedCalendar = {
@@ -80,5 +81,26 @@ describe('calendarStoppedSyncing', () => {
     ['still permitted', { needs_calendar_permission: false }],
   ])('is not a calendar %s', (_, overrides) => {
     expect(calendarStoppedSyncing({ ...stopped, ...overrides })).toBe(false);
+  });
+});
+
+
+describe('Yandex authorization URL', () => {
+  it.each(['oauth.yandex.com', 'oauth.yandex.ru'])('preserves the provider state for %s', (host) => {
+    const url = `https://${host}/authorize?client_id=client&state=state`;
+    expect(yandexAuthorizationUrl(url)).toBe(url);
+  });
+
+  it.each([
+    undefined,
+    'javascript:alert(1)',
+    'http://oauth.yandex.com/authorize',
+    'https://oauth.yandex.com.evil.test/authorize',
+    'https://oauth.yandex.com@evil.test/authorize',
+    'https://user:pass@oauth.yandex.com/authorize',
+    'https://oauth.yandex.com:444/authorize',
+    'https://oauth.yandex.com/token',
+  ])('refuses non-authorize URL %s', (value) => {
+    expect(yandexAuthorizationUrl(value)).toBeUndefined();
   });
 });

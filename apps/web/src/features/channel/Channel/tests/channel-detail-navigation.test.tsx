@@ -110,6 +110,9 @@ vi.mock('@channel/components/ChannelTopIcon', () => ({
 vi.mock('@channel/Participants/ChannelParticipantsTab', () => ({
   ChannelParticipantsTab: () => null,
 }));
+vi.mock('@channel/Tasks/ChannelTasksTab', () => ({
+  ChannelTasksTab: () => null,
+}));
 vi.mock('@components/app/GlobalAppState', () => ({
   useGlobalBlockOrchestrator: () => orchestrator,
 }));

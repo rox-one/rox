@@ -131,6 +131,9 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
 - Without a Cloudflare account and token there is no runtime: no browser tools
   are listed and `GET /bots/{bot_id}/browser` says `available: false`. Logins
   are stored only with `BOT_BROWSER_LOGIN_KMS_KEY_ID`.
+- The tools are found through tool search, not listed with every request. `RULES`
+  in `bot_context.rs` names `browser-open` and says what to answer without it:
+  keep that name in step with the tool's.
 - The tools are the bot's own, not an extension's: `WithBrowser` adds them on
   the internal link agents get package tools through, for a session of a
   personal bot that isn't paused, whether or not its owner has
@@ -191,6 +194,12 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   the owner hides it or leaves the chat (`BrowserStatus` with `withRequests`). It
   doesn't count as watching (`glance`): a chat left open must not let a bot go
   on with a protected site. A native app shows no screen (`showsScreen`).
+- A site off the owner's list is asked for where the owner is: the step answers
+  `StepEnd::WaitsForSite` and `proposals::ask_for_site` puts one card per site in
+  the bot's chat, five at most. A conversation is told the answer once
+  (`agent_session_id`, `told_at`); a run is refused and goes on without the site.
+  Applying the card adds the site as the owner in person
+  (`BotSiteChanges::allow_site`), so it meets the same checks as in the profile.
 - Pausing or deleting a bot, removing a site and revoking a login close its
   browsers at once (`OpenBrowsers`). What fails then is caught by `look_after`
   for a pause, by the deletion's retries, and by the engine's own check before
@@ -255,6 +264,20 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
 - A bot's own initiative (`initiative`) isn't a routine. What it can't do is
   decided by its toolset (`READ_TOOLS` in the harness's
   `scheduling/initiative.rs`), never by action modes: add only tools that read.
+  It looks once a day and after events, as its owner's plan says
+  (`initiative/settings.rs`): what kinds it may bring, in which hours, how many
+  looks a day.
+- Events are the owner's notifications (`initiative_consumer.rs`), so what Rox
+  doesn't tell the owner starts nothing, and neither does a bot's own message.
+  Only the item's id waits (`bot_initiative_signal`), never what it says. A new
+  notification type starts a look only once `SignalKind::of_notification` lists
+  it.
+- Only a person widens the plan; a program may only turn the initiative off. A
+  new way to start a look is off for bots that were on before it (`on_events` in
+  the migration's defaults).
+- Each look spends from the owner's daily limit and stops at its warning. Keep
+  the rest between looks and the daily count: without them a busy inbox starts
+  a model run every few minutes.
 - Before a run does something outside Macro, call `RunLog::record_external_action`:
   a repeat of that firing then fails instead of doing it twice.
 

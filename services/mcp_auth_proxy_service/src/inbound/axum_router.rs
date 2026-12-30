@@ -40,8 +40,7 @@ use crate::domain::{
 /// The header the load balancer appends each caller's address to.
 const X_FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 
-const INVALID_REDIRECT_URI: &str =
-    "redirect_uri must be an https URL or an http URL on a loopback address";
+const INVALID_REDIRECT_URI: &str = "redirect_uri must be an https URL, an http URL on a loopback address, or a supported IDE scheme";
 
 /// Health check handler for ALB.
 async fn health() -> &'static str {
