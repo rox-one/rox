@@ -8,7 +8,7 @@ use rox_kms::{
     ContextKey, EncryptionContext, EnvelopeCipher, Kms, KmsKeyId, Plaintext, Purpose,
     SchemeVersion, SealedEnvelope, SecretString,
 };
-use sqlx::{PgPool, types::Json};
+use sqlx::{PgPool, Postgres, Transaction, types::Json};
 use uuid::Uuid;
 
 /// Encrypted, generation-bound app-password box. Host must supply a dedicated
@@ -130,6 +130,45 @@ fn changed(count: u64) -> Result<(), Error> {
         Err(Error::Changed)
     }
 }
+/// SQL condition: the account of the owner of connection `c` may be worked for.
+/// Closing or suspending an account leaves its connections and their schedule.
+macro_rules! owner_open {
+    () => {
+        "NOT EXISTS (
+            SELECT 1 FROM account_user_links link JOIN accounts account ON account.id=link.account_id
+            WHERE (link.user_profile_id=c.owner_user_id OR link.rox_user_id=c.owner_uuid)
+              AND account.status IN ('closed','suspended'))"
+    };
+}
+pub(crate) use owner_open;
+
+/// Erase the local copy of the events of a connection, or of one of its
+/// calendars, and the text of its unfinished writes. Every reader asks for the
+/// generation they belong to, so once that moves on no one can use them. The
+/// caller holds the connection's row.
+pub(crate) async fn erase_events(
+    tx: &mut Transaction<'_, Postgres>,
+    connection: Uuid,
+    collection: Option<Uuid>,
+) -> Result<(), Error> {
+    sqlx::query(
+        "DELETE FROM calendar_independent_resources r USING calendar_independent_collections k WHERE k.id=r.collection_id AND k.connection_id=$1 AND ($2::uuid IS NULL OR k.id=$2)",
+    )
+    .bind(connection)
+    .bind(collection)
+    .execute(&mut **tx)
+    .await
+    .map_err(unavailable)?;
+    sqlx::query(
+        "UPDATE calendar_independent_write_intents SET status='expired',payload=NULL,lease_id=NULL,lease_until=NULL,updated_at=now() WHERE connection_id=$1 AND ($2::uuid IS NULL OR collection_id=$2) AND status IN ('pending','in_flight','uncertain')",
+    )
+    .bind(connection)
+    .bind(collection)
+    .execute(&mut **tx)
+    .await
+    .map_err(unavailable)?;
+    Ok(())
+}
 impl<K: Kms> PgICloudConnections<K> {
     /// Construct with a dedicated encryption key. No network request is made.
     pub fn new(db: PgPool, kms: K, key: KmsKeyId) -> Self {
@@ -208,14 +247,14 @@ impl<K: Kms> PgICloudConnections<K> {
         scope: &IndependentConnectionScope,
     ) -> Result<ICloudCredentials, Error> {
         scope.validate()?;
-        let (login, sealed): (String, Json<SealedEnvelope>) = sqlx::query_as(
+        let (login, sealed): (String, Json<SealedEnvelope>) = sqlx::query_as(concat!(
             r#"
           SELECT c.login,c.sealed_app_password FROM calendar_independent_connections c
           JOIN "User" u ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
           WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
-            AND c.provider='icloud_caldav' AND c.status='active' AND NOT COALESCE(u."isAgent",false)
-        "#,
-        )
+            AND c.provider='icloud_caldav' AND c.status='active' AND NOT COALESCE(u."isAgent",false) AND "#,
+            owner_open!()
+        ))
         .bind(scope.connection)
         .bind(scope.owner)
         .bind(&scope.actor)
@@ -225,12 +264,11 @@ impl<K: Kms> PgICloudConnections<K> {
         .map_err(unavailable)?
         .ok_or(Error::Changed)?;
         let password = self.cipher.open(scope, &sealed.0).await?;
-        let still_active:bool=sqlx::query_scalar(r#"
+        let still_active:bool=sqlx::query_scalar(concat!(r#"
           SELECT EXISTS(SELECT 1 FROM calendar_independent_connections c JOIN "User" u
             ON u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid
           WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
-            AND c.provider='icloud_caldav' AND c.status='active' AND NOT COALESCE(u."isAgent",false))
-        "#).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(scope.generation)
+            AND c.provider='icloud_caldav' AND c.status='active' AND NOT COALESCE(u."isAgent",false) AND "#, owner_open!(), ")")).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(scope.generation)
           .fetch_one(&self.db).await.map_err(unavailable)?;
         if !still_active {
             return Err(Error::Changed);
@@ -263,10 +301,11 @@ impl<K: Kms> PgICloudConnections<K> {
         changed(count)?;
         sqlx::query("UPDATE calendar_independent_collections SET lease_id=NULL,lease_until=NULL,write_lease_id=NULL,write_lease_until=NULL,can_create=false,can_update=false,can_delete=false,privilege_generation=privilege_generation+1,reconcile_pending=false,next_due_at=now(),last_synced_at=NULL,last_query_start=NULL,last_query_end=NULL,last_query_generation=NULL WHERE connection_id=$1")
           .bind(scope.connection).execute(&mut *tx).await.map_err(unavailable)?;
+        erase_events(&mut tx, scope.connection, None).await?;
         tx.commit().await.map_err(unavailable)?;
         Ok(next)
     }
-    /// Local disconnect: immediately fence and erase credentials. Never issue
+    /// Local disconnect: immediately fence and erase credentials and events. Never issue
     /// DELETEs or mutate the remote Apple calendar.
     pub async fn disconnect(
         &self,
@@ -287,14 +326,17 @@ impl<K: Kms> PgICloudConnections<K> {
         status: &str,
     ) -> Result<IndependentConnectionScope, Error> {
         let next = scope.next_generation()?;
+        let mut tx = self.db.begin().await.map_err(unavailable)?;
         let count=sqlx::query(r#"
           UPDATE calendar_independent_connections c SET generation=$5,status=$6,sealed_app_password=NULL,updated_at=now()
           FROM "User" u WHERE c.id=$1 AND c.owner_uuid=$2 AND c.owner_user_id=$3 AND c.generation=$4
             AND c.provider='icloud_caldav' AND (c.status='active' OR ($6='disconnected' AND c.status='reauth_required'))
             AND u.id=c.owner_user_id AND u.rox_user_id=c.owner_uuid AND NOT COALESCE(u."isAgent",false)
         "#).bind(scope.connection).bind(scope.owner).bind(&scope.actor).bind(scope.generation)
-          .bind(next.generation).bind(status).execute(&self.db).await.map_err(unavailable)?.rows_affected();
+          .bind(next.generation).bind(status).execute(&mut *tx).await.map_err(unavailable)?.rows_affected();
         changed(count)?;
+        erase_events(&mut tx, scope.connection, None).await?;
+        tx.commit().await.map_err(unavailable)?;
         Ok(next)
     }
 }

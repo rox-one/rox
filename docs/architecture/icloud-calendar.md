@@ -70,7 +70,10 @@ without holding a database transaction; commit locks and independently
 rechecks owner, connection generation, selection generation, exact nonce and
 live lease. It only upserts ETag/raw ICS (batch size capped by response bounds).
 An empty result does not delete anything. Reconnect clears stale leases, local
-disconnect fences every later cache commit. No sync token or complete-snapshot
+disconnect fences every later cache commit. Disconnect, reconnect and a rejected
+app password erase the connection's cached events and the text of its unfinished
+writes in the same transaction, and unselecting a calendar erases that calendar's;
+Apple keeps its events and a later read fetches them again. No sync token or complete-snapshot
 deletion is implemented; no legacy calendar event/outbox is written. A later
 projection must parse ICS and enforce owner-only reads; runtime UI/worker rollout
 remains disabled until those paths are actually integrated and tested.
@@ -110,7 +113,12 @@ leased durably and an eight-request per-process semaphore bounds discovery.
 Credential DTOs are redacted/non-Debug, app-password storage zeroized on drop.
 New connections verify actual Apple principal/home; no auto-selection.
 Owner selection and explicit sync remain generation fenced, background due
-work polls selected calendars and uses the same durable lease. The read-only
+work polls selected calendars and uses the same durable lease. An explicit sync
+needn't wait for the schedule: it is admitted a minute after the last complete
+read, and after one recorded as failed or unfinished when the next read is due.
+A read cut off before it is recorded holds the calendar for its 90-second lease. The
+calendar of a closed or suspended account is neither read nor written, and such
+an account can't connect one. The read-only
 events response contains local UI-only IDs, not underlying hrefs or legacy
 mutations. Unreadable resource count and explicit HTTP failures prevent false
 empty-success behavior. No public sharing, agent access, reminders, invites,
