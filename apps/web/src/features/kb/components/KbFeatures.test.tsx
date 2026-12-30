@@ -453,6 +453,42 @@ describe('KbSmartRulesManager', () => {
     expect(rules()).toHaveLength(0);
   });
 
+  it('keeps the form when a rule was not saved and offers to reload rules', async () => {
+    const user = userEvent.setup();
+    let retries = 0;
+
+    render(() => (
+      <KbSmartRulesManager
+        databaseId="db-1"
+        groups={SAMPLE_GROUPS}
+        routines={[]}
+        rules={[]}
+        loadFailed
+        onRetryLoad={() => {
+          retries += 1;
+        }}
+        onCreateRule={() => Promise.reject(new Error('refused'))}
+        onToggleRule={() => {}}
+        onRunRule={() => {}}
+        onDeleteRule={() => {}}
+      />
+    ));
+
+    expect(screen.queryByTestId('kb-smart-rules-empty')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retries).toBe(1);
+
+    const name = screen.getByTestId('kb-smart-rule-name-input');
+    await user.type(name, 'Weekly sweep');
+    await user.type(screen.getByTestId('kb-smart-rule-tags-input'), 'swept');
+    await user.click(screen.getByTestId('kb-smart-rule-create-submit'));
+
+    expect(
+      await screen.findByTestId('kb-smart-rule-validation-error')
+    ).toBeTruthy();
+    expect(name).toHaveProperty('value', 'Weekly sweep');
+  });
+
   it('sends the chosen interval only for scheduled rules', async () => {
     const user = userEvent.setup();
     const drafts: Parameters<

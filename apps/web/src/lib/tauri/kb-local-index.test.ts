@@ -144,6 +144,50 @@ describe('kb-local-index desktop bridge', () => {
     });
   });
 
+  it('syncs the other files when one is refused, and gives up on a dead server', async () => {
+    const kb = fakeKb();
+    const refused = new Error('too large');
+    const createRecord: KbLocalFolderSyncDeps['createRecord'] = (command) =>
+      command.fileName === 'huge.md'
+        ? Promise.reject(refused)
+        : kb.deps.createRecord(command);
+    const records: KbLocalFolderRecords = {};
+
+    const summary = await syncKbLocalFolderDeltas(
+      [delta('added', 'huge.md', 'sha-h'), delta('added', 'ok.md', 'sha-ok')],
+      records,
+      { ...kb.deps, createRecord }
+    );
+    expect(summary).toEqual({
+      added: 1,
+      modified: 0,
+      removed: 0,
+      error: refused,
+    });
+    expect(Object.keys(records)).toEqual(['ok.md']);
+
+    let calls = 0;
+    let stored = 0;
+    await syncKbLocalFolderDeltas(
+      Array.from({ length: 50 }, (_, i) => delta('added', `${i}.md`, `s${i}`)),
+      {},
+      {
+        ...kb.deps,
+        createRecord: () => {
+          calls += 1;
+          return calls === 1
+            ? Promise.resolve({ id: 'doc-first' })
+            : Promise.reject(new Error('offline'));
+        },
+        onProgress: () => {
+          stored += 1;
+        },
+      }
+    );
+    expect(calls).toBe(21);
+    expect(stored).toBe(20);
+  });
+
   it('reconciles a full snapshot, removing records whose files disappeared', async () => {
     const kb = fakeKb();
     const records: KbLocalFolderRecords = {

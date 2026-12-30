@@ -20,8 +20,29 @@ import { storageServiceClient } from '@service-storage/client';
 import { createSignal } from 'solid-js';
 import { invalidateKbAll } from '../queries/use-kb';
 
+const PREVIEW_BATCH = 100;
+
 /** KB API calls the local folder sync writes through. */
-export const kbLocalFolderSyncDeps: KbLocalFolderSyncDeps = {
+export const kbLocalFolderSyncDeps: KbLocalFolderAccountDeps = {
+  async recordOwnership(accountId, documentIds) {
+    const readable = new Set<string>();
+    let mine = 0;
+    let others = 0;
+    for (let i = 0; i < documentIds.length; i += PREVIEW_BATCH) {
+      const { previews } = await throwOnErr(() =>
+        storageServiceClient.getBatchDocumentPreviews({
+          document_ids: documentIds.slice(i, i + PREVIEW_BATCH),
+        })
+      );
+      for (const preview of previews) {
+        if (preview.type === 'does_not_exist') continue;
+        if (preview.type === 'access') readable.add(preview.document_id);
+        if (preview.type === 'access' && preview.owner === accountId) mine += 1;
+        else others += 1;
+      }
+    }
+    return { readable, mine, others };
+  },
   createRecord: (command) =>
     throwOnErr(() => storageServiceClient.kb.createRecord(command)),
   async updateRecordContent(documentId, content) {
@@ -43,6 +64,17 @@ export const kbLocalFolderSyncDeps: KbLocalFolderSyncDeps = {
   },
 };
 
+export interface KbLocalFolderAccountDeps extends KbLocalFolderSyncDeps {
+  /**
+   * The records the account can open, how many it owns and how many belong to
+   * others; rejects when that could not be learned.
+   */
+  recordOwnership: (
+    accountId: string,
+    documentIds: string[]
+  ) => Promise<{ readable: ReadonlySet<string>; mine: number; others: number }>;
+}
+
 function changedAny(summary: KbLocalFolderSyncSummary): boolean {
   return summary.added + summary.modified + summary.removed > 0;
 }
@@ -56,12 +88,15 @@ export interface KbLocalFolderTarget {
 const TARGET_STORAGE_PREFIX = 'kb-local-index-target:';
 
 /**
- * Keeps KB records in step with the desktop app's watched local folders.
+ * Keeps one account's KB records in step with the local folders it added. The
+ * desktop app watches folders for the whole computer, so those another account
+ * added are neither listed nor synced here.
  * One instance is shared by every mounted KB view; syncs run one at a time so
  * a watcher burst never creates the same file twice.
  */
 export function createKbLocalFolderSync(
-  deps: KbLocalFolderSyncDeps,
+  accountId: string,
+  deps: KbLocalFolderAccountDeps,
   storage: () => Storage = () => localStorage
 ) {
   const [folders, setFolders] = createSignal<KbLocalFolderSummary[]>([]);
@@ -82,9 +117,61 @@ export function createKbLocalFolderSync(
     return run;
   }
 
+  const accountKey = (folderId: string) => `${accountId}:${folderId}`;
+  const targetKey = (folderId: string) =>
+    `${TARGET_STORAGE_PREFIX}${accountKey(folderId)}`;
+
+  /**
+   * Whether this account added the folder. One saved before entries named an
+   * account goes to the account that owns most of its records: the others got
+   * theirs by signing in on the same computer.
+   */
+  async function ownsFolder(folderId: string): Promise<boolean> {
+    if (storage().getItem(targetKey(folderId)) !== null) return true;
+    const ownerlessTarget = `${TARGET_STORAGE_PREFIX}${folderId}`;
+    const target = storage().getItem(ownerlessTarget);
+    if (target === null) return false;
+    const { mine, others } = await takeOverRecords(folderId);
+    if (mine < others) return false;
+    storage().setItem(targetKey(folderId), target);
+    storage().removeItem(ownerlessTarget);
+    return true;
+  }
+
+  /**
+   * Start the account's record map from the one saved without an account, so
+   * that files with a record it can open are not saved twice. The old map stays
+   * for the other accounts.
+   */
+  async function takeOverRecords(folderId: string) {
+    const records = loadKbLocalFolderRecords(folderId, storage());
+    const ownership = await deps.recordOwnership(
+      accountId,
+      Object.values(records).map((record) => record.documentId)
+    );
+    const readable = Object.entries(records).filter(([, record]) =>
+      ownership.readable.has(record.documentId)
+    );
+    saveKbLocalFolderRecords(
+      accountKey(folderId),
+      Object.fromEntries(readable),
+      storage()
+    );
+    return ownership;
+  }
+
+  function anotherAccountHas(folderId: string): boolean {
+    return Object.keys(storage()).some(
+      (key) =>
+        key.startsWith(TARGET_STORAGE_PREFIX) &&
+        key.endsWith(folderId) &&
+        key !== targetKey(folderId)
+    );
+  }
+
   function loadTarget(folderId: string): KbLocalFolderTarget {
     try {
-      const raw = storage().getItem(`${TARGET_STORAGE_PREFIX}${folderId}`);
+      const raw = storage().getItem(targetKey(folderId));
       return raw ? (JSON.parse(raw) as KbLocalFolderTarget) : {};
     } catch {
       return {};
@@ -98,13 +185,17 @@ export function createKbLocalFolderSync(
       folderDeps: KbLocalFolderSyncDeps
     ) => Promise<KbLocalFolderSyncSummary>
   ): Promise<KbLocalFolderSyncSummary> {
-    const records = loadKbLocalFolderRecords(folderId, storage());
-    try {
-      return await sync(records, { ...deps, ...loadTarget(folderId) });
-    } finally {
-      // Persist the records written before a failure so a retry skips them.
-      saveKbLocalFolderRecords(folderId, records, storage());
-    }
+    const records = loadKbLocalFolderRecords(accountKey(folderId), storage());
+    const save = () =>
+      saveKbLocalFolderRecords(accountKey(folderId), records, storage());
+    const summary = await sync(records, {
+      ...deps,
+      ...loadTarget(folderId),
+      onProgress: save,
+    });
+    save();
+    if (changedAny(summary)) await invalidateKbAll();
+    return summary;
   }
 
   function upsertFolder(summary: KbLocalFolderSummary) {
@@ -116,38 +207,54 @@ export function createKbLocalFolderSync(
 
   function applyChange(result: KbLocalFolderScanResult) {
     return enqueue(async () => {
+      if (!(await ownsFolder(result.summary.folderId))) return;
       upsertFolder(result.summary);
-      const summary = await applyToFolder(
+      const { error } = await applyToFolder(
         result.summary.folderId,
         (records, folderDeps) =>
           syncKbLocalFolderDeltas(result.deltas, records, folderDeps)
       );
-      if (changedAny(summary)) await invalidateKbAll();
-      return summary;
+      if (error) throw error;
     });
   }
 
   function reconcileAll() {
     return enqueue(async () => {
-      const registered = await listKbLocalFolders();
-      setFolders(registered);
-      let changed = false;
-      for (const folder of registered) {
-        const snapshot = await listKbLocalFolderFiles(folder.folderId);
-        if (!snapshot) continue;
-        const summary = await applyToFolder(
-          folder.folderId,
-          (records, folderDeps) =>
-            reconcileKbLocalFolder(snapshot, records, folderDeps)
-        );
-        changed ||= changedAny(summary);
+      const owned: KbLocalFolderSummary[] = [];
+      const errors: unknown[] = [];
+      for (const folder of await listKbLocalFolders()) {
+        try {
+          if (await ownsFolder(folder.folderId)) owned.push(folder);
+        } catch (error) {
+          errors.push(error);
+        }
       }
-      if (changed) await invalidateKbAll();
+      setFolders(owned);
+      for (const folder of owned) {
+        try {
+          const snapshot = await listKbLocalFolderFiles(folder.folderId);
+          if (!snapshot) continue;
+          const { error } = await applyToFolder(
+            folder.folderId,
+            (records, folderDeps) =>
+              reconcileKbLocalFolder(snapshot, records, folderDeps)
+          );
+          if (error) errors.push(error);
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      if (errors.length > 0) throw errors[0];
     });
   }
 
-  /** Subscribe to watcher reports and reconcile edits made while unmounted. */
-  async function start(): Promise<() => void> {
+  /**
+   * Subscribe to watcher reports and reconcile edits made while unmounted. A
+   * failed reconcile goes to `onReconcileError` and keeps the subscription.
+   */
+  async function start(
+    onReconcileError: (error: unknown) => void
+  ): Promise<() => void> {
     users += 1;
     if (!listening) {
       listening = listenKbLocalIndexChanges((result) => {
@@ -162,7 +269,7 @@ export function createKbLocalFolderSync(
         users -= 1;
         throw error;
       }
-      await reconcileAll();
+      await reconcileAll().catch(onReconcileError);
     }
     let stopped = false;
     return () => {
@@ -177,33 +284,33 @@ export function createKbLocalFolderSync(
   }
 
   /** Pick a folder, index it in place and create a record per file. */
-  async function addFolder(
-    target: KbLocalFolderTarget = {}
-  ): Promise<KbLocalFolderSyncSummary | null> {
+  async function addFolder(target: KbLocalFolderTarget = {}): Promise<void> {
     const result = await pickKbLocalFolder();
-    if (!result) return null;
-    return await enqueue(async () => {
+    if (!result) return;
+    await enqueue(async () => {
       const { folderId } = result.summary;
+      if (!(await ownsFolder(folderId))) await takeOverRecords(folderId);
+      storage().setItem(targetKey(folderId), JSON.stringify(target));
       upsertFolder(result.summary);
-      storage().setItem(
-        `${TARGET_STORAGE_PREFIX}${folderId}`,
-        JSON.stringify(target)
-      );
-      const summary = await applyToFolder(folderId, (records, folderDeps) =>
+      const { error } = await applyToFolder(folderId, (records, folderDeps) =>
         syncKbLocalFolderDeltas(result.deltas, records, folderDeps)
       );
-      await invalidateKbAll();
-      return summary;
+      if (error) throw error;
     });
   }
 
-  /** Stop indexing a folder; its records stay in the KB, files are untouched. */
+  /**
+   * Stop syncing a folder; its records stay in the KB, files are untouched. The
+   * desktop app goes on watching it while another account has it.
+   */
   function removeFolder(folderId: string): Promise<boolean> {
     return enqueue(async () => {
-      const removed = await unregisterKbLocalFolder(folderId);
+      const removed =
+        anotherAccountHas(folderId) ||
+        (await unregisterKbLocalFolder(folderId));
       if (removed) {
-        clearKbLocalFolderRecords(folderId, storage());
-        storage().removeItem(`${TARGET_STORAGE_PREFIX}${folderId}`);
+        clearKbLocalFolderRecords(accountKey(folderId), storage());
+        storage().removeItem(targetKey(folderId));
         setFolders((current) =>
           current.filter((folder) => folder.folderId !== folderId)
         );
@@ -225,10 +332,13 @@ export function createKbLocalFolderSync(
 
 export type KbLocalFolderSync = ReturnType<typeof createKbLocalFolderSync>;
 
-let shared: KbLocalFolderSync | undefined;
+const shared = new Map<string, KbLocalFolderSync>();
 
-/** Shared desktop folder sync used by the KB views. */
-export function kbLocalFolderSync(): KbLocalFolderSync {
-  shared ??= createKbLocalFolderSync(kbLocalFolderSyncDeps);
-  return shared;
+/** The account's desktop folder sync, shared by the KB views. */
+export function kbLocalFolderSync(accountId: string): KbLocalFolderSync {
+  const existing = shared.get(accountId);
+  if (existing) return existing;
+  const created = createKbLocalFolderSync(accountId, kbLocalFolderSyncDeps);
+  shared.set(accountId, created);
+  return created;
 }

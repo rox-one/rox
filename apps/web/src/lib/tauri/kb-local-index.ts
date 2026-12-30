@@ -45,6 +45,8 @@ export interface KbLocalFolderSyncSummary {
   added: number;
   modified: number;
   removed: number;
+  /** First failure, when some files could not be synced. */
+  error?: unknown;
 }
 
 function isMissingNativeCommandError(error: unknown): boolean {
@@ -101,14 +103,25 @@ export interface KbLocalFolderSyncDeps {
     content: string
   ) => Promise<boolean>;
   deleteRecord: (documentId: string) => Promise<void>;
+  /** Called now and then with `records` up to date, so they can be stored. */
+  onProgress?: () => void;
   databaseId?: string;
   groupId?: string;
 }
 
 /**
+ * Failures in a row after which a sync stops: the server is likely
+ * unavailable.
+ */
+const MAX_FAILURES_IN_A_ROW = 20;
+/** Synced files between two `onProgress` calls. */
+const PROGRESS_INTERVAL = 25;
+
+/**
  * Apply `added` / `modified` / `removed` deltas to the folder's KB records.
  * Unchanged files (same SHA-256 as their record) are skipped, so replaying a
- * full snapshot is idempotent. Mutates and returns `records`.
+ * full snapshot is idempotent. A file that fails is left for the next sync and
+ * does not hold back the others. Mutates `records`.
  */
 export async function syncKbLocalFolderDeltas(
   deltas: readonly KbLocalIndexDelta[],
@@ -118,8 +131,10 @@ export async function syncKbLocalFolderDeltas(
   let added = 0;
   let modified = 0;
   let removed = 0;
+  let error: unknown;
+  let failuresInARow = 0;
 
-  for (const delta of deltas) {
+  const applyDelta = async (delta: KbLocalIndexDelta) => {
     const existing = records[delta.relativePath];
     if (delta.kind === 'removed') {
       if (existing) {
@@ -127,10 +142,10 @@ export async function syncKbLocalFolderDeltas(
         delete records[delta.relativePath];
         removed += 1;
       }
-      continue;
+      return;
     }
     const file = delta.file;
-    if (!file || existing?.contentSha256 === file.contentSha256) continue;
+    if (!file || existing?.contentSha256 === file.contentSha256) return;
 
     const command = buildIndexedFileKbRecordCommand(file, {
       databaseId: deps.databaseId,
@@ -145,7 +160,7 @@ export async function syncKbLocalFolderDeltas(
     ) {
       existing.contentSha256 = file.contentSha256;
       modified += 1;
-      continue;
+      return;
     }
     const created = await deps.createRecord(command);
     records[delta.relativePath] = {
@@ -153,9 +168,26 @@ export async function syncKbLocalFolderDeltas(
       contentSha256: file.contentSha256,
     };
     added += 1;
+  };
+
+  for (const delta of deltas) {
+    const before = added + modified + removed;
+    try {
+      await applyDelta(delta);
+    } catch (failure) {
+      error ??= failure;
+      failuresInARow += 1;
+      deps.onProgress?.();
+      if (failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
+      continue;
+    }
+    const synced = added + modified + removed;
+    if (synced === before) continue;
+    failuresInARow = 0;
+    if (synced % PROGRESS_INTERVAL === 0) deps.onProgress?.();
   }
 
-  return { added, modified, removed };
+  return { added, modified, removed, error };
 }
 
 /**
