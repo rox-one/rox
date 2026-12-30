@@ -1,10 +1,13 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { errAsync, okAsync } from 'neverthrow';
 import { createRoot, createSignal } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { MyResponse, QuestionTally } from '../context/form-context';
 import type { SubmittedAnswer } from '../core/answers';
 import type { Poll } from '../core/tally';
 import { createPollVoting } from './create-poll-voting';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const poll: Poll = {
   question: {

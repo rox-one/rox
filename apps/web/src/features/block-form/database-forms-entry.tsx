@@ -4,6 +4,7 @@
  * over an existing table needs database Owner; editors and viewers keep
  * navigation to the forms that exist. Mounted only while forms are on.
  */
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
@@ -32,7 +33,10 @@ async function createFormOverTable(
   );
   if (created.isErr()) {
     const [failure] = created.error;
-    return `The form wasn’t created: ${failure?.refusal?.message ?? failure?.message ?? 'try again'}`;
+    const reason = failure?.refusal?.message ?? failure?.message;
+    return reason
+      ? t('formEditor.formNotCreated', { reason })
+      : t('formEditor.formNotCreatedRetry');
   }
   open(created.value.form.id);
   return undefined;
@@ -53,17 +57,14 @@ export function DatabaseFormEditors(props: { databaseId: string }) {
   return (
     <Show when={listed().length > 0}>
       <div class="flex flex-col gap-1.5 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) px-3 py-2 text-xs text-ink-muted">
-        <p>
-          Editors of these forms can also edit this database, its rows and
-          columns. Change who edits a form in its sharing.
-        </p>
+        <p>{t('formEditor.databaseEditorsHint')}</p>
         <ul class="flex flex-wrap gap-1.5">
           <For each={listed()}>
             {(form) => (
               <li>
                 <button
                   type="button"
-                  aria-label={`${form.name} sharing`}
+                  aria-label={t('formEditor.formSharing', { name: form.name })}
                   class="inline-flex items-center gap-1 rounded-full border border-edge-muted px-2 py-0.5 text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-edge-focus"
                   onClick={() => openSharing(form.id)}
                 >
@@ -108,7 +109,7 @@ function DatabaseFormsMenu(props: {
       {
         databaseId: props.databaseId,
         tableId: props.tableId,
-        name: `${props.tableName} form`,
+        name: t('formEditor.formOfTable', { table: props.tableName }),
       },
       (formId) => replaceOrInsertSplit({ type: 'form', id: formId })
     );
@@ -124,12 +125,14 @@ function DatabaseFormsMenu(props: {
           fallback={
             <Show
               when={!forms.isPending}
-              fallback={<Skeleton.Row label="Loading forms" />}
+              fallback={
+                <Skeleton.Row label={t('databaseEditor.loadingForms')} />
+              }
             >
               <Dropdown.Item disabled>
                 {forms.isError
-                  ? 'Could not load forms'
-                  : 'No forms for this table'}
+                  ? t('formEditor.formsFailed')
+                  : t('formEditor.noForms')}
               </Dropdown.Item>
             </Show>
           }
@@ -140,14 +143,16 @@ function DatabaseFormsMenu(props: {
             onSelect={() => fireAndForget(createFromTable(), 'database-forms')}
           >
             <ClipboardText class="size-4 text-violet" aria-hidden="true" />
-            {creating() ? 'Creating form…' : 'New form'}
+            {creating()
+              ? t('formEditor.creatingForm')
+              : t('formEditor.newForm')}
           </Dropdown.Item>
         </Show>
       }
     >
       <Dropdown.Group>
         <Dropdown.GroupLabel>
-          Forms writing to {props.tableName}
+          {t('formEditor.formsWritingTo', { table: props.tableName })}
         </Dropdown.GroupLabel>
         <For each={onTable()}>
           {(form) => (
@@ -159,7 +164,9 @@ function DatabaseFormsMenu(props: {
               <ClipboardText class="size-4 text-violet" />
               <span class="flex-1 truncate">{form.name}</span>
               <span class="text-xs text-ink-muted">
-                {form.status === 'closed' ? 'Closed' : 'Open'}
+                {form.status === 'closed'
+                  ? t('formEditor.closedLine')
+                  : t('formEditor.openLine')}
               </span>
             </Dropdown.Item>
           )}
@@ -186,7 +193,7 @@ export function DatabaseFormsEntry(props: {
         <DatabaseFormsMenu
           databaseId={props.databaseId}
           tableId={tableId}
-          tableName={props.tableName ?? 'Table'}
+          tableName={props.tableName ?? t('formEditor.tableFallback')}
           canCreate={props.canCreate}
         />
       )}

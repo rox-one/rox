@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { AudiencePanel } from './audience-panel';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 

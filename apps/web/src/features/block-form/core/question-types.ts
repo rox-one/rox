@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import type {
   FormColumnKind,
@@ -28,10 +29,30 @@ export type QuestionTypeId =
 
 /** Shared categories for the question palette and type menus. */
 export const QUESTION_TYPE_GROUPS = [
-  { id: 'text', label: 'Text & files' },
-  { id: 'choices', label: 'Choices' },
-  { id: 'details', label: 'Numbers & dates' },
-  { id: 'linked', label: 'Linked items' },
+  {
+    id: 'text',
+    get label() {
+      return t('formEditor.groupText');
+    },
+  },
+  {
+    id: 'choices',
+    get label() {
+      return t('formEditor.groupChoices');
+    },
+  },
+  {
+    id: 'details',
+    get label() {
+      return t('formEditor.groupDetails');
+    },
+  },
+  {
+    id: 'linked',
+    get label() {
+      return t('formEditor.groupLinked');
+    },
+  },
 ] as const;
 
 /** What a type is stored as: a column kind and how it is asked. */
@@ -48,105 +69,135 @@ export type QuestionTypeChoice = {
 export const QUESTION_TYPE_CHOICES: readonly QuestionTypeChoice[] = [
   {
     id: 'short',
-    label: 'Short answer',
+    get label() {
+      return t('formEditor.typeShort');
+    },
     group: 'text',
     kind: { type: 'text' },
     widget: 'short',
   },
   {
     id: 'paragraph',
-    label: 'Paragraph',
+    get label() {
+      return t('formEditor.typeParagraph');
+    },
     group: 'text',
     kind: { type: 'text' },
     widget: 'paragraph',
   },
   {
     id: 'choice',
-    label: 'Multiple choice',
+    get label() {
+      return t('formEditor.typeChoice');
+    },
     group: 'choices',
     kind: { type: 'select', multi: false },
     widget: 'choice',
   },
   {
     id: 'checkboxes',
-    label: 'Checkboxes',
+    get label() {
+      return t('formEditor.typeCheckboxes');
+    },
     group: 'choices',
     kind: { type: 'select', multi: true },
     widget: 'checkboxes',
   },
   {
     id: 'dropdown',
-    label: 'Dropdown',
+    get label() {
+      return t('formEditor.typeDropdown');
+    },
     group: 'choices',
     kind: { type: 'select', multi: false },
     widget: 'dropdown',
   },
   {
     id: 'file',
-    label: 'File upload',
+    get label() {
+      return t('formEditor.typeFile');
+    },
     group: 'text',
     kind: { type: 'link' },
     widget: 'file',
   },
   {
     id: 'number',
-    label: 'Number',
+    get label() {
+      return t('formEditor.number');
+    },
     group: 'details',
     kind: { type: 'number' },
     widget: null,
   },
   {
     id: 'datetime',
-    label: 'Date & time',
+    get label() {
+      return t('formEditor.typeDateTime');
+    },
     group: 'details',
     kind: { type: 'date' },
     widget: 'datetime',
   },
   {
     id: 'date',
-    label: 'Date',
+    get label() {
+      return t('formEditor.typeDate');
+    },
     group: 'details',
     kind: { type: 'date' },
     widget: 'date',
   },
   {
     id: 'date-range',
-    label: 'Time range',
+    get label() {
+      return t('formEditor.typeDateRange');
+    },
     group: 'details',
     kind: { type: 'date_range' },
     widget: null,
   },
   {
     id: 'url',
-    label: 'Link',
+    get label() {
+      return t('formEditor.typeLink');
+    },
     group: 'text',
     kind: { type: 'link' },
     widget: 'url',
   },
   {
     id: 'checkbox',
-    label: 'Checkbox',
+    get label() {
+      return t('formEditor.typeCheckbox');
+    },
     group: 'choices',
     kind: { type: 'boolean' },
     widget: null,
   },
   {
     id: 'person',
-    label: 'Person',
+    get label() {
+      return t('formEditor.typePerson');
+    },
     group: 'linked',
     kind: { type: 'entity', target: 'USER', multi: false },
     widget: null,
   },
   {
     id: 'document',
-    label: 'Document',
+    get label() {
+      return t('formEditor.typeDocument');
+    },
     group: 'linked',
     kind: { type: 'entity', target: 'DOCUMENT', multi: false },
     widget: null,
   },
   {
     id: 'relation',
-    label: 'Database row',
+    get label() {
+      return t('formEditor.typeRow');
+    },
     group: 'linked',
     kind: 'pick-table',
     widget: null,
@@ -192,19 +243,32 @@ export function widgetFits(
   return widget === null || widgetsFor(kind).includes(widget);
 }
 
-const ENTITY_LABELS: Record<FormEntityKind, string> = {
-  USER: 'Person',
-  DOCUMENT: 'Document',
-  TASK: 'Task',
-  COMPANY: 'Company',
-  CONTACT: 'Contact',
-  CALL_RECORD: 'Call',
-  CHANNEL: 'Channel',
-  CHAT: 'Chat',
-  PROJECT: 'Project',
-  THREAD: 'Email thread',
-  CALENDAR_EVENT: 'Calendar event',
-  INITIATIVE: 'Initiative',
+/** What one, and several, of a kind are called; the app calls an initiative a project. */
+const ENTITY_LABELS: Record<
+  FormEntityKind,
+  { one: TranslationKey; many: TranslationKey }
+> = {
+  USER: { one: 'formEditor.typePerson', many: 'formEditor.typePeople' },
+  DOCUMENT: {
+    one: 'formEditor.typeDocument',
+    many: 'formEditor.typeDocuments',
+  },
+  TASK: { one: 'formEditor.typeTask', many: 'formEditor.typeTasks' },
+  COMPANY: { one: 'formEditor.typeCompany', many: 'formEditor.typeCompanies' },
+  CONTACT: { one: 'formEditor.typeContact', many: 'formEditor.typeContacts' },
+  CALL_RECORD: { one: 'formEditor.typeCall', many: 'formEditor.typeCalls' },
+  CHANNEL: { one: 'formEditor.typeChannel', many: 'formEditor.typeChannels' },
+  CHAT: { one: 'formEditor.typeChat', many: 'formEditor.typeChats' },
+  PROJECT: { one: 'formEditor.typeFolder', many: 'formEditor.typeFolders' },
+  THREAD: { one: 'formEditor.typeThread', many: 'formEditor.typeThreads' },
+  CALENDAR_EVENT: {
+    one: 'formEditor.typeEvent',
+    many: 'formEditor.typeEvents',
+  },
+  INITIATIVE: {
+    one: 'formEditor.typeProject',
+    many: 'formEditor.typeProjects',
+  },
 };
 
 /** The type a column and widget read as in the builder. */
@@ -249,11 +313,10 @@ export function questionTypeLabel(
   if (listed) return listed.label;
   return (
     match(kind)
-      .with({ type: 'select_number' }, () => 'Number dropdown')
-      .with({ type: 'tag' }, () => 'Tags')
-      .with(
-        { type: 'entity' },
-        ({ target, multi }) => `${ENTITY_LABELS[target]}${multi ? 's' : ''}`
+      .with({ type: 'select_number' }, () => t('formEditor.typeNumberDropdown'))
+      .with({ type: 'tag' }, () => t('formEditor.typeTags'))
+      .with({ type: 'entity' }, ({ target, multi }) =>
+        t(ENTITY_LABELS[target][multi ? 'many' : 'one'])
       )
       // Every other kind has a listed choice for each of its widgets.
       .with(
@@ -265,9 +328,9 @@ export function questionTypeLabel(
         { type: 'link' },
         { type: 'select' },
         { type: 'relation' },
-        () => 'Question'
+        () => t('formEditor.question')
       )
-      .exhaustive(() => 'Question')
+      .exhaustive(() => t('formEditor.question'))
   );
 }
 

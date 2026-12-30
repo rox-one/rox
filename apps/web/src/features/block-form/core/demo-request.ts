@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { SubmittedAnswer } from './answers';
 import type { FormCellValue } from './form-model';
 
@@ -130,17 +131,17 @@ export function demoAnswerProblem(
   if (answer?.type !== 'text' || !answer.value.trim()) return undefined;
   const value = answer.value;
   if (question === DEMO_WORK_EMAIL_QUESTION_ID && !demoEmailDomain(value))
-    return 'Enter a valid email address.';
+    return t('formEditor.validEmail');
   if (
     question === DEMO_NAME_QUESTION_ID &&
     new TextEncoder().encode(value.trim()).length > 200
   )
-    return 'Enter a shorter name.';
+    return t('formEditor.shorterName');
   if (
     question === DEMO_TOOLS_QUESTION_ID &&
     new TextEncoder().encode(value.trim()).length > 4000
   )
-    return 'Shorten your tools answer.';
+    return t('formEditor.shorterTools');
   return undefined;
 }
 

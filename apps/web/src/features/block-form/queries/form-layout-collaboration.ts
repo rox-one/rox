@@ -3,6 +3,7 @@
  * publishes it (`POST /forms/{id}/collaboration`), the sync service carries
  * it on the collab surface the form owns, under the form's own id.
  */
+import { t } from '@app/lib/i18n';
 import { getCollabSurfaceToken } from '@core/collab-surface/token';
 import { collaborateOnForm } from '@queries/storage/forms';
 import type { FormCollaboration } from '@service-storage/generated/schemas/formCollaboration';
@@ -31,7 +32,7 @@ async function collaborate(formId: string): Promise<FormCollaboration> {
   const result = await collaborateOnForm(formId);
   if (result.isErr())
     throw new Error(
-      result.error[0]?.message ?? 'The form couldn’t be opened for editing.'
+      result.error[0]?.message ?? t('formEditor.openForEditingFailed')
     );
   return result.value;
 }
@@ -41,32 +42,30 @@ export function flushFailureOf(error: unknown): FormWriteFailure {
   if (!(error instanceof FormFlushError))
     return {
       message:
-        error instanceof Error ? error.message : 'The form couldn’t be saved.',
+        error instanceof Error ? error.message : t('formEditor.saveFailed'),
     };
   return match(error.failure)
     .returnType<FormWriteFailure>()
     .with({ kind: 'not-ready' }, () => ({
-      message: 'The form isn’t open for editing yet.',
+      message: t('formEditor.notOpenYet'),
     }))
     .with({ kind: 'offline' }, () => ({
-      message: 'You’re offline. Your changes are kept on this device.',
+      message: t('formEditor.offlineKept'),
     }))
     .with({ kind: 'unsaved' }, () => ({
-      message:
-        'Some changes haven’t reached the server yet. They’re kept on this device.',
+      message: t('formEditor.unsavedKept'),
     }))
     .with({ kind: 'storage' }, () => ({
-      message:
-        'Your changes couldn’t be stored on this device. Keep this tab open until they’re saved.',
+      message: t('formEditor.unstored'),
     }))
     .with({ kind: 'publication' }, ({ message }) => ({
-      message: `Respondents still see the last valid version of this form. ${message}`,
+      message: t('formEditor.lastValidVersion', { problem: message }),
       refusal: 'invalid-layout',
     }))
     .with({ kind: 'publish-failed' }, () => ({
-      message: 'The form couldn’t be published. Try again.',
+      message: t('formEditor.publishFailed'),
     }))
-    .exhaustive(() => ({ message: 'The form couldn’t be saved.' }));
+    .exhaustive(() => ({ message: t('formEditor.saveFailed') }));
 }
 
 /** The form's shared layout for an editor; call under the editor's owner. */
@@ -82,14 +81,14 @@ export function createFormLayoutCollaboration(
       await collaborate(formId);
       // Editors only: the surface token checks the form's own access.
       token = await getCollabSurfaceToken(formId);
-      if (!token) throw new Error('This form’s editing session was refused.');
+      if (!token) throw new Error(t('formEditor.sessionRefused'));
     },
     publish: async () => {
       const published = await collaborate(formId);
       return { publicationError: publicationMessage(published) };
     },
     connect: () => {
-      if (!token) throw new Error('This form’s editing session was refused.');
+      if (!token) throw new Error(t('formEditor.sessionRefused'));
       return createCollabSurfaceSource(
         formId,
         token,

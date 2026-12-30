@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   err,
   errAsync,
@@ -7,7 +8,15 @@ import {
   ResultAsync,
 } from 'neverthrow';
 import { createRoot, createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type {
   FormColumnWrites,
   FormWriteFailure,
@@ -19,6 +28,8 @@ import {
   type FakeCollaboration,
 } from '../tests/fake-collaboration';
 import { createBuilder, uniqueColumnName } from './create-builder';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const NAME_COLUMN = 'column-name';
 const TEAM_COLUMN = 'column-team';

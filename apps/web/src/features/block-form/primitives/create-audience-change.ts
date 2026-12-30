@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type Accessor, createSignal } from 'solid-js';
 import type { FormContext } from '../context/form-context';
 import { audienceRefusal } from '../core/audience';
@@ -26,7 +27,7 @@ export function createAudienceChange(options: {
     setPending(false);
     if (result.isErr())
       options.notify.failure(
-        `Who can respond wasn’t saved: ${result.error.message}`
+        t('formEditor.audienceNotSaved', { reason: result.error.message })
       );
   }
   return { change, pending };

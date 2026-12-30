@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import { brokenRuleColumns } from './form-layout';
 import type {
@@ -39,7 +40,7 @@ export function answerProblem(
   mode: 'response' | 'preview' = 'response'
 ): string | undefined {
   if (!isAnswered(value)) {
-    return question.required ? 'This question is required.' : undefined;
+    return question.required ? t('formEditor.questionRequired') : undefined;
   }
   const single = match(column.kind)
     .with(
@@ -62,22 +63,20 @@ export function answerProblem(
     .exhaustive(() => false);
   return match(value)
     .with({ type: 'number' }, ({ value: number }) =>
-      Number.isFinite(number) ? undefined : 'Enter a number.'
+      Number.isFinite(number) ? undefined : t('formEditor.enterNumber')
     )
     .with({ type: 'date' }, ({ value: date }) =>
-      Number.isNaN(Date.parse(date)) ? 'Enter a valid date.' : undefined
+      Number.isNaN(Date.parse(date)) ? t('formEditor.validDate') : undefined
     )
     .with({ type: 'date_range' }, ({ value: { start, end } }) => {
       const startTime = Date.parse(start);
       const endTime = Date.parse(end);
       if (Number.isNaN(startTime) || Number.isNaN(endTime))
-        return 'Enter a valid start and end date.';
-      return endTime < startTime
-        ? 'The end date can’t be before the start date.'
-        : undefined;
+        return t('formEditor.validDates');
+      return endTime < startTime ? t('formEditor.endBeforeStart') : undefined;
     })
     .with({ type: 'link' }, ({ value: links }) => {
-      if (single && links.length > 1) return 'Give one link.';
+      if (single && links.length > 1) return t('formEditor.oneLink');
       return links.every(
         (link) =>
           isWebUrl(link) ||
@@ -86,19 +85,19 @@ export function answerProblem(
             link.startsWith('blob:'))
       )
         ? undefined
-        : 'Enter a full link starting with https://';
+        : t('formEditor.fullLink');
     })
     .with({ type: 'options' }, ({ value: references }) => {
-      if (single && references.length > 1) return 'Choose one option.';
+      if (single && references.length > 1) return t('formEditor.oneOption');
       const known = new Set(column.options.map((option) => option.id));
       return references.every(
         (reference) => 'id' in reference && known.has(reference.id)
       )
         ? undefined
-        : 'That option is no longer available.';
+        : t('formEditor.optionGone');
     })
     .with({ type: 'entities' }, ({ value: references }) =>
-      single && references.length > 1 ? 'Choose one.' : undefined
+      single && references.length > 1 ? t('formEditor.chooseOne') : undefined
     )
     .with(
       { type: 'text' },
@@ -107,7 +106,7 @@ export function answerProblem(
       { type: 'clear' },
       () => undefined
     )
-    .exhaustive(() => 'Update Rox to answer this question.');
+    .exhaustive(() => t('formEditor.updateToAnswer'));
 }
 
 /** Every problem with a section's answers, in question order. */

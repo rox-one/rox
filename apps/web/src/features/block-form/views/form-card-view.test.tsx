@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -6,12 +7,14 @@ import {
   within,
 } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FormContext, QuestionTally } from '../context/form-context';
 import { FormProvider } from '../context/form-context';
 import type { FormDetail } from '../core/form-model';
 import { createMockFormContext, MOCK_VIEWER_ID } from '../tests/mock-context';
 import { FormCardView } from './form-card-view';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 

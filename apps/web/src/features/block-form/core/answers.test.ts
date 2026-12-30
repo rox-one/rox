@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   answerProblem,
   answersOf,
@@ -18,6 +19,8 @@ import type {
   FormLayout,
   FormQuestion,
 } from './form-model';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const NAME = 'column-name';
 const TEAM = 'column-team';

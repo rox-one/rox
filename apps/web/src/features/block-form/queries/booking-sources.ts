@@ -1,6 +1,8 @@
 /** Native scheduling, as a form's booking step reads it. */
+
 import type { SchedulingProfile } from '@app/features/scheduling/core/types';
 import { schedulingKeys } from '@app/features/scheduling/queries/keys';
+import { t } from '@app/lib/i18n';
 import { thrownResultErrorHasCode, throwOnErr } from '@core/util/result';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import { schedulingClient } from '@service-email/scheduling';
@@ -90,7 +92,10 @@ export function createBookingLinksSource(
         teamName && teamProfile.isSuccess
           ? bookingLinksOf(teamProfile.data, teamName)
           : [];
-      return [...bookingLinksOf(personal.data, 'Personal'), ...shared];
+      return [
+        ...bookingLinksOf(personal.data, t('viewMenus.personal')),
+        ...shared,
+      ];
     },
     failure: () =>
       personal.isError ? loadFailureOf(personal.error) : undefined,

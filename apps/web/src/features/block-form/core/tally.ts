@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { FormColumn, FormDetail, FormQuestion } from './form-model';
 
 /** A poll: a form with exactly one choice question whose results respondents may see. */
@@ -54,6 +55,8 @@ export function pollBars(
 
 /** "19 votes · one vote each" or "4 votes · multiple answers". */
 export function pollSummary(responses: number, multi: boolean): string {
-  const votes = responses === 1 ? '1 vote' : `${responses} votes`;
-  return `${votes} · ${multi ? 'multiple answers' : 'one vote each'}`;
+  const votes = t('formEditor.votes', { count: responses });
+  return multi
+    ? t('formEditor.pollSummaryMulti', { votes })
+    : t('formEditor.pollSummarySingle', { votes });
 }

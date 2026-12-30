@@ -6,6 +6,7 @@
  * the share dialog agree with what the service answered.
  */
 
+import { t } from '@app/lib/i18n';
 import { SplitHeaderLeft } from '@components/app/split-layout/components/SplitHeader';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import {
@@ -121,7 +122,7 @@ function FormBlockContent(props: {
       }) === 'open'
     );
   };
-  const name = () => source.detail()?.form.name ?? 'Form';
+  const name = () => source.detail()?.form.name ?? t('formEditor.form');
   const headerProps: FormBlockHeaderProps = {
     formId,
     detail: source.detail,
@@ -211,12 +212,14 @@ function FormCardContent() {
           <Show
             when={source.failure()}
             fallback={
-              <Skeleton.Root label="Loading form">
+              <Skeleton.Root label={t('formEditor.loadingForm')}>
                 <Skeleton.Box radius="xl" class="h-24 w-full" />
               </Skeleton.Root>
             }
           >
-            <p class="p-3 text-sm text-ink-muted">This form isn’t available.</p>
+            <p class="p-3 text-sm text-ink-muted">
+              {t('formEditor.notAvailable')}
+            </p>
           </Show>
         }
       >

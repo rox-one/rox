@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Plus from '@icon/system/regular/plus.svg';
 import X from '@icon/system/regular/x.svg';
 import { Button, Checkbox, Input, TextField } from '@ui';
@@ -39,7 +40,7 @@ export function PollComposer(props: {
   return (
     <form
       class="flex max-h-[75dvh] min-h-0 flex-col"
-      aria-label="New poll"
+      aria-label={t('formEditor.newPoll')}
       onSubmit={(event) => {
         event.preventDefault();
         if (!ready() || props.pending) return;
@@ -57,16 +58,18 @@ export function PollComposer(props: {
         class="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pb-5"
       >
         <TextField value={question()} onChange={setQuestion}>
-          <TextField.Label>Question</TextField.Label>
+          <TextField.Label>{t('formEditor.question')}</TextField.Label>
           <TextField.Input
-            placeholder="What would you like to ask?"
+            placeholder={t('formEditor.pollQuestionPlaceholder')}
             maxlength={200}
             size="lg"
             class="h-11 bg-page text-sm"
           />
         </TextField>
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-2 text-sm font-medium text-ink">Options</legend>
+          <legend class="mb-2 text-sm font-medium text-ink">
+            {t('formEditor.options')}
+          </legend>
           <ul class="flex flex-col gap-2">
             <Index each={options()}>
               {(option, index) => (
@@ -75,8 +78,12 @@ export function PollComposer(props: {
                     ref={(element) => {
                       optionInputs[index] = element;
                     }}
-                    aria-label={`Option ${index + 1}`}
-                    placeholder={`Option ${index + 1}`}
+                    aria-label={t('formEditor.optionNumber', {
+                      number: index + 1,
+                    })}
+                    placeholder={t('formEditor.optionNumber', {
+                      number: index + 1,
+                    })}
                     value={option()}
                     aria-invalid={duplicates().has(index)}
                     aria-describedby={
@@ -94,8 +101,12 @@ export function PollComposer(props: {
                   />
                   <Show when={options().length > 2}>
                     <Button
-                      aria-label={`Remove option ${index + 1}`}
-                      tooltip={`Remove option ${index + 1}`}
+                      aria-label={t('formEditor.removeOptionNumber', {
+                        number: index + 1,
+                      })}
+                      tooltip={t('formEditor.removeOptionNumber', {
+                        number: index + 1,
+                      })}
                       type="button"
                       variant="ghost"
                       size="icon-sm"
@@ -119,7 +130,7 @@ export function PollComposer(props: {
               role="alert"
               class="text-xs text-failure-ink"
             >
-              Each option needs a different name.
+              {t('formEditor.optionNamesDiffer')}
             </p>
           </Show>
           <Button
@@ -133,36 +144,40 @@ export function PollComposer(props: {
             }}
           >
             <Plus class="size-4" />
-            Add option
+            {t('formEditor.addOption')}
           </Button>
         </fieldset>
         <div class="flex flex-col gap-3 border-t border-edge-divider pt-4">
           <Checkbox checked={multi()} onChange={setMulti}>
             <Checkbox.Control />
-            <Checkbox.Label class="text-sm">Multiple answers</Checkbox.Label>
+            <Checkbox.Label class="text-sm">
+              {t('formEditor.multipleAnswers')}
+            </Checkbox.Label>
           </Checkbox>
           <div class="flex flex-col gap-1.5">
             <Checkbox checked={shareResponses()} onChange={setShareResponses}>
               <Checkbox.Control />
               <Checkbox.Label class="text-sm">
-                Share responses with team
+                {t('formEditor.shareWithTeam')}
               </Checkbox.Label>
             </Checkbox>
             <p class="pl-6 text-xs leading-5 text-ink-muted">
               {shareResponses()
-                ? 'Everyone who can vote can also see each response.'
-                : 'Only you and other editors can open the Responses table.'}
+                ? t('formEditor.votersSeeResponses')
+                : t('formEditor.editorsSeeResponses')}
             </p>
           </div>
           <div class="flex flex-col gap-1.5">
             <Checkbox checked={anonymous()} onChange={setAnonymous}>
               <Checkbox.Control />
-              <Checkbox.Label class="text-sm">Anonymous</Checkbox.Label>
+              <Checkbox.Label class="text-sm">
+                {t('formEditor.anonymous')}
+              </Checkbox.Label>
             </Checkbox>
             <p class="pl-6 text-xs leading-5 text-ink-muted">
               {anonymous()
-                ? 'Nobody in Rox, you included, can see who voted for what. People can still only vote once, and can’t change their vote.'
-                : 'Each response names who voted.'}
+                ? t('formEditor.anonymousPollHint')
+                : t('formEditor.namedPollHint')}
             </p>
           </div>
         </div>
@@ -179,7 +194,7 @@ export function PollComposer(props: {
           size="sm"
           onClick={props.onCancel}
         >
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           type="submit"
@@ -188,7 +203,7 @@ export function PollComposer(props: {
           disabled={!ready() || props.pending}
           aria-busy={props.pending}
         >
-          {props.pending ? 'Posting…' : 'Post poll'}
+          {props.pending ? t('formEditor.posting') : t('formEditor.postPoll')}
         </Button>
       </div>
     </form>

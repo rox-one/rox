@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import UsersThree from '@icon/system/regular/users-three.svg';
 import { Button, Input, ToggleSwitch, Tooltip } from '@ui';
@@ -58,16 +59,16 @@ export function ShareTabView(props: {
 
   async function moveToTrash() {
     const confirmed = await context.confirm({
-      title: `Move “${form().name}” to the trash?`,
-      body: 'It stops taking responses. Its database and every response row stay where they are.',
-      confirmLabel: 'Move to trash',
+      title: t('formEditor.trashTitle', { name: form().name }),
+      body: t('formEditor.trashBody'),
+      confirmLabel: t('formEditor.moveToTrash'),
       tone: 'danger',
     });
     if (!confirmed) return;
     const result = await context.trashForm(form().id);
     if (result.isErr()) {
       context.notify.failure(
-        `The form wasn’t moved to the trash: ${result.error.message}`
+        t('formEditor.formNotTrashed', { reason: result.error.message })
       );
       return;
     }
@@ -75,12 +76,12 @@ export function ShareTabView(props: {
     props.onTrashed();
   }
 
-  async function update(patch: FormMetadataPatch, what: string) {
+  async function update(patch: FormMetadataPatch, refused: TranslationKey) {
     setPending(true);
     const result = await updateMetadata(form().id, patch);
     setPending(false);
     if (result.isErr())
-      context.notify.failure(`${what} wasn’t saved: ${result.error.message}`);
+      context.notify.failure(t(refused, { reason: result.error.message }));
   }
 
   const audience = createAudienceChange({
@@ -98,7 +99,7 @@ export function ShareTabView(props: {
             canChange={isOwner()}
             respondLink={props.respondLink}
             onCopyFailure={() =>
-              context.notify.failure('Could not copy form link.')
+              context.notify.failure(t('formEditor.copyLinkFailed'))
             }
             pending={pending() || audience.pending()}
             onChange={(next) =>
@@ -107,10 +108,12 @@ export function ShareTabView(props: {
           />
         </div>
         <div class="flex flex-col gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
-          <h3 class="text-sm font-semibold text-ink">Responses</h3>
+          <h3 class="text-sm font-semibold text-ink">
+            {t('formEditor.responses')}
+          </h3>
           <ToggleSwitch
             size="md"
-            label="Accepting responses"
+            label={t('formEditor.acceptingResponses')}
             labelClass="text-sm text-ink"
             checked={form().status === 'open'}
             disabled={!isOwner() || pending()}
@@ -118,7 +121,7 @@ export function ShareTabView(props: {
               fireAndForget(
                 update(
                   { status: open ? 'open' : 'closed' },
-                  'Accepting responses'
+                  'formEditor.acceptingNotSaved'
                 ),
                 'form-share'
               )
@@ -126,7 +129,7 @@ export function ShareTabView(props: {
           />
           <label class="flex flex-col gap-1">
             <span class="text-xs font-medium text-ink-muted">
-              Close automatically
+              {t('formEditor.closeAutomatically')}
             </span>
             <span class="flex items-center gap-2">
               <Input
@@ -143,7 +146,7 @@ export function ShareTabView(props: {
                   );
                   if (closesAt)
                     fireAndForget(
-                      update({ closesAt }, 'The closing date'),
+                      update({ closesAt }, 'formEditor.closingDateNotSaved'),
                       'form-share'
                     );
                 }}
@@ -155,25 +158,28 @@ export function ShareTabView(props: {
                   disabled={pending()}
                   onClick={() =>
                     fireAndForget(
-                      update({ closesAt: null }, 'The closing date'),
+                      update(
+                        { closesAt: null },
+                        'formEditor.closingDateNotSaved'
+                      ),
                       'form-share'
                     )
                   }
                 >
-                  Clear
+                  {t('common.clear')}
                 </Button>
               </Show>
             </span>
           </label>
           <ToggleSwitch
             size="md"
-            label="Share responses with team"
+            label={t('formEditor.shareWithTeam')}
             labelClass="text-sm text-ink"
             checked={form().responsesVisible}
             disabled={!isOwner() || pending()}
             onChange={(responsesVisible) =>
               fireAndForget(
-                update({ responsesVisible }, 'Sharing responses'),
+                update({ responsesVisible }, 'formEditor.sharingNotSaved'),
                 'form-share'
               )
             }
@@ -181,20 +187,20 @@ export function ShareTabView(props: {
           <Tooltip
             label={
               anonymityLocked()
-                ? 'People have responded, so this can’t change.'
-                : 'Nobody in Rox, you included, sees who gave which response.'
+                ? t('formEditor.anonymityLocked')
+                : t('formEditor.anonymityHint')
             }
             class="self-start"
           >
             <ToggleSwitch
               size="md"
-              label="Anonymous"
+              label={t('formEditor.anonymous')}
               labelClass="text-sm text-ink"
               checked={form().anonymous}
               disabled={!isOwner() || pending() || anonymityLocked()}
               onChange={(anonymous) =>
                 fireAndForget(
-                  update({ anonymous }, 'Anonymous responses'),
+                  update({ anonymous }, 'formEditor.anonymousNotSaved'),
                   'form-share'
                 )
               }
@@ -202,12 +208,12 @@ export function ShareTabView(props: {
           </Tooltip>
           <label class="flex flex-col gap-1">
             <span class="text-xs font-medium text-ink-muted">
-              Confirmation message
+              {t('formEditor.confirmationMessage')}
             </span>
             <textarea
               rows={2}
               value={form().confirmationMessage}
-              placeholder="Your response is saved."
+              placeholder={t('formEditor.responseSaved')}
               maxlength={2000}
               disabled={!canEdit()}
               class="w-full resize-y rounded-md border border-edge-muted bg-input px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-placeholder focus:border-edge-focus disabled:opacity-60"
@@ -215,7 +221,10 @@ export function ShareTabView(props: {
                 const confirmationMessage = event.currentTarget.value;
                 if (confirmationMessage !== form().confirmationMessage)
                   fireAndForget(
-                    update({ confirmationMessage }, 'The confirmation message'),
+                    update(
+                      { confirmationMessage },
+                      'formEditor.confirmationNotSaved'
+                    ),
                     'form-share'
                   );
               }}
@@ -223,8 +232,7 @@ export function ShareTabView(props: {
           </label>
           <Show when={!isOwner()}>
             <p class="text-xs text-ink-muted">
-              Only the owner can change who responds, close the form, show
-              results, share responses or make them anonymous.
+              {t('formEditor.onlyOwnerSettings')}
             </p>
           </Show>
         </div>
@@ -241,22 +249,24 @@ export function ShareTabView(props: {
           />
           <div class="flex min-w-0 flex-1 flex-col">
             <span class="text-sm font-medium text-ink">
-              People and channels
+              {t('formEditor.peopleAndChannels')}
             </span>
             <span class="text-xs text-ink-muted">
-              Posting the form in a channel lets its members respond.
+              {t('formEditor.channelHint')}
             </span>
           </div>
           <Button variant="secondary" size="sm" onClick={props.onOpenShare}>
-            Manage access
+            {t('formEditor.manageAccess')}
           </Button>
         </div>
         <Show when={isOwner()}>
           <div class="flex items-center gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
             <div class="flex min-w-0 flex-1 flex-col">
-              <span class="text-sm font-medium text-ink">Move to trash</span>
+              <span class="text-sm font-medium text-ink">
+                {t('formEditor.moveToTrash')}
+              </span>
               <span class="text-xs text-ink-muted">
-                The database and its rows are kept.
+                {t('formEditor.databaseKept')}
               </span>
             </div>
             <Button
@@ -264,7 +274,7 @@ export function ShareTabView(props: {
               size="sm"
               onClick={() => fireAndForget(moveToTrash(), 'form-share')}
             >
-              Move to trash
+              {t('formEditor.moveToTrash')}
             </Button>
           </div>
         </Show>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   beginInteraction,
   TraceFlow,
@@ -39,27 +40,27 @@ export function FormLoadFailureView(props: {
     >
       <Switch>
         <Match when={props.failure.kind === 'not-found'}>
-          <p class="font-medium text-ink">This form doesn’t exist</p>
+          <p class="font-medium text-ink">{t('formEditor.notFound')}</p>
           <p class="max-w-md text-sm text-ink-muted">
-            It may have been deleted, or the link is wrong.
+            {t('formEditor.notFoundHint')}
           </p>
         </Match>
         <Match when={props.failure.kind === 'sign-in'}>
-          <p class="font-medium text-ink">Sign in to respond</p>
+          <p class="font-medium text-ink">{t('formEditor.signInToRespond')}</p>
           <p class="max-w-md text-sm text-ink-muted">
-            This form takes responses from Rox workspace members.
+            {t('formEditor.membersOnly')}
           </p>
         </Match>
         <Match when={props.failure.kind === 'forbidden'}>
-          <p class="font-medium text-ink">You don’t have access to this form</p>
+          <p class="font-medium text-ink">{t('formEditor.noAccess')}</p>
           <p class="max-w-md text-sm text-ink-muted">
-            Ask its owner to share it with you.
+            {t('formEditor.askOwner')}
           </p>
         </Match>
         <Match when={props.failure.kind === 'failed'}>
-          <p class="font-medium text-ink">This form couldn’t be opened</p>
+          <p class="font-medium text-ink">{t('formEditor.openFailed')}</p>
           <Button variant="secondary" onClick={props.onRetry}>
-            Try again
+            {t('common.tryAgain')}
           </Button>
         </Match>
       </Switch>
@@ -70,7 +71,7 @@ export function FormLoadFailureView(props: {
 export function FormSkeleton() {
   return (
     <Skeleton.Root
-      label="Loading form"
+      label={t('formEditor.loadingForm')}
       class="mx-auto flex w-full max-w-[680px] flex-col gap-4 px-4 py-6"
     >
       <Skeleton.Box radius="xl" class="h-32 w-full" />

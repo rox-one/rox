@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 import { For, Show } from 'solid-js';
 
@@ -18,7 +19,9 @@ export function StatTiles(props: {
               <Show
                 when={!props.loading}
                 fallback={
-                  <Skeleton.Root label={`Loading ${tile.label}`}>
+                  <Skeleton.Root
+                    label={t('formEditor.loadingTile', { name: tile.label })}
+                  >
                     <Skeleton.Line size="lg" width={40} />
                   </Skeleton.Root>
                 }

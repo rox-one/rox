@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { FormCollaboration } from '@service-storage/generated/schemas/formCollaboration';
 import { match } from 'ts-pattern';
 
@@ -14,79 +15,49 @@ export function publicationMessage(
     const title = questions.find(
       (question) => question.column === column
     )?.title;
-    return title ? `“${title}”` : 'That question';
+    return title
+      ? t('formEditor.namedQuestion', { title })
+      : t('formEditor.thatQuestion');
   };
   return match(problem)
-    .with(
-      { kind: 'invalidDraft' },
-      () =>
-        'This draft couldn’t be read. Your published form is still available.'
-    )
-    .with(
-      { kind: 'pending' },
-      () => 'Your draft is saved. Publishing hasn’t finished; try again.'
-    )
-    .with(
-      { kind: 'fileUploadNeedsSignIn' },
-      () =>
-        'File uploads require signed-in respondents. Change the audience or remove the file question.'
+    .with({ kind: 'invalidDraft' }, () => t('formEditor.draftUnreadable'))
+    .with({ kind: 'pending' }, () => t('formEditor.publishPending'))
+    .with({ kind: 'fileUploadNeedsSignIn' }, () =>
+      t('formEditor.filesNeedSignIn')
     )
     .with({ kind: 'widgetMismatch' }, ({ question }) => {
       const title = questions.find((item) => item.id === question)?.title;
-      return `${title ? `“${title}”` : 'A question'} changed type. Choose a matching answer format.`;
+      return title
+        ? t('formEditor.widgetMismatch', { question: title })
+        : t('formEditor.widgetMismatchUnnamed');
     })
     .with({ kind: 'layout' }, ({ problem }) =>
       match(problem)
-        .with(
-          { kind: 'bookingMustBeLast' },
-          () => 'Keep one booking step after all questions and gates.'
+        .with({ kind: 'bookingMustBeLast' }, () => t('formEditor.bookingLast'))
+        .with({ kind: 'unknownColumn' }, ({ column }) =>
+          t('formEditor.problemDeleted', { question: columnName(column) })
         )
-        .with(
-          { kind: 'unknownColumn' },
-          ({ column }) =>
-            `${columnName(column)} was deleted. Remove it from this form.`
+        .with({ kind: 'managedColumn' }, ({ column }) =>
+          t('formEditor.problemManaged', { question: columnName(column) })
         )
-        .with(
-          { kind: 'managedColumn' },
-          ({ column }) =>
-            `${columnName(column)} is filled in automatically. Remove it from this form.`
+        .with({ kind: 'repeatedColumn' }, ({ column }) =>
+          t('formEditor.problemRepeated', { question: columnName(column) })
         )
-        .with(
-          { kind: 'repeatedColumn' },
-          ({ column }) =>
-            `${columnName(column)} appears more than once. Remove the duplicate.`
+        .with({ kind: 'repeatedId' }, () => t('formEditor.repeatedId'))
+        .with({ kind: 'gateNamesLaterColumn' }, ({ column }) =>
+          t('formEditor.problemBeforeGate', { question: columnName(column) })
         )
-        .with(
-          { kind: 'repeatedId' },
-          () =>
-            'A section or question was added more than once. Remove the duplicate.'
+        .with({ kind: 'gateRule' }, () => t('formEditor.reviewGateRules'))
+        .with({ kind: 'conditionNamesLaterColumn' }, ({ column }) =>
+          t('formEditor.problemBeforeCondition', {
+            question: columnName(column),
+          })
         )
-        .with(
-          { kind: 'gateNamesLaterColumn' },
-          ({ column }) =>
-            `${columnName(column)} must come before the gate that checks it.`
+        .with({ kind: 'conditionRule' }, () => t('formEditor.reviewConditions'))
+        .with({ kind: 'textTooLong' }, ({ max }) =>
+          t('formEditor.textTooLong', { count: max })
         )
-        .with(
-          { kind: 'gateRule' },
-          () => 'Review your gate rules; one no longer matches its question.'
-        )
-        .with(
-          { kind: 'conditionNamesLaterColumn' },
-          ({ column }) =>
-            `${columnName(column)} must come before the section shown depending on it.`
-        )
-        .with(
-          { kind: 'conditionRule' },
-          () =>
-            'Review your section conditions; one no longer matches its question.'
-        )
-        .with(
-          { kind: 'textTooLong' },
-          ({ max }) => `Shorten the text to ${max} characters or fewer.`
-        )
-        .exhaustive(
-          () => 'Your draft is saved, but it couldn’t be published yet.'
-        )
+        .exhaustive(() => t('formEditor.notPublishedYet'))
     )
-    .exhaustive(() => 'Your draft is saved, but it couldn’t be published yet.');
+    .exhaustive(() => t('formEditor.notPublishedYet'));
 }

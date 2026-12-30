@@ -4,13 +4,14 @@
  * message shares it with the channel at View, so members can respond. A poll
  * is posted at once; a form's card joins the draft once it has a question.
  */
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { trashDatabase } from '@block-database/queries/trash-database';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ChartBar from '@icon/system/regular/chart-bar.svg';
-import { $createDocumentCardNode } from '@rox-one/lexical-core';
 import { createForm, onFormFirstQuestion } from '@queries/storage/forms';
+import { $createDocumentCardNode } from '@rox-one/lexical-core';
 import { getEntityGraphqlClient } from '@service-storage/graphql-soup';
 import { Dialog, type ManagedDialogProps, openDialog } from '@ui';
 import { $insertNodes, type LexicalEditor } from 'lexical';
@@ -113,7 +114,7 @@ function PollComposerDialog(
       <div class="flex min-h-0 flex-col">
         <Dialog.Title class="flex items-center gap-2 px-5 py-5 text-base font-semibold text-ink">
           <ChartBar class="size-5 text-ink-muted" aria-hidden="true" />
-          New poll
+          {t('formEditor.newPoll')}
         </Dialog.Title>
         <PollComposer
           pending={pending()}
@@ -144,11 +145,11 @@ export function openPollComposer(
  */
 export async function startFormInMessage(editor: LexicalEditor) {
   const created = await createForm(
-    { name: 'Untitled form', source: { kind: 'new' } },
+    { name: t('formEditor.untitledForm'), source: { kind: 'new' } },
     'composer'
   );
   if (created.isErr()) {
-    toast.failure('Could not create the form');
+    toast.failure(t('formEditor.createFormFailed'));
     return;
   }
   const { id } = created.value.form;
@@ -162,7 +163,7 @@ export async function startFormInMessage(editor: LexicalEditor) {
     unregister();
   });
   // What to do next, not a confirmation.
-  toast.alert('Add a question and the form joins your message.');
+  toast.alert(t('formEditor.addQuestionToJoin'));
   globalSplitManager()?.openWithSplit(
     { type: 'form', id },
     { preferNewSplit: true, activate: true, referredFrom: null }

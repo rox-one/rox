@@ -4,6 +4,7 @@
  * form's own access. The detail loads before the dialog opens and stays live
  * inside it, so an audience change shows as soon as it is saved.
  */
+import { t } from '@app/lib/i18n';
 import { getPermissions } from '@core/component/SharePermissions';
 import { toast } from '@core/component/Toast/Toast';
 import { ShareModal } from '@core/component/TopBar/ShareButton';
@@ -53,7 +54,9 @@ export function createFormShareInput(options: {
           onAudienceChange={(next) =>
             fireAndForget(audience.change(next), 'form-share')
           }
-          onCopyFailure={() => options.notify.failure('Could not copy link.')}
+          onCopyFailure={() =>
+            options.notify.failure(t('formEditor.linkCopyFailed'))
+          }
         />
       )}
     </Show>
@@ -112,7 +115,7 @@ export async function openFormShareModal(
 ): Promise<DialogHandle | undefined> {
   const detail = await fetchFormDetail(formId);
   if (detail.isErr()) {
-    notify.failure('This form’s sharing couldn’t be loaded.');
+    notify.failure(t('formEditor.sharingFailed'));
     return;
   }
   return openDialog(FormShareDialog, { formId });

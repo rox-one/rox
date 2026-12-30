@@ -13,6 +13,7 @@ import {
   timeRangeToInstants,
 } from '@app/features/database/core/cell-date-range';
 import { percentagePointsText } from '@app/features/database/core/column-inference';
+import { t } from '@app/lib/i18n';
 import Paperclip from '@icon/system/regular/paperclip.svg';
 import UploadSimple from '@icon/system/regular/upload-simple.svg';
 import X from '@icon/system/regular/x.svg';
@@ -197,7 +198,7 @@ function ChoiceList(props: {
           class="self-start"
           onClick={() => props.onChange(undefined)}
         >
-          Clear selection
+          {t('formEditor.clearSelection')}
         </Button>
       </Show>
     </div>
@@ -263,7 +264,7 @@ function FileField(props: {
             >
               <Spinner size="sm" decorative />
             </Show>
-            {uploading() ? 'Uploading…' : 'Add file'}
+            {uploading() ? t('formEditor.uploading') : t('formEditor.addFile')}
           </button>
         }
       >
@@ -279,12 +280,12 @@ function FileField(props: {
               rel="noreferrer"
               class="min-w-0 flex-1 truncate text-link hover:underline"
             >
-              {fileName() ?? 'Uploaded file'}
+              {fileName() ?? t('formEditor.uploadedFile')}
             </a>
             <Show when={!props.disabled}>
               <button
                 type="button"
-                aria-label="Remove file"
+                aria-label={t('formEditor.removeFile')}
                 class="flex size-7 items-center justify-center rounded-md text-ink-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-edge-focus"
                 onClick={() => {
                   setFileName(undefined);
@@ -383,7 +384,7 @@ export function QuestionField(props: {
             <span class="ml-0.5 text-failure-ink" aria-hidden="true">
               *
             </span>
-            <span class="sr-only"> (required)</span>
+            <span class="sr-only"> {t('formEditor.requiredSuffix')}</span>
           </Show>
         </label>
         <Show when={props.question.helpText}>
@@ -405,7 +406,7 @@ export function QuestionField(props: {
             rows={props.compact ? 2 : 4}
             value={textOf(props.value)}
             maxlength={10000}
-            placeholder="Your answer"
+            placeholder={t('formEditor.yourAnswer')}
             disabled={props.disabled}
             aria-describedby={describedBy()}
             aria-invalid={invalid()}
@@ -432,7 +433,7 @@ export function QuestionField(props: {
             required={props.email && props.question.required}
             value={textOf(props.value)}
             maxlength={1000}
-            placeholder="Your answer"
+            placeholder={t('formEditor.yourAnswer')}
             disabled={props.disabled}
             aria-describedby={describedBy()}
             aria-invalid={invalid()}
@@ -466,7 +467,11 @@ export function QuestionField(props: {
                   : String(props.value.value)
                 : '')
             }
-            placeholder={props.column.percentage ? 'Percent' : 'Number'}
+            placeholder={
+              props.column.percentage
+                ? t('formEditor.percent')
+                : t('formEditor.number')
+            }
             disabled={props.disabled}
             aria-describedby={describedBy()}
             aria-invalid={invalid()}
@@ -506,7 +511,7 @@ export function QuestionField(props: {
           >
             <Checkbox.Control />
             <Checkbox.Label class="flex min-h-9 flex-1 items-center">
-              Yes
+              {t('formEditor.yes')}
             </Checkbox.Label>
             <Checkbox.Description class="sr-only">
               {props.column.name}. {props.question.helpText} {props.problem}
@@ -625,14 +630,14 @@ export function QuestionField(props: {
                 : props.column.name
             }
             // An answer whose option was deleted since.
-            placeholder="Choose"
+            placeholder={t('formEditor.choose')}
             class="w-full max-w-sm"
             disabled={props.disabled}
             describedBy={describedBy()}
             invalid={invalid()}
             required={props.question.required}
             options={[
-              { value: '', label: 'Choose' },
+              { value: '', label: t('formEditor.choose') },
               ...props.column.options.map((option) => ({
                 value: option.id,
                 label: option.label,

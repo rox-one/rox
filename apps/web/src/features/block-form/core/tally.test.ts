@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { FormDetail } from './form-model';
 import { pollBodyHeight } from './poll-card-layout';
 import { pollBars, pollOf, pollSummary } from './tally';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const lunch: FormDetail = {
   form: {

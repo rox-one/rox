@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ResultAsync } from 'neverthrow';
 import { type Accessor, createSignal } from 'solid-js';
 import type {
@@ -105,7 +106,7 @@ export function createPollVoting(options: {
         setPending(false);
         setCast(undefined);
         setVotedElsewhere(true);
-        options.notify('You already voted in this anonymous poll.');
+        options.notify(t('formEditor.alreadyVoted'));
         return;
       }
       result = await options.editMine(answers);
@@ -113,12 +114,14 @@ export function createPollVoting(options: {
     setPending(false);
     if (result.isErr()) {
       setCast(undefined);
-      options.notify(`Your vote wasn’t counted: ${result.error.message}`);
+      options.notify(
+        t('formEditor.voteNotCounted', { reason: result.error.message })
+      );
       return;
     }
     if (result.value.kind === 'stopped') {
       setCast(undefined);
-      options.notify(result.value.message || 'This poll can’t take your vote.');
+      options.notify(result.value.message || t('formEditor.pollCannotTake'));
     }
   }
 

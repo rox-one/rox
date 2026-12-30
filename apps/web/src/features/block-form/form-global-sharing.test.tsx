@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { Permissions } from '@core/component/SharePermissions';
 import type { FormDetail as WireFormDetail } from '@service-storage/generated/schemas/formDetail';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
@@ -5,12 +6,22 @@ import type { ManagedDialogProps } from '@ui';
 import { errAsync, okAsync } from 'neverthrow';
 import { type Component, createSignal } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { FormDetail } from './core/form-model';
 import {
   createFormShareInput,
   openFormShareModal,
 } from './form-global-sharing';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const copied = vi.hoisted(() => [] as string[]);
 vi.mock('@core/util/useCopyLink', () => ({

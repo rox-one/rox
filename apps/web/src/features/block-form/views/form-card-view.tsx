@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import { Button } from '@ui';
@@ -54,7 +55,9 @@ function PollCardBody(props: {
         pending={voting.pending()}
         summary={voting.summary()}
         hiddenNote={
-          tally.failure() ? 'Results couldn’t be loaded.' : 'Loading results…'
+          tally.failure()
+            ? t('formEditor.resultsFailed')
+            : t('formEditor.loadingResults')
         }
         onVote={(optionId) =>
           fireAndForget(voting.vote(optionId), 'poll-voting')
@@ -62,13 +65,15 @@ function PollCardBody(props: {
         results={
           voting.hasVoters()
             ? {
-                label: showingResults() ? 'Hide results' : 'Results',
+                label: showingResults()
+                  ? t('formEditor.hideResults')
+                  : t('formEditor.results'),
                 expanded: showingResults(),
                 onOpen: () => setShowingResults(!showingResults()),
               }
             : canReadResponses()
               ? {
-                  label: 'Responses',
+                  label: t('formEditor.responses'),
                   expanded: undefined,
                   onOpen: props.onOpenResponses,
                 }
@@ -78,8 +83,8 @@ function PollCardBody(props: {
       <Show when={props.detail.form.anonymous}>
         <p class="text-xs text-ink-muted">
           {voting.final()
-            ? 'You voted. Anonymous poll: votes aren’t linked to people, so yours can’t be changed.'
-            : 'Anonymous poll: votes aren’t linked to people, not even for the poll’s owner.'}
+            ? t('formEditor.votedAnonymously')
+            : t('formEditor.anonymousPoll')}
         </p>
       </Show>
       <Show when={!open()}>
@@ -128,11 +133,13 @@ export function FormCardView(props: {
       <div class="flex items-center gap-2 text-xs">
         <Show when={!poll()}>
           <span class="rounded-full border border-edge-muted px-2 py-0.5 text-ink-muted">
-            {props.detail.access === 'view' ? 'can respond' : 'can edit'}
+            {props.detail.access === 'view'
+              ? t('formEditor.canRespond')
+              : t('formEditor.canEdit')}
           </span>
         </Show>
         <Show when={poll()}>
-          <span class="text-ink-muted">Poll</span>
+          <span class="text-ink-muted">{t('formEditor.poll')}</span>
         </Show>
         <Button
           variant="ghost"
@@ -141,14 +148,14 @@ export function FormCardView(props: {
           onClick={props.onOpen}
         >
           <ArrowSquareOut class="size-3" />
-          Open
+          {t('databaseView.open')}
         </Button>
       </div>
       <Show
         when={poll() || !props.narrow}
         fallback={
           <Button variant="secondary" size="sm" onClick={props.onOpen}>
-            Open the form to respond
+            {t('formEditor.openToRespond')}
           </Button>
         }
       >

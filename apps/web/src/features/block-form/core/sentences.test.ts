@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   dateInputFromInstant,
   instantFromDateInput,
@@ -12,6 +13,8 @@ import {
   primaryAction,
 } from './form-status';
 import { rulesSentence } from './rule-sentence';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('rulesSentence', () => {
   it('reads the RFC example back as one line', () => {

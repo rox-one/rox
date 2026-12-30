@@ -5,6 +5,7 @@
  * to respondents. An anonymous poll is anonymous from creation, so its table
  * never gets a Respondent column.
  */
+import { t } from '@app/lib/i18n';
 import { createDatabaseColumn } from '@block-database/queries/columns';
 import { createForm, putFormLayout, updateForm } from '@queries/storage/forms';
 import { err, errAsync, ok, ResultAsync } from 'neverthrow';
@@ -36,10 +37,10 @@ export function publishPoll(
   const question = draft.question.trim();
   const labels = draft.options.map((option) => option.trim()).filter(Boolean);
   if (duplicatePollOptions(draft.options).size > 0)
-    return errAsync({ message: 'Each option needs a different name.' });
-  if (!question) return errAsync({ message: 'Ask a question.' });
+    return errAsync({ message: t('formEditor.optionNamesDiffer') });
+  if (!question) return errAsync({ message: t('formEditor.askQuestion') });
   if (labels.length < 2)
-    return errAsync({ message: 'Give at least two options.' });
+    return errAsync({ message: t('formEditor.twoOptions') });
   return createForm(
     {
       name: question,
@@ -62,19 +63,21 @@ export function publishPoll(
             () =>
               err({
                 ...failure,
-                message: `${failure.message} The unfinished poll could not be removed.`,
+                message: t('formEditor.unfinishedPoll', {
+                  reason: failure.message,
+                }),
               })
           )
         );
       const section = detail.sections.find((item) => item.kind === 'questions');
       if (!section)
         return abandon({
-          message: 'The new form has no section to hold the question.',
+          message: t('formEditor.noSection'),
         });
       return createDatabaseColumn({
         databaseId,
         tableId,
-        name: 'Answer',
+        name: t('formEditor.answer'),
         type: { type: 'select', multi: draft.multi },
         options: labels,
       })

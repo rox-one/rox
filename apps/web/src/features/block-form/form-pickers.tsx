@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 /**
  * App adapters for the respond page's pickers: people and documents through
  * the mention menu the grid's entity cells use, related rows through the
@@ -15,7 +16,6 @@ import { useDatabaseTableChanges } from '@queries/storage/databases-sync';
 import { Checkbox, cn, Input } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
 import { createSignal, For, Show } from 'solid-js';
-import { match } from 'ts-pattern';
 import type {
   EntityPickerProps,
   RelationPickerProps,
@@ -26,23 +26,60 @@ function entitiesOf(props: { value: EntityPickerProps['value'] }) {
   return props.value?.type === 'entities' ? props.value.value : [];
 }
 
-/** What a picker of `target` picks, in words. */
-function entityNoun(target: FormEntityKind): string {
-  return match(target)
-    .with('USER', () => 'person')
-    .with('DOCUMENT', () => 'document')
-    .with('TASK', () => 'task')
-    .with('COMPANY', () => 'company')
-    .with('CONTACT', () => 'contact')
-    .with('CALL_RECORD', () => 'call')
-    .with('CHANNEL', () => 'channel')
-    .with('CHAT', () => 'chat')
-    .with('PROJECT', () => 'project')
-    .with('THREAD', () => 'email')
-    .with('CALENDAR_EVENT', () => 'event')
-    .with('INITIATIVE', () => 'initiative')
-    .exhaustive(() => 'item');
-}
+/** What a picker's button says: choosing the first of `target`, or another. */
+const PICK_LABELS: Record<
+  FormEntityKind,
+  { first: TranslationKey; another: TranslationKey }
+> = {
+  USER: {
+    first: 'formEditor.choosePerson',
+    another: 'formEditor.addAnotherPerson',
+  },
+  DOCUMENT: {
+    first: 'formEditor.chooseDocument',
+    another: 'formEditor.addAnotherDocument',
+  },
+  TASK: {
+    first: 'formEditor.chooseTask',
+    another: 'formEditor.addAnotherTask',
+  },
+  COMPANY: {
+    first: 'formEditor.chooseCompany',
+    another: 'formEditor.addAnotherCompany',
+  },
+  CONTACT: {
+    first: 'formEditor.chooseContact',
+    another: 'formEditor.addAnotherContact',
+  },
+  CALL_RECORD: {
+    first: 'formEditor.chooseCall',
+    another: 'formEditor.addAnotherCall',
+  },
+  CHANNEL: {
+    first: 'formEditor.chooseChannel',
+    another: 'formEditor.addAnotherChannel',
+  },
+  CHAT: {
+    first: 'formEditor.chooseChat',
+    another: 'formEditor.addAnotherChat',
+  },
+  PROJECT: {
+    first: 'formEditor.chooseFolder',
+    another: 'formEditor.addAnotherFolder',
+  },
+  THREAD: {
+    first: 'formEditor.chooseEmail',
+    another: 'formEditor.addAnotherEmail',
+  },
+  CALENDAR_EVENT: {
+    first: 'formEditor.chooseEvent',
+    another: 'formEditor.addAnotherEvent',
+  },
+  INITIATIVE: {
+    first: 'formEditor.chooseProject',
+    another: 'formEditor.addAnotherProject',
+  },
+};
 
 export function FormEntityPicker(props: EntityPickerProps) {
   const [open, setOpen] = createSignal(false);
@@ -53,13 +90,13 @@ export function FormEntityPicker(props: EntityPickerProps) {
     props.onChange(
       next.length ? { type: 'entities', value: next } : { type: 'clear' }
     );
-  const noun = () => entityNoun(props.target);
+
   return (
     <div class="flex flex-col gap-2">
       <Show when={chosen().length > 0}>
         <ul
           class="flex flex-wrap gap-1.5"
-          aria-label={`${props.label}: chosen`}
+          aria-label={t('formEditor.chosen', { question: props.label })}
         >
           <For each={chosen()}>
             {(entity) => (
@@ -70,7 +107,7 @@ export function FormEntityPicker(props: EntityPickerProps) {
                 />
                 <button
                   type="button"
-                  aria-label="Remove"
+                  aria-label={t('formEditor.remove')}
                   class="flex size-5 items-center justify-center rounded-full text-ink-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-edge-focus"
                   onClick={() =>
                     set(
@@ -109,9 +146,9 @@ export function FormEntityPicker(props: EntityPickerProps) {
           >
             <Plus class="size-4" aria-hidden="true" />
           </Show>
-          {chosen().length > 0
-            ? `Add another ${noun()}`
-            : `Choose ${/^[aeiou]/.test(noun()) ? 'an' : 'a'} ${noun()}`}
+          {t(
+            PICK_LABELS[props.target][chosen().length > 0 ? 'another' : 'first']
+          )}
         </button>
       </Show>
       <Show when={open()}>
@@ -152,6 +189,18 @@ export function FormRelationPicker(props: RelationPickerProps) {
       useDatabaseTableChanges((change) => listener(change.tableId)),
   });
   const source = () => relations(props.tableId);
+  const searchLabel = () => {
+    const table = source().name();
+    return table
+      ? t('formEditor.searchIn', { table })
+      : t('formEditor.searchRows');
+  };
+  const accessNote = () => {
+    const table = source().name();
+    return table
+      ? t('formEditor.youNeedAccess', { table })
+      : t('formEditor.youNeedAccessRelated');
+  };
   const chosen = () => (props.value?.type === 'rows' ? props.value.value : []);
   const shown = () => {
     const term = search().trim().toLowerCase();
@@ -177,23 +226,20 @@ export function FormRelationPicker(props: RelationPickerProps) {
     >
       <Input
         type="search"
-        aria-label={`Search ${source().name() || 'rows'}`}
-        placeholder={`Search ${source().name() || 'rows'}`}
+        aria-label={searchLabel()}
+        placeholder={searchLabel()}
         value={search()}
         onInput={(event) => setSearch(event.currentTarget.value)}
       />
       <Show
         when={!source().error()}
-        fallback={
-          <p class="px-1 text-xs text-ink-muted">
-            You need access to {source().name() || 'the related table'} to pick
-            its rows.
-          </p>
-        }
+        fallback={<p class="px-1 text-xs text-ink-muted">{accessNote()}</p>}
       >
         <Show
           when={!source().loading() || source().rows().length > 0}
-          fallback={<Skeleton.List label="Loading rows" count={3} />}
+          fallback={
+            <Skeleton.List label={t('formEditor.loadingRows')} count={3} />
+          }
         >
           <ul
             class="flex max-h-56 flex-col overflow-y-auto"
@@ -202,7 +248,9 @@ export function FormRelationPicker(props: RelationPickerProps) {
             <For
               each={shown()}
               fallback={
-                <li class="px-1 py-1 text-xs text-ink-muted">No rows match.</li>
+                <li class="px-1 py-1 text-xs text-ink-muted">
+                  {t('formEditor.noRowsMatch')}
+                </li>
               }
             >
               {(row) => (
@@ -214,7 +262,9 @@ export function FormRelationPicker(props: RelationPickerProps) {
                   >
                     <Checkbox.Control />
                     <Checkbox.Label class="flex min-h-8 min-w-0 flex-1 items-center">
-                      <span class="truncate">{row.name || 'Untitled'}</span>
+                      <span class="truncate">
+                        {row.name || t('common.untitled')}
+                      </span>
                     </Checkbox.Label>
                   </Checkbox>
                 </li>

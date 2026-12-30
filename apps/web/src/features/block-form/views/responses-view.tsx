@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { Show } from 'solid-js';
 import { StatTiles } from '../components/responses/stat-tiles';
@@ -44,7 +45,7 @@ export function ResponsesView(props: { detail: FormDetail }) {
             when={!summary.failure()}
             fallback={
               <p class="text-xs text-failure-ink">
-                The response counts couldn’t be loaded.
+                {t('formEditor.countsFailed')}
               </p>
             }
           >

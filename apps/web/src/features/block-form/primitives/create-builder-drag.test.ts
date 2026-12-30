@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
 import {
   afterEach,
@@ -12,6 +13,8 @@ import type { Box, MeasuredSection } from '../core/drop-target';
 import type { QuestionPlacement } from '../core/form-layout';
 import type { FormLayout } from '../core/form-model';
 import { createBuilderDrag, type DragTarget } from './create-builder-drag';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /** jsdom has neither pointer events nor pointer capture. */
 class PointerEventPolyfill extends MouseEvent {

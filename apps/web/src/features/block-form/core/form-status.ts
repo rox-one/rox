@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import type { FormAudience, FormMetadata } from './form-model';
 
 /** Whether a form takes responses now, and the line the tab strip shows. */
@@ -21,7 +22,7 @@ export function formAvailability(
 
 /** "Oct 3" this year, "Oct 3, 2027" otherwise. */
 export function shortDate(date: Date, now: Date): string {
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(formatLocale(), {
     month: 'short',
     day: 'numeric',
     ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
@@ -33,11 +34,13 @@ export function availabilityLine(
   availability: FormAvailability,
   now: Date
 ): string {
-  if (availability.kind === 'table-gone') return 'Table deleted';
-  if (availability.kind === 'closed') return 'Closed';
+  if (availability.kind === 'table-gone') return t('formEditor.tableDeleted');
+  if (availability.kind === 'closed') return t('formEditor.closedLine');
   return availability.closesAt
-    ? `Accepting responses · closes ${shortDate(availability.closesAt, now)}`
-    : 'Accepting responses';
+    ? t('formEditor.acceptingUntil', {
+        date: shortDate(availability.closesAt, now),
+      })
+    : t('formEditor.acceptingLine');
 }
 
 /**

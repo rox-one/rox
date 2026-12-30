@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { openFilePicker } from '@core/util/upload';
 import { Button, Input } from '@ui';
@@ -18,7 +19,7 @@ export function BrandingPanel(props: {
   branding: FormBranding;
   canEdit: boolean;
   pending: boolean;
-  onChange: (patch: BrandingPatch, what: string) => Promise<void>;
+  onChange: (patch: BrandingPatch, refused: TranslationKey) => Promise<void>;
 }) {
   const context = useFormContext();
   const [uploading, setUploading] = createSignal<'logo' | 'cover'>();
@@ -34,7 +35,9 @@ export function BrandingPanel(props: {
         if (uploaded.isErr()) {
           setUploading(undefined);
           context.notify.failure(
-            `The image couldn’t be uploaded: ${uploaded.error.message}`
+            t('formEditor.imageUploadFailed', {
+              reason: uploaded.error.message,
+            })
           );
           return;
         }
@@ -42,7 +45,9 @@ export function BrandingPanel(props: {
           part === 'logo'
             ? { logoFileId: uploaded.value }
             : { coverFileId: uploaded.value },
-          part === 'logo' ? 'The logo' : 'The cover image'
+          part === 'logo'
+            ? 'formEditor.logoNotSaved'
+            : 'formEditor.coverNotSaved'
         );
         setUploading(undefined);
       }
@@ -54,18 +59,18 @@ export function BrandingPanel(props: {
     if (!accentColor) {
       if (props.branding.accentColor)
         fireAndForget(
-          props.onChange({ accentColor: null }, 'The accent color'),
+          props.onChange({ accentColor: null }, 'formEditor.accentNotSaved'),
           'form-branding'
         );
       return;
     }
     if (!HEX_COLOR.test(accentColor)) {
-      context.notify.failure('Enter a color like #1f6feb.');
+      context.notify.failure(t('formEditor.enterColor'));
       return;
     }
     if (accentColor !== props.branding.accentColor)
       fireAndForget(
-        props.onChange({ accentColor }, 'The accent color'),
+        props.onChange({ accentColor }, 'formEditor.accentNotSaved'),
         'form-branding'
       );
   }
@@ -73,20 +78,20 @@ export function BrandingPanel(props: {
   return (
     <div class="flex flex-col gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) p-4">
       <div class="flex flex-col gap-0.5">
-        <h3 class="text-sm font-semibold text-ink">Branding</h3>
-        <p class="text-xs text-ink-muted">
-          Shown to everyone who opens the form.
-        </p>
+        <h3 class="text-sm font-semibold text-ink">
+          {t('formEditor.branding')}
+        </h3>
+        <p class="text-xs text-ink-muted">{t('formEditor.brandingHint')}</p>
       </div>
       <BrandingRow
-        label="Logo"
-        hint="Above the form’s title."
+        label={t('formEditor.logo')}
+        hint={t('formEditor.logoHint')}
         preview={
           <Show when={props.branding.logoFileId}>
             {(logo) => (
               <img
                 src={context.branding.imageUrl(logo(), 'small')}
-                alt="Logo"
+                alt={t('formEditor.logo')}
                 class="size-full object-contain"
               />
             )}
@@ -94,28 +99,28 @@ export function BrandingPanel(props: {
         }
       >
         <ImageActions
-          name="logo"
+          image="logo"
           set={!!props.branding.logoFileId}
           uploading={uploading() === 'logo'}
           disabled={disabled()}
           onUpload={() => upload('logo')}
           onRemove={() =>
             fireAndForget(
-              props.onChange({ logoFileId: null }, 'The logo'),
+              props.onChange({ logoFileId: null }, 'formEditor.logoNotSaved'),
               'form-branding'
             )
           }
         />
       </BrandingRow>
       <BrandingRow
-        label="Cover image"
-        hint="A banner across the top of the page."
+        label={t('formEditor.coverImage')}
+        hint={t('formEditor.coverHint')}
         preview={
           <Show when={props.branding.coverFileId}>
             {(cover) => (
               <img
                 src={context.branding.imageUrl(cover(), 'small')}
-                alt="Cover"
+                alt={t('formEditor.cover')}
                 class="size-full object-cover"
               />
             )}
@@ -123,26 +128,26 @@ export function BrandingPanel(props: {
         }
       >
         <ImageActions
-          name="cover image"
+          image="cover"
           set={!!props.branding.coverFileId}
           uploading={uploading() === 'cover'}
           disabled={disabled()}
           onUpload={() => upload('cover')}
           onRemove={() =>
             fireAndForget(
-              props.onChange({ coverFileId: null }, 'The cover image'),
+              props.onChange({ coverFileId: null }, 'formEditor.coverNotSaved'),
               'form-branding'
             )
           }
         />
       </BrandingRow>
       <BrandingRow
-        label="Accent color"
-        hint="Buttons and selected answers."
+        label={t('formEditor.accentColor')}
+        hint={t('formEditor.accentHint')}
         preview={
           <input
             type="color"
-            aria-label="Pick an accent color"
+            aria-label={t('formEditor.pickAccent')}
             value={props.branding.accentColor ?? '#000000'}
             disabled={disabled()}
             class="size-full border-0 bg-transparent p-0"
@@ -151,10 +156,10 @@ export function BrandingPanel(props: {
         }
       >
         <Input
-          aria-label="Accent color"
+          aria-label={t('formEditor.accentColor')}
           class="w-28"
           value={props.branding.accentColor ?? ''}
-          placeholder="Default"
+          placeholder={t('formEditor.defaultColor')}
           maxlength={7}
           disabled={disabled()}
           onChange={(event) => changeAccent(event.currentTarget.value)}
@@ -166,17 +171,22 @@ export function BrandingPanel(props: {
             disabled={disabled()}
             onClick={() =>
               fireAndForget(
-                props.onChange({ accentColor: null }, 'The accent color'),
+                props.onChange(
+                  { accentColor: null },
+                  'formEditor.accentNotSaved'
+                ),
                 'form-branding'
               )
             }
           >
-            Reset
+            {t('viewMenus.reset')}
           </Button>
         </Show>
       </BrandingRow>
       <Show when={!props.canEdit}>
-        <p class="text-xs text-ink-muted">Only editors can change branding.</p>
+        <p class="text-xs text-ink-muted">
+          {t('formEditor.onlyEditorsBranding')}
+        </p>
       </Show>
     </div>
   );
@@ -202,16 +212,31 @@ function BrandingRow(props: {
   );
 }
 
+/** The image actions' accessible names. */
+const IMAGE_LABELS = {
+  logo: {
+    replace: 'formEditor.replaceLogo',
+    upload: 'formEditor.uploadLogo',
+    remove: 'formEditor.removeLogo',
+  },
+  cover: {
+    replace: 'formEditor.replaceCover',
+    upload: 'formEditor.uploadCover',
+    remove: 'formEditor.removeCover',
+  },
+} as const satisfies Record<string, Record<string, TranslationKey>>;
+
 function ImageActions(props: {
-  /** What the image is, for the actions' accessible names. */
-  name: string;
+  image: 'logo' | 'cover';
   set: boolean;
   uploading: boolean;
   disabled: boolean;
   onUpload: () => void;
   onRemove: () => void;
 }) {
-  const action = () => (props.set ? 'Replace' : 'Upload');
+  const labels = () => IMAGE_LABELS[props.image];
+  const action = () =>
+    props.set ? t('formEditor.replace') : t('formEditor.upload');
   return (
     <>
       <Button
@@ -219,11 +244,11 @@ function ImageActions(props: {
         size="sm"
         disabled={props.disabled}
         aria-busy={props.uploading}
-        aria-label={`${action()} ${props.name}`}
+        aria-label={t(props.set ? labels().replace : labels().upload)}
         onClick={props.onUpload}
       >
         <Show when={props.uploading} fallback={action()}>
-          Uploading…
+          {t('formEditor.uploading')}
         </Show>
       </Button>
       <Show when={props.set}>
@@ -231,10 +256,10 @@ function ImageActions(props: {
           variant="ghost"
           size="sm"
           disabled={props.disabled}
-          aria-label={`Remove ${props.name}`}
+          aria-label={t(labels().remove)}
           onClick={props.onRemove}
         >
-          Remove
+          {t('formEditor.remove')}
         </Button>
       </Show>
     </>
