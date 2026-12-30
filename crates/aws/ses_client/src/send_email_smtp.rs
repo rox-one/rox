@@ -446,9 +446,9 @@ mod tests {
             ..email()
         });
         // "Alice Example (via Rox)", encoded because of the parentheses.
-        assert!(mail.contains(
-            "From: =?utf-8?b?QWxpY2UgRXhhbXBsZSAodmlhIFJveCk=?= <no-reply@rox.one>"
-        ));
+        assert!(
+            mail.contains("From: =?utf-8?b?QWxpY2UgRXhhbXBsZSAodmlhIFJveCk=?= <no-reply@rox.one>")
+        );
         assert!(mail.contains("Reply-To: alice@example.com"));
         assert!(mail.contains("Written text"));
         assert!(mail.contains("<p>From the HTML</p>"));

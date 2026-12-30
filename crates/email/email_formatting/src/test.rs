@@ -34,9 +34,9 @@ fn digest_logo_and_links_lead_to_the_web_app() {
     .render()
     .unwrap();
     let html = html.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(html.contains(
-        r#"src="https://app.example.com/app/logo192.png" width="36" height="36""#
-    ));
+    assert!(
+        html.contains(r#"src="https://app.example.com/app/logo192.png" width="36" height="36""#)
+    );
     assert!(html.contains(r#"href="https://app.example.com/app""#));
     assert!(!html.contains(r#"href="https://rox.one""#));
 }
