@@ -259,6 +259,7 @@ export default {
     'Эта ссылка-приглашение больше не действует. Попросите новую.',
   teamWorkspaceErrorHandle: 'Этот адрес команды занят или недоступен.',
   teamWorkspaceErrorInTeam: 'Вы уже состоите в команде.',
+  teamWorkspaceErrorApplicantInactive: 'Аккаунт этого человека не активен.',
   teamWorkspaceErrorApplicantInTeam:
     'Этот человек уже состоит в другой команде.',
   teamWorkspaceErrorBilling:

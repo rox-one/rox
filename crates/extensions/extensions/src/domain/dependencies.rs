@@ -120,11 +120,13 @@ pub fn is_waiting_dependency(dependencies: &[String], enabled_packages: &BTreeSe
 }
 
 /// Resolve the runtime activation state string separating durable DB state
-/// (`saved_state`) from live dependency/enablement state.
+/// (`saved_state`) from live dependency/enablement state. `safe_mode` is the
+/// user's switch that turns every enabled package off.
 #[must_use]
 pub fn activation_state_for(
     saved_state: &str,
     enabled: bool,
+    safe_mode: bool,
     dependencies: &[String],
     enabled_packages: &BTreeSet<String>,
 ) -> &'static str {
@@ -136,6 +138,9 @@ pub fn activation_state_for(
     }
     if !enabled {
         return "disabled";
+    }
+    if safe_mode {
+        return "safe_mode";
     }
     if is_waiting_dependency(dependencies, enabled_packages) {
         return WAITING_DEPENDENCY_STATE;
@@ -224,17 +229,26 @@ mod test {
         let enabled = BTreeSet::from(["rox.root".to_owned()]);
         let deps = vec!["rox.core".to_owned()];
         assert_eq!(
-            activation_state_for("installed", true, &deps, &enabled),
+            activation_state_for("installed", true, false, &deps, &enabled),
             WAITING_DEPENDENCY_STATE
         );
         let both = BTreeSet::from(["rox.root".to_owned(), "rox.core".to_owned()]);
         assert_eq!(
-            activation_state_for("installed", true, &deps, &both),
+            activation_state_for("installed", true, false, &deps, &both),
             "active"
         );
         assert_eq!(
-            activation_state_for("needs_attention", true, &[], &both),
+            activation_state_for("needs_attention", true, true, &[], &both),
             "failed"
+        );
+        // Safe mode comes after what the person turned off, before what is missing.
+        assert_eq!(
+            activation_state_for("installed", false, true, &deps, &both),
+            "disabled"
+        );
+        assert_eq!(
+            activation_state_for("installed", true, true, &deps, &enabled),
+            "safe_mode"
         );
     }
 }

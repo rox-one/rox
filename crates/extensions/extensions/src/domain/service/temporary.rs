@@ -166,7 +166,8 @@ where
     }
 
     /// Turn every due temporary enable back, at most [`EXPIRY_BATCH`]. Each row is its own transaction under
-    /// the profile lock; a row another replica holds is skipped. Returns how many installs changed.
+    /// the profile lock; a row another replica holds is skipped, and one that fails is logged and stays due for
+    /// the next pass. Returns how many installs changed.
     pub async fn expire_due(&self) -> Result<usize, LifecycleError> {
         let now = self.clock.now();
         let mut tx = self.store.begin().await?;
@@ -174,8 +175,12 @@ where
         self.store.commit(tx).await?;
         let mut changed = 0;
         for row in due {
-            if self.expire_one(&row, now).await? {
-                changed += 1;
+            match self.expire_one(&row, now).await {
+                Ok(true) => changed += 1,
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!(?error, install_id = %row.install_id.0, "temporary enable expiry failed; retried next pass");
+                }
             }
         }
         Ok(changed)

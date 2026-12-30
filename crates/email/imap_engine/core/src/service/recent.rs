@@ -72,7 +72,8 @@ impl Engine {
                 Ok(None) => {}
                 Err(Error::AccountBusy) => pending.push((message.id.clone(), estimated)),
                 Err(Error::MessageTooLarge) => oversized += 1,
-                Err(Error::ConnectionUnavailable) => unavailable += 1,
+                // One letter that stops the parser does not hide the others.
+                Err(Error::ConnectionUnavailable | Error::Invalid) => unavailable += 1,
                 Err(Error::NotFound) => missing += 1,
                 Err(error) => return Err(error),
             }
@@ -104,7 +105,8 @@ impl Engine {
                     Ok(other) => return Err(other.unexpected()),
                     Err(Error::AccountBusy) => deferred += 1,
                     Err(Error::MessageTooLarge) => oversized += 1,
-                    Err(Error::ConnectionUnavailable) => unavailable += 1,
+                    // One letter that stops the parser does not hide the others.
+                    Err(Error::ConnectionUnavailable | Error::Invalid) => unavailable += 1,
                     Err(Error::NotFound) => missing += 1,
                     Err(error) => return Err(error),
                 }

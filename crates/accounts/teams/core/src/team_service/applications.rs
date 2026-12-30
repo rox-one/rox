@@ -116,6 +116,9 @@ pub enum TeamJoinApplicationError {
     /// The application is no longer pending (e.g., already approved/rejected/withdrawn/expired).
     #[error("application is not pending (current status: {0:?})")]
     NotPending(TeamJoinApplicationStatus),
+    /// Another request holds the applicant's account; the approval can be retried.
+    #[error("the applicant's account is being updated")]
+    ApplicantBusy,
     /// The caller lacks permission to view, review, or withdraw this application.
     #[error("forbidden: {0}")]
     Forbidden(String),

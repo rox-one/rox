@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           fetch-depth: 0
           filter: blob:none
@@ -62,7 +62,7 @@ jobs:
       - name: Sync release to Linear
         id: linear_push
         if: github.event_name == 'push'
-        uses: linear/linear-release-action@v0
+        uses: linear/linear-release-action@eaf8d4045a5a3c93622c61803982954f17206b2f # v0
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
           links: |
@@ -72,7 +72,7 @@ jobs:
       - name: Manual Linear Release action
         id: linear_manual
         if: github.event_name == 'workflow_dispatch'
-        uses: linear/linear-release-action@v0
+        uses: linear/linear-release-action@eaf8d4045a5a3c93622c61803982954f17206b2f # v0
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
           command: ${{ inputs.command }}
