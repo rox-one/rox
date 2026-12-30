@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 383
 title: "fix(kb): find uploaded PDF, mail and text files by their words"
 date: 2026-12-30
 area: kb
@@ -37,7 +37,7 @@ source: written
 
 # Find uploaded PDF, mail and text files by their words
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#383](https://github.com/rox-one/rox/pull/383)
 
 ## Symptom
 
