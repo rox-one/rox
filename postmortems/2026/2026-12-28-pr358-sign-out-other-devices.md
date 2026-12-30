@@ -3,7 +3,10 @@ pr: 358
 title: "fix(auth): list the devices a person is signed in on and sign them out"
 date: 2026-12-28
 area: auth
-crates: [authentication_service, fusionauth, rox_auth]
+crates:
+  - authentication_service
+  - fusionauth
+  - rox_auth
 paths:
   - "apps/web/src/features/settings/rox-account/SecurityDevices.tsx"
   - "apps/web/src/features/settings/rox-account/__tests__/rox-account.test.tsx"
