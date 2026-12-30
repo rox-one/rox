@@ -573,6 +573,13 @@ pub trait NotificationDbOps: DeviceRegistrationDbOps + Send + Sync + 'static {
         user_id: RoxUserIdStr<'_>,
     ) -> impl std::future::Future<Output = Result<(), Report>> + Send;
 
+    /// Whether the address this user gets letters at is unsubscribed from
+    /// notification email.
+    fn is_email_unsubscribed(
+        &self,
+        user_id: RoxUserIdStr<'_>,
+    ) -> impl std::future::Future<Output = Result<bool, Report>> + Send;
+
     /// Get users (from the given set) who have disabled the specified notification type.
     fn get_users_with_type_disabled<'a>(
         &self,
@@ -1634,6 +1641,26 @@ impl NotificationDbOps for PgPool {
         Ok(())
     }
 
+    async fn is_email_unsubscribed(&self, user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        // The id can hold another address than the one the account signs in with.
+        let address_in_id = user_id.email_part().lowercase();
+        let unsubscribed = sqlx::query_scalar!(
+            r#"
+            SELECT EXISTS (
+                SELECT 1 FROM notification_email_unsubscribe
+                WHERE email = $1
+                   OR email = (SELECT LOWER(email) FROM "User" WHERE id = $2)
+            ) AS "unsubscribed!"
+            "#,
+            address_in_id.as_ref(),
+            user_id.as_ref()
+        )
+        .fetch_one(self)
+        .await?;
+
+        Ok(unsubscribed)
+    }
+
     async fn get_users_with_type_disabled<'a>(
         &self,
         notification_event_type: &str,
@@ -2015,6 +2042,10 @@ impl<D: NotificationDbOps + Send + Sync> NotificationRepository for DbNotificati
 
     async fn delete_device_by_endpoint(&self, endpoint_arn: &str) -> Result<(), Report> {
         self.db.delete_by_endpoint(endpoint_arn).await
+    }
+
+    async fn is_email_unsubscribed(&self, user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        self.db.is_email_unsubscribed(user_id).await
     }
 
     async fn get_users_with_type_disabled<'a>(

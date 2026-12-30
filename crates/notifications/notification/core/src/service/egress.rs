@@ -17,8 +17,8 @@ use crate::models::queue_message::{
     EmailNotification, NotificationChannel, QueueMessage, RawQueueMessage, SenderLimit,
 };
 use crate::models::{
-    NotificationExtEmail, NotificationTypeName, RateLimitConfig, RateLimitKey,
-    TEAM_MEMBER_JOINED_EVENT_TYPE,
+    ACCOUNT_MANAGER_NOTICE_EVENT_TYPE, NotificationExtEmail, NotificationTypeName, RateLimitConfig,
+    RateLimitKey, TEAM_MEMBER_JOINED_EVENT_TYPE,
 };
 use crate::ports::{
     EmailSender, NotificationEgress, NotificationQueue, NotificationRepository, NotificationSender,
@@ -36,6 +36,10 @@ use std::time::Duration;
 
 /// Maximum time to wait for a single notification delivery before timing out.
 pub(crate) const DELIVERY_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// Maximum time to ask whether the recipient turned an email off. With [`DELIVERY_TIMEOUT`]
+/// it leaves an email time to give its rate limit tickets back.
+const OPT_OUT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How long an email that could not be sent waits before each next try. After the last one
 /// it is dropped: a mail provider counts every try, also for an address it always refuses.
@@ -349,7 +353,17 @@ where
                 .await
                 .context(DeliveryFailure::Other)]),
             NotificationChannel::Email(email) => {
-                Either::Left([self.deliver_email(&message_type, email).await])
+                match self.email_turned_off(&message_type, &email.to).await {
+                    Ok(true) => {
+                        tracing::info!(
+                            notification_type = message_type,
+                            "dropping an email its recipient turned off"
+                        );
+                        return Vec::new();
+                    }
+                    Ok(false) => Either::Left([self.deliver_email(&message_type, email).await]),
+                    Err(error) => return vec![Err(error.context(DeliveryFailure::Other))],
+                }
             }
             NotificationChannel::Ios(apns) => Either::Right(
                 self.deliver_mobile(&apns)
@@ -467,6 +481,36 @@ where
             .inspect_err(|e| {
                 tracing::warn!(error=?e, endpoint_arn, "failed to remove device registration for unavailable push endpoint");
             });
+    }
+
+    /// Whether the recipient turned this email off. It is asked right before sending, because
+    /// an email can wait in the queue for hours after it passed the checks at ingress.
+    #[tracing::instrument(name = "notification_email.check_opt_out", skip_all, err)]
+    async fn email_turned_off(
+        &self,
+        notification_type: &str,
+        recipient: &RoxUserIdStr<'_>,
+    ) -> Result<bool, Report> {
+        let recipients = [recipient.copied()];
+        let type_and_address = async {
+            tokio::try_join!(
+                self.repository
+                    .get_users_with_type_disabled(notification_type, &recipients),
+                async {
+                    // Security notices reach the person whatever they unsubscribed from.
+                    if notification_type == ACCOUNT_MANAGER_NOTICE_EVENT_TYPE {
+                        return Ok(false);
+                    }
+                    self.repository
+                        .is_email_unsubscribed(recipient.copied())
+                        .await
+                },
+            )
+        };
+        let (type_disabled, unsubscribed) = tokio::time::timeout(OPT_OUT_TIMEOUT, type_and_address)
+            .await
+            .context("reading a recipient's email opt-outs exceeded timeout")??;
+        Ok(unsubscribed || type_disabled.contains(recipient))
     }
 
     /// Deliver via email. An email that is not sent counts against no rate limit.

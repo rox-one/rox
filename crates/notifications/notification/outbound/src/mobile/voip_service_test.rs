@@ -310,6 +310,10 @@ impl NotificationRepository for MockRepo {
     async fn delete_all_user_notifications(&self, _: RoxUserIdStr<'_>) -> Result<(), Report> {
         unimplemented!()
     }
+    async fn is_email_unsubscribed(&self, _user_id: RoxUserIdStr<'_>) -> Result<bool, Report> {
+        unimplemented!()
+    }
+
     async fn get_users_with_type_disabled<'a>(
         &self,
         _: &str,

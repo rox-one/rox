@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT EXISTS (\n                SELECT 1 FROM notification_email_unsubscribe\n                WHERE email = $1\n                   OR email = (SELECT LOWER(email) FROM \"User\" WHERE id = $2)\n            ) AS \"unsubscribed!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unsubscribed!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4035cb5045447b354ad7b7975488dd1c0114f786801d4fcfd209c537ce6f1596"
+}
