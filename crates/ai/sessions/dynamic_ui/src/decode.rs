@@ -24,10 +24,10 @@ pub fn decode_view(view: &Value) -> Result<View, String> {
             without_content(&error.into_inner().to_string())
         )
     })?;
-    if let Some(state) = &decoded.state {
-        if let Some(problem) = state_map_problem(state) {
-            return Err(problem);
-        }
+    if let Some(state) = &decoded.state
+        && let Some(problem) = state_map_problem(state)
+    {
+        return Err(problem);
     }
     let mut choices = 0;
     let mut nodes = 0;
@@ -469,10 +469,10 @@ fn tabs_problem(
             return Some(problem);
         }
     }
-    if let Some(active) = active {
-        if !seen.contains(active) {
-            return Some(format!("{place}.active should match one of the tab values"));
-        }
+    if let Some(active) = active
+        && !seen.contains(active)
+    {
+        return Some(format!("{place}.active should match one of the tab values"));
     }
     None
 }
