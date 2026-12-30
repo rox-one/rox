@@ -194,26 +194,63 @@ export async function verifyHomepage(
 /** Exercise the prerendered result, keyboard and touch paths, and playback. */
 async function verifyTour(page: Page, phone: boolean) {
   const tour = page.locator('.rx-linked');
-  const heading = tour.locator('h3');
+  const paper = tour.locator('.rx-story-paper');
+  const heading = paper.locator('h3');
   const start = tour.locator('.rx-story-play');
   await expect(start).toHaveCount(0);
   await expect(heading).toHaveText('Счёт № 184 за март');
   const sources = tour.locator('.rx-story-sources');
-  const result = await tour.locator('.rx-story-paper').innerText();
-  const client = sources.getByRole('button', { name: 'Карточка клиента' });
-  if (phone) await client.tap();
-  else await client.press('Enter');
-  await expect(heading).toHaveText('Компания «Север»');
-  const excerpt = await tour.locator('mark').innerText();
-  expect(excerpt.length).toBeGreaterThan(0);
-  expect(result).toContain(excerpt);
-  await expect(tour.locator('[aria-current="step"]')).toBeFocused();
+  const inspector = tour.getByRole('region', { name: 'Источник', exact: true });
+  const steps = tour.locator('.rx-linked-item');
+  const examples = [
+    [
+      'Поддержка',
+      'Счёт № 184 за март',
+      ['Не приходит счёт', 'Компания «Север»'],
+    ],
+    [
+      'Договор',
+      'Пункт 4.2, версия 3',
+      ['Правки к договору', 'Пункт 4.2, версия 2', 'Условия согласованы'],
+    ],
+    [
+      'Встреча',
+      'Проверить сайт на телефоне',
+      ['Запуск сайта', 'Решение команды', 'Уточнили срок'],
+    ],
+  ] as const;
+  for (const [name, title, originals] of examples) {
+    await tour.getByRole('button', { name, exact: true }).click();
+    await expect(heading).toHaveText(title);
+    const result = await paper.innerText();
+    const buttons = sources.getByRole('button');
+    await expect(buttons).toHaveCount(originals.length);
+    for (const [i, original] of originals.entries()) {
+      const button = buttons.nth(i);
+      if (phone) await button.tap();
+      else await button.press('Enter');
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await expect(inspector.getByRole('heading')).toHaveText(original);
+      await expect(heading).toHaveText(title);
+      await expect(paper.locator('mark')).toBeVisible();
+      expect(result).toContain(await paper.locator('mark').innerText());
+    }
+    if (phone)
+      await inspector.getByRole('button', { name: 'Закрыть источник' }).tap();
+    else await page.keyboard.press('Escape');
+    await expect(inspector).toHaveCount(0);
+    await expect(buttons.last()).toBeFocused();
+    await expect(paper.locator('mark')).toHaveCount(0);
+  }
+
+  await steps.last().press('Home');
+  await expect(steps.first()).toBeFocused();
+  await expect(heading).toHaveText('Запуск сайта');
+  await steps.first().press('ArrowRight');
+  await expect(steps.nth(1)).toBeFocused();
+  await expect(heading).toHaveText('Решение команды');
   await tour.getByRole('button', { name: 'К результату' }).click();
-  await expect(heading).toHaveText('Счёт № 184 за март');
-  await tour.getByRole('button', { name: 'Договор', exact: true }).click();
-  await expect(heading).toHaveText('Пункт 4.2, версия 3');
-  await tour.getByRole('button', { name: 'Встреча', exact: true }).click();
-  await expect(heading).toHaveText('Проверить сайт на телефоне');
+  await expect(steps.last()).toBeFocused();
 
   const original = page.viewportSize();
   if (!original) throw new Error('Missing viewport');
@@ -238,10 +275,27 @@ async function verifyTour(page: Page, phone: boolean) {
     await expect(signup).toHaveCSS('transform', 'none');
     await expect(signup).toHaveCSS('translate', 'none');
     expect(await signup.boundingBox()).toEqual(box);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page
+      .locator('#app-scroll-root')
+      .evaluate((node) => (node.scrollTop = 0));
+    const bounds = await sources.boundingBox();
+    if (!bounds) throw new Error('Missing source links');
+    expect(
+      bounds.y + bounds.height,
+      'Sources visible on a laptop'
+    ).toBeLessThanOrEqual(768);
+    await page.setViewportSize(original);
   }
   await start.click();
   await expect(tour).toHaveAttribute('data-playing', 'true');
   await expect(heading).toHaveText('Запуск сайта');
+  const timeLeft = () =>
+    tour
+      .locator('.rx-play-icon circle')
+      .last()
+      .evaluate((ring) => parseFloat(getComputedStyle(ring).strokeDashoffset));
+  await expect.poll(timeLeft).toBeLessThan(0.95);
   if (!phone)
     await expect(heading).toHaveText('Решение команды', { timeout: 10000 });
   await start.click();
@@ -264,6 +318,16 @@ async function verifyMailTask(page: Page, phone: boolean) {
   const deck = page.locator('[data-kind="mail"] .rs-deck');
   await deck.scrollIntoViewIfNeeded();
   await expect(deck.locator('.rs-host')).toHaveAttribute('data-live', 'true');
+  if (!phone) {
+    await deck.locator('.rs-panel').first().press('ArrowRight');
+    const hint = deck.locator('[data-hint="part"]:focus');
+    await expect(hint).toHaveAttribute('aria-describedby', 'rs-hint');
+    await page
+      .locator('#app-scroll-root')
+      .evaluate((node) => (node.scrollTop = 0));
+    await expect(hint).not.toHaveAttribute('aria-describedby', 'rs-hint');
+    await deck.scrollIntoViewIfNeeded();
+  }
   const create = deck.getByRole('button', {
     name: 'В задачу: письмо «Правки к договору»',
   });
@@ -287,6 +351,25 @@ async function verifyMailTask(page: Page, phone: boolean) {
   await back.click();
   await expect(reopen).toBeFocused();
   const select = deck.getByRole('combobox');
+  // Stepping inside an example must change its contents, not switch examples.
+  await reopen.click();
+  const next = deck.getByRole('button', { name: 'Следующий шаг' });
+  if (phone) await next.tap();
+  else await next.press('Enter');
+  await expect(task).toHaveCount(0);
+  const mailbox = deck.getByRole('group', { name: 'Почтовый ящик' });
+  expect(
+    await mailbox.evaluate((row) => row.scrollWidth <= row.clientWidth + 1)
+  ).toBe(true);
+  await expect(mailbox.getByRole('button', { pressed: true })).toHaveText(
+    'Рабочий'
+  );
+  await deck.getByRole('button', { name: 'Предыдущий шаг' }).click();
+  await expect(mailbox.getByRole('button', { pressed: true })).toHaveText(
+    'Все ящики'
+  );
+  await expect(select).toHaveValue('0');
+  await expect(deck).toHaveAttribute('data-playing', 'false');
   await deck.getByRole('button', { name: 'Следующий пример' }).click();
   await expect(select).toHaveValue('1');
   await expect(deck.locator('.rs-mail')).toHaveCount(0);

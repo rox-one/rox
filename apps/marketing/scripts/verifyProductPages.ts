@@ -93,6 +93,15 @@ async function verifyPage(
         'data-live',
         'true'
       );
+      if (route === '/databases') {
+        const stage = page.locator('.rx-stage');
+        const view = scene.locator('[data-view]');
+        await expect(view).toHaveAttribute('data-view', 'table');
+        await stage.getByRole('button', { name: 'Предыдущий шаг' }).click();
+        await expect(view).toHaveAttribute('data-view', 'time');
+        await stage.getByRole('button', { name: 'Следующий шаг' }).click();
+        await expect(view).toHaveAttribute('data-view', 'table');
+      }
     }
     const overflow = await page
       .locator('#app-scroll-root')

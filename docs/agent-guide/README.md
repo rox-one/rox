@@ -82,11 +82,14 @@ showing an empty header. Click both the hero and header signup links and confirm
 On the homepage, check that the heading is visible before hydration and the
 signup and download buttons stay still under the pointer. On desktop and
 mobile, switch between support, contract and meeting examples. Open a source,
-check the highlighted excerpt against the result and return to that result.
+check that the original and the highlighted result are visible together,
+then press Escape to return focus to that source. Use the arrows, Home and End
+to navigate the steps with the keyboard.
 At 320, 360 and 390px, all five steps must fit without horizontal scrolling.
 Start a walkthrough and pause it. Check that choosing a step, focusing it,
 starting another example or leaving the viewport stops playback. With reduced
-motion, check manual selection and the absence of timed playback controls.
+motion, verify that the step controls change the contents of the current
+example while the example selector stays put. Check this on a product page too.
 In the mail example, open a task with one tap or from the keyboard, inspect
 its source message and return with Escape or the back button. Focus returns
 to the same row. The example never sends mail or creates a workspace task.

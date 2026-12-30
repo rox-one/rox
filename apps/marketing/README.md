@@ -91,13 +91,18 @@ and shows a live indicator only for `dataSource: "live"`. Other valid responses
 are labelled as estimates. Without an answer it shows words.
 `components/home/ModelCards.tsx` highlights the free unlimited model and the
 Rox agent harness. `LinkedObjects.tsx` opens on the proposed result of a
-fictional case. Every source shows the excerpt it supports and links back to the result.
+fictional case. Inspecting a source highlights the excerpt directly in the
+result and opens the original alongside it or below on a phone. Escape returns
+focus to the source button. The step list is one keyboard stop. Arrow keys
+move through it, and Home and End go to the first step and the result.
 
 A scene opens on its resting step. `SceneDeck` lets a visitor pick a named example,
 step between examples or start a single pass in order. The product page uses
 the same controls for one scene. Playback pauses on interaction with a scene,
 when it leaves the viewport or when the tab becomes hidden. Only the play button
-resumes it. The card reserves room for its tallest example in
+resumes it. With reduced motion, visitors can navigate individual steps inside
+an example. Use `checkpoints` to group typing frames into meaningful changes.
+The card reserves room for its tallest example in
 `.rs-host[data-scene]` in `scenes.css`. Check it at 390, 820, 1080 and 1280px.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
@@ -143,7 +148,7 @@ the rest in `.rx-quiet` grey.
 Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
 them after the first paint, so a page must read and work without them, and every helper
 returns a function that stops it. The home page uses Motion for the selection
-background and anime.js for the link between steps in
+background and anime.js for the remaining time and the link between steps in
 `components/home/animateHome.ts`. Keep the heading visible and the action buttons
 stationary. The tour timer is independent of animation callbacks.
 
