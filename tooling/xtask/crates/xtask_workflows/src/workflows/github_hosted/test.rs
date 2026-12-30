@@ -1,6 +1,6 @@
 use gh_workflow::{Job, JobKind, Workflow};
 
-use super::github_hosted;
+use super::{GITHUB_LINUX_CPUS, github_hosted};
 use crate::workflows::steps::setup_dev_shell_named;
 use crate::workflows::{WORKFLOWS, cloud_storage_tests, pr_ci, web_app_tests};
 
@@ -48,6 +48,28 @@ fn the_nextest_job_fits_a_github_hosted_machine() {
     assert_eq!(test.timeout_minutes, Some(360));
     let env = test.env.as_ref().expect("the job sets its environment");
     assert_eq!(env.0["NEXTEST_TEST_THREADS"], "4");
+}
+
+/// Eight browsers on 4 CPUs made healthy tests time out, so the hosted job must
+/// start fewer than it has CPUs.
+#[test]
+fn the_browser_suite_leaves_a_cpu_free() {
+    let jobs = github_hosted(web_app_tests::web_app_tests())
+        .jobs
+        .expect("the workflow has jobs");
+    let Some(JobKind::Run(functional)) = jobs.get("functional") else {
+        panic!("functional is not a job of its own");
+    };
+    let workers: u32 = functional
+        .steps
+        .iter()
+        .flatten()
+        .find_map(|step| step.env.as_ref()?.0.get("FUNCTIONAL_TEST_WORKERS"))
+        .and_then(|value| value.as_str()?.parse().ok())
+        .expect("the suite sets its workers");
+
+    let cpus: u32 = GITHUB_LINUX_CPUS.parse().expect("a number");
+    assert!(workers < cpus, "{workers} browsers on {cpus} CPUs");
 }
 
 /// Every hosted job builds its dev shell from an empty Nix store, so none may

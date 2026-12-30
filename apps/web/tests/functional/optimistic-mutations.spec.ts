@@ -140,7 +140,7 @@ async function mount(page: Page, mode: CacheMode, initial?: string[]) {
     }
     // Serve Vite assets through the runner as well. Host interface changes
     // must not abort Chromium module loads before the test starts.
-    await route.fulfill({ response: await route.fetch() });
+    await route.fulfill({ response: await route.fetch({ maxRetries: 2 }) });
   });
   await page.route('**/dss/items/soup/graphql', async (route) => {
     const request = route.request().postDataJSON() as {

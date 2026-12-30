@@ -33,7 +33,9 @@ export default defineConfig({
       'rox:view:content-scale': '100',
     }),
     headless: true,
-    trace: 'retain-on-failure',
+    // Recording every test took 28 to 47 % of the measured run time, and CI
+    // does not upload these traces.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     },

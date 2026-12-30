@@ -632,7 +632,9 @@ async function mount(
     if (/^\/(auth|dss|notification|connection-gateway)\//.test(url.pathname))
       return route.fulfill({ json: {} });
     try {
-      return await route.fulfill({ response: await route.fetch() });
+      return await route.fulfill({
+        response: await route.fetch({ maxRetries: 2 }),
+      });
     } catch (error) {
       // Late asset reads may finish after Playwright has torn down the test.
       if (error instanceof Error && error.message.includes('Test ended'))
