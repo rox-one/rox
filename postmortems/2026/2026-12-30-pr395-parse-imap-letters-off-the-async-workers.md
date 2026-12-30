@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 395
 title: "fix(email): read IMAP letters away from the threads that serve requests"
 date: 2026-12-30
 area: email
@@ -22,7 +22,7 @@ source: written
 
 # fix(email): read IMAP letters away from the threads that serve requests
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#395](https://github.com/rox-one/rox/pull/395)
 
 ## Symptom
 
