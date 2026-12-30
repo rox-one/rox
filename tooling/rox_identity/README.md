@@ -10,22 +10,26 @@ monochrome templates remain stable.
 
 ## Shared mark
 
-The default logo loops R → play → up → square → O → plus → X without hover.
-Every symbol spins while it turns into the next. `identity/signature.ts` is
-that sequence: each step has its own rest, speed, easing and gesture, and its
-own color at each end. The letters rest longest. Boot, sign-in, onboarding, the
+The default logo loops R → square → O → plus → X without hover. R, O and X
+rest; the square and the plus only pass between them. Every symbol spins while
+it turns into the next. `identity/signature.ts` is that sequence: each step has
+its own rest, speed, easing and gesture. `identity/letters.ts` draws the shapes
+in between: the waist of R sinks to close a square, its corners grow into O, the
+ring draws in to a plus, and X writes R in one stroke. Check a change with every
+frame side by side: none may knot, tear or read as another sign. Boot, sign-in, onboarding, the
 workspace, the live mark, browser tab, running desktop icons and website
-artwork share the same 6.68 s sequence. The stroke has round ends and is 9.2
-units wide in a 100-unit tile. It is one flat color at a time, from the four
-card colors of the website (`Finish.tones`), and changes hue through Oklch
-while the shape changes. Still artwork, loaders and statuses use the single
+artwork share the same 5.84 s sequence. The stroke has round ends and is 9.2
+units wide in a 100-unit tile. It is one flat color at a time (`Finish.tones`):
+the three letters in the website's blue, the shapes between them in its green.
+A color never mixes with the other one; it passes through the ink of the page,
+so no hue appears that the website does not use. Still artwork, loaders and statuses use the single
 `ink`, #4F91BC in Clear. Only the background catches light. The tile itself
 draws its continuous 26-unit radius. Avoid wrapping it in a second rounded
 clip, outline or inset shadow.
 
 `features/theme/utils/mark-finish.ts` turns a theme into a finish: sky, base,
-ink and the four tones. A blue or gray accent keeps the website's colors; any
-other accent replaces the blue and turns the rest around the hue circle with it.
+ink and the three tones. A blue or gray accent keeps the website's colors; any
+other accent replaces the blue. The shapes stay green, or blue beside a green accent.
 The finish reaches the SVG as CSS variables, so a new theme fades over 420 ms
 without restarting the letters. The browser tab waits until the theme is
 committed; a hover preview does not change it. Light themes with a blue accent

@@ -7,9 +7,8 @@ export const finishes = {
     sky: '#FFFFFF',
     base: '#EDF7FF',
     ink: '#4F91BC',
-    // The card colors of the website: blue, green, orange, violet. Green and
-    // orange are a shade darker, to read on the tinted tile of a white page.
-    tones: ['#2586dd', '#0c945c', '#db5f12', '#7c5ce6'],
+    // The website's own colors, unchanged: --rx-vivid, --rx-good, --rx-ink.
+    tones: ['#2586dd', '#0f8050', '#0c0d0f'],
     shade: '#427FA8',
     specular: '#7AC6E9',
     rim: '#C8E5F9',
@@ -20,7 +19,8 @@ export const finishes = {
     sky: '#FAFCFF',
     base: '#C6DAED',
     ink: '#496581',
-    tones: ['#1766b8', '#0b7a4b', '#b34a0c', '#6a45c4'],
+    // --rx-accent and --rx-task, for a darker tile.
+    tones: ['#1766a8', '#0b7a4b', '#0c0d0f'],
     shade: '#354D6B',
     specular: '#9BAFC6',
     rim: '#7894AF',
@@ -31,7 +31,8 @@ export const finishes = {
     sky: '#E5EEFF',
     base: '#B2A7F9',
     ink: '#434D92',
-    tones: ['#12519a', '#075a37', '#8a3506', '#5a2fb0'],
+    // --rx-soft-ink and the edge of the green card, for the darkest tile.
+    tones: ['#14507f', '#2d5a49', '#0c0d0f'],
     shade: '#39326F',
     specular: '#82D9EE',
     rim: '#8475CB',
@@ -46,7 +47,8 @@ export type Finish = {
   sky: string;
   base: string;
   ink: string;
-  /** Colors of the moving letters. Without them every letter is in `ink`. */
+  /** The letters R, O and X, the shapes between them, and the ink each color
+   * passes through. Without them everything is in `ink`. */
   tones?: readonly string[];
   opacity: number | string;
   /** Strength of the reflection behind the letter. */
@@ -59,16 +61,17 @@ export const signalInks = { error: '#A33957', approval: '#844278' };
 
 /** The Clear tile on a dark page. The boot screen needs it before any theme
  * code loads; the default dark theme resolves to the same colors. */
-export const night: Finish = {
+export const night = {
   sky: '#2b3848',
   base: '#1c2938',
   ink: '#8bc1ff',
-  tones: ['#7db4e6', '#5bc596', '#eb9b66', '#b8a0e8'],
+  // --rx-accent, --rx-good and --rx-ink of the website's dark theme.
+  tones: ['#7cc0f5', '#4cc48d', '#ffffff'],
   opacity: 0.97,
   glow: 0.1,
   error: '#F597A9',
   approval: '#E0A6D5',
-};
+} satisfies Finish;
 export function isMaterial(value: unknown): value is Material {
   return typeof value === 'string' && Object.hasOwn(finishes, value);
 }
