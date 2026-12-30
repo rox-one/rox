@@ -66,6 +66,16 @@ databases and links its participants pinned, up to three by name.
 - Everyone in the conversation sees the pins; only people who may edit it can
   change them. Touch tablets show the compact menu, phones show no pins.
 
+## Tasks in a conversation
+
+The **Tasks** tab lists tasks attached in messages, tasks whose **Source** is the
+channel or a message in it, and those of the 100 most recently updated tasks that
+name the channel in another property. **Create task** there sets Source and gives
+the channel edit access, so every member sees the task in the tab and can complete
+it; only a team channel's new task is also shared with the team and gets a team
+task number. A task posted in a message gives members view access, and completing
+it fails for them. **Load More** reads older attachments and tasks.
+
 ## Support channels
 
 Where a deployment has a support desk, every workspace has one team channel,

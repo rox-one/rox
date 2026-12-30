@@ -235,6 +235,8 @@ export default {
   tasksCreateCancel: 'Cancel',
   tasksCreateTitleRequired: 'Enter a task title.',
   tasksCreateFailed: 'Could not create task. Try again.',
+  tasksShareFailed:
+    'The task was created, but could not be shared with this conversation. Share it from the task.',
   tasksToggleFailed: 'Could not update task status. Try again.',
   tasksEmpty: 'No tasks in this channel yet',
   tasksEmptyHint:

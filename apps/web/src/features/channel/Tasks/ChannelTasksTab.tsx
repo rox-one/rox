@@ -1,3 +1,4 @@
+import { changeChannelAccess } from '@app/features/sharing/share-delivery/share-delivery';
 import { formatLocale, t } from '@app/lib/i18n';
 import { usePreference } from '@app/lib/preferences/use-preference';
 import { attachmentSoupInput } from '@channel/Attachments/attachment-soup-input';
@@ -21,7 +22,10 @@ import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import CheckSquareIcon from '@icon/system/regular/check-square.svg';
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
-import { PROPERTY_OPTION_IDS } from '@property/identifiers';
+import {
+  PROPERTY_OPTION_IDS,
+  SYSTEM_PROPERTY_IDS,
+} from '@property/identifiers';
 import {
   type ChannelAttachmentsData,
   flattenAttachments,
@@ -41,8 +45,8 @@ import {
   Tabs,
 } from '@ui';
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
+import { LoadMoreButton } from '../Attachments/SectionHeader';
 import {
-  appendLinkedTaskId,
   buildChannelTaskContent,
   CHANNEL_LINKED_TASKS_PREFERENCE_KEY,
   type ChannelTaskFilter,
@@ -54,13 +58,13 @@ import {
   isTaskOverdue,
   linkedTasksSoupInput,
   mergeChannelTasks,
+  sourcedTasksSoupInput,
 } from './core/channel-tasks';
 
 export type ChannelTasksViewProps = {
   tasks: readonly TaskEntityWithProperties[];
   loading?: boolean;
   error?: boolean;
-  isTaskDone?: (task: TaskEntityWithProperties) => boolean;
   canToggleTask?: (task: TaskEntityWithProperties) => boolean;
   renderAssignee?: (userId: string) => { name: string };
   onOpenTask: (task: TaskEntityWithProperties, event: MouseEvent) => void;
@@ -70,6 +74,9 @@ export type ChannelTasksViewProps = {
   ) => void;
   onCreateTask: (title: string) => Promise<boolean>;
   onRetry?: () => void;
+  /** Set while older tasks are left to load. */
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
 };
 
 const MAX_VISIBLE_ASSIGNEES = 2;
@@ -93,8 +100,6 @@ export function ChannelTasksView(props: ChannelTasksViewProps) {
   const [submitting, setSubmitting] = createSignal(false);
   const [createError, setCreateError] = createSignal<string>();
 
-  const checkDone = (task: TaskEntityWithProperties) =>
-    props.isTaskDone ? props.isTaskDone(task) : isTaskCompleted(task);
   const canToggle = (task: TaskEntityWithProperties) =>
     props.canToggleTask
       ? props.canToggleTask(task)
@@ -104,9 +109,9 @@ export function ChannelTasksView(props: ChannelTasksViewProps) {
       ? props.renderAssignee(userId)
       : defaultAssigneeName(userId);
 
-  const counts = createMemo(() => countChannelTasks(props.tasks, checkDone));
+  const counts = createMemo(() => countChannelTasks(props.tasks));
   const filteredTasks = createMemo(() =>
-    filterChannelTasks(props.tasks, filter(), searchQuery(), checkDone)
+    filterChannelTasks(props.tasks, filter(), searchQuery())
   );
   const tabOptions = createMemo(() => [
     {
@@ -338,7 +343,7 @@ export function ChannelTasksView(props: ChannelTasksViewProps) {
                   <ul class="divide-y divide-edge-divider">
                     <For each={filteredTasks()}>
                       {(task) => {
-                        const completed = () => checkDone(task);
+                        const completed = () => isTaskCompleted(task);
                         const due = () => getTaskDueDate(task);
                         const overdue = () => isTaskOverdue(task, completed());
                         const assignees = () => getTaskAssigneeIds(task);
@@ -452,6 +457,16 @@ export function ChannelTasksView(props: ChannelTasksViewProps) {
                     </For>
                   </ul>
                 </Show>
+                <Show when={props.onLoadMore}>
+                  {(loadMore) => (
+                    <div class="flex justify-center pb-3">
+                      <LoadMoreButton
+                        onLoadMore={loadMore()}
+                        isFetching={() => !!props.loadingMore}
+                      />
+                    </div>
+                  )}
+                </Show>
               </Show>
             </Show>
           </Panel.Body>
@@ -463,20 +478,19 @@ export function ChannelTasksView(props: ChannelTasksViewProps) {
 
 /**
  * Consolidated Tasks tab inside a channel: merges tasks attached in messages,
- * loaded Soup tasks referencing the channel, and locally linked/created tasks.
+ * tasks whose Source is the channel, and recent tasks referencing it in another
+ * property.
  */
 export function ChannelTasksTab(props: { channelId: string }) {
   const channel = useChannel(props.channelId);
   const { openWithSplit } = useSplitLayout();
   const saveProperties = useBulkSaveEntityPropertiesMutation();
-  const [linkedByChannel, setLinkedByChannel] = usePreference<
-    Record<string, string[]>
-  >(CHANNEL_LINKED_TASKS_PREFERENCE_KEY, { default: {} });
+  const [linkedByChannel] = usePreference<Record<string, string[]>>(
+    CHANNEL_LINKED_TASKS_PREFERENCE_KEY,
+    { default: {} }
+  );
   const [optimisticTasksByChannel, setOptimisticTasksByChannel] = createSignal<
     Record<string, TaskEntityWithProperties[]>
-  >({});
-  const [optimisticCompletion, setOptimisticCompletion] = createSignal<
-    Record<string, boolean>
   >({});
 
   const attachmentsQuery = useChannelDocumentAttachmentsQuery(
@@ -491,12 +505,20 @@ export function ChannelTasksTab(props: { channelId: string }) {
   );
   const hasSoupAttachments = () =>
     documentAttachments().some((item) => item.entity_type !== 'initiative');
-  const attachedSoupQuery = useSoupItemsQuery(() =>
-    hasSoupAttachments()
-      ? attachmentSoupInput(documentAttachments())
-      : undefined
+  // The channel page is keyed by channel, so rows kept while a longer list of
+  // ids loads are this channel's own.
+  const keepRows = () => ({ keepPreviousData: true });
+  const attachedSoupQuery = useSoupItemsQuery(
+    () =>
+      hasSoupAttachments()
+        ? attachmentSoupInput(documentAttachments())
+        : undefined,
+    keepRows
   );
 
+  const sourcedTasksQuery = useSoupItemsQuery(() =>
+    sourcedTasksSoupInput(props.channelId)
+  );
   const referencedTasksQuery = useSoupItemsQuery(() => channelTasksSoupInput());
 
   const linkedIds = createMemo(() => {
@@ -506,35 +528,29 @@ export function ChannelTasksTab(props: { channelId: string }) {
       .map((item) => item.entity_id);
     return [...new Set([...saved, ...attachedTaskIds])];
   });
-  const linkedTasksQuery = useSoupItemsQuery(() =>
-    linkedTasksSoupInput(linkedIds())
+  const linkedTasksQuery = useSoupItemsQuery(
+    () => linkedTasksSoupInput(linkedIds()),
+    keepRows
   );
 
   const tasks = createMemo(() => {
-    const attached =
-      hasSoupAttachments() && !attachedSoupQuery.isPlaceholderData
-        ? (attachedSoupQuery.data?.entities ?? [])
-        : [];
+    const attached = hasSoupAttachments()
+      ? (attachedSoupQuery.data?.entities ?? [])
+      : [];
     const referenced = referencedTasksQuery.data?.entities ?? [];
+    const sourced = sourcedTasksQuery.data?.entities ?? [];
     const linked =
-      linkedIds().length > 0 && !linkedTasksQuery.isPlaceholderData
-        ? (linkedTasksQuery.data?.entities ?? [])
-        : [];
+      linkedIds().length > 0 ? (linkedTasksQuery.data?.entities ?? []) : [];
     const optimistic = optimisticTasksByChannel()[props.channelId] ?? [];
     return mergeChannelTasks(
       {
         attached,
         referenced,
-        linked: [...linked, ...optimistic],
+        linked: [...sourced, ...linked, ...optimistic],
       },
       props.channelId
     );
   });
-
-  const isTaskDone = (task: TaskEntityWithProperties) => {
-    const override = optimisticCompletion()[task.id];
-    return override !== undefined ? override : isTaskCompleted(task);
-  };
 
   const handleOpenTask = (
     task: TaskEntityWithProperties,
@@ -546,48 +562,30 @@ export function ChannelTasksTab(props: { channelId: string }) {
     );
   };
 
-  const toggleTaskComplete = async (
+  const handleToggleComplete = (
     task: TaskEntityWithProperties,
     completed: boolean
   ) => {
     const property = getTaskStatusProperty(task);
     if (!property) return;
-    const previous = optimisticCompletion()[task.id];
-    setOptimisticCompletion((map) => ({ ...map, [task.id]: completed }));
-    try {
-      await saveProperties.mutateAsync({
-        properties: [
-          {
-            entityId: task.id,
-            entityType: EntityType.TASK,
-            property,
-            apiValues: {
-              valueType: 'SELECT_STRING',
-              values: [
-                completed
-                  ? PROPERTY_OPTION_IDS.STATUS.COMPLETED
-                  : PROPERTY_OPTION_IDS.STATUS.NOT_STARTED,
-              ],
-            },
+    saveProperties.mutate({
+      properties: [
+        {
+          entityId: task.id,
+          entityType: EntityType.TASK,
+          property,
+          apiValues: {
+            valueType: 'SELECT_STRING',
+            values: [
+              completed
+                ? PROPERTY_OPTION_IDS.STATUS.COMPLETED
+                : PROPERTY_OPTION_IDS.STATUS.NOT_STARTED,
+            ],
           },
-        ],
-      });
-    } catch {
-      setOptimisticCompletion((map) => {
-        const next = { ...map };
-        if (previous === undefined) delete next[task.id];
-        else next[task.id] = previous;
-        return next;
-      });
-      toast.failure(t('channelView.tasksToggleFailed'));
-    }
-  };
-
-  const handleToggleComplete = (
-    task: TaskEntityWithProperties,
-    completed: boolean
-  ) => {
-    fireAndForget(toggleTaskComplete(task, completed), 'channel-tasks.toggle');
+        },
+      ],
+      failureMessage: t('channelView.tasksToggleFailed'),
+    });
   };
 
   const handleCreateTask = async (title: string): Promise<boolean> => {
@@ -605,10 +603,30 @@ export function ChannelTasksTab(props: { channelId: string }) {
     const created = await createTaskWithInitialSnapshot({
       title,
       content,
-      shareWithTeam: currentChannel?.channelType === 'team' ? true : undefined,
+      propertyValues: [
+        {
+          propertyId: SYSTEM_PROPERTY_IDS.SOURCE,
+          value: {
+            type: 'entity_reference',
+            reference: {
+              entity_type: EntityType.CHANNEL,
+              entity_id: props.channelId,
+            },
+          },
+        },
+      ],
+      // Omitting it shares the task with the whole team.
+      shareWithTeam: currentChannel?.channelType === 'team',
       source: 'channel_tasks_tab',
     });
     if (!created) return false;
+
+    // Edit, as a team gets on its tasks: members complete them from this list.
+    const shared = await changeChannelAccess(
+      { kind: 'document', id: created.documentId },
+      { t: 'set', channelId: props.channelId, level: 'edit' }
+    );
+    if (shared.isErr()) toast.failure(t('channelView.tasksShareFailed'));
 
     const nowIso = new Date().toISOString();
     const placeholder: TaskEntityWithProperties = {
@@ -621,9 +639,6 @@ export function ChannelTasksTab(props: { channelId: string }) {
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-    setLinkedByChannel((all) =>
-      appendLinkedTaskId(all, props.channelId, created.documentId)
-    );
     setOptimisticTasksByChannel((all) => ({
       ...all,
       [props.channelId]: [...(all[props.channelId] ?? []), placeholder],
@@ -634,20 +649,30 @@ export function ChannelTasksTab(props: { channelId: string }) {
   const loading = () =>
     attachmentsQuery.isPending ||
     (hasSoupAttachments() && attachedSoupQuery.isPending) ||
+    sourcedTasksQuery.isPending ||
     referencedTasksQuery.isPending ||
     (linkedIds().length > 0 && linkedTasksQuery.isPending);
 
   const hasError = () =>
     !!attachmentsQuery.error &&
+    !!sourcedTasksQuery.error &&
     !!referencedTasksQuery.error &&
     (linkedIds().length === 0 || !!linkedTasksQuery.error);
 
   const retry = () => {
     fireAndForget(attachmentsQuery.refetch(), 'channel-tasks.retry');
+    fireAndForget(sourcedTasksQuery.refresh(), 'channel-tasks.retry');
     fireAndForget(referencedTasksQuery.refresh(), 'channel-tasks.retry');
     if (linkedIds().length > 0) {
       fireAndForget(linkedTasksQuery.refresh(), 'channel-tasks.retry');
     }
+  };
+
+  const loadMore = () => {
+    if (attachmentsQuery.hasNextPage)
+      fireAndForget(attachmentsQuery.fetchNextPage(), 'channel-tasks.more');
+    if (sourcedTasksQuery.hasNextPage)
+      fireAndForget(sourcedTasksQuery.fetchNextPage(), 'channel-tasks.more');
   };
 
   return (
@@ -655,11 +680,19 @@ export function ChannelTasksTab(props: { channelId: string }) {
       tasks={tasks()}
       loading={loading()}
       error={hasError()}
-      isTaskDone={isTaskDone}
       onOpenTask={handleOpenTask}
       onToggleComplete={handleToggleComplete}
       onCreateTask={handleCreateTask}
       onRetry={retry}
+      onLoadMore={
+        attachmentsQuery.hasNextPage || sourcedTasksQuery.hasNextPage
+          ? loadMore
+          : undefined
+      }
+      loadingMore={
+        attachmentsQuery.isFetchingNextPage ||
+        sourcedTasksQuery.isFetchingNextPage
+      }
     />
   );
 }

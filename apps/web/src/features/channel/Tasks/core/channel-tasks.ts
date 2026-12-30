@@ -20,6 +20,7 @@ import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
 import type { Property } from '@property/types';
 import type { SoupInitialInput } from '@service-storage/graphql/generated/graphql';
 
+/** Tasks this browser linked to a channel before Source held the link; read only. */
 export const CHANNEL_LINKED_TASKS_PREFERENCE_KEY =
   'macro:channel-linked-tasks:v1';
 
@@ -39,6 +40,28 @@ export function channelTasksSoupInput(): SoupInitialInput {
       compileGraphqlClause(
         confine({
           df: clause.eq('subType', 'task'),
+        })
+      )
+    ),
+  };
+}
+
+/** Soup query for the tasks whose Source is this channel or a message in it. */
+export function sourcedTasksSoupInput(channelId: string): SoupInitialInput {
+  return {
+    limit: CHANNEL_TASKS_QUERY_LIMIT,
+    expand: true,
+    sortMethod: 'UPDATED_AT',
+    sortDirection: 'DESC',
+    filters: graphqlFiltersFromFacetTrees(
+      compileGraphqlClause(
+        confine({
+          df: clause.eq('subType', 'task'),
+          propf: clause.eq('properties', {
+            propertyId: SYSTEM_PROPERTY_IDS.SOURCE,
+            type: 'entity',
+            value: channelId,
+          }),
         })
       )
     ),
@@ -164,20 +187,6 @@ export function filterChannelTasks(
     }
     return true;
   });
-}
-
-/** Idempotently records a task ID under `channelId` without mutating the map. */
-export function appendLinkedTaskId(
-  current: Record<string, string[]>,
-  channelId: string,
-  taskId: string
-): Record<string, string[]> {
-  const existing = current[channelId] ?? [];
-  if (existing.includes(taskId)) return current;
-  return {
-    ...current,
-    [channelId]: [...existing, taskId],
-  };
 }
 
 /** Builds markdown linking a newly created task back to its originating channel. */
