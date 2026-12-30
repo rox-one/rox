@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 374
 title: "fix(agents): classify the device sign-in and issue search routes"
 date: 2026-12-30
 area: "agents"
@@ -20,7 +20,7 @@ source: written
 
 # fix(agents): classify the device sign-in and issue search routes
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#374](https://github.com/rox-one/rox/pull/374).
 
 ## Symptom
 
