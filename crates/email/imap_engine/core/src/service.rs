@@ -3,6 +3,7 @@ use super::{models::*, ports::*};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use chrono::{DateTime, Duration, Utc};
 use email_api_client_core::models::{MessageAction, SendRequest};
+use email_utils::off_async_workers::off_async_workers;
 use mailparse::MailHeaderMap;
 use rox_user_id::{cowlike::ArcCowStr, email::Email};
 use serde::{Deserialize, Serialize};
@@ -741,8 +742,10 @@ impl Engine {
             {
                 return Err(Error::MessageTooLarge);
             }
-            message.classification = Some(super::bounce::classify(&source));
-            message.mime_base64 = STANDARD.encode(source);
+            let (classification, mime_base64) =
+                parse(move || (super::bounce::classify(&source), STANDARD.encode(source))).await?;
+            message.classification = Some(classification);
+            message.mime_base64 = mime_base64;
             message.source_complete = true;
         }
         Ok(Some(message))
@@ -782,20 +785,8 @@ impl Engine {
             Operation::RecentInbox { .. } => Err(Error::Invalid),
             Operation::Attachment { id, part } => {
                 let m = self.read_message(a, &id).await?.ok_or(Error::NotFound)?;
-                let raw = STANDARD
-                    .decode(&m.mime_base64)
-                    .map_err(|_| Error::ConnectionUnavailable)?;
-                let parsed = email_utils::mime::parse_mail(&raw).map_err(|_| Error::Invalid)?;
-                let mut p = &parsed;
-                if let PartPath::Nested(levels) = &part {
-                    for level in levels {
-                        p = p
-                            .subparts
-                            .get(usize::from(level.get()) - 1)
-                            .ok_or(Error::NotFound)?;
-                    }
-                }
-                Ok(Reply::Bytes(p.get_body_raw().map_err(|_| Error::Invalid)?))
+                let bytes = parse(move || attachment_bytes(&m.mime_base64, &part)).await??;
+                Ok(Reply::Bytes(bytes))
             }
             Operation::Apply { id, request } => self
                 .apply_organization(a, id, request)
@@ -1039,6 +1030,31 @@ fn models_attachment(
         data,
     }
 }
+
+/// Reads one message away from the async workers. A parser that stopped is no
+/// outage: as one, the message would be fetched again without end.
+async fn parse<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, Error> {
+    off_async_workers(1, work).await.map_err(|_| Error::Invalid)
+}
+
+/// The decoded body of the part at `path` of a whole message.
+fn attachment_bytes(mime_base64: &str, path: &PartPath) -> Result<Vec<u8>, Error> {
+    let raw = STANDARD
+        .decode(mime_base64)
+        .map_err(|_| Error::ConnectionUnavailable)?;
+    let message = email_utils::mime::parse_mail(&raw).map_err(|_| Error::Invalid)?;
+    let mut part = &message;
+    if let PartPath::Nested(levels) = path {
+        for level in levels {
+            part = part
+                .subparts
+                .get(usize::from(level.get()) - 1)
+                .ok_or(Error::NotFound)?;
+        }
+    }
+    part.get_body_raw().map_err(|_| Error::Invalid)
+}
+
 fn new_draft(state: &AccountState, id: MessageId, input: DraftInput) -> Result<DraftState, Error> {
     let _: SendRequest =
         serde_json::from_value(input.content.clone()).map_err(|_| Error::Invalid)?;

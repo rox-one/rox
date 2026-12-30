@@ -7,6 +7,7 @@ use email_core::mailbox::{
     credentials::{CredentialHealth, MailboxCredentialHealthRepository},
     projection::MailboxAttachmentAccess,
 };
+use email_utils::off_async_workers::off_async_workers;
 use imap_engine_core::{inbound_ports::ImapEngine, models};
 use std::sync::Arc;
 
@@ -140,21 +141,41 @@ impl ImapMailboxGateway {
             .await;
         let sources = self.record(mailbox, result).await?;
         let received = sources.len();
-        let messages = sources
-            .into_iter()
-            .filter_map(|source| {
-                let bytes = STANDARD.decode(&source.mime_base64).ok()?;
-                mime::parse(mailbox.link_id, &source, &bytes)
-                    .ok()
-                    .map(|content| content.message)
-            })
-            .collect::<Vec<_>>();
+        let messages = parse(received, move || {
+            sources
+                .into_iter()
+                .filter_map(|source| {
+                    let bytes = STANDARD.decode(&source.mime_base64).ok()?;
+                    mime::parse(mailbox.link_id, &source, &bytes)
+                        .ok()
+                        .map(|content| content.message)
+                })
+                .collect::<Vec<_>>()
+        })
+        .await?;
         let omitted = received - messages.len();
         if omitted > 0 {
             tracing::warn!(mailbox.link_id = %mailbox.link_id, omitted, "IMAP recent inbox omitted unreadable messages");
         }
         Ok(messages)
     }
+}
+
+/// Reads `messages` whole letters away from the async workers.
+///
+/// A parser that stopped is a permanent failure, which the mailbox queue gives
+/// up after a few tries. It never gives up a transient one, so a letter that
+/// always stops the parser would be fetched without end and its import never
+/// completed.
+async fn parse<T: Send + 'static>(
+    messages: usize,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, EmailApiError> {
+    off_async_workers(messages, work)
+        .await
+        .map_err(|error| EmailApiError::Permanent {
+            message: error.to_string(),
+        })
 }
 
 impl MailboxGateway for ImapMailboxGateway {
@@ -239,12 +260,17 @@ impl MailboxGateway for ImapMailboxGateway {
             Ok(None) | Err(EmailApiError::NotFound) => return Ok(None),
             Err(error) => return Err(error),
         };
-        let bytes = STANDARD
-            .decode(&source.mime_base64)
-            .map_err(|_| EmailApiError::Transient {
-                message: "IMAP service returned invalid message bytes".into(),
-            })?;
-        let content = mime::parse(mailbox.link_id, &source, &bytes)?;
+        let (source, content) = parse(1, move || {
+            let bytes =
+                STANDARD
+                    .decode(&source.mime_base64)
+                    .map_err(|_| EmailApiError::Transient {
+                        message: "IMAP service returned invalid message bytes".into(),
+                    })?;
+            let content = mime::parse(mailbox.link_id, &source, &bytes)?;
+            Ok::<_, EmailApiError>((source, content))
+        })
+        .await??;
         let folder = ProviderId::new(source.folder_id.clone())?;
         let role = MailFolder::effective_role(folders, Some(&folder));
         Ok(Some(MailboxMessage {
