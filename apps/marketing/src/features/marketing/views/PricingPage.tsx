@@ -10,53 +10,48 @@ import { CostsCall } from '../components/pricing/CostsCall';
 import { PlanCards, PlanMatrix } from '../components/pricing/PlanCatalogViews';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { OPEN } from '../core/availability';
-import { PLAN_CATALOG, PLAN_PRICES } from '../core/plan-catalog';
-import { GITHUB_URL } from '../core/site-links';
+import { FREE_AI, PLAN_CATALOG, PLAN_PRICES } from '../core/plan-catalog';
+import { API_GUIDE_PATH, GITHUB_URL } from '../core/site-links';
 import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 
 const QUESTIONS: readonly Question[] = [
   {
-    q: 'Что будет, если закончится объём ИИ?',
+    q: 'Как расходуется лимит ИИ на Free?',
     a: (
       <p>
-        {OPEN.billing
-          ? 'Можно перейти на тариф больше. На платном тарифе можно также купить пакет или включить оплату по расходу с месячным пределом. Объём обновляется каждый месяц, остаток не переносится. Купленные пакеты не сгорают.'
-          : 'Объём обновляется каждый месяц, остаток не переносится. Когда откроется оплата, можно будет перейти на тариф больше.'}
+        {FREE_AI.usage} {FREE_AI.exhausted} {FREE_AI.api}{' '}
+        <a href={API_GUIDE_PATH}>Цены моделей API</a>
       </p>
     ),
   },
   {
     q: 'Можно ли работать одному?',
-    a: (
-      <p>
-        Да. Цена за человека одинаковая и для одного, и для команды. Коллег
-        можно пригласить в любой момент.
-      </p>
-    ),
-  },
-  {
-    q: 'Могут ли у людей в команде быть разные тарифы?',
-    a: (
-      <p>
-        Да. В одной команде бывают Pro, Business и Max, а при оплате за год
-        Business и Max. Платное место нужно каждому участнику такой команды.
-        Объём ИИ у каждого свой, пакеты и оплата по расходу общие.
-      </p>
-    ),
-  },
-  {
-    q: 'Чем Business отличается от Max?',
-    a: (
-      <p>
-        Объёмом ИИ и числом сценариев. Business стоит{' '}
-        {PLAN_PRICES.business.annual} за человека в месяц при оплате за год, Max
-        стоит {PLAN_PRICES.max.annual}. При помесячной оплате{' '}
-        {PLAN_PRICES.business.monthly} и {PLAN_PRICES.max.monthly}.
-      </p>
-    ),
+    a: <p>Да. Начните с Free и пригласите коллег, когда будете готовы.</p>,
   },
   ...(OPEN.billing
     ? [
+        {
+          q: 'Могут ли у людей в команде быть разные тарифы?',
+          a: (
+            <p>
+              Да. В одной команде бывают Pro, Business и Max, а при оплате за
+              год Business и Max. Платное место нужно каждому участнику такой
+              команды. Объём ИИ у каждого свой, пакеты и оплата по расходу
+              общие.
+            </p>
+          ),
+        },
+        {
+          q: 'Чем Business отличается от Max?',
+          a: (
+            <p>
+              Объёмом ИИ и числом сценариев. Business стоит{' '}
+              {PLAN_PRICES.business.annual} за человека в месяц при оплате за
+              год, Max стоит {PLAN_PRICES.max.annual}. При помесячной оплате{' '}
+              {PLAN_PRICES.business.monthly} и {PLAN_PRICES.max.monthly}.
+            </p>
+          ),
+        },
         {
           q: 'Как сменить или отменить тариф?',
           a: (
@@ -92,7 +87,9 @@ const QUESTIONS: readonly Question[] = [
 export default function PricingPage() {
   setPageSeo({
     title: 'Тарифы Rox: бесплатно, Pro, Business и Max',
-    description: `Начните бесплатно. Pro стоит ${PLAN_PRICES.pro.monthly} за человека в месяц, Business ${PLAN_PRICES.business.annual} и Max ${PLAN_PRICES.max.annual} при оплате за год. Почта, чаты, документы, задачи и агенты есть на каждом тарифе.`,
+    description: OPEN.billing
+      ? `Начните бесплатно. Pro стоит ${PLAN_PRICES.pro.monthly} за человека в месяц, Business ${PLAN_PRICES.business.annual} и Max ${PLAN_PRICES.max.annual} при оплате за год. Почта, чаты, документы, задачи и агенты есть на каждом тарифе.`
+      : `Сейчас доступен Free. ${FREE_AI.usage} Условия Pro, Business и Max предварительные.`,
     path: '/pricing',
     lang: 'ru',
   });
@@ -104,7 +101,7 @@ export default function PricingPage() {
         lead={
           OPEN.billing
             ? 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Платные добавляют все модели и больше ИИ.'
-            : 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Сейчас открыт бесплатный, оплата остальных появится скоро.'
+            : 'Сегодня доступен Free с почтой, чатами, звонками, документами и ограниченным объёмом ИИ. Условия платных тарифов предварительные.'
         }
         behind={
           <HeroThreads

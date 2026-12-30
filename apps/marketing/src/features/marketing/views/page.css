@@ -394,15 +394,3 @@
     padding: 0 8px;
   }
 }
-
-/* What the offered file runs on, under its button. */
-.rx-needs {
-  flex-basis: 100%;
-  color: var(--rx-muted);
-  font-size: 14px;
-  line-height: 20px;
-  text-align: center;
-}
-.rx-needs:empty {
-  position: absolute;
-}

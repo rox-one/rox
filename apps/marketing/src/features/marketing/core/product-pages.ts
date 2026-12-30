@@ -1,7 +1,7 @@
 import type { SceneId } from '../components/scenes/scene-ids';
 import { OPEN } from './availability';
 import type { ModuleId } from './modules';
-import { catalogRow, PLAN_CATALOG } from './plan-catalog';
+import { catalogRow, FREE_AI, PLAN_CATALOG } from './plan-catalog';
 import type { SiteIconName } from './site-links';
 import type { Tone } from './tones';
 
@@ -554,14 +554,12 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
         a: 'Да. Сохраните задание как сценарий, и агент выполнит его по расписанию или после события, например нового письма.',
       },
       {
-        q: 'Какие модели можно выбрать?',
-        a: 'В Rox сразу включена бесплатная безлимитная модель, а агентский harness снижает стандартные затраты на 70%+ при сохранении качества. На платных тарифах доступны также модели Anthropic, OpenAI, Google и открытые модели.',
+        q: 'Что входит в Free и как оплачивается API?',
+        a: `${FREE_AI.usage} ${FREE_AI.api}`,
       },
       {
         q: 'Что будет, если закончится объём ИИ?',
-        a: OPEN.billing
-          ? 'Можно перейти на тариф больше. На платном тарифе можно также купить пакет или включить оплату по расходу. Объём обновляется каждый месяц.'
-          : 'Объём обновляется каждый месяц. Когда откроется оплата, можно будет перейти на тариф больше.',
+        a: FREE_AI.exhausted,
       },
       {
         q: 'Можно ли подключить своего агента?',
@@ -923,7 +921,9 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Сколько сценариев можно держать включёнными?',
-        a: `${ROUTINES.free} на Free, ${ROUTINES.pro} на Pro, ${ROUTINES.business} на Business и ${ROUTINES.max} на Max. Выключенные и уже выполненные разовые сценарии не считаются.`,
+        a: OPEN.billing
+          ? `${ROUTINES.free} на Free, ${ROUTINES.pro} на Pro, ${ROUTINES.business} на Business и ${ROUTINES.max} на Max. Выключенные и уже выполненные разовые сценарии не считаются.`
+          : `На Free можно держать включёнными до ${ROUTINES.free} сценариев. Выключенные и уже выполненные разовые сценарии не считаются.`,
       },
       {
         q: 'Расходуют ли сценарии объём ИИ?',
