@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 362
 title: "fix(auth): bill the seat of a team joined from the account page"
 date: 2026-12-30
 area: auth
@@ -25,7 +25,7 @@ source: written
 
 # fix(auth): bill the seat of a team joined from the account page
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#362](https://github.com/rox-one/rox/pull/362)
 
 ## Symptom
 
