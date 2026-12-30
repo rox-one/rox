@@ -19,33 +19,57 @@ export const SECTION_QUICK_ORDER: readonly SectionQuickId[] = [
 export const SECTION_QUICK_META: Record<SectionQuickId, SectionQuickMeta> = {
   tasks: {
     id: 'tasks',
-    label: 'Задачи',
-    description: 'Новая задача, сроки и доска статусов',
+    get label() {
+      return t('sectionQuick.tasks');
+    },
+    get description() {
+      return t('sectionQuick.tasksDescription');
+    },
   },
   mail: {
     id: 'mail',
-    label: 'Почта',
-    description: 'Новое письмо, непрочитанные и избранные',
+    get label() {
+      return t('sectionQuick.mail');
+    },
+    get description() {
+      return t('sectionQuick.mailDescription');
+    },
   },
   agents: {
     id: 'agents',
-    label: 'Агенты',
-    description: 'Новый агент, готовые инструкции и запуски',
+    get label() {
+      return t('sectionQuick.agents');
+    },
+    get description() {
+      return t('sectionQuick.agentsDescription');
+    },
   },
   crm: {
     id: 'crm',
-    label: 'CRM',
-    description: 'Воронка продаж',
+    get label() {
+      return t('sectionQuick.crm');
+    },
+    get description() {
+      return t('sectionQuick.crmDescription');
+    },
   },
   reviews: {
     id: 'reviews',
-    label: 'Ревью',
-    description: 'Запросы на ревью и ваши запросы',
+    get label() {
+      return t('sectionQuick.reviews');
+    },
+    get description() {
+      return t('sectionQuick.reviewsDescription');
+    },
   },
   passwords: {
     id: 'passwords',
-    label: 'Пароли',
-    description: 'Новый логин и общие доступы',
+    get label() {
+      return t('sectionQuick.passwords');
+    },
+    get description() {
+      return t('sectionQuick.passwordsDescription');
+    },
   },
 };
 
@@ -53,32 +77,48 @@ export const SECTION_QUICK_TILES: Record<SectionQuickId, QuickActionTile[]> = {
   tasks: [
     {
       id: 'tasks-create',
-      title: 'Новая задача',
-      description: 'Записать дело, срок и исполнителя',
+      get title() {
+        return t('sectionQuick.tasksCreate');
+      },
+      get description() {
+        return t('sectionQuick.tasksCreateDescription');
+      },
       icon: 'plus-circle',
       tone: 'accent',
       actionKey: 'new-task',
     },
     {
       id: 'tasks-my-today',
-      title: 'Мои на сегодня',
-      description: 'Мои задачи со сроком сегодня',
+      get title() {
+        return t('sectionQuick.tasksMyToday');
+      },
+      get description() {
+        return t('sectionQuick.tasksMyTodayDescription');
+      },
       icon: 'list-checks',
       tone: 'success',
       actionKey: 'filter-today',
     },
     {
       id: 'tasks-overdue',
-      title: 'Просроченные',
-      description: 'Задачи списка, срок которых прошёл',
+      get title() {
+        return t('sectionQuick.tasksOverdue');
+      },
+      get description() {
+        return t('sectionQuick.tasksOverdueDescription');
+      },
       icon: 'warning-circle',
       tone: 'failure',
       actionKey: 'filter-overdue',
     },
     {
       id: 'tasks-board',
-      title: 'Доска статусов',
-      description: 'Переключить на канбан-представление',
+      get title() {
+        return t('sectionQuick.tasksBoard');
+      },
+      get description() {
+        return t('sectionQuick.tasksBoardDescription');
+      },
       icon: 'kanban',
       tone: 'neutral',
       actionKey: 'view-board',
@@ -125,24 +165,36 @@ export const SECTION_QUICK_TILES: Record<SectionQuickId, QuickActionTile[]> = {
   agents: [
     {
       id: 'agents-new',
-      title: 'Новый агент',
-      description: 'Настроить ИИ-помощника под процесс',
+      get title() {
+        return t('sectionQuick.agentsNew');
+      },
+      get description() {
+        return t('sectionQuick.agentsNewDescription');
+      },
       icon: 'robot',
       tone: 'accent',
       actionKey: 'new-agent',
     },
     {
       id: 'agents-prompts',
-      title: 'Библиотека промптов',
-      description: 'Готовые инструкции для агентов в разделе «Навыки»',
+      get title() {
+        return t('sectionQuick.agentsPrompts');
+      },
+      get description() {
+        return t('sectionQuick.agentsPromptsDescription');
+      },
       icon: 'book-open',
       tone: 'warning',
       actionKey: 'open-prompts',
     },
     {
       id: 'agents-logs',
-      title: 'Журнал запусков',
-      description: 'Когда запускались автоматизации и чем всё закончилось',
+      get title() {
+        return t('sectionQuick.agentsLogs');
+      },
+      get description() {
+        return t('sectionQuick.agentsLogsDescription');
+      },
       icon: 'pulse',
       tone: 'neutral',
       actionKey: 'open-logs',
@@ -151,8 +203,12 @@ export const SECTION_QUICK_TILES: Record<SectionQuickId, QuickActionTile[]> = {
   crm: [
     {
       id: 'crm-pipeline',
-      title: 'Воронка',
-      description: 'Перейти к этапам и суммам сделок',
+      get title() {
+        return t('sectionQuick.crmPipeline');
+      },
+      get description() {
+        return t('sectionQuick.crmPipelineDescription');
+      },
       icon: 'kanban',
       tone: 'success',
       actionKey: 'open-pipeline',
@@ -161,16 +217,24 @@ export const SECTION_QUICK_TILES: Record<SectionQuickId, QuickActionTile[]> = {
   reviews: [
     {
       id: 'reviews-open-prs',
-      title: 'Ожидают ревью',
-      description: 'Запросы, где нужен ваш просмотр',
+      get title() {
+        return t('sectionQuick.reviewsOpenPrs');
+      },
+      get description() {
+        return t('sectionQuick.reviewsOpenPrsDescription');
+      },
       icon: 'git-pull-request',
       tone: 'accent',
       actionKey: 'filter-pending',
     },
     {
       id: 'reviews-mine',
-      title: 'Мои запросы',
-      description: 'Отслеживать статусы проверок и правок',
+      get title() {
+        return t('sectionQuick.reviewsMine');
+      },
+      get description() {
+        return t('sectionQuick.reviewsMineDescription');
+      },
       icon: 'git-branch',
       tone: 'success',
       actionKey: 'filter-mine',
@@ -179,16 +243,24 @@ export const SECTION_QUICK_TILES: Record<SectionQuickId, QuickActionTile[]> = {
   passwords: [
     {
       id: 'passwords-new',
-      title: 'Добавить доступ',
-      description: 'Сохранить логин и пароль',
+      get title() {
+        return t('sectionQuick.passwordsNew');
+      },
+      get description() {
+        return t('sectionQuick.passwordsNewDescription');
+      },
       icon: 'lock-key',
       tone: 'accent',
       actionKey: 'new-secret',
     },
     {
       id: 'passwords-shared',
-      title: 'Общие доступы',
-      description: 'Записи, открытые команде или выбранным людям',
+      get title() {
+        return t('sectionQuick.passwordsShared');
+      },
+      get description() {
+        return t('sectionQuick.passwordsSharedDescription');
+      },
       icon: 'users',
       tone: 'neutral',
       actionKey: 'filter-shared',

@@ -463,7 +463,9 @@ function TeamForm(props: {
               disabled={form.pending() || props.finishing}
               options={TEAM_STORAGE_CONTRIBUTION_OPTIONS.map((option) => ({
                 value: String(option.bytes),
-                label: option.label,
+                label: option.gigabytes
+                  ? `${option.gigabytes} ГБ из личного хранилища`
+                  : '0 ГБ (не выделять — только базовые 10 ГБ команды)',
               }))}
               value={String(storageContributionCapBytes())}
               onChange={(bytes) =>

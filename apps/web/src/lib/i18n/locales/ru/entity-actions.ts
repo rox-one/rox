@@ -482,4 +482,7 @@ export default {
   saveToKb: 'Сохранить в базу знаний',
   toastSavedToKb: 'Сохранено в базе знаний',
   toastSaveToKbFailed: 'Не удалось сохранить письмо в базу знаний',
+  referenceActions: 'Действия со ссылкой',
+  cardActions: 'Действия с карточкой документа',
+  askRox: 'Спросить Rox',
 };

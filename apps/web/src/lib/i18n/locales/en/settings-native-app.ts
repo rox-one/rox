@@ -34,4 +34,7 @@ export default {
   downloadAnyway: 'Download anyway',
   reload: 'Reload',
   update: 'Update',
+  modified:
+    '{{app}} is a modified version of {{source}}, changed on November 12, 2026',
+  sourceCode: 'Source code',
 };

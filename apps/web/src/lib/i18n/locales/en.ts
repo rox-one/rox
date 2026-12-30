@@ -238,6 +238,7 @@ import schedulingExtra from './en/scheduling-extra';
 import searchFilters from './en/search-filters';
 import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
+import sectionQuick from './en/section-quick';
 import settingsAccount from './en/settings-account';
 import settingsAgents from './en/settings-agents';
 import settingsApiKeys from './en/settings-api-keys';
@@ -365,6 +366,7 @@ export default {
   channelLabels,
   channelNotificationStacks,
   channelPins,
+  sectionQuick,
   channelSections,
   commandMenu,
   commands,

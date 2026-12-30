@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { usePreference } from '@app/preferences/use-preference';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import DatabaseIcon from '@icon/system/regular/database.svg';
@@ -18,39 +19,59 @@ export type DatabaseTemplateId =
 
 export type DatabaseTemplate = {
   id: DatabaseTemplateId;
-  title: string;
-  description: string;
-  fields: readonly string[];
+  title: TranslationKey;
+  description: TranslationKey;
+  fields: readonly TranslationKey[];
   icon: Component<{ class?: string; 'aria-hidden'?: boolean }>;
 };
 
 export const DATABASE_TEMPLATES: readonly DatabaseTemplate[] = [
   {
     id: 'sales-crm',
-    title: 'Продажи и CRM',
-    description: 'Сделки, этапы воронки, суммы и ответственные',
-    fields: ['Компания', 'Этап', 'Сумма', 'Ответственный'],
+    title: 'drive.salesTemplate',
+    description: 'drive.salesTemplateHint',
+    fields: [
+      'drive.fieldCompany',
+      'drive.fieldStage',
+      'drive.fieldAmount',
+      'drive.fieldOwner',
+    ],
     icon: TableIcon,
   },
   {
     id: 'roadmap-okr',
-    title: 'Роудмап и OKR',
-    description: 'Цели квартала, инициативы и прогресс выполнения',
-    fields: ['Цель', 'Квартал', 'Прогресс', 'Статус'],
+    title: 'drive.roadmapTemplate',
+    description: 'drive.roadmapTemplateHint',
+    fields: [
+      'drive.fieldGoal',
+      'drive.fieldQuarter',
+      'drive.fieldProgress',
+      'drive.fieldStatus',
+    ],
     icon: KanbanIcon,
   },
   {
     id: 'hiring',
-    title: 'Найм',
-    description: 'Кандидаты, вакансии, этапы интервью и фидбек',
-    fields: ['Кандидат', 'Роль', 'Этап', 'Оценка'],
+    title: 'drive.hiringTemplate',
+    description: 'drive.hiringTemplateHint',
+    fields: [
+      'drive.fieldCandidate',
+      'drive.fieldRole',
+      'drive.fieldStage',
+      'drive.fieldScore',
+    ],
     icon: UserPlusIcon,
   },
   {
     id: 'content-plan',
-    title: 'Контент-план',
-    description: 'Публикации, каналы, даты выхода и редактура',
-    fields: ['Тема', 'Канал', 'Дата', 'Статус'],
+    title: 'drive.contentTemplate',
+    description: 'drive.contentTemplateHint',
+    fields: [
+      'drive.fieldTopic',
+      'drive.fieldChannel',
+      'drive.fieldDate',
+      'drive.fieldStatus',
+    ],
     icon: CalendarBlankIcon,
   },
 ];
@@ -107,11 +128,13 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
 
   return (
     <section
-      aria-label="Шаблоны баз"
+      aria-label={t('drive.baseTemplates')}
       class={`flex flex-col gap-3 ${props.class ?? ''}`}
     >
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-xs font-medium text-ink-muted">Шаблоны баз</h2>
+        <h2 class="text-xs font-medium text-ink-muted">
+          {t('drive.baseTemplates')}
+        </h2>
       </div>
 
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -130,17 +153,17 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                 </span>
                 <div class="flex flex-col gap-0.5">
                   <span class="text-sm font-medium text-ink">
-                    {template.title}
+                    {t(template.title)}
                   </span>
                   <span class="text-xs leading-snug text-ink-extra-muted">
-                    {template.description}
+                    {t(template.description)}
                   </span>
                 </div>
                 <div class="flex flex-wrap gap-1 pt-0.5">
                   <For each={template.fields}>
                     {(field) => (
                       <span class="rounded-md bg-hover px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
-                        {field}
+                        {t(field)}
                       </span>
                     )}
                   </For>
@@ -153,12 +176,12 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
 
       <Show when={pinnedBases().length > 0}>
         <section
-          aria-label="Закреплённые базы"
+          aria-label={t('drive.pinnedBases')}
           class="flex flex-col gap-1.5 pt-1"
         >
           <div class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
             <PushPinIcon aria-hidden="true" class="size-3.5" />
-            <span>Закреплённые базы</span>
+            <span>{t('drive.pinnedBases')}</span>
           </div>
           <div class="flex flex-wrap gap-2">
             <For each={pinnedBases()}>
@@ -182,7 +205,7 @@ export function DatabaseTemplatesStrip(props: DatabaseTemplatesStripProps) {
                   </button>
                   <button
                     type="button"
-                    aria-label={`Открепить базу ${base.name}`}
+                    aria-label={t('drive.unpinBase', { name: base.name })}
                     onClick={() => togglePin(base.id)}
                     class="inline-flex size-5 items-center justify-center rounded text-ink-extra-muted hover:bg-hover hover:text-ink"
                   >

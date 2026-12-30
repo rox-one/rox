@@ -398,9 +398,7 @@ export function CreateTeamDialog(props: {
       return true;
     }
     if (!isAllowedHandle(normalized)) {
-      setTeamHandleError(
-        '3–32 символа: латиница a–z, цифры, точка, дефис или подчёркивание; без системных имён'
-      );
+      setTeamHandleError(t('settingsTeam.handleInvalid'));
       return false;
     }
     setTeamHandleError(undefined);
@@ -569,7 +567,11 @@ export function CreateTeamDialog(props: {
               class="w-full"
               options={TEAM_STORAGE_CONTRIBUTION_OPTIONS.map((option) => ({
                 value: String(option.bytes),
-                label: option.label,
+                label: option.gigabytes
+                  ? t('settingsTeam.storageAmount', {
+                      amount: option.gigabytes,
+                    })
+                  : t('settingsTeam.storageNone'),
               }))}
               value={String(storageContributionCapBytes())}
               onChange={(bytes) =>

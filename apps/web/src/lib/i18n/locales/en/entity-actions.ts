@@ -414,4 +414,7 @@ export default {
   hideSidePanel: 'Hide Side Panel',
   showSidePanel: 'Show Side Panel',
   showHtmlRendered: 'Show rendered',
+  referenceActions: 'Reference actions',
+  cardActions: 'Document card actions',
+  askRox: 'Ask Rox',
 };
