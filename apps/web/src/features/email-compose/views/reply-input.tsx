@@ -1,3 +1,4 @@
+import { QuotedPictures } from '@app/features/email-compose/components/quoted-pictures';
 import { EmailAttachmentPill } from '@app/features/email-message/components/attachment-pill';
 import { t } from '@app/lib/i18n';
 import { reloadApp } from '@app/observability/reload';
@@ -884,31 +885,33 @@ function LoadedReplyInputView(
             >
               <FileDropOverlay>{t('mailCompose.dropFiles')}</FileDropOverlay>
             </div>
-            <MarkdownShell
-              config={editorConfig}
-              class={cn(
-                // shrink-0: the editor's min-h-8 otherwise lets this capped
-                // flex column squeeze its box below its text, and what
-                // follows the box is then drawn over the reply.
-                'ph-no-capture cursor-text wrap-break-word text-base text-ink h-auto overflow-visible shrink-0',
-                // Quoted thread collapses behind the "⋯" pill below
-                // (rule lives in LexicalMarkdown/styles.css — Tailwind arbitrary
-                // variants turn the underscore in .rox_quote into a space)
-                quoteCollapsed() && 'quote-collapsed',
-                isDragging() && 'blur'
-              )}
-              disabled={editingDisabled()}
-              placeholder={
-                isMobileCompose()
-                  ? t('mailCompose.fileHint')
-                  : state.replyType() === 'forward'
-                    ? t('mailCompose.forwardHint')
-                    : t('mailCompose.replyHint')
-              }
-              portalScope={isMobileCompose() ? 'local' : 'split'}
-              refFn={(el) => props.markdownDomRef?.(el)}
-              onConnect={handleEditorConnect}
-            />
+            <QuotedPictures>
+              <MarkdownShell
+                config={editorConfig}
+                class={cn(
+                  // shrink-0: the editor's min-h-8 otherwise lets this capped
+                  // flex column squeeze its box below its text, and what
+                  // follows the box is then drawn over the reply.
+                  'ph-no-capture cursor-text wrap-break-word text-base text-ink h-auto overflow-visible shrink-0',
+                  // Quoted thread collapses behind the "⋯" pill below
+                  // (rule lives in LexicalMarkdown/styles.css — Tailwind arbitrary
+                  // variants turn the underscore in .rox_quote into a space)
+                  quoteCollapsed() && 'quote-collapsed',
+                  isDragging() && 'blur'
+                )}
+                disabled={editingDisabled()}
+                placeholder={
+                  isMobileCompose()
+                    ? t('mailCompose.fileHint')
+                    : state.replyType() === 'forward'
+                      ? t('mailCompose.forwardHint')
+                      : t('mailCompose.replyHint')
+                }
+                portalScope={isMobileCompose() ? 'local' : 'split'}
+                refFn={(el) => props.markdownDomRef?.(el)}
+                onConnect={handleEditorConnect}
+              />
+            </QuotedPictures>
             <Show when={isMobileCompose()}>
               <AttachmentsRow />
               <SignatureRow />

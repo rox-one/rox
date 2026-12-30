@@ -37,6 +37,7 @@ vi.mock('@core/component/LexicalMarkdown/builder/MarkdownShell', () => ({}));
 vi.mock('@components/app/split-layout/split-router/mention-links', () => ({}));
 vi.mock('@core/hotkey/hotkeys', () => ({}));
 vi.mock('../components/attachment-viewer', () => ({}));
+vi.mock('@app/features/email-compose/components/quoted-pictures', () => ({}));
 vi.mock('./reply-envelope', () => ({}));
 
 afterEach(() => {

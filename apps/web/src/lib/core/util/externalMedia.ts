@@ -19,7 +19,7 @@ function isInlineUrl(url: string): boolean {
 }
 
 /** Whether `url` is an uploaded file on Rox's own static file host. */
-function isStaticFileUrl(url: string): boolean {
+export function isStaticFileUrl(url: string): boolean {
   let href: string;
   try {
     // Parsed first, so `..` segments are resolved before the comparison.

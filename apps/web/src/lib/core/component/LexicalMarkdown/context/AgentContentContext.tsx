@@ -22,11 +22,15 @@ const AgentContentContext = createContext<AgentContentScope>();
  * wrote wait for a press, while a person's load as they always did.
  */
 export function AgentContentProvider(
-  props: ParentProps<{ $writtenByAgent: $WrittenByAgent }>
+  props: ParentProps<{
+    $writtenByAgent: $WrittenByAgent;
+    /** Lets the host see what the reader pressed. */
+    pressed?: ReactiveMap<string, true>;
+  }>
 ) {
   const scope: AgentContentScope = {
     $writtenByAgent: (node, fields) => props.$writtenByAgent(node, fields),
-    pressed: new ReactiveMap(),
+    pressed: props.pressed ?? new ReactiveMap(),
   };
   return (
     <AgentContentContext.Provider value={scope}>

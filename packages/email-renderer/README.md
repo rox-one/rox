@@ -137,7 +137,10 @@ There is no implicit fetch client or native-platform detection in this package.
   `srcset` and SVG data images are excluded. CSS image-set is supported with the
   default allow policy. The stricter opt-in block policy excludes image-set and
   declarations using `var()`, whose resolved values could hide resource URLs;
-  it can therefore change sender styling. `proxyUrl` rewrites
+  it can therefore change sender styling. Under `block`, `ownUrl` lets through
+  the HTTP(S) `img[src]` files the host itself stores, and the prepared body's
+  `hasBlockedImages` tells the host to offer the images; it ignores tracking
+  pixels and images the message hides. `proxyUrl` rewrites
   HTTP(S) `img[src]` images to the supplied endpoint, matching the native
   authenticated-image adapter. CSS URLs and HTML background attributes follow
   the same allow/block policy but keep direct URLs; authenticated backgrounds
