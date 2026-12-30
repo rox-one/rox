@@ -638,7 +638,7 @@ pub(crate) async fn api_context(deps: ApiDependencies) -> anyhow::Result<ApiCont
         rox_inbound: Arc::new(crate::api::email::inbound::InboundEmailProcessor::new(
             rox_inbound_store.clone(),
             rox_inbound_store,
-            std::env::var("ROX_INBOUND_HMAC_SECRET").ok(),
+            rox_env_var::maybe_read_env("ROX_INBOUND_HMAC_SECRET"),
             Some(config.internal_api_key.to_string()),
         )),
         correlation: agent_correlation_inbound::CorrelationState::new(
