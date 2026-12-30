@@ -1,10 +1,5 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { agentSenderCard, messageSenderCard } from './sender-card';
-
-vi.mock('@core/user', async () => ({
-  ...(await import('@core/user/roxId')),
-  getDisplayName: () => 'Lin Private',
-}));
 
 const person = { sender_id: 'macro|lin@example.com' };
 const bot = {
@@ -17,7 +12,7 @@ const user = { type: 'user', id: 'macro|lin@example.com' } as never;
 
 it('opens a card for a person, without naming the address in their id', () => {
   expect(messageSenderCard(person, user)).toEqual({
-    displayName: 'Lin Private',
+    displayName: 'lin',
     id: 'macro|lin@example.com',
   });
   expect(agentSenderCard(person, user)).toBeUndefined();

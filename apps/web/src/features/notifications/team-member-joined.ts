@@ -1,6 +1,6 @@
 import { t } from '@app/lib/i18n';
-import { getDisplayName, isPlaceholderAddress } from '@core/user/displayName';
 import { roxIdToEmail, tryRoxId } from '@core/user/roxId';
+import { isPlaceholderAddress } from '@core/user/shown-email';
 import { match } from 'ts-pattern';
 import type { UnifiedNotification } from './types';
 
@@ -32,10 +32,11 @@ export function joinedMemberName(
   const id = tryRoxId(content.memberId);
   return (
     (id &&
-      // An agent without a name goes by its mailbox, once it has one.
+      // An agent without a name goes by its mailbox, once it has one; a person
+      // by the start of the address they sign in with, never by all of it.
       (isPlaceholderAddress(roxIdToEmail(id))
         ? resolveMemberEmail?.(id)
-        : getDisplayName(id))) ||
+        : roxIdToEmail(id).split('@')[0])) ||
     t('notificationsInbox.unknownTeamMember')
   );
 }
