@@ -26,6 +26,7 @@ export default {
   declined: 'Declined by {{name}}',
   expired: 'Expired · ask again',
   unavailable: 'This request is no longer available',
+  unknownTime: 'Time unknown',
   someone: 'Someone',
   you: 'you',
   answerForbidden: 'You can’t answer this request',

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { createEffect, on, Show } from 'solid-js';
@@ -25,7 +26,8 @@ export function PasskeyForm(props: {
     )
   );
 
-  const actionLabel = () => (enroll() ? 'Add passkey' : 'Use passkey');
+  const actionLabel = () =>
+    enroll() ? t('signIn.addPasskey') : t('signIn.useSavedPasskey');
 
   return (
     <form
@@ -66,20 +68,16 @@ export function PasskeyForm(props: {
           {actionLabel()}
         </h2>
         <p class="mt-1.5 font-['Inter',sans-serif] text-[13px] font-light not-italic leading-relaxed text-ink-muted">
-          <Show
-            when={enroll()}
-            fallback="Confirm with your saved passkey on this device to finish signing in."
-          >
-            Use Touch ID, Face ID, or your device PIN for instant sign-in. This
-            passkey stays on this device and confirms it’s you.
+          <Show when={enroll()} fallback={t('signIn.confirmPasskey')}>
+            {t('signIn.enrollPasskey')}
           </Show>
         </p>
         <div class="mt-4 flex flex-wrap items-center justify-center gap-1.5">
           <span class="rounded-full border border-edge bg-surface/70 px-2.5 py-0.5 font-['Inter',sans-serif] text-[11px] font-normal text-ink-muted">
-            Stays on device
+            {t('signIn.onDevice')}
           </span>
           <span class="rounded-full border border-edge bg-surface/70 px-2.5 py-0.5 font-['Inter',sans-serif] text-[11px] font-normal text-ink-muted">
-            No password needed
+            {t('signIn.noPassword')}
           </span>
         </div>
       </div>
@@ -94,8 +92,8 @@ export function PasskeyForm(props: {
         <span>
           {props.busy
             ? enroll()
-              ? 'Waiting for device…'
-              : 'Verifying…'
+              ? t('signIn.waitingForDevice')
+              : t('signIn.verifying')
             : actionLabel()}
         </span>
         <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
@@ -104,11 +102,11 @@ export function PasskeyForm(props: {
       <AuthButton
         variant="ghost"
         onClick={props.onBack}
-        aria-label="Back"
+        aria-label={t('common.back')}
         class="text-sm"
       >
         <ArrowLeft class="size-4 shrink-0" aria-hidden="true" />
-        <span>Back</span>
+        <span>{t('common.back')}</span>
       </AuthButton>
     </form>
   );

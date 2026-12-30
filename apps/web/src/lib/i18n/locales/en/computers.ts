@@ -103,6 +103,9 @@ export default {
   switchToAccountBody:
     'Claude Code on this computer will use the Claude account you sign in with instead of Rox credits. This applies to everyone on the team who uses it.',
   continueToSignIn: 'Continue',
+  releaseTitle: 'Release {{name}} now?',
+  releaseWarning:
+    'The computer is destroyed right away and its disk is deleted, with everything on it.',
   releaseNow: 'Release now',
   releaseDeletesAgents: {
     one: '{{count}} agent on this computer will be deleted',

@@ -2,6 +2,7 @@ import {
   appendMetaClickIds,
   metaClickHeaders,
 } from '@app/lib/analytics/metaClickIds';
+import { t } from '@app/lib/i18n';
 import { forgetSsoAttempts, isOwnSsoAttempt } from '@core/auth/sso-attempt';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
@@ -165,13 +166,6 @@ export async function verifyEmailCode(input: {
   return { t: 'verified' };
 }
 
-const PASSKEY_BROWSER = 'This browser does not support passkeys.';
-const PASSKEY_MISSING = 'No passkey was created.';
-const PASSKEY_UNUSED =
-  'Your passkey was not used. Try again, or sign in on the device that has it.';
-const PASSKEY_UNREACHABLE =
-  'Could not reach Rox. Please check your connection and try again.';
-
 function passkeyBrowserErrorName(error: unknown): string {
   const name = error instanceof DOMException ? error.name : undefined;
   switch (name) {
@@ -188,13 +182,13 @@ function passkeyBrowserErrorName(error: unknown): string {
 }
 
 /**
- * Maps raw passkey endpoint responses into calm, actionable English copy so
+ * Maps raw passkey endpoint responses into localized messages so
  * low-level strings like "rate limit exceeded" never appear directly in the UI.
  */
 export function formatPasskeyError(raw: string, status?: number): string {
   const normalized = raw.trim().toLowerCase();
   if (status === 429 || /rate[\s_-]?limit|too\s+many/i.test(normalized)) {
-    return 'Too many attempts right now. Please wait a moment and try again.';
+    return t('signIn.passkeyLimit');
   }
   if (
     status === 401 ||
@@ -202,24 +196,24 @@ export function formatPasskeyError(raw: string, status?: number): string {
       normalized
     )
   ) {
-    return 'Your sign-in session expired. Go back to request a fresh code.';
+    return t('signIn.expired');
   }
   if (/challenge expired|challenge mismatch/i.test(normalized)) {
-    return 'The verification prompt expired. Tap the button to try again.';
+    return t('signIn.promptExpired');
   }
   if (/credential already registered/i.test(normalized)) {
-    return 'This passkey is already saved to your account.';
+    return t('signIn.alreadySaved');
   }
   if (/origin mismatch|rpidhash mismatch/i.test(normalized)) {
-    return 'Passkey domain mismatch. Reload the page and try again.';
+    return t('signIn.wrongDomain');
   }
   if (/account is inactive/i.test(normalized)) {
-    return 'This account is currently inactive.';
+    return t('signIn.inactive');
   }
   if (/sign in through your organization/i.test(normalized)) {
-    return 'This account signs in through its organization. Continue with email instead.';
+    return t('signIn.organization');
   }
-  return 'Could not complete passkey verification. Please try again.';
+  return t('signIn.passkeyFailed');
 }
 
 function bytesFromBase64Url(value: string): Uint8Array<ArrayBuffer> {
@@ -250,7 +244,7 @@ async function postPasskey(
       signal,
     }
   ).catch(() => undefined);
-  if (!response) return { ok: false, message: PASSKEY_UNREACHABLE };
+  if (!response) return { ok: false, message: t('signIn.unreachable') };
   if (!response.ok) {
     const message = await response.text();
     return {
@@ -296,7 +290,7 @@ async function issuedChallenge(
     await new Promise<void>((resolve) => setTimeout(resolve, 300));
     if (!signal?.aborted) response = await fetchChallenge();
   }
-  if (!response) return { message: PASSKEY_UNREACHABLE };
+  if (!response) return { message: t('signIn.unreachable') };
   if (!response.ok) {
     const message = await response.text();
     return { message: formatPasskeyError(message, response.status) };
@@ -309,7 +303,7 @@ async function issuedChallenge(
         allow_credentials?: string[];
       }
     | undefined;
-  if (!body?.challenge) return { message: PASSKEY_UNREACHABLE };
+  if (!body?.challenge) return { message: t('signIn.unreachable') };
   const allowCredentials = Array.isArray(body.allow_credentials)
     ? body.allow_credentials
         .filter((id): id is string => typeof id === 'string' && id.length > 0)
@@ -351,7 +345,7 @@ export async function registerPasskey(input: {
   signal?: AbortSignal;
 }): Promise<PasskeyResult> {
   if (!navigator.credentials?.create)
-    return { t: 'failed', message: PASSKEY_BROWSER };
+    return { t: 'failed', message: t('signIn.passkeyBrowser') };
   const issued = await issuedChallenge(
     input.email,
     'register',
@@ -359,7 +353,8 @@ export async function registerPasskey(input: {
     input.signal
   );
   if ('message' in issued) return { t: 'failed', message: issued.message };
-  if (input.signal?.aborted) return { t: 'failed', message: PASSKEY_MISSING };
+  if (input.signal?.aborted)
+    return { t: 'failed', message: t('signIn.passkeyMissing') };
   let credential: Credential | null;
   try {
     const userId = new Uint8Array(
@@ -395,14 +390,14 @@ export async function registerPasskey(input: {
       '[Rox Passkey] Browser registration failed:',
       passkeyBrowserErrorName(error)
     );
-    return { t: 'failed', message: PASSKEY_MISSING };
+    return { t: 'failed', message: t('signIn.passkeyMissing') };
   }
   if (input.signal?.aborted || !credential || credential.type !== 'public-key')
-    return { t: 'failed', message: PASSKEY_MISSING };
+    return { t: 'failed', message: t('signIn.passkeyMissing') };
   const created = credential as PublicKeyCredential;
   const attestation = created.response as AuthenticatorAttestationResponse;
   if (!attestation.attestationObject)
-    return { t: 'failed', message: PASSKEY_MISSING };
+    return { t: 'failed', message: t('signIn.passkeyMissing') };
   const stored = await postPasskey(
     '/login/passwordless/passkey',
     {
@@ -465,7 +460,8 @@ export async function assertPasskey(input: {
   email: string;
   attemptId?: string;
 }): Promise<PasskeyResult> {
-  if (!supportsPasskeys()) return { t: 'failed', message: PASSKEY_BROWSER };
+  if (!supportsPasskeys())
+    return { t: 'failed', message: t('signIn.passkeyBrowser') };
   const issued = await issuedChallenge(input.email, 'assert', input.attemptId);
   if ('message' in issued) return { t: 'failed', message: issued.message };
   const assertion = await passkeyAssertion({
@@ -479,7 +475,7 @@ export async function assertPasskey(input: {
     }),
     userVerification: 'preferred',
   });
-  if (!assertion) return { t: 'failed', message: PASSKEY_UNUSED };
+  if (!assertion) return { t: 'failed', message: t('signIn.passkeyUnused') };
   const stored = await postPasskey('/login/passwordless/passkey/assert', {
     email: input.email,
     ...assertion,
@@ -510,7 +506,7 @@ export function signInWithPasskey(): Promise<PasskeyResult> {
       | { attempt_id?: string; challenge?: string; rp_id?: string }
       | undefined;
     if (!response?.ok || !issued?.attempt_id || !issued.challenge)
-      return failed('no_challenge', PASSKEY_UNREACHABLE);
+      return failed('no_challenge', t('signIn.unreachable'));
     const { attempt_id } = issued;
     const assertion = await passkeyAssertion({
       challenge: bytesFromBase64Url(issued.challenge),
@@ -518,7 +514,7 @@ export function signInWithPasskey(): Promise<PasskeyResult> {
       // The passkey is the only proof, so the device must check who holds it.
       userVerification: 'required',
     });
-    if (!assertion) return failed('unused', PASSKEY_UNUSED);
+    if (!assertion) return failed('unused', t('signIn.passkeyUnused'));
     const signedIn = await trace.run(() =>
       postPasskey('/login/passkey', { attempt_id, ...assertion })
     );

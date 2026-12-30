@@ -151,7 +151,7 @@ test('a password account signs in with its password', async ({ page }) => {
   });
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
   await page
-    .getByPlaceholder(/^(name@company\.com|Email or username)$/)
+    .getByPlaceholder(/^(name@company\.com|Email or username|Почта или имя пользователя)$/)
     .fill('demo@acme.com');
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await page.getByPlaceholder('Пароль').fill('hunter2');

@@ -53,8 +53,9 @@ it('keeps H on entities available for reminders and consumes it on headers', () 
         .mock.calls.map(([options]) => options)
         .filter(
           (options) =>
-            typeof options.description === 'string' &&
-            options.description.startsWith('Collapse')
+            Array.isArray(options.hotkey) &&
+            (options.hotkey.includes('h') ||
+              options.hotkey.includes('arrowleft'))
         );
       expect(
         new Set(collapseCommands.map((command) => command.hotkeyToken)).size

@@ -84,6 +84,7 @@ import emailViews from './ru/email-views';
 import entityActions from './ru/entity-actions';
 import entityIcons from './ru/entity-icons';
 import examples from './ru/examples';
+import extensionGuide from './ru/extension-guide';
 import externalChat from './ru/external-chat';
 import externalConversation from './ru/external-conversation';
 import feed from './ru/feed';
@@ -208,6 +209,7 @@ export default {
   routineCatalog,
   connectorImport,
   channelsUi,
+  extensionGuide,
   externalChat,
   externalConversation,
   messengerBots,

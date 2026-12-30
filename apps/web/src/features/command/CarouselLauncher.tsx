@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
 import { CarouselCards } from './components/CarouselCards';
 import type { LauncherLayoutProps } from './launcher-types';
@@ -18,7 +19,7 @@ export default function CarouselLauncher(props: LauncherLayoutProps) {
               role="status"
               class="flex h-56 items-center justify-center pb-12 text-sm text-ink-muted"
             >
-              No matching create options
+              {t('create.noMatchingCreateOptions')}
             </div>
           }
         >

@@ -3,6 +3,20 @@ export default {
   crm: 'CRM',
   moreViews: 'More views',
   customizeDock: 'Customize dock',
+  moreTabs: 'More tabs',
+  backToMore: 'Back to More views',
+  dockPosition:
+    'Position {{position}} of {{total}}. Drag, or use the up and down arrow keys.',
+  dockVisible: 'In dock · {{total}}',
+  dockOverflow: 'In More · {{total}}',
+  dockMovedIn: '{{label}} moved to position {{position}}, in dock.',
+  dockMovedOut: '{{label}} moved to position {{position}}, in More.',
+  dockReorderHint: 'Drag a handle to reorder.',
+  dockCapacity: {
+    one: '{{count}} app button fits in your dock at this size.',
+    other: '{{count}} app buttons fit in your dock at this size.',
+  },
+  dockFixedHint: 'Search and More stay fixed. Changes save automatically.',
   unreadItems: 'Unread items',
   views: 'Views',
 

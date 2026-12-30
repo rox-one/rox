@@ -64,7 +64,7 @@ const OpenRequest = z
     taskId: z.string(),
     reason: z.string(),
     status: z.literal('open'),
-    expiresAt: z.string(),
+    expiresAt: z.string().refine((value) => Number.isFinite(Date.parse(value))),
   })
   .refine((r) => (r.level === 'read_fragment') === (r.fragment !== null));
 

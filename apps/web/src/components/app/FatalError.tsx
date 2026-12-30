@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ResetIcon from '@icon/system/regular/arrow-clockwise.svg';
 import HomeIcon from '@icon/system/regular/house.svg';
 import { Telemetry } from '@rox-one/observability';
@@ -20,7 +21,7 @@ export function FatalError(props: FatalErrorProps) {
         <div class="p-6 sm:p-8 font-sans">
           <div class="text-center">
             <h1 class="text-ink text-lg/7 font-semibold mb-4">
-              Something went terribly wrong
+              {t('common.fatalError')}
             </h1>
 
             <Show when={props.error} keyed>
@@ -34,8 +35,7 @@ export function FatalError(props: FatalErrorProps) {
             </Show>
 
             <p class="text-ink-muted text-sm mb-6">
-              We apologize for the inconvenience. Please try again or contact
-              support.
+              {t('common.fatalErrorHint')}
             </p>
 
             <div class="flex flex-row gap-3 justify-center">
@@ -45,10 +45,10 @@ export function FatalError(props: FatalErrorProps) {
                   window.location.href = window.location.origin + '/app';
                 }}
               >
-                <HomeIcon class="size-4" /> Home
+                <HomeIcon class="size-4" /> {t('nav.home')}
               </Button>
               <Button variant="secondary" onClick={props.reset}>
-                <ResetIcon class="size-4" /> Try Again
+                <ResetIcon class="size-4" /> {t('common.retry')}
               </Button>
             </div>
           </div>

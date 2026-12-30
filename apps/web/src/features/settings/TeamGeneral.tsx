@@ -474,7 +474,7 @@ export function TeamGeneral(props: { team: TeamSummary }) {
                   onChange={handleChangeDefaultLinkShare}
                 />
                 <SettingsSelect
-                  label="Default link sharing scope"
+                  label={t('settingsTeam.linkSharingScope')}
                   class="w-60 @[720px]/settings-page:hidden"
                   options={LINK_SHARE_SCOPE_OPTIONS.map((option) => ({
                     id: option.value,

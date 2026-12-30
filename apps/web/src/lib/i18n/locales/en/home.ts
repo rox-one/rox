@@ -58,6 +58,8 @@ export default {
   priorityHigh: 'High priority',
   priorityMedium: 'Medium priority',
   priorityLow: 'Low priority',
+  loadingHome: 'Loading Home',
+  loadingMore: 'Loading more Home items',
   loading: 'Loading',
   loadFailed: 'Could not load the list.',
   refreshFailed: 'Could not refresh, showing the last saved list.',

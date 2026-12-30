@@ -24,6 +24,11 @@ export default {
     '{{stage}} · Working {{active}} · Awaiting approval {{approvals}} · Errors {{errors}} · Queued {{queued}}',
 
   // Destinations
+  toggleSidePanel: 'Toggle side panel',
+  backToContent: 'Back to content',
+  itemDetails: 'Item details',
+  blockDetails: 'Block details',
+  metadata: 'Metadata',
   navigation: 'Sections',
   roxHome: 'Rox home',
   account: 'Account',
