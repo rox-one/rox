@@ -135,24 +135,39 @@ export function revealWords(words: readonly HTMLElement[]): Stop {
 
 /** Stretches a line as the page is read. */
 export function showProgress(line: HTMLElement): Stop {
-  return withSprings(({ scroll, springValue }) => {
-    const read = springValue<number>(0, { stiffness: 220, damping: 32 });
-    const stopStyle = read.on('change', (value) => {
-      line.style.transform = `scaleX(${value})`;
-    });
-    const container = document.getElementById('app-scroll-root');
-    const page = container ?? document.documentElement;
-    const stopScroll = scroll(
-      (progress: number) =>
-        // A page that fits the screen counts as read to the end; show nothing.
-        read.set(page.scrollHeight > page.clientHeight ? progress : 0),
-      container ? { container } : {}
-    );
-    return () => {
-      stopScroll();
-      stopStyle();
-      read.destroy();
-      line.style.removeProperty('transform');
-    };
-  });
+  const root = document.getElementById('app-scroll-root');
+  if (
+    root?.contains(line) &&
+    window.CSS?.supports('animation-timeline: --rox-page')
+  )
+    return () => {};
+  const page = root ?? document.documentElement;
+  const target = root ?? window;
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    const extent = page.scrollHeight - page.clientHeight;
+    const progress =
+      extent > 0 ? Math.min(1, Math.max(0, page.scrollTop / extent)) : 0;
+    line.style.transform = 'scaleX(' + progress + ')';
+  };
+  const request = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+  target.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', request);
+  const observer =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(request);
+  observer?.observe(page);
+  if (page.firstElementChild) observer?.observe(page.firstElementChild);
+  request();
+  return () => {
+    target.removeEventListener('scroll', request);
+    window.removeEventListener('resize', request);
+    observer?.disconnect();
+    cancelAnimationFrame(frame);
+    line.style.removeProperty('transform');
+  };
 }
