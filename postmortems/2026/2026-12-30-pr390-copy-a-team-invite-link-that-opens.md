@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 390
 title: "fix(teams): copy a team invite link that opens"
 date: 2026-12-30
 area: "teams"
@@ -27,7 +27,7 @@ source: written
 
 # fix(teams): copy a team invite link that opens
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#390](https://github.com/rox-one/rox/pull/390).
 
 ## Symptom
 
