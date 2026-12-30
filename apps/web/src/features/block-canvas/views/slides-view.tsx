@@ -189,37 +189,31 @@ export function SlidesView(props: {
   const [attachScope, scopeId] = useHotkeyDOMScope('canvas-slides');
   const hotkey = (
     keys: HotkeyRegistrationOptions['hotkey'],
-    description: string,
+    description: TranslationKey,
     action: () => boolean | void
   ) =>
     registerHotkey({
       scopeId,
       hotkey: keys,
-      description,
+      description: () => t(description),
       keyDownHandler: () => action() !== false,
     });
-  hotkey(
-    ['arrowleft', 'arrowup', 'pageup'],
-    t('canvasEditor.previousSlide'),
-    () => slides.go(-1)
+  hotkey(['arrowleft', 'arrowup', 'pageup'], 'canvasEditor.previousSlide', () =>
+    slides.go(-1)
   );
   hotkey(
     ['arrowright', 'arrowdown', 'pagedown'],
-    t('canvasEditor.nextSlide'),
+    'canvasEditor.nextSlide',
     () => slides.go(1)
   );
-  hotkey(
-    'cmd+z',
-    t('canvasEditor.undo'),
-    () => props.editable && editor.undo()
-  );
+  hotkey('cmd+z', 'canvasEditor.undo', () => props.editable && editor.undo());
   hotkey(
     ['shift+cmd+z', 'cmd+y'],
-    t('canvasEditor.redo'),
+    'canvasEditor.redo',
     () => props.editable && editor.redo()
   );
-  hotkey('cmd+enter', t('canvasEditor.present'), () => present());
-  hotkey('escape', t('canvasEditor.clearSelection'), () => {
+  hotkey('cmd+enter', 'canvasEditor.present', () => present());
+  hotkey('escape', 'canvasEditor.clearSelection', () => {
     if (!editing.picked()) return false;
     editing.pick(undefined);
   });

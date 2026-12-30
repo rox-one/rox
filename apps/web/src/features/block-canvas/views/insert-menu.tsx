@@ -170,7 +170,9 @@ export function CanvasInsertMenu(props: {
               }}
             >
               <Popover.Title class="sr-only">
-                {t('canvasEditor.insert')} {type}
+                {type === 'reference'
+                  ? t('canvasEditor.insertReference')
+                  : t('canvasEditor.insertMedia')}
               </Popover.Title>
               <ErrorBoundary
                 fallback={(_, reset) => (

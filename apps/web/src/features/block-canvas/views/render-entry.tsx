@@ -2,6 +2,7 @@ import '../../../index.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/roboto-mono';
 import '@fontsource-variable/playfair-display';
+import { showInEnglish } from '@app/lib/i18n';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { initializeLexical } from '@core/component/LexicalMarkdown/init';
 import {
@@ -31,6 +32,8 @@ import {
 import { ArtifactFrame } from './artifact-frame';
 import { CanvasTextContent, createCanvasTextMeasurer } from './text-content';
 
+// An agent reads these renders, whatever language a person's app would use.
+showInEnglish(true);
 initializeLexical();
 const fontsReady = Promise.all(
   ['Inter Variable', 'Roboto Mono Variable', 'Playfair Display Variable'].map(

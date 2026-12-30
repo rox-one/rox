@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
 import { AgentContentProvider } from '@core/component/LexicalMarkdown/context/AgentContentContext';
 import {
@@ -8,7 +9,7 @@ import {
 } from '@rox-one/graphics';
 import { textLayoutStyle } from '@rox-one/graphics/browser';
 import type { SerializedEditorState } from 'lexical';
-import { onCleanup } from 'solid-js';
+import { createEffect, createSignal, onCleanup } from 'solid-js';
 import type { CanvasTextState } from '../primitives/create-text-state';
 import {
   createCanvasTextConfig,
@@ -25,6 +26,15 @@ export function TextEditingView(props: {
   ref?: (element: HTMLElement) => void;
 }) {
   const draft = () => props.text.draft()!;
+  const [textbox, setTextbox] = createSignal<HTMLElement>();
+  createEffect(() =>
+    textbox()?.setAttribute(
+      'aria-label',
+      props.text.isLabel()
+        ? t('canvasEditor.shapeLabel')
+        : t('canvasEditor.canvasText')
+    )
+  );
   const initialState: SerializedEditorState = JSON.parse(
     draft().geometry.content
   );
@@ -83,10 +93,7 @@ export function TextEditingView(props: {
           class="canvas-text-shell"
           refFn={(element) => {
             element.setAttribute('role', 'textbox');
-            element.setAttribute(
-              'aria-label',
-              props.text.isLabel() ? 'Shape label' : 'Canvas text'
-            );
+            setTextbox(element);
           }}
           onConnect={() => {
             props.text.setFlush(() =>

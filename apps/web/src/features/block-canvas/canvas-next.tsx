@@ -329,7 +329,7 @@ function EditableCanvasNext(props: {
         assets.document(
           {
             id: link.id,
-            name: t('canvasEditor.document'),
+            name: 'Document',
             fileType: link.block,
           },
           center()

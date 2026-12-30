@@ -525,4 +525,6 @@ export default {
   noToken: 'Canvas authorization returned no token.',
   editNotAllowed: 'Canvas editing is no longer authorized.',
   syncNeedsAccess: 'Canvas synchronization requires authorization.',
+  shapeLabel: 'Shape label',
+  canvasText: 'Canvas text',
 };

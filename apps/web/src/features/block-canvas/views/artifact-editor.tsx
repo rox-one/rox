@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { beginInteraction } from '@app/observability/flow';
 import { registerHotkey, useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import type { HotkeyRegistrationOptions } from '@core/hotkey/types';
@@ -113,23 +113,19 @@ export function ArtifactEditor(props: {
   );
   const hotkey = (
     keys: HotkeyRegistrationOptions['hotkey'],
-    description: string,
+    description: TranslationKey,
     action: () => boolean | void
   ) =>
     registerHotkey({
       scopeId,
       hotkey: keys,
-      description,
+      description: () => t(description),
       keyDownHandler: () => action() !== false,
     });
-  hotkey('cmd+z', t('canvasEditor.undo'), editor.undo);
-  hotkey(['shift+cmd+z', 'cmd+y'], t('canvasEditor.redo'), editor.redo);
-  hotkey(
-    ['delete', 'backspace'],
-    t('canvasEditor.deleteElement'),
-    editing.remove
-  );
-  hotkey('cmd+d', t('canvasEditor.duplicateElement'), editing.duplicate);
+  hotkey('cmd+z', 'canvasEditor.undo', editor.undo);
+  hotkey(['shift+cmd+z', 'cmd+y'], 'canvasEditor.redo', editor.redo);
+  hotkey(['delete', 'backspace'], 'canvasEditor.deleteElement', editing.remove);
+  hotkey('cmd+d', 'canvasEditor.duplicateElement', editing.duplicate);
 
   return (
     <Show when={item()} fallback={<CloseWhenGone onGone={props.onClose} />}>

@@ -64,7 +64,7 @@ export function attachTextInput(root: HTMLElement, state: CanvasState) {
     if (
       !(target instanceof Element) ||
       target.closest(
-        '[data-canvas-document], [data-canvas-artifact], [data-canvas-text-editor], [aria-label="Text style"]'
+        '[data-canvas-document], [data-canvas-artifact], [data-canvas-text-editor]'
       )
     )
       return;
