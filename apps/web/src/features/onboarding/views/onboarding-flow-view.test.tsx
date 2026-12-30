@@ -1,4 +1,5 @@
 import { clearOnboardingToasts } from '@app/features/auth/motion/onboarding-toast-stack';
+import { t } from '@app/lib/i18n';
 import type {
   RoutineSuggestion,
   Surface,
@@ -304,8 +305,10 @@ describe('onboarding flow', () => {
     click('Пропустить пока');
 
     await heading('Подключите инструменты.');
-    click('Connect Linear');
-    await screen.findByRole('button', { name: 'Connected to Linear' });
+    click(t('onboardingSteps.toolConnect', { name: 'Linear' }));
+    await screen.findByRole('button', {
+      name: t('onboardingSteps.toolConnectedTo', { name: 'Linear' }),
+    });
     click('Продолжить');
 
     await heading('Создайте организацию.');
@@ -721,7 +724,9 @@ describe('onboarding flow', () => {
     const { fake } = setup({ resume: 'team' });
     await heading('Создайте организацию.');
     const name = screen.getByDisplayValue('Acme');
-    const email = screen.getByLabelText('Коллегу 1 email');
+    const email = screen.getByLabelText(
+      t('onboardingSteps.inviteEmail', { number: 1 })
+    );
     fireEvent.input(name, { target: { value: 'My workspace' } });
     fireEvent.input(email, { target: { value: 'chosen@example.com' } });
     email.focus();
@@ -743,8 +748,8 @@ describe('onboarding flow', () => {
       resume: 'team',
       world: { invites: [{ id: 'inv-1', invitedBy: 'Grace' }] },
     });
-    await screen.findByText('Grace invited you to their team');
-    click('Join');
+    await screen.findByText(t('onboardingSteps.teamInvite', { name: 'Grace' }));
+    click(t('onboardingSteps.teamJoin'));
     await screen.findByText("Вы в команде Grace's team");
     expect(fake.events()).toContainEqual({
       event: 'onboarding_v4_team',
@@ -1022,11 +1027,17 @@ describe('onboarding flow', () => {
     });
     await heading('Поставьте рутину на автопилот.');
     expect(
-      screen.getByText('For you · You get a lot of newsletters.')
+      screen.getByText(
+        t('onboardingSteps.routineForYouReason', {
+          reason: 'You get a lot of newsletters.',
+        })
+      )
     ).toBeTruthy();
     expect(screen.getByText('Шаблон от Rox')).toBeTruthy();
     const toggle = (name: string) =>
-      screen.getByRole('switch', { name: `Turn on ${name}` });
+      screen.getByRole('switch', {
+        name: t('onboardingSteps.routineTurnOn', { name }),
+      });
     expect(toggle('Sort my inbox')).toHaveProperty('checked', true);
     expect(toggle('Triage new tasks')).toHaveProperty('checked', true);
     expect(toggle('Morning brief')).toHaveProperty('checked', false);
@@ -1240,9 +1251,7 @@ describe('onboarding flow', () => {
     });
     await heading('Поставьте рутину на автопилот.');
     click('Включить 2 рутины');
-    await screen.findByText(
-      'Couldn’t turn this on. Try again, or leave it off.'
-    );
+    await screen.findByText(t('onboardingSteps.routineFailed'));
     expect(navigate).not.toHaveBeenCalled();
     fake.update((draft) => {
       draft.routineCreateFailures = [];
@@ -1274,7 +1283,9 @@ describe('onboarding flow', () => {
     });
     await heading('Поставьте рутину на автопилот.');
     fireEvent.click(screen.getByRole('button', { name: /Sort my inbox/ }));
-    const name = screen.getByRole('textbox', { name: 'Name' });
+    const name = screen.getByRole('textbox', {
+      name: t('onboardingSteps.routineName'),
+    });
     fireEvent.input(name, { target: { value: 'Label my mail' } });
     click('Включить 1 рутину');
     await waitFor(() => expect(navigate).toHaveBeenCalled());

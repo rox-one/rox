@@ -1,9 +1,11 @@
+import { t } from '@app/lib/i18n';
 import { ConnectorIcon } from '@core/connectors/ConnectorIcon';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Skeleton } from '@ui/components/Skeleton';
 import { Spinner } from '@ui/components/Spinner';
 import { Show } from 'solid-js';
+import { match } from 'ts-pattern';
 import type { Tool, ToolConnectionState } from '../context/onboarding-context';
 
 export function ToolTile(props: {
@@ -15,17 +17,23 @@ export function ToolTile(props: {
 }) {
   const connected = () => props.state === 'connected';
   const label = () =>
-    props.state === 'connected'
-      ? 'Connected'
-      : props.state === 'disabled'
-        ? 'Enable'
-        : props.state === 'error'
-          ? 'Status unavailable'
-          : 'Интеграция';
+    match(props.state)
+      .with('connected', () => t('onboardingSteps.toolConnected'))
+      .with('disabled', () => t('onboardingSteps.toolEnable'))
+      .with('error', () => t('onboardingSteps.toolUnavailable'))
+      .otherwise(() => t('onboardingSteps.toolIntegration'));
+  const actionLabel = () => {
+    const name = props.tool.name;
+    if (connected()) return t('onboardingSteps.toolConnectedTo', { name });
+    if (props.busy) return t('onboardingSteps.toolConnecting', { name });
+    return props.state === 'disabled'
+      ? t('onboardingSteps.toolEnableNamed', { name })
+      : t('onboardingSteps.toolConnect', { name });
+  };
   return (
     <button
       type="button"
-      aria-label={`${connected() ? 'Connected to' : props.busy ? 'Connecting' : props.state === 'disabled' ? 'Enable' : 'Connect'} ${props.tool.name}`}
+      aria-label={actionLabel()}
       aria-busy={props.busy}
       disabled={props.disabled || props.busy || connected()}
       onClick={() => props.onConnect()}
@@ -68,7 +76,10 @@ export function ToolTile(props: {
         <Show
           when={props.state !== 'loading'}
           fallback={
-            <Skeleton.Root label="Checking connection" class="self-center">
+            <Skeleton.Root
+              label={t('onboardingSteps.toolChecking')}
+              class="self-center"
+            >
               <Skeleton.Line size="xs" width={56} class="text-[11px]" />
             </Skeleton.Root>
           }

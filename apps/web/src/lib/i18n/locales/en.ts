@@ -213,6 +213,7 @@ import nav from './en/nav';
 import notificationText from './en/notification-text';
 import notificationsInbox from './en/notifications-inbox';
 import onboardingPlans from './en/onboarding-plans';
+import onboardingSteps from './en/onboarding-steps';
 import passwords from './en/passwords';
 import planRaise from './en/plan-raise';
 import prPage from './en/pr-page';
@@ -471,6 +472,7 @@ export default {
   settingsNotifications,
   settingsPaywall,
   onboardingPlans,
+  onboardingSteps,
   settingsPlans,
   settingsRelay,
   settingsRoxMailbox,

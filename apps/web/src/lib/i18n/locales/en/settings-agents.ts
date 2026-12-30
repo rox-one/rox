@@ -177,6 +177,10 @@ export default {
   mcpSoon:
     'The Rox MCP server isn’t open yet. Its address and setup steps will appear here.',
   mcpCopy: 'Copy',
+  mcpPromptTitle: 'Connect AI to Rox',
+  mcpPromptBody: 'Use Rox with your favorite AI client or code editor',
+  mcpEditorTitle: 'Or set it up in your code editor',
+  mcpEditorHint: 'Paste under `mcpServers`',
   mcpClaudeWebHint: 'Settings → Connectors → Add custom connector',
   mcpChatGptWebHint:
     'Settings → Apps → Advanced settings → enable Developer mode, then Create App',

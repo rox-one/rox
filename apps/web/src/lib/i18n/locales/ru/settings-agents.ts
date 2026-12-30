@@ -194,6 +194,11 @@ export default {
   mcpSoon:
     'Сервер MCP Rox ещё не открыт. Здесь появятся его адрес и шаги настройки.',
   mcpCopy: 'Копировать',
+  mcpPromptTitle: 'Подключите ИИ к Rox',
+  mcpPromptBody:
+    'Используйте Rox с вашим любимым ИИ-клиентом или редактором кода',
+  mcpEditorTitle: 'Или настройте в редакторе кода',
+  mcpEditorHint: 'Вставьте в `mcpServers`',
   mcpClaudeWebHint:
     'Настройки → Подключения → Добавить пользовательское подключение',
   mcpChatGptWebHint:

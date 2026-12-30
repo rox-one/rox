@@ -75,10 +75,10 @@ test('the last step streams AI’s suggestions in, fills empty surfaces after th
   });
   await expect(page.getByText('Sort my inbox', { exact: true })).toBeVisible();
   await expect(
-    page.getByText('For you · Most of your mail is newsletters and receipts.')
+    page.getByText('Для вас · Most of your mail is newsletters and receipts.')
   ).toBeVisible();
   await expect(
-    page.getByRole('switch', { name: 'Turn on Sort my inbox' })
+    page.getByRole('switch', { name: 'Включить «Sort my inbox»' })
   ).toBeChecked();
   await expect(page.getByText('Ищем ещё рутины для вас…')).toBeVisible();
   await expect(page.getByText('Share updates', { exact: true })).toHaveCount(0);
@@ -114,7 +114,9 @@ test('the last step streams AI’s suggestions in, fills empty surfaces after th
   await snap(page, 'routines-4-topped-up');
 
   // Switch inputs are visually hidden behind their track: use the keyboard.
-  const stuck = page.getByRole('switch', { name: 'Turn on Chase stuck tasks' });
+  const stuck = page.getByRole('switch', {
+    name: 'Включить «Chase stuck tasks»',
+  });
   await stuck.focus();
   await stuck.press('Space');
   await page.getByRole('button', { name: 'Включить 2 рутины' }).click();
@@ -145,7 +147,7 @@ test('without an inbox the last step shows Rox’s templates at once', async ({
   await expect(page.getByText('Шаблон от Rox')).toHaveCount(2);
   // A row opens to rename the routine before it is created.
   await page.getByRole('button', { name: /Share updates/ }).click();
-  await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Название' })).toBeVisible();
   await snap(page, 'routines-5-templates-dark');
 });
 

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import { CopyFeedback } from '@ui';
 import { type JSX, onCleanup, onMount, Show } from 'solid-js';
@@ -76,7 +77,7 @@ export function SkipButton(props: {
       disabled={props.disabled}
       onClick={props.onClick}
     >
-      {props.label ?? 'Пропустить пока'}
+      {props.label ?? t('onboardingSteps.skip')}
     </button>
   );
 }
@@ -100,12 +101,12 @@ export function ContinueButton(props: {
         {props.secondary}
         <button
           type="button"
-          aria-label={props.label ?? 'Продолжить'}
+          aria-label={props.label ?? t('onboardingSteps.next')}
           disabled={props.disabled}
           onClick={props.onClick}
           class="flex min-h-14 min-w-44 max-w-full items-center justify-center gap-4 rounded-full bg-ink px-7 py-3.5 text-base font-medium text-surface transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none"
         >
-          <span>{props.label ?? 'Продолжить'}</span>
+          <span>{props.label ?? t('onboardingSteps.next')}</span>
           <ArrowRightIcon class="size-5 shrink-0" aria-hidden="true" />
         </button>
       </div>
