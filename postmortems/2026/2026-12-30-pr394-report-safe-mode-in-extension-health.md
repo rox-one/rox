@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 394
 title: "fix(extensions): report safe mode in extension health and expire each temporary enable on its own"
 date: 2026-12-30
 area: extensions
@@ -22,7 +22,7 @@ source: written
 
 # fix(extensions): report safe mode in extension health and expire each temporary enable on its own
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#394](https://github.com/rox-one/rox/pull/394)
 
 ## Symptom
 
