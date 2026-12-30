@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { displayName } from '@core/constant/brand';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import AndroidLogoIcon from '@phosphor-icons/core/assets/fill/android-logo-fill.svg?component-solid';
@@ -24,12 +25,12 @@ export function DesktopHandoff(props: {
         tabindex="-1"
         class="mt-8 font-[Roboto_Slab_Variable] text-[clamp(26px,7.4vw,30px)] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance]"
       >
-        {displayName} is better on desktop.
+        {t('onboardingSteps.desktopTitle', { product: displayName })}
       </h1>
       <p class="mt-5 max-w-[340px] font-[Inter_Variable] text-sm leading-6 text-ink-muted [text-wrap:balance]">
         {props.storeUrl
-          ? 'Your workspace is ready. Open rox.one on your computer, and get the app to keep up from your phone.'
-          : 'Your workspace is ready. Open rox.one on your computer, or keep going here. The phone app is coming soon.'}
+          ? t('onboardingSteps.desktopBodyStore')
+          : t('onboardingSteps.desktopBody')}
       </p>
       <div class="mt-9 flex w-full max-w-xs flex-col items-stretch gap-3">
         <Show when={props.storeUrl}>
@@ -49,7 +50,7 @@ export function DesktopHandoff(props: {
               >
                 <AndroidLogoIcon class="size-5 shrink-0" aria-hidden="true" />
               </Show>
-              Download mobile app
+              {t('onboardingSteps.desktopDownload')}
             </a>
           )}
         </Show>
@@ -58,7 +59,7 @@ export function DesktopHandoff(props: {
           onClick={() => props.onContinue()}
           class="flex min-h-14 items-center justify-center gap-3 rounded-full border border-edge bg-surface px-6 py-4 text-base font-medium text-ink transition-colors not-touch:hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
         >
-          Continue in browser
+          {t('onboardingSteps.desktopContinue')}
           <ArrowRightIcon class="size-5 shrink-0" aria-hidden="true" />
         </button>
       </div>

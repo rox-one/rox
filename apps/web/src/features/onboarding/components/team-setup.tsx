@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { Index, type JSX, Show } from 'solid-js';
@@ -17,11 +18,10 @@ export function TeamSetup(props: {
           tabindex="-1"
           class="font-[Roboto_Slab_Variable] text-[clamp(1.75rem,8vw,3rem)] font-[315] leading-[1.12] tracking-tight outline-none [text-wrap:balance] sm:whitespace-nowrap"
         >
-          {props.title ?? 'Соберите команду.'}
+          {props.title ?? t('onboardingSteps.teamTitle')}
         </h1>
         <h2 class="mt-5 max-w-[440px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted text-balance sm:mt-6 sm:text-[15px]">
-          {props.subtitle ??
-            'Соберите команду в одном рабочем пространстве. Выберите бесплатный план — без оплаты.'}
+          {props.subtitle ?? t('onboardingSteps.teamSubtitle')}
         </h2>
       </header>
       <div class="mt-8 w-full sm:mt-9">{props.children}</div>
@@ -48,12 +48,12 @@ export function TeamSetupFields(props: {
       class="flex min-w-0 flex-col gap-6 text-left"
     >
       <label class="flex flex-col gap-2.5 text-sm text-ink-muted">
-        Название организации
+        {t('onboardingSteps.teamName')}
         <FormInput
           id={`${props.id}-name`}
           autoComplete="organization"
           enterKeyHint="next"
-          placeholder="Например, Rox Studio"
+          placeholder={t('onboardingSteps.teamNamePlaceholder')}
           value={props.name}
           onInput={props.onNameChange}
         />
@@ -63,7 +63,6 @@ export function TeamSetupFields(props: {
           id={props.id}
           emails={props.emails}
           hint={props.hint}
-          person="Коллегу"
           placeholder="colleague@company.com"
           onEmailChange={props.onEmailChange}
           onRemoveEmail={props.onRemoveEmail}
@@ -81,15 +80,12 @@ export function InviteEmailList(props: {
   emails: string[];
   /** One line above the list, e.g. the reward for inviting. */
   hint?: string;
-  /** Who each row invites: "Teammate" labels rows "Teammate 1 email". */
-  person: string;
   placeholder: string;
   onEmailChange: (index: number, value: string) => void;
   onRemoveEmail: (index: number) => void;
   onAddEmail: () => void;
 }) {
   let inviteList!: HTMLDivElement;
-  const rowId = () => props.person.toLowerCase();
   return (
     <div class="flex flex-col gap-6">
       <Show when={props.hint}>
@@ -102,8 +98,8 @@ export function InviteEmailList(props: {
           {(email, index) => (
             <div class="relative [&_.obf-input]:pr-12">
               <FormInput
-                id={`${props.id}-${rowId()}-${index}`}
-                label={`${props.person} ${index + 1} email`}
+                id={`${props.id}-invite-${index}`}
+                label={t('onboardingSteps.inviteEmail', { number: index + 1 })}
                 type="email"
                 autoComplete="email"
                 autoCorrect="off"
@@ -118,7 +114,9 @@ export function InviteEmailList(props: {
               <Show when={email().trim()}>
                 <button
                   type="button"
-                  aria-label={`Don't invite ${email().trim()}`}
+                  aria-label={t('onboardingSteps.inviteRemove', {
+                    email: email().trim(),
+                  })}
                   class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-extra-muted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none"
                   onClick={() => props.onRemoveEmail(index)}
                 >
@@ -148,7 +146,7 @@ export function InviteEmailList(props: {
         }}
       >
         <PlusIcon class="size-4" aria-hidden="true" />
-        Добавить ещё
+        {t('onboardingSteps.teamAddAnother')}
       </button>
     </div>
   );

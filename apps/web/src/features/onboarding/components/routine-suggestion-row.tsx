@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
@@ -128,7 +129,7 @@ export function RoutineSuggestionRow(props: {
       </div>
       <Show when={props.failed}>
         <p role="alert" class="px-3 pb-3 pl-14 text-xs text-failure">
-          Couldn’t turn this on. Try again, or leave it off.
+          {t('onboardingSteps.routineFailed')}
         </p>
       </Show>
       <CollapseTransition open={props.expanded}>
@@ -139,13 +140,13 @@ export function RoutineSuggestionRow(props: {
             disabled={props.locked}
           >
             <TextField.Label class="text-xs font-medium text-ink-muted">
-              Name
+              {t('onboardingSteps.routineName')}
             </TextField.Label>
             <TextField.Input size="sm" />
           </TextField>
           <ToggleSwitch
             size="sm"
-            label="Show each run in Home"
+            label={t('onboardingSteps.routineNotify')}
             labelClass="text-xs text-ink-muted"
             checked={props.edits.notify}
             disabled={props.locked}
@@ -171,13 +172,17 @@ export function SuggestionToggle(props: {
       fallback={
         <span class="flex items-center gap-1 text-xs font-medium text-success">
           <CheckIcon class="size-3.5" aria-hidden="true" />
-          On
+          {t('onboardingSteps.routineOn')}
         </span>
       }
     >
       <ToggleSwitch
         size="md"
-        label={<span class="sr-only">Turn on {props.name}</span>}
+        label={
+          <span class="sr-only">
+            {t('onboardingSteps.routineTurnOn', { name: props.name })}
+          </span>
+        }
         checked={props.on}
         disabled={props.disabled}
         onChange={props.onChange}

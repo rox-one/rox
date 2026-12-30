@@ -38,15 +38,15 @@ test('a new user signs up, connects everything, and finishes on Free', async ({
   await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
   await page.getByLabel('Поиск интеграций и MCP').fill('lin');
   await expect(page.getByRole('button', { name: /Notion/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Connect Linear' }).click();
+  await page.getByRole('button', { name: 'Подключить Linear' }).click();
   await expect(
-    page.getByRole('button', { name: 'Connected to Linear' })
+    page.getByRole('button', { name: 'Подключено: Linear' })
   ).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить' }).click();
 
   await expect(heading(page, 'Создайте организацию.')).toBeVisible();
   await expect(page.locator('#team-name')).toHaveValue('Acme');
-  await expect(page.getByLabel('Коллегу 1 email')).toHaveValue(
+  await expect(page.getByLabel('Почта коллеги 1')).toHaveValue(
     'grace@acme.com'
   );
   await page
@@ -559,14 +559,14 @@ test('tools keep Drive and Sheets, hide excluded Google apps and preserve native
   await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
   for (const name of ['Gmail', 'Google Calendar']) {
     await expect(
-      page.getByRole('button', { name: `Connect ${name}`, exact: true })
+      page.getByRole('button', { name: `Подключить ${name}`, exact: true })
     ).toHaveCount(0);
   }
   await expect(
-    page.getByRole('button', { name: 'Connected to Linear' })
+    page.getByRole('button', { name: 'Подключено: Linear' })
   ).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: 'Connect Notion' })
+    page.getByRole('button', { name: 'Подключить Notion' })
   ).toBeEnabled();
   const cards = page
     .getByRole('region', { name: 'Доступные интеграции' })
@@ -577,38 +577,38 @@ test('tools keep Drive and Sheets, hide excluded Google apps and preserve native
       buttons.map((button) => button.getAttribute('aria-label'))
     )
   ).toEqual([
-    'Connected to Linear',
-    'Connect Notion',
-    'Connect Slack',
-    'Connect PostHog',
-    'Connect Stripe',
-    'Connect GitHub',
-    'Connect Figma',
-    'Connect Intercom',
-    'Connect HubSpot',
-    'Connect Airtable',
-    'Connect QuickBooks',
-    'Connect Xero',
-    'Connect Shopify',
-    'Connect Mailchimp',
-    'Connect Zendesk',
-    'Connect Calendly',
-    'Connect Asana',
-    'Connect Trello',
-    'Connect Google Sheets',
-    'Connect Google Drive',
-    'Connect MySQL',
-    'Connect Supabase',
+    'Подключено: Linear',
+    'Подключить Notion',
+    'Подключить Slack',
+    'Подключить PostHog',
+    'Подключить Stripe',
+    'Подключить GitHub',
+    'Подключить Figma',
+    'Подключить Intercom',
+    'Подключить HubSpot',
+    'Подключить Airtable',
+    'Подключить QuickBooks',
+    'Подключить Xero',
+    'Подключить Shopify',
+    'Подключить Mailchimp',
+    'Подключить Zendesk',
+    'Подключить Calendly',
+    'Подключить Asana',
+    'Подключить Trello',
+    'Подключить Google Sheets',
+    'Подключить Google Drive',
+    'Подключить MySQL',
+    'Подключить Supabase',
   ]);
   // Exercise directory logos, including apps without a bundled native icon.
   await expect(cards.locator('img')).toHaveCount(21);
   await expect(
     page
-      .getByRole('button', { name: 'Connect Notion', exact: true })
+      .getByRole('button', { name: 'Подключить Notion', exact: true })
       .locator('img')
   ).toHaveCSS('filter', /invert\(0\)/);
   const stripeIcon = page
-    .getByRole('button', { name: 'Connect Stripe', exact: true })
+    .getByRole('button', { name: 'Подключить Stripe', exact: true })
     .locator('img');
   await expect
     .poll(() =>
@@ -631,36 +631,36 @@ test('tools keep Drive and Sheets, hide excluded Google apps and preserve native
   });
   await page.getByRole('searchbox').fill('MySQL');
   await expect(
-    page.getByRole('button', { name: 'Connect MySQL', exact: true })
+    page.getByRole('button', { name: 'Подключить MySQL', exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Connect Slack', exact: true })
+    page.getByRole('button', { name: 'Подключить Slack', exact: true })
   ).toHaveCount(0);
   await page.getByRole('searchbox').fill('Google');
   await expect(
-    page.getByRole('button', { name: /Connect Google/ })
+    page.getByRole('button', { name: /Подключить Google/ })
   ).toHaveCount(2);
   await expect(
-    page.getByRole('button', { name: 'Connect Google Drive', exact: true })
+    page.getByRole('button', { name: 'Подключить Google Drive', exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Connect Google Sheets', exact: true })
+    page.getByRole('button', { name: 'Подключить Google Sheets', exact: true })
   ).toBeVisible();
   await page.screenshot({
     animations: 'disabled',
     path: testInfo.outputPath('onboarding-google-search.png'),
   });
   await page.getByRole('searchbox').fill('Notion');
-  await page.getByRole('button', { name: 'Connect Notion' }).click();
+  await page.getByRole('button', { name: 'Подключить Notion' }).click();
   await expect(
-    page.getByRole('button', { name: 'Connected to Notion' })
+    page.getByRole('button', { name: 'Подключено: Notion' })
   ).toBeDisabled();
   await page.reload();
   await expect(
-    page.getByRole('button', { name: 'Connected to Linear' })
+    page.getByRole('button', { name: 'Подключено: Linear' })
   ).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: 'Connected to Notion' })
+    page.getByRole('button', { name: 'Подключено: Notion' })
   ).toBeDisabled();
 });
 
@@ -680,11 +680,11 @@ for (const status of ['notConnected', 'needsReauth'] as const) {
     await page.reload();
     await expect(heading(page, 'Подключите инструменты.')).toBeVisible();
     await page
-      .getByRole('button', { name: 'Connect GitHub', exact: true })
+      .getByRole('button', { name: 'Подключить GitHub', exact: true })
       .click();
     await expect(
       page.getByRole('button', {
-        name: 'Connected to GitHub',
+        name: 'Подключено: GitHub',
         exact: true,
       })
     ).toBeDisabled();
@@ -695,7 +695,7 @@ for (const status of ['notConnected', 'needsReauth'] as const) {
     await page.reload();
     await expect(
       page.getByRole('button', {
-        name: 'Connected to GitHub',
+        name: 'Подключено: GitHub',
         exact: true,
       })
     ).toBeDisabled();
@@ -715,7 +715,7 @@ test('connection status failure holds connecting and offers retry', async ({
   await page.reload();
   for (const name of ['GitHub', 'Notion'])
     await expect(
-      page.getByRole('button', { name: `Connect ${name}`, exact: true })
+      page.getByRole('button', { name: `Подключить ${name}`, exact: true })
     ).toBeDisabled();
   await expect(
     page.getByRole('button', { name: 'Повторить проверку подключений' })
@@ -734,10 +734,10 @@ test('enables a held tool without reconnecting', async ({ page }) => {
   );
   await page.reload();
   await page
-    .getByRole('button', { name: 'Enable Linear', exact: true })
+    .getByRole('button', { name: 'Включить Linear', exact: true })
     .click();
   await expect(
-    page.getByRole('button', { name: 'Connected to Linear', exact: true })
+    page.getByRole('button', { name: 'Подключено: Linear', exact: true })
   ).toBeDisabled();
   expect((await fakeWorld(page)).connectors).toEqual([
     { slug: 'linear', status: 'connected' },
@@ -791,12 +791,14 @@ test.describe('a phone browser finishing onboarding', () => {
     });
     await page.getByRole('button', { name: 'Продолжить' }).click();
 
-    await expect(heading(page, 'Rox is better on desktop.')).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'Download mobile app' })
+      heading(page, 'В Rox удобнее работать на компьютере.')
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Скачать приложение' })
     ).toHaveAttribute('href', /apps\.apple\.com/);
     const continueButton = page.getByRole('button', {
-      name: 'Continue in browser',
+      name: 'Продолжить в браузере',
     });
     await expect(continueButton).toBeInViewport();
     await continueButton.click();
@@ -818,8 +820,10 @@ test.describe('a phone browser finishing onboarding', () => {
     await page
       .getByRole('button', { name: 'Продолжить в рабочее пространство' })
       .click();
-    await expect(heading(page, 'Rox is better on desktop.')).toBeVisible();
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
+    await expect(
+      heading(page, 'В Rox удобнее работать на компьютере.')
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Продолжить в браузере' }).click();
     await expectLanded(page, 'Entered Rox at /home');
   });
 });

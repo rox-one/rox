@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -30,23 +31,27 @@ describe('onboarding tools', () => {
     );
     for (const name of ['Gmail', 'Google Calendar']) {
       expect(
-        screen.queryByRole('button', { name: `Connect ${name}` })
+        screen.queryByRole('button', {
+          name: t('onboardingSteps.toolConnect', { name }),
+        })
       ).toBeNull();
     }
     const linear = screen.getByRole('button', {
-      name: 'Enable Linear',
+      name: t('onboardingSteps.toolEnableNamed', { name: 'Linear' }),
     }) as HTMLButtonElement;
     expect(linear.disabled).toBe(false);
     fireEvent.click(linear);
     expect(fake.calls()).not.toContain('connectTool:linear');
     expect(
-      screen.getByRole('button', { name: 'Connected to Linear' })
+      screen.getByRole('button', {
+        name: t('onboardingSteps.toolConnectedTo', { name: 'Linear' }),
+      })
     ).toBeTruthy();
     await waitFor(() =>
       expect(
         (
           screen.getByRole('button', {
-            name: 'Connect Notion',
+            name: t('onboardingSteps.toolConnect', { name: 'Notion' }),
           }) as HTMLButtonElement
         ).disabled
       ).toBe(false)
@@ -55,13 +60,13 @@ describe('onboarding tools', () => {
       target: { value: 'Google' },
     });
     expect(
-      screen.getAllByRole('button', { name: /Connect Google/ })
+      screen.getAllByRole('button', { name: /Google (Drive|Sheets)/ })
     ).toHaveLength(2);
     for (const name of ['Google Drive', 'Google Sheets']) {
       expect(
         (
           screen.getByRole('button', {
-            name: `Connect ${name}`,
+            name: t('onboardingSteps.toolConnect', { name }),
           }) as HTMLButtonElement
         ).disabled
       ).toBe(false);
@@ -84,7 +89,7 @@ it('holds connecting while connection status is unknown and offers retry', () =>
     expect(
       (
         screen.getByRole('button', {
-          name: `Connect ${name}`,
+          name: t('onboardingSteps.toolConnect', { name }),
         }) as HTMLButtonElement
       ).disabled
     ).toBe(true);
@@ -99,7 +104,9 @@ it('offers repository setup once GitHub is connected', () => {
     { connectors: [{ slug: 'github', status: 'connected' }] }
   );
   expect(
-    screen.getByRole('button', { name: 'Connected to GitHub' })
+    screen.getByRole('button', {
+      name: t('onboardingSteps.toolConnectedTo', { name: 'GitHub' }),
+    })
   ).toBeTruthy();
   fireEvent.click(
     screen.getByRole('button', { name: 'Настроить репозитории GitHub' })
@@ -117,10 +124,16 @@ it('tracks a connector once its connection lands, not ones already connected', a
       connectors: [{ slug: 'linear', status: 'connected' }],
     }
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Connect Notion' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: t('onboardingSteps.toolConnect', { name: 'Notion' }),
+    })
+  );
   await waitFor(() =>
     expect(
-      screen.getByRole('button', { name: 'Connected to Notion' })
+      screen.getByRole('button', {
+        name: t('onboardingSteps.toolConnectedTo', { name: 'Notion' }),
+      })
     ).toBeTruthy()
   );
   expect(

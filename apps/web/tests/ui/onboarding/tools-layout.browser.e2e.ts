@@ -52,14 +52,14 @@ for (const viewport of [
 
       await scroller.evaluate((el) => el.scrollTo(0, el.scrollHeight));
       const last = catalog.getByRole('button', {
-        name: 'Connect Tool 23',
+        name: 'Подключить Tool 23',
         exact: true,
       });
       await expect(last).toBeInViewport({ ratio: 1 });
       await last.tap();
       await expect(
         catalog.getByRole('button', {
-          name: 'Connected to Tool 23',
+          name: 'Подключено: Tool 23',
           exact: true,
         })
       ).toBeDisabled();
