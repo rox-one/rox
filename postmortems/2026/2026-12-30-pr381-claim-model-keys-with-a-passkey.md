@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 381
 title: "fix(settings): confirm a model key claim with a passkey and say when a change fails"
 date: 2026-12-30
 area: settings
@@ -25,7 +25,7 @@ source: written
 
 # Confirm a model key claim with a passkey
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#381](https://github.com/rox-one/rox/pull/381)
 
 ## Symptom
 
