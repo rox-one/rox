@@ -18,10 +18,15 @@ function getGaClientId(): Promise<string | undefined> {
 
     const timeout = setTimeout(() => resolve(undefined), 500);
 
-    gtag('get', (import.meta.env.VITE_ROX_GA_ID ?? ''), 'client_id', (clientId) => {
-      clearTimeout(timeout);
-      resolve(typeof clientId === 'string' ? clientId : undefined);
-    });
+    gtag(
+      'get',
+      import.meta.env.VITE_ROX_GA_ID ?? '',
+      'client_id',
+      (clientId) => {
+        clearTimeout(timeout);
+        resolve(typeof clientId === 'string' ? clientId : undefined);
+      }
+    );
   });
 }
 

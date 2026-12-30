@@ -3,8 +3,8 @@ import { TRACE_PARENT_CONTEXT_KEY } from '@app/lib/urql-solid/trace-parent-excha
 import { fireAndForget } from '@core/util/fireAndForget';
 import { recordExternalWrite } from '@graphql-cache/exchange/external-writes';
 import { cacheSessionGeneration } from '@graphql-cache/session-generation';
-import { Telemetry, type TraceContext } from '@rox-one/observability';
 import { buildGraphqlEntitySoupInput } from '@queries/soup/graphql/entity-input';
+import { Telemetry, type TraceContext } from '@rox-one/observability';
 import { stringifyDocument } from '@urql/core';
 import {
   CrmRecordPipelineEntriesDocument,
