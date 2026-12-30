@@ -261,6 +261,9 @@ export type GithubReauthenticationErrorCode = 'REAUTHENTICATION_REQUIRED';
  *  so auto-join cannot be enabled for it. */
 export type ToggleAutoJoinDomainErrorCode = 'GENERIC_DOMAIN_NOT_ALLOWED';
 
+/** The requested public `@handle` belongs to someone else or is retired. */
+export type CreateTeamErrorCode = 'TEAM_HANDLE_TAKEN';
+
 /**
  * Surfaces the Cursor API key endpoints' own error message instead of a generic
  * one derived from the status code.
@@ -1715,9 +1718,19 @@ export const authServiceClient = {
 
   async createTeam(args: CreateTeamRequest) {
     return (
-      await fetchWithAuth<Team>(`${authHost}/team`, {
+      await fetchWithAuth<Team, CreateTeamErrorCode>(`${authHost}/team`, {
         method: 'POST',
         body: JSON.stringify(args),
+        // The other 409 here means the caller is already on a team, and only
+        // the message tells them apart.
+        errorResponseHandler: async (response) =>
+          response.status === 409 &&
+          (await readErrorMessage(response)) === 'team handle is already taken'
+            ? {
+                code: 'TEAM_HANDLE_TAKEN',
+                message: 'This handle is taken',
+              }
+            : statusError(response.status),
       })
     ).map((result) => result);
   },
