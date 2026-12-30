@@ -4,6 +4,8 @@
 //! is the composition shim binding them to the concrete domain and request
 //! authorization service types.
 
+#![recursion_limit = "256"]
+
 pub mod api;
 
 // Re-exports for consumers
