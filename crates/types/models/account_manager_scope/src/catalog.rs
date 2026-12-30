@@ -1765,6 +1765,7 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
         NEVER,
     ),
     ("GET", "/team/consumption", NEVER),
+    ("GET", "/team/consumption/recent", NEVER),
     ("PATCH", "/team/crm", NEVER),
     ("POST", "/team/domain-notice", NEVER),
     ("POST", "/team/invite", NEVER),
@@ -1900,6 +1901,7 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("POST", "/unsubscribe/mute", NEVER),
     // user
     ("POST", "/user/agent_setup", NEVER),
+    ("GET", "/user/consumption", NEVER),
     ("POST", "/user/get_names", BASE),
     ("POST", "/user/get_names_with_email", BASE),
     ("PATCH", "/user/group", NEVER),

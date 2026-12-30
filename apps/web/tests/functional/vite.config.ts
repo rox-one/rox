@@ -194,6 +194,7 @@ export default defineConfig(async (environment) => {
           ),
           taskTree: resolve(directory, 'task-tree/index.html'),
           teamConsumption: resolve(directory, 'team-consumption/index.html'),
+          tokenUsage: resolve(directory, 'token-usage/index.html'),
         },
       },
     },

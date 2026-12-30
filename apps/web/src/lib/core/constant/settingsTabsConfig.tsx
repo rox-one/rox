@@ -208,6 +208,23 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
           'квота',
         ],
       }),
+      tabItem('tabTokenUsage', {
+        tab: 'Token Usage',
+        icon: ChartBarIcon,
+        keywords: [
+          'tokens',
+          'usage',
+          'spend',
+          'statistics',
+          'stats',
+          'models',
+          'team usage',
+          'токены',
+          'расход',
+          'потребление',
+          'статистика',
+        ],
+      }),
       tabItem('tabContacts', {
         tab: 'Contacts',
         icon: AddressBookIcon,
@@ -480,6 +497,7 @@ const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Account: 'account',
   'Security & Devices': 'security-devices',
   'Drive Storage': 'storage',
+  'Token Usage': 'token-usage',
   'Inference Keys': 'inference-keys',
   'Inference Usage': 'inference-usage',
   'Team Workspace': 'team-workspace',
@@ -574,6 +592,7 @@ export const useSettingsTabAvailable = () => {
       case 'Account':
       case 'Security & Devices':
       case 'Drive Storage':
+      case 'Token Usage':
       case 'Inference Keys':
       case 'Inference Usage':
       case 'Team Workspace':

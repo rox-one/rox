@@ -41,6 +41,7 @@ import { TasksSettings } from './TasksSettings';
 import { TeamPage } from './Team';
 import { TeamGeneral } from './TeamGeneral';
 import { TeamMembers } from './TeamMembers';
+import { TokenUsage } from './TokenUsage';
 
 const RoutineSettings = lazyNamed(
   () => import('../routines/routine-settings'),
@@ -87,6 +88,9 @@ export function SettingsTabContent(props: {
         <WithAccountScope>
           <StorageDrive />
         </WithAccountScope>
+      </Show>
+      <Show when={isCurrentTab('Token Usage')}>
+        <TokenUsage />
       </Show>
       <Show when={isCurrentTab('Inference Keys')}>
         <WithAccountScope>

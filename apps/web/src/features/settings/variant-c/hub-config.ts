@@ -74,6 +74,13 @@ export const SETTINGS_HUB_ITEMS: readonly SettingsHubItem[] = [
         legacyTab: 'Drive Storage',
       },
       {
+        id: 'tokens',
+        get label() {
+          return t('settingsNav.subTabTokens');
+        },
+        legacyTab: 'Token Usage',
+      },
+      {
         id: 'apps',
         get label() {
           return t('settingsNav.subTabApps');
@@ -404,6 +411,7 @@ const LEGACY_TAB_TO_HUB_TARGET: Record<
   Account: { hub: 'account', subTab: 'profile' },
   'Security & Devices': { hub: 'account', subTab: 'security' },
   'Drive Storage': { hub: 'account', subTab: 'storage' },
+  'Token Usage': { hub: 'account', subTab: 'tokens' },
   'Account Managers': { hub: 'account', subTab: 'security' },
   Downloads: { hub: 'account', subTab: 'apps' },
   'Native App': { hub: 'account', subTab: 'apps' },

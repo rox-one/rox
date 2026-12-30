@@ -186,6 +186,7 @@ import teammatePeople from './ru/teammate-people';
 import teammateSidebar from './ru/teammate-sidebar';
 import themeNames from './ru/theme-names';
 import timeTracking from './ru/time-tracking';
+import tokenUsage from './ru/token-usage';
 import tutorials from './ru/tutorials';
 import unsentEdits from './ru/unsent-edits';
 import video from './ru/video';
@@ -364,6 +365,7 @@ export default {
   teamAgents,
   teamBotLimits,
   teamConsumption,
+  tokenUsage,
   teamJoin,
   teammatePeople,
   teammateSidebar,

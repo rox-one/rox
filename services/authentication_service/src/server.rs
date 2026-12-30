@@ -115,8 +115,8 @@ use {
     system_status_outbound::pg_system_status_repo::PgSystemStatusRepo,
 };
 use {
-    team_usage_core::service::TeamConsumptionServiceImpl,
     team_usage_core::service::TeamUsageServiceImpl,
+    team_usage_core::service::{RecentConsumptionServiceImpl, TeamConsumptionServiceImpl},
     team_usage_outbound::pg_team_usage_repo::PgTeamUsageRepo,
 };
 use {
@@ -1235,6 +1235,9 @@ async fn run_server() -> anyhow::Result<()> {
     let team_consumption_service = Arc::new(TeamConsumptionServiceImpl::new(PgTeamUsageRepo::new(
         db.clone(),
     )));
+    let recent_consumption_service = Arc::new(RecentConsumptionServiceImpl::new(
+        PgTeamUsageRepo::new(db.clone()),
+    ));
     let api_context = ApiContext {
         connection_gateway: connection_gateway_client,
         admin_sources: Arc::new(crate::service::owner_admins::sources::AdminSources::from_env()),
@@ -1302,6 +1305,7 @@ async fn run_server() -> anyhow::Result<()> {
         teams_service,
         team_usage_service,
         team_consumption_service,
+        recent_consumption_service,
         enterprise,
         stripe_inbox,
         computer_service,

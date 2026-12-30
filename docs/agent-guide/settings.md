@@ -440,6 +440,8 @@ with a total.
 - "This period took too long to add up" means the server stopped after 15
   seconds: choose a shorter period.
 
+**Details by person** on **Account → Tokens** opens this section.
+
 #### Agent teammates
 
 **Team → Members** has **+ Invite Human** (the people invite dialog) and,
@@ -726,6 +728,20 @@ Below Profile, **Account** shows a card naming the current plan (**Free plan**,
 **Pro plan**, or **Max plan**; **Loading plan…** until the billing summary
 arrives). Clicking it opens **Billing** settings.
 
+The profile card's **Tokens in 30 days** opens **Tokens** (`/app/settings/token-usage`):
+input and output tokens over **24 hours** (by hour, in the person's time zone),
+**7 days** or **30 days** (by UTC day), then by kind of work (chat, agents,
+automations, everything else) and by model.
+
+- **Mine** is the person's usage on every team and on none. **Team** shows for
+  people on a team; its numbers, with a list of people, only for the owner.
+  Anyone else reads that only the owner sees them, and nothing is requested.
+- A bar's day or hour is told above the chart on hover, tap, or arrow keys;
+  **Show as a table** has the same amounts.
+- **On stats.rox.one** puts the person's own public row beside the same 30 days
+  in the app. It is only read, and only when that site recognizes the person;
+  otherwise the section says so. The two sites count differently.
+
 Below the plan card, a **Log out** card signs out. Under it, outside any card,
 **Delete account** opens a two-step dialog: an irreversibility warning with
 optional feedback (and a **Log out instead** link), then a final step whose
@@ -734,7 +750,7 @@ seconds (pointer, or Space/Enter); releasing early cancels.
 
 Left nav (feature and platform gates still apply):
 
-- **Personal**: Account, Appearance, Notifications, Keyboard shortcuts, Usage, Billing, Downloads, then the native app page (**iOS App**, **Android App** or **Desktop App**) inside the native apps.
+- **Personal**: Account (with Token usage), Appearance, Notifications, Keyboard shortcuts, Usage, Billing, Downloads, then the native app page (**iOS App**, **Android App** or **Desktop App**) inside the native apps.
 - **Team · <team name>** (just **Team** without a team): General (name, slug,
   GitHub autolink, default link sharing, Delete Team), Members (member list,
   roles and seat plans, **Invite**, pending invites, auto-join and

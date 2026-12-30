@@ -317,6 +317,7 @@ export default {
   securityPasskeyCount: 'Ключей passkey: {{count}}',
   securitySessionCount: 'Устройств со входом: {{count}}',
   heroDiskLabel: 'Диск',
+  heroTokensLabel: 'Токены за 30 дней',
   storageUsedOf: '{{used}} из {{total}}',
   storageOfTotal: 'из {{total}}',
   storageMeterLabel: 'Занятое место',

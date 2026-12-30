@@ -336,6 +336,7 @@ export default {
   securityPasskeyCount: 'Passkeys: {{count}}',
   securitySessionCount: 'Signed-in devices: {{count}}',
   heroDiskLabel: 'Drive',
+  heroTokensLabel: 'Tokens in 30 days',
   storageUsedOf: '{{used}} of {{total}}',
   storageOfTotal: 'of {{total}}',
   storageMeterLabel: 'Storage used',

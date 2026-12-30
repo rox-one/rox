@@ -1,6 +1,7 @@
 //! PostgreSQL implementation of the [`TeamUsageRepo`] port.
 
 mod consumption;
+mod recent;
 #[cfg(test)]
 mod test;
 
