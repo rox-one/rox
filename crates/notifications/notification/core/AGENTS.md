@@ -36,6 +36,7 @@ Notification models, ports and use-case policy: preferences, mute/snooze, fan-ou
   `notification_core::trace_context::link`.
 - `service/egress.rs` defers a failed email (`EMAIL_RETRY_DELAYS`) and returns its
   rate-limit tickets. It drops the email after the last try or past `EMAIL_MAX_AGE`.
+  It asks for the recipient's opt-outs right before sending, as the email may have waited.
 - `NotificationExtEmail::sender_limit` caps the mail one person causes across types.
 - `EmailContent.send_key` is one per queued email, for relays that refuse a repeat.
 
