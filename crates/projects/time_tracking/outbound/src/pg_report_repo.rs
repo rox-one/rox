@@ -13,8 +13,10 @@ mod service_test;
 #[cfg(test)]
 mod test;
 
+use std::collections::HashMap;
+
 use chrono::NaiveDate;
-use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
+use rox_user_id::{cowlike::CowLike, email::ReadEmailParts, user_id::RoxUserIdStr};
 use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::source::TimeEntrySource;
@@ -177,13 +179,20 @@ struct ExportRow {
     source: TimeEntrySource,
 }
 
-impl TryFrom<ExportRow> for ExportEntry {
-    type Error = PgTimeReportError;
-
-    fn try_from(row: ExportRow) -> Result<Self, Self::Error> {
+impl ExportRow {
+    /// The row, naming its person by their address in `rox_addresses`.
+    fn into_entry(
+        self,
+        rox_addresses: &HashMap<String, String>,
+    ) -> Result<ExportEntry, PgTimeReportError> {
+        let row = self;
+        let user = parse_user(&row.user_id)?;
         Ok(ExportEntry {
             date: row.entry_date,
-            user_id: parse_user(&row.user_id)?,
+            person: rox_addresses
+                .get(&row.user_id)
+                .cloned()
+                .unwrap_or_else(|| user.email_part().local_part().to_owned()),
             task_id: row.task_id,
             minutes: u16::try_from(row.minutes)
                 .map_err(|_| PgTimeReportError::InvalidRow(format!("minutes {}", row.minutes)))?,
@@ -414,8 +423,22 @@ impl TimeReportRepository for PgTimeReportRepository {
                 .await?
             }
         };
+        let mut people: Vec<&str> = rows.iter().map(|row| row.user_id.as_str()).collect();
+        people.sort_unstable();
+        people.dedup();
+        let rox_addresses = sqlx::query_as::<_, (String, String)>(
+            "SELECT user_profile_id, address FROM person_rox_addresses
+             WHERE user_profile_id = ANY($1)",
+        )
+        .bind(&people)
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .collect();
         tx.commit().await?;
         tracing::Span::current().record("rows", rows.len());
-        rows.into_iter().map(ExportEntry::try_from).collect()
+        rows.into_iter()
+            .map(|row| row.into_entry(&rox_addresses))
+            .collect()
     }
 }

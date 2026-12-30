@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 import {
   asSearchValue,
   type SearchOperatorValues,
+  searchPersonValue,
 } from './search-operator-completions';
 import {
   type SearchOperatorLookup,
@@ -461,7 +462,7 @@ export function searchOperatorFix(
       const operator = token.split(':')[0]?.replace(/^\W+/, '').toLowerCase();
       return {
         label: person.name ?? person.email,
-        insert: `${operator}:${person.email}`,
+        insert: `${operator}:${searchPersonValue(person)}`,
       };
     })
     .exhaustive();

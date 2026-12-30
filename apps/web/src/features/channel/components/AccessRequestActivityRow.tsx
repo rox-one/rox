@@ -3,6 +3,7 @@ import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { Button, Tooltip } from '@ui';
 import { Match, Show, Switch } from 'solid-js';
 import { MessageTime } from './MessageTime';
+import { PersonName } from './PersonName';
 
 /** What participants can see and do about a request to join. */
 export type AccessRequestOutcome =
@@ -26,6 +27,7 @@ export type AccessRequestOutcome =
 export function AccessRequestActivityRow(props: {
   eventId: string;
   occurredAt: string;
+  requesterId: string;
   requesterName: string;
   requesterEmail: string | undefined;
   outcome: AccessRequestOutcome;
@@ -51,7 +53,11 @@ export function AccessRequestActivityRow(props: {
       <div class="min-w-0 flex-1 flex flex-col gap-1.5">
         <div class="flex items-start gap-2 leading-6">
           <p class="min-w-0 flex-1 wrap-break-word">
-            <span class="font-medium text-ink">{props.requesterName}</span>{' '}
+            <span class="font-medium text-ink">
+              <PersonName
+                person={{ id: props.requesterId, name: props.requesterName }}
+              />
+            </span>{' '}
             <Show when={email()}>{(email) => <span>({email()}) </span>}</Show>
             {t('channelView.askedToJoin')}
           </p>

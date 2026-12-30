@@ -568,8 +568,8 @@ pub trait CallRepository: Send + Sync + 'static {
         user_id: RoxUserIdStr<'a>,
     ) -> impl Future<Output = Result<Option<String>, Self::Err>> + Send;
 
-    /// The address a user shows instead of the one they sign in with. Returns
-    /// `None` for a user who shows their own.
+    /// The Rox address a user is shown by, never the one they sign in with.
+    /// Returns `None` for a user without a handle.
     fn get_user_shown_address<'a>(
         &self,
         user_id: RoxUserIdStr<'a>,

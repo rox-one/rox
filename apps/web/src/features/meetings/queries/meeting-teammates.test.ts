@@ -15,9 +15,10 @@ vi.mock('@queries/client', () => ({
   queryClient: { invalidateQueries: vi.fn() },
 }));
 
-const chosen = new Map<string, string>();
+const chosen = new Map<string, string | undefined>();
 vi.mock('@core/user/displayName', () => ({
-  getShownEmail: (id: string) => chosen.get(id) ?? id.replace('macro|', ''),
+  getShownEmail: (id: string) =>
+    chosen.has(id) ? chosen.get(id) : id.replace('macro|', ''),
 }));
 
 const alice = 'macro|alice@example.com';
@@ -111,6 +112,14 @@ it('offers named human teammates, excluding self, duplicates, bots and malformed
     },
   ]);
   expect(source.error()).toBeUndefined();
+});
+
+it('offers a teammate who has no address to show', async () => {
+  chosen.set(bob, undefined);
+  const { source } = setup();
+  await vi.waitFor(() => expect(source.loading()).toBe(false));
+  expect(source.people()).toEqual([{ id: bob, email: '', name: 'Bob Baker' }]);
+  chosen.clear();
 });
 
 it("hides a previous account's roster and refreshes for the new account", async () => {

@@ -21,9 +21,9 @@ impl DbContactNames {
 }
 
 impl DbContactNames {
-    /// Names a nameless person who is shown by their Rox address after its
-    /// handle, so they are found and listed by it: without a name a reader
-    /// falls back to the address they sign in with.
+    /// Names a nameless person after their Rox handle, so they are found and
+    /// listed by it: without a name a reader falls back to the address they
+    /// sign in with.
     async fn name_by_shown_handle(&self, names: &mut [ContactName]) -> Result<(), Report> {
         let nameless: Vec<String> = names
             .iter()
@@ -35,7 +35,7 @@ impl DbContactNames {
         }
         let mut handles: HashMap<String, String> = sqlx::query_as::<_, (String, String)>(
             "SELECT user_profile_id, split_part(address, '@', 1)
-             FROM person_shown_addresses WHERE user_profile_id = ANY($1)",
+             FROM person_rox_addresses WHERE user_profile_id = ANY($1)",
         )
         .bind(&nameless)
         .fetch_all(&self.db)

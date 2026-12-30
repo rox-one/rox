@@ -235,8 +235,8 @@ async fn name_reads_are_bounded_and_empty_batches_are_valid(pool: PgPool) {
     migrator = "ROX_DB_MIGRATIONS",
     fixtures(path = "fixtures", scripts("directory_names"))
 )]
-async fn a_nameless_person_shown_by_their_rox_address_is_named_by_its_handle(pool: PgPool) {
-    // `first` has no name, `profile` has one: both chose to be shown this way.
+async fn a_nameless_person_is_named_by_their_rox_handle(pool: PgPool) {
+    // `first` has no name, `profile` has one.
     for (email, handle) in [
         ("first@example.com", "lin"),
         ("profile@example.com", "unused"),
@@ -252,7 +252,7 @@ async fn a_nameless_person_shown_by_their_rox_address_is_named_by_its_handle(poo
                       SELECT '{handle}', 'account', id, 'active' FROM account
                   )
              INSERT INTO public_profiles (owner_kind, owner_id, show_rox_email)
-             SELECT 'account', id, true FROM account"
+             SELECT 'account', id, false FROM account"
         ))
         .execute(&pool)
         .await

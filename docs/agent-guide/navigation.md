@@ -1426,16 +1426,18 @@ rows; period, week start, time format, and month choices show trailing checkmark
 All popover splits open as bottom drawers on touch devices and dialogs
 on desktop, including task, project, calendar event, skill, and agent session composers.
 
-Hovering an `@user` mention or a profile picture on desktop opens the user card:
-the person's name and email above Copy email, Copy name, Open contact (CRM teams
-only), DM, and Assign task. An agent's or bot's card offers Settings instead of
+Hovering an `@user` mention, a profile picture, or a sender's name in a chat on
+desktop opens the user card: the person's name and Rox address above Copy email,
+Copy name, Open contact (CRM teams only), Message, and Assign task. A person
+without a handle has no address and no Copy email; the email they sign in with is
+never shown to anyone else. Clicking a sender's name keeps the card open. An agent's or bot's card offers Settings instead of
 DM when the viewer can configure it: Macro opens Settings → Agents, an agent the
 viewer manages opens straight into its Edit agent form, and a plain bot opens
 its page under Settings → Bots. An agent's avatar beside its channel messages
-opens the same card. Touch devices have no hover, so tapping the mention
-or the picture opens that same card as a bottom sheet; any action there runs and
+opens the same card. Touch devices have no hover, so tapping the mention,
+the name or the picture opens that same card as a bottom sheet; any action there runs and
 dismisses the sheet. Desktop keeps click-to-DM on the picture itself, which touch
-drops in favour of the card's DM action. DM, the picture click, channel and call
+drops in favour of the card's Message action. DM, the picture click, channel and call
 participants, and people in Cmd+K open the existing DM. Without one they open
 the DM anyway, as an empty DM under a temporary `pending-dm-` id that nothing on
 the server knows; the first message creates the DM and replaces it, so opening

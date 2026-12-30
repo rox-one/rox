@@ -290,6 +290,7 @@ import timeTracking from './en/time-tracking';
 import tokenUsage from './en/token-usage';
 import tutorials from './en/tutorials';
 import unsentEdits from './en/unsent-edits';
+import userCard from './en/user-card';
 import video from './en/video';
 import viewMenus from './en/view-menus';
 import workspaceLayouts from './en/workspace-layouts';
@@ -539,6 +540,7 @@ export default {
   timeTracking,
   tutorials,
   unsentEdits,
+  userCard,
   video,
   viewMenus,
   workspaceLayouts,

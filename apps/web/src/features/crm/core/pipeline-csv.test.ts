@@ -1,6 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
 import { setInterfaceLanguage } from '@app/lib/i18n';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { parseDatabaseCsv } from '../../database/core/csv';
 import type { DatabaseViewColumn } from '../../database/core/database-view';
 import { isValidE164PhoneNumber } from './phone';
@@ -10,6 +10,12 @@ import {
   pipelineImportSummary,
   planPipelineImport,
 } from './pipeline-csv';
+
+vi.mock('@core/user/displayName', async (original) => ({
+  ...(await original<typeof import('@core/user/displayName')>()),
+  getShownEmail: (id: string) =>
+    id === 'macro|jane@rox.one' ? 'jane@rox.one' : undefined,
+}));
 
 beforeAll(() => setInterfaceLanguage('en'));
 
@@ -81,6 +87,16 @@ const pipeline = {
 };
 
 describe('pipeline CSV', () => {
+  it('never exports the email a person signs in with', () => {
+    const csv = encodePipelineCsv({
+      ...pipeline,
+      rows: [{ cells: { owner: 'macro|max.private@example.com' } }],
+      record: () => undefined,
+    });
+    expect(csv).toContain('max.private');
+    expect(csv).not.toContain('example.com');
+  });
+
   it('imports what it exports', () => {
     const csv = encodePipelineCsv({
       ...pipeline,

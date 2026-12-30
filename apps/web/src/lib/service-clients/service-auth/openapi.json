@@ -18709,7 +18709,7 @@
         "properties": {
           "email": {
             "type": ["string", "null"],
-            "description": "The address to show and copy for this account. A person's is the\nemail their id carries; an agent teammate's is its mailbox address,\nand it has none until its mailbox is made. Never an address under\n`.invalid`, the placeholder an agent teammate's account is made with."
+            "description": "An address letters to this account may be sent to: an agent teammate's\nmailbox, once it is made, the Rox address of a person who chose to be\nwritten to at it, or the address someone without an account was invited\nby. A person who made no such choice has none here."
           },
           "first_name": {
             "type": ["string", "null"]
@@ -18723,6 +18723,10 @@
           },
           "last_name": {
             "type": ["string", "null"]
+          },
+          "shown_email": {
+            "type": ["string", "null"],
+            "description": "The address to show and copy for this account, which may take no mail.\nA person's is their Rox address, and they have none without a handle;\nan agent teammate's is its mailbox address. Never the email another\nperson signs in with, nor an address under `.invalid`, the placeholder\nan agent teammate's account is made with."
           },
           "status": {
             "$ref": "#/components/schemas/AccountStatus",

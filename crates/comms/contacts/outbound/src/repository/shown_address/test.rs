@@ -12,8 +12,8 @@ use sqlx::PgPool;
 
 const VIEWER: &str = "v@example.com";
 
-/// Shows `email`'s account by the Rox address of `handle`, unless not `shown`.
-async fn show_by_handle(pool: &PgPool, email: &str, handle: &str, shown: bool) {
+/// Gives `email`'s account the Rox `handle`, which takes mail if `takes_mail`.
+async fn show_by_handle(pool: &PgPool, email: &str, handle: &str, takes_mail: bool) {
     let account = sqlx::types::Uuid::now_v7();
     let id = format!("macro|{email}");
     sqlx::query("INSERT INTO accounts (id) VALUES ($1)")
@@ -41,7 +41,7 @@ async fn show_by_handle(pool: &PgPool, email: &str, handle: &str, shown: bool) {
          VALUES ('account', $1, $2)",
     )
     .bind(account)
-    .bind(shown)
+    .bind(takes_mail)
     .execute(pool)
     .await
     .unwrap();
@@ -85,8 +85,11 @@ async fn a_known_person_is_found_by_the_address_they_are_shown_by(pool: PgPool) 
     assert_eq!(named(&pool, "lin@rox.one").await, [&found, &found]);
     assert_eq!(named(&pool, " Lin@ROX.one ").await, [&found, &found]);
 
-    // The profile does not show the address, so it is not theirs to be found by.
-    assert_eq!(named(&pool, "grace@rox.one").await, none);
+    // Everyone is shown by their Rox address, whether or not it takes mail.
+    let found = ["macro|a@example.com".to_owned()];
+    // Only the listed directory reads contact lists, which is where the viewer
+    // knows this person from.
+    assert_eq!(named(&pool, "grace@rox.one").await, [&[][..], &found]);
     // The viewer does not know this person, and is not told who they are.
     assert_eq!(named(&pool, "stranger@rox.one").await, none);
     assert_eq!(named(&pool, "nobody@rox.one").await, none);

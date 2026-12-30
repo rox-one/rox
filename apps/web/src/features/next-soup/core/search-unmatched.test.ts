@@ -249,7 +249,13 @@ describe('searchWaitReason', () => {
 });
 
 const VALUES: SearchOperatorValues = {
-  people: [{ id: 'u1', email: 'pine.martin@example.com', name: 'Pine Martin' }],
+  people: [
+    {
+      id: 'macro|pine.martin@example.com',
+      email: 'pine.martin@example.com',
+      name: 'Pine Martin',
+    },
+  ],
   tags: ['Finance', 'Legal', 'Q3 plan'],
   inboxes: ['me@example.com'],
   ownInboxes: ['me@example.com'],

@@ -61,7 +61,7 @@ describe('display name compatibility over the scoped query cache', () => {
     const label = renderLabel('offline@example.com');
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
     expect(mocks.getUserNamesWithEmail).toHaveBeenCalledOnce();
-    expect(label.labels.at(-1)).toBe('offline@example.com');
+    expect(label.labels.at(-1)).toBe('offline');
   });
   it('takes an account for a person only once its record says so', async () => {
     mocks.getUserNamesWithEmail.mockImplementation(
@@ -154,7 +154,7 @@ describe('display name compatibility over the scoped query cache', () => {
         },
       })
     ).rejects.toThrow();
-    expect(label.labels.at(-1)).toBe('person@example.com');
+    expect(label.labels.at(-1)).toBe('person');
     await resetQueryAccountSession();
     await client.fetchQuery({
       queryKey: authKeys.userInfo.queryKey,
@@ -178,7 +178,7 @@ describe('display name compatibility over the scoped query cache', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(label.labels.at(-1)).toBe('Private first');
     await resetQueryAccountSession();
-    expect(label.labels.at(-1)).toBe('person@example.com');
+    expect(label.labels.at(-1)).toBe('person');
     await vi.advanceTimersByTimeAsync(100);
     expect(mocks.getUserNamesWithEmail).toHaveBeenCalledOnce();
     mocks.getUserNamesWithEmail.mockResolvedValue(

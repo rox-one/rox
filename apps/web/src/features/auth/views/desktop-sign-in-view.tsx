@@ -1,5 +1,5 @@
 import { t } from '@app/lib/i18n';
-import { getShownEmailFor } from '@core/user';
+import { isPlaceholderAddress } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, type JSX, Show } from 'solid-js';
 import { AuthButton, FormError } from '../components/form-fields';
@@ -84,7 +84,9 @@ export function DesktopSignInView(props: {
  */
 function accountLabel(user: AuthUser) {
   if (user.handle) return `@${user.handle}`;
-  return getShownEmailFor(user.id, user.email) ?? user.name;
+  return user.email && !isPlaceholderAddress(user.email)
+    ? user.email
+    : user.name;
 }
 
 function Confirm(props: {

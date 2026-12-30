@@ -2041,7 +2041,7 @@ impl CallRepository for PgCallRepo {
         user_id: RoxUserIdStr<'a>,
     ) -> Result<Option<String>, Self::Err> {
         sqlx::query_scalar::<_, String>(
-            "SELECT address FROM person_shown_addresses WHERE user_profile_id = $1",
+            "SELECT address FROM person_rox_addresses WHERE user_profile_id = $1",
         )
         .bind(user_id.as_ref())
         .fetch_optional(&self.pool)

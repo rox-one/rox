@@ -349,7 +349,7 @@ it('chooses the row the pointer highlighted on Tab', () => {
   openTabMenu('', onTab);
   // The menu ignores the pointer while a key is down.
   fireEvent.keyUp(document, { key: 'Shift' });
-  fireEvent.mouseMove(screen.getByTitle('Grace Hopper grace@example.com'));
+  fireEvent.mouseMove(screen.getByTitle('Grace Hopper'));
   fireEvent.keyDown(document, { key: 'Tab' });
   expect(onTab).toHaveBeenCalledExactlyOnceWith(1, person('Grace Hopper'));
 });
@@ -405,17 +405,17 @@ it('keeps matching category and row nodes mounted across typing and updated peop
     />
   ));
   const heading = screen.getByText('People');
-  const row = screen.getByTitle('Seamus Edson seamus@rox.one');
+  const row = screen.getByTitle('Seamus Edson');
   for (const term of ['seam', 'seamu', 'seam', 'sea']) {
     menu.setSearchTerm(term);
     await vi.advanceTimersByTimeAsync(100);
     expect(screen.getByText('People')).toBe(heading);
-    expect(screen.getByTitle('Seamus Edson seamus@rox.one')).toBe(row);
+    expect(screen.getByTitle('Seamus Edson')).toBe(row);
   }
   const updated = { ...seamus, name: 'Seamus Updated' };
   setUsers([updated]);
   expect(screen.getByText('People')).toBe(heading);
-  expect(screen.getByTitle('Seamus Updated seamus@rox.one')).toBe(row);
+  expect(screen.getByTitle('Seamus Updated')).toBe(row);
   fireEvent.click(row);
   expect(onPick).toHaveBeenCalledWith(
     expect.objectContaining({ data: updated })
@@ -461,7 +461,7 @@ it.each([false, true])(
     expect(sort).not.toHaveBeenCalled();
 
     menu.openMenu();
-    expect(screen.getByTitle('Seamus Edson seamus@rox.one')).toBeTruthy();
+    expect(screen.getByTitle('Seamus Edson')).toBeTruthy();
     expect(readUsers).toHaveBeenCalled();
     expect(readEntities).toHaveBeenCalled();
     if (mobile) expect(sort).toHaveBeenCalled();
@@ -479,7 +479,7 @@ it.each([false, true])(
     expect(sort).not.toHaveBeenCalled();
 
     menu.openMenu();
-    expect(screen.getByTitle('Seamus Updated seamus@rox.one')).toBeTruthy();
+    expect(screen.getByTitle('Seamus Updated')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Enter' });
     await vi.advanceTimersByTimeAsync(0);
     expect(onPick).toHaveBeenCalledWith(
@@ -1389,7 +1389,7 @@ it('picks the highlighted mention on Enter at once, even while typing continues'
     />
   ));
   await vi.advanceTimersByTimeAsync(100);
-  expect(screen.getByTitle('Bo Chen bo@rox.one')).toBeTruthy();
+  expect(screen.getByTitle('Bo Chen')).toBeTruthy();
 
   // Typed past the listed term and pressed Enter within the debounce, then
   // kept typing: the pick is for the typed text and is not lost.
@@ -1438,6 +1438,6 @@ it.each([
     menu.setSearchTerm('ana');
     await vi.advanceTimersByTimeAsync(100);
     expect(screen.queryByRole('note')).toBeNull();
-    expect(screen.getByTitle('Ana Ruiz ana@rox.one')).toBeTruthy();
+    expect(screen.getByTitle('Ana Ruiz')).toBeTruthy();
   }
 );

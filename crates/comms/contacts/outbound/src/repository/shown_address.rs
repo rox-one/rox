@@ -5,8 +5,8 @@ use sqlx::PgPool;
 #[cfg(test)]
 mod test;
 
-/// The person shown by the Rox address of `handle` instead of the one they
-/// sign in with, whoever asks: the caller keeps only people its viewer knows.
+/// The person whose Rox address is made of `handle`, whoever asks: the caller
+/// keeps only people its viewer knows.
 #[tracing::instrument(
     name = "contacts.shown_address.read",
     skip_all,
@@ -17,12 +17,12 @@ pub(super) async fn person_shown_by(
     db: &PgPool,
     handle: &MailboxHandle,
 ) -> Result<Option<RoxUserIdStr<'static>>, Report> {
-    // The handle's primary key finds the account; the view decides whether the
-    // person chose to be shown by it.
+    // The handle's primary key finds the account; the view decides whether it
+    // is still the person's address.
     let person: Option<String> = sqlx::query_scalar(
         "SELECT shown.user_profile_id
          FROM handles h
-         JOIN person_shown_addresses shown ON shown.account_id = h.account_id
+         JOIN person_rox_addresses shown ON shown.account_id = h.account_id
          JOIN account_user_links l ON l.user_profile_id = shown.user_profile_id
          WHERE h.normalized = $1 AND shown.address = $2
          ORDER BY l.is_primary DESC, shown.user_profile_id

@@ -1,4 +1,3 @@
-import { type RoxId, roxIdToEmail } from './roxId';
 import type { UserNameItem } from './types';
 
 /** An agent account's reserved placeholder is never shown or copied. */
@@ -7,19 +6,14 @@ export function isPlaceholderAddress(email: string): boolean {
 }
 
 /**
- * The address the server says to show: an agent's mailbox, or a person's Rox
- * address when they chose to be shown by it. The ID carries a person's login
- * address, so it stands in only when the server said nothing (`undefined`);
- * `null` means there is none to show, and a loading name shows none yet.
+ * The address the server says to show: an agent's mailbox, a person's Rox
+ * address, or the one somebody without an account was invited by. The ID
+ * carries the address a person signs in with, which is theirs alone, so it
+ * never stands in: without an answer there is no address to show.
  */
 export function shownEmail(
-  id: RoxId,
-  name?: Pick<UserNameItem, 'email'> & { loading?: boolean }
+  name?: Pick<UserNameItem, 'email'>
 ): string | undefined {
   const served = name?.email;
-  if (served) return isPlaceholderAddress(served) ? undefined : served;
-  if (served === null || name?.loading) return undefined;
-
-  const fromId = roxIdToEmail(id);
-  return isPlaceholderAddress(fromId) ? undefined : fromId;
+  return served && !isPlaceholderAddress(served) ? served : undefined;
 }

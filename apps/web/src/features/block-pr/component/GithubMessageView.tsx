@@ -1,8 +1,8 @@
 import { Message } from '@channel/Message/Message';
 import { Thread } from '@channel/Thread/Thread';
 import { ThreadReplyRail } from '@channel/Thread/ThreadReplyRail';
-import type { MessageData } from '@core/messages/types';
 import { RoxMark } from '@core/component/RoxMark';
+import type { MessageData } from '@core/messages/types';
 import type { GithubPullRequestComment } from '@service-storage/generated/schemas';
 import { Key } from '@solid-primitives/keyed';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
@@ -174,6 +174,7 @@ function GithubCommentMessage(props: {
           class="flex items-center gap-1 min-w-0 w-full"
         >
           <Message.SenderName
+            interactive={false}
             class={cn(headerBadge()?.isAnchor && 'max-w-[60%] shrink-0')}
           />
           <Show when={headerBadge()}>

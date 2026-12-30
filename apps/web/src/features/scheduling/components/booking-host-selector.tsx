@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { getInitialsFromName } from '@core/user/displayName';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 import { useSelectedFirst } from '@core/util/useSelectedFirst';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import Check from '@icon/system/regular/check.svg';
@@ -102,7 +103,12 @@ function HostListbox() {
                   </Avatar>
                   <Combobox.ItemLabel class="min-w-0 flex-1 truncate">
                     {item.rawValue.label}
-                    <Show when={item.rawValue.email !== item.rawValue.label}>
+                    <Show
+                      when={
+                        item.rawValue.email &&
+                        item.rawValue.email !== item.rawValue.label
+                      }
+                    >
                       <span class="sr-only">{` (${item.rawValue.email})`}</span>
                     </Show>
                   </Combobox.ItemLabel>
@@ -145,7 +151,12 @@ export function BookingHostSelector(props: {
       })),
       ...props.value
         .filter((id) => !props.members.some((member) => member.id === id))
-        .map((id) => ({ id, label: id, email: id, missing: true })),
+        .map((id) => ({
+          id,
+          label: idToDisplayName(id) || id,
+          email: idToShownEmail(id),
+          missing: true,
+        })),
     ],
     [],
     {

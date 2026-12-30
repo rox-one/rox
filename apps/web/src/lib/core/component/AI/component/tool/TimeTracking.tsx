@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
+import { idToDisplayName } from '@core/user';
 import Timer from '@icon/system/regular/timer.svg';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
 import { Skeleton } from '@ui/components/Skeleton';
@@ -64,7 +65,7 @@ function EntryRow(props: { entry: TimeEntry }) {
           {formatMinutes(props.entry.minutes)}
         </span>
         <span class="min-w-0 truncate text-ink-muted">
-          {props.entry.userId.replace(/^macro\|/, '')}
+          {idToDisplayName(props.entry.userId)}
         </span>
       </div>
       <Show when={props.entry.note}>

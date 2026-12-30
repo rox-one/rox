@@ -26,7 +26,7 @@ import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { useProfilePictureUrl } from '@core/signal/profilePicture';
 import { emailToRoxId, getInitialsFromName } from '@core/user';
-import { idToEmail } from '@core/user/util';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 import { openFilePicker } from '@core/util/filePicker';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { lazy } from '@core/util/lazy';
@@ -394,10 +394,9 @@ export function createAppCrmContext(): CrmContext {
       createPipelineTransfer(deps, pipeline),
     feedback: toast,
     downloadCsv: downloadCrmCsv,
-    createContactPhoto: (email) =>
-      useProfilePictureUrl(emailToRoxId(email))[0],
+    createContactPhoto: (email) => useProfilePictureUrl(emailToRoxId(email))[0],
     contactInitials: getInitialsFromName,
-    userEmail: idToEmail,
+    userEmail: (id) => idToShownEmail(id) || idToDisplayName(id),
     createNavigation: createAppCrmNavigation,
     EmailThreadMention,
     copyRecordLink: copyCrmRecordLink,

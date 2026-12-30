@@ -1,5 +1,6 @@
 import { Tool } from '@core/component/AI/component/tool/Tool';
 import { CrmRecordIcon } from '@core/component/CrmRecordIcon';
+import { idToDisplayName } from '@core/user';
 import Kanban from '@icon/system/regular/kanban.svg';
 import User from '@icon/system/regular/user.svg';
 import { For, Show } from 'solid-js';
@@ -36,7 +37,7 @@ const monetaryFormat = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 6,
 });
 
-/** A field value as one line: people by email, lists joined. */
+/** A field value as one line: people by name, lists joined. */
 export function formatFieldValue(
   value: unknown,
   currency?: string | null
@@ -44,7 +45,8 @@ export function formatFieldValue(
   if (value === null || value === undefined) return 'empty';
   if (Array.isArray(value))
     return value.map((item) => formatFieldValue(item)).join(', ');
-  if (typeof value === 'string') return value.replace(/^macro\|/, '');
+  if (typeof value === 'string')
+    return value.startsWith('macro|') ? idToDisplayName(value) : value;
   if (typeof value === 'number')
     return currency
       ? `${currency} ${monetaryFormat.format(value)}`

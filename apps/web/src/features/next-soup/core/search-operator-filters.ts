@@ -722,6 +722,8 @@ export const searchTypeOperator = (index: SearchIndexId) =>
 export type SearchFilterNames = {
   /** Who `me` is, so the searcher's own id is written as `me`. */
   userId?: string;
+  /** The name to write someone by when their address isn't shown. */
+  person?: (userId: string) => string | undefined;
   tag: (optionId: string) => string | undefined;
   channel: (channelId: string) => string | undefined;
   inbox: (linkId: string) => string | undefined;
@@ -761,6 +763,8 @@ export function searchFiltersOperatorText(
   const person = (id: string) => {
     if (names.userId && id.toLowerCase() === names.userId.toLowerCase())
       return 'me';
+    const name = names.person?.(id);
+    if (name) return shownValue(name);
     // A name no one was matched to is written as typed, quoted if spaced.
     return id.startsWith('macro|') ? id.slice('macro|'.length) : shownValue(id);
   };

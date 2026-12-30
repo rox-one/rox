@@ -161,6 +161,10 @@ export default defineConfig(async (environment) => {
           ),
           routineTaskPlan: resolve(directory, 'routine-task-plan/index.html'),
           channelOpenLarge: resolve(directory, 'channel-open-large/index.html'),
+          channelSenderCard: resolve(
+            directory,
+            'channel-sender-card/index.html'
+          ),
           settingsNavigation: resolve(
             directory,
             'settings-navigation/index.html'

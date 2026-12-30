@@ -19,6 +19,13 @@ VALUES
     ('macro|outsider@example.com', 'outsider@example.com', 'a5555555-5555-5555-5555-555555555555'),
     ('macro|former@example.com', 'former@example.com', 'a6666666-6666-6666-6666-666666666666');
 
+-- Only the author has a handle.
+INSERT INTO accounts (id) VALUES ('ac000000-0000-0000-0000-000000000001');
+INSERT INTO account_user_links (account_id, user_profile_id)
+VALUES ('ac000000-0000-0000-0000-000000000001', 'macro|author@example.com');
+INSERT INTO handles (normalized, owner_kind, account_id, state)
+VALUES ('penny', 'account', 'ac000000-0000-0000-0000-000000000001', 'active');
+
 INSERT INTO team (id, name, owner_id)
 VALUES
     ('70000000-0000-0000-0000-000000000001', 'Studio', 'macro|author@example.com'),

@@ -121,7 +121,7 @@ describe('team join labels', () => {
     ).toBe('builder@example.com joined');
   });
 
-  it('renders supplied names and ordinary addresses without a name or mailbox lookup', () => {
+  it('renders supplied names, and never the address a person signs in with', () => {
     const memberEmail = vi.fn<NonNullable<Names['memberEmail']>>();
     const userName = vi.fn<Names['userName']>();
     const resolvers = { ...names, memberEmail, userName };
@@ -129,9 +129,7 @@ describe('team join labels', () => {
     const unnamed = teamJoinRow('macro|ana@example.com', null);
 
     expect(describeInboxCard(named, resolvers).who).toBe('Ana joined');
-    expect(describeInboxCard(unnamed, resolvers).who).toBe(
-      'ana@example.com joined'
-    );
+    expect(describeInboxCard(unnamed, resolvers).who).toBe('ana joined');
     expect(
       describeStackItem(named, named.content.notifications[0], resolvers).by
     ).toBe('Ana joined');

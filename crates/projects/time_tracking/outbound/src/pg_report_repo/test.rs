@@ -277,7 +277,7 @@ async fn export_lists_entries_oldest_first(pool: PgPool) -> anyhow::Result<()> {
         .map(|entry| {
             (
                 entry.date,
-                entry.user_id.as_ref(),
+                entry.person.as_str(),
                 entry.task_id.as_str(),
                 entry.minutes,
             )
@@ -286,11 +286,11 @@ async fn export_lists_entries_oldest_first(pool: PgPool) -> anyhow::Result<()> {
     assert_eq!(
         listed,
         [
-            (day(2), AUTHOR, BRIEF, 60),
-            (day(2), EDITOR, BRIEF, 45),
-            (day(3), AUTHOR, BRIEF, 30),
-            (day(4), EDITOR, REVIEW, 120),
-            (day(4), EDITOR, HIDDEN, 90),
+            (day(2), "penny@rox.one", BRIEF, 60),
+            (day(2), "editor", BRIEF, 45),
+            (day(3), "penny@rox.one", BRIEF, 30),
+            (day(4), "editor", REVIEW, 120),
+            (day(4), "editor", HIDDEN, 90),
         ]
     );
     assert_eq!(entries[0].note.as_deref(), Some("Outline"));

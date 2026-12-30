@@ -476,11 +476,11 @@ pub(super) async fn load_user_display_names(
     Ok(lookup)
 }
 
-/// The handle of each person in `ids` who is shown by their Rox address.
+/// The Rox handle of each person in `ids` who has one.
 async fn shown_handles(pool: &PgPool, ids: &[&str]) -> Result<Vec<(String, String)>, sqlx::Error> {
     sqlx::query_as(
         "SELECT user_profile_id, split_part(address, '@', 1)
-         FROM person_shown_addresses WHERE user_profile_id = ANY($1)",
+         FROM person_rox_addresses WHERE user_profile_id = ANY($1)",
     )
     .bind(ids)
     .fetch_all(pool)

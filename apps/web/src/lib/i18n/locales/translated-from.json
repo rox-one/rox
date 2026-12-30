@@ -14324,8 +14324,8 @@
     "roxAccount.profileSaved": "362a1496e4",
     "roxAccount.profileShareSection": "f3fa99165b",
     "roxAccount.profileShortLinkLabel": "f44e613ad8",
-    "roxAccount.profileShowRoxEmailLabel": "a7855912bc",
-    "roxAccount.profileShowRoxEmailNotice": "a17cb2f0d0",
+    "roxAccount.profileShowRoxEmailLabel": "a7d8157429",
+    "roxAccount.profileShowRoxEmailNotice": "9e17abcab4",
     "roxAccount.profileVisibilityDesc": "70202ce93b",
     "roxAccount.profileVisibilityLabel": "eaad68e1f8",
     "roxAccount.referenceCodeLabel": "89bc9e6360",
@@ -24006,7 +24006,13 @@
     "extensionGuide.tempTtl": "0dc2207ed4",
     "extensionGuide.transform_conversation_list": "ba56284075",
     "extensionGuide.transform_message_list": "f092857f74",
-    "extensionGuide.transform_task_list": "b70934aec2"
+    "extensionGuide.transform_task_list": "b70934aec2",
+    "userCard.assignTask": "46af52bba0",
+    "userCard.copyEmail": "1449d5fb47",
+    "userCard.copyFailed": "978a1dc540",
+    "userCard.copyName": "a037e5315e",
+    "userCard.message": "6a3aea1976",
+    "userCard.profile": "d696a35bdd"
   },
   "exceptions": {
     "da": {
