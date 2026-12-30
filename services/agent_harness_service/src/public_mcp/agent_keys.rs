@@ -1,43 +1,20 @@
-//! The public MCP's user API key path, for agent teammates only: a key is
-//! accepted only when `enable-agent-teammates` is on for the person who
-//! invited its owner, as the brain checks. That check finds the inviter from
-//! the owner's `team_agents` row, so a key whose owner has none (any person)
-//! is refused by it too. Every other key holder signs in with a JWT or a
-//! Macro API token.
+//! The public MCP's user API key path, open to every active non-delegated
+//! user API key validated by [`PgUserApiKeyAuthorizer`] (human user keys,
+//! registered AI agent keys, and agent teammate keys). Delegated
+//! account-manager keys are rejected by [`mcp_auth_proxy::domain::user_api_keys::McpUserApiKeys`],
+//! and OmniRoute inference keys are rejected before querying Postgres.
 
-use std::{future::Future, pin::Pin};
+use std::sync::Arc;
 
 use mcp_auth_proxy::domain::user_api_keys::McpUserApiKeys;
-use rox_user_id::user_id::RoxUserIdStr;
-
-use crate::anthropic_gateway::brain::BrainRollout;
+use rox_authorization_outbound::{PgUserApiKeyAuthorizationRepo, PgUserApiKeyAuthorizer};
 
 #[cfg(test)]
 mod test;
 
-/// User API keys of agent teammates with the rollout on.
-pub(crate) struct AgentUserApiKeys<Keys> {
-    keys: Keys,
-    rollout: BrainRollout,
-}
-
-impl<Keys> AgentUserApiKeys<Keys> {
-    pub(crate) fn new(keys: Keys, rollout: BrainRollout) -> Self {
-        Self { keys, rollout }
-    }
-}
-
-impl<Keys: McpUserApiKeys> McpUserApiKeys for AgentUserApiKeys<Keys> {
-    fn user<'a>(
-        &'a self,
-        key: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Option<RoxUserIdStr<'static>>> + Send + 'a>> {
-        Box::pin(async move {
-            let user = self.keys.user(key).await?;
-            if !self.rollout.enabled(&user).await {
-                return None;
-            }
-            Some(user)
-        })
-    }
+/// Builds the revocable user API key verifier shared by the public MCP router.
+pub(crate) fn user_api_keys(db: sqlx::PgPool) -> Arc<dyn McpUserApiKeys> {
+    Arc::new(PgUserApiKeyAuthorizer::new(
+        PgUserApiKeyAuthorizationRepo::new(db),
+    ))
 }

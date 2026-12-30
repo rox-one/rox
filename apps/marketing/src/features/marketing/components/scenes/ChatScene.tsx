@@ -5,6 +5,13 @@ import Close from '@icon/system/regular/x.svg';
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
+import {
+  TOOLS,
+  type ToolId,
+  ToolPanel,
+  Widget,
+  type WidgetId,
+} from './ChatTools';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import { AgentAvatar, Avatar, Fold, PEOPLE, type Person } from './parts';
@@ -17,6 +24,7 @@ type Message = {
   /** Who has reacted already, by reaction. */
   likes?: readonly (readonly [string, string])[];
   object?: { icon: SiteIconName; title: string; note: string };
+  widget?: WidgetId;
   answers?: readonly { who: Author; text: string; at: string }[];
 };
 type Room = {
@@ -60,7 +68,8 @@ const ROOMS: readonly Room[] = [
       },
       {
         who: 'mark',
-        text: 'Отлично. Что осталось до четверга?',
+        text: 'Отлично. Голосуем за день, агент соберёт остальное',
+        widget: 'poll',
         at: '10:43',
         likes: [['👍', 'Лена и Анна']],
       },
@@ -69,11 +78,7 @@ const ROOMS: readonly Room[] = [
         text: 'Осталось две задачи: снимки у Лены и цены у Олега.',
         at: '10:43',
         likes: [['❤️', 'Лена и Марк']],
-        object: {
-          icon: 'task',
-          title: 'Подготовить страницу запуска',
-          note: 'задача T-38, срок 14 января',
-        },
+        widget: 'progress',
         answers: [
           { who: 'lena', text: 'Снимки пришлю сегодня', at: '10:45' },
           { who: 'agent', text: 'Напомню в 17:00', at: '10:45' },
@@ -103,6 +108,7 @@ const ROOMS: readonly Room[] = [
       {
         who: 'agent',
         text: 'Сравнил версии: изменились сроки в 3.2 и оплата в 5.1.',
+        widget: 'sign',
         at: '10:03',
         likes: [['👍', 'Марк']],
       },
@@ -134,6 +140,12 @@ const ROOMS: readonly Room[] = [
         text: 'Договор согласован, можно выставлять',
         at: '9:44',
         likes: [['🎉', 'Олег']],
+      },
+      {
+        who: 'agent',
+        text: 'Обновил сводку за месяц',
+        at: '9:45',
+        widget: 'sales',
       },
     ],
   },
@@ -173,7 +185,10 @@ const nameOf = (who: Author) => (who === 'agent' ? 'Агент' : PEOPLE[who].na
 
 /** The three messages, each after its typing, then a thread and its answers. */
 const TALK_STEPS = LAUNCH.talk.length * 2;
-const STEPS = TALK_STEPS + 5;
+/** The tools that open by themselves before the thread comes back. */
+const TOUR: readonly ToolId[] = ['tasks', 'call', 'files'];
+const TOUR_STEP = TALK_STEPS + 5;
+const STEPS = TOUR_STEP + TOUR.length + 1;
 
 function Face(props: { who: Author; doing?: string }) {
   return (
@@ -191,6 +206,7 @@ export function ChatScene() {
   const scene = createScene({ steps: STEPS, rest: STEPS - 1, interval: 1100 });
   const [roomId, setRoomId] = createSignal(LAUNCH.id);
   const [thread, setThread] = createSignal<number | undefined>(0);
+  const [tool, setTool] = createSignal<ToolId>();
   const [likes, setLikes] = createSignal<readonly string[]>(['launch-0-🔥']);
   const [read, setRead] = createSignal<readonly string[]>([]);
   const [sent, setSent] = createSignal<readonly string[]>([]);
@@ -210,7 +226,9 @@ export function ChatScene() {
             ? LAUNCH.talk[step / 2]?.who
             : undefined
         );
-        setThread(step > TALK_STEPS ? 0 : undefined);
+        const shownTool = TOUR[step - TOUR_STEP];
+        setTool(shownTool);
+        setThread(step > TALK_STEPS && !shownTool ? 0 : undefined);
         setAnswers(Math.max(0, step - TALK_STEPS - 1));
       },
       { defer: true }
@@ -225,13 +243,20 @@ export function ChatScene() {
   const enter = (next: Room) => {
     take();
     setRoomId(next.id);
+    setTool(undefined);
     setRead((all) => [...all, next.id]);
     const first = next.talk.findIndex((item) => item.answers);
     setThread(first < 0 ? undefined : first);
   };
   const openThread = (index: number) => {
     take();
+    setTool(undefined);
     setThread((now) => (now === index ? undefined : index));
+  };
+  const openTool = (id: ToolId) => {
+    take();
+    setThread(undefined);
+    setTool((now) => (now === id ? undefined : id));
   };
   const toggleLike = (key: string) => {
     take();
@@ -282,7 +307,7 @@ export function ChatScene() {
     <div
       class="rs-panel rs-chat"
       ref={scene.ref}
-      data-thread={Boolean(opened())}
+      data-thread={Boolean(opened() || tool())}
     >
       <div class="rs-chat-side">
         <b
@@ -331,6 +356,30 @@ export function ChatScene() {
           </span>
         </p>
 
+        <Show when={!room().person}>
+          <div class="rs-chat-tools">
+            <For each={TOOLS}>
+              {(item) => (
+                <button
+                  type="button"
+                  aria-expanded={tool() === item.id}
+                  data-live={item.id === 'call'}
+                  onClick={() => openTool(item.id)}
+                  ref={hint({
+                    icon: item.icon,
+                    title: item.title,
+                    note: 'Открывается рядом с разговором',
+                  })}
+                >
+                  <SiteIcon name={item.icon} size={14} />
+                  {item.title}
+                  <small>{item.note}</small>
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
+
         {/* Keyed, so another channel plays its entrance. */}
         <Show when={room()} keyed>
           {(current) => (
@@ -377,6 +426,9 @@ export function ChatScene() {
                                 {object().title}
                               </span>
                             )}
+                          </Show>
+                          <Show when={message.widget} keyed>
+                            {(id) => <Widget id={id} />}
                           </Show>
                           <div class="rs-message-foot">
                             <For each={message.likes}>
@@ -476,6 +528,33 @@ export function ChatScene() {
         </div>
       </div>
 
+      <Show when={TOOLS.find((item) => item.id === tool())} keyed>
+        {(item) => (
+          <div class="rs-card rs-thread">
+            <p class="rs-head">
+              <SiteIcon name={item.icon} size={15} />
+              <b>{item.title}</b>
+              <small>{room().title}</small>
+              <button
+                type="button"
+                aria-label={`Закрыть: ${item.title}`}
+                onClick={(event) => {
+                  const panel = event.currentTarget.closest('.rs-chat');
+                  take();
+                  setTool(undefined);
+                  panel
+                    ?.querySelector<HTMLElement>('.rs-chat-tools button')
+                    ?.focus();
+                }}
+                ref={hint('Закрыть')}
+              >
+                <Close width="13" height="13" aria-hidden="true" />
+              </button>
+            </p>
+            <ToolPanel id={item.id} />
+          </div>
+        )}
+      </Show>
       {/* Keyed: another thread opens as another card. */}
       <Show when={opened()} keyed>
         {(message) => (

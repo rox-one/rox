@@ -233,6 +233,13 @@ impl<Google: GoogleTokenSource> ProviderTokens for AuthenticationStandIn<Google>
         })
     }
 
+    async fn yandex_mail_access_token(
+        &self,
+        _: authentication_service_rpc::api::YandexMailGrantBinding,
+    ) -> Result<authentication_service_rpc::api::YandexMailAccessToken, ErrorResponse> {
+        Err(not_served("Yandex mail"))
+    }
+
     async fn github_link(&self, _user: RoxUserIdStr<'static>) -> Result<GithubLink, ErrorResponse> {
         Err(not_served("GitHub links"))
     }

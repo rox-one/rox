@@ -48,6 +48,7 @@ use scheduled_action_core::drafts::finding::DraftFinding;
 use scheduled_action_core::drafts::jobs::DraftJobs;
 use scheduled_action_core::dry_run::{DryRuns, RecordedEvents};
 use scheduled_action_core::event_rollout::FlaggedEventRoutines;
+use scheduled_action_core::initiative::signals::{InitiativeSignals, SignalStore};
 use scheduled_action_core::initiative::{InitiativeSettings, Initiatives};
 use scheduled_action_core::models::CreatedItem;
 use scheduled_action_core::monthly_runs::{MonthlyRunCounter, MonthlyRunLimits};
@@ -64,6 +65,7 @@ use scheduled_action_core::usage::RoutineUsageServiceImpl;
 use scheduled_action_core::waiting_runs::SessionReplies;
 use scheduled_action_inbound::bot_limit_router::{BotLimitRouterState, bot_limit_router};
 use scheduled_action_inbound::event_run_worker::run_event_worker;
+use scheduled_action_inbound::initiative_consumer::run_initiative_signals_consumer;
 use scheduled_action_inbound::initiative_router::{InitiativeRouterState, initiative_router};
 use scheduled_action_inbound::kafka_consumer::run_scheduled_action_event_consumer;
 use scheduled_action_inbound::monthly_runs_router::{MonthlyRunsRouterState, monthly_runs_router};
@@ -851,10 +853,10 @@ impl SchedulingRuntime {
         );
     }
 
-    /// Let the bots whose owners allow it look around each working morning,
-    /// reading with `tools`, and post what they propose, and what their
-    /// automations found, in their chats through `messages`. Without it none
-    /// does.
+    /// Let the bots whose owners allow it look around on schedule and after
+    /// events, reading with `tools`, and post what they propose, and what
+    /// their automations found, in their chats through `messages`. Without it
+    /// none does.
     pub fn bring_proposals(
         &self,
         pool: &sqlx::PgPool,
@@ -867,9 +869,11 @@ impl SchedulingRuntime {
             access: Arc::new(EntityAccessServiceImpl::new(PgAccessRepository::new(
                 pool.clone(),
             ))),
+            readers: Arc::new(readers::PgReaders(pool.clone())),
         });
         let _ = self.result_chats.set(chats.clone());
-        let writer = initiative::ReadingWriter::new(tools)?;
+        let writer =
+            initiative::ReadingWriter::new(tools, Arc::new(readers::PgReaders(pool.clone())))?;
         let initiatives = Arc::new((self.initiatives)(Arc::new(writer), chats));
         let stop = self.lifecycle.stop_workers.clone();
         spawn_ticker(
@@ -1278,14 +1282,18 @@ where
         })
     };
     let waiting_ready = ready.clone();
+    let pg_initiatives = Arc::new(PgInitiatives::new(db.clone()));
+    let initiative_signals: Arc<dyn SignalStore> = pg_initiatives.clone();
     let initiative_store: Arc<dyn scheduled_action_core::initiative::InitiativeStore> =
-        Arc::new(PgInitiatives::new(db.clone()));
+        pg_initiatives;
     let initiatives: initiative::Compose = {
         let (store, limits) = (Arc::clone(&initiative_store), Arc::clone(&bot_limits));
         let zones = Arc::new(initiative::CalendarZones(Arc::clone(&owner_zones)));
+        let signals = Arc::clone(&initiative_signals);
         Arc::new(move |writer, chats| {
             Initiatives::new(
                 Arc::clone(&store),
+                Arc::clone(&signals),
                 Arc::clone(&limits),
                 Arc::clone(&zones) as _,
                 writer,
@@ -1766,6 +1774,29 @@ where
         lifecycle.stop_consumers.clone(),
         CONSUMER_RESTART_DELAY,
     ));
+    // What reaches the owners of bots waits for the bots' next look. Its own
+    // consumer group.
+    let (signals_ready, signals_brokers) = (suggestions_ready.clone(), suggestions_brokers.clone());
+    let signals = InitiativeSignals::new(initiative_signals);
+    let signals_shutdown = lifecycle.stop_consumers.clone();
+    lifecycle.consumers.spawn(supervise_consumer(
+        move || {
+            let mut ready = signals_ready.clone();
+            let brokers = signals_brokers.clone();
+            let signals = signals.clone();
+            let shutdown = signals_shutdown.clone();
+            async move {
+                tokio::select! {
+                    biased;
+                    _ = shutdown.cancelled() => return Ok(()),
+                    result = ready.wait_for(|ready| *ready) => if result.is_err() { return Ok(()); },
+                }
+                run_initiative_signals_consumer(&brokers, signals, shutdown.cancelled()).await
+            }
+        },
+        lifecycle.stop_consumers.clone(),
+        CONSUMER_RESTART_DELAY,
+    ));
     // Background runs move as their sessions go: a settled turn, a question, a
     // deleted session. Its own consumer group; the reconcile sweep covers what
     // it misses.
@@ -1831,7 +1862,7 @@ where
         settings: InitiativeSettings::new(initiative_store),
         authorization_state: authorization_state.clone(),
     };
-    // Skill changes are proposed by the skill routes, not by these.
+    // Skill changes are proposed by the skill routes, sites by document storage's.
     let routine_proposals: Arc<dyn bots_core::proposals::BotProposals> =
         Arc::new(bots_core::proposals::BotProposalService::new(
             bots_core::service::BotServiceImpl::new(
@@ -1845,6 +1876,7 @@ where
                 Arc::clone(&service),
                 access.as_ref().clone(),
             )),
+            Arc::new(bots_core::proposals::SiteChangesUnavailable),
         ));
     // What agents' tools ask of a personal bot's routine waits for its owner
     // here as it does on the HTTP routes.

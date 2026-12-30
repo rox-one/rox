@@ -96,6 +96,39 @@ impl<
         Ok(())
     }
 
+    /// Handle `installation_repositories` events with action `added`.
+    ///
+    /// A repository chosen after the App was installed already has open pull
+    /// requests, and none of them would appear until each one next changed. An
+    /// installation linked to no user or team stores nothing.
+    #[tracing::instrument(skip(self, event), err)]
+    pub(crate) async fn handle_installation_repositories_added(
+        &self,
+        event: &ValidatedGithubWebhookEvent,
+    ) -> Result<(), GithubError> {
+        let installation_id = event
+            .installation_id()
+            .ok_or_else(|| GithubError::Internal(anyhow::anyhow!("missing installation.id")))?;
+        let repositories = event.repositories_added();
+        if repositories.is_empty() {
+            tracing::info!(installation_id, "installation event added no repositories");
+            return Ok(());
+        }
+
+        let sources = self
+            .repo
+            .get_installation_sources(&installation_id.to_string())
+            .await
+            .map_err(|e| GithubError::Internal(e.into()))?;
+
+        self.backfill_open_pull_request_foreign_entities(
+            installation_id,
+            &sources,
+            Some(&repositories),
+        )
+        .await
+    }
+
     /// Persist the installation-to-source associations and backfill open pull
     /// requests visible to the installation.
     pub(crate) async fn associate_installation_with_sources(
@@ -108,7 +141,7 @@ impl<
             .await
             .map_err(|e| GithubError::Internal(e.into()))?;
 
-        self.backfill_open_pull_request_foreign_entities(installation_id, sources)
+        self.backfill_open_pull_request_foreign_entities(installation_id, sources, None)
             .await?;
 
         Ok(())

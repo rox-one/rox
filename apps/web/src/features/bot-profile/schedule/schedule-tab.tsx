@@ -63,7 +63,7 @@ function ForecastPanel(props: {
   return (
     <section
       aria-label={t('botSchedule.forecast')}
-      class="grid min-w-0 gap-2 rounded-xl border border-edge-muted px-4 py-3"
+      class="grid min-w-0 gap-2 rounded-xl border border-card-line bg-card-fill px-4 py-3"
     >
       <h2 class="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
         {t('botSchedule.forecast')}
@@ -145,7 +145,7 @@ function OverlapNotices(props: { automations: BotAutomations }) {
       {(overlap) => (
         <p
           role="note"
-          class="rounded-xl border border-edge bg-warning-bg px-4 py-3 text-sm break-words text-ink"
+          class="rounded-xl border border-(color:--card-line,var(--color-edge)) bg-warning-bg px-4 py-3 text-sm break-words text-ink"
         >
           {overlapInWords(overlap)}
         </p>

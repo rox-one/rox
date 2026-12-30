@@ -52,7 +52,7 @@ function ControlSection(props: { title: string; children: JSX.Element }) {
 
 function Metric(props: { label: string; value: string; detail: string }) {
   return (
-    <div class="min-w-0 rounded-xl border border-edge-muted bg-surface p-4">
+    <div class="min-w-0 rounded-xl border border-card-line bg-(--card-fill,var(--color-surface)) p-4">
       <p class="text-[11px] text-ink-muted">{props.label}</p>
       <p class="mt-1 text-xl font-medium tracking-tight text-ink">
         {props.value}
@@ -192,7 +192,7 @@ export function BillingLabView(props: {
           <div class="flex items-center gap-3">
             <span class="flex items-center gap-1.5 rounded-full border border-success/20 bg-success/5 px-2.5 py-1 text-[11px] text-success">
               <span class="size-1.5 rounded-full bg-success" />
-              Local simulation
+              Local test
             </span>
             <Button
               variant="ghost"
@@ -320,7 +320,7 @@ export function BillingLabView(props: {
             </div>
 
             <section
-              class="rounded-xl border border-edge-muted bg-surface p-5"
+              class="rounded-xl border border-card-line bg-(--card-fill,var(--color-surface)) p-5"
               aria-label="Billing cycle timeline"
             >
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -371,7 +371,7 @@ export function BillingLabView(props: {
             </section>
 
             <section
-              class="flex min-h-[680px] min-w-0 flex-col overflow-hidden rounded-xl border border-edge-muted bg-surface shadow-sm"
+              class="flex min-h-[680px] min-w-0 flex-col overflow-hidden rounded-xl border border-card-line bg-(--card-fill,var(--color-surface)) shadow-sm"
               aria-label="Live application preview"
             >
               <div class="flex flex-wrap items-center justify-between gap-3 border-b border-edge-muted p-2.5">
@@ -427,7 +427,7 @@ export function BillingLabView(props: {
             </section>
             <Show when={lab.notice()}>
               <p
-                class="rounded-lg border border-edge-muted bg-surface px-4 py-3 text-xs text-ink-muted"
+                class="rounded-lg border border-card-line bg-(--card-fill,var(--color-surface)) px-4 py-3 text-xs text-ink-muted"
                 role="status"
               >
                 {lab.notice()}
@@ -702,7 +702,7 @@ export function BillingLabView(props: {
                 disabled={lab.pending()}
                 onClick={() => fireAndForget(completePayment(), 'billing-lab')}
               >
-                {lab.pending() ? 'Processing…' : 'Complete simulation'}
+                {lab.pending() ? 'Processing…' : 'Complete test run'}
               </Button>
             </div>
           </div>

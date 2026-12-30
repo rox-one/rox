@@ -852,10 +852,10 @@ export function ExpandedChannelsRail(props: {
         <SlackImportSidebar />
         <Show when={!props.search.isOpen() && rail.tab() === 'browse'}>
           <footer class="flex h-9 shrink-0 items-center justify-start gap-1 border-t border-edge-muted px-4 text-xxs text-ink-extra-muted">
-            <span>Use</span>
+            <span>{t('channelView.jumpSectionsBefore')}</span>
             <Hotkey shortcut="[" theme="subtle" />
             <Hotkey shortcut="]" theme="subtle" />
-            <span>to jump sections</span>
+            <span>{t('channelView.jumpSectionsAfter')}</span>
           </footer>
         </Show>
       </div>

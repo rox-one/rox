@@ -17,15 +17,16 @@ use tonic::transport::Channel;
 use uuid::Uuid;
 
 use crate::api::{
-    AddressDependents, AddressRevocation, DraftAheadOutcome, ExistingMailbox, IndexCursor, IndexPage, IndexedMessage, MailCommand,
-    MailOutcome, MessageList, MessagePage, OverseenMessage, RecentInboxMessagesResponse,
-    RecentRead, RoxUserIdStr,
+    AddressDependents, AddressRevocation, DraftAheadOutcome, ExistingMailbox, IndexCursor,
+    IndexPage, IndexedMessage, MailCommand, MailOutcome, MessageList, MessagePage, OverseenMessage,
+    RecentInboxMessagesResponse, RecentRead, RoxUserIdStr,
 };
 use crate::convert;
 use crate::errors::{EmailErrors, EmailRpcError};
 use crate::generated as proto;
 use crate::generated::{
     AgentMailboxesRpcClient, DraftRepliesRpcClient, MailAdminRpcClient, RecentMailRpcClient,
+    YandexMailConsentRpcClient,
 };
 use crate::server::MAX_MESSAGE_BYTES;
 use crate::service::{AgentMailboxes, DraftReplies, MailAdmin, RecentMail};
@@ -50,6 +51,7 @@ pub struct EmailRpcClient {
     mailboxes: AgentMailboxesRpcClient,
     admin: MailAdminRpcClient,
     drafts: DraftRepliesRpcClient,
+    yandex: YandexMailConsentRpcClient,
 }
 
 impl std::fmt::Debug for EmailRpcClient {
@@ -96,7 +98,8 @@ impl EmailRpcClient {
             recent: RecentMailRpcClient::new(channel.clone(), MAX_MESSAGE_BYTES),
             mailboxes: AgentMailboxesRpcClient::new(channel.clone(), MAX_MESSAGE_BYTES),
             admin: MailAdminRpcClient::new(channel.clone(), MAX_MESSAGE_BYTES),
-            drafts: DraftRepliesRpcClient::new(channel, MAX_MESSAGE_BYTES),
+            drafts: DraftRepliesRpcClient::new(channel.clone(), MAX_MESSAGE_BYTES),
+            yandex: YandexMailConsentRpcClient::new(channel, MAX_MESSAGE_BYTES),
         }
     }
 }
@@ -296,5 +299,36 @@ impl DraftReplies for EmailRpcClient {
             )
             .await?;
         Ok(answer.try_into()?)
+    }
+}
+
+impl crate::service::YandexMailConsent for EmailRpcClient {
+    type Error = EmailRpcError;
+
+    async fn verify_yandex_consent(
+        &self,
+        mut request: crate::api::YandexMailConsentRequest,
+    ) -> Result<crate::api::YandexMailConsentReceipt, EmailRpcError> {
+        let answer = self
+            .yandex
+            .verify::<EmailErrors>(
+                Idempotency::Once,
+                RECENT_MAIL_TIMEOUT,
+                proto::VerifyYandexMailConsentRequest {
+                    owner_user_id: request.owner_user_id.to_string(),
+                    link_id: request.link_id.to_string(),
+                    sync_generation: request.sync_generation,
+                    grant_generation: request.grant_generation,
+                    provider_subject: request.provider_subject,
+                    provider_email: request.provider_email,
+                    access_token: std::mem::take(&mut *request.access_token),
+                    expires_at: Some(rox_rpc::convert::timestamp(request.expires_at)),
+                },
+            )
+            .await?;
+        Ok(crate::api::YandexMailConsentReceipt {
+            verification_id: convert::uuid(&answer.verification_id, "verification_id")?,
+            expires_at: rox_rpc::convert::date_time(answer.expires_at, "expires_at")?,
+        })
     }
 }

@@ -123,7 +123,7 @@ function StepOutput(props: { output: unknown }) {
         {open() ? t('routinesUi.hideOutput') : t('routinesUi.showOutput')}
       </button>
       <Show when={open()}>
-        <pre class="max-h-64 min-w-0 select-text select-children overflow-auto rounded-lg border border-edge-frame bg-control px-3 py-2 font-mono text-xs leading-relaxed text-ink">
+        <pre class="max-h-64 min-w-0 select-text select-children overflow-auto rounded-lg border border-(color:--card-line,var(--color-edge-frame)) bg-(--card-fill,var(--color-control)) px-3 py-2 font-mono text-xs leading-relaxed text-ink">
           <code>{outputText(props.output)}</code>
         </pre>
       </Show>

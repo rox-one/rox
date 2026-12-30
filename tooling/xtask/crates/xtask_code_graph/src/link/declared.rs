@@ -252,23 +252,43 @@ struct Handler {
 /// Handlers by extension and name.
 type Handlers = BTreeMap<(String, String), Vec<Handler>>;
 
+fn is_canonical_manifest(path: &str) -> bool {
+    path.ends_with("/rox-extension.json")
+        && path.starts_with("extensions/")
+        && !path.starts_with("extensions/releases/")
+        && !path.contains("/previous/")
+        && !path.contains("/testdata/")
+}
+
+fn is_web_manifest(path: &str) -> bool {
+    path.ends_with("/rox-extension.json")
+        && path.starts_with(EXTENSION_CODE)
+        && !path.contains("/previous/")
+        && !path.contains("/testdata/")
+}
+
 pub fn add_extensions(linked: &mut Linked, snapshot: &Snapshot, files: &[FileNodes]) {
     let handlers = handlers(linked, files);
 
-    for (path, text) in &snapshot.data {
-        let is_live = path.ends_with("/rox-extension.json")
-            && path.starts_with("extensions/")
-            && !path.starts_with("extensions/releases/")
-            && !path.contains("/previous/")
-            && !path.contains("/testdata/");
-        if !is_live {
-            continue;
-        }
+    let canonical = snapshot
+        .data
+        .iter()
+        .filter(|(path, _)| is_canonical_manifest(path));
+    let web = snapshot.data.iter().filter(|(path, _)| {
+        is_web_manifest(path)
+            && path
+                .strip_prefix(EXTENSION_CODE)
+                .is_none_or(|rel| !snapshot.data.contains_key(&format!("extensions/{rel}")))
+    });
+    // Canonical manifests under `extensions/` take precedence over bundled web mirrors.
+    for (path, text) in canonical.chain(web) {
         let Some(manifest) = data::manifest(text) else {
             linked.unread_manifests.insert(path.clone());
             continue;
         };
-
+        if linked.manifests.contains_key(&manifest.id) {
+            continue;
+        }
         let line_of = |needle: &str| {
             let quoted = format!("\"{needle}\"");
             let line = text.lines().position(|line| line.contains(&quoted));

@@ -62,7 +62,7 @@ export default {
   preview_alt: 'Selected desktop window snapshot',
   badge_allowed: 'Allowed',
   badge_mode_real: 'Real runtime',
-  badge_mode_simulated: 'Simulated',
+  badge_mode_simulated: 'Preview',
   help_undo:
     'Input already delivered cannot be undone. Check the window before the next step.',
 };

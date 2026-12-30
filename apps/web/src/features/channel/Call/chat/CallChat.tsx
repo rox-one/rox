@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   ChannelInput,
   type InputHandle,
@@ -52,7 +53,11 @@ export default function CallChat(props: CallChatProps) {
     <Suspense
       fallback={
         <CallChatBody open={props.open} composer={null}>
-          <Skeleton.List label="Loading chat" variant="message" count={3} />
+          <Skeleton.List
+            label={t('channelsUi.loadingChat')}
+            variant="message"
+            count={3}
+          />
         </CallChatBody>
       }
     >
@@ -245,7 +250,11 @@ function CallChatView(props: ChatViewProps) {
             }
           >
             <Show when={chat.loading()}>
-              <Skeleton.List label="Loading chat" variant="message" count={3} />
+              <Skeleton.List
+                label={t('channelsUi.loadingChat')}
+                variant="message"
+                count={3}
+              />
             </Show>
             <Show when={chat.empty()}>
               <CallChatEmptyState />
@@ -253,15 +262,15 @@ function CallChatView(props: ChatViewProps) {
             <Show when={chat.failed()}>
               <p role="alert" class="text-sm text-ink-muted">
                 {props.guest && chat.denied?.()
-                  ? 'Chat is available while you are in this call.'
-                  : 'Could not load chat.'}
+                  ? t('channelView.callChatGuestOnly')
+                  : t('channelView.callChatLoadFailed')}
               </p>
               <button
                 type="button"
                 class="mt-2 text-sm text-accent"
                 onClick={() => fireAndForget(chat.refresh(), 'channel-call')}
               >
-                Retry
+                {t('common.retry')}
               </button>
             </Show>
             <Show when={chat.thread()}>

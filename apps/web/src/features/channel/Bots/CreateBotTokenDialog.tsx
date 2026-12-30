@@ -56,7 +56,7 @@ export function CreateBotTokenDialog(props: {
           <Show when={props.bot}>
             {(bot) => (
               <div class="flex flex-col gap-5">
-                <div class="flex items-center gap-3 rounded-xl border border-edge-muted bg-ink/[0.02] p-3">
+                <div class="flex items-center gap-3 rounded-xl border border-card-line bg-card-fill mercury:bg-ink/[0.02] p-3">
                   <BotAvatar bot={bot()} size="lg" />
                   <div class="min-w-0 flex-1">
                     <div class="truncate text-sm font-medium">{bot().name}</div>

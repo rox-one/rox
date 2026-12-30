@@ -347,7 +347,7 @@ describe('Chat session input', () => {
       );
       try {
         const hint =
-          'Введите @ для упоминания документов, людей или каналов, / для навыков';
+          'Введите @ для упоминания документов, людей или каналов, $ для навыков';
         expect(screen.getByTestId('editor').textContent).toBe(hint);
         vi.advanceTimersByTime(30000);
         expect(screen.getByTestId('editor').textContent).toBe(hint);

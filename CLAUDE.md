@@ -8,7 +8,9 @@ frontend). `AGENTS.md` symlinks to `CLAUDE.md`; edit `CLAUDE.md` only.
 1. Read [CODING.md](CODING.md), [Rox branching & sync rule](.agents/rules/rox-branching-and-sync.md),
    then the affected subtree's `AGENTS.md` and task-relevant guides below.
 2. Explore the code and callers you will change before editing.
-3. Rules in `.agents/rules/` load by path; prefer them over older code. Real
+3. For cross-package/API/effect work, capture a local graph checkpoint before edits
+   and refresh it after committing; follow [agent checkpoints](docs/development/code-graph.md#agent-checkpoints-local-advisory).
+4. Rules in `.agents/rules/` load by path; prefer them over older code. Real
    files live in `.agents/` (tool dirs symlink).
 
 ## Repository map

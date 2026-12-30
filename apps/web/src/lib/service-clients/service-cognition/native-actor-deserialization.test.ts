@@ -142,6 +142,27 @@ describe('harness-injected acting_as tool call deserialization', () => {
     }
   });
 
+  it('reads an ExecuteCode call that revises an earlier program without a source', () => {
+    const revise = {
+      execution_id: RUN_ID,
+      edits: [{ old_text: '1', new_text: '2' }],
+    };
+    for (const source of [{}, { source: null }, { source: '' }]) {
+      const json = {
+        acting_as: 'requester',
+        turn_id: TURN_ID,
+        revise,
+        ...source,
+      };
+      const parsed = deserializeToolCall({
+        id: 'exec-revise',
+        name: 'ExecuteCode',
+        json,
+      });
+      expect(parsed._unsafeUnwrap().data).toEqual(json);
+    }
+  });
+
   it('rejects invalid acting_as values and other unknown keys under .strict()', () => {
     for (const invalidActor of ['admin', 123, null, '']) {
       expect(

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT \"profilePicture\" AS \"text!\" FROM \"User\" WHERE \"profilePicture\" IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "c8b7f9ae8348908f8081bb9869e9a55e28f0184dc9e3c6f65d031dd4398cd321"
+}

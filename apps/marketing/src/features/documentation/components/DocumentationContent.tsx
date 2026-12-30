@@ -1,8 +1,88 @@
-import { type JSX, type ParentProps, Show } from 'solid-js';
+import {
+  children,
+  type JSX,
+  type ParentProps,
+  Show,
+  splitProps,
+} from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { TutorialVideoEmbed } from '../../marketing/components/TutorialVideoEmbed';
 import { OPEN } from '../../marketing/core/availability';
+import { findPage } from '../core/sections';
+import { DocIcon } from './DocIcon';
 import { GuideGraphic } from './GuideGraphic';
+
+const NON_DOC_PREFIXES = [
+  '//',
+  '/images/',
+  '/download',
+  '/app',
+  '/docs-assets/',
+  '/video/',
+];
+
+/** Extracts a docs page slug from an internal link href, or returns undefined. */
+export function extractDocSlug(href: string | undefined): string | undefined {
+  if (!href || !href.startsWith('/')) return undefined;
+  if (NON_DOC_PREFIXES.some((prefix) => href.startsWith(prefix)))
+    return undefined;
+  const pathname = href.split(/[?#]/, 1)[0] ?? '';
+  const withoutDocs = pathname.startsWith('/docs/')
+    ? pathname.slice('/docs/'.length)
+    : pathname.slice(1);
+  const slug = withoutDocs.replace(/\/$/, '');
+  return slug || undefined;
+}
+
+function hasImageNode(value: unknown): boolean {
+  if (!value) return false;
+  if (Array.isArray(value)) return value.some(hasImageNode);
+  if (typeof value === 'object') {
+    const node = value as { tagName?: string; t?: string };
+    if (node.tagName === 'IMG') return true;
+    if (typeof node.t === 'string' && /<img\b/i.test(node.t)) return true;
+  }
+  return false;
+}
+
+function DocAnchor(
+  props: JSX.AnchorHTMLAttributes<HTMLAnchorElement> & ParentProps
+) {
+  const [local, rest] = splitProps(props, ['href', 'class', 'children']);
+  const resolved = children(() => local.children);
+  const targetPage = () => {
+    const slug = extractDocSlug(local.href);
+    return slug ? findPage(slug) : undefined;
+  };
+  const showIcon = () => {
+    const page = targetPage();
+    return Boolean(page?.icon && !hasImageNode(resolved()));
+  };
+  return (
+    <Show
+      when={showIcon() && targetPage()}
+      keyed
+      fallback={
+        <a href={local.href} class={local.class} {...rest}>
+          {resolved()}
+        </a>
+      }
+    >
+      {(page) => (
+        <a
+          href={local.href}
+          class={
+            local.class ? `${local.class} doc-surface-link` : 'doc-surface-link'
+          }
+          {...rest}
+        >
+          <DocIcon name={page.icon} size={14} />
+          <span>{resolved()}</span>
+        </a>
+      )}
+    </Show>
+  );
+}
 
 type BlockProps = ParentProps<{
   title?: string;
@@ -125,7 +205,6 @@ const nativeTags = [
   'h4',
   'h5',
   'h6',
-  'a',
   'ul',
   'ol',
   'li',
@@ -151,6 +230,7 @@ export const documentationComponents = {
       (props: ParentProps) => <Dynamic component={tag} {...props} />,
     ])
   ),
+  a: DocAnchor,
   GuideGraphic,
   TutorialVideoEmbed,
   Card,

@@ -9,6 +9,7 @@ mod npm_adapter;
 mod omp;
 mod open_claw;
 mod open_code;
+mod registry;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -43,6 +44,18 @@ static PRESETS: &[&dyn AgentPreset] = &[
     &open_code::OpenCode,
     &omp::Omp,
 ];
+
+/// Every known agent: the presets, then the ACP registry's agents.
+fn presets() -> impl Iterator<Item = &'static dyn AgentPreset> {
+    PRESETS.iter().copied().chain(
+        registry::AGENTS
+            .iter()
+            .map(|agent| agent as &'static dyn AgentPreset),
+    )
+}
+
+/// Name of an agent launched by a command the user typed.
+const CUSTOM_NAME: &str = "Custom command";
 
 /// A command and arguments that start an ACP agent.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,6 +109,18 @@ impl DetectedAgent {
         }
     }
 
+    /// What to call the agent where only its name is shown: a custom command
+    /// goes by its program's name, `my-agent` for `/opt/bin/my-agent --acp`.
+    pub fn display_name(&self) -> String {
+        if self.kind != AgentKind::Custom {
+            return self.name.to_owned();
+        }
+        Path::new(&self.launch.command).file_stem().map_or_else(
+            || self.name.to_owned(),
+            |program| program.to_string_lossy().into_owned(),
+        )
+    }
+
     /// The installation still to run before `launch` works, if any.
     pub fn pending_install(&self) -> Option<&AdapterInstall> {
         self.install
@@ -115,6 +140,9 @@ pub enum AgentKind {
     OpenClaw,
     OpenCode,
     Omp,
+    /// An agent from the ACP registry that needs no code of its own, by its
+    /// registry id.
+    Registry(&'static str),
     Custom,
 }
 
@@ -135,6 +163,7 @@ impl AgentKind {
             Self::OpenClaw => "openclaw",
             Self::OpenCode => "opencode",
             Self::Omp => "omp",
+            Self::Registry(id) => id,
             Self::Custom => "custom",
         }
     }
@@ -183,7 +212,10 @@ impl PathCommands {
             "omp",
             "openclaw",
             "opencode",
-        ] {
+        ]
+        .into_iter()
+        .chain(registry::AGENTS.iter().map(|agent| agent.command))
+        {
             if let Some(path) = crate::executable::find(&paths, command) {
                 found.insert(command, path);
             }
@@ -261,8 +293,7 @@ fn is_launch(harness: &Harness, command: &str, args: &[&str]) -> bool {
 
 /// Return installed agents in product-preference order.
 pub fn discover(commands: &dyn CommandLookup) -> Vec<DetectedAgent> {
-    PRESETS
-        .iter()
+    presets()
         .filter_map(|preset| match preset.detect(commands) {
             Availability::Available(agent) => Some(agent),
             Availability::Unavailable { .. } => None,
@@ -271,10 +302,7 @@ pub fn discover(commands: &dyn CommandLookup) -> Vec<DetectedAgent> {
 }
 
 fn preset_for(harness: &Harness) -> Option<&'static dyn AgentPreset> {
-    PRESETS
-        .iter()
-        .copied()
-        .find(|preset| preset.recognizes(harness))
+    presets().find(|preset| preset.recognizes(harness))
 }
 
 /// Friendly name for an existing launch configuration.
@@ -296,9 +324,71 @@ pub fn detected_for(harness: &Harness, commands: &dyn CommandLookup) -> Option<D
     })
 }
 
+/// The agent an existing launch configuration runs, for showing it: its preset
+/// while that is still installed, or the custom command it holds.
+pub fn configured(harness: &Harness, commands: &dyn CommandLookup) -> Option<DetectedAgent> {
+    if preset_for(harness).is_some() {
+        return detected_for(harness, commands);
+    }
+    Some(DetectedAgent {
+        kind: AgentKind::Custom,
+        name: CUSTOM_NAME,
+        launch: LaunchSpec {
+            command: harness.command.clone(),
+            args: harness.args.clone(),
+            env: harness.env.clone(),
+        },
+        note: None,
+        install: None,
+    })
+}
+
+/// Parse a custom command line whose program must exist on this machine: a
+/// name on `paths`, or an absolute path, since sessions start in the workspace.
+pub fn custom_installed(command_line: &str, paths: &[PathBuf]) -> Result<DetectedAgent, String> {
+    let agent = custom(command_line)?;
+    let command = &agent.launch.command;
+    let program = Path::new(command);
+    if program.components().count() > 1 {
+        if !program.is_absolute() {
+            return Err(format!(
+                "`{command}` is a relative path; give the agent's full path"
+            ));
+        }
+        if !crate::executable::is_executable(program) {
+            return Err(format!("`{command}` is not a program on this computer"));
+        }
+    } else if crate::executable::find(paths, command).is_none() {
+        return Err(format!("`{command}` is not installed on this computer"));
+    }
+    Ok(agent)
+}
+
+/// Double the backslashes that shell splitting would drop, so that a Windows
+/// path stays whole. Single quotes keep theirs already.
+fn keep_backslashes(command_line: &str) -> String {
+    let mut kept = String::with_capacity(command_line.len());
+    let mut quote = None;
+    for character in command_line.chars() {
+        match (character, quote) {
+            ('\'' | '"', None) => quote = Some(character),
+            (closing, Some(open)) if closing == open => quote = None,
+            ('\\', None | Some('"')) => kept.push('\\'),
+            _ => {}
+        }
+        kept.push(character);
+    }
+    kept
+}
+
 /// Parse a custom command line into an ACP launch specification.
 pub fn custom(command_line: &str) -> Result<DetectedAgent, String> {
-    let mut parts = shell_words::split(command_line)
+    let command_line = if cfg!(windows) {
+        keep_backslashes(command_line)
+    } else {
+        command_line.to_owned()
+    };
+    let mut parts = shell_words::split(&command_line)
         .map_err(|error| format!("Could not parse the command: {error}"))?
         .into_iter();
     let command = parts
@@ -307,7 +397,7 @@ pub fn custom(command_line: &str) -> Result<DetectedAgent, String> {
         .ok_or_else(|| "Command must not be empty".to_owned())?;
     Ok(DetectedAgent {
         kind: AgentKind::Custom,
-        name: "Custom command",
+        name: CUSTOM_NAME,
         launch: LaunchSpec {
             command,
             args: parts.collect(),

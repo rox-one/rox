@@ -6,7 +6,7 @@ version = "0.1.0"
 
 [features]
 calendar_invitations = ["email_core/calendar_invitations"]
-mailbox = ["dep:email_api_client_core", "email_core/mailbox"]
+mailbox = ["dep:email_api_client_core", "dep:notification_outbound", "email_core/mailbox"]
 attachment = ["email_core/attachment"]
 ai_tools = ["email_core/ai_tools"]
 gmail_senders = [
@@ -45,6 +45,7 @@ gmail_client = { workspace = true, optional = true }
 google_token = { workspace = true, optional = true }
 item_filters = { workspace = true, default-features = true }
 lexical_client = { workspace = true }
+notification_outbound = { workspace = true, optional = true }
 rox_user_id = { workspace = true }
 rox_uuid = { workspace = true }
 pagination_types = {workspace = true, features = ["axum"]}

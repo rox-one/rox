@@ -2,12 +2,11 @@ import { queryClient } from '@queries/client';
 import { queryOptions, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
 import type { InitiativeSource } from '../context/bot-profile-context';
+import type { Initiative } from '../core/initiative';
 import { outcomeOf, read, readOf, send } from './http';
 import { botProfileKeys } from './keys';
 
 const HOST = 'scheduled-action';
-
-type Initiative = { enabled: boolean };
 
 const path = (botId: string) => `/scheduled-actions/initiative/bots/${botId}`;
 
@@ -23,10 +22,10 @@ export function useInitiativeSource(botId: Accessor<string>): InitiativeSource {
   const initiative = useQuery(() => initiativeQueryOptions(botId()));
 
   return {
-    initiative: readOf(initiative, ({ enabled }) => ({ enabled })),
-    setEnabled: async (enabled) => {
+    initiative: readOf(initiative, (found) => found),
+    change: async (change) => {
       const id = botId();
-      const sent = await send<Initiative>(HOST, 'PUT', path(id), { enabled });
+      const sent = await send<Initiative>(HOST, 'PUT', path(id), change);
       if (sent.ok)
         queryClient.setQueryData(
           initiativeQueryOptions(id).queryKey,

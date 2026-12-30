@@ -268,7 +268,7 @@ export function BlockProperties(props: {
         </Show>
         <Index each={fields()}>
           {(field, i) => (
-            <div class="flex flex-col gap-2 rounded-md border border-edge-muted p-2">
+            <div class="flex flex-col gap-2 rounded-md border border-card-line bg-card-fill p-2">
               <div class="flex flex-wrap items-center gap-1">
                 <div class="min-w-24 flex-1">
                   <Input

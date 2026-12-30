@@ -117,7 +117,7 @@ export function AutoReloadDialog(props: {
                 : t('settingsUsage.managePayment')}
             </Button>
           </div>
-          <div class="rounded-xl border border-edge-muted p-4">
+          <div class="rounded-xl border border-card-line bg-card-fill p-4">
             <h3 class="text-sm font-semibold text-ink">
               {t('settingsUsage.chargeTitle')}
             </h3>

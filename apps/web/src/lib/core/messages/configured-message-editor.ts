@@ -64,15 +64,17 @@ export function createConfiguredMessageEditor(options: MessageEditorOptions) {
     editor.withAppLinkResolver(options.resolveAppLink);
 
   if (options.enableMentions !== false) {
-    editor.withMentions({
-      onCreate: options.onMentionCreate,
-      onRemove: options.onMentionRemove,
-      users: options.users,
-      transformUsers: options.transformUsers,
-      sources: options.mentionSources,
-      block: options.groupMentions ? 'channel' : undefined,
-      disableMentionTracking: options.disableMentionTracking,
-    });
+    editor
+      .withMentions({
+        onCreate: options.onMentionCreate,
+        onRemove: options.onMentionRemove,
+        users: options.users,
+        transformUsers: options.transformUsers,
+        sources: options.mentionSources,
+        block: options.groupMentions ? 'channel' : undefined,
+        disableMentionTracking: options.disableMentionTracking,
+      })
+      .withSkills();
   }
 
   if (options.onPasteFilesAndDirs) {

@@ -261,7 +261,7 @@ export type CreateDatabaseOptions = {
 };
 
 /**
- * A Macro database: a named collection of tables, owned and shared as one
+ * A Rox database: a named collection of tables, owned and shared as one
  * entity.
  *
  * A free-to-construct `(client, id)` handle like any other entity — the schema
@@ -298,7 +298,7 @@ export class Database extends RoxEntity<DatabaseDetail> {
   }
 
   /**
-   * The database's URL in the Macro web app; hand it to users as the link.
+   * The database's URL in the Rox web app; hand it to users as the link.
    *
    * @readonly
    */
@@ -667,7 +667,7 @@ export class Database extends RoxEntity<DatabaseDetail> {
   /**
    * Create a webhook that inserts rows into `table`, writing with the
    * caller's access; refused to an agent's program (ExecuteCode, a routine),
-   * so there ask the user to create one in Macro. POST a JSON object (one row) or an array of objects to
+   * so there ask the user to create one in Rox. POST a JSON object (one row) or an array of objects to
    * `/databases/webhooks/{token}` on the storage service; keys name columns.
    * The token is the whole credential and is answered only here.
    *

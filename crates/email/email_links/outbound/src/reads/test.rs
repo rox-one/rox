@@ -2,6 +2,7 @@ use crate::reads::{
     fetch_inbox_details_for_rox_id, fetch_inboxes_for_rox_id, fetch_link_by_email,
     fetch_link_by_rox_id_and_email_address, fetch_owned_link_for_message,
     fetch_primary_link_by_rox_id, fetch_readable_owned_inboxes, fetch_search_inboxes_for_rox_id,
+    has_google_mail,
 };
 use email_links_core::models::{InboxDetails, SearchInbox};
 use email_types::email::db;
@@ -1074,4 +1075,54 @@ async fn a_newer_providers_link_does_not_hide_or_fail_the_users_other_inboxes(
         [gmail]
     );
     Ok(())
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn google_mail_is_owned_delegated_or_once_connected(pool: Pool<Postgres>) {
+    insert_user(&pool, CHILD, "sharedbox@corp.test").await;
+    insert_user(&pool, PRIMARY, "primary@corp.test").await;
+    insert_user(&pool, STRANGER, "stranger@corp.test").await;
+    let (link_id, _, _) =
+        insert_inbox_with_thread_and_message(&pool, CHILD, "sharedbox@corp.test").await;
+
+    assert!(has_google_mail(&pool, CHILD).await.unwrap());
+    assert!(!has_google_mail(&pool, PRIMARY).await.unwrap());
+
+    sqlx::query!(
+        r#"INSERT INTO rox_user_links (primary_rox_id, child_rox_id, link_id) VALUES ($1, $2, $3)"#,
+        PRIMARY,
+        CHILD,
+        link_id,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert!(has_google_mail(&pool, PRIMARY).await.unwrap());
+
+    // Another provider's inbox, connected now, is not Google mail.
+    sqlx::query!(
+        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider)
+           VALUES ($1, $2, $2, 'stranger@corp.test', 'OUTLOOK')"#,
+        Uuid::new_v4(),
+        STRANGER,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert!(!has_google_mail(&pool, STRANGER).await.unwrap());
+
+    // A disconnected inbox leaves only its history row.
+    sqlx::query!(
+        r#"INSERT INTO email_links_history (link_id, fusionauth_user_id, email_address, provider, deleted_at)
+           SELECT $1, rox_user_id::text, 'stranger@gmail.test', 'GMAIL', now()
+           FROM "User" WHERE id = $2"#,
+        Uuid::new_v4(),
+        STRANGER,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert!(has_google_mail(&pool, STRANGER).await.unwrap());
+
+    assert!(has_google_mail(&pool, "").await.is_err());
 }

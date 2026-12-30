@@ -81,11 +81,39 @@ fn rejects_non_loopback_http() {
 }
 
 #[test]
-fn rejects_non_http_schemes() {
+fn requires_consent_for_supported_native_ide_schemes() {
     let policy = policy();
-    assert_eq!(policy.trust("javascript:alert(1)"), None);
-    assert_eq!(policy.trust("data:text/html,hi"), None);
-    assert_eq!(policy.trust("com.attacker.app:/callback"), None);
+    for uri in [
+        "cursor://anysphere.cursor-mcp/oauth/callback",
+        "vscode://vscode.mcp/oauth/callback",
+        "windsurf://codeium.windsurf/oauth/callback",
+        "claude://claude.ai/oauth/callback",
+    ] {
+        assert_eq!(
+            policy.trust(uri),
+            Some(RedirectTrust::RequiresConsent),
+            "{uri}"
+        );
+        assert!(
+            !policy.allows_manual_delivery(uri),
+            "manual delivery must reject native scheme {uri}"
+        );
+    }
+}
+
+#[test]
+fn rejects_non_http_and_unsafe_native_schemes() {
+    let policy = policy();
+    for uri in [
+        "javascript:alert(1)",
+        "data:text/html,hi",
+        "com.attacker.app:/callback",
+        "cursor:///callback",
+        "cursor://user@anysphere.cursor-mcp/callback",
+        "vscode://vscode.mcp/callback#fragment",
+    ] {
+        assert_eq!(policy.trust(uri), None, "{uri}");
+    }
 }
 
 #[test]

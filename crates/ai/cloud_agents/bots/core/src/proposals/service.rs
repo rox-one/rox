@@ -11,6 +11,7 @@ pub struct BotProposalService<Bots, Repo> {
     repo: Repo,
     skills: Arc<dyn BotSkillChanges>,
     routines: Arc<dyn BotRoutineChanges>,
+    sites: Arc<dyn BotSiteChanges>,
 }
 
 impl<Bots, Repo> BotProposalService<Bots, Repo> {
@@ -20,12 +21,14 @@ impl<Bots, Repo> BotProposalService<Bots, Repo> {
         repo: Repo,
         skills: Arc<dyn BotSkillChanges>,
         routines: Arc<dyn BotRoutineChanges>,
+        sites: Arc<dyn BotSiteChanges>,
     ) -> Self {
         Self {
             bots,
             repo,
             skills,
             routines,
+            sites,
         }
     }
 }
@@ -106,6 +109,9 @@ where
                 let change = RoutineChange::SetPriority(*priority);
                 self.change_routine(user, proposal, version, *routine_id, change)
                     .await?;
+            }
+            ProposedChange::AllowSite { site } => {
+                self.sites.allow_site(user, target(proposal)?, site).await?;
             }
         }
         Ok(None)
@@ -192,6 +198,7 @@ where
             subject: subject.name,
             object_version: subject.version,
             expires_at: Utc::now() + PROPOSAL_LIFETIME,
+            agent_session: None,
         };
         Ok(self.repo.save_proposal(proposal).await?)
     }

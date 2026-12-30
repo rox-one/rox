@@ -15,6 +15,7 @@ scheduled Lambdas; use one or the other, not both.
 | `notifications` | Notifications older than 30 days ([policy](notification-retention.md)) | `notification_retention_handler` |
 | `link-attempts` | Sign-in and mailbox link attempts older than a day | the user link cleanup Lambda |
 | `email-attachments` | Queues stored attachment copies whose email is gone; the email workers erase them | the email SFS delete Lambda |
+| `email-pictures` | Stored pictures of emails and photos of contacts that nothing uses, a day after a first run set them aside | nothing; hosted environments keep them |
 
 Two sweeps are not jobs here:
 
@@ -30,6 +31,35 @@ it the document is kept, but its purge event has already gone out: its activity 
 gone and search finds it again only after its next change. A restore in the moment between
 the worker's two checks can also lose the document's properties.
 
+### Pictures of emails and contact photos
+
+The email service stores one copy of each picture and hands it to every mailbox that
+receives it (`email_sfs_mappings`), so disconnecting a mailbox cannot erase pictures by
+itself. `email-pictures` looks for each stored file in every email, contact, signature,
+draft, chat message and profile picture, and takes those found nowhere:
+
+1. The first run counts a shared file as `queued`: new emails stop getting it.
+2. A run at least a day later erases it, if still nothing uses it.
+
+So a disconnected mailbox's pictures are gone after two daily runs, and a picture that
+another mailbox also has stays. Things to know before the first run:
+
+- It reads every stored email, and an erasing run does so twice. Measured at about 40 µs an
+  email with small bodies, so the default `--max-seconds` is enough for a few million. When
+  the time is up before it has read them all, it changes nothing and fails: raise
+  `--max-seconds` and run it apart from the other jobs.
+- `held` counts rows whose file id can't be read; they are never erased.
+- Rich documents and AI chats are not searched. A picture pasted from an email into one of
+  them stops loading once no email has it.
+- A picture in a signature is loaded from the server by the people who received it, so it
+  stops loading for them too.
+- Copies made for one use before the email service recorded them (signature pictures read
+  from the mailbox, pictures with an address over 2,000 characters) are in no table, and
+  no job finds them.
+
+Don't use `find_unused_sfs_ids` and `cleanup_unused_sfs` for this: they take contact
+photos and signature pictures for unused.
+
 ## Preview
 
 Without `--execute` the program only counts and lists. Its database sessions are
@@ -41,7 +71,8 @@ data_cleanup chats --list 200 --json
 ```
 
 `due` is everything that may be erased now. `held` is old enough but kept: a project with
-an unexpired descendant, or a link attempt whose identity link still has to be released.
+an unexpired descendant, a link attempt whose identity link still has to be released, or a
+picture whose file can't be told.
 The list has ids and dates, never names.
 
 ## Erase
@@ -79,6 +110,7 @@ The program reads the variables the services use, each only by a job that needs 
 | `ENVIRONMENT` | every job with `--execute` |
 | `KAFKA_BROKERS` | `chats`, `documents`, `projects`, `crm-trash` with `--execute` |
 | the AWS settings | `documents` and `email-attachments` with `--execute` |
+| `INTERNAL_AUTH_KEY` | `email-pictures` with `--execute`, to delete files from the static file service |
 
 ## Timer
 
@@ -99,6 +131,9 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 ```
+
+Add `email-pictures` as a second, later service of its own: it needs more time than the
+other jobs, and it erases a picture only on a second run, a day after the first.
 
 Keep it clear of the backup's time, so a backup holds a day's data before its cleanup.
 Disabling the timer stops all erasing; queued documents and attachments are still erased.

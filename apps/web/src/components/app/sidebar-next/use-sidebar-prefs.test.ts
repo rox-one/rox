@@ -1,8 +1,10 @@
-import { createRoot } from 'solid-js';
+import { createEffect, createRoot } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  currentGlobalIconStyle,
   DEFAULT_SIDEBAR_STYLE,
   loadSidebarPrefs,
+  refreshGlobalIconStyle,
   useSidebarPrefsOrFallback,
 } from './use-sidebar-prefs';
 
@@ -17,7 +19,10 @@ const createStore = () =>
     return store;
   });
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  refreshGlobalIconStyle();
+});
 
 describe('a person who never changed the navigation', () => {
   it.each([
@@ -47,6 +52,7 @@ describe('a choice saved by version 4', () => {
       { position: 'top', labels: 'below', density: 'B', look: 'pills' },
     ],
     [{ iconSet: 'rune' }, { iconSet: 'rune', labels: 'none' }],
+    [{ iconSet: 'isometric' }, { iconSet: 'isometric', labels: 'none' }],
   ])('keeps looking as it did: %o', (choice, look) => {
     save({ ...formerDefaults(), ...choice });
     expect(loadSidebarPrefs()).toMatchObject(look);
@@ -65,6 +71,26 @@ describe('saving', () => {
   it('writes only what the person chose, so later defaults still reach them', () => {
     createStore().setSidebarStyle({ look: 'pills' });
     expect(saved()).toEqual({ version: 5, look: 'pills' });
+  });
+
+  it('persists isometric iconSet and isometricLook choices and ignores unknown looks', () => {
+    const store = createStore();
+    store.setSidebarStyle({ iconSet: 'isometric', isometricLook: 'glass' });
+    expect(saved()).toEqual({
+      version: 5,
+      iconSet: 'isometric',
+      isometricLook: 'glass',
+    });
+    expect(loadSidebarPrefs()).toMatchObject({
+      iconSet: 'isometric',
+      isometricLook: 'glass',
+    });
+
+    save({ version: 5, iconSet: 'isometric', isometricLook: 'chrome' });
+    expect(loadSidebarPrefs()).toMatchObject({
+      iconSet: 'isometric',
+      isometricLook: DEFAULT_SIDEBAR_STYLE.isometricLook,
+    });
   });
 
   it('starts the top bar with pills until another look is chosen', () => {
@@ -90,6 +116,30 @@ describe('saving', () => {
       hidden: ['mail'],
       order: ['tasks'],
     });
+  });
+
+  it('keeps currentGlobalIconStyle() reactively in sync across init, updates, and reset', () => {
+    const seen: Array<{ iconSet: string; isometricLook: string }> = [];
+    const dispose = createRoot((d) => {
+      createEffect(() => {
+        const style = currentGlobalIconStyle();
+        seen.push({ ...style });
+      });
+      return d;
+    });
+
+    const store = createStore();
+    store.setSidebarStyle({ iconSet: 'isometric', isometricLook: 'mono' });
+    store.setSidebarStyle({ isometricLook: 'glass' });
+    store.resetSidebarStyle();
+    dispose();
+
+    expect(seen).toEqual([
+      { iconSet: 'phosphor', isometricLook: 'accent' },
+      { iconSet: 'isometric', isometricLook: 'mono' },
+      { iconSet: 'isometric', isometricLook: 'glass' },
+      { iconSet: 'phosphor', isometricLook: 'accent' },
+    ]);
   });
 });
 

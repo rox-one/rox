@@ -1,0 +1,116 @@
+/* A quiet architectural strip of live figures that matches the page palette. */
+.rx-stats {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  min-height: 54px;
+  margin-bottom: clamp(28px, 3.2vw, 44px);
+  padding: 8px 8px 8px 20px;
+  overflow: hidden;
+  border: 1px solid var(--rx-line);
+  border-radius: 999px;
+  background: var(--rx-raised);
+  box-shadow: var(--rx-pill-shadow);
+  color: var(--rx-ink);
+  font-size: 14.5px;
+  font-weight: 300;
+  line-height: 20px;
+  text-decoration: none;
+  transition:
+    border-color 220ms ease,
+    box-shadow 260ms ease,
+    transform 360ms var(--rx-ease);
+}
+.rx-stats:hover {
+  border-color: var(--rx-line-strong);
+  box-shadow: var(--rx-float);
+  transform: translateY(-1px);
+}
+.rx-stats > * {
+  position: relative;
+}
+.rx-stats-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: -12px;
+  border-radius: 999px;
+  background: var(--rx-good);
+  animation: rx-stats-beat 2.6s ease-out infinite;
+}
+@keyframes rx-stats-beat {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rx-good) 50%, transparent);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+.rx-stats-words {
+  color: var(--rx-muted);
+}
+.rx-stats-figure {
+  color: var(--rx-muted);
+  white-space: nowrap;
+}
+.rx-stats-figure b {
+  color: var(--rx-ink);
+  font-size: 18px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.rx-page .rx-stats small {
+  color: var(--rx-muted);
+  font-size: 12.5px;
+}
+.rx-stats-more {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid var(--rx-line);
+  border-radius: 999px;
+  background: var(--rx-card);
+  color: var(--rx-ink);
+  font-size: 13.5px;
+  font-weight: 350;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.rx-stats:hover .rx-stats-more {
+  border-color: var(--rx-line-strong);
+  background: var(--rx-card-hover);
+}
+@media (max-width: 1023px) {
+  .rx-stats {
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    min-height: 84px;
+    padding: 14px 18px;
+    border-radius: 20px;
+  }
+  .rx-stats-dot {
+    margin-right: -8px;
+  }
+  .rx-stats-more {
+    height: 32px;
+    padding: 0 14px;
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 559px) {
+  .rx-stats {
+    align-content: center;
+    min-height: 128px;
+    padding-inline: 18px;
+  }
+  .rx-stats-figure b {
+    font-size: 17px;
+  }
+}

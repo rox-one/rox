@@ -62,6 +62,14 @@ local development guide. Every rule below is required for a production rollout.
   servers and webhooks may otherwise reach the stack's internal addresses. With
   it, webhook endpoints must use HTTPS; the stack's own MCP and preview
   services stay reachable.
+- `GOOGLE_MAIL_DIRECT_AI` (off when unset) keeps every model call `agent_loop`
+  makes for a person with Google mail, now or earlier, on Groq's own models and
+  refuses the call when none can answer. Set it to `true` on **both**
+  `document_storage_service` and `agent_harness_service`, with `GROQ_API_KEY`
+  set and `GROQ_API_BASE` unset or Groq's own address. It covers calls made
+  through `agent_loop`, except those on an agent's own key. Check the Groq
+  account's per-model limits first: one agent turn can pass a small plan's
+  tokens per minute.
 - Never put the Rox API key, Resend key, tunnel token, or JWT secrets into the
   repository, the frontend bundle, screenshots, or logs. The frontend receives
   only non-secret deployment settings.

@@ -60,3 +60,9 @@ pub mod team;
 pub mod team_availability;
 /// A person's time zone: their own setting, else their primary calendar's.
 pub mod time_zone;
+
+/// Independent provider-neutral calendar connection identity.
+pub mod independent_connection;
+
+/// Bounded, read-only RFC 5545 import of independently connected calendars.
+pub mod ics_import;

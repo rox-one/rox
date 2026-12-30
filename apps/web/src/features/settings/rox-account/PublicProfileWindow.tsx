@@ -3,7 +3,10 @@ import { usePending } from '@app/observability/flow';
 import { openExternalUrl } from '@core/util/url';
 import ReloadIcon from '@icon/system/regular/arrow-clockwise.svg';
 import OpenOutsideIcon from '@icon/system/regular/arrow-square-out.svg';
+import CodeIcon from '@icon/system/regular/code.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
+import DatabaseIcon from '@icon/system/regular/database.svg';
+import FileTextIcon from '@icon/system/regular/file-text.svg';
 import GlobeIcon from '@icon/system/regular/globe.svg';
 import LockIcon from '@icon/system/regular/lock-simple.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -15,9 +18,33 @@ import { copyText } from './copy-text';
 import {
   fetchPublicProfile,
   type PublicProfile,
+  publicPageUrl,
   publicProfileUrl,
 } from './public-profile';
 import { isSafeProfileUrl } from './types';
+
+function PageEntityIcon(props: { kind: string }) {
+  return (
+    <Switch
+      fallback={
+        <FileTextIcon
+          class="size-4 shrink-0 text-ink-muted"
+          aria-hidden="true"
+        />
+      }
+    >
+      <Match when={props.kind === 'database'}>
+        <DatabaseIcon
+          class="size-4 shrink-0 text-ink-muted"
+          aria-hidden="true"
+        />
+      </Match>
+      <Match when={props.kind === 'code' || props.kind === 'artifact'}>
+        <CodeIcon class="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+      </Match>
+    </Switch>
+  );
+}
 
 function Message(props: { title: string; text: string; action?: JSX.Element }) {
   return (
@@ -89,6 +116,50 @@ function PageContent(props: { profile: PublicProfile }) {
         </ul>
       </Show>
 
+      <Show when={props.profile.pages.length > 0}>
+        <section class="flex flex-col gap-2">
+          <h3 class="text-sm font-medium text-ink">
+            {t('roxAccount.publicPagesHeading')}
+          </h3>
+          <ul class="flex flex-col gap-2">
+            <For each={props.profile.pages}>
+              {(page) => (
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full items-start gap-3 rounded-xl border border-card-line bg-card-fill px-4 py-3 text-left hover:bg-active"
+                    onClick={() =>
+                      openExternalUrl(
+                        publicPageUrl(
+                          props.profile.handle,
+                          page.slug,
+                          page.customDomainHostname
+                        )
+                      )
+                    }
+                  >
+                    <PageEntityIcon kind={page.entityKind} />
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="truncate text-base text-ink">
+                        {page.title}
+                      </span>
+                      <Show when={page.description}>
+                        {(description) => (
+                          <span class="text-sm text-ink-muted">
+                            {description()}
+                          </span>
+                        )}
+                      </Show>
+                    </span>
+                    <OpenOutsideIcon class="size-3.5 shrink-0 text-ink-muted" />
+                  </button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </Show>
+
       <Show when={props.profile.channels.length > 0}>
         <section class="flex flex-col gap-2">
           <h3 class="text-sm font-medium text-ink">
@@ -97,7 +168,7 @@ function PageContent(props: { profile: PublicProfile }) {
           <ul class="flex flex-col gap-2">
             <For each={props.profile.channels}>
               {(channel) => (
-                <li class="flex flex-col gap-0.5 rounded-xl border border-edge-muted px-4 py-3">
+                <li class="flex flex-col gap-0.5 rounded-xl border border-card-line bg-card-fill px-4 py-3">
                   <span class="text-base text-ink">{channel.title}</span>
                   <Show when={channel.description}>
                     {(description) => (

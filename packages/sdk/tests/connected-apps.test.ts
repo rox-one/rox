@@ -145,12 +145,14 @@ describe('connected apps', () => {
       { slug: 'linear', name: 'Linear', description: 'Issues' },
     ]);
     expect(found.moreResults).toBe(false);
+    expect(found.builtIn).toEqual([]);
     expect(inspection).toEqual({
       connected: false,
       actions: [{ name: 'create_issue', description: 'Create an issue' }],
       actionsTruncated: false,
       connectMarkup:
         '<m-connect-app>{"appSlug":"linear","name":"Linear"}</m-connect-app>',
+      builtIn: undefined,
     });
     expect(added.summary).toBe('Added Linear.');
     const base =
@@ -169,6 +171,34 @@ describe('connected apps', () => {
         body: { url: 'https://mcp.linear.app/mcp', serverName: 'Linear' },
       },
     ]);
+  });
+
+  test('says where to read an app Rox serves itself', async () => {
+    globalThis.fetch = (async () =>
+      Response.json({
+        result: { operation: 'search', apps: [], more_results: false },
+        connect_markup: null,
+        built_in: [
+          { app_slug: 'gmail', name: 'Gmail', use_instead: 'Use macro.email.' },
+        ],
+      })) as unknown as typeof fetch;
+    const macro = new Macro({
+      token: 'test-token',
+      hosts: { 'agent-harness': 'https://agent.example.test' },
+    });
+    const execution = macro.agentSessions
+      .byId('0198a4cc-e138-7670-a308-a6b766602700')
+      .codeExecutions.byId('0198a4cc-e138-7670-a308-a6b766602788');
+
+    const found = await macro.connectedApps.discover(execution, 'gmail');
+
+    expect(found).toEqual({
+      connectors: [],
+      moreResults: false,
+      builtIn: [
+        { slug: 'gmail', name: 'Gmail', useInstead: 'Use macro.email.' },
+      ],
+    });
   });
 
   test('searches tools across connected apps through the harness', async () => {

@@ -4,8 +4,16 @@ import { Dynamic } from 'solid-js/web';
 import { match } from 'ts-pattern';
 import { SectionMotion } from '../SectionMotion';
 import { scaled } from './density-config';
+import {
+  IsometricGlyphSvg,
+  resolveIsometricGlyphKey,
+} from './isometric-glyphs';
 import { getRuneGlyph, type RuneGlyphPath } from './rune-glyphs';
-import type { SidebarActiveGlyph, SidebarIconSet } from './use-sidebar-prefs';
+import type {
+  SidebarActiveGlyph,
+  SidebarIconSet,
+  SidebarIsometricLook,
+} from './use-sidebar-prefs';
 
 /** Any SVG component — the rail uses the original Macro icon family. */
 export type NavIcon = Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
@@ -61,15 +69,23 @@ export const NavGlyph = (props: {
   class?: string;
   /** Size in px at 100% interface scale, in place of a sizing class. */
   size?: number;
-  /** Optional nav item slot id for Rune Icons lookup. */
+  /** Optional nav item slot id for Rune or Isometric lookup. */
   itemId?: string;
-  /** Icon family preference (`phosphor` default, or `rune`). */
+  /** Icon family preference (`phosphor` default, `rune`, or `isometric`). */
   iconSet?: SidebarIconSet;
+  /** Surface treatment for the 3D isometric pack. */
+  isometricLook?: SidebarIsometricLook;
 }) => {
+  const isometricKey = () =>
+    props.iconSet === 'isometric' && props.itemId
+      ? resolveIsometricGlyphKey(props.itemId)
+      : undefined;
   const runeEntry = () =>
     props.iconSet === 'rune' && props.itemId
       ? getRuneGlyph(props.itemId)
       : undefined;
+  const resolvedSet = () =>
+    isometricKey() ? 'isometric' : runeEntry() ? 'rune' : 'phosphor';
   const state = () =>
     props.active ? (props.activeStyle ?? 'soft') : 'outline';
   const outlineClass = () =>
@@ -83,7 +99,10 @@ export const NavGlyph = (props: {
 
   return (
     <div
-      data-icon-set={runeEntry() ? 'rune' : 'phosphor'}
+      data-icon-set={resolvedSet()}
+      data-isometric-look={
+        isometricKey() ? (props.isometricLook ?? 'accent') : undefined
+      }
       data-glyph-state={state()}
       class={cn(
         'pointer-events-none relative flex shrink-0 items-center justify-center',
@@ -95,36 +114,53 @@ export const NavGlyph = (props: {
           : undefined
       }
     >
-      <SectionMotion id={props.itemId}>
+      <SectionMotion id={isometricKey() ? undefined : props.itemId}>
         <Show
-          when={runeEntry()}
+          when={isometricKey()}
           fallback={
             <Show
-              when={props.iconActive}
-              fallback={<Dynamic component={props.icon} class="size-full" />}
+              when={runeEntry()}
+              fallback={
+                <Show
+                  when={props.iconActive}
+                  fallback={
+                    <Dynamic component={props.icon} class="size-full" />
+                  }
+                >
+                  {(iconActive) => (
+                    <>
+                      <Dynamic
+                        component={iconActive()}
+                        aria-hidden="true"
+                        class={fillClass()}
+                      />
+                      <Dynamic
+                        component={props.icon}
+                        aria-hidden="true"
+                        class={outlineClass()}
+                      />
+                    </>
+                  )}
+                </Show>
+              }
             >
-              {(iconActive) => (
+              {(entry) => (
                 <>
-                  <Dynamic
-                    component={iconActive()}
-                    aria-hidden="true"
-                    class={fillClass()}
-                  />
-                  <Dynamic
-                    component={props.icon}
-                    aria-hidden="true"
-                    class={outlineClass()}
-                  />
+                  <RunePathsSvg paths={entry().fill} class={fillClass()} />
+                  <RunePathsSvg paths={entry().normal} class={outlineClass()} />
                 </>
               )}
             </Show>
           }
         >
-          {(entry) => (
-            <>
-              <RunePathsSvg paths={entry().fill} class={fillClass()} />
-              <RunePathsSvg paths={entry().normal} class={outlineClass()} />
-            </>
+          {(key) => (
+            <IsometricGlyphSvg
+              id={key()}
+              look={props.isometricLook}
+              active={props.active}
+              activeStyle={props.activeStyle}
+              class="size-full"
+            />
           )}
         </Show>
       </SectionMotion>

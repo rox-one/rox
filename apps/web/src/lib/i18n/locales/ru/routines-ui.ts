@@ -116,7 +116,7 @@ export default {
   flowCurrent: 'Текущая версия',
   flowFailure: 'Ошибка шага',
   flowOk: 'Шаг записан',
-  flowSimulation: 'Симуляция',
+  flowSimulation: 'Пробный запуск',
   flowSimNote: 'Только порядок. Инструменты и лимиты не использованы.',
   flowCheck: 'Проверить',
   flowOrder: 'Порядок шагов до и после',

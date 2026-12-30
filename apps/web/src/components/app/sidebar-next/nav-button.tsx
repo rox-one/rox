@@ -121,7 +121,7 @@ export function navButton(frame: NavFrame, state: NavButtonState = {}) {
   } as const;
 }
 
-/** A shortcut as plain keys, such as `G → F`, small enough for a nav button. */
+/** A shortcut as plain keys, such as `R → F`, small enough for a nav button. */
 export function NavShortcut(props: {
   tokens: readonly HotkeyToken[];
   class?: string;
@@ -192,15 +192,21 @@ export function NavButtonContent(props: {
           aria-hidden="true"
           data-nav-caption
           class={cn(
-            // The caption clips its overflow, so it must keep a whole line.
-            // It stands above the button's own surface, which would veil it.
-            'pointer-events-none relative truncate leading-tight font-medium',
-            beside()
-              ? 'min-w-0 text-left'
-              : 'max-w-full shrink-0 text-center tracking-tight',
-            // Marks and the shortcut stand at the end of a row.
-            row() && 'flex-1',
-            isTop() && 'max-w-[10rem]'
+            // The caption stands above the button's own surface, which would veil it.
+            // Named top-bar actions keep their full localized label without ellipsis clipping.
+            'pointer-events-none relative leading-tight font-medium',
+            props.named
+              ? 'shrink-0 whitespace-nowrap text-left'
+              : cn(
+                  // Non-named captions clip overflow to keep a single line.
+                  'truncate',
+                  beside()
+                    ? 'min-w-0 text-left'
+                    : 'max-w-full shrink-0 text-center tracking-tight',
+                  // Marks and the shortcut stand at the end of a row.
+                  row() && 'flex-1',
+                  isTop() && 'max-w-[10rem]'
+                )
           )}
           style={{ 'font-size': scaled(labelSize()) }}
         >

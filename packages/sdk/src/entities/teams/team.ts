@@ -105,7 +105,7 @@ export class Team extends RoxEntity<TeamRecord> {
 
   /**
    * Invite people to this team by email; refused to an agent's program
-   * (ExecuteCode, a routine), so there ask the user to invite them in Macro.
+   * (ExecuteCode, a routine), so there ask the user to invite them in Rox.
    * Otherwise only invite addresses the user asked you to invite. Each new address is emailed an invite in the caller's name.
    *
    * Joining gives the invitee access to everything shared with the team, so

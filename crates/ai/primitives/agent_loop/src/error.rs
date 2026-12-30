@@ -23,6 +23,11 @@ pub enum AgentError {
     /// Unknown completion model
     #[error("unknown completion model [{0}]")]
     UnknownModel(String),
+    /// The call must stay on the direct provider, which does not serve it: the
+    /// session is pinned to another provider's model, or this deployment has no
+    /// key for the direct one.
+    #[error("model `{0}` is not available for this account")]
+    DirectOnly(String),
     /// A release its provider retired, refused before the request is sent
     /// (the provider would fail it).
     #[error("model `{model}` is retired by its provider; use the current {channel} release")]

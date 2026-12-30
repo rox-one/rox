@@ -1,17 +1,20 @@
 /* Shared look of the website chrome, the home page and the documentation.
    The light values apply under data-palette='cream', the site's default. */
 :root {
-  --rx-bg: #000;
+  --rx-bg: #0c0d0e;
   --rx-ink: #fff;
-  --rx-muted: #a9b4bf;
-  --rx-line: #232c35;
-  --rx-line-strong: #3a4651;
-  --rx-card: #11171d;
-  --rx-card-hover: #161d24;
-  --rx-raised: #1a2129;
+  --rx-muted: #a3a8ae;
+  --rx-line: #26292d;
+  --rx-line-strong: #3d4247;
+  --rx-card: #17191b;
+  --rx-card-hover: #1e2124;
+  --rx-raised: #212427;
   --rx-soft: #14202b;
   --rx-soft-ink: #b9dcf5;
-  --rx-accent: #8fc7ee;
+  --rx-accent: #7cc0f5;
+  /* The one bright colour: what is chosen, lit or on its way. */
+  --rx-vivid: #3f9df0;
+  --rx-good: #4cc48d;
   --rx-mark: #7fa8c4;
   --rx-button: #fff;
   --rx-button-ink: #0b0f14;
@@ -21,7 +24,9 @@
   --rx-float:
     0 0 0 1px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 30%),
     0 16px 40px -12px rgb(0 0 0 / 60%);
-  --rx-glass: rgb(22 28 34 / 58%);
+  --rx-glass: rgb(32 35 39 / 46%);
+  /* Light along the upper edge of glass. */
+  --rx-glass-edge: inset 0 1px 0 rgb(255 255 255 / 12%);
   --rx-pill: rgb(255 255 255 / 12%);
   --rx-pill-shadow: none;
   --rx-bar-shadow:
@@ -37,15 +42,19 @@
   /* Headings of the product, pricing and text pages. */
   --site-heading-font: var(--rx-font);
   --site-heading-weight: 300;
-  --rx-width: 1280px;
+  --rx-heading: 300;
+  --rx-width: 1240px;
   --rx-pad: clamp(20px, 2.8vw, 40px);
-  --rx-gap: clamp(72px, 8.9vw, 128px);
+  --rx-gap: clamp(64px, 7.6vw, 112px);
   /* The menu floats: a gap, the bar and a gap. */
   --rx-header-gap: 10px;
   --rx-header-bar: 48px;
   --rx-header: calc(2 * var(--rx-header-gap) + var(--rx-header-bar));
-  /* How much of a tone colors a card, see `--rx-tile`. */
-  --rx-tint: 16%;
+  /* Subtle monochrome card surfaces; dark keeps a quiet contrast. */
+  --rx-tile-mail: #15171a;
+  --rx-tile-task: #15171a;
+  --rx-tile-call: #15171a;
+  --rx-tile-doc: #15171a;
   --rx-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* A spring with one soft overshoot (stiffness 180, damping 17), sampled. */
   --rx-spring: linear(
@@ -55,37 +64,45 @@
   );
 }
 html[data-palette="cream"] {
-  --rx-bg: #fff;
-  --rx-ink: #16181b;
-  --rx-muted: #62676e;
-  --rx-line: #ebebe9;
-  --rx-line-strong: #d5d6d4;
-  --rx-card: #f6f6f4;
-  --rx-card-hover: #f1f1ee;
+  --rx-bg: #fafaf8;
+  --rx-ink: #0c0d0f;
+  --rx-muted: #64686f;
+  --rx-line: #e8e8e3;
+  --rx-line-strong: #d3d3cd;
+  --rx-card: #f3f3ef;
+  --rx-card-hover: #ecece6;
   --rx-raised: #fff;
-  --rx-soft: #eaf5fe;
-  --rx-soft-ink: #27506f;
-  --rx-accent: #2f5f86;
+  --rx-soft: #e6f2fe;
+  --rx-soft-ink: #14507f;
+  --rx-accent: #1766a8;
+  --rx-vivid: #2586dd;
+  --rx-good: #0f8050;
   --rx-mark: #486780;
-  --rx-button: #16181b;
+  --rx-button: #0c0d0f;
   --rx-button-ink: #fff;
-  --rx-shadow: 0 1px 2px rgb(0 0 0 / 3%), 0 24px 60px -16px rgb(0 0 0 / 16%);
+  --rx-shadow:
+    0 2px 4px rgb(24 22 16 / 3%), 0 24px 56px -18px rgb(24 22 16 / 16%);
   --rx-float:
-    0 0 0 1px rgb(20 22 25 / 5%), 0 1px 2px rgb(0 0 0 / 3%),
-    0 12px 32px -12px rgb(0 0 0 / 12%);
+    0 0 0 1px rgb(24 22 16 / 5%), 0 1px 2px rgb(24 22 16 / 4%),
+    0 8px 22px -12px rgb(24 22 16 / 12%);
   --rx-glass: rgb(255 255 255 / 52%);
+  --rx-glass-edge:
+    inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(255 255 255 / 40%);
   --rx-pill: #fff;
   --rx-pill-shadow:
-    0 1px 2px rgb(15 23 42 / 6%), 0 0 0 0.5px rgb(15 23 42 / 6%);
+    0 1px 2px rgb(15 23 42 / 5%), 0 0 0 0.5px rgb(15 23 42 / 6%);
   --rx-bar-shadow:
-    0 0 0 1px rgb(17 17 19 / 7%), 0 1px 2px rgb(15 23 42 / 4%),
-    0 8px 24px rgb(15 23 42 / 6%);
-  --rx-tint: 11%;
-  --rx-shine: rgb(255 255 255 / 78%);
-  --rx-mail: #2c6aa8;
-  --rx-task: #1b7a50;
-  --rx-call: #a4521b;
-  --rx-doc: #6b4fa3;
+    0 0 0 1px rgb(24 22 16 / 6%), 0 2px 4px rgb(24 22 16 / 3%),
+    0 12px 32px -12px rgb(24 22 16 / 12%);
+  --rx-tile-mail: #f3f3ef;
+  --rx-tile-task: #f3f3ef;
+  --rx-tile-call: #f3f3ef;
+  --rx-tile-doc: #f3f3ef;
+  --rx-shine: rgb(255 255 255 / 72%);
+  --rx-mail: #1766b8;
+  --rx-task: #0b7a4b;
+  --rx-call: #b34a0c;
+  --rx-doc: #6a45c4;
 }
 
 .rx-button {
@@ -101,29 +118,29 @@ html[data-palette="cream"] {
   background: var(--rx-button);
   color: var(--rx-button-ink);
   font: 400 14px/20px var(--rx-font);
+  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
-    box-shadow 320ms var(--rx-ease),
-    transform 320ms var(--rx-ease);
+    box-shadow 260ms var(--rx-ease),
+    transform 260ms var(--rx-ease);
 }
 .rx-button-big {
   height: 46px;
   padding: 0 24px;
-  font-size: 16px;
+  font-size: 15.5px;
 }
 .rx-button-line {
   border-color: var(--rx-line-strong);
-  background: var(--rx-bg);
+  background: var(--rx-raised);
   color: var(--rx-ink);
 }
 .rx-button:hover {
-  background: color-mix(in srgb, var(--rx-button) 84%, var(--rx-accent));
-  box-shadow: 0 10px 24px -12px
-    color-mix(in srgb, var(--rx-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--rx-button) 88%, var(--rx-accent));
+  box-shadow: 0 8px 20px -12px rgb(12 13 15 / 35%);
   transform: translateY(-1px);
 }
 .rx-button-line:hover {
@@ -132,7 +149,7 @@ html[data-palette="cream"] {
   box-shadow: none;
 }
 .rx-button:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 .rx-button:focus-visible {
   outline: 2px solid var(--rx-accent);
@@ -172,4 +189,8 @@ html[data-palette="cream"] {
   .rx-button {
     min-height: 44px;
   }
+}
+/* The page behind everything, so nothing white shows past its ends. */
+body {
+  background-color: var(--rx-bg);
 }

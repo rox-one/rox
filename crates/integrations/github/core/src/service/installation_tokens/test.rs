@@ -2,8 +2,8 @@ use super::*;
 use crate::models::AppJwt;
 use crate::models::{
     EnrichedGithubPullRequest, GithubAuthenticatedUser, GithubKey, GithubPullRequestDetails,
-    GithubSetupAccessToken, GithubUserInstallation, GithubUserInstallationRepository,
-    ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference,
+    GithubRepositoryName, GithubSetupAccessToken, GithubUserInstallation,
+    GithubUserInstallationRepository, ResolvedTeamTaskReference, RoxTaskId, TeamTaskReference,
 };
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -291,6 +291,14 @@ impl GithubSyncClient for FakeClient {
     async fn list_open_pull_requests(
         &self,
         _access_token: &str,
+    ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
+        unimplemented!("minting a token does not list pull requests")
+    }
+
+    async fn list_repositories_open_pull_requests(
+        &self,
+        _access_token: &str,
+        _repositories: &[GithubRepositoryName],
     ) -> Result<Vec<EnrichedGithubPullRequest>, GithubError> {
         unimplemented!("minting a token does not list pull requests")
     }

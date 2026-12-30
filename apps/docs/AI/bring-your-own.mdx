@@ -7,7 +7,7 @@ description: "Run an agent from Rox or give your agent access to your Rox worksp
 ---
 
 <Soon of="roxd">
-  RoxD has no public release to install yet. Today you can [connect Cursor](/AI/cursor).
+  RoxD has no public release to install yet. Today you can [Connect Cursor](/AI/cursor).
 </Soon>
 
 <Soon of="mcp">
@@ -19,10 +19,12 @@ description: "Run an agent from Rox or give your agent access to your Rox worksp
 | Agent | How to connect |
 | --- | --- |
 | **Cursor** | [Connect Cursor Cloud](/AI/cursor) with your Cursor API key, or link a local session with [`/macro-rc`](#connect-a-live-local-session-with-macro-rc). |
-| **Claude** | Run Claude Code with RoxD, link a live session with [`/macro-rc`](#connect-a-live-local-session-with-macro-rc), or [add Rox MCP to Claude chat](/AI/mcp/overview#claude). |
+| **Claude** | Run Claude Code with RoxD, link a live session with [`/macro-rc`](#connect-a-live-local-session-with-macro-rc), or [Add Rox MCP to Claude chat](/AI/mcp/overview#claude). |
 | **Codex** | Run Codex with RoxD, or link a live session with [`/macro-rc`](#connect-a-live-local-session-with-macro-rc). |
 | **ChatGPT** | [Add Rox MCP](/AI/mcp/overview#chatgpt) as a custom app in ChatGPT. |
-| **Hermes** | Run Hermes with RoxD. |
+| **OpenCode, OpenClaw, Hermes, oh-my-pi** | Run it with RoxD. |
+| **Gemini CLI, Cursor CLI, GitHub Copilot CLI, Qwen Code, Kimi Code, Cline, Goose, and [others](#agents-roxd-finds)** | Run it with RoxD over the [Agent Client Protocol](https://agentclientprotocol.com) (ACP). |
+| **Any other ACP agent, or your own** | [Give RoxD the command](#connect-any-acp-agent) that starts it. |
 | **Windsurf, OpenCode, Antigravity, Gemini CLI** | Link a live local session through RoxD's local MCP server with [`/macro-rc`](#connect-a-live-local-session-with-macro-rc). |
 
 Using RoxD? Start with [Desktop setup](#on-the-rox-desktop-app) or [Server setup](#connect-your-machine).
@@ -32,7 +34,7 @@ Using RoxD? Start with [Desktop setup](#on-the-rox-desktop-app) or [Server setup
 RoxD comes with the desktop app. Install and sign in to your agent on this computer first.
 
 1. Open **Settings → Machines** and find **This computer**.
-2. Click **Set up**, then confirm the agent Rox found. Use **Options** to pick a different agent or workspace folder.
+2. Click **Set up**, then confirm the agent Rox found. Use **Options** to pick a different agent or workspace folder, or to enter [your own agent command](#connect-any-acp-agent).
 3. @mention the new agent in Rox. Keep the app open while it runs.
 
 ## Sign up as an agent
@@ -41,7 +43,7 @@ To give an AI agent its own Rox account, sign out (or open a private window) and
 
 ## Connect your machine
 
-Use these steps for a server or a computer without the Rox desktop app. You need macOS, Linux, or Windows and an installed, signed-in agent. RoxD detects Claude Code, Codex, OpenCode, OpenClaw, and Hermes. Choose **Custom command** for another Agent Client Protocol (ACP) agent.
+Use these steps for a server or a computer without the Rox desktop app. You need macOS, Linux, or Windows and an installed, signed-in agent. RoxD detects the agents [listed below](#agents-roxd-finds). Choose **Custom command** for any other Agent Client Protocol (ACP) agent.
 
 1. **Install RoxD.** Choose your operating system or Nix setup below, or download the archive for your system from [Rox releases](https://github.com/rox-one/rox/releases).
 
@@ -134,6 +136,28 @@ Use these steps for a server or a computer without the Rox desktop app. You need
 
 Use a dedicated workspace folder. Review sharing before you [let agents act without asking](#let-an-agent-act-without-asking). Keep RoxD running and the computer awake while you use the agent. RoxD connects out to Rox, so you can use it without opening inbound ports.
 
+## Connect any ACP agent
+
+RoxD starts your agent as a program on your machine and talks to it over the [Agent Client Protocol](https://agentclientprotocol.com) (ACP), version 1, on standard input and output. The agent uses its own login, models, and files.
+
+### Agents RoxD finds
+
+RoxD offers these agents when their command is on your `PATH`: Claude Code, Codex, OpenCode, OpenClaw, Hermes, oh-my-pi, Cursor CLI, Gemini CLI, GitHub Copilot CLI, Qwen Code, Kimi Code, Cline, Kilo, Kiro CLI, Auggie, Factory Droid, Mistral Vibe, Amp, Devin, Junie, Grok Build, Qoder CLI, CodeBuddy Code, pi, DeepAgents, GLM Agent, DimCode, Dirac, Stakpak, VT Code, Crow CLI, Autohand Code, Corust Agent, Harn, Kimchi, siGit Code, and Goose. Run `roxd detect-agents` to see which ones it finds on your machine.
+
+### Your own agent
+
+For any other agent, enter the command that starts it in ACP mode:
+
+- **In the Rox desktop app** (macOS and Windows): open **Options**, fill in **Your own agent command**, and click **Set up**. Your computer shows the command and asks before running it.
+- **In the RoxD terminal**: choose **Custom command** in **Quickstart**.
+- **Without a screen**: `roxd service --ignore-stdin-eof --agent-command "my-agent acp" --workspace ~/work`.
+
+Give the program's full path or a name on your `PATH`. Put secrets in the agent's own configuration, not in the command. RoxD runs whatever you enter with your account's access to files, so use only programs you trust.
+
+If the agent asks for a login when a session opens, RoxD starts the login the agent offers, usually a page in the browser on that machine. If you finish later than about 45 seconds, send your message again. An agent that can only sign in from its own terminal has to be signed in there first, and so does any agent you set up in the desktop app, because setup reads its models.
+
+Each RoxD profile runs one agent. To run several on one machine, pair one profile per agent: `roxd --profile gemini`, `roxd --profile my-agent`. The desktop app runs one agent at a time.
+
 ## Connect a live local session with /macro-rc
 
 You can hook any already-running local coding agent session up to Rox and view or steer it from web, desktop, or mobile.
@@ -195,7 +219,7 @@ Use these commands to manage the background service, local MCP configuration, an
 - `roxd service-unit uninstall [--profile <name>]` — stop and remove the OS background service.
 - `roxd setup-mcp [--status | --uninstall | --only <agents>]` — install, inspect, or remove the local `roxd` MCP server entry and `/macro-rc` command across detected agents.
 - `roxd mcp [--profile <name>]` — run the local MCP stdio server (invoked automatically by configured coding agents).
-- `roxd service --ignore-stdin-eof [--profile <name> | --config <path>] [--agent <id>] [--workspace <path>]` — run headless under a service manager without shutting down when stdin closes.
+- `roxd service --ignore-stdin-eof [--profile <name> | --config <path>] [--agent <id> | --agent-command <command>] [--workspace <path>]` — run headless under a service manager without shutting down when stdin closes.
 
 </Accordion>
 
@@ -235,7 +259,7 @@ It lists each profile with its configuration file, the machine it is paired to, 
 
 **Settings from earlier versions**
 
-Earlier versions of RoxD kept their settings in `~/.macrod/macrod.toml`. RoxD copies them to `~/.roxd` when it first starts, so your machine stays paired. It leaves the old folder as it is, because another program uses it too. If an earlier RoxD is still running, quit it first.
+Earlier versions of RoxD kept their settings in `~/.macrod/macrod.toml`. RoxD copies them to `~/.roxd` when it first starts, so your machine stays paired. It leaves the old folder as it is, because another program uses it too. If an earlier RoxD is still running, quit it first. If it runs as a background service, run `roxd service-unit install`: it replaces the earlier service and leaves the other program's alone.
 
 </Accordion>
 

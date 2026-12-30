@@ -12,7 +12,7 @@ use github_core::models::{
     EnrichedGithubPullRequest, GitRef, GithubKey, GithubPullRequestCheckRun,
     GithubPullRequestComment, GithubPullRequestDetails, GithubPullRequestLabel,
     GithubPullRequestReview, GithubPullRequestReviewState, GithubPullRequestStatus,
-    GithubPullRequestUser, GithubRepository, latest_reviews,
+    GithubPullRequestUser, GithubRepository, GithubRepositoryName, latest_reviews,
 };
 
 const GITHUB_API_BASE_URL: &str = "https://api.github.com";
@@ -185,24 +185,43 @@ pub(crate) async fn fetch_open_pull_requests_for_installation(
     client: &reqwest::Client,
     access_token: &str,
 ) -> Result<Vec<EnrichedGithubPullRequest>, anyhow::Error> {
-    let repositories = fetch_installation_repositories(client, access_token).await?;
+    let repositories: Vec<GithubRepositoryName> =
+        fetch_installation_repositories(client, access_token)
+            .await?
+            .into_iter()
+            .map(|repository| GithubRepositoryName {
+                owner: repository.owner,
+                repo: repository.name,
+            })
+            .collect();
+
+    Ok(fetch_open_pull_requests_for_repositories(client, access_token, &repositories).await)
+}
+
+/// Fetch open pull requests for the named repositories. One that cannot be read is logged and
+/// left out, so it does not hide the others.
+pub(crate) async fn fetch_open_pull_requests_for_repositories(
+    client: &reqwest::Client,
+    access_token: &str,
+    repositories: &[GithubRepositoryName],
+) -> Vec<EnrichedGithubPullRequest> {
     let mut open_pull_requests = Vec::new();
 
     for repository in repositories {
-        match fetch_open_pull_requests_for_repository(client, access_token, &repository).await {
+        match fetch_open_pull_requests_for_repository(client, access_token, repository).await {
             Ok(repository_pull_requests) => open_pull_requests.extend(repository_pull_requests),
             Err(error) => {
                 tracing::warn!(
                     error=?error,
                     repo_owner = repository.owner.as_str(),
-                    repo=%repository.name,
+                    repo=%repository.repo,
                     "failed to fetch GitHub open pull requests for repository"
                 );
             }
         }
     }
 
-    Ok(open_pull_requests)
+    open_pull_requests
 }
 
 /// Fetch every repository an installation access token can reach.
@@ -235,10 +254,10 @@ pub(crate) async fn fetch_installation_repositories(
 async fn fetch_open_pull_requests_for_repository(
     client: &reqwest::Client,
     access_token: &str,
-    repository: &GithubRepository,
+    repository: &GithubRepositoryName,
 ) -> Result<Vec<EnrichedGithubPullRequest>, anyhow::Error> {
     let owner = repository.owner.as_str();
-    let repo = repository.name.as_str();
+    let repo = repository.repo.as_str();
     let pull_requests = fetch_paginated_github_items(
         client,
         access_token,

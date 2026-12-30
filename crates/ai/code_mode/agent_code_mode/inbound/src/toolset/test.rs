@@ -236,7 +236,10 @@ fn user_execute_code_takes_a_source_or_a_revision() {
     both.as_object_mut()
         .unwrap()
         .extend(revise.as_object().unwrap().clone());
-    assert!(named(call(both)).is_err());
+    assert!(matches!(
+        named(call(both)),
+        Ok(Program::SourceWithRevision { .. })
+    ));
     assert!(named(call(serde_json::json!({}))).is_err());
 }
 
@@ -255,13 +258,17 @@ fn session_execute_code_assigns_an_id_when_the_agent_omits_one() {
     assert!(call.execution_id.is_none());
 }
 
-/// A call names its module one way: a whole `source`, or `revise` with
-/// edits to an earlier execution's. Both or neither run nothing.
+/// A call names its module as a whole `source` or as `revise` with edits to
+/// an earlier execution's. Neither runs nothing; both are left to the
+/// service, which knows whether the revision names a real execution.
 #[test]
 fn session_execute_code_takes_a_source_or_a_revision() {
     let schema = serde_json::to_value(&toolset().tools["ExecuteCode"].input_schema).unwrap();
+    // Offered as optional, some models send every call without a program.
     let required = schema["required"].as_array().unwrap();
-    assert!(!required.iter().any(|name| name == "source"));
+    assert!(required.iter().any(|name| name == "source"));
+    assert_eq!(schema["properties"]["source"]["type"], "string");
+    assert!(schema["properties"]["source"].get("default").is_none());
     let call = |extra: serde_json::Value| -> ExecuteCode {
         let mut call = serde_json::json!({
             "acting_as": "requester",
@@ -291,8 +298,103 @@ fn session_execute_code_takes_a_source_or_a_revision() {
     both.as_object_mut()
         .unwrap()
         .extend(revise.as_object().unwrap().clone());
-    assert!(call(both).program().is_err());
+    assert!(matches!(
+        call(both).program(),
+        Ok(Program::SourceWithRevision { .. })
+    ));
     assert!(call(serde_json::json!({})).program().is_err());
+}
+
+/// The same ID in both arguments is the call's own, so its retry reads as the
+/// same program and gets the saved receipt.
+#[test]
+fn a_revision_of_the_call_itself_is_not_a_revision() {
+    let id = "00000000-0000-0000-0000-000000000002";
+    let call: ExecuteCode = serde_json::from_value(serde_json::json!({
+        "acting_as": "requester",
+        "turn_id": "00000000-0000-0000-0000-000000000001",
+        "execution_id": id,
+        "source": "export async function main() { return {data: 1}; }",
+        "revise": {"execution_id": id, "edits": [{"old_text": "1", "new_text": "2"}]},
+    }))
+    .unwrap();
+
+    assert!(matches!(call.program(), Ok(Program::Source(_))));
+}
+
+/// A model that fills in every optional argument still runs its program:
+/// null, blank, zero and all-zero values read as absent.
+#[test]
+fn execute_code_reads_placeholder_arguments_as_absent() {
+    let call = |extra: serde_json::Value| -> ExecuteCode {
+        let mut call = serde_json::json!({
+            "acting_as": "requester",
+            "turn_id": "00000000-0000-0000-0000-000000000001",
+        });
+        call.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        serde_json::from_value(call).unwrap()
+    };
+    let nil = "00000000-0000-0000-0000-000000000000";
+    let real = "00000000-0000-0000-0000-000000000002";
+    let source = "export async function main() { return {data: 1}; }";
+    for revise in [
+        serde_json::json!(null),
+        serde_json::json!(""),
+        serde_json::json!({}),
+        serde_json::json!({"execution_id": "", "edits": []}),
+        serde_json::json!({"execution_id": nil, "edits": [{"old_text": "1", "new_text": "2"}]}),
+        serde_json::json!({"execution_id": "none", "edits": null}),
+        serde_json::json!({"execution_id": real, "edits": []}),
+        serde_json::json!({"execution_id": real, "edits": [{"old_text": "", "new_text": ""}]}),
+    ] {
+        for id in ["", nil] {
+            let call = call(serde_json::json!({
+                "execution_id": id,
+                "source": source,
+                "revise": revise,
+                "timeout_ms": 0,
+            }));
+            assert!(call.execution_id.is_none());
+            assert_eq!(call.timeout_ms, 30_000);
+            assert!(
+                matches!(call.program(), Ok(Program::Source(program)) if program == source),
+                "{revise}"
+            );
+        }
+    }
+
+    for blank in [serde_json::json!(null), serde_json::json!(" \n")] {
+        let revising = call(serde_json::json!({
+            "source": blank,
+            "revise": {"execution_id": real, "edits": [{"old_text": "1", "new_text": "2"}]},
+        }));
+        assert!(matches!(revising.program(), Ok(Program::Revision(_))));
+        let empty = call(serde_json::json!({"source": blank}));
+        assert!(matches!(empty.program(), Err(CodeModeError::Invalid(_))));
+    }
+}
+
+/// A revision that is wrong rather than left out still fails with its own
+/// error.
+#[test]
+fn a_malformed_revision_is_refused() {
+    for edits in [
+        serde_json::json!("1"),
+        serde_json::json!([{"old_text": "1"}]),
+        serde_json::json!([{"old": "1", "new": "2"}]),
+    ] {
+        let call = serde_json::from_value::<UserExecuteCode>(serde_json::json!({
+            "revise": {"execution_id": "00000000-0000-0000-0000-000000000002", "edits": edits},
+        }));
+        assert!(call.is_err(), "{edits}");
+    }
+    let mistyped = serde_json::from_value::<UserExecuteCode>(serde_json::json!({
+        "source": "export async function main() { return {data: 1}; }",
+        "revise": {"execution_id": "0000-2", "edits": [{"old_text": "1", "new_text": "2"}]},
+    }));
+    assert!(mistyped.is_err());
 }
 
 #[test]
@@ -462,4 +564,35 @@ fn read_code_docs_accepts_common_spellings_of_symbols() {
     let schema = serde_json::to_value(schemars::schema_for!(ReadCodeDocs)).unwrap();
     assert_eq!(schema["properties"]["symbols"]["type"], "array");
     assert_eq!(schema["required"], serde_json::json!(["symbols"]));
+}
+
+#[tokio::test]
+async fn unknown_entity_error_lists_valid_entities() {
+    let Err(err) = describe(
+        DescribeCodeTools {
+            task: None,
+            names: vec!["not_a_real_entity".into()],
+            topics: vec![],
+        },
+        CodeHost::Session,
+    )
+    .await
+    else {
+        panic!("expected Invalid error");
+    };
+
+    let CodeModeError::Invalid(message) = err else {
+        panic!("expected Invalid error, got {err:?}");
+    };
+
+    assert!(
+        message.starts_with("Unknown SDK entity not_a_real_entity; valid entities: "),
+        "{message}"
+    );
+    assert!(
+        message.ends_with(". Request the catalog first."),
+        "{message}"
+    );
+    assert!(message.contains("tasks"), "{message}");
+    assert!(message.contains("email"), "{message}");
 }

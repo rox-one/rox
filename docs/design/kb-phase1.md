@@ -21,7 +21,7 @@ This design is a clean-room implementation written from behavioral specification
 | Hierarchy & graph | `Databases > Groups > Tags > Records` mapped 1:1 onto `"Project"`, `properties` Tag Sets, and `"Document"` with zero duplicate entity tables. |
 | Global search & Smart Groups | `Cmd+K` command palette extension (`top 25` ranked KB hits with `Open`, `Reveal in Group`, and `Copy Item Link`) plus live Smart Groups stored in `saved_view` (`config.kind = "kb_smart_group"`, default limit `25`). |
 | Item viewer & inspector | File preview (`pdf`, `md`, `png`, `eml`, `txt`) paired with a condensed right-hand Inspector on desktop and a bottom `MobileDrawer` on phone viewports (`320-430px`): metadata, `rox://kb/<id>` link copy, tags, bidirectional `@links`, and ranked `See Also` suggestions. |
-| SDK & MCP tools | First-class entity handles under `rox.kb` for Code Mode (`https://mcp-server.rox.one/mcp`) plus direct MCP tools `kb_search` (`kb.search`), `kb_get` (`kb.get`), `kb_create` (`kb.create`), `kb_tag` (`kb.tag`), and `kb_smartgroup_run` (`kb.smartgroup.run`). |
+| SDK & MCP tools | First-class entity handles under `rox.kb` for Code Mode (`https://app.rox.one/mcp`) plus direct MCP tools `kb_search` (`kb.search`), `kb_get` (`kb.get`), `kb_create` (`kb.create`), `kb_tag` (`kb.tag`), and `kb_smartgroup_run` (`kb.smartgroup.run`). |
 | Localization | Full English (`en`) and Russian (`ru`) translations from day 1, with zero hardcoded UI strings. |
 
 ### Non-goals for Phase 1
@@ -238,7 +238,7 @@ Every read and mutation enforces multi-tenant and channel/team/user permissions 
 | `DELETE /kb/v1/smart-groups/{id}` | Delete a Smart Group. | Owner only (`404` if missing/not owned, `409` on concurrent revision conflict). |
 | `POST /kb/v1/smart-groups/{id}/run` | Execute a saved Smart Group returning `items` with `rank`, `totalCount`, and `nextCursor`. | View access on Smart Group + per-record `entity_access` filtering; default `limit = 25`. |
 
-### SDK (`packages/sdk` `rox.kb`) and MCP tools (`https://mcp-server.rox.one/mcp`)
+### SDK (`packages/sdk` `rox.kb`) and MCP tools (`https://app.rox.one/mcp`)
 
 Public MCP (`services/agent_harness_service/src/public_mcp.rs`) serves two client modes:
 

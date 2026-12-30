@@ -280,7 +280,7 @@ export function AvailabilityPanel(props: {
                   openDrawer(schedule, nameButton);
                 }}
                 aria-label={schedule.name}
-                class="flex min-w-0 flex-col rounded-2xl border border-edge-muted bg-panel transition-colors hover:border-edge"
+                class="flex min-w-0 flex-col rounded-2xl border border-card-line bg-(--card-fill,var(--color-panel)) transition-colors hover:border-edge"
               >
                 <div class="flex min-w-0 flex-col gap-5 p-5">
                   <div class="flex min-h-14 min-w-0 items-start gap-3">
@@ -373,7 +373,7 @@ export function AvailabilityPanel(props: {
                       {({ day, hours }) => (
                         <Tooltip
                           label={`${weekdayLong(day)}: ${hoursLabel(hours, timeFormat())}`}
-                          class="flex-col justify-center gap-2 rounded-lg border border-edge-muted bg-surface-1/40 px-1 py-2 text-xs"
+                          class="flex-col justify-center gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-surface-1/40 px-1 py-2 text-xs"
                         >
                           <span class="sr-only">
                             {weekdayLong(day)}:{' '}

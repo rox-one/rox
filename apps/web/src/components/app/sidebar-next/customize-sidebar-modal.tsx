@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { TOKENS } from '@core/hotkey/tokens';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CaretUpIcon from '@icon/system/regular/caret-up.svg';
@@ -16,8 +17,9 @@ import {
   useDragDropContext,
   useSortableContext,
 } from '@thisbeyond/solid-dnd';
-import { Button, Checkbox, cn, Dialog, Panel, Tooltip } from '@ui';
+import { Button, Checkbox, cn, Dialog, Panel, Tabs, Tooltip } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
+import { NavShortcut } from './nav-button';
 import { NavGlyph } from './nav-glyph';
 import {
   customizableNavItems,
@@ -39,6 +41,7 @@ function NavItemGlyph(props: { item: SidebarNextNavItem }) {
       icon={props.item.icon}
       itemId={props.item.id}
       iconSet={prefs().iconSet}
+      isometricLook={prefs().isometricLook}
       class="size-4 text-ink-muted"
     />
   );
@@ -163,7 +166,10 @@ function CustomizeNavRow(props: {
         </Checkbox.Control>
         <Checkbox.Label class="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink">
           <NavItemGlyph item={props.item} />
-          <span class="min-w-0 truncate">{props.item.label}</span>
+          <span class="min-w-0 flex-1 truncate">{props.item.label}</span>
+          <NavShortcut
+            tokens={[TOKENS.sidebar.goToLeader, props.item.hotkeyToken]}
+          />
         </Checkbox.Label>
       </Checkbox>
     </div>
@@ -179,7 +185,7 @@ export function CustomizeSidebarModal(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { reorderSidebarItems } = useSidebarPrefs();
+  const { prefs, reorderSidebarItems, setSidebarStyle } = useSidebarPrefs();
   const items = () => customizableNavItems(props.gates);
   const orderIds = () => items().map((item) => item.id);
   const onDragEnd: DragEventHandler = ({ draggable, droppable }) => {
@@ -221,6 +227,47 @@ export function CustomizeSidebarModal(props: {
           <Dialog.Description class="px-2 pb-2 text-sm text-ink-muted">
             {t('nav.customizeSidebarDescription')}
           </Dialog.Description>
+
+          <div class="flex flex-col gap-1.5 px-2 pb-2.5">
+            <Tabs
+              aria-label={t('settingsNavigation.iconsLabel')}
+              size="sm"
+              fullWidth
+              options={[
+                { value: 'phosphor', label: t('settingsNavigation.iconsRox') },
+                { value: 'rune', label: t('settingsNavigation.iconsRune') },
+                {
+                  value: 'isometric',
+                  label: t('settingsNavigation.iconsIsometric'),
+                },
+              ]}
+              value={prefs().iconSet}
+              onChange={(iconSet) => setSidebarStyle({ iconSet })}
+            />
+            <Show when={prefs().iconSet === 'isometric'}>
+              <Tabs
+                aria-label={t('settingsNavigation.isometricLookLabel')}
+                size="sm"
+                fullWidth
+                options={[
+                  {
+                    value: 'accent',
+                    label: t('settingsNavigation.isometricAccent'),
+                  },
+                  {
+                    value: 'glass',
+                    label: t('settingsNavigation.isometricGlass'),
+                  },
+                  {
+                    value: 'mono',
+                    label: t('settingsNavigation.isometricMono'),
+                  },
+                ]}
+                value={prefs().isometricLook}
+                onChange={(isometricLook) => setSidebarStyle({ isometricLook })}
+              />
+            </Show>
+          </div>
 
           <CustomizeNavList items={items()} onDragEnd={onDragEnd}>
             <For each={items()}>

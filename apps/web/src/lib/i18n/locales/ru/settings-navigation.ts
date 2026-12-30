@@ -14,6 +14,12 @@ export default {
   iconsLabel: 'Набор значков',
   iconsRox: 'Rox',
   iconsRune: 'Rune',
+  iconsIsometric: 'Изометрия 3D',
+  isometricLook: 'Стиль 3D',
+  isometricLookLabel: 'Стиль изометрических значков',
+  isometricAccent: 'Акцент',
+  isometricGlass: 'Стекло',
+  isometricMono: 'Моно',
   order: 'Порядок и видимость разделов',
   orderHint:
     'Перетащите раздел или нажимайте стрелки. Выключенный раздел остаётся в меню «Ещё».',
@@ -47,7 +53,7 @@ export default {
   windowTabsBelow: 'Под навигацией',
   showShortcuts: 'Всегда показывать сочетания клавиш',
   showShortcutsHint:
-    'Клавиши видны у каждой кнопки, например G → F у Диска. Нажимайте их по очереди.',
+    'Клавиши видны у каждой кнопки, например R → F у Диска. Нажимайте их по очереди.',
   activeGlyph: 'Значок открытого раздела',
   activeGlyphSoft: 'Лёгкий тон',
   activeGlyphOutline: 'Контур',

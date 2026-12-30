@@ -1,6 +1,10 @@
 import { t } from '@app/lib/i18n';
 import { thrownResultErrorHasCode } from '@core/util/result';
-import type { MacrodDetectedAgent, MacrodStatus } from '@macro/tauri/macrod';
+import type {
+  MacrodDetectedAgent,
+  MacrodStartOptions,
+  MacrodStatus,
+} from '@macro/tauri/macrod';
 import { type Span, Telemetry } from '@rox-one/observability';
 import { err, ok, type Result, ResultAsync } from 'neverthrow';
 import { createSignal } from 'solid-js';
@@ -96,10 +100,32 @@ export function createLocalRuntimeSetup(
     return found;
   };
 
+  const startRuntime = (
+    agent: Pick<MacrodStartOptions, 'agent' | 'agentCommand'>,
+    choices: SetupChoices,
+    parent: Span
+  ): Promise<Result<MacrodStatus, string>> =>
+    attempt('connect', parent, async (span) => {
+      await caps.startDaemon({
+        ...agent,
+        workspace: choices.workspace?.trim() || undefined,
+      });
+      return await span.run(() =>
+        caps.waitForRunning((phase) =>
+          setState({ kind: 'running', step: 'connect', phase })
+        )
+      );
+    });
+
   const connect = async (
     choices: SetupChoices,
     parent: Span
   ): Promise<Result<MacrodStatus, string>> => {
+    const agentCommand = choices.agentCommand?.trim();
+    if (agentCommand) {
+      parent.setAttr('local_runtime.custom_agent', true);
+      return await startRuntime({ agentCommand }, choices, parent);
+    }
     const found = await attempt('detect', parent, async () => {
       // Unlike `scan`, a detection that fails here fails the step with its
       // error instead of reading as no agents.
@@ -116,17 +142,7 @@ export function createLocalRuntimeSetup(
       return err('no-agents');
     }
 
-    return await attempt('connect', parent, async (span) => {
-      await caps.startDaemon({
-        agent: agent.id,
-        workspace: choices.workspace?.trim() || undefined,
-      });
-      return await span.run(() =>
-        caps.waitForRunning((phase) =>
-          setState({ kind: 'running', step: 'connect', phase })
-        )
-      );
-    });
+    return await startRuntime({ agent: agent.id }, choices, parent);
   };
 
   const loadModel = async (

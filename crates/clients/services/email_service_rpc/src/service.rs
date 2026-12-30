@@ -7,9 +7,9 @@ use std::future::Future;
 use uuid::Uuid;
 
 use crate::api::{
-    AddressDependents, AddressRevocation, DraftAheadOutcome, ExistingMailbox, IndexCursor, IndexPage, IndexedMessage, MailCommand,
-    MailOutcome, MessageList, MessagePage, OverseenMessage, RecentInboxMessagesResponse,
-    RecentRead, RoxUserIdStr,
+    AddressDependents, AddressRevocation, DraftAheadOutcome, ExistingMailbox, IndexCursor,
+    IndexPage, IndexedMessage, MailCommand, MailOutcome, MessageList, MessagePage, OverseenMessage,
+    RecentInboxMessagesResponse, RecentRead, RoxUserIdStr,
 };
 use crate::errors::CallError;
 
@@ -129,4 +129,15 @@ pub trait DraftReplies: Send + Sync + 'static {
         owner: RoxUserIdStr<'static>,
         thread_id: Uuid,
     ) -> impl Future<Output = Result<DraftAheadOutcome, Self::Error>> + Send;
+}
+
+/// Trusted authentication-service consent verification; no account activation.
+pub trait YandexMailConsent: Send + Sync + 'static {
+    /// Domain failure returned by the verifier.
+    type Error: std::error::Error + Send + Sync + 'static;
+    /// Probe both fixed TLS endpoints and persist the reference-only receipt.
+    fn verify_yandex_consent(
+        &self,
+        request: crate::api::YandexMailConsentRequest,
+    ) -> impl Future<Output = Result<crate::api::YandexMailConsentReceipt, Self::Error>> + Send;
 }

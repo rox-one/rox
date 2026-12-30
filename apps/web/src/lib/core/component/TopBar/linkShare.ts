@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ItemType } from '@service-storage/client';
 import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel';
 import type { LinkShare } from '@service-storage/generated/schemas/linkShare';
@@ -35,33 +36,30 @@ export function isTeamShareSupportedForItem(itemType: ShareItemType): boolean {
  */
 export function getShareItemNoun(itemType: ShareItemType): string {
   return match(itemType)
-    .with('email', () => 'email thread')
-    .with('agent_session', () => 'agent session')
-    .with('project', () => 'folder')
-    .with('initiative', () => 'project')
-    .with('crm_pipeline', () => 'pipeline')
-    .with('crm_company', () => 'company')
-    .with('crm_contact', () => 'contact')
-    .with('calendar_event', () => 'event')
-    .with('channel_message', () => 'message')
-    .with('channel_thread', () => 'thread')
-    .with('foreign', () => 'item')
-    .with('harness', () => 'machine')
+    .with('email', () => t('roxAccount.shareNounEmailThread'))
+    .with('agent_session', () => t('roxAccount.shareNounAgentSession'))
+    .with('project', () => t('roxAccount.shareNounFolder'))
+    .with('initiative', () => t('roxAccount.shareNounProject'))
+    .with('crm_pipeline', () => t('roxAccount.shareNounPipeline'))
+    .with('crm_company', () => t('roxAccount.shareNounCompany'))
+    .with('crm_contact', () => t('roxAccount.shareNounContact'))
+    .with('calendar_event', () => t('roxAccount.shareNounEvent'))
+    .with('channel_message', () => t('roxAccount.shareNounMessage'))
+    .with('channel_thread', () => t('roxAccount.shareNounThread'))
+    .with('foreign', () => t('roxAccount.shareNounItem'))
+    .with('harness', () => t('roxAccount.shareNounMachine'))
     .with('team', () => {
       throw new Error('teams do not support entity link sharing');
     })
-    .with('external_chat', () => 'chat')
-    .with('database_row', () => 'record')
-    .with(
-      'document',
-      'chat',
-      'channel',
-      'call',
-      'database',
-      'form',
-      'routine',
-      (noun) => noun
-    )
+    .with('external_chat', () => t('roxAccount.shareNounChat'))
+    .with('database_row', () => t('roxAccount.shareNounRecord'))
+    .with('document', () => t('roxAccount.shareNounDocument'))
+    .with('chat', () => t('roxAccount.shareNounChat'))
+    .with('channel', () => t('roxAccount.shareNounChannel'))
+    .with('call', () => t('roxAccount.shareNounCall'))
+    .with('database', () => t('roxAccount.shareNounDatabase'))
+    .with('form', () => t('roxAccount.shareNounForm'))
+    .with('routine', () => t('roxAccount.shareNounRoutine'))
     .exhaustive();
 }
 
@@ -90,7 +88,7 @@ type LinkShareScopeCopy = {
 };
 
 export type ShareStatus = {
-  label: 'Public' | 'Team' | 'Shared' | 'Just me';
+  label: string;
   tooltip: string;
 };
 
@@ -127,6 +125,16 @@ export const LINK_SHARE_SCOPE_OPTIONS = (
   label: LINK_SHARE_SCOPE_COPY[scope].label,
 }));
 
+export function getLinkShareScopeOptions(): Array<{
+  value: LinkShareScope;
+  label: string;
+}> {
+  return (['NONE', 'PUBLIC', 'TEAM'] as const).map((scope) => ({
+    value: scope,
+    label: getLinkShareScopeCopy(scope).label,
+  }));
+}
+
 export const TEAM_SHARE_SCOPE_OPTIONS = (
   ['NONE', 'view', 'comment', 'edit'] as const
 ).map((scope) => ({
@@ -142,13 +150,16 @@ export const CALL_TEAM_SHARE_SCOPE_OPTIONS = (
 }));
 
 export function teamShareScopeOptionsForItem(itemType: ShareItemType) {
-  if (itemType === 'crm_pipeline')
-    return TEAM_SHARE_SCOPE_OPTIONS.filter(
-      (option) => option.value === 'NONE' || option.value === 'edit'
-    );
-  return itemType === 'call' || itemType === 'external_chat'
-    ? CALL_TEAM_SHARE_SCOPE_OPTIONS
-    : TEAM_SHARE_SCOPE_OPTIONS;
+  const scopes: readonly TeamShareScope[] =
+    itemType === 'crm_pipeline'
+      ? ['NONE', 'edit']
+      : itemType === 'call' || itemType === 'external_chat'
+        ? ['NONE', 'view']
+        : ['NONE', 'view', 'comment', 'edit'];
+  return scopes.map((scope) => ({
+    value: scope,
+    label: getTeamShareScopeCopy(scope),
+  }));
 }
 
 export function getLinkShareScope(
@@ -211,7 +222,25 @@ export function capPublicLinkLevel(
 export function getLinkShareScopeCopy(
   scope: LinkShareScope
 ): LinkShareScopeCopy {
-  return LINK_SHARE_SCOPE_COPY[scope];
+  if (scope === 'PUBLIC') {
+    return {
+      label: t('roxAccount.shareLinkPublicLabel'),
+      title: t('roxAccount.shareLinkPublicTitle'),
+      description: t('roxAccount.shareLinkPublicDesc'),
+    };
+  }
+  if (scope === 'TEAM') {
+    return {
+      label: t('roxAccount.shareLinkTeamLabel'),
+      title: t('roxAccount.shareLinkTeamTitle'),
+      description: t('roxAccount.shareLinkTeamDesc'),
+    };
+  }
+  return {
+    label: t('roxAccount.shareLinkNoneLabel'),
+    title: t('roxAccount.shareLinkNoneTitle'),
+    description: t('roxAccount.shareLinkNoneDesc'),
+  };
 }
 
 export function getTeamShareScope(
@@ -234,7 +263,16 @@ export function buildTeamSharePayload(scope: TeamShareScope): TeamSharePayload {
 }
 
 export function getTeamShareScopeCopy(scope: TeamShareScope): string {
-  return TEAM_SHARE_COPY[scope];
+  switch (scope) {
+    case 'view':
+      return t('roxAccount.shareCanView');
+    case 'comment':
+      return t('roxAccount.shareCanComment');
+    case 'edit':
+      return t('roxAccount.shareCanEdit');
+    default:
+      return t('roxAccount.shareTeamNone');
+  }
 }
 
 export function getShareStatus(
@@ -244,31 +282,34 @@ export function getShareStatus(
 ): ShareStatus {
   if (linkShare === 'PUBLIC') {
     return {
-      label: 'Public',
-      tooltip: LINK_SHARE_SCOPE_COPY.PUBLIC.description,
+      label: t('roxAccount.shareStatusPublic'),
+      tooltip: getLinkShareScopeCopy('PUBLIC').description,
     };
   }
 
   if (linkShare === 'TEAM') {
     return {
-      label: 'Team',
-      tooltip: LINK_SHARE_SCOPE_COPY.TEAM.description,
+      label: t('roxAccount.shareStatusTeam'),
+      tooltip: getLinkShareScopeCopy('TEAM').description,
     };
   }
 
   if (getTeamShareScope(teamShareAccessLevel) !== 'NONE') {
-    return { label: 'Team', tooltip: "Shared directly with the owner's team." };
+    return {
+      label: t('roxAccount.shareStatusTeam'),
+      tooltip: t('roxAccount.shareStatusTeamTooltip'),
+    };
   }
 
   if (hasExplicitShares) {
     return {
-      label: 'Shared',
-      tooltip: 'Shared with specific people or channels.',
+      label: t('roxAccount.shareStatusShared'),
+      tooltip: t('roxAccount.shareStatusSharedTooltip'),
     };
   }
 
   return {
-    label: 'Just me',
-    tooltip: 'Only you can access this item.',
+    label: t('roxAccount.shareStatusJustMe'),
+    tooltip: t('roxAccount.shareStatusJustMeTooltip'),
   };
 }

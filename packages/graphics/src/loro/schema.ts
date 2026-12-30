@@ -74,6 +74,12 @@ export const canvasNodeSchema = schema.LoroMap({
     (value): value is string | null =>
       value === null || typeof value === 'string'
   ),
+  /** True when a group was ungrouped rather than deleted, so live children
+   * grouped concurrently inside it stay on the board without competing repairs. */
+  dissolved: schema.Value(
+    (value): value is boolean | null =>
+      value === null || typeof value === 'boolean'
+  ),
 });
 export type NodeData = InferType<typeof canvasNodeSchema>;
 export const canvasSchema = schema(

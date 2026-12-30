@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe('return to the channel call', () => {
-  it.each(['messages', 'attachments', 'calls', 'participants'])(
+  it.each(['messages', 'tasks', 'attachments', 'calls', 'participants'])(
     'opens the call from the already-open %s tab without rejoining',
     async (tab) => {
       state.tab = tab;

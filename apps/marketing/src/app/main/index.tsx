@@ -3,6 +3,7 @@ import { hydrate, render } from 'solid-js/web';
 import './index.css';
 
 import { preserveHeroEntrance } from '../utils/utilHeroEntrance';
+import { keepStills } from '../../features/marketing/components/scenes/stills';
 import { App, preloadProductRoute } from './App';
 
 const root = document.getElementById('root');
@@ -35,6 +36,7 @@ async function startWebsite() {
     hydrate(() => <App />, root!);
   } else {
     const finishHeroHandoff = preserveHeroEntrance(root!);
+    keepStills(root!);
     root!.textContent = '';
     render(() => <App />, root!);
     finishHeroHandoff();

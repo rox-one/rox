@@ -483,3 +483,22 @@ enum DraftSkipReason {
   // The thread has an unsent draft.
   DRAFT_SKIP_REASON_THREAD_HAS_DRAFT = 3;
 }
+
+// Trusted auth callback probes both fixed Yandex mail endpoints, without activating a link.
+service YandexMailConsent {
+  rpc Verify(VerifyYandexMailConsentRequest) returns (VerifyYandexMailConsentResponse);
+}
+message VerifyYandexMailConsentRequest {
+  string owner_user_id = 1;
+  string link_id = 2;
+  int64 sync_generation = 3;
+  int64 grant_generation = 4;
+  string provider_subject = 5;
+  string provider_email = 6;
+  string access_token = 7;
+  google.protobuf.Timestamp expires_at = 8;
+}
+message VerifyYandexMailConsentResponse {
+  string verification_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}

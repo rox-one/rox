@@ -180,11 +180,27 @@ fn search_names_a_matching_tool_that_is_already_advertised() {
     );
 }
 
+/// Its description can't name everything `ExecuteCode` reaches, so a search
+/// for the user's mail found nothing and the model reported no access to it.
+#[test]
+fn search_names_execute_code_even_when_it_does_not_match() {
+    let advertised = ["ReadToolResult", "mcp__rox_internal__ExecuteCode"].map(|name| ToolMatch {
+        name: name.to_string(),
+        description: "Run JavaScript against the Rox SDK".to_string(),
+        parameters: None,
+    });
+    let response = search_and_stage(&catalog(), &advertised, "gmail", None);
+    assert_eq!(
+        response.already_available,
+        ["mcp__rox_internal__ExecuteCode"]
+    );
+}
+
 #[test]
 fn search_omits_already_available_when_nothing_advertised_matches() {
     let advertised = [ToolMatch {
-        name: "ExecuteCode".to_string(),
-        description: "Run JavaScript against the Rox SDK".to_string(),
+        name: "ReadToolResult".to_string(),
+        description: "Read more of a cut result".to_string(),
         parameters: None,
     }];
     let response = search_and_stage(&catalog(), &advertised, "linear", None);

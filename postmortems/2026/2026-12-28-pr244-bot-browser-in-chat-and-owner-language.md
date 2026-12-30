@@ -50,8 +50,12 @@ A user report, then code reading.
 
 `bot_context/test.rs` checks that both rules reach the bot. It can't check that a
 model follows them. `browser-status.test.tsx` covers the screen in the chat,
-hiding it, and the places that show none. The wording of the `ui.open`
-description is unchanged: it still names a phone.
+hiding it, and the places that show none.
+
+A later change closed the cause itself. A direct message carries no tab, so
+`ui.open` always answers `no_client` in a bot's chat, from any device. Its
+description now says so and no longer names a phone. The same change tells a bot
+what to say when its browser isn't turned on.
 
 ## Prior art
 

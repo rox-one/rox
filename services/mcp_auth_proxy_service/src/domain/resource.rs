@@ -24,6 +24,22 @@ pub struct McpResources {
     chatgpt: String,
 }
 
+/// The path the MCP transport answers on.
+const TRANSPORT_PATH: &str = "/mcp";
+
+/// The MCP transport's URL under the broker's `public_url`. A single-origin
+/// deployment already publishes the broker at `https://host/mcp`, and that is
+/// the URL people give their client. RFC 9728 has a client compare it with the
+/// advertised `resource`, so it must not gain a second `/mcp`.
+pub fn transport_url(public_url: &str) -> String {
+    let base = public_url.trim_end_matches('/');
+    if base.ends_with(TRANSPORT_PATH) {
+        base.to_owned()
+    } else {
+        format!("{base}{TRANSPORT_PATH}")
+    }
+}
+
 impl McpResources {
     /// `harness` is the harness's public MCP transport URL, which its
     /// metadata advertises; `chatgpt` is the ChatGPT MCP server's.

@@ -7,9 +7,8 @@ use bots_core::models::BotId;
 use rox_authorization_core::ports::RoxAuthorizationService;
 use rox_authorization_inbound::{RoxAuthorizationExtractor, RoxAuthorizationState, UserOrInternal};
 use rox_uuid::Uuid;
+use scheduled_action_core::initiative::settings::InitiativeChange;
 use scheduled_action_core::initiative::{Initiative, InitiativeSettings};
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
 
 use crate::axum_router::{ScheduledActionApiError, requester};
 
@@ -53,14 +52,6 @@ where
         .with_state(state)
 }
 
-/// Turns a bot's initiative on or off.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SetInitiative {
-    /// Whether the bot looks for things to propose.
-    pub enabled: bool,
-}
-
 #[utoipa::path(
     get,
     path = "/scheduled-actions/initiative/bots/{bot_id}",
@@ -73,8 +64,8 @@ pub struct SetInitiative {
         (status = 404, body = String, description = "No such bot"),
     )
 )]
-/// Whether one of the user's bots looks through their services each working
-/// morning and proposes things in its chat.
+/// Whether one of the user's bots looks through their services on its own and
+/// proposes things in its chat, when it looks and what it may bring.
 pub async fn get_initiative<Auth>(
     State(state): State<InitiativeRouterState<Auth>>,
     user: RoxAuthorizationExtractor<Auth, UserOrInternal>,
@@ -99,22 +90,23 @@ where
     tag = "scheduled actions",
     operation_id = "set_bot_initiative",
     params(("bot_id" = String, Path, description = "ID of one of the user's personal bots")),
-    request_body = SetInitiative,
+    request_body = InitiativeChange,
     responses(
         (status = 200, body = Initiative),
-        (status = 400, body = String),
+        (status = 400, body = String, description = "The settings don't fit together"),
         (status = 401, body = String),
-        (status = 403, body = String, description = "A program asked to turn it on; only the owner may"),
+        (status = 403, body = String, description = "A program asked to turn it on or change its plan; only the owner may"),
         (status = 404, body = String, description = "No such bot"),
     )
 )]
-/// Let one of the user's bots look for things to propose, or stop it.
+/// Let one of the user's bots look for things to propose, say when and which,
+/// or stop it.
 pub async fn set_initiative<Auth>(
     State(state): State<InitiativeRouterState<Auth>>,
     user: RoxAuthorizationExtractor<Auth, UserOrInternal>,
     Path(bot_id): Path<Uuid>,
     headers: axum::http::HeaderMap,
-    body: Result<Json<SetInitiative>, JsonRejection>,
+    body: Result<Json<InitiativeChange>, JsonRejection>,
 ) -> Result<Json<Initiative>, ScheduledActionApiError>
 where
     Auth: RoxAuthorizationService,
@@ -126,7 +118,7 @@ where
             requester(Some(&user.authorization), &headers),
             &user.authorization.user.rox_user_id,
             BotId::new_from_uuid(bot_id),
-            change.enabled,
+            change,
         )
         .await?;
     Ok(Json(initiative))

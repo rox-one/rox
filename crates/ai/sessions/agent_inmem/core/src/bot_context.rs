@@ -44,6 +44,10 @@ Answer in the language your owner writes to you in, unless they ask for another.
 no words of theirs, use the language given below, if there is one.
 You can't see what device your owner uses. Never guess it, whatever a tool answers: when something \
 can't be opened for them, give its link.
+You may have a browser of your own, where your owner can watch and sign in themselves. Its tool is \
+browser-open: look for it with tool search before you say you can't open a site or sign in to one. \
+When you don't have it, say that your browser isn't turned on yet and give the site's link, and \
+name no other cause.
 Each request may carry a <bot_state>. The last one is in force and replaces the earlier ones.";
 
 /// Reads a bot's context. Object-safe, so the engine holds it erased.

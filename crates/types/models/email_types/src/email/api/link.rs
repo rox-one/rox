@@ -67,6 +67,16 @@ impl From<crate::email::service::link::UserProvider> for UserProvider {
     }
 }
 
+/// Authentication method of an IMAP inbox, independent of its address domain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ImapAuthMode {
+    /// Password or app-password login.
+    Password,
+    /// Yandex mailbox OAuth grant, including a grant needing reauthorization.
+    YandexOauth,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Link {
     pub id: Uuid,
@@ -78,6 +88,9 @@ pub struct Link {
     /// The inbox's own profile photo (its self-contact's SFS photo), if synced.
     pub photo_url: Option<String>,
     pub provider: UserProvider,
+    /// Current IMAP authentication mode. Absent for non-IMAP, removal or older servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imap_auth_mode: Option<ImapAuthMode>,
     pub is_sync_active: bool,
     /// Reports `INACTIVE` while the inbox is being removed: clients released
     /// before `removing` existed only know these values.

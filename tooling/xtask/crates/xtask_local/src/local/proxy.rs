@@ -63,6 +63,8 @@ pub fn frontend_path_prefixes() -> Vec<&'static str> {
             "/scheduled-action",
             "/cognition",
             "/mcp",
+            "/.well-known/oauth-protected-resource",
+            "/.well-known/oauth-authorization-server",
             "/websocket",
             "/sync",
             "/i",
@@ -291,7 +293,16 @@ fn service_routes(mode: Mode) -> String {
             "    handle {path} {{\n        reverse_proxy {EVENT_STREAM_TARGET}:8080\n    }}\n"
         ));
     }
-    for prefix in ["/preview", "/scheduled-action", "/cognition", "/mcp"] {
+    for prefix in [
+        "/preview",
+        "/scheduled-action",
+        "/cognition",
+        "/mcp",
+        // An MCP client given `https://host/mcp` looks for the OAuth metadata
+        // at the origin's root with `/mcp` after it (RFC 9728, RFC 8414).
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-authorization-server",
+    ] {
         if mode == Mode::Local {
             let matcher = matcher_name(prefix);
             out.push_str(&format!("    {matcher} path {prefix} {prefix}/*\n    handle {matcher} {{\n        reverse_proxy agent_harness_service:8080\n    }}\n"));
@@ -337,9 +348,15 @@ fn dev_gateway_route_block(prefix: &str, is_websocket: bool) -> String {
 }
 
 /// A Caddy named-matcher token from a path prefix (drop the slash; hyphens →
-/// underscores so it's a single bare token).
+/// and inner slashes → underscores, dots dropped, so it's a single bare token).
 fn matcher_name(prefix: &str) -> String {
-    format!("@{}", prefix.trim_start_matches('/').replace('-', "_"))
+    format!(
+        "@{}",
+        prefix
+            .trim_start_matches('/')
+            .replace(['-', '/'], "_")
+            .replace('.', "")
+    )
 }
 
 /// Caddy listens on `{$PROXY_PORT}` (set in the compose service env) with the

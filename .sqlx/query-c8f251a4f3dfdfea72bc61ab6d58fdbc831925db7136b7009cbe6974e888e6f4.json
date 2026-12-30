@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT custom_logo_file_id::text AS \"text!\" FROM crm_companies WHERE custom_logo_file_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c8f251a4f3dfdfea72bc61ab6d58fdbc831925db7136b7009cbe6974e888e6f4"
+}

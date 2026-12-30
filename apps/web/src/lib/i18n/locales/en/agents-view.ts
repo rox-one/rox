@@ -53,7 +53,7 @@ export default {
   stop: 'Stop',
   /** The composer's short placeholder on phones. */
   messageMacroAi: 'Message Rox AI',
-  composerHint: 'Type @ to mention docs, people, or channels, / for skills',
+  composerHint: 'Type @ to mention docs, people, or channels, $ for skills',
   messageTheAgent: 'Message the agent',
   dropFiles: 'Drop files here to send them to the agent',
 

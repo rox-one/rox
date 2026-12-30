@@ -497,7 +497,7 @@ export function ProjectFilesTab(props: {
             />
           </div>
 
-          <div class="flex items-center rounded-lg border border-edge-muted p-0.5">
+          <div class="flex items-center rounded-lg border border-card-line bg-card-fill p-0.5">
             <Button
               variant={viewMode() === 'list' ? 'secondary' : 'ghost'}
               size="icon-xs"
@@ -795,7 +795,7 @@ export function ProjectFilesTab(props: {
                                 role="button"
                                 tabIndex={0}
                                 data-project-file-card={entity.id}
-                                class="group/pfcard flex min-w-0 items-center gap-3 rounded-xl border border-edge-muted bg-panel px-3.5 py-3 transition-colors hover:bg-hover"
+                                class="group/pfcard flex min-w-0 items-center gap-3 rounded-xl border border-card-line bg-(--card-fill,var(--color-panel)) px-3.5 py-3 transition-colors hover:bg-card-hover"
                                 onClick={(event) => openEntity(entity, event)}
                               >
                                 <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-inset">

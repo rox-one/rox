@@ -322,7 +322,7 @@ export function BookingPicker(props: {
     } else returnKeyboard(sentFrom, detailsHeading, finishStatus);
   };
   return (
-    <section class="@container overflow-hidden rounded-2xl border border-edge-muted bg-surface-1 text-ink">
+    <section class="@container overflow-hidden rounded-2xl border border-card-line bg-(--card-fill,var(--color-surface-1)) text-ink">
       <div class="grid @3xl:grid-cols-[260px_minmax(0,1fr)]">
         <aside class="border-b border-edge-muted bg-surface-0 p-5 touch:@max-md:px-3 @md:p-7 @3xl:border-r @3xl:border-b-0">
           <Show when={props.profile.name}>

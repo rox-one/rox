@@ -149,6 +149,7 @@ async fn peer(arrival: Arrival) -> IdlePeer {
         transport: Arc::new(transport),
         idles,
         credentials: Credentials {
+            oauth_grant: None,
             features: None,
             binding: Some(Binding {
                 link_id: uuid::Uuid::now_v7(),
@@ -419,6 +420,7 @@ async fn real_tls_mail_after_snapshot_commit_is_indexed_without_an_idle_timeout(
         grant_generation: GrantGeneration::new(1),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(binding),
         user_id: "owner".into(),

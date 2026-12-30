@@ -37,11 +37,13 @@ For every changed file:
 | `apps/web` | `just apps/web/check` and `just apps/web/test <paths>` for the touched features |
 | User-visible web behavior | Exercised in a browser; `docs/agent-guide` updated if routes, editors, AI surfaces, or composer changed |
 | `infra/` | `bun run --cwd infra check`; no deploy was run |
+| `rox-extension.json` or extension locale file | `just x code-graph permissions --base "$base"` (also `--locale ru` for Russian changes; review changed or unverified reasons, unexplained capabilities and read-only/delete warnings) |
+| Multi-package changes | `just x code-graph tests --base "$base"` and `just x code-graph impact --base "$base"` to verify affected packages and new effects before push |
 | New or changed flow, cross-service call, queue, or background job | Instrumented per the observability rule; trace verified connected in Tempo, or listed as not verified |
 | Any behavior, API, name, or workflow change | Every doc that mentions it is updated: touched directories' `AGENTS.md`, `docs/guides/`, `docs/architecture/`, agent guide, READMEs, rules, skills (grep the changed names) |
 | Config, env vars, service URLs | Every copy and Doppler step in the config rule is done or listed as a follow-up |
 
-Deduplicate. Run one command per package, not per file.
+Deduplicate. Run one command per package, not per file. `just x code-graph` inspects committed `HEAD` only — commit first or record those checks as `skipped` when auditing uncommitted changes. For an existing [agent checkpoint](../../../docs/development/code-graph.md#agent-checkpoints-local-advisory), use `python3 tooling/xtask/code_graph_context.py read` and require phase `after` at current HEAD before using its impact/test advice. Refresh with `after` if needed. This cannot replace any required test or CI gate.
 
 ## 3. Run and verify
 

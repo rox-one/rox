@@ -1142,3 +1142,13 @@ fn canonical(value: &Value) -> Value {
         other => other.clone(),
     }
 }
+
+#[async_trait::async_trait]
+impl<Repo: ActionModesRepo> crate::lifecycle::BotActionApprovals for ActionModes<Repo> {
+    async fn cancel_open(&self, bot_id: BotId) -> std::result::Result<(), anyhow::Error> {
+        self.cancel_open_requests(bot_id)
+            .await
+            .map(drop)
+            .map_err(|error| anyhow::anyhow!("failed to cancel open action requests: {error}"))
+    }
+}

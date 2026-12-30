@@ -34,11 +34,12 @@ export interface InboxOptions extends IterationOptions {
 }
 
 /**
- * @routing Use when reading, searching, labelling, drafting or sending email, or working across several inboxes; not channel messages or calendar invites.
+ * @routing Use when reading, searching, labelling, drafting or sending email, Gmail and Outlook included, or working across several inboxes; not channel messages or calendar invites.
  *
  * @agent
  * ## Email inboxes
  *
+ * - The Gmail and Outlook accounts a user connected in Rox are read here, not through `macro.connectedApps`. For "my latest emails", take the first threads of `macro.email.inbox()`. Say email is not connected only when `macro.email.links()` returns none, and then point the user to Settings → Email.
  * - A user can have more than one inbox: their primary one, others they connected, and inboxes teammates delegated to them. `macro.email.links()` lists them; most users have one.
  * - Searching and listing span every inbox the user can access unless you pass one. When the user means a specific mailbox ("my work inbox", "the shared inbox"), find it in `links()` and pass that link; never guess an address.
  * - Labels are per inbox: a label from one inbox does not apply to a thread in another. Change a thread's labels with labels from the inbox that owns the thread (`thread.link()`), and create a missing one there with `createLabel(name, inbox)`.
@@ -335,7 +336,7 @@ export class EmailNamespace {
    * (`execution.reviews.create({kind: 'email', ...})`) instead; its card is
    * the confirmation. Takes what the SendEmail tool takes: a Markdown body,
    * Cc/Bcc, the inbox to send from, the message to reply to (sent in its
-   * thread) and Macro documents to attach. The send takes effect at once and
+   * thread) and Rox documents to attach. The send takes effect at once and
    * is never retried; on an error, look for the message in the thread before
    * sending again.
    *

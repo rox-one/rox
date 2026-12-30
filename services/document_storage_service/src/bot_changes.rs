@@ -7,7 +7,10 @@ use agent_session_core::tool_actions::SessionActions;
 use agent_session_outbound::bot_runs::BotSessionRuns;
 use bot_id::BotId;
 use bots_core::{
-    browser_access::ports::{BrowserAccessRepo, OpenBrowsers},
+    browser_access::{
+        BrowserAccess,
+        ports::{BrowserAccessRepo, OpenBrowsers},
+    },
     lifecycle::{BotCleanupStep, BotLifecycle, BotLifecycleService, BotRuns, RunsToStop},
     ports::BotService,
     proposals::{
@@ -15,8 +18,9 @@ use bots_core::{
     },
 };
 use bots_outbound::{
-    approved_changes::ApprovedSkills, browser_access::PgBrowserAccess,
-    browser_sessions::PgBrowserSessions, pg_bots_repo::PgBotsRepo,
+    action_modes::PgActionModes, approved_changes::ApprovedSkills,
+    browser_access::PgBrowserAccess, browser_sessions::PgBrowserSessions,
+    pg_bots_repo::PgBotsRepo,
 };
 use memory_core::BotMemoryRepo;
 use memory_outbound::pg_memory_repo::PgMemoryRepo;
@@ -63,13 +67,15 @@ pub(crate) struct BotChanges {
 }
 
 /// Compose them. A domain that keeps something for a bot adds its step here.
-/// `browsers` closes what a bot has open; `None` where bots have no browsers.
+/// `sites` is what an owner lets a bot visit. `browsers` closes what a bot has
+/// open; `None` where bots have no browsers.
 pub(crate) fn compose<Bots, Skills>(
     db: &PgPool,
     bots: Bots,
     skills: Arc<Skills>,
     routines: Arc<dyn BotRoutineChanges>,
     sessions: Arc<dyn SessionActions>,
+    sites: Arc<BrowserAccess<PgBrowserAccess>>,
     browsers: Option<Arc<dyn OpenBrowsers>>,
 ) -> BotChanges
 where
@@ -95,18 +101,22 @@ where
             repo.clone(),
             Arc::new(ApprovedSkills(skills)),
             routines,
+            sites,
         )),
-        lifecycle: Arc::new(BotLifecycleService::new(
-            bots,
-            repo,
-            Arc::new(RunsOfBots {
-                runs: BotSessionRuns::new(db.clone(), sessions),
-                db: db.clone(),
-                browsers,
-            }),
-            routine_holds,
-            cleanup,
-        )),
+        lifecycle: Arc::new(
+            BotLifecycleService::new(
+                bots,
+                repo,
+                Arc::new(RunsOfBots {
+                    runs: BotSessionRuns::new(db.clone(), sessions),
+                    db: db.clone(),
+                    browsers,
+                }),
+                routine_holds,
+                cleanup,
+            )
+            .with_action_approvals(Arc::new(PgActionModes::new(db.clone()))),
+        ),
     }
 }
 

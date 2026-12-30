@@ -1,3 +1,4 @@
+import Check from '@icon/system/regular/check.svg';
 import Mic from '@icon/system/regular/microphone.svg';
 import MicOff from '@icon/system/regular/microphone-slash.svg';
 import Hang from '@icon/system/regular/phone-disconnect.svg';
@@ -5,17 +6,44 @@ import Screen from '@icon/system/regular/screencast.svg';
 import Cam from '@icon/system/regular/video-camera.svg';
 import CamOff from '@icon/system/regular/video-camera-slash.svg';
 import { createSignal, For, Show } from 'solid-js';
-import { OPEN } from '../../core/availability';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import { AgentAvatar, Avatar, Fold, PEOPLE, type Person, Pills } from './parts';
 
-const TALK: readonly { who: Person; text: string }[] = [
-  { who: 'anna', text: 'Договор вернули с двумя правками.' },
-  { who: 'mark', text: 'Сроки поправлю сегодня.' },
-  { who: 'lena', text: 'Тогда запуск переносим на 14 января.' },
-  { who: 'oleg', text: 'Цены обновлю к пятнице.' },
+const TALK: readonly { who: Person; time: string; text: string }[] = [
+  { who: 'anna', time: '15:01', text: 'Договор вернули с двумя правками.' },
+  { who: 'mark', time: '15:02', text: 'Сроки поправлю сегодня.' },
+  { who: 'lena', time: '15:03', text: 'Тогда запуск переносим на 14 января.' },
+  { who: 'oleg', time: '15:04', text: 'Цены обновлю к пятнице.' },
 ];
+
+const ROLES: Record<Person, string> = {
+  anna: 'Продакт · вы',
+  mark: 'Юрист',
+  lena: 'Дизайн',
+  oleg: 'Продажи',
+};
+
+const ACTION_ITEMS: readonly {
+  title: string;
+  owner: string;
+  due: string;
+  who: Person;
+}[] = [
+  {
+    title: 'Поправить сроки договора',
+    owner: '@Марк',
+    due: 'сегодня',
+    who: 'mark',
+  },
+  {
+    title: 'Обновить прайс',
+    owner: '@Олег',
+    due: 'пятница',
+    who: 'oleg',
+  },
+];
+
 const GRID = Object.keys(PEOPLE) as Person[];
 
 /** A drawn face in the camera: shoulders and a head on a soft background. */
@@ -27,13 +55,13 @@ function Camera(props: { person: Person }) {
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
-      <circle cx="60" cy="34" r="15" />
-      <path d="M26 92c0-24 15-36 34-36s34 12 34 36" />
+      <circle cx="60" cy="31" r="14" />
+      <path d="M27 88c0-22 15-34 33-34s33 12 33 34" />
     </svg>
   );
 }
 
-/** A video call whose transcript is written while people talk. */
+/** A video call with live online transcription, active speaker rings, and AI summary. */
 export function CallScene() {
   const scene = createScene({
     steps: TALK.length + 3,
@@ -45,24 +73,32 @@ export function CallScene() {
   const [cam, setCam] = createSignal(true);
   const [screen, setScreen] = createSignal(false);
   const speaker = () => TALK[Math.min(scene.step(), TALK.length - 1)]!.who;
+  const elapsed = () =>
+    `14:${String(23 + Math.min(scene.step(), 5)).padStart(2, '0')}`;
+  const isMuted = (person: Person) => person === 'anna' && !mic();
+  const isStreaming = () => scene.step() < TALK.length;
   return (
     <div class="rs-panel rs-call" ref={scene.ref}>
       <div class="rs-call-video">
         <div class="rs-call-head">
           <span
-            class="rs-text"
+            class="rs-call-meta rs-text"
             ref={hint({
               icon: 'call',
               title: 'Звонок «Запуск»',
-              note: 'Начат сегодня в 15:00',
+              note: 'Начат сегодня в 15:00 · запись и расшифровка онлайн',
               rows: [
                 ['Начала', 'Анна'],
                 ['Участники', 'Анна, Марк, Лена, Олег'],
               ],
             })}
           >
-            <i class="rs-rec" />
-            Запуск, 4 участника
+            <i class="rs-rec" aria-hidden="true" />
+            <b>Запуск</b>
+            <span class="rs-call-count">4 участника</span>
+            <time class="rs-call-timer" aria-label="Длительность звонка">
+              {elapsed()}
+            </time>
           </span>
           <Pills
             label="Раскладка звонка"
@@ -78,50 +114,101 @@ export function CallScene() {
             onPick={setLayout}
           />
         </div>
-        <div class="rs-call-grid" data-layout={layout()}>
+        <div
+          class="rs-call-grid"
+          data-layout={screen() ? 'speaker' : layout()}
+          data-screen={screen()}
+        >
+          <Show when={screen()}>
+            <div
+              class="rs-call-screen"
+              role="img"
+              aria-label="Показ экрана: План запуска Q1"
+              ref={hint({
+                icon: 'doc',
+                title: 'Показ экрана',
+                note: 'Анна показывает документ «План запуска Q1»',
+              })}
+            >
+              <div class="rs-call-screen-bar">
+                <i class="rs-rec" aria-hidden="true" />
+                <span>Экран · Анна — План запуска Q1</span>
+              </div>
+              <div class="rs-call-screen-doc" aria-hidden="true">
+                <strong />
+                <span />
+                <span />
+                <div class="rs-call-screen-grid">
+                  <b />
+                  <b />
+                  <b />
+                </div>
+                <span />
+              </div>
+            </div>
+          </Show>
           <For each={GRID}>
-            {(person) => (
-              <div
-                class="rs-cam"
-                data-tone={PEOPLE[person].tone}
-                data-speaks={speaker() === person}
-                data-off={person === 'anna' && !cam()}
-                ref={hint(() => ({
-                  who: person,
-                  title: PEOPLE[person].name,
-                  online: true,
-                  note: speaker() === person ? 'Говорит сейчас' : 'Слушает',
-                  rows: [
-                    [
-                      'Микрофон',
-                      person !== 'anna' || mic() ? 'включён' : 'выключен',
+            {(person) => {
+              const speaking = () => speaker() === person && !isMuted(person);
+              return (
+                <div
+                  class="rs-cam"
+                  data-tone={PEOPLE[person].tone}
+                  data-speaks={speaker() === person}
+                  data-active={speaking()}
+                  data-off={person === 'anna' && !cam()}
+                  ref={hint(() => ({
+                    who: person,
+                    title: PEOPLE[person].name,
+                    online: true,
+                    note: `${ROLES[person]} · ${speaking() ? 'говорит сейчас' : 'слушает'}`,
+                    rows: [
+                      ['Микрофон', !isMuted(person) ? 'включён' : 'выключен'],
+                      [
+                        'Камера',
+                        person !== 'anna' || cam() ? 'включена' : 'выключена',
+                      ],
+                      ['В звонке', 'с 15:00'],
                     ],
-                    [
-                      'Камера',
-                      person !== 'anna' || cam() ? 'включена' : 'выключена',
-                    ],
-                    ['В звонке', 'с 15:00'],
-                  ],
-                }))}
-              >
-                <Camera person={person} />
-                <span>
-                  {PEOPLE[person].name}
-                  <Show
-                    when={person !== 'anna' || mic()}
-                    fallback={
-                      <MicOff width="11" height="11" aria-hidden="true" />
-                    }
-                  >
-                    <span class="rs-wave" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
+                  }))}
+                >
+                  <Camera person={person} />
+                  <Show when={speaking()}>
+                    <span class="rs-cam-live" aria-hidden="true">
+                      Говорит
                     </span>
                   </Show>
-                </span>
-              </div>
-            )}
+                  <div class="rs-cam-badge">
+                    <div class="rs-cam-id">
+                      <b>{PEOPLE[person].name}</b>
+                      <small>{ROLES[person]}</small>
+                    </div>
+                    <Show
+                      when={!isMuted(person)}
+                      fallback={
+                        <MicOff
+                          class="rs-cam-muted"
+                          width="12"
+                          height="12"
+                          aria-hidden="true"
+                        />
+                      }
+                    >
+                      <span
+                        class="rs-wave"
+                        data-active={speaking()}
+                        aria-hidden="true"
+                      >
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </Show>
+                  </div>
+                </div>
+              );
+            }}
           </For>
         </div>
         <div class="rs-call-bar">
@@ -151,6 +238,7 @@ export function CallScene() {
           </button>
           <button
             type="button"
+            class="rs-call-share"
             aria-pressed={screen()}
             aria-label="Показ экрана"
             onClick={() => setScreen(!screen())}
@@ -166,46 +254,87 @@ export function CallScene() {
         </div>
       </div>
       <div class="rs-call-text">
-        <p>
-          Расшифровка идёт
-          <Show when={!OPEN.callNotes}>
-            <span class="rx-soon">Скоро</span>
-          </Show>
-        </p>
+        <div class="rs-call-tx-head">
+          <span>Онлайн-расшифровка</span>
+          <span class="rs-live-pill" aria-label="Живая расшифровка на русском">
+            <i class="rs-rec" aria-hidden="true" />
+            LIVE · RU
+          </span>
+        </div>
         <For each={TALK}>
           {(line, index) => (
             <Fold open={scene.step() >= index()}>
               <div
                 class="rs-line rs-text"
+                data-active={scene.step() === index()}
                 ref={hint({
                   who: line.who,
                   title: PEOPLE[line.who].name,
-                  note: `Реплика в 15:0${index() + 1}, минута ${index() + 1}`,
+                  note: `${ROLES[line.who]} · ${line.time}`,
                 })}
               >
                 <Avatar person={line.who} doing="в звонке" />
-                <span>
-                  <b>{PEOPLE[line.who].name}</b> {line.text}
-                </span>
+                <div class="rs-line-body">
+                  <div class="rs-line-meta">
+                    <b>{PEOPLE[line.who].name}</b>
+                    <time>{line.time}</time>
+                  </div>
+                  <p>
+                    {line.text}
+                    <Show when={scene.step() === index() && isStreaming()}>
+                      <i class="rs-cursor" aria-hidden="true" />
+                    </Show>
+                  </p>
+                </div>
               </div>
             </Fold>
           )}
         </For>
-        <Fold open={scene.step() >= TALK.length}>
+        <Fold open={scene.step() >= TALK.length} class="rs-call-summary-fold">
           <div
-            class="rs-line rs-line-agent"
+            class="rs-call-summary"
             ref={hint({
               who: 'agent',
-              title: 'Агент',
-              note: 'Записал в 15:05',
-              rows: [['Задачи', 'сроки: Марк, цены: Олег']],
+              title: 'Агент Rox',
+              note: 'Обновил сводку и задачи в 15:05',
+              rows: [
+                ['Решение', 'Запуск → 14 января'],
+                ['Задачи', 'сроки: Марк, цены: Олег'],
+              ],
             })}
           >
-            <AgentAvatar doing="Слушает звонок" />
-            <span>
-              Слышу расшифровку. Записал две задачи: сроки на Марка, цены на
-              Олега.
-            </span>
+            <div class="rs-summary-head">
+              <AgentAvatar doing="Ведёт итоги звонка" />
+              <div>
+                <b>ИИ-итоги</b>
+                <small>Обновляется онлайн · 15:05</small>
+              </div>
+            </div>
+            <div class="rs-summary-decision">
+              <small>Решение</small>
+              <span>Запуск → 14 января</span>
+            </div>
+            <ul class="rs-summary-tasks">
+              <For each={ACTION_ITEMS}>
+                {(item) => (
+                  <li>
+                    <span class="rs-summary-check" aria-hidden="true">
+                      <Check width="10" height="10" />
+                    </span>
+                    <span class="rs-summary-task-text">
+                      {item.title} ·{' '}
+                      <span
+                        class="rs-summary-owner"
+                        data-tone={PEOPLE[item.who].tone}
+                      >
+                        {item.owner}
+                      </span>{' '}
+                      · <small>{item.due}</small>
+                    </span>
+                  </li>
+                )}
+              </For>
+            </ul>
           </div>
         </Fold>
       </div>

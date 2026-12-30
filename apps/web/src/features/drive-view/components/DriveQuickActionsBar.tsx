@@ -71,9 +71,9 @@ export function DriveQuickActionsBar(props: DriveQuickActionsBarProps) {
               type="button"
               data-quick-action={action.id}
               onClick={() => action.onClick(props)}
-              class="group flex items-center gap-2.5 rounded-xl border border-edge-muted bg-transparent px-3 py-2.5 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+              class="group flex items-center gap-2.5 rounded-xl border border-card-line bg-card-fill px-3 py-2.5 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
             >
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-edge-muted text-ink-muted transition-colors group-hover:text-ink">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-card-line bg-card-fill text-ink-muted transition-colors group-hover:text-ink">
                 <Icon aria-hidden={true} class="size-4" />
               </span>
               <span class="flex min-w-0 flex-col">

@@ -368,6 +368,7 @@ async fn main() -> anyhow::Result<()> {
     // drain below covers them.
     let engine = email_service::composition::imap_engine(
         &config,
+        auth_service_client.clone(),
         Arc::new(email_service::outbound::imap_notifier::InProcessImapNotifier::new(db.clone())),
         worker_tracker.clone(),
         worker_cancellation_token.clone(),

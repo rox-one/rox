@@ -25,17 +25,29 @@ export const DESKTOP_DOWNLOAD_URLS = {
 
 export const DESKTOP_PLATFORM_DETAILS: Record<
   DesktopPlatform,
-  { label: string; requirement: string }
+  {
+    label: string;
+    /** The visitor's computer, as a button names it. */
+    visitor: string;
+    requirement?: string;
+    /** What to do on a computer of this system the file does not run on. */
+    otherwise?: string;
+  }
 > = {
   macos: {
     label: 'Mac',
-    requirement: 'Mac с процессором Apple (M1 или новее), macOS 14 или новее',
+    visitor: 'Mac с Apple Silicon',
   },
   windows: {
     label: 'Windows',
+    visitor: 'Windows',
     requirement: 'Windows 10 или 11, 64-разрядная, процессор Intel или AMD',
   },
-  linux: { label: 'Linux', requirement: 'AppImage для x86_64' },
+  linux: {
+    label: 'Linux',
+    visitor: 'Linux',
+    requirement: 'AppImage для x86_64',
+  },
 };
 
 export type InstallerFile = {
@@ -84,6 +96,41 @@ export function detectVisitorPlatform(
   if (/macintosh|mac os x/i.test(userAgent)) return 'macos';
   if (/windows/i.test(userAgent)) return 'windows';
   if (/linux/i.test(userAgent)) return 'linux';
+  return undefined;
+}
+
+/** The published installer for the computer in front of the visitor, if any. */
+export function visitorInstaller(
+  installers: readonly DesktopPlatform[] = publishedInstallers()
+): DesktopPlatform | undefined {
+  // The styles hide the files from such a device (`.rx-computer-only`).
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches)
+    return undefined;
+  const visitor = detectVisitorPlatform(
+    navigator.userAgent,
+    navigator.maxTouchPoints
+  );
+  return installers.find((name) => name === visitor);
+}
+
+/** The page opens at once; a request older than this belongs to a visit that
+    never reached it. */
+const ASKED_FOR_MS = 15_000;
+
+let asked: { platform: DesktopPlatform; at: number } | undefined;
+
+/** Has the download page start this file when it opens. */
+export function askForInstaller(platform: DesktopPlatform | undefined) {
+  asked = platform && { platform, at: Date.now() };
+}
+
+/** The file asked for on the way here. It is given once, so coming back to the
+    page does not start it again. */
+export function takeAskedInstaller(): DesktopPlatform | undefined {
+  const request = asked;
+  asked = undefined;
+  if (request && Date.now() - request.at < ASKED_FOR_MS)
+    return request.platform;
   return undefined;
 }
 

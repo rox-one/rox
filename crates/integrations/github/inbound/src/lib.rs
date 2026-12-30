@@ -86,6 +86,10 @@ impl axum::response::IntoResponse for GithubApiError {
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "too many pull requests requested".into(),
             ),
+            github_core::models::GithubError::InvalidIssueSearch => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid repositories for an issue search".into(),
+            ),
             github_core::models::GithubError::Upstream(error) => {
                 return <upstream_error::UpstreamError as IntoResponse>::into_response(error);
             }

@@ -12,3 +12,6 @@ messenger.
   token derived from the webhook, because registering again keeps the first token.
 - Lark is read chat by chat; its cursor is a JSON object of milliseconds by group.
 - Lock order: account, chat, child rows.
+
+- Mattermost has only an unregistered, read-only connection preflight. It is not
+  an available provider; see the [communications preparation](../../../../docs/integrations/communications-preparation.md).

@@ -1,4 +1,5 @@
 mod account;
+mod direct;
 mod gemini_usage;
 mod review;
 mod tracking;

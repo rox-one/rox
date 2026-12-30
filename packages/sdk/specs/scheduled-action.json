@@ -807,7 +807,7 @@
     "/scheduled-actions/initiative/bots/{bot_id}": {
       "get": {
         "tags": ["scheduled actions"],
-        "summary": "Whether one of the user's bots looks through their services each working\nmorning and proposes things in its chat.",
+        "summary": "Whether one of the user's bots looks through their services on its own and\nproposes things in its chat, when it looks and what it may bring.",
         "operationId": "get_bot_initiative",
         "parameters": [
           {
@@ -855,7 +855,7 @@
       },
       "put": {
         "tags": ["scheduled actions"],
-        "summary": "Let one of the user's bots look for things to propose, or stop it.",
+        "summary": "Let one of the user's bots look for things to propose, say when and which,\nor stop it.",
         "operationId": "set_bot_initiative",
         "parameters": [
           {
@@ -872,7 +872,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetInitiative"
+                "$ref": "#/components/schemas/InitiativeChange"
               }
             }
           },
@@ -890,7 +890,7 @@
             }
           },
           "400": {
-            "description": "",
+            "description": "The settings don't fit together",
             "content": {
               "text/plain": {
                 "schema": {
@@ -910,7 +910,7 @@
             }
           },
           "403": {
-            "description": "A program asked to turn it on; only the owner may",
+            "description": "A program asked to turn it on or change its plan; only the owner may",
             "content": {
               "text/plain": {
                 "schema": {
@@ -7065,25 +7065,139 @@
         }
       },
       "Initiative": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InitiativePlan",
+            "description": "When it looks and what it may bring."
+          },
+          {
+            "type": "object",
+            "required": ["enabled"],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Its owner has it on."
+              },
+              "lastDay": {
+                "type": ["string", "null"],
+                "format": "date",
+                "description": "The owner's day it last looked on by its schedule."
+              },
+              "lastProposedAt": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "When it last posted proposals."
+              }
+            }
+          }
+        ],
+        "description": "Whether a bot brings proposals, when and which, and what it did."
+      },
+      "InitiativeChange": {
         "type": "object",
-        "description": "Whether a bot brings proposals, and what it did.",
+        "description": "A change to a bot's initiative. What is left out stays as it is.",
         "required": ["enabled"],
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Its owner has it on."
+            "description": "Whether the bot looks for things to propose."
           },
-          "lastDay": {
-            "type": ["string", "null"],
-            "format": "date",
-            "description": "The owner's day it last looked on."
+          "eventLooksADay": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The most looks after events in a day, 1 to 10.",
+            "minimum": 0
           },
-          "lastProposedAt": {
-            "type": ["string", "null"],
-            "format": "date-time",
-            "description": "When it last posted proposals."
+          "fromHour": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The hour the owner's day starts, 0 to 23 in their time zone.",
+            "minimum": 0
+          },
+          "kinds": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/ProposalKind"
+            },
+            "description": "What it may bring, at least one."
+          },
+          "onEvents": {
+            "type": ["boolean", "null"],
+            "description": "Whether it looks after something reached the owner."
+          },
+          "onSchedule": {
+            "type": ["boolean", "null"],
+            "description": "Whether it looks once a day, when the owner's day starts."
+          },
+          "untilHour": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The hour from which it writes nothing more that day, up to 24.",
+            "minimum": 0
+          },
+          "weekends": {
+            "type": ["boolean", "null"],
+            "description": "Whether it also writes on Saturdays and Sundays."
+          }
+        },
+        "additionalProperties": false
+      },
+      "InitiativePlan": {
+        "type": "object",
+        "description": "When a bot looks and what it may bring.",
+        "required": [
+          "onSchedule",
+          "onEvents",
+          "kinds",
+          "fromHour",
+          "untilHour",
+          "weekends",
+          "eventLooksADay"
+        ],
+        "properties": {
+          "eventLooksADay": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The most looks after events in a day, 1 to 10.",
+            "minimum": 0
+          },
+          "fromHour": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The hour the owner's day starts, 0 to 23 in their time zone. The daily\nlook starts then, and nothing is written before.",
+            "minimum": 0
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalKind"
+            },
+            "description": "What it may bring, at least one."
+          },
+          "onEvents": {
+            "type": "boolean",
+            "description": "It looks after something reached the owner."
+          },
+          "onSchedule": {
+            "type": "boolean",
+            "description": "It looks once a day, when the owner's day starts."
+          },
+          "untilHour": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The hour from which it writes nothing more that day, up to 24.",
+            "minimum": 0
+          },
+          "weekends": {
+            "type": "boolean",
+            "description": "Whether it also writes on Saturdays and Sundays."
           }
         }
+      },
+      "ProposalKind": {
+        "type": "string",
+        "description": "What a bot can bring its owner.",
+        "enum": ["scenario", "automation", "collection", "brief", "insight"]
       },
       "ItemKind": {
         "type": "string",
@@ -7722,6 +7836,26 @@
                 "type": "string",
                 "format": "uuid",
                 "description": "The routine."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Let the bot's browser visit a site.",
+            "required": [
+              "site",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "allow_site"
+                ]
+              },
+              "site": {
+                "type": "string",
+                "description": "The site, with everything under it."
               }
             }
           }
@@ -9368,18 +9502,6 @@
       "SdkFingerprint": {
         "type": "string",
         "description": "Identifies the SDK API code was type-checked against: its version and a\nhash of its declarations, e.g. `0.2.2+18cc1c19c35c`."
-      },
-      "SetInitiative": {
-        "type": "object",
-        "description": "Turns a bot's initiative on or off.",
-        "required": ["enabled"],
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the bot looks for things to propose."
-          }
-        },
-        "additionalProperties": false
       },
       "SetScheduledActionEnabled": {
         "type": "object",

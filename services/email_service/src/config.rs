@@ -43,6 +43,9 @@ maybe_env_vars! {
 #[derive(rox_config::RoxConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    /// Allow new Yandex mailbox OAuth verifications and completion, after every reader is upgraded.
+    #[rox_config_default(false)]
+    pub yandex_mail_oauth_enrollment_enabled: bool,
     /// Admit new Outlook mailboxes; reconnects remain available while paused.
     #[rox_config_default(false)]
     pub outlook_connections_enabled: bool,

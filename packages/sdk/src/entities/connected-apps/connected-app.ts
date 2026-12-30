@@ -22,7 +22,7 @@ export type ConnectedToolResult = {
 
 /**
  * An app the session's agent was given: one the user connected through
- * Macro Connect (Slack, Linear, GitHub, Notion, Gmail, ...) or a custom MCP
+ * Rox Connect (Slack, Linear, GitHub, Notion, ...) or a custom MCP
  * server they added. Read its tools, then call one.
  */
 export class ConnectedApp {
@@ -188,7 +188,7 @@ export class ConnectedTool {
    * or whose connection expired, answers with `isError` and text telling you
    * what to say to the user, including any connect markup to put in your
    * reply verbatim. Throws when the app is still rate limiting the account
-   * after Macro paced and retried the call; the call did not run.
+   * after Rox paced and retried the call; the call did not run.
    *
    * @destructive
    * @openworld

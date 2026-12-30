@@ -25,6 +25,7 @@ pub(crate) fn router() -> Router<ApiContext> {
         .route("/suggestion", get(suggestion))
         .route("/imap/discover", post(discover))
         .route("/imap", post(connect))
+        .route("/imap/yandex/finish", post(finish_yandex))
         .route(
             "/{link_id}/imap/settings",
             get(super::imap_settings::get_settings).patch(super::imap_settings::update_settings),
@@ -246,6 +247,45 @@ pub(crate) async fn connect(
             user.rox_user_id.clone(),
             &user.user_context.fusion_user_id.to_string(),
             input,
+        )
+        .await?;
+    Ok(Json(ImapConnectResponse { link_id }))
+}
+
+/// A callback completion proof, never the provider's bearer token.
+#[derive(serde::Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct YandexFinishRequest {
+    request_id: Uuid,
+    #[schema(value_type = String)]
+    completion_token: email_core::inbox_link_completion::LinkCompletionToken,
+}
+
+#[utoipa::path(post,path="/email/links/imap/yandex/finish",operation_id="imap_yandex_finish",
+    request_body=YandexFinishRequest,
+    responses((status=200,body=ImapConnectResponse),(status=400,body=ImapConnectionErrorResponse),
+        (status=401,body=shared_types::response::ErrorResponse),(status=402,body=ImapConnectionErrorResponse),
+        (status=403,body=ImapConnectionErrorResponse),(status=409,body=ImapConnectionErrorResponse),
+        (status=503,body=ImapConnectionErrorResponse)))]
+#[tracing::instrument(skip_all, err)]
+pub(crate) async fn finish_yandex(
+    State(ctx): State<ApiContext>,
+    authorization: RoxAuthorizationExtractor<AuthorizationService, AccountHolderOrInternal>,
+    headers: HeaderMap,
+    Json(input): Json<YandexFinishRequest>,
+) -> Result<Json<ImapConnectResponse>, ConnectionError> {
+    let user = authorization.authorization.user;
+    authorize_connection_principal(&user.origin, user.attribution(), &headers)?;
+    if !ctx.config.yandex_mail_oauth_enrollment_enabled {
+        return Err(ImapConnectionError::Disabled.into());
+    }
+    let link_id = ctx
+        .imap_connections
+        .finish_yandex(
+            user.rox_user_id.clone(),
+            &user.user_context.fusion_user_id.to_string(),
+            input.request_id,
+            &input.completion_token,
         )
         .await?;
     Ok(Json(ImapConnectResponse { link_id }))

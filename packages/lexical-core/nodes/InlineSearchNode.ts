@@ -37,6 +37,7 @@ export enum InlineSearchNodesType {
   Actions = '/',
   Snippets = ';',
   Tags = '#',
+  Skills = '$',
 }
 
 export const SEARCH_NODE_TYPE_VALUES = {
@@ -45,6 +46,7 @@ export const SEARCH_NODE_TYPE_VALUES = {
   [InlineSearchNodesType.Actions]: '//',
   [InlineSearchNodesType.Snippets]: ';;',
   [InlineSearchNodesType.Tags]: '##',
+  [InlineSearchNodesType.Skills]: '$$',
 };
 
 /**
@@ -111,7 +113,7 @@ export function validTriggerPosition(
   });
 }
 
-const CLEAN_REGEX = /^[@:\/;#]/g; // Matches menu triggers to clean the search term.
+const CLEAN_REGEX = /^[@:\/;#$]/g; // Matches menu triggers to clean the search term.
 
 /**
  * While a keyboard composes a word, Lexical keeps a zero-width space in the

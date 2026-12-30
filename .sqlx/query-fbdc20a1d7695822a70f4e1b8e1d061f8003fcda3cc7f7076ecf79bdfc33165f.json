@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT photo_url AS \"text!\" FROM email_address_book_sources WHERE photo_url IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "fbdc20a1d7695822a70f4e1b8e1d061f8003fcda3cc7f7076ecf79bdfc33165f"
+}

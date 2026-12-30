@@ -600,3 +600,48 @@ async fn a_frontmatter_update_appends_a_revision_with_the_same_body() {
     assert_eq!(updated.latest_content_sha256, created.latest_content_sha256);
     assert_eq!(updated.latest_frontmatter_json["owner"], "ops");
 }
+
+#[test]
+fn starter_catalog_has_unique_slugs_uuids_and_verified_digests() {
+    let seeds = crate::starter_catalog::builtin_starter_skills();
+    assert!(
+        seeds.len() >= 30,
+        "expected at least 30 starter skills, got {}",
+        seeds.len()
+    );
+
+    let mut slugs = std::collections::HashSet::new();
+    let mut skill_ids = std::collections::HashSet::new();
+    let mut revision_ids = std::collections::HashSet::new();
+
+    for seed in &seeds {
+        assert!(
+            slugs.insert(seed.slug.as_str()),
+            "duplicate starter skill slug: {}",
+            seed.slug
+        );
+        assert!(
+            skill_ids.insert(seed.skill_id),
+            "duplicate starter skill UUID for slug {}",
+            seed.slug
+        );
+        assert!(
+            revision_ids.insert(seed.revision_id),
+            "duplicate starter revision UUID for slug {}",
+            seed.slug
+        );
+        assert_eq!(
+            seed.content_sha256,
+            compute_markdown_sha256(&seed.markdown_body),
+            "SHA-256 mismatch for starter skill {}",
+            seed.slug
+        );
+    }
+
+    for harness in ["omp", "agy", "codex"] {
+        assert!(
+            seeds.iter().any(|s| s.tags.iter().any(|t| t == harness)),
+            "expected at least one starter skill tagged with {harness}"
+        );
+    }
+}

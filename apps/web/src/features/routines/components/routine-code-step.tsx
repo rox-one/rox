@@ -141,7 +141,7 @@ export function CodeStepBody(props: {
         <div class="grid min-w-0 gap-1.5">
           <pre
             aria-label={t('routinesUi.code')}
-            class="max-h-80 min-w-0 select-text select-children overflow-auto rounded-xl border border-edge-frame bg-control px-3 py-2 font-mono text-xs leading-relaxed text-ink"
+            class="max-h-80 min-w-0 select-text select-children overflow-auto rounded-xl border border-(color:--card-line,var(--color-edge-frame)) bg-(--card-fill,var(--color-control)) px-3 py-2 font-mono text-xs leading-relaxed text-ink"
           >
             <code>{props.step.source}</code>
           </pre>

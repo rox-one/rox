@@ -12,6 +12,10 @@ pub const TRASH_RETENTION: TimeDelta = TimeDelta::days(30);
 /// How long an unfinished sign-in or mailbox link is kept.
 pub const LINK_ATTEMPT_RETENTION: TimeDelta = TimeDelta::hours(24);
 
+/// How long a stored picture nothing uses is kept. An email or contact is
+/// stored only after it was handed the file, and may be retried for hours.
+pub const UNUSED_PICTURE_GRACE: TimeDelta = TimeDelta::days(1);
+
 /// One kind of data the program clears.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, ValueEnum, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -31,6 +35,8 @@ pub enum Job {
     /// Stored copies of email attachments whose email is gone; the email
     /// workers erase them.
     EmailAttachments,
+    /// Stored pictures of emails and contact photos that nothing uses.
+    EmailPictures,
 }
 
 /// Whether a run only looks or also erases.
@@ -94,7 +100,7 @@ pub struct Due {
 pub struct Erased {
     /// Erased by this program.
     pub erased: u64,
-    /// Handed to the service that erases them.
+    /// Handed to the service that erases them, or made ready for a later run.
     pub queued: u64,
     /// Items that failed and stay for the next run.
     pub failed: Vec<String>,

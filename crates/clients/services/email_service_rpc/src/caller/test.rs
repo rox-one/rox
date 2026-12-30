@@ -54,6 +54,10 @@ fn every_rpc_has_a_caller_and_only_the_named_ones_are_allowed() {
         vec![CallerService::AgentHarnessService]
     );
     assert_eq!(
+        allowed(Rpc::YandexMailConsentVerify),
+        vec![CallerService::AuthenticationService]
+    );
+    assert_eq!(
         allowed(Rpc::DraftRepliesDraftAhead),
         vec![CallerService::EmailService]
     );

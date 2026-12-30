@@ -172,7 +172,7 @@ export function BookingDetailsDialog(props: {
           <Show when={confirmCancel() && manageable()}>
             <div
               ref={confirmation}
-              class="flex flex-col gap-4 rounded-xl border border-edge-muted bg-surface-1 p-4"
+              class="flex flex-col gap-4 rounded-xl border border-card-line bg-(--card-fill,var(--color-surface-1)) p-4"
             >
               <div class="text-sm">
                 <p id={confirmationTitleId} class="font-medium">

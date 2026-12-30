@@ -46,7 +46,7 @@ function HelpCard(props: {
   return (
     <section
       aria-labelledby={titleId}
-      class="grid min-w-0 gap-3 rounded-xl border border-edge bg-surface px-4 py-3"
+      class="grid min-w-0 gap-3 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-4 py-3"
     >
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <h3
@@ -91,7 +91,7 @@ function HelpEnded(props: { request: HelpRequest; onDismiss(): void }) {
   return (
     <section
       aria-label={t('botBrowser.requestEnded')}
-      class="flex min-w-0 items-center gap-2 rounded-xl border border-edge bg-surface py-1.5 pr-1.5 pl-3 text-sm"
+      class="flex min-w-0 items-center gap-2 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) py-1.5 pr-1.5 pl-3 text-sm"
     >
       <Show
         when={props.request.status === 'completed'}
@@ -139,7 +139,7 @@ function LiveRow(props: {
   return (
     <section
       aria-label={t('botBrowser.title', { name: props.botName })}
-      class="grid min-w-0 gap-1 rounded-xl border border-edge bg-surface py-1.5 pr-1.5 pl-3"
+      class="grid min-w-0 gap-1 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) py-1.5 pr-1.5 pl-3"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
         <GlobeIcon class="size-4 shrink-0 text-ink-muted" />

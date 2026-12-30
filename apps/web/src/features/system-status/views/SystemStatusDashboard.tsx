@@ -65,7 +65,7 @@ export function SystemStatusDashboard() {
 
 function Gate(props: { body: string }) {
   return (
-    <div class="flex flex-col gap-1 rounded-xl border border-edge p-6">
+    <div class="flex flex-col gap-1 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill p-6">
       <h2 class="text-base font-semibold">Rox staff only</h2>
       <p class="text-sm text-ink-muted">{props.body}</p>
     </div>
@@ -144,7 +144,7 @@ function SetStatusForm() {
   return (
     <Section title="Set status">
       <form
-        class="flex flex-col gap-4 rounded-xl border border-edge p-5"
+        class="flex flex-col gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (canSubmit()) setConfirming(true);
@@ -239,7 +239,7 @@ function History() {
           </p>
         </Match>
         <Match when={updates().length > 0}>
-          <ul class="flex flex-col divide-y divide-edge-muted rounded-xl border border-edge">
+          <ul class="flex flex-col divide-y divide-edge-muted rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill">
             <For each={updates()}>
               {(update) => (
                 <li class="flex flex-col gap-1 px-4 py-3 text-sm">
@@ -288,7 +288,7 @@ function ApiDocs() {
           auth), and <code>GET {endpoint}/history</code> the recent updates.
         </p>
         <div class="relative">
-          <pre class="overflow-x-auto rounded-lg border border-edge bg-ink/[0.03] p-3 pr-12 text-xs text-ink">
+          <pre class="overflow-x-auto rounded-lg border border-(color:--card-line,var(--color-edge)) bg-card-fill mercury:bg-ink/[0.03] p-3 pr-12 text-xs text-ink">
             {example()}
           </pre>
           <CopyButton

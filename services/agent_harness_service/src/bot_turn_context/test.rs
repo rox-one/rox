@@ -254,3 +254,16 @@ fn a_run_is_named_by_what_started_it() {
         assert_eq!(run_kind(run, &origin), kind);
     }
 }
+
+#[tokio::test(start_paused = true)]
+async fn slow_or_failed_apps_do_not_cost_the_turn_its_mailboxes() {
+    assert_eq!(in_time(async { Ok::<_, &str>(7) }).await, Some(7));
+    assert_eq!(in_time(async { Err::<u8, _>("refused") }).await, None);
+
+    let started = tokio::time::Instant::now();
+    assert_eq!(
+        in_time(std::future::pending::<Result<u8, &str>>()).await,
+        None
+    );
+    assert!(started.elapsed() < PART_DEADLINE);
+}

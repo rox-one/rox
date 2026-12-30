@@ -15,16 +15,16 @@ export function TeamSetup(props: {
       <header class="flex w-full flex-col items-center text-center">
         <h1
           tabindex="-1"
-          class="whitespace-nowrap font-[Roboto_Slab_Variable] text-[clamp(1.75rem,8vw,3rem)] font-[315] leading-[1.12] tracking-tight outline-none"
+          class="font-[Roboto_Slab_Variable] text-[clamp(1.75rem,8vw,3rem)] font-[315] leading-[1.12] tracking-tight outline-none [text-wrap:balance] sm:whitespace-nowrap"
         >
           {props.title ?? 'Соберите команду.'}
         </h1>
-        <h2 class="mt-6 max-w-[440px] text-sm font-normal leading-6 text-ink-muted text-balance sm:text-[15px]">
+        <h2 class="mt-5 max-w-[440px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted text-balance sm:mt-6 sm:text-[15px]">
           {props.subtitle ??
             'Соберите команду в одном рабочем пространстве. Выберите бесплатный план — без оплаты.'}
         </h2>
       </header>
-      <div class="mt-9 w-full">{props.children}</div>
+      <div class="mt-8 w-full sm:mt-9">{props.children}</div>
     </section>
   );
 }
@@ -51,6 +51,8 @@ export function TeamSetupFields(props: {
         Название организации
         <FormInput
           id={`${props.id}-name`}
+          autoComplete="organization"
+          enterKeyHint="next"
           placeholder="Например, Rox Studio"
           value={props.name}
           onInput={props.onNameChange}
@@ -103,6 +105,11 @@ export function InviteEmailList(props: {
                 id={`${props.id}-${rowId()}-${index}`}
                 label={`${props.person} ${index + 1} email`}
                 type="email"
+                autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="next"
                 placeholder={props.placeholder}
                 value={email()}
                 invalid={!!email().trim() && !isPlausibleEmail(email())}
@@ -112,7 +119,7 @@ export function InviteEmailList(props: {
                 <button
                   type="button"
                   aria-label={`Don't invite ${email().trim()}`}
-                  class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-extra-muted hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                  class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-extra-muted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none"
                   onClick={() => props.onRemoveEmail(index)}
                 >
                   <XIcon class="size-4" aria-hidden="true" />
@@ -124,7 +131,7 @@ export function InviteEmailList(props: {
       </div>
       <button
         type="button"
-        class="-mt-3 flex self-center items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40"
+        class="-mt-3 flex self-center items-center gap-2 rounded-full border border-transparent px-3.5 py-2 text-sm text-ink-muted transition-colors duration-150 hover:border-edge-muted hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-40 motion-reduce:transition-none"
         disabled={props.emails.length >= PREFILL_CAP + 1}
         onClick={() => {
           props.onAddEmail();

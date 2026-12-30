@@ -151,7 +151,7 @@ export class AgentMailMessage extends RoxEntity<MailMessage> {
 
   /**
    * Snapshot this message for a card in `channel`, a channel the agent is
-   * in: Macro reads the message from the agent's own mailbox and keeps its
+   * in: Rox reads the message from the agent's own mailbox and keeps its
    * subject, sender, recipients, date, a 280-character excerpt and its
    * attachment count, which the channel's members can read. Taking it again
    * for the same channel answers the snapshot taken before.

@@ -1,27 +1,33 @@
 /* The home page only; what it shares with the product pages is in page.css. */
-/* The opening is short, so the first cards start on the first screen. */
+/* Generous, calm opening with clear Inter Light hierarchy. */
 .rx-home .rx-hero {
   gap: 18px;
-  padding-block: clamp(28px, 3.2vw, 46px) clamp(28px, 2.8vw, 40px);
+  padding-block: clamp(32px, 4.2vw, 56px) clamp(24px, 2.8vw, 36px);
 }
 .rx-home .rx-hero h1 {
-  font-size: clamp(36px, 4.7vw, 64px);
+  font-size: clamp(2.15rem, 1.15rem + 2.75vw, 3.75rem);
 }
 .rx-home .rx-hero > p {
-  max-width: 600px;
+  max-width: 620px;
 }
 .rx-home-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  padding-top: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rx-home-actions {
+    align-content: start;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .rx-home-actions {
     animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
   }
   @supports (animation-timeline: view()) {
-    :is(.rx-graph-text, .rx-linked, .rx-dev) {
+    :is(.rx-linked, .rx-point, .rx-model, .rx-dev, .rx-code) {
       animation: rx-rise linear backwards;
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
@@ -30,22 +36,11 @@
 }
 
 /* ---- Modules ---- */
-/* Every other card takes one of the four tones, so a row never has two. */
-.rx-home .rx-tile:is([data-kind="agent"], [data-kind="database"]) {
-  --rx-tile: color-mix(in srgb, var(--rx-mail) var(--rx-tint), var(--rx-card));
-}
-.rx-home .rx-tile:is([data-kind="task"], [data-kind="form"]) {
-  --rx-tile: color-mix(in srgb, var(--rx-task) var(--rx-tint), var(--rx-card));
-}
-.rx-home .rx-tile:is([data-kind="drive"], [data-kind="canvas"]) {
-  --rx-tile: color-mix(in srgb, var(--rx-call) var(--rx-tint), var(--rx-card));
-}
-.rx-home .rx-tile:is([data-kind="chat"], [data-kind="note"]) {
-  --rx-tile: color-mix(in srgb, var(--rx-doc) var(--rx-tint), var(--rx-card));
-}
+/* Unified calm card surface so the live product scenes stand out. */
 /* Below these widths a card keeps the full row that page.css gives it. */
 @media (min-width: 1024px) {
-  .rx-home .rx-tile:is([data-kind="chat"], [data-kind="task"]) {
+  .rx-home
+    .rx-tile:is([data-kind="chat"], [data-kind="task"], [data-kind="canvas"]) {
     grid-column: 1 / -1;
   }
   .rx-home .rx-tile:is([data-kind="call"], [data-kind="note"]) {
@@ -54,180 +49,308 @@
   .rx-home .rx-tile:is([data-kind="drive"], [data-kind="doc"]) {
     grid-column: span 5;
   }
-  .rx-home .rx-tile:is(
-      [data-kind="table"],
-      [data-kind="canvas"],
-      [data-kind="calendar"],
-      [data-kind="form"]
-    ) {
-    grid-column: span 4;
-  }
   .rx-home .rx-tile[data-kind="routine"] {
-    grid-column: span 8;
+    grid-column: span 7;
+  }
+  .rx-home .rx-tile[data-kind="form"] {
+    grid-column: span 5;
   }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .rx-home .rx-tile:is([data-kind="table"], [data-kind="canvas"]) {
-    grid-column: span 6;
-  }
-}
-
 /* ---- Linked objects ---- */
-.rx-graph {
+/* A chapter below the cards: a heading and cards on the same grid. */
+.rx-chapter {
+  padding-top: clamp(48px, 5.8vw, 84px);
+}
+.rx-chapter-lead {
+  padding-top: 0;
+  padding-bottom: clamp(48px, 5.8vw, 80px);
+}
+.rx-chapter:last-child {
+  padding-bottom: clamp(40px, 4.4vw, 64px);
+}
+.rx-page .rx-chapter > h2 {
+  max-width: 860px;
+  padding-bottom: 24px;
+}
+.rx-quiet {
+  color: var(--rx-muted);
+}
+.rx-points {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 656px;
-  align-items: center;
-  gap: 64px;
-}
-.rx-graph-text {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-.rx-graph-text h2 {
-  margin-bottom: 14px;
-}
-.rx-point {
-  display: flex;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
+.rx-point {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 4px 12px;
+  padding: 22px 24px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
+  background: var(--rx-raised);
+  transition:
+    border-color 220ms ease,
+    transform 460ms var(--rx-ease);
+}
+.rx-point:hover {
+  border-color: var(--rx-line-strong);
+  transform: translateY(-2px);
+}
 .rx-point svg {
-  color: var(--rx-accent);
+  margin-top: 2px;
+  color: var(--rx-vivid);
 }
 .rx-point h3 {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 400;
-  line-height: 22px;
+  line-height: 24px;
+  letter-spacing: -0.015em;
 }
 .rx-point p {
-  margin-top: 4px;
+  grid-column: 2;
   color: var(--rx-muted);
   font-size: 15px;
+  font-weight: 300;
   line-height: 22px;
 }
 .rx-linked {
-  border-radius: 28px;
+  box-sizing: border-box;
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 24px;
+  min-width: 0;
+  padding: 26px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
   background: var(--rx-card);
 }
-.rx-linked-board {
-  position: relative;
-  height: 436px;
+.rx-linked-stories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.rx-linked-lines {
+.rx-linked-stories button {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rx-muted);
+  font: 350 14.5px/20px var(--rx-font);
+  cursor: pointer;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease;
+}
+.rx-linked-stories button:hover {
+  color: var(--rx-ink);
+}
+.rx-linked-stories button[aria-pressed="true"] {
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float);
+  color: var(--rx-ink);
+}
+.rx-linked-chain {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rx-linked-chain li {
+  position: relative;
+}
+/* The link to the next object fills once the work has gone over it. */
+.rx-linked-chain li:not(:last-child)::after {
+  content: "";
   position: absolute;
-  color: var(--rx-mark);
+  top: calc(50% - 1px);
+  left: 100%;
+  width: 26px;
+  height: 2px;
+  background: linear-gradient(var(--rx-vivid) 0 0) no-repeat 0 0 / 0% 100%,
+    color-mix(in srgb, var(--rx-mark) 34%, transparent);
+  transition: background-size 420ms ease;
+}
+.rx-linked-chain li[data-state="past"]::after {
+  background-size: 100% 100%;
 }
 .rx-linked-item {
-  position: absolute;
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 250px;
-  padding: 13px 16px;
-  border-radius: 14px;
-  background: var(--rx-raised);
-  box-shadow: var(--rx-float);
-  font-size: 14px;
-  line-height: 20px;
+  width: 100%;
+  height: 74px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--rx-raised) 58%, transparent);
+  color: var(--rx-ink);
+  font: 400 15px/20px var(--rx-font);
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
   transition:
-    box-shadow 240ms ease,
+    background-color 320ms ease,
+    box-shadow 320ms ease,
     transform 640ms var(--rx-spring);
+}
+.rx-linked-item > span {
+  min-width: 0;
 }
 .rx-linked-item small {
   display: block;
 }
-.rx-linked-item:hover {
-  box-shadow: var(--rx-float), var(--rx-shadow);
-  transform: translateY(-3px);
+.rx-linked-item svg {
+  flex: none;
+  color: var(--linked-tone);
 }
-.rx-linked-rail {
-  stroke-dasharray: 4 6;
-  animation: rx-flow 1.4s linear infinite;
+:is(.rx-linked-chain li, .rx-linked-change)[data-tone="mail"] {
+  --linked-tone: var(--rx-mail);
 }
-/* Code draws the way and moves the dot; without it only the rail shows. */
-.rx-linked-way {
-  stroke: #4f91bc;
+:is(.rx-linked-chain li, .rx-linked-change)[data-tone="task"] {
+  --linked-tone: var(--rx-task);
 }
-.rx-linked-dot {
-  position: absolute;
-  top: -5px;
-  left: -5px;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: #4f91bc;
-  box-shadow: 0 0 0 5px rgb(79 145 188 / 22%);
-  opacity: 0;
+:is(.rx-linked-chain li, .rx-linked-change)[data-tone="call"] {
+  --linked-tone: var(--rx-call);
 }
-.rx-linked-item[data-lit="true"] {
+:is(.rx-linked-chain li, .rx-linked-change)[data-tone="doc"] {
+  --linked-tone: var(--rx-doc);
+}
+.rx-linked-item:hover,
+li[data-state="past"] .rx-linked-item {
+  background: var(--rx-raised);
+}
+li[data-state="now"] .rx-linked-item {
+  background: var(--rx-raised);
   box-shadow:
-    0 0 0 1.5px #4f91bc,
-    0 16px 34px -14px rgb(79 145 188 / 50%);
+    0 0 0 1.5px var(--linked-tone),
+    0 18px 34px -16px color-mix(in srgb, var(--linked-tone) 55%, transparent);
+  transform: translateY(-4px);
 }
-@keyframes rx-flow {
-  to {
-    stroke-dashoffset: -10;
+.rx-linked-time {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--linked-tone);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+li[data-state="now"] .rx-linked-time {
+  animation: rx-linked-time 4600ms linear forwards;
+}
+.rx-linked:is([data-playing="false"], :has(:focus-visible)) .rx-linked-time {
+  animation-play-state: paused;
+}
+@media (hover: hover) {
+  .rx-linked:hover .rx-linked-time {
+    animation-play-state: paused;
   }
 }
-.rx-linked-item[data-kind="mail"] {
-  top: 44px;
-  left: 40px;
+@keyframes rx-linked-time {
+  to {
+    transform: scaleX(1);
+  }
 }
-.rx-linked-item[data-kind="task"] {
-  top: 128px;
-  left: 366px;
+.rx-linked-change {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px;
 }
-.rx-linked-item[data-kind="call"] {
-  top: 236px;
-  left: 40px;
+.rx-linked-change p {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 118px;
+  box-sizing: border-box;
+  padding: 20px 22px;
+  border-radius: 20px;
 }
-.rx-linked-item[data-kind="doc"] {
-  top: 320px;
-  left: 366px;
+.rx-linked-change span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
 }
-.rx-linked-item[data-kind="mail"] svg {
-  color: var(--rx-mail);
+.rx-linked-change svg {
+  margin-top: 4px;
 }
-.rx-linked-item[data-kind="task"] svg {
-  color: var(--rx-task);
+.rx-linked-before {
+  background: color-mix(in srgb, var(--rx-raised) 40%, transparent);
+  color: var(--rx-muted);
 }
-.rx-linked-item[data-kind="call"] svg {
-  color: var(--rx-call);
+.rx-linked-after {
+  background: var(--rx-raised);
+  box-shadow: var(--rx-float);
 }
-.rx-linked-item[data-kind="doc"] svg {
-  color: var(--rx-doc);
+.rx-page .rx-linked-after span {
+  font-size: clamp(18px, 1.7vw, 22px);
+  line-height: 1.32;
+}
+.rx-linked-after svg {
+  color: var(--linked-tone);
 }
 
 /* ---- Developers ---- */
 .rx-dev {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 56px;
   box-sizing: border-box;
-  padding: clamp(32px, 5vw, 72px) clamp(20px, 4.4vw, 64px);
-  border-radius: 28px;
+  display: flex;
+  grid-column: span 5;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 28px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
   background: var(--rx-card);
 }
-.rx-dev-text > p {
-  max-width: 440px;
-  margin-top: 20px;
-  color: var(--rx-muted);
-  font-size: 16px;
-  line-height: 1.5;
+.rx-dev > p {
+  max-width: 400px;
+  font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.3rem);
+  font-weight: 300;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
   text-wrap: pretty;
 }
 .rx-dev-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  padding-top: 28px;
+}
+.rx-dev-actions .rx-button-sdk {
+  background: var(--rx-button);
+  color: var(--rx-button-ink);
+}
+.rx-dev-actions .rx-button-api {
+  border: 1px solid color-mix(in srgb, var(--rx-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--rx-accent) 10%, var(--rx-raised));
+  color: color-mix(in srgb, var(--rx-accent) 88%, var(--rx-ink));
+}
+.rx-dev-actions .rx-button-api:hover {
+  border-color: color-mix(in srgb, var(--rx-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--rx-accent) 16%, var(--rx-raised));
 }
 .rx-code {
+  grid-column: span 7;
   min-width: 0;
   overflow: hidden;
-  border-radius: 16px;
+  border: 1px solid var(--rx-line);
+  border-radius: 22px;
   background: var(--rx-raised);
   box-shadow: var(--rx-float);
 }
@@ -246,7 +369,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--rx-muted);
-  font: 400 14px/20px var(--rx-font);
+  font: 350 14px/20px var(--rx-font);
   cursor: pointer;
 }
 .rx-code-tabs button[aria-pressed="true"] {
@@ -264,7 +387,7 @@
   grid-area: 1 / 1;
   min-width: 0;
   margin: 0;
-  padding: 26px;
+  padding: 28px 32px;
   overflow-x: auto;
   font: 400 13.5px/1.7 var(--rx-mono);
 }
@@ -284,50 +407,69 @@
   color: var(--rx-muted);
 }
 
+/* Below this width the chain keeps its icons; the name stands under it. */
+.rx-linked-now {
+  display: none;
+}
 @media (max-width: 1159px) {
-  .rx-graph {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
-    gap: 40px;
+  .rx-linked {
+    gap: 22px;
   }
-  .rx-linked-lines,
-  .rx-linked-dot {
-    display: none;
+  .rx-linked-chain {
+    container-type: inline-size;
+    grid-template-columns: repeat(5, 54px);
+    justify-content: space-between;
+    gap: 0;
   }
-  .rx-linked-board {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    height: auto;
-    padding: 20px;
+  .rx-linked-chain li:not(:last-child)::after {
+    width: calc((100cqw - 270px) / 4);
   }
   .rx-linked-item {
-    position: relative;
-    inset: auto !important;
-    width: 100%;
+    justify-content: center;
+    height: 54px;
+    padding: 0;
+    background: var(--rx-raised);
   }
-  .rx-linked-item:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: calc(100% + 1px);
-    left: 26px;
-    width: 2px;
-    height: 20px;
-    background: var(--rx-mark);
+  .rx-linked-item > span {
+    display: none;
+  }
+  .rx-linked-now {
+    display: block;
+    font-size: 19px;
+    font-weight: 300;
+    line-height: 24px;
+    letter-spacing: -0.02em;
+  }
+  .rx-linked-now small {
+    display: block;
   }
 }
 @media (max-width: 1023px) {
-  .rx-dev {
+  :is(.rx-dev, .rx-code) {
+    grid-column: 1 / -1;
+  }
+  .rx-points {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+  }
+  .rx-linked-change {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 767px) {
-  .rx-graph {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+  :is(.rx-linked, .rx-point, .rx-dev, .rx-code) {
+    border-radius: 20px;
+  }
+  .rx-linked {
+    gap: 20px;
+    padding: 20px;
+  }
+  .rx-linked-stories button {
+    height: 36px;
+    padding: 0 13px;
+    font-size: 14px;
   }
   .rx-code-samples pre {
-    padding: 18px;
+    padding: 20px;
     font-size: 13px;
   }
 }

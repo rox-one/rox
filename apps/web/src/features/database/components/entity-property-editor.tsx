@@ -270,7 +270,7 @@ export function EntityPropertyEditor(props: EntityPropertyEditorProps) {
           <>
             <Show when={selectedSource()}>
               {(source) => (
-                <div class="flex items-center justify-between gap-2 rounded-md border border-edge-muted bg-hover/40 px-2.5 py-1.5">
+                <div class="flex items-center justify-between gap-2 rounded-md border border-card-line bg-card-fill mercury:bg-hover/40 px-2.5 py-1.5">
                   <div class="flex min-w-0 items-center gap-2">
                     <PropertyIcon
                       type="ENTITY"

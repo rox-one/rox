@@ -8,7 +8,7 @@ export function registerEmailHotkeys(
   handlers: EmailThreadKeyboardHandlers
 ) {
   registerHotkey({
-    hotkey: 'r',
+    hotkey: 'shift+r',
     scopeId: scopeId,
     description: t('emailThread.replyToMessage'),
     keyDownHandler: handlers.replyToFocusedMessage,

@@ -280,12 +280,11 @@ export function ChatComposer(props: {
     })
     .onChange(reportDraft);
 
+  editor.withSkills();
   if (props.session) {
     editor.withAgentCommands({
       commands: () => props.session?.commands?.() ?? [],
     });
-  } else {
-    editor.withSkills();
   }
 
   const dictation = createComposerDictation(() => editor.lexical);

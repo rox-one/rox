@@ -21,7 +21,8 @@ const FORMER_DEFAULT_HIDDEN_IDS: readonly string[] = [
 const positionSchema = z.enum(['left', 'top']);
 const labelsSchema = z.enum(['none', 'below', 'beside']);
 const densitySchema = z.enum(['A', 'B', 'C', 'D']);
-const iconSetSchema = z.enum(['phosphor', 'rune']);
+const iconSetSchema = z.enum(['phosphor', 'rune', 'isometric']);
+const isometricLookSchema = z.enum(['accent', 'glass', 'mono']);
 const lookSchema = z.enum(['free', 'pills', 'capsule']);
 const activeGlyphSchema = z.enum(['soft', 'outline', 'filled']);
 const utilitiesSchema = z.enum(['edge', 'sections']);
@@ -33,6 +34,8 @@ export type SidebarLabels = z.infer<typeof labelsSchema>;
 /** Size preset, from A (spacious) to D (narrowest). */
 export type SidebarDensity = z.infer<typeof densitySchema>;
 export type SidebarIconSet = z.infer<typeof iconSetSchema>;
+/** Surface treatment for the 3D isometric icon pack. */
+export type SidebarIsometricLook = z.infer<typeof isometricLookSchema>;
 /** Bare buttons, a pill around each, or one capsule around all of them. */
 export type SidebarLook = z.infer<typeof lookSchema>;
 /** How the open section's icon differs from the others. */
@@ -42,12 +45,19 @@ export type SidebarUtilities = z.infer<typeof utilitiesSchema>;
 /** The desktop app's window tabs, relative to a navigation bar at the top. */
 export type SidebarWindowTabs = z.infer<typeof windowTabsSchema>;
 
+/** Global icon style read by components rendered outside `<SidebarPrefsProvider>`. */
+export type GlobalIconStyle = {
+  iconSet: SidebarIconSet;
+  isometricLook: SidebarIsometricLook;
+};
+
 /** How the navigation looks, apart from which sections it holds. */
 export type SidebarStyle = {
   position: SidebarPosition;
   labels: SidebarLabels;
   density: SidebarDensity;
   iconSet: SidebarIconSet;
+  isometricLook: SidebarIsometricLook;
   look: SidebarLook;
   activeGlyph: SidebarActiveGlyph;
   /** Whether every button always shows its shortcut, not only its tooltip. */
@@ -69,6 +79,7 @@ export const DEFAULT_SIDEBAR_STYLE: Readonly<SidebarStyle> = {
   labels: 'none',
   density: 'C',
   iconSet: 'phosphor',
+  isometricLook: 'accent',
   look: 'free',
   activeGlyph: 'soft',
   showShortcuts: false,
@@ -91,6 +102,7 @@ const chosenPrefsSchema = z.object({
   labels: labelsSchema.optional().catch(undefined),
   density: densitySchema.optional().catch(undefined),
   iconSet: iconSetSchema.optional().catch(undefined),
+  isometricLook: isometricLookSchema.optional().catch(undefined),
   look: lookSchema.optional().catch(undefined),
   activeGlyph: activeGlyphSchema.optional().catch(undefined),
   showShortcuts: z.boolean().optional().catch(undefined),
@@ -133,7 +145,7 @@ function chosenFromFormer(former: FormerPrefs): ChosenPrefs {
     ...(hidden.length > 0 && { hidden }),
     ...(former.order.length > 0 && { order: former.order }),
     ...(former.position === 'top' && { position: former.position }),
-    ...(former.iconSet === 'rune' && { iconSet: former.iconSet }),
+    ...(former.iconSet !== 'phosphor' && { iconSet: former.iconSet }),
   };
 }
 
@@ -186,6 +198,58 @@ export function loadSidebarPrefs(): SidebarPrefs {
   return withDefaults(readChosenPrefs());
 }
 
+function readGlobalIconStyle(): GlobalIconStyle {
+  const prefs = loadSidebarPrefs();
+  return {
+    iconSet: prefs.iconSet,
+    isometricLook: prefs.isometricLook,
+  };
+}
+
+const [globalIconStyle, setGlobalIconStyle] = createSignal<GlobalIconStyle>(
+  readGlobalIconStyle()
+);
+
+function syncGlobalIconStyle(
+  prefs: Pick<SidebarPrefs, 'iconSet' | 'isometricLook'>
+): void {
+  const current = globalIconStyle();
+  if (
+    current.iconSet === prefs.iconSet &&
+    current.isometricLook === prefs.isometricLook
+  ) {
+    return;
+  }
+  setGlobalIconStyle({
+    iconSet: prefs.iconSet,
+    isometricLook: prefs.isometricLook,
+  });
+}
+
+/** Re-read `macro:sidebar:prefs` into the global icon style signal. */
+export function refreshGlobalIconStyle(): void {
+  syncGlobalIconStyle(loadSidebarPrefs());
+}
+
+if (
+  typeof window !== 'undefined' &&
+  typeof window.addEventListener === 'function'
+) {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      refreshGlobalIconStyle();
+    }
+  });
+}
+
+/**
+ * Reactive global icon style reader for components rendered outside
+ * `<SidebarPrefsProvider>` (for example `<EntityIcon>` in portals or modals).
+ */
+export function currentGlobalIconStyle(): GlobalIconStyle {
+  return globalIconStyle();
+}
+
 function createSidebarPrefsStore() {
   // Read before the first paint, so the navigation never shows the default
   // look and then jumps to the chosen one.
@@ -194,8 +258,15 @@ function createSidebarPrefsStore() {
     { storages: { restore: readChosenPrefs, write: saveChosenPrefs } }
   );
   const prefs = createMemo(() => withDefaults(chosen()));
+  syncGlobalIconStyle(prefs());
 
-  const choose = (change: ChosenPrefs) => setChosen({ ...chosen(), ...change });
+  const applyChosen = (next: ChosenPrefs) => {
+    setChosen(next);
+    syncGlobalIconStyle(withDefaults(next));
+  };
+
+  const choose = (change: ChosenPrefs) =>
+    applyChosen({ ...chosen(), ...change });
 
   /** Toggle whether an item is visible on the outer rail. */
   function setSidebarItemVisible(itemId: string, visible: boolean): void {
@@ -235,7 +306,7 @@ function createSidebarPrefsStore() {
   /** Back to the default look. Hidden sections and their order stay. */
   function resetSidebarStyle(): void {
     const { hidden, order } = chosen();
-    setChosen({ ...(hidden && { hidden }), ...(order && { order }) });
+    applyChosen({ ...(hidden && { hidden }), ...(order && { order }) });
   }
 
   return {

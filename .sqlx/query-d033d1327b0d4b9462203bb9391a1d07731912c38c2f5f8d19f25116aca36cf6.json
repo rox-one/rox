@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO bot_initiative_signal (bot_id, kind, entity_type, entity_id, first_at, at)\n            SELECT bot.id, $2, $3, $4, $5, $6\n            FROM bots AS bot\n            JOIN bot_background_initiative AS initiative ON initiative.bot_id = bot.id\n            WHERE bot.owner_user_id = ANY($1) AND bot.personal\n              AND bot.deleted_at IS NULL AND bot.paused_at IS NULL\n              AND initiative.enabled AND initiative.on_events\n              AND (initiative.last_look_at IS NULL OR initiative.last_look_at < $6)\n            ON CONFLICT (bot_id, kind, entity_type, entity_id) DO UPDATE\n            SET first_at = LEAST(bot_initiative_signal.first_at, EXCLUDED.first_at),\n                at = GREATEST(bot_initiative_signal.at, EXCLUDED.at)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d033d1327b0d4b9462203bb9391a1d07731912c38c2f5f8d19f25116aca36cf6"
+}

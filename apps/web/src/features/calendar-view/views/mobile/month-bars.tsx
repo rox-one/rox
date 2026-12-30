@@ -13,8 +13,10 @@ import type {
 } from '@app/features/calendar/types';
 import { getCalendarSupportedRange } from '@app/features/calendar/utils/calendar-supported-range';
 import type { CalendarTaskItem } from '@app/features/calendar/utils/calendar-task-entity';
+import { icloudEventsOnDay } from '@app/features/calendar/utils/icloud-write-draft';
 import { beginInteraction } from '@app/observability/flow';
 import { formatLocalDate } from '@core/util/local-date';
+import type { ICloudEvent } from '@service-email/icloud-calendar';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { addDays } from 'date-fns';
 import { batch, createEffect, createMemo, createSignal } from 'solid-js';
@@ -41,6 +43,8 @@ export function PhoneMonthBars(props: {
   range: CalendarPageDateInfo | undefined;
   initialDate: Date;
   events: CalendarEvent[];
+  icloudEvents?: ICloudEvent[];
+  onICloudSelect?: (event: ICloudEvent) => void;
   tasks: CalendarTaskFlags;
   showWeekends: boolean;
   weekStartsOn: 0 | 1;
@@ -96,6 +100,8 @@ export function PhoneMonthBars(props: {
         : focusDay(target);
     },
   });
+  const privateEvents = (date: Date) =>
+    icloudEventsOnDay(props.icloudEvents ?? [], date);
   const capacity = () => phoneMonthBarCapacity(size.height, range().weekCount);
   const weeks = createMemo(() => {
     const bounds = range();
@@ -231,6 +237,7 @@ export function PhoneMonthBars(props: {
         cardRef={setCard}
         isSupported={(date) => date >= supported.start && date < supported.end}
         onPick={pick}
+        icloudCount={(date) => privateEvents(date).length}
       />
       <CalendarLoadingSkeleton
         element={card()}
@@ -242,6 +249,13 @@ export function PhoneMonthBars(props: {
         open={sheetState.open}
         date={month.selected()}
         events={month.events()}
+        icloudEvents={privateEvents(month.selected())}
+        onICloudSelect={(event) => {
+          handedOver = true;
+          cancelPendingFocus();
+          setOpen(false);
+          props.onICloudSelect?.(event);
+        }}
         timeFormat={props.timeFormat}
         tasks={props.tasks}
         onOpenChange={changeSheetOpen}

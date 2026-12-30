@@ -250,6 +250,68 @@ where
     }
 
     #[tracing::instrument(skip_all)]
+    async fn yandex_mail_access_token(
+        &self,
+        binding: authentication_service_rpc::api::YandexMailGrantBinding,
+    ) -> Result<authentication_service_rpc::api::YandexMailAccessToken, ErrorResponse> {
+        use crate::yandex_mail::YandexMailError;
+        use authentication_service_rpc::api::{YandexMailAccessToken, YandexMailGrantBinding};
+        let service = self.yandex_mail.as_ref().ok_or_else(|| {
+            ErrorResponse::new(ErrorCode::Unavailable, "Yandex mail not configured")
+        })?;
+        let grant = service
+            .runtime_access(
+                &binding.owner_user_id.to_string(),
+                binding.link_id,
+                binding.sync_generation,
+                binding.grant_generation,
+                chrono::Utc::now(),
+            )
+            .await
+            .map_err(|error| {
+                let code = match error {
+                    YandexMailError::ReauthorizationRequired => ErrorCode::ReauthorizationRequired,
+                    YandexMailError::OwnershipConflict | YandexMailError::InvalidIdentity => {
+                        ErrorCode::Forbidden
+                    }
+                    YandexMailError::InvalidAttempt => ErrorCode::NotFound,
+                    _ => ErrorCode::Unavailable,
+                };
+                ErrorResponse::new(code, "Yandex mail grant unavailable")
+            })?;
+        let owner_user_id = RoxUserIdStr::try_from(grant.owner_user_id.clone())
+            .map_err(|_| ErrorResponse::new(ErrorCode::Forbidden, "invalid mailbox owner"))?;
+        if owner_user_id.to_string() != grant.owner_user_id {
+            return Err(ErrorResponse::new(
+                ErrorCode::Forbidden,
+                "invalid mailbox owner",
+            ));
+        }
+        let actual_binding = YandexMailGrantBinding {
+            owner_user_id,
+            link_id: grant.link_id,
+            sync_generation: grant.sync_generation,
+            grant_generation: grant.grant_generation,
+        };
+        // Build the response from the independently checked row, never an echo
+        // of a caller's scope. A changed or superseded grant cannot return access.
+        if actual_binding != binding {
+            return Err(ErrorResponse::new(
+                ErrorCode::Forbidden,
+                "mailbox binding changed",
+            ));
+        }
+        let access_token = zeroize::Zeroizing::new(grant.access_token().expose().to_owned());
+        Ok(YandexMailAccessToken {
+            binding: actual_binding,
+            provider_subject: grant.identity.subject,
+            provider_email: grant.identity.email,
+            access_token,
+            expires_at: grant.expires_at,
+        })
+    }
+
+    #[tracing::instrument(skip_all)]
     async fn github_link(&self, user: RoxUserIdStr<'static>) -> Result<GithubLink, ErrorResponse> {
         match self.github.user_link_token(&user).await {
             Ok(GithubLinkToken::Linked { link_id, token }) => Ok(GithubLink::Linked {

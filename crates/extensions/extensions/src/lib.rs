@@ -28,6 +28,8 @@ pub mod domain {
     pub mod lifecycle;
     pub mod models;
     pub mod packs;
+    pub mod personal_action;
+    pub mod personal_action_lifecycle;
     pub mod ports;
     pub mod safe_mode;
     pub mod secrets;
@@ -41,6 +43,8 @@ pub mod inbound {
     pub mod agent_link;
     pub mod agent_tools;
     pub mod http;
+    /// Per-turn personal action interpreter; no package installation or effects.
+    pub mod personal_action_tools;
 }
 
 /// Adapters to Postgres and other crates.

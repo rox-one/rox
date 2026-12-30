@@ -25,15 +25,15 @@ use crate::{
     models::{
         EnrichedGithubPullRequest, GITHUB_PULL_REQUEST_FOREIGN_ENTITY_SOURCE, GithubAccessToken,
         GithubAsyncMergeResult, GithubAsyncMergeSubmission, GithubAutoMerge, GithubDraftOutcome,
-        GithubError, GithubExchangeTokenResponse, GithubGrantLinkOutcome, GithubLink,
-        GithubMergeMethod, GithubMergeOptionsSnapshot, GithubMergeOutcome, GithubMergeQueue,
-        GithubMergeRejection, GithubPullRequestDetails, GithubPullRequestMerge,
-        GithubPullRequestMergeOptions, GithubPullRequestMergeability,
+        GithubError, GithubExchangeTokenResponse, GithubGrantLinkOutcome, GithubIssueInvolvement,
+        GithubIssueStateFilter, GithubLink, GithubMergeMethod, GithubMergeOptionsSnapshot,
+        GithubMergeOutcome, GithubMergeQueue, GithubMergeRejection, GithubPullRequestDetails,
+        GithubPullRequestMerge, GithubPullRequestMergeOptions, GithubPullRequestMergeability,
         GithubPullRequestMergeabilityEntry, GithubPullRequestNumber, GithubPullRequestRef,
         GithubPullRequestState, GithubPullRequestUpdateRejection, GithubRepositoryMergeSettings,
-        GithubStateOutcome, GithubUserInfo, MergeGithubPullRequestRequest,
-        ReadGithubPullRequestMergeStatus, SetGithubPullRequestAutoMergeRequest,
-        SetGithubPullRequestDraftRequest,
+        GithubRepositoryName, GithubStateOutcome, GithubUserInfo, MergeGithubPullRequestRequest,
+        ReadGithubPullRequestMergeStatus, SearchGithubIssuesRequest, SearchGithubIssuesResponse,
+        SetGithubPullRequestAutoMergeRequest, SetGithubPullRequestDraftRequest,
     },
     ports::{Auth, GithubAutoMergeOperation, GithubLinkService, GithubOauth, GithubRepo},
 };
@@ -234,6 +234,7 @@ struct StubGithubOauthState {
     state_outcome: Option<GithubStateOutcome>,
     state_calls: Vec<(String, u64, GithubPullRequestState)>,
     mergeability_calls: Vec<Vec<GithubPullRequestNumber>>,
+    issue_searches: Vec<(String, SearchGithubIssuesRequest)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -324,6 +325,10 @@ impl StubGithubOauth {
 
     fn state_calls(&self) -> Vec<(String, u64, GithubPullRequestState)> {
         self.state.lock().unwrap().state_calls.clone()
+    }
+
+    fn issue_searches(&self) -> Vec<(String, SearchGithubIssuesRequest)> {
+        self.state.lock().unwrap().issue_searches.clone()
     }
 
     fn mergeability_calls(&self) -> Vec<Vec<GithubPullRequestNumber>> {
@@ -656,6 +661,21 @@ impl GithubOauth for StubGithubOauth {
                 mergeability: GithubPullRequestMergeability::Conflicting,
             })
             .collect())
+    }
+
+    async fn search_issues(
+        &self,
+        access_token: &str,
+        request: &SearchGithubIssuesRequest,
+    ) -> Result<SearchGithubIssuesResponse, Self::Err> {
+        let mut state = self.state.lock().unwrap();
+        state
+            .issue_searches
+            .push((access_token.to_string(), request.clone()));
+        Ok(SearchGithubIssuesResponse {
+            total_count: 3,
+            ..Default::default()
+        })
     }
 }
 
@@ -2373,4 +2393,92 @@ async fn link_spans_do_not_carry_the_users_email() {
             .all(|attribute| !attribute.contains('@') && !attribute.contains("valid-token")),
         "{spans:#?}"
     );
+}
+
+fn issue_search(repositories: Vec<GithubRepositoryName>) -> SearchGithubIssuesRequest {
+    SearchGithubIssuesRequest {
+        repositories,
+        state: GithubIssueStateFilter::Open,
+        involvement: GithubIssueInvolvement::Any,
+        text: None,
+        page: None,
+    }
+}
+
+fn repository_name(owner: &str, repo: &str) -> GithubRepositoryName {
+    GithubRepositoryName {
+        owner: owner.to_string(),
+        repo: repo.to_string(),
+    }
+}
+
+#[tokio::test]
+async fn search_issues_reads_with_the_users_own_token() {
+    let user_id = test_user_id();
+    let oauth = StubGithubOauth::new(false);
+    let service = service(
+        StubGithubRepo::linked(test_link(&user_id)),
+        oauth.clone(),
+        StubAuth::new("valid-token"),
+    );
+    let request = issue_search(vec![
+        repository_name("acme", "app"),
+        repository_name("acme", "site"),
+    ]);
+
+    let found = service
+        .search_issues(&user_id, request.clone())
+        .await
+        .unwrap();
+
+    assert_eq!(found.total_count, 3);
+    assert_eq!(
+        oauth.issue_searches(),
+        vec![("valid-token".to_string(), request)]
+    );
+}
+
+#[tokio::test]
+async fn search_issues_without_repositories_never_asks_github() {
+    let user_id = test_user_id();
+    let oauth = StubGithubOauth::new(false);
+    let service = service(
+        StubGithubRepo::linked(test_link(&user_id)),
+        oauth.clone(),
+        StubAuth::new("valid-token"),
+    );
+
+    let found = service
+        .search_issues(&user_id, issue_search(Vec::new()))
+        .await
+        .unwrap();
+
+    assert!(found.issues.is_empty());
+    assert!(oauth.issue_searches().is_empty());
+}
+
+#[tokio::test]
+async fn search_issues_refuses_too_many_or_malformed_repositories() {
+    let user_id = test_user_id();
+    let oauth = StubGithubOauth::new(false);
+    let service = service(
+        StubGithubRepo::linked(test_link(&user_id)),
+        oauth.clone(),
+        StubAuth::new("valid-token"),
+    );
+    let too_many = (0..101)
+        .map(|index| repository_name("acme", &format!("app-{index}")))
+        .collect();
+
+    for repositories in [
+        too_many,
+        vec![repository_name("acme", "app OR repo:other/secret")],
+        vec![repository_name("", "app")],
+    ] {
+        let result = service
+            .search_issues(&user_id, issue_search(repositories))
+            .await;
+        assert!(matches!(result, Err(GithubError::InvalidIssueSearch)));
+    }
+    assert!(oauth.issue_searches().is_empty());
 }
