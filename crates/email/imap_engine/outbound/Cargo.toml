@@ -19,7 +19,7 @@ imap_engine_core = { workspace = true }
 lazy-regex = { workspace = true }
 log = { workspace = true }
 rox_user_id = { workspace = true }
-email_utils = { workspace = true, features = ["mime"] }
+email_utils = { workspace = true, features = ["mime", "off_async_workers"] }
 mailparse = { workspace = true }
 nom = { workspace = true }
 quick-xml = { workspace = true }
