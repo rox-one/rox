@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 377
 title: "fix(publishing): publish the text of a page and keep it when its settings change"
 date: 2026-12-30
 area: publishing
@@ -30,7 +30,7 @@ source: written
 
 # Publish the text of a page
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#377](https://github.com/rox-one/rox/pull/377)
 
 ## Symptom
 
