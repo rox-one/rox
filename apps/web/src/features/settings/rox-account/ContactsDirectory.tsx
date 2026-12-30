@@ -1,4 +1,6 @@
 import { t } from '@app/lib/i18n';
+import { toast } from '@core/component/Toast/Toast';
+import { debouncedDependent } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
@@ -13,7 +15,12 @@ import {
   useScopedDraft,
   useScopedQuery,
 } from './AccountScopeContext';
-import type { ContactItem, ContactTab } from './types';
+import { QueryNotice } from './QueryNotice';
+import type {
+  ContactItem,
+  ContactRelationshipAction,
+  ContactTab,
+} from './types';
 import { projectSafeContact } from './types';
 
 const CONTACT_TABS: readonly ContactTab[] = [
@@ -23,6 +30,10 @@ const CONTACT_TABS: readonly ContactTab[] = [
   'following',
   'blocked',
 ];
+
+/** The server answers shorter searches with nothing. */
+const MIN_SEARCH_LENGTH = 2;
+const SEARCH_DELAY_MS = 250;
 
 function tabLabel(tab: ContactTab): string {
   switch (tab) {
@@ -67,19 +78,42 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
   const tabRefs = new Map<ContactTab, HTMLButtonElement>();
 
   const query = useScopedQuery<ContactItem[]>(
-    () => `contacts:${searchQuery().trim().toLowerCase()}`,
+    () => 'contacts',
     async (ctx) => {
-      const items = await scope.client().fetchContacts(ctx, searchQuery());
+      const items = await scope.client().fetchContacts(ctx);
       return items.map(projectSafeContact);
     },
     { enabled: isPersonalScope }
   );
 
+  const searchText = debouncedDependent(
+    () => searchQuery().trim().toLowerCase(),
+    SEARCH_DELAY_MS
+  );
+  const search = useScopedQuery<ContactItem[]>(
+    () => `contacts:${searchText()}`,
+    async (ctx) => {
+      const items = await scope.client().searchContacts(ctx, searchText());
+      return items.map(projectSafeContact);
+    },
+    {
+      enabled: () =>
+        isPersonalScope() && searchText().length >= MIN_SEARCH_LENGTH,
+    }
+  );
+
+  /** Found people the lists do not hold yet. */
+  const strangers = createMemo(() => {
+    const known = new Set((query.data() ?? []).map((contact) => contact.id));
+    return (search.data() ?? []).filter((contact) => !known.has(contact.id));
+  });
+
   const filteredContacts = createMemo(() => {
     const items = query.data() ?? [];
-    const q = searchQuery().trim().toLowerCase();
+    const found = new Set((search.data() ?? []).map((contact) => contact.id));
+    const q = searchText();
     const tab = activeTab();
-    return items.filter((contact) => {
+    return [...items, ...strangers()].filter((contact) => {
       if (tab === 'friends' && contact.relationship !== 'friend') return false;
       if (
         tab === 'requests' &&
@@ -94,7 +128,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
       if (tab === 'blocked' && contact.relationship !== 'blocked') return false;
       if (tab === 'all' && contact.relationship === 'blocked') return false;
 
-      if (!q) return true;
+      if (!q || found.has(contact.id)) return true;
       return (
         contact.handle.toLowerCase().includes(q) ||
         contact.displayName.toLowerCase().includes(q) ||
@@ -107,7 +141,11 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
   const selectedContact = createMemo(() => {
     const id = selectedContactId();
     if (!id) return undefined;
-    return (query.data() ?? []).find((c) => c.id === id);
+    const contact = [...(query.data() ?? []), ...strangers()].find(
+      (c) => c.id === id
+    );
+    // The server refuses notes and labels on a blocked person.
+    return contact?.relationship === 'blocked' ? undefined : contact;
   });
 
   const openContact = (contact: ContactItem) => {
@@ -144,10 +182,21 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
 
   const updateLocalContact = (updated: ContactItem) => {
     const safe = projectSafeContact(updated);
-    const current = query.data() ?? [];
+    const current = query.data();
+    // Without the loaded lists the changed person would hide everyone else.
+    if (!current) {
+      query.refetch();
+      return;
+    }
     query.mutateLocal(
-      current.map((item) => (item.id === safe.id ? safe : item))
+      current.some((item) => item.id === safe.id)
+        ? current.map((item) => (item.id === safe.id ? safe : item))
+        : [...current, safe]
     );
+  };
+
+  const showFailure = (signal: AbortSignal) => {
+    if (!signal.aborted) toast.failure(t('roxAccount.contactsChangeFailed'));
   };
 
   const handleSaveNote = async (contact: ContactItem) => {
@@ -163,6 +212,8 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         updateLocalContact(updated);
       }
+    } catch {
+      showFailure(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -178,12 +229,14 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
       const updated = await scope
         .client()
         .updateContactPersonalData(req.context, contact.id, {
-          personalTags: [...contact.personalTags, tag],
+          addedTag: tag,
         });
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         updateLocalContact(updated);
         setTagDraft('');
       }
+    } catch {
+      showFailure(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -203,6 +256,8 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         updateLocalContact(updated);
       }
+    } catch {
+      showFailure(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -211,12 +266,7 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
 
   const handleRelationship = async (
     contact: ContactItem,
-    action:
-      | 'add_friend'
-      | 'accept_friend'
-      | 'remove_friend'
-      | 'block'
-      | 'unblock'
+    action: ContactRelationshipAction
   ) => {
     if (busy()) return;
     setBusy(true);
@@ -226,8 +276,12 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         .client()
         .updateContactRelationship(req.context, contact.id, action);
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
-        updateLocalContact(updated);
+        // The server hides a blocked person's saved note, labels and star.
+        if (action === 'unblock') query.refetch();
+        else updateLocalContact(updated);
       }
+    } catch {
+      showFailure(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -245,10 +299,12 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
       if (!req.context.signal.aborted && scope.scopeEpoch() === req.epoch) {
         setStatusNotice(
           t('roxAccount.contactsReportedToast', {
-            handle: `@${contact.handle}`,
+            handle: contact.handle ? `@${contact.handle}` : contact.displayName,
           })
         );
       }
+    } catch {
+      showFailure(req.context.signal);
     } finally {
       req.finish();
       setBusy(false);
@@ -330,8 +386,15 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
           )}
         </Show>
 
+        <Show when={query.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={query.refetch} />}
+        </Show>
+        <Show when={search.error()}>
+          {(error) => <QueryNotice error={error()} onRetry={search.refetch} />}
+        </Show>
+
         <SettingsCard>
-          <Show when={query.loading()}>
+          <Show when={query.loading() || search.loading()}>
             <div role="status" class="px-4 py-3 text-sm text-ink-muted">
               {t('roxAccount.statusLoading')}
             </div>
@@ -340,7 +403,14 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
           <For
             each={filteredContacts()}
             fallback={
-              <Show when={!query.loading()}>
+              <Show
+                when={
+                  !query.loading() &&
+                  !search.loading() &&
+                  !query.error() &&
+                  !search.error()
+                }
+              >
                 <SettingsRow label={t('roxAccount.contactsEmpty')} muted />
               </Show>
             }
@@ -355,9 +425,11 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
                     onClick={() => openContact(contact)}
                   >
                     {contact.displayName}{' '}
-                    <span class="font-normal text-ink-muted">
-                      @{contact.handle}
-                    </span>
+                    <Show when={contact.handle}>
+                      <span class="font-normal text-ink-muted">
+                        @{contact.handle}
+                      </span>
+                    </Show>
                     <Show when={contact.favorite}>
                       <span class="ml-1.5 rounded bg-accent-bg px-1.5 py-0.5 text-[10px] font-medium text-accent">
                         ★
@@ -381,20 +453,22 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
                 }
               >
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      fireAndForget(
-                        handleToggleFavorite(contact),
-                        'rox-contact-fav'
-                      )
-                    }
-                  >
-                    {contact.favorite
-                      ? t('roxAccount.contactsUnfavorite')
-                      : t('roxAccount.contactsFavorite')}
-                  </Button>
+                  <Show when={contact.relationship !== 'blocked'}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        fireAndForget(
+                          handleToggleFavorite(contact),
+                          'rox-contact-fav'
+                        )
+                      }
+                    >
+                      {contact.favorite
+                        ? t('roxAccount.contactsUnfavorite')
+                        : t('roxAccount.contactsFavorite')}
+                    </Button>
+                  </Show>
                   <Show when={contact.relationship === 'incoming_request'}>
                     <Button
                       variant="primary"
@@ -407,6 +481,32 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
                       }
                     >
                       {t('roxAccount.contactsAcceptFriend')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        fireAndForget(
+                          handleRelationship(contact, 'decline_friend'),
+                          'rox-contact-decline'
+                        )
+                      }
+                    >
+                      {t('roxAccount.contactsDeclineFriend')}
+                    </Button>
+                  </Show>
+                  <Show when={contact.relationship === 'outgoing_request'}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        fireAndForget(
+                          handleRelationship(contact, 'cancel_friend'),
+                          'rox-contact-cancel-request'
+                        )
+                      }
+                    >
+                      {t('roxAccount.contactsCancelRequest')}
                     </Button>
                   </Show>
                   <Show
@@ -443,13 +543,17 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
                     </Button>
                   </Show>
                   <Show when={contact.relationship !== 'blocked'}>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => props.onMessageContact?.(contact)}
-                    >
-                      {t('roxAccount.contactsMessage')}
-                    </Button>
+                    <Show when={props.onMessageContact}>
+                      {(message) => (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => message()(contact)}
+                        >
+                          {t('roxAccount.contactsMessage')}
+                        </Button>
+                      )}
+                    </Show>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -498,7 +602,11 @@ export function ContactsDirectory(props: ContactsDirectoryProps) {
         <Show when={selectedContact()}>
           {(contact) => (
             <SettingsSection
-              title={`${contact().displayName} (@${contact().handle})`}
+              title={
+                contact().handle
+                  ? `${contact().displayName} (@${contact().handle})`
+                  : contact().displayName
+              }
             >
               <SettingsCard>
                 <SettingsRow
