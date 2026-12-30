@@ -250,9 +250,6 @@ async fn signing_other_devices_out_ends_an_approved_request(db: PgPool) {
     let id = asked(&requests, &owner).await;
     let approved = requests.decide(owner.account_id, id, Decision::Approve);
     assert!(approved.await.unwrap());
-    let mut connection = db.acquire().await.unwrap();
-    end_all_requests(&mut connection, owner.account_id)
-        .await
-        .unwrap();
+    end_all_requests(&db, owner.account_id).await.unwrap();
     assert_eq!(requests.take(&SECRET).await.unwrap(), Taken::Gone);
 }

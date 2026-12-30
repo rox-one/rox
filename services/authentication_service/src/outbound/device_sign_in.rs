@@ -3,7 +3,7 @@
 //! concurrent callers can't both take it.
 
 use chrono::{DateTime, Duration, Utc};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 #[cfg(test)]
@@ -84,8 +84,9 @@ impl DeviceSignInRequests {
         Self(db)
     }
 
-    /// Drops requests that ran out, whoever made them.
-    async fn drop_expired(tx: &mut PgConnection) -> Result<(), sqlx::Error> {
+    /// Drops requests that ran out, whoever made them. Never part of a larger
+    /// transaction: it would hold locks on other accounts' rows.
+    async fn drop_expired(&self) -> Result<(), sqlx::Error> {
         sqlx::query!(
             "DELETE FROM device_sign_in_requests WHERE id IN (
                  SELECT id FROM device_sign_in_requests
@@ -96,7 +97,7 @@ impl DeviceSignInRequests {
              )",
             EXPIRED_BATCH,
         )
-        .execute(tx)
+        .execute(&self.0)
         .await?;
         Ok(())
     }
@@ -110,8 +111,8 @@ impl DeviceSignInRequests {
     ) -> Result<(Uuid, DateTime<Utc>), sqlx::Error> {
         let id = Uuid::now_v7();
         let expires_at = Utc::now() + lifetime;
+        self.drop_expired().await?;
         let mut tx = self.0.begin().await?;
-        Self::drop_expired(&mut tx).await?;
         sqlx::query!(
             "DELETE FROM device_sign_in_requests WHERE account_id = $1 AND status = 'offered'",
             owner.account_id,
@@ -180,8 +181,8 @@ impl DeviceSignInRequests {
         owner: &Owner,
         device: &NewDevice,
     ) -> Result<(String, bool), sqlx::Error> {
+        self.drop_expired().await?;
         let mut tx = self.0.begin().await?;
-        Self::drop_expired(&mut tx).await?;
         let made = sqlx::query_scalar!(
             "INSERT INTO device_sign_in_requests
                  (id, account_id, kind, user_id, status, device_secret_hash,
@@ -324,15 +325,12 @@ impl DeviceSignInRequests {
 
 /// Ends every open code and request of the account, for a person who signs
 /// their other devices out.
-pub(crate) async fn end_all_requests(
-    tx: &mut PgConnection,
-    account_id: Uuid,
-) -> Result<(), sqlx::Error> {
+pub(crate) async fn end_all_requests(db: &PgPool, account_id: Uuid) -> Result<(), sqlx::Error> {
     sqlx::query!(
         "DELETE FROM device_sign_in_requests WHERE account_id = $1",
         account_id,
     )
-    .execute(tx)
+    .execute(db)
     .await?;
     Ok(())
 }

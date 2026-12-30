@@ -33,7 +33,7 @@ use crate::{
         context::{ApiContext, AuthorizationService},
         login::passkey::{note_signin, registration_session_token},
         new_session::{ensure_may_sign_in, set_session_cookies, start_session},
-        utils::{clear_registration_session_cookie, generate_session_code},
+        utils::{clear_registration_session_cookie, device_name, generate_session_code},
     },
     outbound::device_sign_in::{
         Decision, DeviceSignInRequests, NewDevice, Owner, RequestKind, SecretHash, Taken,
@@ -60,6 +60,8 @@ const USER_AGENT_LIMIT: usize = 400;
 /// The websocket message that tells the person's open apps to look again. It
 /// carries nothing: the request itself is read with the person's session.
 const REALTIME_MESSAGE: &str = "device_sign_in_changed";
+/// The device holds no emailed code that still counts.
+const CODE_NEEDED: &str = "enter the emailed code again";
 
 #[derive(serde::Serialize, utoipa::ToSchema)]
 pub(in crate::api) struct DeviceLink {
@@ -349,7 +351,7 @@ async fn held_session(token: &str) -> Result<HeldRegistrationSession, Response> 
         .await
         .map_err(storage_failed)?;
     held.filter(|held| held.required_ceremony == ChallengeCeremony::Assert)
-        .ok_or_else(|| refusal(StatusCode::UNAUTHORIZED, "enter the emailed code again"))
+        .ok_or_else(|| refusal(StatusCode::UNAUTHORIZED, CODE_NEEDED))
 }
 
 /// Asks the person's signed-in devices to let this one in, in place of the
@@ -371,7 +373,7 @@ pub(in crate::api) async fn ask_by_email_code(
     cookies: Cookies,
     headers: HeaderMap,
 ) -> Result<Json<EmailCodeDeviceRequest>, Response> {
-    let expired = || refusal(StatusCode::UNAUTHORIZED, "enter the emailed code again");
+    let expired = || refusal(StatusCode::UNAUTHORIZED, CODE_NEEDED);
     let token = registration_session_token(&cookies).ok_or_else(expired)?;
     let held = held_session(&token).await?;
     let owner = Owner {
@@ -541,14 +543,12 @@ pub(in crate::api) async fn decline(
 pub(in crate::api) async fn complete(
     State(ctx): State<ApiContext>,
     cookies: Cookies,
+    headers: HeaderMap,
     Json(request): Json<CompleteDeviceSignInRequest>,
 ) -> Result<Json<DeviceSignInState>, Response> {
     let token = registration_session_token(&cookies);
     let Some(secret) = request.secret.as_deref().or(token.as_deref()) else {
-        return Err(refusal(
-            StatusCode::UNAUTHORIZED,
-            "enter the emailed code again",
-        ));
+        return Err(refusal(StatusCode::UNAUTHORIZED, CODE_NEEDED));
     };
     let requests = DeviceSignInRequests::new(ctx.db.clone());
     let taken = requests.take(&hash(secret)).await.map_err(storage_failed)?;
@@ -560,9 +560,14 @@ pub(in crate::api) async fn complete(
         Taken::Gone => DeviceSignInStatus::Expired,
         Taken::Approved { kind, owner } => {
             let made = match kind {
-                RequestKind::Link => start_session(&ctx.db, &ctx.auth_client, email_of(&owner))
-                    .await
-                    .map_err(IntoResponse::into_response),
+                RequestKind::Link => start_session(
+                    &ctx.db,
+                    &ctx.auth_client,
+                    email_of(&owner),
+                    device_name(&headers),
+                )
+                .await
+                .map_err(IntoResponse::into_response),
                 RequestKind::EmailCode => release_held_session(&ctx, secret).await,
             };
             let tokens = match made {

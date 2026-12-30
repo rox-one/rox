@@ -2091,6 +2091,12 @@ where
         Err(err) => return err.into_response(),
     };
 
+    // First, or a device that was just let in could still get a session after
+    // the others ended.
+    if let Err(err) = end_all_requests(&state.db, caller.account_id).await {
+        return CabinetError::internal("failed to end device sign-ins", err).into_response();
+    }
+
     if let Some(login_sessions) = &state.login_sessions
         && let Err(err) =
             end_login_sessions(login_sessions, &auth.authorization, access_token, None).await
@@ -2133,11 +2139,6 @@ where
     {
         return CabinetError::internal("failed to invalidate pending challenges", err)
             .into_response();
-    }
-
-    // A device that waits to be let in, or was just let in, is another one too.
-    if let Err(err) = end_all_requests(&mut tx, caller.account_id).await {
-        return CabinetError::internal("failed to end device sign-ins", err).into_response();
     }
 
     if let Err(err) = tx.commit().await {

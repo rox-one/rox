@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
 import { QrCode } from '@ui/components/QrCode';
+import { Skeleton } from '@ui/components/Skeleton';
 import { type JSX, Match, Show, Switch } from 'solid-js';
 import type { DeviceLinkState } from '../context/device-sign-in-source';
 import { DeviceQuestion } from './device-question';
@@ -21,9 +22,9 @@ export function DeviceLinkPanel(props: {
     <div class="ph-no-capture flex flex-col items-center gap-4">
       <Switch>
         <Match when={props.state.t === 'preparing'}>
-          <Box>
-            <p role="status">{t('deviceSignIn.preparing')}</p>
-          </Box>
+          <Skeleton.Root label={t('deviceSignIn.preparing')}>
+            <Skeleton.Box class="size-56 rounded-xl" />
+          </Skeleton.Root>
         </Match>
         <Match when={code()}>
           {(value) => (
