@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 
 use model_user::Language;
 use rootcause::Report;
@@ -511,6 +512,13 @@ pub trait NotificationQueue: Send + Sync + 'static {
         &self,
         receipt_handle: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Keep a received message and hand it out again after `delay`.
+    fn defer_message(
+        &self,
+        receipt_handle: &str,
+        delay: Duration,
+    ) -> impl Future<Output = Result<(), Report>> + Send;
 }
 
 /// Port for delivering notifications from the queue.
@@ -522,7 +530,8 @@ pub trait NotificationEgress: Send + Sync + 'static {
     ///
     /// Returns results for each delivery attempt across all messages received.
     /// Messages are deleted from the queue after terminal outcomes, including
-    /// successful delivery and rate-limit rejection.
+    /// successful delivery and rate-limit rejection. An email that failed is
+    /// deferred, and dropped unsent once it is too old to be of use.
     fn poll_and_deliver(&self)
     -> impl Future<Output = Vec<Result<DeliverySuccess, Report>>> + Send;
 

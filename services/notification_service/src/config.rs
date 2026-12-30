@@ -36,6 +36,24 @@ maybe_env_vars! {
     /// SES configuration set that publishes email delivery events. Unset sends without one.
     #[derive(Debug, Clone)]
     pub(crate) struct SesConfigurationSet;
+    /// The whole address notification emails come from. Unset builds it from
+    /// `SENDER_BASE_ADDRESS` and the environment.
+    #[derive(Debug, Clone)]
+    pub(crate) struct NotificationSenderAddress;
+    /// SMTP relay that sends notification emails instead of SES. Used only with a
+    /// username and a password.
+    #[derive(Debug, Clone)]
+    pub(crate) struct SmtpHost;
+    /// Unset is 587.
+    #[derive(Debug, Clone)]
+    pub(crate) struct SmtpPort;
+    #[derive(Debug, Clone)]
+    pub(crate) struct SmtpUsername;
+    #[derive(Clone)]
+    pub(crate) struct SmtpPassword;
+    /// `starttls` (unset), `implicit`, or `none` for a local mail sink.
+    #[derive(Debug, Clone)]
+    pub(crate) struct SmtpTls;
 }
 
 env_var!(
@@ -99,6 +117,19 @@ pub struct Config {
     /// events are published per notification type. Optional: the set must exist in SES
     /// before this is configured, or sends fail.
     pub(crate) ses_configuration_set: SesConfigurationSet,
+
+    /// The domain of the default sender address.
+    pub(crate) sender_base_address: SenderBaseAddress,
+
+    /// The whole sender address, instead of the default one.
+    pub(crate) notification_sender_address: NotificationSenderAddress,
+
+    /// SMTP relay settings, read by the `outgoing_mail` module.
+    pub(crate) smtp_host: SmtpHost,
+    pub(crate) smtp_port: SmtpPort,
+    pub(crate) smtp_username: SmtpUsername,
+    pub(crate) smtp_password: SmtpPassword,
+    pub(crate) smtp_tls: SmtpTls,
 
     /// PostHog project key for per-user feature flags.
     pub(crate) posthog_api_key: PosthogApiKey,

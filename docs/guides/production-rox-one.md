@@ -52,6 +52,11 @@ local development guide. Every rule below is required for a production rollout.
   - `authentication-service`: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`,
     `SMTP_USERNAME=resend`, `SMTP_PASSWORD=${RESEND_API_KEY}`,
     `SMTP_TLS=starttls`.
+  - `notification-service`: the same five `SMTP_*` values,
+    `NOTIFICATION_SENDER_ADDRESS=no-reply@rox.one` and
+    `OVERRIDE_NOTIFICATION_SERVICE_URL=https://app.rox.one/notification`.
+  - `notification-service`, `authentication-service`, `document_storage_service`
+    and `agent_harness_service`: `OVERRIDE_APP_SERVICE_URL=https://app.rox.one`.
   - `document_storage_service` and `agent_harness_service`: `GROQ_API_KEY`,
     `GROQ_API_BASE`.
   - `agent_harness_service` and `ai_editing_worker`: `ROX_API_KEY`,
@@ -109,6 +114,18 @@ local development guide. Every rule below is required for a production rollout.
   STARTTLS and SMTP auth from the env above. Do not remove the
   `ctx.ses_client.send_email(...)` call in
   `services/authentication_service/src/api/login/passwordless.rs`.
+- Digests and invitations are sent by `notification_service`, over the same relay
+  once `SMTP_HOST`, `SMTP_USERNAME` and `SMTP_PASSWORD` are all set; without them
+  it calls SES, which LocalStack does not implement. Its log says at startup which
+  one it uses. The unsubscribe link needs `OVERRIDE_NOTIFICATION_SERVICE_URL`, a
+  public address, and the other links and the logo `OVERRIDE_APP_SERVICE_URL`. The
+  service that makes an invitation writes its letter, so all four services need the
+  second one.
+- A letter the relay refuses is tried seven times over 20 hours, then dropped, as is any
+  letter older than a day. A person's invitations stop at 50 a day. All mail shares the
+  Resend plan's daily limit with the login codes.
+- Letters queued before the relay is switched on go out with it if they are younger
+  than a day, with the links they were written with. Look at the queue first.
 - FusionAuth's tenant email configuration may still exist for other flows; keep
   `security=TLS` with port 587 for STARTTLS if FusionAuth sends mail. The
   passwordless template is not the delivery path.

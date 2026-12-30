@@ -4,8 +4,11 @@
 mod test;
 
 use std::future::Future;
+use std::time::Duration;
 
 use aws_sdk_sqs::Client as SqsClient;
+use aws_sdk_sqs::types::MessageSystemAttributeName;
+use chrono::{DateTime, Utc};
 use futures::{StreamExt, stream};
 use rootcause::Report;
 use serde::Serialize;
@@ -85,6 +88,8 @@ impl NotificationQueue for SqsQueue {
             .queue_url(&self.queue_url)
             .max_number_of_messages(10)
             .wait_time_seconds(20)
+            .message_system_attribute_names(MessageSystemAttributeName::SentTimestamp)
+            .message_system_attribute_names(MessageSystemAttributeName::ApproximateReceiveCount)
             .send()
             .await?;
 
@@ -93,6 +98,12 @@ impl NotificationQueue for SqsQueue {
             .unwrap_or_default()
             .into_iter()
             .filter_map(|msg| {
+                let attribute = |name| msg.attributes.as_ref()?.get(&name);
+                let sent_at = attribute(MessageSystemAttributeName::SentTimestamp)
+                    .and_then(|millis| DateTime::<Utc>::from_timestamp_millis(millis.parse().ok()?));
+                let tries = attribute(MessageSystemAttributeName::ApproximateReceiveCount)
+                    .and_then(|count| count.parse().ok())
+                    .unwrap_or(1);
                 let body_str = msg.body?;
                 let body = serde_json::from_str(&body_str)
                     .inspect_err(|e| tracing::error!(error=?e, payload_length=body_str.len(), "failed to deserialize queue message"))
@@ -101,6 +112,8 @@ impl NotificationQueue for SqsQueue {
                 Some(RawQueueMessage {
                     body,
                     receipt_handle,
+                    sent_at,
+                    tries,
                 })
             })
             .collect();
@@ -110,6 +123,17 @@ impl NotificationQueue for SqsQueue {
 
     async fn delete_message(&self, receipt_handle: &str) -> Result<(), Report> {
         self.delete(receipt_handle).await
+    }
+
+    async fn defer_message(&self, receipt_handle: &str, delay: Duration) -> Result<(), Report> {
+        self.client
+            .change_message_visibility()
+            .queue_url(&self.queue_url)
+            .receipt_handle(receipt_handle)
+            .visibility_timeout(delay.as_secs().try_into()?)
+            .send()
+            .await?;
+        Ok(())
     }
 }
 
@@ -226,6 +250,8 @@ impl NotificationQueue for FileQueue {
                             messages.push(RawQueueMessage {
                                 body,
                                 receipt_handle: filename,
+                                sent_at: None,
+                                tries: 1,
                             });
                         }
                         Err(e) => {
@@ -247,6 +273,11 @@ impl NotificationQueue for FileQueue {
         if path.exists() {
             tokio::fs::remove_file(&path).await?;
         }
+        Ok(())
+    }
+
+    /// Files have no visibility: the message is read again on the next poll.
+    async fn defer_message(&self, _receipt_handle: &str, _delay: Duration) -> Result<(), Report> {
         Ok(())
     }
 }

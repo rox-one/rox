@@ -47,6 +47,8 @@ impl NotificationQueue for MpscQueue {
             let raw = RawQueueMessage {
                 body,
                 receipt_handle: Uuid::now_v7().to_string(),
+                sent_at: None,
+                tries: 1,
             };
             self.tx.send(raw)?;
         }
@@ -68,6 +70,14 @@ impl NotificationQueue for MpscQueue {
     }
 
     async fn delete_message(&self, _receipt_handle: &str) -> Result<(), Report> {
+        Ok(())
+    }
+
+    async fn defer_message(
+        &self,
+        _receipt_handle: &str,
+        _delay: std::time::Duration,
+    ) -> Result<(), Report> {
         Ok(())
     }
 }

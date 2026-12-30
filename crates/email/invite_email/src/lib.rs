@@ -24,6 +24,7 @@ use rox_user_id::email::EmailStr;
 use rox_user_id::email::ReadEmailParts;
 use rox_user_id::user_id::RoxUserIdStr;
 use serde::{Deserialize, Serialize};
+use service_urls::AppServiceUrl;
 use std::time::Duration;
 use url::Url;
 use utoipa::ToSchema;
@@ -37,6 +38,7 @@ use {
     notification_core::models::apple::AlertDictionary, notification_core::models::apple::Aps,
     notification_core::models::apple::PushNotificationData,
     notification_core::models::queue_message::EmailContent,
+    notification_core::models::queue_message::SenderLimit,
 };
 
 const DISPLAY_NAME_MAX_CHARS: usize = 64;
@@ -93,18 +95,34 @@ impl Notification for InviteToMacro {
 
 const MINUTES_PER_WEEK: u64 = 60 * 24 * 7;
 
-fn frontend_host(env: Environment) -> Url {
-    let host = match env {
-        Environment::Production => "https://rox.one".to_string(),
-        Environment::Develop => "https://dev.rox.one".to_string(),
-        Environment::Local => {
-            #[expect(clippy::disallowed_methods, reason = "Only used when running locally")]
-            let port = std::env::var("FRONTEND_PORT").unwrap_or_else(|_| "3000".to_string());
-            format!("http://localhost:{port}")
-        }
-    };
+/// How many invitation emails one person may cause in a day, over every kind that
+/// counts. It keeps one person from using up the mail provider's quota, which
+/// sign-in codes share, or the sending domain's reputation.
+const INVITES_PER_SENDER_PER_DAY: u64 = 50;
 
-    Url::parse(&host).expect("all the inputs are static, valid values")
+/// The limit every invitation email `sender` causes counts against.
+fn invites_from(sender: &str) -> SenderLimit {
+    SenderLimit {
+        config: RateLimitConfig::new(INVITES_PER_SENDER_PER_DAY, Duration::from_hours(24)),
+        key: RateLimitKey::builder(&"invite_emails_from")
+            .append(&sender.to_lowercase())
+            .finish(),
+    }
+}
+
+/// The web app's address, from `OVERRIDE_APP_SERVICE_URL` when it is set.
+fn frontend_host(env: Environment) -> Url {
+    AppServiceUrl::new_for_environment(env)
+        .ok()
+        .and_then(|url| url.parse_url().ok())
+        .expect("the web app's address is a valid URL")
+}
+
+/// The logo at the top of an email. The web app serves it to everyone, signed in or not.
+fn logo_url() -> Url {
+    let mut url = frontend_host(Environment::new_or_prod());
+    url.set_path("/app/logo192.png");
+    url
 }
 
 fn signup_url(env: Environment) -> Url {
@@ -148,6 +166,10 @@ impl NotificationExtEmail for InviteToMacro {
         RateLimitKey::builder(&Self::TYPE_NAME)
             .append(&self.recipient_email.0.as_ref())
             .finish()
+    }
+
+    fn sender_limit(&self) -> Option<SenderLimit> {
+        self.sender_email.as_deref().map(invites_from)
     }
 }
 
@@ -267,6 +289,10 @@ impl NotificationExtEmail for ChannelInviteMetadata {
             .append(&self.invited_by)
             .append(&self.channel_name)
             .finish()
+    }
+
+    fn sender_limit(&self) -> Option<SenderLimit> {
+        Some(invites_from(self.sender_display()))
     }
 }
 
@@ -460,6 +486,7 @@ impl NotificationExtEmail for InviteToTeamMetadata {
             // without a name leaves Macro's own sender name in place.
             from_name: self.inviter_display_name(),
             reply_to: Some(EmailStr(self.invited_by.email_part()).into_owned()),
+            send_key: None,
         }
     }
 
@@ -479,5 +506,12 @@ impl NotificationExtEmail for InviteToTeamMetadata {
             .append(&self.team_id)
             .append(&self.team_invite_id)
             .finish()
+    }
+
+    /// A paying team brings in many people at once and has its own daily limit, and
+    /// nobody presses anything to send a reminder.
+    fn sender_limit(&self) -> Option<SenderLimit> {
+        (self.invitee_plan == InviteePlan::Free && !self.reminder)
+            .then(|| invites_from(self.inviter_email()))
     }
 }

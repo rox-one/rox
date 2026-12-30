@@ -34,6 +34,10 @@ Notification models, ports and use-case policy: preferences, mute/snooze, fan-ou
   `service::NotificationIngress`; neither requires a named feature.
 - Keep trace capture beside queue-message construction. Workers use
   `notification_core::trace_context::link`.
+- `service/egress.rs` defers a failed email (`EMAIL_RETRY_DELAYS`) and returns its
+  rate-limit tickets. It drops the email after the last try or past `EMAIL_MAX_AGE`.
+- `NotificationExtEmail::sender_limit` caps the mail one person causes across types.
+- `EmailContent.send_key` is one per queued email, for relays that refuse a repeat.
 
 ## Checks
 

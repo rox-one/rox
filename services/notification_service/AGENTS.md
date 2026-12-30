@@ -37,6 +37,9 @@ the retention Lambda is `services/notification_retention_service`. Runbooks:
   service requires `POSTHOG_API_KEY`): off is 403, and an unreadable flag is 503, never a
   send. Local stacks read it from flagPig.
 - Never put notification payloads on spans; record ids and types.
+- `src/outgoing_mail.rs` picks SMTP when `SMTP_HOST`, `SMTP_USERNAME` and
+  `SMTP_PASSWORD` are set, else SES; half a login fails startup. `NOTIFICATION_SENDER_ADDRESS` is a bare address
+  (a name is refused at startup) and replaces `no-reply[-env]@SENDER_BASE_ADDRESS`.
 - Set `SES_CONFIGURATION_SET` (prd Doppler: `notification-email-prod`) only once the
   notification-service stack that creates the set and its SES policy is deployed.
 - Keep frontend push validators generated from the OpenAPI components of

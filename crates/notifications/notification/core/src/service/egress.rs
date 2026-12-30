@@ -14,18 +14,21 @@ use crate::models::email_notification_digest::{
 use crate::models::mobile::{MessageAttributes, PushEndpointUnavailable, PushType};
 use crate::models::queue_message::{
     APNSTargets, ConnGatewayNotification, DeliveryFailure, DeliverySuccess, EmailCreateBundle,
-    EmailNotification, NotificationChannel, QueueMessage,
+    EmailNotification, NotificationChannel, QueueMessage, RawQueueMessage, SenderLimit,
 };
 use crate::models::{
-    NotificationExtEmail, NotificationTypeName, RateLimitResult, TEAM_MEMBER_JOINED_EVENT_TYPE,
+    NotificationExtEmail, NotificationTypeName, RateLimitConfig, RateLimitKey,
+    TEAM_MEMBER_JOINED_EVENT_TYPE,
 };
 use crate::ports::{
     EmailSender, NotificationEgress, NotificationQueue, NotificationRepository, NotificationSender,
     RateLimitService, RealtimeSender,
 };
+use chrono::Utc;
 use cowlike::CowLike;
 use either::Either;
 use futures::stream::{FuturesUnordered, StreamExt};
+use rate_limit_core::RateLimitOk;
 use rootcause::prelude::ResultExt;
 use rootcause::{Report, report};
 use rox_user_id::user_id::RoxUserIdStr;
@@ -33,6 +36,27 @@ use std::time::Duration;
 
 /// Maximum time to wait for a single notification delivery before timing out.
 pub(crate) const DELIVERY_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// How long an email that could not be sent waits before each next try. After the last one
+/// it is dropped: a mail provider counts every try, also for an address it always refuses.
+/// Together they outlast most of a provider's daily limit.
+pub(crate) const EMAIL_RETRY_DELAYS: [Duration; 6] = [
+    Duration::from_mins(5),
+    Duration::from_mins(15),
+    Duration::from_hours(1),
+    Duration::from_hours(3),
+    Duration::from_hours(6),
+    Duration::from_hours(10),
+];
+
+/// The wait after an email's `tries`-th failed try, or `None` when it is to be given up.
+fn email_retry_delay(tries: u32) -> Option<Duration> {
+    let failed_before = usize::try_from(tries.saturating_sub(1)).ok()?;
+    EMAIL_RETRY_DELAYS.get(failed_before).copied()
+}
+
+/// An email queued longer than this is dropped: its news is old and its links may be dead.
+pub(crate) const EMAIL_MAX_AGE: chrono::Duration = chrono::Duration::hours(24);
 
 /// Wraps a single mobile push notification send for the bulk-digest state machine.
 ///
@@ -445,62 +469,113 @@ where
             });
     }
 
-    /// Deliver via email.
+    /// Deliver via email. An email that is not sent counts against no rate limit.
     async fn deliver_email(
         &self,
         notification_type: &str,
         email: EmailNotification<'static>,
     ) -> Result<DeliverySuccess, Report<DeliveryFailure>> {
+        let mut tickets = Vec::with_capacity(2);
+        // The time limit is here, so that a send it cuts off still gives its tickets back.
+        let sent = tokio::time::timeout(
+            DELIVERY_TIMEOUT,
+            self.send_within_limits(notification_type, email, &mut tickets),
+        )
+        .await
+        .unwrap_or_else(|_| {
+            tracing::warn!(notification_type, "Email delivery timed out");
+            Err(report!(DeliveryFailure::Timeout))
+        });
+        if sent.is_err() {
+            for ticket in tickets {
+                let _ = self
+                    .rate_limiter
+                    .rollback_ticket(ticket)
+                    .await
+                    .inspect_err(|e| {
+                        tracing::error!(error=?e, "Failed to rollback rate limit after email failure");
+                    });
+            }
+        }
+        sent.map(|()| DeliverySuccess::Email)
+    }
+
+    /// Send an email if its limits allow, leaving in `tickets` each one it was counted against.
+    async fn send_within_limits(
+        &self,
+        notification_type: &str,
+        email: EmailNotification<'static>,
+        tickets: &mut Vec<RateLimitOk>,
+    ) -> Result<(), Report<DeliveryFailure>> {
         let EmailNotification {
             content,
             to: recipient,
             rate_limit_config,
             rate_limit_key,
+            sender_limit,
         } = email;
 
-        let ticket = self
-            .rate_limiter
-            .check_rate_limit(rate_limit_key, rate_limit_config)
-            .await
-            .context(DeliveryFailure::Other)?;
+        if let Some(SenderLimit { config, key }) = sender_limit {
+            let ticket = self.take_ticket(key, config).await.inspect_err(|e| {
+                if matches!(e.current_context(), DeliveryFailure::RateLimit(_)) {
+                    tracing::warn!(
+                        notification_type,
+                        "dropping an email over its sender's limit"
+                    );
+                }
+            })?;
+            tickets.push(ticket);
+        }
+        tickets.push(self.take_ticket(rate_limit_key, rate_limit_config).await?);
 
-        let ticket_ok = match ticket {
-            RateLimitResult::Err(exceeded) => {
-                return Err(report!(
-                    "Rate limit key was exceeded. Current count is {} but max count is {}",
-                    exceeded.current_count,
-                    exceeded.max_count
-                )
-                .context(DeliveryFailure::RateLimit(exceeded)));
-            }
-            RateLimitResult::Ok(ticket) => ticket,
-        };
-
-        if let Err(e) = self
-            .email
-            .send_email(recipient.clone(), notification_type, &content)
+        self.email
+            .send_email(recipient, notification_type, &content)
             .await
             .inspect_err(|e| {
-                // The subject can carry the sender's name, so the type identifies the email.
-                tracing::error!(
-                    error = ?e,
-                    recipient = %recipient,
-                    notification_type,
-                    "Email delivery failed"
-                );
+                // The recipient is an email address and the subject can carry the sender's
+                // name, so only the type identifies the email.
+                tracing::error!(error = ?e, notification_type, "Email delivery failed");
             })
-        {
-            let _ = self
-                .rate_limiter
-                .rollback_ticket(ticket_ok)
-                .await
-                .inspect_err(|e| {
-                    tracing::error!(error=?e, "Failed to rollback rate limit after email failure");
-                });
-            return Err(e.context(DeliveryFailure::Other));
-        }
+            .context(DeliveryFailure::Other)
+    }
 
-        Ok(DeliverySuccess::Email)
+    /// Count one email against a rate limit.
+    async fn take_ticket(
+        &self,
+        key: RateLimitKey,
+        config: RateLimitConfig,
+    ) -> Result<RateLimitOk, Report<DeliveryFailure>> {
+        let result = self
+            .rate_limiter
+            .check_rate_limit(key, config)
+            .await
+            .context(DeliveryFailure::Other)?;
+        result.map_err(|exceeded| {
+            report!(
+                "Rate limit key was exceeded. Current count is {} but max count is {}",
+                exceeded.current_count,
+                exceeded.max_count
+            )
+            .context(DeliveryFailure::RateLimit(exceeded))
+        })
+    }
+
+    /// Delete an email that waited in the queue past [`EMAIL_MAX_AGE`]. Returns whether
+    /// the message was such an email.
+    async fn drop_stale_email(&self, message: &RawQueueMessage) -> Result<bool, Report> {
+        let Some(age) = message.sent_at.map(|sent_at| Utc::now() - sent_at) else {
+            return Ok(false);
+        };
+        if !message.body.is_email() || age <= EMAIL_MAX_AGE {
+            return Ok(false);
+        }
+        tracing::warn!(
+            notification_type = message.body.message_type(),
+            age_hours = age.num_hours(),
+            "dropping an email that waited too long to be sent"
+        );
+        self.queue.delete_message(&message.receipt_handle).await?;
+        Ok(true)
     }
 }
 
@@ -527,30 +602,44 @@ where
 
         let mut results = Vec::new();
 
+        let mut current = Vec::with_capacity(messages.len());
+        for message in messages {
+            match self.drop_stale_email(&message).await {
+                Ok(true) => {}
+                Ok(false) => current.push(message),
+                // It stays queued and is dropped on a later poll, never sent.
+                Err(e) => results.push(Err(e)),
+            }
+        }
+
         // Deliver all messages concurrently
-        let delivery_futures: FuturesUnordered<_> = messages
+        let delivery_futures: FuturesUnordered<_> = current
             .into_iter()
             .map(async |message| {
                 let receipt_handle = message.receipt_handle;
-                let delivery_results = match tokio::time::timeout(
-                    DELIVERY_TIMEOUT,
-                    self.deliver_notification(message.body),
-                )
-                .await
-                {
-                    Ok(x) => x,
-                    Err(_) => {
-                        tracing::warn!("Notification egress task timed out");
-                        vec![Err(report!(DeliveryFailure::Timeout))]
-                    }
+                let email_tries = message.body.is_email().then_some(message.tries);
+                // An email has its own time limit inside; this one only bounds the cleanup.
+                let time_limit = match email_tries {
+                    Some(_) => DELIVERY_TIMEOUT * 2,
+                    None => DELIVERY_TIMEOUT,
                 };
-                (receipt_handle, delivery_results)
+                let delivery_results =
+                    match tokio::time::timeout(time_limit, self.deliver_notification(message.body))
+                        .await
+                    {
+                        Ok(x) => x,
+                        Err(_) => {
+                            tracing::warn!("Notification egress task timed out");
+                            vec![Err(report!(DeliveryFailure::Timeout))]
+                        }
+                    };
+                (receipt_handle, email_tries, delivery_results)
             })
             .collect();
 
         let outcomes: Vec<_> = delivery_futures.collect().await;
 
-        for (receipt_handle, delivery_results) in outcomes {
+        for (receipt_handle, email_tries, delivery_results) in outcomes {
             let any_succeeded = delivery_results.iter().any(Result::is_ok);
             let all_mobile_failed = delivery_results.iter().all(
                 |e| matches!(e, Err(e) if matches!(e.current_context(), DeliveryFailure::Mobile )),
@@ -566,9 +655,25 @@ where
             // mobile push failures, or delivery was rejected by the rate limit. Rate-limit
             // rejection is terminal; retrying the same notification would only
             // deliver stale notifications after the limit window expires.
-            if (any_succeeded || all_mobile_failed || rate_limited)
-                && let Err(e) = self.queue.delete_message(&receipt_handle).await
-            {
+            // A failed email waits longer each time, then is given up: the queue's own short
+            // redelivery would use up the mail provider's quota.
+            let settled = if any_succeeded || all_mobile_failed || rate_limited {
+                self.queue.delete_message(&receipt_handle).await
+            } else if let Some(tries) = email_tries {
+                match email_retry_delay(tries) {
+                    Some(delay) => {
+                        tracing::warn!(tries, retry_in = ?delay, "email not sent, trying again later");
+                        self.queue.defer_message(&receipt_handle, delay).await
+                    }
+                    None => {
+                        tracing::error!(tries, "giving up on an email that cannot be sent");
+                        self.queue.delete_message(&receipt_handle).await
+                    }
+                }
+            } else {
+                Ok(())
+            };
+            if let Err(e) = settled {
                 results.push(Err(e))
             }
 

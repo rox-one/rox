@@ -51,4 +51,8 @@ impl NotificationExtEmail for CallInvite {
             .append(&self.recipient_email)
             .finish()
     }
+
+    fn sender_limit(&self) -> Option<SenderLimit> {
+        Some(invites_from(self.sender_display()))
+    }
 }

@@ -103,6 +103,7 @@ fn letter() -> EmailContent {
         text: Some(format!("Write to {LIN}.")),
         from_name: Some(LIN.to_owned()),
         reply_to: Some(EmailStr::parse_from_str(LIN).unwrap().into_owned()),
+        send_key: None,
     }
 }
 

@@ -1513,6 +1513,24 @@ impl notification_core::ports::NotificationQueue for ToolNotificationQueue {
             ToolNotificationQueue::NoOp => Ok(()),
         }
     }
+
+    async fn defer_message(
+        &self,
+        receipt_handle: &str,
+        delay: std::time::Duration,
+    ) -> Result<(), rootcause::Report> {
+        match self {
+            ToolNotificationQueue::Sqs(queue) => {
+                notification_core::ports::NotificationQueue::defer_message(
+                    queue,
+                    receipt_handle,
+                    delay,
+                )
+                .await
+            }
+            ToolNotificationQueue::NoOp => Ok(()),
+        }
+    }
 }
 
 /// Type alias for the entity access management service implementation used by AI tools

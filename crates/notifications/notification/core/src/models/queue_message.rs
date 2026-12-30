@@ -71,6 +71,10 @@ pub struct EmailContent {
     /// The address replies go to instead of Macro's no-reply sender.
     #[serde(default)]
     pub reply_to: Option<EmailStr<'static>>,
+    /// Stays the same over every try to send one queued email, so a mail provider that
+    /// already took it does not send it twice. Set when the email is queued.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub send_key: Option<Uuid>,
 }
 
 impl EmailContent {
@@ -82,6 +86,7 @@ impl EmailContent {
             text: None,
             from_name: None,
             reply_to: None,
+            send_key: None,
         }
     }
 }
@@ -97,6 +102,19 @@ pub struct EmailNotification<'a> {
     pub(crate) rate_limit_config: RateLimitConfig,
 
     pub(crate) rate_limit_key: RateLimitKey,
+
+    /// The limit on all such emails one person causes, checked before the email's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) sender_limit: Option<SenderLimit>,
+}
+
+/// A limit shared by every email one person causes, whoever receives it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SenderLimit {
+    /// How many emails, and over what time.
+    pub config: RateLimitConfig,
+    /// The person's bucket.
+    pub key: RateLimitKey,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -112,6 +130,10 @@ pub(crate) struct EmailCreateBundle {
 
     /// the key for this particular rate limit bucket
     rate_limit_key: RateLimitKey,
+
+    /// the limit on all such emails the sender causes
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sender_limit: Option<SenderLimit>,
 }
 
 impl EmailCreateBundle {
@@ -124,6 +146,7 @@ impl EmailCreateBundle {
             content,
             rate_limit_config,
             rate_limit_key,
+            sender_limit: notif.sender_limit(),
         }
     }
 
@@ -135,15 +158,18 @@ impl EmailCreateBundle {
     pub(crate) fn with_recipient<'a>(self, to: RoxUserIdStr<'a>) -> EmailNotification<'a> {
         let EmailCreateBundle {
             destination,
-            content,
+            mut content,
             rate_limit_config,
             rate_limit_key,
+            sender_limit,
         } = self;
+        content.send_key = Some(Uuid::now_v7());
         EmailNotification {
             to: destination.unwrap_or(to),
             content,
             rate_limit_config,
             rate_limit_key,
+            sender_limit,
         }
     }
 }
@@ -398,6 +424,11 @@ impl<'a, T, U> QueueMessage<'a, T, U> {
         &self.message_type
     }
 
+    /// Whether this message is an email.
+    pub(crate) fn is_email(&self) -> bool {
+        matches!(self.content, NotificationChannel::Email(_))
+    }
+
     /// Consume the message and return its content.
     pub(crate) fn into_inner(self) -> NotificationChannel<'a, T, U> {
         self.content
@@ -487,6 +518,10 @@ pub struct RawQueueMessage {
     pub body: QueueMessage<'static, serde_json::Value, serde_json::Value>,
     /// The receipt handle for deleting the message after processing.
     pub receipt_handle: String,
+    /// When the message was queued, when the queue records it.
+    pub sent_at: Option<DateTime<Utc>>,
+    /// How many times the message was received, this time included.
+    pub tries: u32,
 }
 
 /// Successful delivery result.

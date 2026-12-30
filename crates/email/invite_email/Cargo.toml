@@ -13,6 +13,7 @@ entity_kind = { workspace = true }
 mention_utils = { workspace = true }
 rootcause = { workspace = true }
 serde = { workspace = true }
+service_urls = { workspace = true }
 url = { workspace = true, features = ["serde"] }
 utoipa = { workspace = true }
 uuid = { workspace = true }

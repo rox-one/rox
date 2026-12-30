@@ -6,7 +6,7 @@ use rootcause::{Report, report};
 use rox_env::Environment;
 use rox_user_id::cowlike::CowLike;
 use serde::{Deserialize, Serialize};
-use service_urls::NotificationServiceUrl;
+use service_urls::{AppServiceUrl, NotificationServiceUrl, Url};
 use sha2::Sha256;
 use std::time::Duration;
 use {
@@ -27,6 +27,8 @@ struct DigestTemplate {
     notifs: Vec<NotifPreview>,
     num_truncated: usize,
     total_count: usize,
+    /// the web app, where the notifications are read
+    app_url: Url,
     /// the signed url which allows a client to unsubscribe from the email in an unauthenticated context
     unsubscribe_url: SignedUrl,
 }
@@ -150,6 +152,9 @@ impl EmailDigestNotification {
             notifs,
             num_truncated,
             total_count: input_len,
+            app_url: AppServiceUrl::new_for_environment(env)?
+                .parse_url()?
+                .join("/app")?,
             unsubscribe_url,
         }
         .render()?;

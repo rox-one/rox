@@ -32,3 +32,8 @@ channel and call invites, colleague-joined). Sending lives in
   bucket (one per invite per hour), so reminders stay over an hour apart.
   Manual resends wait the same window (`invite_resend_interval`), mirrored by
   the web app's `teamInviteResend.ts`.
+- One person's invitations of every kind share 50 emails a day (`invites_from`), dropped
+  above that. A new kind of invitation sets `sender_limit` too. Enterprise and
+  subscribed teams' invitations, and reminders, are exempt.
+- The service that makes an invitation renders it, so its links and logo come from that
+  service's `OVERRIDE_APP_SERVICE_URL`.
