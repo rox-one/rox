@@ -138,11 +138,20 @@ The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
 floating card gains `--rx-shadow`, a button changes color in place,
 an icon grows a little. Change these for all of them, not for one page.
 
-`SceneHost` and `SceneDeck` put that resting step into the prerendered page and loads the
-scenes' code shortly before the first one is reached (`stills.ts` carries the picture over
-when a page is drawn again after loading), so a new scene must draw
-the same resting step on the server and in the browser. Register it in
-`components/scenes/index.ts` under its module id.
+`SceneHost` and `SceneDeck` render the resting step into the page. The browser
+keeps that picture through hydration and starts a scene when it enters the
+scroll viewport or its heading receives keyboard focus. The finder and direct
+links can open a scene immediately.
+Register each new scene in its section under `components/scenes/catalog/` and
+map its module ID in `load-scene.ts`. The server and browser must agree on
+the resting step. Keep hint positioning out of the first scene's imports.
+
+To check a cold opening, use a fresh 390 × 844 browser context with reduced
+motion. Center the Mail scene after hydration and measure until its controls
+work. Count JavaScript bytes and requests from navigation through the first
+tap, then scroll through all cards and count again. The homepage browser check
+also verifies that opening Mail alone leaves its neighbors unmounted and that
+keyboard hints work if the positioning module fails to load.
 
 `SiteHeader` and `SiteFooter` are the same on every page. Their links, titles and
 icons live in `core/site-links.ts`; change a menu there and nowhere else. Below

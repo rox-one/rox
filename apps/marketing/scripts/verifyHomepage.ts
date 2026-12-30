@@ -143,7 +143,7 @@ export async function verifyHomepage(
           await page.getByRole('button', { name: 'MCP', exact: true }).click();
           await expect(page.getByText('claude mcp add')).toBeVisible();
         }
-        // A still scene gives way to the working one before it is reached.
+        // A still scene gives way to the working one when it enters view.
         const chat = page.locator('[data-kind="chat"]');
         await expect(chat.locator('.rs-chat-talk .rs-message')).toHaveCount(4);
         await chat.scrollIntoViewIfNeeded();
@@ -182,7 +182,10 @@ export async function verifyHomepage(
         await page.close();
       }
     }
-    if (browserType === chromium) await verifyFallbacks(browser, origin);
+    if (browserType === chromium) {
+      await verifyColdMail(browser, origin);
+      await verifyFallbacks(browser, origin);
+    }
     await verifyStoredDarkPalette(browser, origin);
     await verifyDocumentation(browser, origin);
     if (browserType === chromium) await verifyProductPages(browser, origin);
@@ -578,6 +581,87 @@ async function verifySignupNavigation(
     await expect(
       page.getByRole('heading', { name: 'Signup application' })
     ).toBeVisible();
+  }
+}
+
+/** Test the actual cold path before any other example or hint is used.
+ * Machine load affects timings, so gate on work performed and a real tap. */
+async function verifyColdMail(browser: Browser, origin: string) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const errors: string[] = [];
+  const chunks: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script')
+      chunks.push(path.basename(new URL(request.url()).pathname));
+  });
+  const positioning = /^floating-ui\.dom-.*\.js$/;
+  try {
+    await page.route('**/floating-ui.dom-*.js', (route) => route.abort());
+    await page.goto(origin);
+    await page.locator('#root[data-public-ready="true"]').waitFor({
+      state: 'attached',
+    });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const mail = page.locator('[data-kind="mail"] .rs-deck');
+    const host = mail.locator('.rs-host');
+    await expect(host).not.toHaveAttribute('data-live', 'true');
+    await host.evaluate((node) =>
+      node.scrollIntoView({ block: 'center', behavior: 'instant' })
+    );
+    await expect(host).toHaveAttribute('data-live', 'true');
+    const step = mail.locator('.rs-deck-step-count');
+    await expect(step).toContainText('2 из 7');
+    await mail.getByRole('button', { name: 'Следующий шаг' }).tap();
+    await expect(step).toContainText('3 из 7');
+    await expect(page).toHaveURL(origin + '/?demo=mail&step=3');
+    expect(
+      chunks.filter((chunk) => /^(conversations|floating-ui\.dom)-/.test(chunk))
+    ).toEqual([]);
+    await expect(
+      page.locator('.rx-tile .rs-host[data-live="true"]')
+    ).toHaveCount(1);
+
+    // A failed positioning import must not break keyboard access or dismissal.
+    await mail.locator('.rs-panel').first().press('ArrowRight');
+    const hint = mail.locator('[data-hint="part"]:focus');
+    await expect(hint).toHaveAttribute('aria-describedby', 'rs-hint');
+    await expect
+      .poll(() => chunks.some((chunk) => positioning.test(chunk)))
+      .toBe(true);
+    await page
+      .locator('#app-scroll-root')
+      .evaluate((node) => (node.scrollTop = 0));
+    await expect(hint).not.toHaveAttribute('aria-describedby', 'rs-hint');
+    await expect(hint).toBeFocused();
+    await expect(page.locator('#rs-hint')).toBeHidden();
+
+    const other = page.locator('[data-kind="chat"]');
+    await expect(other.locator('.rs-host')).not.toHaveAttribute(
+      'data-live',
+      'true'
+    );
+    const heading = other.locator('.rx-tile-head a');
+    await heading.evaluate((element) =>
+      (element as HTMLElement).focus({ preventScroll: true })
+    );
+    await expect(other.locator('.rs-host')).toHaveAttribute(
+      'data-live',
+      'true'
+    );
+    await expect(heading).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(other.getByRole('combobox').first()).toBeFocused();
+    expect(errors).toEqual([]);
+    console.log(
+      '[prerender] Cold Mail: isolated first tap and hint fallback verified'
+    );
+  } finally {
+    await page.close();
   }
 }
 

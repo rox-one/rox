@@ -13,7 +13,6 @@ import { SiteIcon } from '../SiteIcon';
 import { CONTRACT_MAIL, type Contract, useContract } from './contract';
 import { Avatar, PEOPLE, type Person, Tick } from './parts';
 import { Turn } from './turn';
-import './contract.css';
 
 type TaskSource = {
   title: string;

@@ -1,10 +1,8 @@
-import { autoUpdate } from '@floating-ui/dom';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
 import { AgentMark, PEOPLE, type Person } from './people';
-import './hint.css';
 
 export type Hint = {
   title: string;
@@ -265,9 +263,27 @@ function show(element: Element, by: typeof shownBy) {
       schedule();
     previous = box;
   };
-  const stop = autoUpdate(element, card, schedule);
+  // The first placement above is synchronous. Track scroll and resize even
+  // while the optional layout-shift observer loads or if it can't be fetched.
+  const listeners = new AbortController();
+  const signal = listeners.signal;
+  window.addEventListener('scroll', schedule, { capture: true, signal });
+  window.addEventListener('resize', schedule, { signal });
+  let stop: (() => void) | undefined;
+  const watchLayout = async (panel: HTMLDivElement) => {
+    try {
+      const { autoUpdate } = await import('@floating-ui/dom');
+      if (signal.aborted) return;
+      stop = autoUpdate(element, panel, schedule);
+      listeners.abort();
+    } catch {
+      // The native listeners remain active until the hint closes.
+    }
+  };
+  void watchLayout(card);
   stopFollowing = () => {
-    stop();
+    listeners.abort();
+    stop?.();
     cancelAnimationFrame(frame);
   };
 }

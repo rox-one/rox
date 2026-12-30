@@ -28,7 +28,7 @@ import {
   useDemoLocation,
   useOpenDemo,
 } from './demoLinks';
-import { loadScene, prerendered, whenNear } from './load-scene';
+import { loadScene, prerendered, whenVisible } from './load-scene';
 import { isPageScene, SCENE_TITLES, type SceneId } from './scene-ids';
 import { keepHeight, showStill } from './stills';
 import { type SceneSteps, Turn } from './turn';
@@ -284,7 +284,7 @@ export function SceneDeck(props: DeckProps) {
 
   onMount(() => {
     showStill(host);
-    const watch = whenNear(
+    const watch = whenVisible(
       host,
       async () => {
         if (!current() && !busy()) await show(0);
