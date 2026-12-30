@@ -439,9 +439,11 @@ fn typecheck_script(
         .map(|slot| slot.to_string())
         .collect::<Vec<_>>()
         .join(" ");
+    if max_parallel > 1 {
+        script.push_str("heavy_pid=\"\"\n");
+    }
     script.push_str(&format!(
         indoc::indoc! {r#"
-            heavy_pid=""
             if [ "${{#heavy_names[@]}}" -gt 0 ]; then
               (
                 {heap}

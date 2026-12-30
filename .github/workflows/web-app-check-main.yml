@@ -453,7 +453,6 @@ jobs:
           heavy_check 'Check Types' 'apps/web' 'bun run type-check'
           heavy_check 'Check Floating Promises' '.' 'bun run lint:oxlint --quiet'
           heavy_check 'Check Functional Test Types' 'apps/web' 'bun run type-check:functional'
-          heavy_pid=""
           if [ "${#heavy_names[@]}" -gt 0 ]; then
             (
               export GOMEMLIMIT=5GiB GOMAXPROCS=2

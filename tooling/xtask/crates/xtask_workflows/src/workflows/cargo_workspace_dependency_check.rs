@@ -89,7 +89,7 @@ fn checkout() -> Step<Use> {
 fn install_checker() -> Step<Run> {
     // Nothing here reuses the cache, and sccache fails in a cold container.
     Step::new("install tool")
-        .run("RUSTC_WRAPPER= cargo install cargo-workspace-dependency-checker@1.0.1")
+        .run("RUSTC_WRAPPER='' cargo install cargo-workspace-dependency-checker@1.0.1")
 }
 
 fn run_checker() -> Step<Run> {
