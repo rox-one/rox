@@ -29,13 +29,10 @@ export type DocumentTagsState = {
 
 export const TAG_COLOR_CLASSES: Record<DocumentTagColor, string> = {
   blue: 'border-blue/30 bg-blue-bg text-blue-ink',
-  emerald:
-    'border-green/30 bg-green-bg text-green-ink',
-  amber:
-    'border-yellow/30 bg-yellow-bg text-yellow-ink',
+  emerald: 'border-green/30 bg-green-bg text-green-ink',
+  amber: 'border-yellow/30 bg-yellow-bg text-yellow-ink',
   rose: 'border-red/30 bg-red-bg text-red-ink',
-  violet:
-    'border-violet/30 bg-violet-bg text-violet-ink',
+  violet: 'border-violet/30 bg-violet-bg text-violet-ink',
   slate: 'border-edge-muted bg-hover text-ink-muted',
 };
 
