@@ -46,6 +46,6 @@ export async function signInWithCode(page: Page, email: string, code: string) {
   const handle = page.getByPlaceholder('Ваше имя');
   if (await handle.count()) await handle.fill('ada');
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   await page.getByLabel('Одноразовый код').fill(code);
 }

@@ -7,5 +7,6 @@ export const FIXTURE_KEYS = {
   onboarding: 'auth-fixture:onboarding',
   /** Who Google/Apple sign in as. */
   ssoEmail: 'auth-fixture:sso-email',
+  demoEvents: 'auth-fixture:demo-events',
   landed: 'auth-fixture:landed',
 } as const;

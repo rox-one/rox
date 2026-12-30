@@ -551,12 +551,16 @@ async function verifySignupNavigation(
   );
   for (const selector of ['[data-cta="hero"]', '[data-cta="header"]']) {
     await page.goBack();
-    await expect(page.locator(selector)).toHaveAttribute(
-      'href',
-      /^\/app\/signup(\?roxDemo=meeting)?$/
-    );
-    const signupUrl =
-      origin + (await page.locator(selector).getAttribute('href'));
+    await page.waitForSelector('#root[data-public-ready="true"]', {
+      state: 'attached',
+    });
+    await page
+      .locator('.rx-linked-stories')
+      .getByRole('button', { name: 'Встреча', exact: true })
+      .click();
+    const path = '/app/signup?roxDemo=meeting';
+    await expect(page.locator(selector)).toHaveAttribute('href', path);
+    const signupUrl = origin + path;
     const [response] = await Promise.all([
       page.waitForResponse(
         (response) =>

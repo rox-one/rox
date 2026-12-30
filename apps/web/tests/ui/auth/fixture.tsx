@@ -20,6 +20,10 @@ import { createFakeOnboarding } from '../../../src/features/onboarding/tests/fak
 import { renderInviteOfferStub } from '../../../src/features/onboarding/tests/invite-offer-stub';
 import { OnboardingFlowView } from '../../../src/features/onboarding/views/onboarding-flow-view';
 import { OnboardingPendingView } from '../../../src/features/onboarding/views/onboarding-pending-view';
+import {
+  enterDemo,
+  rememberDemoJourney,
+} from '../../../src/lib/analytics/demoJourney';
 import { FIXTURE_KEYS } from './fixture-keys';
 
 /**
@@ -28,7 +32,10 @@ import { FIXTURE_KEYS } from './fixture-keys';
  * `?token=` the auth service would append, and the view redeems it.
  */
 const params = Object.fromEntries(new URLSearchParams(location.search));
-const page = params.page ?? 'login';
+const page =
+  params.page ?? (location.pathname === '/app/signup' ? 'signup' : 'login');
+// As in rootPreload, capture once while the landing query is still present.
+rememberDemoJourney();
 /** `?latency=ms`: both backends load like a cold page instead of instantly. */
 const latencyMs = Number(params.latency ?? 0);
 /** `?verifyLatency=ms`: code checks take a network round trip. */
@@ -181,14 +188,31 @@ function EnterApp() {
   return null;
 }
 
+/** Take the same post-login handoff as the authenticated app shell. */
+function Landed() {
+  const target = read<string>(FIXTURE_KEYS.landed);
+  const demo =
+    auth.world.user && target !== '/login'
+      ? enterDemo((event, data) =>
+          write(FIXTURE_KEYS.demoEvent, { event, data })
+        )
+      : undefined;
+  return (
+    <main class="p-8 text-ink">
+      <p data-testid="landed">Entered Rox at {target}</p>
+      <Show when={demo}>
+        <output data-testid="demo-case">{demo}</output>
+      </Show>
+    </main>
+  );
+}
+
 function Fixture() {
   return (
     <AuthProvider value={auth.context}>
       <Switch>
         <Match when={page === 'landed'}>
-          <main data-testid="landed" class="p-8 text-ink">
-            Entered Rox at {read<string>(FIXTURE_KEYS.landed)}
-          </main>
+          <Landed />
         </Match>
         <Match when={true}>
           <AuthView

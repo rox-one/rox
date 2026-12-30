@@ -108,6 +108,14 @@ in `apps/docs/docs.json` be published to Mintlify; check real old-host 308s then
 
 ## Public website header and product pages
 
+On the homepage, inspect a fact, remove and restore chat in the meeting example,
+and approve and undo the unsent draft. Open T-41 from mail and the document.
+Check the same status, focus return and explicit reset. A copied demo link
+opens the selected step paused. Block the optional motion chunks separately.
+For the app handoff, test both /app/signup and /app/onboarding with a valid
+roxDemo. Skip the sample or open an isolated draft. Never count a sample as a
+confirmed task. See apps/marketing/README.md for experiment and event names.
+
 The header is the same on every website page: Product and Resources open menus with
 a mouse, a tap or the keyboard, and close on Escape, on a click outside, and when focus
 leaves the header. Below 1080px they become one full-screen menu. A planned page
