@@ -447,6 +447,7 @@ pub const POST_READS: &[(&str, &str)] = &[
     ("POST", "/crm/email-privacy/policy/validate"),
     ("POST", "/crm/email-privacy/policy/preview"),
     ("POST", "/agent-sessions/preview"),
+    ("POST", "/github_issues/search"),
     ("POST", "/github_pull_requests/mergeability"),
     ("POST", "/team/invite-link/team"),
     ("POST", "/user/get_names"),
