@@ -4,7 +4,7 @@
 the chats added from them (entity type `external_chat`, one provider per
 chat): WhatsApp, and Telegram, MAX, VK Teams, Bitrix24 and Lark through a bot
 of the person's own ([below](#messenger-bot-pages)). The view, its rail button, its More-views entry on
-mobile and the `g x` shortcut exist only with the `enable-whatsapp-linked-v2`
+mobile and the `r x` shortcut exist only with the `enable-whatsapp-linked-v2`
 flag, on by default; a deep link with the flag off goes to Home once the flag resolves.
 The WhatsApp page opens with the WhatsApp `TutorialSidebarItem` (from `features/video-tutorials`, shaped like the page's chat rows) once that video is in its catalog, above the chats whether or not an account is linked.
 
@@ -15,7 +15,7 @@ and the chat view follow the interface language, Russian by default (**Внеш�
 ## Where it is
 
 - Desktop: the **External** plug button on the sidebar rail (shown by default,
-  hideable in **More → Customize sidebar**), or `g x`, or **Go to External** in
+  hideable in **More → Customize sidebar**), or `r x`, or **Go to External** in
   the command menu.
 - Mobile: **External** in the bottom dock (or **More views → External** when
   the dock is full). It has no back button, like other navigation views; the

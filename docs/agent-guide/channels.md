@@ -157,7 +157,7 @@ marks the row done, and Enter on the row then focuses the composer. An Enter
 counts only while the keyboard is the last input, so a click after an earlier
 Enter doesn't focus. Arrow keys and `j` / `k` preview conversations and keep
 focus in the list. Back/Forward, switching to a view that restores its last
-conversation (the sidebar or a `g` shortcut), and taps leave focus where it
+conversation (the sidebar or an `r` shortcut), and taps leave focus where it
 is, so the on-screen keyboard stays down. Enter on the conversation already
 open focuses its composer again. Each list asks for focus from its activation
 `reason` (`'keyboard'`, not `'pointer'`). Sending from New message or a new

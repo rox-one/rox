@@ -19,10 +19,10 @@ test.describe('other ways to a tab of the mail list, in a Gmail inbox', () => {
   test.use({ provider: 'GMAIL' });
   test.beforeEach(({ page }) => loadAppSteadily(page));
 
-  // When this fails, g then s leaves the list on the tab it was on (or
+  // When this fails, r then s leaves the list on the tab it was on (or
   // opens another), or Escape on a tab other than Signal no longer goes back
   // to Signal.
-  test('g then s opens Sent, and Escape goes back to Signal', async ({
+  test('r then s opens Sent, and Escape goes back to Signal', async ({
     page,
     mailbox,
   }) => {
@@ -31,7 +31,7 @@ test.describe('other ways to a tab of the mail list, in a Gmail inbox', () => {
 
     await mailbox.open();
     await listShows(page, [ids.Agenda]);
-    await page.keyboard.press('g');
+    await page.keyboard.press('r');
     await page.keyboard.press('s');
     did('AL-912');
     await expect(shownTab(page, 'Sent')).toBeVisible();
@@ -45,9 +45,9 @@ test.describe('other ways to a tab of the mail list, in a Gmail inbox', () => {
     await listShows(page, [ids.Agenda]);
   });
 
-  // When this fails, g then e pressed elsewhere in the app does not open
+  // When this fails, r then e pressed elsewhere in the app does not open
   // Email, or opens it on the tab it was left on instead of Signal.
-  test('g then e from another view opens Email on Signal', async ({
+  test('r then e from another view opens Email on Signal', async ({
     page,
     mailbox,
   }) => {
@@ -56,16 +56,16 @@ test.describe('other ways to a tab of the mail list, in a Gmail inbox', () => {
 
     await mailbox.open();
     await listShows(page, [ids.Agenda]);
-    await page.keyboard.press('g');
+    await page.keyboard.press('r');
     await page.keyboard.press('s');
     await expect(shownTab(page, 'Sent')).toBeVisible();
-    await page.keyboard.press('g');
+    await page.keyboard.press('r');
     await page.keyboard.press('t');
     await expect(page).toHaveURL(/\/app\/tasks/);
     await expect(
       page.getByRole('complementary', { name: 'Tasks navigation' })
     ).toBeVisible();
-    await page.keyboard.press('g');
+    await page.keyboard.press('r');
     await page.keyboard.press('e');
     did('AL-400');
     await expect(page).toHaveURL(/\/app\/mail/);

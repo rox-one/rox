@@ -234,7 +234,7 @@ export const thread = {
       surface: 'SL-28',
       fn: ['F-108'],
       action: 'reply to focused/latest message',
-      trigger: 'hotkey r',
+      trigger: 'hotkey shift+r',
       source: [
         HOTKEYS,
         'src/features/email-thread/primitives/reply-actions.ts',
