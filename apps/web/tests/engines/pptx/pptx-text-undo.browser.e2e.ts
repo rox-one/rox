@@ -48,16 +48,11 @@ async function expectEditing(page: Page) {
 
 const QUERIES = {
   local: '',
+  // Slide text as shared rich text.
   collaborative: '&collab',
-  // Slide text as shared rich text (collaborative format 2).
-  'collaborative shared-text': '&collab=2',
 } as const;
 
-for (const mode of [
-  'local',
-  'collaborative',
-  'collaborative shared-text',
-] as const) {
+for (const mode of ['local', 'collaborative'] as const) {
   test.describe(`${mode} engine`, () => {
     const query = QUERIES[mode];
 

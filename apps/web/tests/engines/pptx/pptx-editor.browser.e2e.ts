@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { saveCopy } from './save-copy';
 
 const KITCHEN_SINK = 'generated/kitchen-sink-financial.pptx';
 // Slide 1 of the kitchen-sink deck (ids and positions in points).
@@ -76,7 +77,7 @@ test('renders the deck, its thumbnails, and native charts', async ({
   await expect.poll(() => inkedFraction(page)).toBeGreaterThan(0.05);
 });
 
-test('types into a placeholder, undoes, and autosaves', async ({ page }) => {
+test('types into a placeholder, saves a copy, and undoes', async ({ page }) => {
   await open(page);
   const at = await center(page, TITLE);
   await page.mouse.dblclick(at.x, at.y);
@@ -89,15 +90,8 @@ test('types into a placeholder, undoes, and autosaves', async ({ page }) => {
       async () => (await shapeOn(page, 0, TITLE.shape))?.paragraphs?.[0]?.text
     )
     .toBe('Q3 FY2024 Earnings Review (draft)');
-  await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.saves()))
-    .toBeGreaterThan(0);
-  // Saving is silent: no Saving… or Saved status shows.
-  await expect(page.getByTestId('pptx-save-state')).toHaveCount(0);
-  const saved = await page.evaluate(() =>
-    Array.from(window.pptxFixture.saved()?.slice(0, 2) ?? [])
-  );
-  expect(saved).toEqual([0x50, 0x4b]); // A zip ("PK").
+  const saved = await saveCopy(page);
+  expect(saved.subarray(0, 2).toString()).toBe('PK'); // A zip.
 
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+z');
@@ -293,7 +287,7 @@ test('adds and deletes slides from the rail', async ({ page }) => {
   await expect(page.getByTestId('pptx-thumbnail')).toHaveCount(8);
 });
 
-test('loads an edit saved elsewhere, as an AI tool call would', async ({
+test('shows an edit made elsewhere, as an AI tool call would', async ({
   page,
 }) => {
   await open(page);
@@ -316,9 +310,6 @@ test('loads an edit saved elsewhere, as an AI tool call would', async ({
     { title: TITLE }
   );
   expect(result.structureChanged).toBe(true);
-  await expect(page.getByTestId('fixture-notice')).toHaveText(
-    'Updated with changes made elsewhere.'
-  );
   await expect(page.getByTestId('pptx-thumbnail')).toHaveCount(9);
   await expect(page.getByTestId('pptx-thumbnail').first()).toHaveAttribute(
     'aria-label',
@@ -330,18 +321,16 @@ test('loads an edit saved elsewhere, as an AI tool call would', async ({
   );
 });
 
-test('keeps unsaved edits when the stored file changes elsewhere', async ({
+test('keeps what is being typed when an edit made elsewhere arrives', async ({
   page,
 }) => {
-  await open(page, KITCHEN_SINK, '&autosave=0');
+  await open(page);
   const at = await center(page, TITLE);
   await page.mouse.dblclick(at.x, at.y);
   // A double-click starts editing with the word under it selected.
   await expect(page.getByTestId('pptx-text-selection')).toBeAttached();
   await page.keyboard.press('End');
   await page.keyboard.type('!');
-  // Unsaved changes show no status either.
-  await expect(page.getByTestId('pptx-save-state')).toHaveCount(0);
   await page.evaluate(
     ({ subtitle }) =>
       window.pptxFixture.externalEdit([
@@ -351,68 +340,19 @@ test('keeps unsaved edits when the stored file changes elsewhere', async ({
           shape: subtitle.shape,
           text: 'Changed elsewhere',
         },
+        { op: 'addSlide', layout: 'Title Only', after: subtitle.slide },
       ]),
     { subtitle: SUBTITLE }
   );
-  await expect(page.getByTestId('fixture-notice')).toContainText(
-    'changed elsewhere'
-  );
-  const title = await shapeOn(page, 0, TITLE.shape);
-  expect(title?.paragraphs?.[0]?.text).toBe('Q3 FY2024 Earnings Review!');
-});
-
-test('a deck changed elsewhere unannounced is never saved over', async ({
-  page,
-}) => {
-  await open(page, KITCHEN_SINK, '&autosave=0');
-  const at = await center(page, TITLE);
-  await page.mouse.dblclick(at.x, at.y);
-  // A double-click starts editing with the word under it selected.
-  await expect(page.getByTestId('pptx-text-selection')).toBeAttached();
-  await page.keyboard.press('End');
-  await page.keyboard.type('!');
-  const state = page.getByTestId('pptx-save-state');
-  await expect(state).toHaveCount(0);
-  // An agent stores a new version, and the editor is not told.
-  await page.evaluate(
-    ({ subtitle }) =>
-      window.pptxFixture.externalEdit(
-        [
-          {
-            op: 'setText',
-            slide: subtitle.slide,
-            shape: subtitle.shape,
-            text: 'Changed elsewhere',
-          },
-        ],
-        { announce: false }
-      ),
-    { subtitle: SUBTITLE }
-  );
-
-  // The save is refused and says why; the edit stays on screen, unsaved.
-  await page.keyboard.press('ControlOrMeta+s');
-  await expect(state).toHaveText('Save failed');
+  await expect(page.getByTestId('pptx-thumbnail')).toHaveCount(9);
+  await page.keyboard.type('?');
   await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.errors()))
-    .toContainEqual(expect.stringContaining('changed elsewhere'));
-  expect(await page.evaluate(() => window.pptxFixture.saves())).toBe(0);
-  const title = await shapeOn(page, 0, TITLE.shape);
-  expect(title?.paragraphs?.[0]?.text).toBe('Q3 FY2024 Earnings Review!');
-
-  // The stored version is the agent's, untouched.
-  const stored = await page.evaluate(() => window.pptxFixture.storedOutline());
-  const storedShape = (id: number) =>
-    stored.slides[0].shapes.find((s) => s.id === id)?.paragraphs?.[0]?.text;
-  expect(storedShape(SUBTITLE.shape)).toBe('Changed elsewhere');
-  expect(storedShape(TITLE.shape)).toBe('Q3 FY2024 Earnings Review');
-
-  // Saving again doesn't overwrite it either.
-  await state.click();
-  await expect
-    .poll(() => page.evaluate(() => window.pptxFixture.errors().length))
-    .toBe(2);
-  expect(await page.evaluate(() => window.pptxFixture.saves())).toBe(0);
+    .poll(
+      async () => (await shapeOn(page, 0, TITLE.shape))?.paragraphs?.[0]?.text
+    )
+    .toBe('Q3 FY2024 Earnings Review!?');
+  const subtitle = await shapeOn(page, 0, SUBTITLE.shape);
+  expect(subtitle?.paragraphs?.[0]?.text).toBe('Changed elsewhere');
 });
 
 test('opens real-world decks', async ({ page }) => {
@@ -434,7 +374,6 @@ test('read-only viewers cannot edit', async ({ page }) => {
   await expect(page.getByTestId('pptx-caret')).toHaveCount(0);
   const title = await shapeOn(page, 0, TITLE.shape);
   expect(title?.paragraphs?.[0]?.text).toBe('Q3 FY2024 Earnings Review');
-  expect(await page.evaluate(() => window.pptxFixture.saves())).toBe(0);
 });
 
 test('editing a shape low in the stack keeps the shapes above it on top', async ({

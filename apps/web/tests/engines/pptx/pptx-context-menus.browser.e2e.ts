@@ -7,6 +7,7 @@ async function open(page: Page, deck: string) {
   await page.goto(`/?deck=${encodeURIComponent(deck)}&autosave=0`);
   await expect(page.getByTestId('pptx-editor')).toBeVisible();
   await expect(page.getByTestId('pptx-thumbnail').first()).toBeVisible();
+  await expect(page.getByTestId('pptx-loading')).toHaveCount(0);
 }
 
 /** The screen point at the middle of the first shape of `kind` on slide 1. */
