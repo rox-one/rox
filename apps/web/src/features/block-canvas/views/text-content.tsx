@@ -10,15 +10,24 @@ import { render } from 'solid-js/web';
 import { plainRichText, validCanvasText } from '../core/text-codec';
 import './text.css';
 
+/** A press on a waiting picture loads it, so it doesn't start a drag. */
+function keepPicturePress(event: PointerEvent) {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('[data-external-media]')
+  )
+    event.stopPropagation();
+}
+
 export function CanvasTextContent(props: { content: RichText }) {
   return (
-    <div class="canvas-lexical-text">
+    <div class="canvas-lexical-text" on:pointerdown={keepPicturePress}>
       <ErrorBoundary fallback={<span>Unsupported text</span>}>
         <Show
           when={validCanvasText(props.content)}
           fallback={<span>Unsupported text</span>}
         >
-          <ExternalContent policy="automatic">
+          <ExternalContent policy="on-press">
             <StaticLexical serializedState={props.content} />
           </ExternalContent>
         </Show>

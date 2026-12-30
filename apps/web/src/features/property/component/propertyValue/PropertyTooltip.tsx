@@ -1,6 +1,4 @@
 import { t } from '@app/lib/i18n';
-import { ProxiedImage } from '@core/component/ProxiedImage';
-import { useUnfurl } from '@core/signal/unfurl';
 import { hasNoAccount, tryRoxId } from '@core/user';
 import ProjectIcon from '@icon/system/regular/cube.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
@@ -24,7 +22,6 @@ import {
 import type { EntityReference } from '@service-properties/generated/schemas/entityReference';
 import {
   children,
-  createSignal,
   For,
   type JSX,
   Match,
@@ -375,26 +372,8 @@ const LinkTooltipContent = (props: {
   );
 };
 
+/** Names the site alone: a page's own title and icon would be requested from it. */
 const LinkValuePill = (props: { url: string }) => {
-  const [unfurlData] = useUnfurl(props.url);
-  const [imageError, setImageError] = createSignal(false);
-
-  const title = () => {
-    const data = unfurlData();
-    if (data?.type === 'success' && data.data.title) {
-      return data.data.title;
-    }
-    return extractDomain(props.url);
-  };
-
-  const faviconUrl = () => {
-    const data = unfurlData();
-    if (data?.type === 'success' && data.data.favicon_url) {
-      return data.data.favicon_url;
-    }
-    return null;
-  };
-
   return (
     <a
       href={props.url}
@@ -403,18 +382,8 @@ const LinkValuePill = (props: { url: string }) => {
       class="inline-flex items-center gap-1.5 px-2 py-1 text-xs leading-none text-link hover:text-link-hover visited:text-link-visited h-fit w-fit rounded-sm"
       title={props.url}
     >
-      <Show
-        when={faviconUrl() && !imageError()}
-        fallback={<LinkIcon class="size-4 text-ink-muted" />}
-      >
-        <ProxiedImage
-          src={faviconUrl()!}
-          class="size-4 object-cover rounded"
-          alt=""
-          onError={() => setImageError(true)}
-        />
-      </Show>
-      <span class="truncate max-w-37.5">{title()}</span>
+      <LinkIcon class="size-4 text-ink-muted" />
+      <span class="truncate max-w-37.5">{extractDomain(props.url)}</span>
     </a>
   );
 };

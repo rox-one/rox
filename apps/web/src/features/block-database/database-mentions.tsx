@@ -208,7 +208,7 @@ export function DatabaseTextValue(props: {
           classList={{ '[&_.markdown-content]:inline': props.fit === 'line' }}
           onPointerDown={stopLinkPointerDown}
         >
-          <ExternalContent policy="automatic">
+          <ExternalContent policy="on-press">
             <StaticMarkdown
               markdown={props.value.replace(/\s*\n\s*/g, ' ')}
               singleLine
@@ -223,7 +223,7 @@ export function DatabaseTextValue(props: {
         classList={{ 'line-clamp-2': props.fit === 'clamp' }}
         onPointerDown={stopLinkPointerDown}
       >
-        <ExternalContent policy="automatic">
+        <ExternalContent policy="on-press">
           <StaticMarkdown markdown={props.value} target="internal" />
         </ExternalContent>
       </span>
@@ -231,11 +231,11 @@ export function DatabaseTextValue(props: {
   );
 }
 
-/** Keeps a press on a link inside a cell from reaching the grid's bubbling handlers (row menus, card drags). */
+/** Keeps a press on a link or a waiting picture inside a cell from reaching the grid's bubbling handlers (row menus, card drags). */
 function stopLinkPointerDown(event: PointerEvent) {
   if (
     event.target instanceof Element &&
-    event.target.closest('a,[data-mention]')
+    event.target.closest('a,[data-mention],[data-external-media]')
   )
     event.stopPropagation();
 }
@@ -262,7 +262,7 @@ export function DatabaseLinkValue(props: { url: string }) {
     <Show when={href()} fallback={props.url}>
       {(href) => (
         <span onPointerDown={stopLinkPointerDown}>
-          <ExternalContent policy="automatic">
+          <ExternalContent policy="on-press">
             <LinkWithPreview url={href()} class={theme.link} title={href()}>
               {props.url}
             </LinkWithPreview>

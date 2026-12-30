@@ -1,4 +1,5 @@
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
+import { AgentContentProvider } from '@core/component/LexicalMarkdown/context/AgentContentContext';
 import {
   cssMatrix,
   type GraphicsEditor,
@@ -72,27 +73,30 @@ export function TextEditingView(props: {
       on:pointerdown={(event) => event.stopPropagation()}
       on:dblclick={(event) => event.stopPropagation()}
     >
-      <MarkdownShell
-        config={config}
-        initialState={initialState}
-        autofocus
-        placeholder=""
-        class="canvas-text-shell"
-        refFn={(element) => {
-          element.setAttribute('role', 'textbox');
-          element.setAttribute(
-            'aria-label',
-            props.text.isLabel() ? 'Shape label' : 'Canvas text'
-          );
-        }}
-        onConnect={() => {
-          props.text.setFlush(() =>
-            props.text.change(serializeCanvasText(config.lexical))
-          );
-          config.lexical.getRootElement()?.focus({ preventScroll: true });
-          config.lexical.focus();
-        }}
-      />
+      {/* The text does not record who wrote what, so all of it waits. */}
+      <AgentContentProvider $writtenByAgent={() => true}>
+        <MarkdownShell
+          config={config}
+          initialState={initialState}
+          autofocus
+          placeholder=""
+          class="canvas-text-shell"
+          refFn={(element) => {
+            element.setAttribute('role', 'textbox');
+            element.setAttribute(
+              'aria-label',
+              props.text.isLabel() ? 'Shape label' : 'Canvas text'
+            );
+          }}
+          onConnect={() => {
+            props.text.setFlush(() =>
+              props.text.change(serializeCanvasText(config.lexical))
+            );
+            config.lexical.getRootElement()?.focus({ preventScroll: true });
+            config.lexical.focus();
+          }}
+        />
+      </AgentContentProvider>
     </div>
   );
 }
