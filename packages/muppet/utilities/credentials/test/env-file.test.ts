@@ -90,7 +90,7 @@ describe('envFileCredentials', () => {
 describe('withheldCredentials', () => {
   test('lists the names but hands out no value and stores none', async () => {
     const credentials = withheldCredentials(['ROX_API_KEY', 'OTHER']);
-    expect(await credentials.names()).toEqual(['ROX_API_KEY', 'OTHER']);
+    expect(await credentials.names()).toEqual(['OTHER', 'ROX_API_KEY']);
     expect(await credentials.has('OTHER')).toBe(true);
     expect(await credentials.has('MISSING')).toBe(false);
     expect(credentials.get('ROX_API_KEY')).rejects.toThrow(

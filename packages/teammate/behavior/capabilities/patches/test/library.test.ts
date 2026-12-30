@@ -179,7 +179,7 @@ test('a patch to any source file in @rox-one/teammate is recorded cleanly', asyn
   const { branch, file } = await recordPatch(ports, {
     package: '@rox-one/teammate',
   });
-  expect(branch).toStartWith('patch/macro-inc+teammate-');
+  expect(branch).toStartWith('patch/rox-one+teammate-');
   expect(file).toBe(`patches/${patchFile('@rox-one/teammate', '2.0.0')}`);
   await landed(box, branch);
   expect(await disk.read(join(box.live, file))).toContain(
@@ -204,27 +204,27 @@ test('a patch to a non-source file is refused before anything is recorded', asyn
 
 test('what patchLibrary and recordPatch refuse to start', async () => {
   const { ports, booted } = await setup();
-  expect(recordPatch(ports, { package: 'lib' })).rejects.toThrow(
+  await expect(recordPatch(ports, { package: 'lib' })).rejects.toThrow(
     "lib isn't prepared"
   );
-  expect(patchLibrary(ports, { package: 'gone', why: 'x' })).rejects.toThrow(
-    "gone isn't installed"
-  );
+  await expect(
+    patchLibrary(ports, { package: 'gone', why: 'x' })
+  ).rejects.toThrow("gone isn't installed");
   const { directory } = await patchLibrary(ports, { package: 'lib', why: 'x' });
-  expect(patchLibrary(ports, { package: 'lib', why: 'x' })).rejects.toThrow(
-    'already prepared'
-  );
-  expect(recordPatch(ports, { package: 'lib' })).rejects.toThrow(
+  await expect(
+    patchLibrary(ports, { package: 'lib', why: 'x' })
+  ).rejects.toThrow('already prepared');
+  await expect(recordPatch(ports, { package: 'lib' })).rejects.toThrow(
     `nothing changed in ${directory}`
   );
-  expect(removePatch(ports, { package: 'lib' })).rejects.toThrow(
+  await expect(removePatch(ports, { package: 'lib' })).rejects.toThrow(
     'you have no patch to lib'
   );
   booted.current = undefined;
   await output(shell, ['rm', '-rf', join(directory, '..')]);
-  expect(patchLibrary(ports, { package: 'lib', why: 'x' })).rejects.toThrow(
-    'no patches on this boot'
-  );
+  await expect(
+    patchLibrary(ports, { package: 'lib', why: 'x' })
+  ).rejects.toThrow('no patches on this boot');
 });
 
 test('a patch that no longer fits is prepared unpatched and said so, so it can be written again', async () => {
