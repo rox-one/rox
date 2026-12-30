@@ -38,6 +38,7 @@ function descriptor(provider: ExternalChatProvider): MessengerBotDescriptor {
       attachmentLimitBytes: 32 * 1024 * 1024,
       attachmentTypes: ['image/png'],
       maxAttachments: 1,
+      mutations: ['edit', 'delete'],
       mutationWindowSeconds: 600,
     },
   };

@@ -807,6 +807,8 @@ function CrmRecordUnavailableFixture() {
       openWithSplit: () => undefined,
       canOpenInNewSplit: () => false,
       openPipeline: () => undefined,
+      showContacts: () =>
+        setOpenLog((prev) => [...prev, 'contacts:same-split']),
       canOpenInNewTab: () => false,
       focusActiveSplit: () => undefined,
       focusShownPipeline: () => false,

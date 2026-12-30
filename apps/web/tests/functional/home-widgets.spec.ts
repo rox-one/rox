@@ -58,6 +58,8 @@ const QUESTION: StubSession = {
           arguments: {},
           requestedBy: null,
           status: 'pending',
+          resolvedBy: null,
+          remembered: false,
         },
       ],
     }),

@@ -45,5 +45,5 @@ function HubTabsFixture() {
   );
 }
 
-applyTheme(macroLightTheme);
+applyTheme(macroLightTheme.id);
 render(() => <HubTabsFixture />, document.getElementById('root')!);
