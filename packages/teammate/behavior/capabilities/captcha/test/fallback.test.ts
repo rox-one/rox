@@ -630,7 +630,7 @@ test.skipIf(!available)(
     ]);
     expect(answer).toEqual({
       outcome: 'injected',
-      next: "The token is in the form, but the page hasn't reacted: submit the form, then check the page.",
+      next: "The token is in the form, but the page hasn't reacted: submit the form, then check the page. If it still shows the check, or says the check wasn't answered, reload the page for a fresh check and call solveCaptcha again (2 more tries for this page).",
     });
     expect(faux.state.callCount).toBe(0);
     expect(spent).toEqual([]);
@@ -835,7 +835,7 @@ test.skipIf(!available)(
     expect(handedOut).toEqual([['widget', '']]);
     expect(answer).toEqual({
       outcome: 'injected',
-      next: "The token is in the form, but the page hasn't reacted: submit the form, then check the page.",
+      next: "The token is in the form, but the page hasn't reacted: submit the form, then check the page. If it still shows the check, or says the check wasn't answered, reload the page for a fresh check and call solveCaptcha again (2 more tries for this page).",
     });
     expect(faux.state.callCount).toBe(2);
     expect(await pageUrl()).toBe('/recaptcha-continue');

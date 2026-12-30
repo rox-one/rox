@@ -306,7 +306,7 @@ test.skipIf(!available)(
     const { answer, spans } = await solveOn();
     expect(answer.outcome).toBe('injected');
     expect(answer.next).toBe(
-      "The token is in the form, but the page hasn't reacted: submit the form, then check the page."
+      "The token is in the form, but the page hasn't reacted: submit the form, then check the page. If it still shows the check, or says the check wasn't answered, reload the page for a fresh check and call solveCaptcha again (2 more tries for this page)."
     );
     expect(
       sent(fixture, before).filter(
