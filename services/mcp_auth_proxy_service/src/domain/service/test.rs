@@ -269,6 +269,40 @@ async fn authorize_for_an_unlisted_host_asks_for_consent_and_stores_nothing() {
 }
 
 #[tokio::test]
+async fn authorize_for_a_native_ide_scheme_requests_consent_with_its_scheme() {
+    let harness = Harness::new();
+    let redirect_uri = "cursor://claude.ai/oauth/callback";
+    let client_id = harness.register(&[redirect_uri]).await;
+
+    let start = harness
+        .service
+        .start_authorization(
+            harness.authorize_request(
+                &client_id,
+                redirect_uri,
+                &code_challenge_for(VICTIM_CODE_VERIFIER),
+            ),
+            harness.browser.clone(),
+            UserConsent::NotAsked,
+        )
+        .await
+        .expect("authorize should succeed");
+
+    assert_eq!(
+        start,
+        AuthorizationStart::ConsentRequired(ConsentPrompt {
+            client_name: "test-client".to_owned(),
+            redirect_host: "cursor://claude.ai".to_owned(),
+            delivery: crate::domain::models::CodeDelivery::Redirect,
+        })
+    );
+    assert!(
+        !harness.inflight.has_pending(),
+        "nothing may be stored before the user answers"
+    );
+}
+
+#[tokio::test]
 async fn authorize_for_a_trusted_host_signs_in_without_consent() {
     let harness = Harness::new();
     let client_id = harness.register(&[TRUSTED_REDIRECT_URI]).await;

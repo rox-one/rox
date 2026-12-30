@@ -348,3 +348,20 @@ async fn a_github_failure_is_unavailable_or_internal() {
         ErrorCode::Internal
     );
 }
+
+#[tokio::test]
+async fn yandex_mail_access_is_unavailable_without_configured_backend() {
+    let (rpc, _) = fakes::rpc(fakes::unreachable_fusionauth(), true);
+    let result = rpc
+        .yandex_mail_access_token(authentication_service_rpc::api::YandexMailGrantBinding {
+            owner_user_id: authentication_service_rpc::api::RoxUserIdStr::try_from(
+                "macro|user@example.com".to_owned(),
+            )
+            .unwrap(),
+            link_id: Uuid::from_u128(8),
+            sync_generation: 4,
+            grant_generation: 2,
+        })
+        .await;
+    assert_eq!(code(result), ErrorCode::Unavailable);
+}

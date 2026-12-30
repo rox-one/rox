@@ -3,7 +3,7 @@ use cognition_core::{Answer, BatchedOutcome, Cognition, RoutingRequest, decide_i
 use rox_user_id::user_id::RoxUserIdStr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
@@ -855,7 +855,16 @@ pub async fn select_initial_delegate_documentation(
     cancel: &CancellationToken,
     code_for: CodeFor,
 ) -> (SelectedDocumentation, Option<SelectedDocumentation>) {
-    select_documentation_with_policy(user, request, cognition, Guidance::Inline, true, cancel, code_for).await
+    select_documentation_with_policy(
+        user,
+        request,
+        cognition,
+        Guidance::Inline,
+        true,
+        cancel,
+        code_for,
+    )
+    .await
 }
 
 #[tracing::instrument(name = "select_documentation", skip_all, fields(guidance = tracing::field::Empty, batches = tracing::field::Empty, selected = tracing::field::Empty, bytes = tracing::field::Empty, selection_status = tracing::field::Empty, selection_complete = tracing::field::Empty, selected_entities = tracing::field::Empty, guidance_override = tracing::field::Empty, positive_areas = tracing::field::Empty, required_guides = tracing::field::Empty, required_guide_bytes = tracing::field::Empty))]
@@ -1067,7 +1076,13 @@ pub struct SymbolReferences {
     /// Requested symbols no index or reference names.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unknown: Vec<String>,
+    /// Closest known symbol names for entries in `unknown`, when any match.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub suggestions: BTreeMap<String, Vec<String>>,
 }
+
+/// Maximum number of symbol suggestions returned per unknown symbol.
+const MAX_SYMBOL_SUGGESTIONS: usize = 3;
 
 /// The references for `symbols`, in order, until they fill the budget.
 #[tracing::instrument(name = "code_mode.read_symbols", skip_all, fields(requested = symbols.len(), read = tracing::field::Empty, unknown = tracing::field::Empty, bytes = tracing::field::Empty))]
@@ -1077,10 +1092,16 @@ pub fn read_symbols(symbols: &[String]) -> SymbolReferences {
         references: Vec::new(),
         omitted: Vec::new(),
         unknown: Vec::new(),
+        suggestions: BTreeMap::new(),
     };
     for symbol in symbols {
-        let Some(reference) = symbol_reference(symbol.trim()) else {
+        let trimmed = symbol.trim();
+        let Some(reference) = symbol_reference(trimmed) else {
             result.unknown.push(symbol.clone());
+            let suggestions = suggest_symbols(trimmed);
+            if !suggestions.is_empty() {
+                result.suggestions.insert(symbol.clone(), suggestions);
+            }
             continue;
         };
         // The first reference is always returned; none is larger than the budget.
@@ -1099,6 +1120,74 @@ pub fn read_symbols(symbols: &[String]) -> SymbolReferences {
     span.record("unknown", result.unknown.len());
     span.record("bytes", bytes);
     result
+}
+
+/// Up to [`MAX_SYMBOL_SUGGESTIONS`] closest known SDK symbols for an unknown
+/// name. Prefers case-insensitive exact/suffix match (e.g. `"create"` ->
+/// `"TaskNamespace.create"`), then case-insensitive substring match, then
+/// bounded Levenshtein distance (`<= max(2, len / 3)`) with deterministic
+/// tie-breaking.
+fn suggest_symbols(query: &str) -> Vec<String> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+
+    let query_lower = query.to_lowercase();
+    let query_chars: Vec<char> = query_lower.chars().collect();
+    if !query_chars.iter().any(|c| c.is_alphanumeric()) {
+        return Vec::new();
+    }
+    let max_dist = (query_chars.len() / 3).max(2);
+    let query_has_dot = query_lower.contains('.');
+
+    let mut ranked: Vec<(u8, usize, usize, &str)> = Vec::new();
+
+    for name in GENERATED.symbols.keys() {
+        let name_lower = name.to_lowercase();
+        let suffix = name_lower.rsplit('.').next();
+
+        let score = if name_lower == query_lower {
+            Some((0, 0))
+        } else if name_lower.contains('.') && suffix == Some(query_lower.as_str()) {
+            Some((1, 0))
+        } else if query_chars.len() >= 2 && name_lower.contains(&query_lower) {
+            let position = if name_lower.starts_with(&query_lower) {
+                0
+            } else if suffix.is_some_and(|s| s.starts_with(&query_lower)) {
+                1
+            } else {
+                2
+            };
+            Some((2, position))
+        } else if query_chars.len() >= 3 {
+            let full_floor = query_chars.len().min(name_lower.chars().count());
+            code_execution_core::bounded_levenshtein(&query_chars, &name_lower, max_dist)
+                .filter(|&dist| dist < full_floor)
+                .map(|dist| (3, dist))
+                .or_else(|| {
+                    if query_has_dot || !name_lower.contains('.') {
+                        return None;
+                    }
+                    let suffix = suffix?;
+                    let dist =
+                        code_execution_core::bounded_levenshtein(&query_chars, suffix, max_dist)?;
+                    (dist < query_chars.len().min(suffix.chars().count())).then_some((4, dist))
+                })
+        } else {
+            None
+        };
+
+        if let Some((tier, secondary)) = score {
+            ranked.push((tier, secondary, name.len(), name.as_str()));
+        }
+    }
+
+    ranked.sort_unstable();
+    ranked
+        .into_iter()
+        .take(MAX_SYMBOL_SUGGESTIONS)
+        .map(|(_, _, _, name)| name.to_owned())
+        .collect()
 }
 
 #[cfg(test)]

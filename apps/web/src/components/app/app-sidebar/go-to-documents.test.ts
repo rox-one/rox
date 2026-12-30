@@ -30,7 +30,7 @@ function setup(url: string) {
   });
 }
 
-/** Runs the g then d link the way its hotkey does. */
+/** Runs the r then d link the way its hotkey does. */
 function goToDocuments(manager: ReturnType<typeof setup>['manager']): void {
   const link = buildSidebarLinks(false, false, false, false, true, false).find(
     (item) => [item.hotkey].flat().includes('d')
@@ -45,7 +45,7 @@ function goToDocuments(manager: ReturnType<typeof setup>['manager']): void {
   });
 }
 
-/** Runs the g then j link the way its hotkey does. */
+/** Runs the r then j link the way its hotkey does. */
 function goToProjects(
   manager: ReturnType<typeof setup>['manager'],
   shiftKey = false
@@ -63,7 +63,7 @@ function goToProjects(
   });
 }
 
-describe('g then d', () => {
+describe('r then d', () => {
   // Drive's selection is URL-owned: the filter has to be in the route, where
   // it survives a view resume and a Drive that is already open.
   it.each(['/home', '/drive'])(
@@ -82,7 +82,7 @@ describe('g then d', () => {
   );
 });
 
-describe('g then j', () => {
+describe('r then j', () => {
   it.each([
     '/home',
     '/tasks',

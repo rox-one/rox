@@ -112,7 +112,7 @@ export function HiddenColumns(props: {
   const [open, setOpen] = createSignal(false);
   return (
     <Show when={props.columns.length > 0}>
-      <div class="rounded-xl border border-edge-muted bg-panel">
+      <div class="rounded-xl border border-card-line bg-(--card-fill,var(--color-panel))">
         <button
           type="button"
           aria-expanded={open()}

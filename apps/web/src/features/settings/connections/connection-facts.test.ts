@@ -8,6 +8,7 @@ const CONNECTABLE: ConnectionSubject[] = [
   { kind: 'gmail', own: [], shared: [] },
   { kind: 'outlook', own: [], shared: [] },
   { kind: 'imap', own: [], shared: [] },
+  { kind: 'yandex', own: [], shared: [] },
   { kind: 'github', username: undefined },
   { kind: 'granola' },
   { kind: 'whatsapp' },

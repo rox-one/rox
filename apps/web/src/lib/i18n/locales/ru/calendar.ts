@@ -1197,4 +1197,61 @@ export default {
   sessionNextDay: 'На следующий день',
   sessionTimeUnavailable: 'В этот день такое время недоступно',
   forwardSearchPlaceholder: 'Кому переслать…',
+  icloudTitle: 'Календарь iCloud',
+  icloudDescription:
+    'Подключите календарь Apple приватно. Выбранные календари видны в основной сетке, режиме месяца на телефоне и повестке. Простое редактирование доступно только если включено; изменение повторяющихся событий, приглашения, общий доступ и агенты пока недоступны.',
+  icloudConnect: 'Подключить iCloud',
+  icloudPasswordDescription:
+    'Используйте отдельный пароль приложения Apple, а не пароль Apple Account.',
+  icloudAppleAccount: 'Почта Apple Account',
+  icloudAppPassword: 'Пароль приложения',
+  icloudPasswordHelp: 'Как создать пароль приложения (поддержка Apple)',
+  icloudLoading: 'Загружаем календарь iCloud…',
+  icloudConnected: 'iCloud подключён. Выберите календари для отображения.',
+  icloudConnectFailed:
+    'Не удалось подключить iCloud. Проверьте аккаунт и пароль приложения или повторите позже.',
+  icloudUnavailable: 'Календарь iCloud недоступен. Повторите позже.',
+  icloudRetry: 'Повторить',
+  icloudNoCalendars: 'Календари не найдены. Обновите список.',
+  icloudPrivate: 'Приватно',
+  icloudPending: 'Календарь iCloud ещё синхронизируется.',
+  icloudSyncNow: 'Синхронизировать',
+  icloudSyncFailed: 'Синхронизация iCloud недоступна или уже выполняется.',
+  icloudReauth: 'Авторизация Apple истекла. Подключитесь снова.',
+  icloudDisconnected: 'Отключён локально',
+  icloudDiscover: 'Обновить календари',
+  icloudDisconnect: 'Отключить',
+  icloudReconnect: 'Подключить снова',
+  icloudDisconnectConfirm:
+    'Отключить календарь от ROX? События в Apple Calendar удалены не будут.',
+  icloudReadOnly: 'iCloud · Только чтение',
+  icloudReadOnlyDescription:
+    'Это импортированное событие видите только вы. Редактирование, приглашения и общий доступ недоступны.',
+  icloudExclusiveEnd: 'конечная дата не включена',
+  icloudUntitled: 'Событие iCloud без названия',
+  icloudUnsupported: 'Некоторые события iCloud не удалось обработать.',
+  icloudPartial: 'Данные iCloud за этот период могут быть неполными.',
+  icloudCreateEvent: 'Создать событие iCloud',
+  icloudEditEvent: 'Изменить событие iCloud',
+  icloudEventTitle: 'Название',
+  icloudAllDay: 'Весь день',
+  icloudStart: 'Начало',
+  icloudEnd: 'Окончание',
+  icloudLocation: 'Место',
+  icloudEventDescription: 'Описание',
+  icloudSimpleWrites:
+    'Можно изменять только простые события без гостей и повторений. Время указано в вашем часовом поясе.',
+  icloudSaveEvent: 'Сохранить в Apple Calendar',
+  icloudDeleteEvent: 'Удалить из Apple Calendar',
+  icloudDeleteConfirm:
+    'Удалить событие из Apple Calendar? Это не просто отключение календаря от ROX.',
+  icloudWriteConfirmed: 'Apple Calendar подтвердил изменение.',
+  icloudWriteConflict:
+    'Событие изменилось в Apple Calendar. Закройте окно и обновите календарь перед новой правкой.',
+  icloudWriteUncertain:
+    'Изменение могло дойти до Apple. Проверьте ту же операцию или обновите календарь, прежде чем начинать новую.',
+  icloudWriteBusy:
+    'Календарь или операция заняты. Проверьте ту же операцию позже.',
+  icloudWriteUnsupported: 'Это событие или календарь iCloud нельзя изменять.',
+  icloudCheckOperation: 'Проверить ту же операцию',
 };

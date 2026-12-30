@@ -27,7 +27,7 @@ export const SCENE_TITLES: Record<ModuleId, readonly [string, ...string[]]> = {
     'Терминал',
     'Ответ с источниками',
     'Люди и агенты вместе',
-    'Модель R1 Max',
+    'Агент и harness Rox',
     'Два ответа',
     'Агенты, модель и данные',
   ],

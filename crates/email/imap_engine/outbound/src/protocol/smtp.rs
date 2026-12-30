@@ -150,6 +150,9 @@ impl ProtocolTransport {
         });
     }
     fn smtp_key(credentials: &Credentials) -> Option<String> {
+        if credentials.oauth_grant.is_some() {
+            return None;
+        }
         let binding = credentials.binding?;
         let endpoint = serde_json::to_vec(&credentials.smtp.endpoint).ok()?;
         Some(format!(
@@ -206,7 +209,7 @@ impl ProtocolTransport {
     }
 
     async fn open_smtp(&self, credentials: &Credentials) -> Result<Pooled, Error> {
-        let (mut stream, extensions) = self.smtp_with_features(&credentials.smtp).await?;
+        let (mut stream, extensions) = self.smtp_for_credentials(credentials).await?;
         stream.enable_pooling();
         let now = Instant::now();
         Ok(Pooled {
@@ -216,6 +219,28 @@ impl ProtocolTransport {
             last_used: now,
             messages: 0,
         })
+    }
+
+    pub(super) async fn smtp_for_credentials(
+        &self,
+        credentials: &Credentials,
+    ) -> Result<(Stream, Extensions), Error> {
+        match &credentials.oauth_grant {
+            None => self.smtp_with_features(&credentials.smtp).await,
+            Some(grant) => {
+                let binding = credentials.binding.ok_or(Error::Forbidden)?;
+                credentials.authorize_oauth(&credentials.user_id, binding)?;
+                let access = grant
+                    .fresh_access(
+                        self.oauth_resolver.as_deref(),
+                        &credentials.user_id,
+                        binding,
+                    )
+                    .await?;
+                self.smtp_with_auth(&grant.endpoint(false), Auth::Xoauth2(&access))
+                    .await
+            }
+        }
     }
 
     pub(super) async fn smtp_with_features(

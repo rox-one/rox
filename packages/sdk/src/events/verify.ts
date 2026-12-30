@@ -1,7 +1,7 @@
 /**
- * Verify a Macro webhook signature.
+ * Verify a Rox webhook signature.
  *
- * Macro signs deliveries as `X-Rox-Signature: v1=<hex>` where the digest is
+ * Rox signs deliveries as `X-Rox-Signature: v1=<hex>` where the digest is
  * HMAC-SHA256 over `"{timestamp}.{rawBody}"` keyed by the webhook's signing
  * secret (see the `X-Rox-Timestamp` header).
  */

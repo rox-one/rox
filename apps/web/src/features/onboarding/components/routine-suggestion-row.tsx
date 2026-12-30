@@ -75,13 +75,13 @@ export function RoutineSuggestionRow(props: {
   return (
     <li
       class={cn(
-        'list-none rounded-xl border transition-colors',
+        'list-none rounded-2xl border transition-[border-color,background-color] duration-150 motion-reduce:transition-none',
         props.expanded
-          ? 'border-edge-muted bg-control'
-          : 'border-transparent not-touch:hover:bg-hover'
+          ? 'border-edge bg-surface-2 shadow-[0_1px_2px_rgba(35,43,53,0.04)]'
+          : 'border-edge-muted/70 bg-surface-1/60 not-touch:hover:border-edge not-touch:hover:bg-surface-1'
       )}
     >
-      <div class="flex min-w-0 items-start gap-3 p-3">
+      <div class="flex min-w-0 items-start gap-3 p-3 sm:p-3.5">
         <span
           aria-hidden="true"
           class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-bg text-violet-ink"
@@ -90,7 +90,7 @@ export function RoutineSuggestionRow(props: {
         </span>
         <button
           type="button"
-          class="min-w-0 flex-1 rounded-md text-left outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          class="min-w-0 flex-1 rounded-md text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           aria-expanded={props.expanded}
           aria-controls={detailsId}
           onClick={() => props.onExpandedChange(!props.expanded)}
@@ -102,7 +102,7 @@ export function RoutineSuggestionRow(props: {
             <CaretDownIcon
               aria-hidden="true"
               class={cn(
-                'size-3.5 shrink-0 text-ink-extra-muted transition-transform',
+                'size-3.5 shrink-0 text-ink-extra-muted transition-transform duration-150 motion-reduce:transition-none',
                 props.expanded && 'rotate-180'
               )}
             />

@@ -16,6 +16,7 @@ use crate::{
     api::context::{ApiContext, AuthorizationService},
     outbound::{
         closed_account_keys::CoreKeyRevoker,
+        google_identity_links::revoke_google_grants,
         signup_recovery::{AccountDeletionGuard, AccountDeletionLockError},
     },
     service::{
@@ -479,6 +480,8 @@ async fn delete_user(
                     return Err(anyhow::anyhow!("unable to mark closure erased: {error}"));
                 }
             }
+            // The user's Google tokens go with the user, so end the grants first.
+            revoke_google_grants(&ctx.auth_client, &fusionauth_user_id).await;
             // FusionAuth deletion is deferred to erasure time: delete the user
             // now that the data is erased, tolerating an already-gone user.
             match ctx.auth_client.delete_user(&fusionauth_user_id).await {

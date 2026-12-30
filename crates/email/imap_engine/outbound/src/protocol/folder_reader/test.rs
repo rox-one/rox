@@ -147,6 +147,7 @@ async fn peer(script: Script) -> Peer {
         password: Secret("synthetic-unused-password".into()),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "synthetic".into(),

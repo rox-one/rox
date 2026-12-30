@@ -16,9 +16,21 @@ export const SKILLS_FILTER_TABS = [
 
 export type SkillsFilterTab = (typeof SKILLS_FILTER_TABS)[number];
 
+export const SKILL_HARNESS_FILTERS = ['all', 'omp', 'agy', 'codex'] as const;
+
+export type SkillHarnessFilter = (typeof SKILL_HARNESS_FILTERS)[number];
+
+export interface SkillHarnessCounts {
+  all: number;
+  omp: number;
+  agy: number;
+  codex: number;
+}
+
 export interface SkillsFilterCriteria {
   tab: SkillsFilterTab;
   query: string;
+  harness?: SkillHarnessFilter;
 }
 
 export interface SkillsTabCounts {
@@ -38,6 +50,28 @@ export interface SkillDraftFormValues {
   description: string;
   tagsInput: string;
   markdownBody: string;
+}
+
+export function skillHarnessOf(
+  skill: Pick<RegisteredSkillSummary, 'tags'>
+): Exclude<SkillHarnessFilter, 'all'> | undefined {
+  for (const harness of ['omp', 'agy', 'codex'] as const) {
+    if (skill.tags.includes(harness)) return harness;
+  }
+  return undefined;
+}
+
+export function countSkillsByHarness(
+  items: readonly Pick<RegisteredSkillSummary, 'tags' | 'archivedAt'>[]
+): SkillHarnessCounts {
+  const counts: SkillHarnessCounts = { all: 0, omp: 0, agy: 0, codex: 0 };
+  for (const item of items) {
+    if (item.archivedAt) continue;
+    counts.all += 1;
+    const harness = skillHarnessOf(item);
+    if (harness) counts[harness] += 1;
+  }
+  return counts;
 }
 
 export function parseSkillsFilterTab(
@@ -75,8 +109,12 @@ export function filterSkillsCatalog<T extends RegisteredSkillSummary>(
   displayText?: (item: T) => { title: string; description: string }
 ): T[] {
   const needle = criteria.query.trim().toLowerCase();
+  const harness = criteria.harness;
   return items.filter((item) => {
     if (!matchesSkillTab(item, criteria.tab)) return false;
+    if (harness && harness !== 'all' && !item.tags.includes(harness)) {
+      return false;
+    }
     if (!needle) return true;
     const shown = displayText?.(item);
     return [

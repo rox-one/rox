@@ -584,6 +584,94 @@ async fn purge_queues_its_attachment_documents_for_the_trash(
     Ok(())
 }
 
+/// What each remaining notification is filed under and how many people hold it.
+async fn thread_notifications(pool: &Pool<Postgres>) -> anyhow::Result<Vec<(String, i64)>> {
+    Ok(sqlx::query_as(
+        "SELECT n.event_item_type, COUNT(un.user_id) FROM notification n
+         LEFT JOIN user_notification un ON un.notification_id = n.id
+         GROUP BY n.id, n.event_item_type ORDER BY n.id",
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("purge_link"))
+)]
+async fn purge_deletes_the_notifications_about_its_threads(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    // One thread that goes with its messages, one left for the thread phase,
+    // one of the other mailbox, and another entity that shares a purged id.
+    let purged: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM email_threads WHERE link_id = $1 ORDER BY id")
+            .bind(PURGED)
+            .fetch_all(&pool)
+            .await?;
+    let kept: Uuid =
+        sqlx::query_scalar("SELECT id FROM email_threads WHERE link_id = $1 ORDER BY id LIMIT 1")
+            .bind(KEPT)
+            .fetch_one(&pool)
+            .await?;
+    let (first, last) = (purged[0], purged[purged.len() - 1]);
+    let owner: String = sqlx::query_scalar("SELECT rox_id FROM email_links WHERE id = $1")
+        .bind(PURGED)
+        .fetch_one(&pool)
+        .await?;
+    let (_, address) = owner.split_once('|').expect("owner ids hold an address");
+    sqlx::query(
+        r#"
+        WITH person AS (
+            INSERT INTO rox_user (id, username, email, stripe_customer_id)
+            VALUES (gen_random_uuid(), $2, $2, $2) RETURNING id
+        )
+        INSERT INTO "User" (id, email, rox_user_id) SELECT $1, $2, id FROM person
+        "#,
+    )
+    .bind(&owner)
+    .bind(address)
+    .execute(&pool)
+    .await?;
+    for (entity_type, entity) in [
+        ("email_thread", first),
+        ("email_thread", last),
+        ("email_thread", kept),
+        ("document", first),
+    ] {
+        let id = rox_uuid::generate_uuid_v7();
+        sqlx::query(
+            "INSERT INTO notification (id, notification_event_type, event_item_id, event_item_type, service_sender)
+             VALUES ($1, 'new_email', $2, $3, 'test')",
+        )
+        .bind(id)
+        .bind(entity.to_string())
+        .bind(entity_type)
+        .execute(&pool)
+        .await?;
+        sqlx::query("INSERT INTO user_notification (user_id, notification_id) VALUES ($1, $2)")
+            .bind(&owner)
+            .bind(id)
+            .execute(&pool)
+            .await?;
+    }
+
+    purge_link(&pool, PURGED, tiny_batches()).await?;
+
+    assert_eq!(
+        thread_notifications(&pool).await?,
+        [("email_thread".to_owned(), 1), ("document".to_owned(), 1)]
+    );
+    let copies: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_notification")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(
+        copies, 2,
+        "each recipient's copy goes with its notification"
+    );
+    Ok(())
+}
+
 async fn purge_link(
     pool: &Pool<Postgres>,
     link_id: Uuid,

@@ -92,7 +92,7 @@ const OS_OPTIONS: readonly TabOption<SetupTargetOs>[] = [
 /** A shell command to type, behind its prompt; long commands wrap. */
 function SetupCommand(props: { prompt: string; command: string }) {
   return (
-    <div class="flex gap-2 rounded-lg border border-edge-muted bg-ink/[0.025] px-3 py-2 font-mono text-sm text-ink">
+    <div class="flex gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025] px-3 py-2 font-mono text-sm text-ink">
       <span aria-hidden="true" class="select-none text-ink-extra-muted">
         {props.prompt}
       </span>
@@ -170,7 +170,7 @@ function AgentSetupPromptCard() {
   return (
     <section
       aria-label={t('localRuntime.agentSetupTitle')}
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-edge-muted bg-ink/[0.02] p-3.5 sm:p-4"
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-card-line bg-card-fill mercury:bg-ink/[0.02] p-3.5 sm:p-4"
     >
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0 flex-1 basis-52">
@@ -267,7 +267,7 @@ function AgentSetupPromptCard() {
             />
           </Button>
         </div>
-        <div class="min-w-0 max-w-full overflow-hidden rounded-lg border border-edge-muted bg-ink/[0.025]">
+        <div class="min-w-0 max-w-full overflow-hidden rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025]">
           <pre
             id={previewId}
             aria-label={t('localRuntime.promptPreviewLabel')}

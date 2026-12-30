@@ -77,4 +77,6 @@ pub struct ApiContext {
     pub scheduling_service: Arc<SchedulingService>,
     /// Meeting-link client minting the Macro calls new events carry.
     pub meeting_links: Arc<calendar_scheduling_outbound::meeting_links::HttpMeetingLinks>,
+    /// Independent iCloud read host, absent until explicit rollout.
+    pub icloud: Option<Arc<super::icloud::ICloudHost>>,
 }

@@ -7,7 +7,7 @@ import { type Component, type JSX, onCleanup } from 'solid-js';
 
 /**
  * Gives a navigation button that is not a page of its own (a menu, a settings
- * page) a `g` shortcut while the button is on screen. Pages get theirs from
+ * page) an `r` shortcut while the button is on screen. Pages get theirs from
  * `buildSidebarLinks`. Returns the shortcut's tokens, for the tooltip.
  */
 export function useGoToKey(args: {

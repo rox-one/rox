@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { globalTabManager } from '@app/signal/tabLayout';
+import { NavShortcut } from '@components/app/sidebar-next/nav-button';
 import { NavGlyph } from '@components/app/sidebar-next/nav-glyph';
 import {
   customizableNavItems,
@@ -12,6 +13,7 @@ import {
   type SidebarStyle,
   useSidebarPrefsOrFallback,
 } from '@components/app/sidebar-next/use-sidebar-prefs';
+import { TOKENS } from '@core/hotkey/tokens';
 import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
@@ -246,6 +248,7 @@ function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
                   activeStyle={prefs().activeGlyph}
                   itemId={item.id}
                   iconSet={prefs().iconSet}
+                  isometricLook={prefs().isometricLook}
                   class="size-5"
                 />
               )}
@@ -258,11 +261,35 @@ function StyleRows(props: { sidebar: SidebarPrefsContextValue }) {
           options={[
             { value: 'phosphor', label: t('settingsNavigation.iconsRox') },
             { value: 'rune', label: t('settingsNavigation.iconsRune') },
+            {
+              value: 'isometric',
+              label: t('settingsNavigation.iconsIsometric'),
+            },
           ]}
           value={prefs().iconSet}
           onChange={(iconSet) => setSidebarStyle({ iconSet })}
         />
       </SettingsRow>
+      <Show when={prefs().iconSet === 'isometric'}>
+        <SettingsRow label={t('settingsNavigation.isometricLook')}>
+          <Tabs
+            aria-label={t('settingsNavigation.isometricLookLabel')}
+            options={[
+              {
+                value: 'accent',
+                label: t('settingsNavigation.isometricAccent'),
+              },
+              {
+                value: 'glass',
+                label: t('settingsNavigation.isometricGlass'),
+              },
+              { value: 'mono', label: t('settingsNavigation.isometricMono') },
+            ]}
+            value={prefs().isometricLook}
+            onChange={(isometricLook) => setSidebarStyle({ isometricLook })}
+          />
+        </SettingsRow>
+      </Show>
       <SettingsRow label={t('settingsNavigation.activeGlyph')}>
         <Tabs
           aria-label={t('settingsNavigation.activeGlyph')}
@@ -393,6 +420,7 @@ function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
                     icon={item.icon}
                     itemId={item.id}
                     iconSet={prefs().iconSet}
+                    isometricLook={prefs().isometricLook}
                     class={cn(
                       'size-4 text-ink-muted',
                       !isVisible() && 'opacity-50'
@@ -409,6 +437,10 @@ function SectionOrder(props: { sidebar: SidebarPrefsContextValue }) {
                 </div>
 
                 <div class="flex shrink-0 items-center gap-1">
+                  <NavShortcut
+                    tokens={[TOKENS.sidebar.goToLeader, item.hotkeyToken]}
+                    class="mr-1.5"
+                  />
                   <Button
                     variant="ghost"
                     size="icon-sm"

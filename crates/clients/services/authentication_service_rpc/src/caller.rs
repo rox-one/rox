@@ -48,7 +48,8 @@ pub fn allows(rpc: Rpc, caller: CallerService) -> bool {
         // Outlook tokens: mail sync and calendar sync.
         Rpc::ProviderTokensGetMicrosoftAccessToken => &[EmailService, CalendarService],
         // The inbox lifecycle and shared inboxes are the email service's.
-        Rpc::ProviderTokensGetMicrosoftDisconnectToken
+        Rpc::ProviderTokensYandexMailAccessToken
+        | Rpc::ProviderTokensGetMicrosoftDisconnectToken
         | Rpc::AccountLinksRemoveLink
         | Rpc::AccountLinksGetCompletedMicrosoftGrant
         | Rpc::AccountLinksRevokeMicrosoftGrant

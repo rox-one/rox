@@ -21,6 +21,7 @@ import {
   useScopedQuery,
 } from './AccountScopeContext';
 import { copyText } from './copy-text';
+import { PublishedPagesSettings } from './PublishedPagesSettings';
 import { publicProfileUrl, shortProfileUrl } from './public-profile';
 import type { DmPolicy, ProfilePrivacySnapshot } from './types';
 import { isSafeProfileUrl } from './types';
@@ -419,6 +420,8 @@ export function ProfilePrivacySections(props: {
           </For>
         </SettingsCard>
       </SettingsSection>
+
+      <PublishedPagesSettings handle={props.data.handle} />
 
       <SettingsSection
         title={t('roxAccount.profileShareSection')}

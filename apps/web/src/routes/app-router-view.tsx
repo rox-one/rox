@@ -130,6 +130,8 @@ import {
   OnboardingPage,
   PublicBookingRoutePage,
   PublicCalendarRoutePage,
+  PublicPageRoutePage,
+  PublicProfileRoutePage,
   SignupPage,
   TaskSlugPage,
   WelcomePage,
@@ -232,6 +234,8 @@ import {
   projectTaskRoute,
   publicBookingRoute,
   publicCalendarRoute,
+  publicPageRoute,
+  publicProfileRoute,
   publicRoute,
   recentRoute,
   reviewsPrRoute,
@@ -321,6 +325,11 @@ export function appRouteElements(): JSX.Element {
         <Route
           definition={bookingReceiptRoute}
           component={BookingReceiptRoutePage}
+        />
+        <Route definition={publicPageRoute} component={PublicPageRoutePage} />
+        <Route
+          definition={publicProfileRoute}
+          component={PublicProfileRoutePage}
         />
       </Route>
       <Route

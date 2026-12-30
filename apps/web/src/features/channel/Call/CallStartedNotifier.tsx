@@ -1,9 +1,9 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { loadedChannel, useChannelDirectory } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import { evictOldest } from '@core/util/evictOldest';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Telemetry } from '@rox-one/observability';
 import { usePlatformNotificationState } from '@notifications';
 import { DefaultUserNameResolver } from '@notifications/notification-resolvers';
 import {
@@ -14,6 +14,7 @@ import {
   setActiveCallStartedCache,
 } from '@queries/call/call';
 import { invalidateMessageTimeline } from '@queries/messages/timeline';
+import { Telemetry } from '@rox-one/observability';
 import { useCallContext } from './CallContext';
 import { createCallEventsEffect } from './call-events';
 import {
@@ -378,7 +379,7 @@ async function joinFromNotification(channelId: string, callId: string) {
     await joinChannelCall(channelId, { kind: 'join', callId });
   } catch (error) {
     Telemetry.error(error, { surface: 'channel-call' });
-    toast.failure('Failed to join call');
+    toast.failure(t('calls.joinFailed'));
   }
 }
 

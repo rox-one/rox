@@ -18,11 +18,11 @@ stylesheet loads, so keep the two in sync. The authenticated app is
 unaffected.
 
 `src/styles/site-tokens.css` holds the shared look: the `--rx-*` colors for both
-palettes, the font, the header height and the 1200px page width. The header,
+palettes, the font, the header height and the 1240px page width. The header,
 footer, homepage, search and documentation are written against these tokens and
 sit under the `.rx` class. Older pages keep their own styles, which
-`cream-preview.css` recolors for the light palette. Headings are Inter at weight
-480 through `--site-heading-font` and `--site-heading-weight`. Notes below that
+`cream-preview.css` recolors for the light palette. Headings are Inter Light at weight
+300 through `--site-heading-font` and `--site-heading-weight`. Notes below that
 name a slab face or a weight of 315 to 320 predate this and give sizes only.
 Movement uses the `--rx-ease` curve and the `--rx-spring` spring from the same
 file. CSS and the browser's own animation timelines come first; what they cannot do
@@ -77,22 +77,23 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the strip of statistics, a card for every
-module, how the records link to each other, the own models, the code sample, and the
+in order: one headline with one action, the strip of statistics, the AI value
+cards (free unlimited model and 70%+ cost-saving harness), a card for every
+module, how the records link to each other, the code sample, and the
 closing action. The modules, their
-order, names and texts are in `core/modules.ts`; the widths and tints of the cards in
+order, names and texts are in `core/modules.ts`; the widths of the cards in
 `views/home-page.css`. A card may add a second, quiet part to its heading (`aside`). Each card shows a small working
 scene from `components/scenes/`, drawn in HTML with invented data; do not replace
 it with a screenshot. Never add customer logos, quotes or numbers without a
 source. Something planned but not available is shown with a «Скоро» label and no
 link.
 
-The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser and shows
-the same «Нагрузка смоделирована» note as that site while its answer has
-`dataSource: "demo"`. Without an answer it keeps its height and shows words. The prices in
-`components/home/ModelCards.tsx` are also in the guide `apps/docs/developers/api.mdx`.
-`LinkedObjects.tsx` holds the stories about linked records: every step names what is done
-by hand without the link and what happens with it.
+The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
+and displays the figures without an inline disclaimer note. Without an answer it
+keeps its height and shows words. `components/home/ModelCards.tsx` highlights the
+free unlimited model and the Rox agent harness (−70%+ standard AI spend while
+preserving quality). `LinkedObjects.tsx` holds the stories about linked records:
+every step names what is done by hand without the link and what happens with it.
 
 A scene is a list of steps driven by `createScene`: it plays only while in view,
 waits while a pointer or focus is on it. A card of the home page has several scenes

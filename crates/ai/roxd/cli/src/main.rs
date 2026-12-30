@@ -152,6 +152,9 @@ enum Command {
         /// Agent preset id from `detect-agents`, e.g. `claude-code`.
         #[arg(long)]
         agent: Option<String>,
+        /// Command line of any other ACP agent, e.g. `my-agent --acp`.
+        #[arg(long, value_name = "COMMAND", conflicts_with = "agent")]
+        agent_command: Option<String>,
         /// Absolute directory sessions run in; created when missing.
         #[arg(long)]
         workspace: Option<std::path::PathBuf>,
@@ -355,6 +358,7 @@ async fn main() -> ExitCode {
             config,
             profile,
             agent,
+            agent_command,
             workspace,
         }) => {
             // stdout is the event protocol: logs go to stderr, like herdr-acp.
@@ -364,6 +368,7 @@ async fn main() -> ExitCode {
                 config,
                 profile,
                 agent,
+                agent_command,
                 workspace,
             })
             .await

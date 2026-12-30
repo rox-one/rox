@@ -150,3 +150,15 @@ stand-in that measures the real PostgreSQL adapter path, **not** distinct
 harness processes, model or sandbox latency, real token costs, or production
 capacity. Those require representative traces or a separate authorized
 isolated workload; do not infer them from these numbers.
+
+
+## Restricted-resource SQL-path evidence
+
+When building the full Rust harness is not possible, the
+[isolated SQL-path pilot](../../tooling/agent_capacity/README.md) runs the
+actual adapter statements and fan-out table migration against a minimal,
+synthetic, private Unix-socket-only PostgreSQL cluster. It reports measured
+query/queue latency, throughput, bounded process CPU/RSS evidence and separate
+sanitized operation/resource rankings. See its recorded six-run baseline;
+it does **not** substitute for the full Rust benchmark, real model/sandbox
+traffic, or production performance measurements.

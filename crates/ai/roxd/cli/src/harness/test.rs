@@ -602,3 +602,94 @@ async fn a_running_executor_request_does_not_hold_up_the_agent() {
         .await
         .expect("the agent answers while the engine is busy");
 }
+
+/// ACP: an agent that answers `session/new` with `auth_required` opens the
+/// session once the client called `authenticate`. roxd does both, and Rox
+/// sees only the opened session.
+#[tokio::test]
+async fn relay_signs_an_agent_in_and_opens_the_session() {
+    let (runtime, service) = Channel::duplex();
+    let ServerChannel {
+        tx: to_bridge,
+        rx: mut from_bridge,
+    } = service;
+    let agent = Harness {
+        command: "python3".to_owned(),
+        args: vec![
+            "-c".to_owned(),
+            r#"
+import json, sys
+signed_in = False
+for line in sys.stdin:
+    request = json.loads(line)
+    answer = {"jsonrpc": "2.0", "id": request["id"]}
+    if request["method"] == "initialize":
+        answer["result"] = {"protocolVersion": 1, "authMethods": [{"id": "login", "name": "Log in"}]}
+    elif request["method"] == "authenticate":
+        signed_in = True
+        answer["result"] = {}
+    elif signed_in:
+        answer["result"] = {"sessionId": "acp-1"}
+    else:
+        answer["error"] = {"code": -32000, "message": "Authentication required"}
+    print(json.dumps(answer), flush=True)
+"#
+            .to_owned(),
+        ],
+        env: Default::default(),
+    };
+    let send = |value: serde_json::Value| {
+        to_bridge
+            .send(ToRuntimeMessage::Acp(AcpMessage(
+                serde_json::from_value(value).expect("a valid JSON-RPC message"),
+            )))
+            .expect("the bridge is running");
+    };
+    let mut handoffs = Handoffs::channel().0;
+    let turns = ActiveTurns::default();
+    let agents_changed = tokio::sync::Notify::new();
+    let guard = crate::guard::RuntimeGuard::new(std::path::Path::new("/"));
+    let bridge = bridge(
+        Some(&agent),
+        "harness-test",
+        "conn-1",
+        std::path::Path::new("/"),
+        &guard,
+        runtime,
+        None,
+        &turns,
+        None,
+        &mut handoffs,
+        None,
+        &agents_changed,
+        executor(),
+        test_adopted(),
+    );
+    let conversation = async {
+        let mut next_answer = async || loop {
+            if let ToServerMessage::Acp(AcpMessage(frame)) =
+                from_bridge.recv().await.expect("the bridge is running")
+            {
+                break serde_json::to_value(frame).expect("a serializable message");
+            }
+        };
+        send(serde_json::json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": 1}
+        }));
+        let initialized = next_answer().await;
+        send(serde_json::json!({
+            "jsonrpc": "2.0", "id": 2, "method": "session/new",
+            "params": {"cwd": "/", "mcpServers": []}
+        }));
+        (initialized, next_answer().await)
+    };
+
+    let (initialized, opened) = tokio::select! {
+        answers = conversation => answers,
+        ended = bridge => panic!("the bridge ended early: {ended:?}"),
+    };
+
+    assert_eq!(initialized["id"], 1);
+    assert_eq!(opened["id"], 2, "got {opened}");
+    assert_eq!(opened["result"]["sessionId"], "acp-1", "got {opened}");
+}

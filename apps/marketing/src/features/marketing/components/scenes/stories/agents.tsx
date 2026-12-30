@@ -9,7 +9,7 @@ import { AgentAvatar, Avatar, Fold, type Person, Tick } from '../parts';
 import { Bar, Say, Step, Story, Thing, Typed } from './kit';
 
 type Worker = OwnAgent | 'rox';
-const nameOf = (id: Worker) => (id === 'rox' ? 'R1 Max' : OWN[id].name);
+const nameOf = (id: Worker) => (id === 'rox' ? 'Агент Rox' : OWN[id].name);
 
 function Logo(props: { id: Worker }) {
   return (
@@ -157,7 +157,7 @@ export function DeskStory() {
             )}
           </For>
           <Fold open={at(4)}>
-            <Thing icon="task" title="3 новые задачи" note="завёл R1 Max" />
+            <Thing icon="task" title="3 новые задачи" note="завёл агент Rox" />
           </Fold>
         </>
       )}
@@ -176,7 +176,7 @@ export function TerminalStory() {
             <span class="rx-soon">Скоро</span>
           </p>
           <Fold open={at(1)}>
-            <s>модель</s> Rox R1 Max
+            <s>модель</s> бесплатная модель + harness Rox
           </Fold>
           <Fold open={at(2)}>
             <s>читаю</s> CRM, 14 писем, 2 звонка
@@ -226,7 +226,7 @@ export function SourcesStory() {
           <div class="rs-answer">
             <AgentAvatar doing="Отвечает со ссылками" />
             <p>
-              <b>Rox R1 Max</b>
+              <b>Агент Rox</b>
               <Typed
                 on={at(4)}
                 text="Запуск в четверг в 11:00¹. Осталось выбрать снимки² и обновить цены³."
@@ -287,12 +287,12 @@ export function TeamStory() {
   );
 }
 
-/** The model itself, large. */
+/** The agent and harness overview. */
 export function PassportStory() {
   const facts = [
     ['Видит', 'то, к чему у вас есть доступ'],
     ['Делает', 'документы, задачи, записи в CRM'],
-    ['Работает', 'в чатах, задачах и сценариях'],
+    ['Экономит', '70%+ затрат на ИИ без потери качества'],
   ] as const;
   return (
     <Story beats={4} class="rs-passport" foot={<OwnRow />}>
@@ -300,8 +300,8 @@ export function PassportStory() {
         <>
           <div class="rs-passport-name">
             <p>
-              <span>R1 Max</span>
-              <small>модель Rox для агентов</small>
+              <span>Агент Rox</span>
+              <small>бесплатная модель · −70%+ harness</small>
             </p>
             <RoxAppIcon size={84} />
           </div>
@@ -392,7 +392,11 @@ export function LayersStory() {
         <For each={OWN_IDS}>{(id) => <OwnLogo id={id} size={22} />}</For>
       ),
     },
-    { title: 'Rox R1 Max', note: 'модель Rox', face: () => <>R1 Max</> },
+    {
+      title: 'Harness и модель Rox',
+      note: 'бесплатная модель · −70%+ к затратам',
+      face: () => <>Rox AI</>,
+    },
     {
       title: 'Ваши данные',
       note: 'почта, задачи, звонки',

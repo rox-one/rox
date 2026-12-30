@@ -138,18 +138,24 @@ pub struct ProjectedSegment {
     pub text: Option<String>,
 }
 
+/// Error text stamped on a tool call that the model rewrote before it ran
+/// (see `agent_inmem_core::agent::DROPPED_TOOL_CALL`).
+const DROPPED_TOOL_CALL_ERROR: &str =
+    "Not run: the model rewrote this step after calling a tool it could not run yet.";
+
 /// Group a reply's parts into segments.
 ///
 /// `closed` is whether the reply's turn has ended; until it has, the last
 /// segment stays open. Thoughts, attachments and controls belong to no
-/// segment, nor does the agent looking up its own tools, and whitespace-only
-/// prose is not a passage: a newline the agent emitted between two tool calls
-/// must not split their activity in two.
+/// segment, nor does the agent looking up its own tools, pending tool calls
+/// whose arguments have not validated yet, dropped retry calls that never ran,
+/// or whitespace-only prose: a newline or unvalidated retry step must not split
+/// the reply into multiple committed messages.
 #[must_use]
 pub fn segments(parts: &[MessagePart], closed: bool) -> Vec<Segment> {
     let mut out: Vec<Segment> = Vec::new();
     for (index, part) in parts.iter().enumerate() {
-        let Some(kind) = part_kind(part) else {
+        let Some(kind) = part_kind(part, closed) else {
             continue;
         };
         let index = u32::try_from(index).unwrap_or(u32::MAX);
@@ -253,11 +259,31 @@ fn is_blank_text(part: &MessagePart) -> bool {
     matches!(part, MessagePart::Text { text } if text.trim().is_empty())
 }
 
-fn part_kind(part: &MessagePart) -> Option<SegmentKind> {
+fn is_dropped_tool_call(status: ToolStatus, detail: &ToolDetail) -> bool {
+    if status != ToolStatus::Failed {
+        return false;
+    }
+    let error = match detail {
+        ToolDetail::Other { error, .. }
+        | ToolDetail::Macro { error, .. }
+        | ToolDetail::View { error, .. } => error.as_deref(),
+        _ => None,
+    };
+    error == Some(DROPPED_TOOL_CALL_ERROR)
+}
+
+fn part_kind(part: &MessagePart, closed: bool) -> Option<SegmentKind> {
     match part {
         MessagePart::Text { text } if text.trim().is_empty() => None,
         MessagePart::Text { .. } => Some(SegmentKind::Prose),
         MessagePart::ToolUse { name, .. } if code_execution::is_tool_lookup(name) => None,
+        MessagePart::ToolUse {
+            status: ToolStatus::Pending,
+            ..
+        } if !closed => None,
+        MessagePart::ToolUse { status, detail, .. } if is_dropped_tool_call(*status, detail) => {
+            None
+        }
         MessagePart::ToolUse { .. } | MessagePart::Plan { .. } => Some(SegmentKind::Activity),
         MessagePart::Permission { .. }
         | MessagePart::Elicitation { .. }

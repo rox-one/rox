@@ -79,7 +79,7 @@ async function verifyPage(
     const brand = await page.locator('.rx-header .rx-logo').boundingBox();
     expect(brand?.height, `${route}: first-paint logo height`).toBe(44);
     await expect(title).toHaveCSS('font-family', /Inter Variable/);
-    await expect(title).toHaveCSS('font-weight', '480');
+    await expect(title).toHaveCSS('font-weight', '300');
     await expect(page.locator(example).first(), route).toBeVisible();
     releaseScripts();
     await page.waitForSelector('#root[data-public-ready="true"]', {

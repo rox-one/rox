@@ -172,7 +172,7 @@ export function WebhooksDialog(props: {
                           Copy
                         </CopyButton>
                       </div>
-                      <pre class="max-h-56 overflow-auto rounded-md border border-edge-muted bg-canvas-base p-3 text-xs">
+                      <pre class="max-h-56 overflow-auto rounded-md border border-card-line bg-card-fill p-3 text-xs">
                         {curl()}
                       </pre>
                     </div>
@@ -188,7 +188,7 @@ export function WebhooksDialog(props: {
             <Show when={webhooks() === undefined && !failed()}>
               <Skeleton.Root
                 label="Loading webhooks"
-                class="rounded-md border border-edge-muted"
+                class="rounded-md border border-card-line bg-card-fill"
               >
                 <span class="flex items-center gap-3 px-3 py-2">
                   <Skeleton.Line size="xs" width={64} />
@@ -198,7 +198,7 @@ export function WebhooksDialog(props: {
               </Skeleton.Root>
             </Show>
             <Show when={webhooks()?.length}>
-              <ul class="flex flex-col divide-y divide-edge-muted rounded-md border border-edge-muted text-sm">
+              <ul class="flex flex-col divide-y divide-edge-muted rounded-md border border-card-line bg-card-fill text-sm">
                 <For each={webhooks()}>
                   {(webhook) => (
                     <li class="flex items-center gap-3 px-3 py-2">

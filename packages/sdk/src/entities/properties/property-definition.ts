@@ -128,7 +128,7 @@ export class PropertyDefinition {
   }
 
   /**
-   * Whether Macro defines it, not a person.
+   * Whether Rox defines it, not a person.
    *
    * @readonly
    */

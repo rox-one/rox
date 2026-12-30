@@ -1157,3 +1157,23 @@ async fn effective_endpoint_returns_enabled_packages_for_human_and_refuses_progr
     assert_eq!(back.body["packages"][0]["id"], KNOWN);
     assert!(back.body.get("safeMode").is_none());
 }
+
+#[tokio::test]
+async fn personal_actions_router_refuses_programs_and_rejects_claimed_owner() {
+    let Harness { app, .. } = harness();
+    let profile = personal();
+    let action = Uuid::now_v7();
+    let path = format!("/profiles/{profile}/personal-actions");
+    for token in ["api", "agent", "routine"] {
+        let reply = call(&app, token, "GET", &path, serde_json::json!({})).await;
+        assert_eq!(reply.status, StatusCode::FORBIDDEN);
+        for endpoint in ["activate", "revoke"] {
+            let reply = call(&app, token, "POST", &format!("{path}/{action}/{endpoint}"), serde_json::json!({"version":1,"digest":"0".repeat(64),"activation_epoch":0})).await;
+            assert_eq!(reply.status, StatusCode::FORBIDDEN);
+            assert_eq!(reply.body["code"], "program_cannot_consent");
+        }
+    }
+    let reply = call(&app, "owner", "POST", &path, serde_json::json!({"owner_id":"foreign","name":"Test","recipe":"{}"})).await;
+    assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    assert_eq!(reply.cache, "private, no-store");
+}

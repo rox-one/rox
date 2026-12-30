@@ -1,3 +1,4 @@
+import { interfaceLanguage } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type JSX, onCleanup, Show } from 'solid-js';
 import { GoogleAccountsStep } from '../components/google-accounts-step';
@@ -49,10 +50,22 @@ export function SignupJourneyView(props: {
     const step = journey.step();
     return step === 'work' ? undefined : step;
   };
+  const signupProgress = () => {
+    const isEn = interfaceLanguage() === 'en';
+    return {
+      index: journey.step() === 'welcome' ? 0 : 1,
+      total: 2,
+      steps: [
+        { id: 'welcome', label: isEn ? 'Start' : 'Начало' },
+        { id: 'work', label: isEn ? 'Sign up' : 'Вход' },
+      ],
+    };
+  };
 
   return (
     <OnboardingShell
       wide
+      progress={signupProgress()}
       onBack={
         journey.step() === 'welcome'
           ? undefined
@@ -137,10 +150,10 @@ export function SignupJourneyView(props: {
               />
             }
           >
-            <div class="mx-auto flex w-full max-w-sm flex-col gap-8">
+            <div class="mx-auto flex w-full max-w-sm flex-col gap-7">
               <h1
                 tabindex="-1"
-                class="text-center font-[Roboto_Slab_Variable] text-[clamp(24px,7.6vw,30px)] font-[315] leading-tight tracking-tight"
+                class="text-center font-[Roboto_Slab_Variable] text-[clamp(24px,7.6vw,30px)] font-[315] leading-tight tracking-tight outline-none"
               >
                 Зарегистрируйтесь по электронной почте.
               </h1>

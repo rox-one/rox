@@ -175,7 +175,7 @@ export function AgentComposerAddMenu(props: {
             : t('agentSession.useSkill'),
           description: t('agentSession.browseSkills'),
           icon: <LightningIcon />,
-          hint: '/',
+          hint: props.session ? '/' : '$',
           onSelect: props.openSkills,
           focusesEditor: true,
         },

@@ -237,6 +237,7 @@ impl<R: LinkPurgeRepository> LinkPurgeService<R> {
             return Ok(0);
         }
         tx.delete_thread_history(link_id, thread_ids).await?;
+        tx.delete_thread_notifications(thread_ids).await?;
         tx.delete_thread_rows(link_id, thread_ids).await
     }
 

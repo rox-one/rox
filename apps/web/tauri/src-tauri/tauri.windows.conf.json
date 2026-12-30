@@ -21,6 +21,7 @@
   "bundle": {
     "targets": ["nsis"],
     "publisher": "Rox",
+    "externalBin": ["binaries/roxd"],
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper",

@@ -63,6 +63,7 @@ const wait = (ms: number) =>
 
 let connects = 0;
 const capabilities: SetupCapabilities = {
+  supportsAgentCommand: async () => true,
   detectAgents: async () => {
     await wait(delay);
     return scenario === 'none'

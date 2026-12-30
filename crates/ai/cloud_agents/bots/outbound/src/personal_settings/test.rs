@@ -121,6 +121,7 @@ async fn a_bot_reads_the_settings_its_profile_shows(pool: PgPool) {
             subject: Some("Weekly report".to_owned()),
             object_version: None,
             expires_at: Utc::now() + PROPOSAL_LIFETIME,
+            agent_session: None,
         })
         .await
         .unwrap();

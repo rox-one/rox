@@ -549,7 +549,7 @@ export function KbInspectorPane() {
                         class="flex flex-col gap-4"
                         data-testid="kb-links-content"
                       >
-                        <div class="rounded-md border border-edge-muted p-2.5">
+                        <div class="rounded-md border border-card-line bg-card-fill p-2.5">
                           <div class="mb-1 text-[11px] font-medium text-ink-muted">
                             {t('kb.inspectorItemLinkLabel')}
                           </div>
@@ -665,7 +665,7 @@ export function KbInspectorPane() {
                                 type="button"
                                 data-testid={`kb-seealso-item-${item.id}`}
                                 onClick={() => kb.selectRecord(item.id)}
-                                class="flex items-center justify-between gap-2 rounded-md border border-edge-muted px-2.5 py-2 text-left hover:bg-hover"
+                                class="flex items-center justify-between gap-2 rounded-md border border-card-line bg-card-fill px-2.5 py-2 text-left hover:bg-card-hover"
                               >
                                 <span class="flex min-w-0 items-center gap-2">
                                   <SparkleIcon class="size-3.5 shrink-0 text-accent" />

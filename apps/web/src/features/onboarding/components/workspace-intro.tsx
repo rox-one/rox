@@ -150,7 +150,7 @@ export function WorkspaceIntro(props: {
           </Match>
         </Switch>
       </h1>
-      <p class="mt-6 max-w-[460px] font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px] [text-wrap:balance]">
+      <p class="mt-5 max-w-[460px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted sm:mt-6 sm:text-[15px] [text-wrap:balance]">
         <Show
           when={props.welcome && props.welcome.t !== 'workspace'}
           fallback="Выберите цвет рабочего пространства. Дальше вы подключите аккаунты и пригласите коллег."
@@ -207,7 +207,7 @@ export function WorkspaceIntro(props: {
           type="button"
           aria-label="Показать вспышку акцента"
           onClick={celebrateAccent}
-          class="workspace-intro-icon base-header-logo relative flex size-20 items-center justify-center bg-transparent drop-shadow-[0_5px_10px_rgba(74,125,160,0.12)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          class="workspace-intro-icon base-header-logo relative flex size-20 items-center justify-center rounded-2xl bg-transparent drop-shadow-[0_5px_10px_rgba(74,125,160,0.12)] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink motion-reduce:transition-none"
         >
           <RoxMark material="clear" cover state="intro" class="size-full" />
         </button>
@@ -224,7 +224,7 @@ export function WorkspaceIntro(props: {
             {(item) => (
               <label
                 data-accent-option={item.name}
-                class="relative flex size-9 items-center justify-center rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
+                class="relative flex size-9 cursor-pointer items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink motion-reduce:transition-none"
               >
                 <input
                   type="radio"
@@ -259,25 +259,50 @@ export function WorkspaceIntro(props: {
         </div>
       </fieldset>
       <Show when={props.requiresHandle}>
-        <div class="mt-6 flex w-full max-w-[340px] flex-col gap-2 text-left">
+        <div class="mt-6 flex w-full max-w-[360px] flex-col gap-2 text-left">
           <label
             for="onboarding-handle"
             class="text-xs font-medium text-ink-muted"
           >
             Имя пользователя
           </label>
-          <div class="flex h-14 w-full items-center gap-2 rounded-2xl border border-edge bg-input p-1 pl-4 transition-colors focus-within:border-ink/40">
+          <span
+            id="onboarding-handle-hint"
+            class="text-[11px] leading-4 text-ink-extra-muted"
+          >
+            3–32 символа: строчные буквы, цифры, точка, _ или -
+          </span>
+          <div
+            class={
+              handleInvalid() || handleError()
+                ? 'flex h-14 w-full items-center gap-2 rounded-2xl border border-failure/60 bg-failure-bg/20 p-1 pl-4 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-failure focus-within:ring-2 focus-within:ring-failure/15 motion-reduce:transition-none'
+                : 'flex h-14 w-full items-center gap-2 rounded-2xl border border-edge bg-input p-1 pl-4 transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink/25 focus-within:border-ink/50 focus-within:ring-2 focus-within:ring-ink/10 motion-reduce:transition-none'
+            }
+          >
             <input
               id="onboarding-handle"
               name="onboarding-handle"
               type="text"
               autocomplete="username"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck={false}
+              enterkeyhint="done"
               placeholder="username"
               required
               minlength={3}
               value={cleanHandle()}
               disabled={claiming()}
-              aria-invalid={handleInvalid() || undefined}
+              aria-invalid={
+                handleInvalid() || Boolean(handleError()) || undefined
+              }
+              aria-describedby={
+                handleError()
+                  ? 'onboarding-handle-hint onboarding-handle-server-error'
+                  : handleInvalid()
+                    ? 'onboarding-handle-hint onboarding-handle-error'
+                    : 'onboarding-handle-hint'
+              }
               onInput={(event) => {
                 setHandleError(undefined);
                 const input = event.currentTarget;
@@ -285,34 +310,52 @@ export function WorkspaceIntro(props: {
                 if (input.value !== value) input.value = value;
                 setHandle(value);
               }}
-              class="obf-input min-w-0 flex-1 bg-transparent font-['Inter',sans-serif] text-[14px] leading-none font-normal not-italic text-ink placeholder:text-ink-placeholder focus:outline-none disabled:opacity-50"
+              class="obf-input min-w-0 flex-1 bg-transparent font-[Inter_Variable] text-[14px] leading-none font-normal not-italic text-ink placeholder:text-ink-placeholder focus:outline-none disabled:opacity-50"
             />
             <span
               translate="no"
-              class="inline-flex h-11 shrink-0 select-none items-center rounded-xl border border-edge bg-surface px-3.5 font-['Inter',sans-serif] text-[14px] leading-none font-normal not-italic text-ink-extra-muted"
+              class="inline-flex h-11 shrink-0 select-none items-center rounded-xl border border-edge bg-surface px-3.5 font-[Inter_Variable] text-[14px] leading-none font-normal not-italic text-ink-extra-muted"
             >
               @rox.one
             </span>
           </div>
           <Show when={isAllowedHandle(cleanHandle())}>
-            <p class="text-xs text-ink-muted">
-              Почта{' '}
-              <span class="font-medium text-ink">
-                {mailboxAddress(cleanHandle())}
-              </span>{' '}
-              и профиль{' '}
-              <span class="font-medium text-ink">rox.one/@{cleanHandle()}</span>
-            </p>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-edge bg-surface-1/85 px-3.5 py-2.5 text-xs text-ink-muted">
+              <span
+                translate="no"
+                class="rounded-md border border-edge-muted bg-surface-4 px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink"
+              >
+                @{cleanHandle()}
+              </span>
+              <span class="min-w-0 break-all">
+                Почта{' '}
+                <span class="font-medium text-ink">
+                  {mailboxAddress(cleanHandle())}
+                </span>{' '}
+                и профиль{' '}
+                <span class="font-medium text-ink">
+                  rox.one/@{cleanHandle()}
+                </span>
+              </span>
+            </div>
           </Show>
           <Show when={handleInvalid()}>
-            <p role="alert" class="text-xs leading-relaxed text-failure-ink">
+            <p
+              id="onboarding-handle-error"
+              role="alert"
+              class="text-xs leading-relaxed text-failure-ink"
+            >
               Используйте 3–32 строчные буквы, цифры, точки, подчёркивания или
               дефисы. Зарезервированные имена, точки в начале и в конце, а также
               двойные точки не допускаются.
             </p>
           </Show>
           <Show when={handleError()}>
-            <p role="alert" class="text-xs leading-relaxed text-failure-ink">
+            <p
+              id="onboarding-handle-server-error"
+              role="alert"
+              class="text-xs leading-relaxed text-failure-ink"
+            >
               {handleError()}
             </p>
           </Show>

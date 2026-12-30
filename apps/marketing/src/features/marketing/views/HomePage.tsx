@@ -91,7 +91,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
     title: 'API',
     code: () => (
       <>
-        <Note># подходит любой клиент для OpenAI</Note>
+        <Note># бесплатная безлимитная модель и harness Rox</Note>
         {'\n'}
         <Key>curl</Key> <Text>https://api.rox.one/v1/chat/completions</Text>
         {' \\\n  -H '}
@@ -101,7 +101,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
         {" \\\n  -d '{\n    "}
         <Text>"model"</Text>
         {': '}
-        <Text>"rox/rox-r1-max"</Text>
+        <Text>"rox/free"</Text>
         {',\n    '}
         <Text>"messages"</Text>
         {': [{ '}
@@ -175,7 +175,7 @@ export function HomePage() {
   setPageSeo({
     title: 'Rox: пространство для тебя, агентов и твоей команды',
     description:
-      'Почта, чаты, задачи, документы, звонки и CRM связаны между собой. Агенты видят тот же контекст, что и команда. Исходный код открыт.',
+      'Почта, чаты, задачи, документы, звонки и CRM в одном приложении. Бесплатная безлимитная модель и агентский harness, снижающий затраты на ИИ на 70%+ при сохранении качества.',
     path: '/',
     lang: 'ru',
   });
@@ -188,12 +188,13 @@ export function HomePage() {
     <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
-          <RoxAppIcon size={64} />
+          <RoxAppIcon size={58} />
         </span>
         <PageHeading text={HEADING} />
         <p>
-          Почта, чаты, звонки, задачи и документы связаны между собой. Агенты
-          работают в том же приложении, что и команда.
+          Почта, чаты, звонки, задачи и документы в одном приложении — с
+          бесплатной безлимитной моделью и агентским harness, который снижает
+          затраты на ИИ на 70%+ при сохранении качества.
         </p>
         <div class="rx-home-actions">
           <SignupButton event="hero" big />
@@ -205,6 +206,19 @@ export function HomePage() {
 
       <section class="rx-section" aria-label="Rox в цифрах">
         <StatsStrip />
+      </section>
+
+      <section
+        class="rx-section rx-chapter rx-chapter-lead"
+        aria-labelledby="rx-models"
+      >
+        <h2 id="rx-models">
+          <Words text="Бесплатная безлимитная модель" />{' '}
+          <span class="rx-quiet">
+            <Words text="и harness, который режет затраты на 70%+" />
+          </span>
+        </h2>
+        <ModelCards />
       </section>
 
       <section class="rx-section" aria-labelledby="rx-inside">
@@ -239,16 +253,6 @@ export function HomePage() {
         </div>
       </section>
 
-      <section class="rx-section rx-chapter" aria-labelledby="rx-models">
-        <h2 id="rx-models">
-          <Words text="Свои модели" />{' '}
-          <span class="rx-quiet">
-            <Words text="в приложении и в Rox API" />
-          </span>
-        </h2>
-        <ModelCards />
-      </section>
-
       <section class="rx-section rx-chapter" aria-labelledby="rx-open">
         <h2 id="rx-open">
           <Words text="Код открыт." />{' '}
@@ -266,10 +270,10 @@ export function HomePage() {
                 : ' и вызывайте модели через API.'}
             </p>
             <div class="rx-dev-actions">
-              <a class="rx-button" href="/sdk">
+              <a class="rx-button rx-button-sdk" href="/sdk">
                 Rox SDK
               </a>
-              <a class="rx-button" href={API_GUIDE_PATH}>
+              <a class="rx-button rx-button-api" href={API_GUIDE_PATH}>
                 Rox API
               </a>
               <a
@@ -288,6 +292,7 @@ export function HomePage() {
 
       <section class="rx-section rx-closing" aria-labelledby="rx-begin">
         <div class="rx-end">
+          <span class="rx-end-kicker">Rox Workspace</span>
           <h2 id="rx-begin">
             <Words text="Соберите работу" />{' '}
             <span class="rx-quiet">
@@ -295,7 +300,17 @@ export function HomePage() {
             </span>
           </h2>
           <p>Начните один или позовите команду.</p>
-          <SignupButton event="closing" big />
+          <div class="rx-end-actions">
+            <SignupButton event="closing" big />
+            <a class="rx-button rx-button-big rx-button-line" href="/pricing">
+              Тарифы и модели
+            </a>
+          </div>
+          <ul class="rx-end-meta" aria-label="Включено на старте">
+            <li>1 ТБ бесплатно</li>
+            <li>Безлимитная модель 0 ₽</li>
+            <li>AGPL-3.0</li>
+          </ul>
         </div>
       </section>
     </main>

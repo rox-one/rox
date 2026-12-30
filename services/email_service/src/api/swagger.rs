@@ -111,6 +111,7 @@ use {
         crate::api::imap::suggestion,
         crate::api::imap::discover,
         crate::api::imap::connect,
+        crate::api::imap::finish_yandex,
         crate::api::imap_settings::get_settings,
         crate::api::imap_settings::update_settings,
         email::attachments::get::handler,

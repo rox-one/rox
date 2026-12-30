@@ -120,6 +120,25 @@ pub trait ImapConnectionRepository: Send + Sync + 'static {
         email: &EmailStr<'static>,
         verification: &Verification,
     ) -> impl Future<Output = Result<ImapConnectionAttempt, ImapConnectionError>> + Send;
+    /// Reserve an already verified provider grant only after its owner proves
+    /// possession of the completion token returned to the consenting browser.
+    fn reserve_yandex(
+        &self,
+        _actor: &RoxUserIdStr<'_>,
+        _credential_owner: &str,
+        _request: Uuid,
+        _completion: &crate::inbox_link_completion::LinkCompletionToken,
+    ) -> impl Future<Output = Result<ImapConnectionAttempt, ImapConnectionError>> + Send {
+        async { Err(ImapConnectionError::Disabled) }
+    }
+    /// Prevent password retry from consuming an OAuth reservation.
+    fn is_yandex_attempt(
+        &self,
+        _actor: &RoxUserIdStr<'_>,
+        _request: Uuid,
+    ) -> impl Future<Output = Result<bool, ImapConnectionError>> + Send {
+        async { Ok(false) }
+    }
     /// Interactive retries acquire the same lease as background recovery.
     fn lease(
         &self,
@@ -166,6 +185,15 @@ pub trait ImapConnectionGateway: Send + Sync + 'static {
         &self,
         request: &VerifyRequest,
     ) -> impl Future<Output = Result<Verification, ImapConnectionError>> + Send;
+    /// Trusted OAuth verifier, not exposed by the password API.
+    fn verify_yandex(
+        &self,
+        _reference: imap_engine_core::oauth_credentials::OAuthGrantReference,
+        _access: &imap_engine_core::models::Secret,
+        _expires_at: chrono::DateTime<chrono::Utc>,
+    ) -> impl Future<Output = Result<Verification, ImapConnectionError>> + Send {
+        async { Err(ImapConnectionError::Disabled) }
+    }
     fn connect(
         &self,
         link: Uuid,
@@ -340,6 +368,13 @@ impl<R: ImapConnectionRepository, G: ImapConnectionGateway, F: ImapConnectionEnr
                     .await?
             }
         };
+        if self
+            .repository
+            .is_yandex_attempt(&actor, input.request_id)
+            .await?
+        {
+            return Err(ImapConnectionError::Changed);
+        }
         if attempt.completed {
             return Ok(attempt.binding.link_id);
         }
@@ -350,6 +385,53 @@ impl<R: ImapConnectionRepository, G: ImapConnectionGateway, F: ImapConnectionEnr
                 // Return its durable receipt, or a retryable contention outcome;
                 // neither case permits another credential probe or promotion.
                 return match self.repository.attempt(&actor, input.request_id).await? {
+                    Some(current) if current.completed => Ok(current.binding.link_id),
+                    Some(_) => Err(imap_engine_core::models::Error::AccountBusy.into()),
+                    None => Err(ImapConnectionError::Changed),
+                };
+            }
+            Err(error) => return Err(error),
+        };
+        self.finish_promotion(&lease).await
+    }
+    /// Internal mTLS callback-only verification of the signed candidate.
+    pub async fn verify_yandex(
+        &self,
+        actor: &RoxUserIdStr<'_>,
+        reference: imap_engine_core::oauth_credentials::OAuthGrantReference,
+        access: &imap_engine_core::models::Secret,
+        expires_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Verification, ImapConnectionError> {
+        if !self.enrollment.enabled(actor).await || reference.owner_user_id != actor.as_ref() {
+            return Err(ImapConnectionError::Disabled);
+        }
+        self.gateway
+            .verify_yandex(reference, access, expires_at)
+            .await
+    }
+    /// Consent completion follows the existing durable engine promotion and
+    /// recovery lifecycle; it never constructs or verifies a password login.
+    pub async fn finish_yandex(
+        &self,
+        actor: RoxUserIdStr<'static>,
+        credential_owner: &str,
+        request: Uuid,
+        completion: &crate::inbox_link_completion::LinkCompletionToken,
+    ) -> Result<Uuid, ImapConnectionError> {
+        if !self.enrollment.enabled(&actor).await {
+            return Err(ImapConnectionError::Disabled);
+        }
+        let attempt = self
+            .repository
+            .reserve_yandex(&actor, credential_owner, request, completion)
+            .await?;
+        if attempt.completed {
+            return Ok(attempt.binding.link_id);
+        }
+        let lease = match self.repository.lease(&attempt).await {
+            Ok(lease) => lease,
+            Err(ImapConnectionError::Changed) => {
+                return match self.repository.attempt(&actor, request).await? {
                     Some(current) if current.completed => Ok(current.binding.link_id),
                     Some(_) => Err(imap_engine_core::models::Error::AccountBusy.into()),
                     None => Err(ImapConnectionError::Changed),
@@ -409,7 +491,15 @@ impl<R: ImapConnectionRepository, G: ImapConnectionGateway, F: ImapConnectionEnr
         }
         let expired = lease.age >= chrono::Duration::hours(24);
         tracing::Span::current().record("connection.expired", expired);
-        if expired {
+        // A proven OAuth reservation may already have promoted the engine.
+        // Its consumed verification receipt is replayable beyond browser expiry
+        // and the usual attempt age; only a terminal outcome can abandon it.
+        if expired
+            && !self
+                .repository
+                .is_yandex_attempt(&lease.attempt.owner, lease.attempt.id)
+                .await?
+        {
             self.repository.abandon(lease).await?;
             tracing::warn!(
                 reason = "attempt_age_limit",

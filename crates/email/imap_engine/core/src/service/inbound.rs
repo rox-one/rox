@@ -29,6 +29,14 @@ impl ImapAccounts for Engine {
     async fn verify(&self, input: VerifyRequest) -> Result<Verification, Error> {
         Engine::verify(self, input).await
     }
+    async fn verify_oauth_grant(
+        &self,
+        grant: crate::oauth_credentials::OAuthGrantReference,
+        access: &Secret,
+        expires_at: DateTime<Utc>,
+    ) -> Result<Verification, Error> {
+        Engine::verify_oauth_grant(self, grant, access, expires_at).await
+    }
     async fn connect(&self, link: Uuid, input: ConnectRequest) -> Result<Binding, Error> {
         Engine::connect(self, link, input).await
     }

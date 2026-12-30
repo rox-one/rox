@@ -55,6 +55,8 @@ struct State {
     installs: Vec<Install>,
     callers: Vec<Caller>,
     handler_runs: Vec<Uuid>,
+    handler_inputs: Vec<serde_json::Value>,
+    repair_pilot: bool,
     applied: Vec<ApplyRequest>,
     decisions: Vec<PackageToolFacts>,
     profile_writes: u32,
@@ -336,17 +338,38 @@ impl ExtensionManagement for Fake {
                 user_id: install.user_id.clone(),
                 profile_id: install.profile_id,
                 install_id: install.install_id,
-                package_id: PACKAGE.to_owned(),
-                version: "1.0.0".to_owned(),
-                contribution_id: TOOL.to_owned(),
+                package_id: if state.repair_pilot {
+                    "rox.activity-board"
+                } else {
+                    PACKAGE
+                }
+                .to_owned(),
+                version: if state.repair_pilot { "0.2.0" } else { "1.0.0" }.to_owned(),
+                contribution_id: if state.repair_pilot {
+                    "activity-board-show"
+                } else {
+                    TOOL
+                }
+                .to_owned(),
                 generation: install.generation,
                 authority_epoch: install.authority_epoch,
                 description: "Show the progress tree of a session".to_owned(),
-                input_schema: json!({
-                    "type": "object",
-                    "properties": { "sessionId": { "type": "string" } },
-                    "required": ["sessionId"]
-                }),
+                input_schema: if state.repair_pilot {
+                    json!({
+                        "type": "object",
+                        "properties": {
+                            "projectId": {"type": "string", "maxLength": 120},
+                            "includeCompleted": {"type": "boolean"}
+                        },
+                        "additionalProperties": false
+                    })
+                } else {
+                    json!({
+                        "type": "object",
+                        "properties": { "sessionId": { "type": "string" } },
+                        "required": ["sessionId"]
+                    })
+                },
                 hint: ToolHint::Readonly,
                 always_listed: false,
                 requires: vec!["sessions.read".to_owned()],
@@ -357,9 +380,22 @@ impl ExtensionManagement for Fake {
 
     async fn validate_tool_input(
         &self,
-        _: &PackageToolRegistration,
+        registration: &PackageToolRegistration,
         input: &serde_json::Value,
     ) -> Result<(), ManagementError> {
+        if self.0.lock().unwrap().repair_pilot {
+            return if jsonschema::validator_for(&registration.input_schema)
+                .unwrap()
+                .is_valid(input)
+            {
+                Ok(())
+            } else {
+                Err(ManagementError::new(
+                    ErrorCode::InvalidInput,
+                    "Invalid input.",
+                ))
+            };
+        }
         if input
             .get("sessionId")
             .and_then(serde_json::Value::as_str)
@@ -375,6 +411,17 @@ impl ExtensionManagement for Fake {
         }
     }
 
+    async fn repair_tool_input(
+        &self,
+        registration: &PackageToolRegistration,
+        input: &serde_json::Value,
+    ) -> Option<serde_json::Value> {
+        if !self.0.lock().unwrap().repair_pilot {
+            return None;
+        }
+        super::package_tools::canonical_read_filter(registration, input)
+    }
+
     async fn run_package_tool(
         &self,
         _: &Caller,
@@ -382,6 +429,7 @@ impl ExtensionManagement for Fake {
     ) -> Result<PackageToolResult, ManagementError> {
         let mut state = self.0.lock().unwrap();
         state.handler_runs.push(call.call_id);
+        state.handler_inputs.push(call.input.clone());
         Ok(PackageToolResult {
             text: state.next_text.clone(),
             data: state.next_data.clone(),
@@ -1251,4 +1299,114 @@ async fn link_forwards_surfaces_and_safe_mode_end_to_end() {
     assert_eq!(exit["status"], "confirmation_required");
 
     server.abort();
+}
+
+#[tokio::test]
+async fn canonical_read_filter_repairs_once_then_uses_normal_authority_gate() {
+    let (fake, install_id) = Fake::with_install(owner());
+    fake.0.lock().unwrap().repair_pilot = true;
+    let tools = listing(&fake, owner()).await;
+    let name = "ext__rox_activity_board__activity_board_show";
+    let original = json!({"projectId":"project-1","includeCompleted":"false"});
+    let result = ToolSet::<()>::dispatch_tool_call(
+        &tools,
+        (),
+        RequestContext::new(owner()),
+        name,
+        &original,
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(
+        result["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("[Input repair:")
+    );
+    assert_eq!(
+        fake.0.lock().unwrap().handler_inputs,
+        vec![json!({"projectId":"project-1","includeCompleted":false})]
+    );
+    assert_eq!(fake.decisions(), 1);
+    assert_eq!(fake.handler_runs(), 1);
+    assert_eq!(original["includeCompleted"], "false");
+
+    for input in [
+        json!({"projectId":"project-1","includeCompleted":"False"}),
+        json!({"projectId":"project-1","includeCompleted":"0"}),
+        json!({"projectId":"project-1","includeCompleted":" false"}),
+        json!({"projectId":"project-1","includeCompleted":1}),
+        json!({"projectId":42,"includeCompleted":"false"}),
+        json!({"projectId":"project-1","includeCompleted":"false","other":"secret"}),
+    ] {
+        let result = ToolSet::<()>::dispatch_tool_call(
+            &tools,
+            (),
+            RequestContext::new(owner()),
+            name,
+            &input,
+        )
+        .await
+        .unwrap();
+        assert!(result.is_err());
+    }
+    assert_eq!(fake.decisions(), 1);
+    assert_eq!(fake.handler_runs(), 1);
+
+    fake.revoke_grant(install_id, "sessions.read");
+    let result = ToolSet::<()>::dispatch_tool_call(
+        &tools,
+        (),
+        RequestContext::new(owner()),
+        name,
+        &original,
+    )
+    .await
+    .unwrap();
+    assert!(result.is_err());
+    assert_eq!(fake.decisions(), 2);
+    assert_eq!(fake.handler_runs(), 1);
+}
+
+#[tokio::test]
+async fn canonical_read_filter_refuses_unreviewed_descriptors_and_effects() {
+    let (fake, _) = Fake::with_install(owner());
+    fake.0.lock().unwrap().repair_pilot = true;
+    let registration = fake
+        .package_tools(&Caller::program(owner(), None))
+        .await
+        .unwrap()
+        .remove(0);
+    let input = json!({"projectId":"project-1","includeCompleted":"true"});
+    let repair = super::package_tools::canonical_read_filter;
+    assert!(repair(&registration, &input).is_some());
+    for candidate in [
+        PackageToolRegistration {
+            hint: ToolHint::Write,
+            ..registration.clone()
+        },
+        PackageToolRegistration {
+            hint: ToolHint::Destructive,
+            ..registration.clone()
+        },
+        PackageToolRegistration {
+            contribution_id: "other".into(),
+            ..registration.clone()
+        },
+        PackageToolRegistration {
+            version: "0.2.1".into(),
+            ..registration.clone()
+        },
+        PackageToolRegistration {
+            requires: vec!["sessions.write".into()],
+            ..registration.clone()
+        },
+        PackageToolRegistration {
+            input_schema: json!({"type":"object"}),
+            ..registration.clone()
+        },
+    ] {
+        assert!(repair(&candidate, &input).is_none());
+    }
 }

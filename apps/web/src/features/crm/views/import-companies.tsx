@@ -118,7 +118,7 @@ export function CrmImport(props: {
             </span>
           </div>
           <Show when={rows().length && !pending()}>
-            <div class="max-h-64 overflow-auto rounded-lg border border-edge-muted">
+            <div class="max-h-64 overflow-auto rounded-lg border border-card-line bg-card-fill">
               <For each={rows().slice(0, PREVIEW_ROWS)}>
                 {(row) => (
                   <div class="flex justify-between gap-3 border-b border-edge-muted px-3 py-2 text-sm last:border-0">

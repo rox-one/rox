@@ -75,63 +75,71 @@ export function OnboardingConnectAccounts() {
   };
 
   return (
-    <div class="h-full flex flex-col gap-6 justify-between">
-      <h1 class="text-2xl font-semibold tracking-tight text-ink">
-        Connect More Accounts
-      </h1>
-      <div>
-        <div class="flex flex-col gap-2">
+    <div class="flex h-full flex-col gap-6 py-2">
+      <header class="flex flex-col gap-2">
+        <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
+          Connect More Accounts
+        </h1>
+        <p class="font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted">
+          Bring extra inboxes and pull requests together in one view.
+        </p>
+      </header>
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2.5 rounded-2xl border border-edge-muted bg-surface-1/75 p-4">
           <Button
             variant="secondary"
             size="xl"
-            class="border border-edge-muted"
+            class="border border-edge"
             disabled={!isAuthenticated()}
             onClick={() => fireAndForget(addInbox(), 'add-inbox')}
           >
-            <IconGoogle class="size-5" />
+            <IconGoogle class="size-5" aria-hidden="true" />
             Connect Another Gmail
           </Button>
-          <p class="text-sm/relaxed text-ink-muted">
+          <p class="font-[Inter_Variable] text-xs font-normal leading-5 text-ink-muted">
             Connect multiple accounts to see all your emails in one inbox.
           </p>
         </div>
 
-        <div class="h-8" />
-
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2.5 rounded-2xl border border-edge-muted bg-surface-1/75 p-4">
           <Button
             variant="secondary"
             size="xl"
-            class="border border-edge-muted"
+            class="border border-edge"
             disabled={
               !isAuthenticated() || githubLinked() || initGithubLink.isPending
             }
             onClick={() => fireAndForget(connectGithub(), 'mobile-onboarding')}
           >
-            <GithubIcon class="size-5" />
+            <GithubIcon class="size-5" aria-hidden="true" />
             {githubLinked() ? 'GitHub Connected' : 'Connect GitHub'}
           </Button>
-          <p class="text-sm/relaxed text-ink-muted">
+          <p class="font-[Inter_Variable] text-xs font-normal leading-5 text-ink-muted">
             Connect GitHub account to see pull requests in your inbox.
           </p>
         </div>
       </div>
 
       <Show when={hasConnectedAccounts()}>
-        <div>
-          <h1 class="pb-2">Connected Accounts</h1>
-          <div class="flex flex-col overflow-hidden rounded-lg border border-edge-muted">
+        <div class="mt-auto pt-2">
+          <h2 class="pb-2 text-xs font-medium tracking-wide text-ink-extra-muted uppercase">
+            Connected Accounts
+          </h2>
+          <div class="flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface-1/80">
             <For each={linksQuery.data?.links ?? []}>
               {(link) => (
                 <AccountRow
-                  icon={<IconGoogle />}
+                  icon={<IconGoogle aria-hidden="true" />}
                   label={link.email_address}
                   badge={link.is_primary ? 'Primary' : undefined}
                 />
               )}
             </For>
             <Show when={githubLinked()}>
-              <AccountRow icon={<GithubIcon />} label={githubLabel()} />
+              <AccountRow
+                icon={<GithubIcon aria-hidden="true" />}
+                label={githubLabel()}
+              />
             </Show>
           </div>
         </div>
@@ -146,13 +154,15 @@ function AccountRow(props: {
   badge?: string;
 }) {
   return (
-    <div class="bg-surface flex min-h-12 items-center justify-between gap-3 border-b border-edge-muted px-4 py-2 last:border-b-0">
-      <span class="flex min-w-0 items-center gap-4">
+    <div class="flex min-h-12 items-center justify-between gap-3 border-b border-edge-muted bg-surface px-4 py-2.5 last:border-b-0">
+      <span class="flex min-w-0 items-center gap-3.5">
         <span class="size-4 shrink-0">{props.icon}</span>
-        <span class="ph-no-capture truncate text-sm">{props.label}</span>
+        <span class="ph-no-capture truncate font-[Inter_Variable] text-sm font-normal text-ink">
+          {props.label}
+        </span>
       </span>
       <Show when={props.badge}>
-        <span class="rounded bg-edge-muted px-1.5 py-0.5 text-xxs font-medium uppercase">
+        <span class="rounded-md border border-edge-muted bg-surface-1 px-1.5 py-0.5 text-xxs font-medium tracking-wide text-ink-muted uppercase">
           {props.badge}
         </span>
       </Show>

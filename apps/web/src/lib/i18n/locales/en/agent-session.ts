@@ -34,6 +34,8 @@ export default {
   wantsTo: 'Wants to {{action}}',
   sessionOwner: 'the session owner',
   waitingApproval: 'Waiting for approval',
+  waitingYourApproval: 'Waiting for your approval',
+  reviewRequest: 'Review request',
   alwaysAllowed: 'Always allowed',
   approved: 'Approved',
   notApprovedInTime: 'Not approved in time',

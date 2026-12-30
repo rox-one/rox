@@ -42,7 +42,7 @@ function CopyText(props: { label: string; text: string }) {
   );
   return (
     <div class="grid gap-1.5">
-      <pre class="select-text whitespace-pre-wrap wrap-anywhere rounded-md border border-edge-muted bg-surface-subtle p-2 text-xs text-ink">
+      <pre class="select-text whitespace-pre-wrap wrap-anywhere rounded-md border border-card-line bg-card-fill p-2 text-xs text-ink">
         {props.text}
       </pre>
       <div class="flex flex-wrap items-center gap-2">
@@ -141,7 +141,7 @@ function ConnectStep(props: { setup: AgentSetup; url: string }) {
           <>
             <p class="text-ink-muted">{setupInstructions(selected())}</p>
             <Show when={selected() === 'cursor'}>
-              <pre class="select-text whitespace-pre-wrap wrap-anywhere rounded-md border border-edge-muted bg-surface-subtle p-2 text-xs">
+              <pre class="select-text whitespace-pre-wrap wrap-anywhere rounded-md border border-card-line bg-card-fill p-2 text-xs">
                 {JSON.stringify(
                   { mcpServers: { rox: { url: props.url } } },
                   null,
@@ -150,7 +150,7 @@ function ConnectStep(props: { setup: AgentSetup; url: string }) {
               </pre>
             </Show>
             <Show when={selected() === 'cli'}>
-              <pre class="select-text whitespace-pre-wrap wrap-anywhere rounded-md border border-edge-muted bg-surface-subtle p-2 text-xs">
+              <pre class="select-text whitespace-pre-wrap wrap-anywhere rounded-md border border-card-line bg-card-fill p-2 text-xs">
                 {(() => {
                   const address = `'${props.url.replaceAll("'", "'\"'\"'")}'`;
                   return `Claude Code\nclaude mcp add --transport http rox ${address}\n\nCodex CLI\ncodex mcp add rox --url ${address}`;

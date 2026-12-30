@@ -402,6 +402,7 @@ fn write_config(
             config: Some(options.config.clone()),
             profile: None,
             agent: None,
+            agent_command: None,
             workspace: Some(options.workspace.clone()),
         },
         agent,

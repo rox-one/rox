@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { PersonalActionsPanel } from './personal-actions-panel';
 import { Badge, Button, cn } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
 import type { ExtensionProfile } from '../../core/types';
@@ -83,6 +84,9 @@ export function ProfilesList(props: {
             }}
           </For>
         </ul>
+      </Show>
+      <Show when={props.profiles.find((profile) => profile.kind === 'personal' && profile.id === props.inUseId && profile.id === props.selectedId)?.id} keyed>
+        {(profileId) => <PersonalActionsPanel profileId={profileId} />}
       </Show>
       <Show when={props.themeSlot}>{props.themeSlot}</Show>
       <Show when={(props.packs ?? []).length > 0}>

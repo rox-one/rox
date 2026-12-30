@@ -61,11 +61,8 @@ export type SidebarNextNavItem = Omit<SidebarItem, 'hotkeyToken'> & {
   iconActive: NavIcon;
 };
 
-/** More-menu destinations do not require an active icon or keyboard shortcut. */
-export type SidebarNextMenuItem = Omit<
-  SidebarNextNavItem,
-  'iconActive' | 'hotkeyToken'
->;
+/** More-menu destinations do not require an active icon, but keep their shortcut token. */
+export type SidebarNextMenuItem = Omit<SidebarNextNavItem, 'iconActive'>;
 
 /**
  * SidebarRail's nav buttons, in default render order.
@@ -74,7 +71,7 @@ export type SidebarNextMenuItem = Omit<
  * the glyph.
  *
  * Every destination is an existing view id, so the `hotkeyToken`s are the ones
- * `GoToHotkeys` registers off `buildSidebarLinks` — `g h` reaches Home, `g f`
+ * `GoToHotkeys` registers off `buildSidebarLinks` — `r h` reaches Home, `r f`
  * reaches Drive. These tokens only label the tooltips.
  */
 export const SIDEBAR_NEXT_NAV_ITEMS = [

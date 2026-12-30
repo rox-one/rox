@@ -6,6 +6,10 @@ export default {
   enableRoutine: 'Turn on the automation {{name}}',
   routineImportant: 'Make the automation {{name}} important',
   routineNormal: 'Make the automation {{name}} normal priority',
+  allowSite: 'Let this bot open {{site}}',
+  allowSiteNote:
+    'It can then visit this site in its own browser. You can take the site back in its settings.',
+  allow: 'Allow',
   unnamed: 'without a name',
   waiting: 'Nothing changes until you apply it.',
   outdated:

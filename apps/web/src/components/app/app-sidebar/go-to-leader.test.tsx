@@ -31,7 +31,7 @@ function setup() {
     setHotkeyRoot(useHotKeyRoot());
     const [attachSplit] = useHotkeyDOMScope('split');
     useGoToLeader();
-    // g a: the destination's composer mounts and takes focus a moment later,
+    // r a: the destination's composer mounts and takes focus a moment later,
     // as Agents does.
     registerHotkey({
       hotkey: 'a',
@@ -62,7 +62,7 @@ it('keeps focus on a destination reached before the hints show', () => {
   const view = setup();
   view.getByTestId('split').focus();
 
-  press('g');
+  press('r');
   press('a');
   vi.advanceTimersByTime(0);
   expect(document.activeElement).toBe(view.getByTestId('composer'));
@@ -76,7 +76,7 @@ it('keeps focus on a destination reached after the hints show', () => {
   const view = setup();
   view.getByTestId('split').focus();
 
-  press('g');
+  press('r');
   vi.advanceTimersByTime(300);
   expect(isGoToLeaderActive()).toBe(true);
   press('a');
@@ -92,7 +92,7 @@ it('leaves the GoTo scope when no destination follows', () => {
   const view = setup();
   view.getByTestId('split').focus();
 
-  press('g');
+  press('r');
   vi.advanceTimersByTime(300);
   expect(activeScope()).toBe(GO_TO_COMMAND_SCOPE);
 

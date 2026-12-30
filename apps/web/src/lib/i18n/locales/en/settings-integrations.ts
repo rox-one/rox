@@ -149,7 +149,7 @@ export default {
   // The row for pairing the user's computer to run coding agents
   localAgentsName: 'Coding agents on your computer',
   localAgentsDescription:
-    'Pair your computer so Rox agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into Rox.',
+    'Pair your computer so Rox agents run on Claude Code, Codex, OpenCode, or any other ACP agent there, with each session streamed into Rox.',
   localAgentsSetUpNamed: 'Set up local agents',
   // Any other app: agents use it, and what Rox can import from it
   // ({{items}} is what comes over, such as "Pages and wikis")
@@ -199,6 +199,8 @@ export default {
     'Rox asks Google for permission to read, send and organize mail, read contacts, and manage basic mail settings. Calendar access is a separate permission.',
   outlookAccess:
     'Rox asks Microsoft for permission to read, send and organize mail, change mailbox settings, and read contacts. Calendar access is a separate permission.',
+  yandexAccess:
+    'Rox reads and sends mail with the permissions you grant when signing in to Yandex. This connection does not sync your calendar.',
   imapAccess:
     'Rox signs in to your mail server with the address and password you enter, to read and send mail. The password is stored encrypted.',
   mailSync:

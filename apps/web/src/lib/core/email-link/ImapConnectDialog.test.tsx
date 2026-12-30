@@ -1067,3 +1067,34 @@ it('stays in addressing mode when autoDiscover receives a blank emailAddress', (
   expect(mail.discover).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
 });
+
+it.each([
+  { name: 'VK Mail', address: 'owner@vk.com' },
+  { name: 'Proton Mail', address: 'owner@proton.me' },
+  { name: 'Proton Mail', address: 'owner@company.example' },
+])(
+  'does not request credentials or offer Connect for unsupported $name',
+  async ({ name, address }) => {
+    mail.discover.mockResolvedValue(ok({ provider: name, steer: 'none' }));
+    const result = vi.fn();
+    render(() => (
+      <ImapConnectDialog
+        open
+        onOpenChange={() => {}}
+        onResult={result}
+        emailAddress={address}
+      />
+    ));
+    continueToDiscovery();
+    await screen.findByText(
+      `${name} does not provide a mailbox Rox can connect to directly.`
+    );
+    expect(screen.queryByLabelText('Password or app password')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Server settings' })
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect inbox' })).toBeNull();
+    expect(mail.connect).not.toHaveBeenCalled();
+    expect(result).not.toHaveBeenCalled();
+  }
+);

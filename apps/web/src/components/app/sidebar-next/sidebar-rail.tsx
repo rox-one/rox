@@ -28,9 +28,9 @@ import { useNavItemGates } from './use-nav-item-gates';
  * are the person's choice (Settings, Appearance).
  *
  * There is no slim mode or hover-peek overlay. `cmd+.` toggles navigation in
- * the active workspace. The `g`-prefixed nav shortcuts are registered by
+ * the active workspace. The `r`-prefixed nav shortcuts are registered by
  * `GoToHotkeys`, which `Layout` mounts separately. Each button's tooltip
- * carries its shortcut, and after `g` is pressed each button shows its
+ * carries its shortcut, and after `r` is pressed each button shows its
  * destination key in a corner badge.
  *
  * In a low window the section buttons shrink, and those that still don't fit
@@ -81,6 +81,9 @@ export const SidebarRail = () => {
         data-nav-density={style().density}
         data-nav-look={style().look}
         data-icon-set={style().iconSet}
+        data-isometric-look={
+          style().iconSet === 'isometric' ? style().isometricLook : undefined
+        }
         style={{ width: scaled(frame.left().width) }}
         class="theme-backdrop relative flex h-full shrink-0 flex-col items-center overflow-hidden bg-[var(--color-rail-bg)] px-1 pt-2 pb-3"
       >

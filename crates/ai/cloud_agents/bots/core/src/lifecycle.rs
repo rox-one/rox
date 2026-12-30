@@ -170,6 +170,15 @@ impl BotRoutineBlocks for NoBotRoutines {
     }
 }
 
+/// Withdraws a personal bot's open action requests (pending or approved, not
+/// yet used) when the bot is paused or deleted.
+#[async_trait::async_trait]
+pub trait BotActionApprovals: Send + Sync + 'static {
+    /// Cancel every pending or unused approved action request for `bot_id`.
+    /// Safe to repeat.
+    async fn cancel_open(&self, bot_id: BotId) -> Result<(), anyhow::Error>;
+}
+
 /// Removes what a deleted bot kept in one domain. Steps run in the order they
 /// were given, and again until all of them succeeded, so each must be safe to
 /// repeat.

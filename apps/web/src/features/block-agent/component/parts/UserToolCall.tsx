@@ -160,7 +160,7 @@ function OutcomeLink(props: { outcome: UserToolOutcome }): JSX.Element {
           fallback={
             <Skeleton.Root
               label={t('agentSession.loadingEmail')}
-              class="mt-2 flex flex-col rounded-lg border border-edge-muted p-3"
+              class="mt-2 flex flex-col rounded-lg border border-card-line bg-card-fill p-3"
             >
               <Skeleton.Line size="sm" width="1/2" />
               <Skeleton.Text lines={2} size="xs" />

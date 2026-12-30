@@ -357,7 +357,7 @@ Grammar: avoid broken case governance with `{{placeholders}}` (prefer colon patt
 | computer / runtime | Компьютер / Среда выполнения |
 | workspace | Рабочее пространство |
 | email (surface / message / address) | Почта / письмо / email |
-| hotkey chord (`G then Y`) | `G → Y` (screen reader: `затем`) |
+| hotkey chord (`R then Y`) | `R → Y` (screen reader: `затем`) |
 | favorites | Удалить из избранного |
 | notifications | Уведомления |
 | done | Выполненные |

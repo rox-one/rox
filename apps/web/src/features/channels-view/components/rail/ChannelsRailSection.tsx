@@ -231,7 +231,9 @@ export function RailListSkeleton(props: {
   const rows = () =>
     Array.from({ length: props.count ?? 3 }, (_, index) => index);
   return (
-    <Skeleton.Root label={props.label ?? 'Loading more conversations'}>
+    <Skeleton.Root
+      label={props.label ?? t('channelView.loadingMoreConversations')}
+    >
       <For each={rows()}>
         {(row) => (
           <div

@@ -106,10 +106,11 @@ type SkillsMenuProps = {
 };
 
 /**
- * Typeahead menu opened by typing `/` in an AI markdown area. Lists skill
- * documents the user can access; selecting one inserts a document mention
- * for the skill at the cursor, which the AI reads with its document tools.
- * Also lists the user's connected MCPs; selecting one names it in the prompt.
+ * Typeahead menu opened by typing `$` for skills (or `/` when combined with
+ * agent commands). Lists skill documents the user can access; selecting one
+ * inserts a document mention for the skill at the cursor, which the AI reads
+ * with its document tools. Also lists the user's connected MCPs; selecting one
+ * names it in the prompt.
  */
 export function SkillsMenu(props: SkillsMenuProps) {
   return (

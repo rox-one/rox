@@ -108,6 +108,7 @@ async fn gmail_wire_scans_only_three_physical_folders_and_derives_native_label_f
         password: Secret("pass".into()),
     };
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "owner".into(),

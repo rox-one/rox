@@ -608,3 +608,53 @@ fn a_stored_step_keeps_the_view_it_presented() {
     assert_eq!(rows[0].card, Some(ActivityCard::View { view }));
     assert_eq!(rows[0].detail, None);
 }
+
+#[test]
+fn failed_turn_does_not_duplicate_terminal_error_footer() {
+    use agent_fold_core::model::Segment;
+
+    let prose = |text: &str| {
+        vec![ProjectedSegment {
+            segment: Segment {
+                index: 0,
+                kind: SegmentKind::Prose,
+                start: 0,
+                end: 1,
+                sealed: true,
+                rows: Vec::new(),
+            },
+            text: Some(text.to_owned()),
+        }]
+    };
+
+    let already_reported = segments_body(
+        TurnId(0),
+        &prose(&format!("Partial analysis.\n\n{TURN_FAILED_REPLY}")),
+        Some(&ReplyOutcome::Failed),
+        false,
+    );
+    assert!(
+        matches!(
+            already_reported,
+            AgentChatReplyBody::Segments { footer: None, .. }
+        ),
+        "must not append a duplicate error footer: {already_reported:?}"
+    );
+
+    let without_notice = segments_body(
+        TurnId(0),
+        &prose("Partial analysis."),
+        Some(&ReplyOutcome::Failed),
+        false,
+    );
+    assert!(
+        matches!(
+            without_notice,
+            AgentChatReplyBody::Segments {
+                footer: Some(ref text),
+                ..
+            } if text == ERROR_FALLBACK
+        ),
+        "must append fallback footer when prose has no failure notice: {without_notice:?}"
+    );
+}

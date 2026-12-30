@@ -7,6 +7,12 @@ use std::collections::BTreeSet;
 /// machine, so it never leaves the user who authorized it.
 const LOOPBACK_HOSTS: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
+/// Custom URI schemes accepted for native IDE/desktop MCP clients (RFC 8252
+/// section 7.1). Private-use schemes can be claimed by other software on the
+/// same machine, so they always require explicit user consent before sign-in
+/// starts.
+const ALLOWED_NATIVE_SCHEMES: [&str; 4] = ["cursor", "vscode", "windsurf", "claude"];
+
 /// Punctuation a redirect URI may hold for its callback URL to be shown to the
 /// user. None of it means anything inside a single-quoted shell string, or
 /// changes where `curl` and a URL parser disagree the host is.
@@ -19,8 +25,9 @@ pub enum RedirectTrust {
     /// the user who authorized it or a client Macro has vetted, so it is
     /// delivered without asking the user first.
     Trusted,
-    /// Any other `https` host. Whoever registered the client chose it, so the
-    /// user must approve that host on the consent screen before sign-in starts.
+    /// Any other `https` host or a supported native IDE scheme. Whoever
+    /// registered the client chose it, so the user must approve that
+    /// destination on the consent screen before sign-in starts.
     RequiresConsent,
 }
 
@@ -33,8 +40,8 @@ pub enum RedirectTrust {
 /// at a callback they control and both sides of the comparison are theirs. This
 /// policy is the check that does not depend on the requester: a loopback `http`
 /// redirect or an `https` one on a host the deployment trusts is delivered
-/// directly, any other `https` host only after the user approves it, and
-/// everything else is refused.
+/// directly, any other `https` host or supported native IDE scheme only after
+/// the user approves it, and everything else is refused.
 #[derive(Clone, Debug)]
 pub struct RedirectUriPolicy {
     allowed_https_hosts: BTreeSet<String>,
@@ -76,11 +83,17 @@ impl RedirectUriPolicy {
         }
 
         let host = parsed.host_str()?;
+        if host.is_empty() {
+            return None;
+        }
 
         match parsed.scheme() {
             "http" if LOOPBACK_HOSTS.contains(&host) => Some(RedirectTrust::Trusted),
             "https" if self.allowed_https_hosts.contains(host) => Some(RedirectTrust::Trusted),
             "https" => Some(RedirectTrust::RequiresConsent),
+            scheme if ALLOWED_NATIVE_SCHEMES.contains(&scheme) => {
+                Some(RedirectTrust::RequiresConsent)
+            }
             _ => None,
         }
     }

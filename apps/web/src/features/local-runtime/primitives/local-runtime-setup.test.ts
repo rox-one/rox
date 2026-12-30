@@ -24,6 +24,7 @@ function fakeCapabilities(
   overrides: Partial<SetupCapabilities> = {}
 ): SetupCapabilities {
   return {
+    supportsAgentCommand: async () => false,
     detectAgents: async () => [
       { id: 'codex', name: 'Codex', note: null, needs_install: false },
       {

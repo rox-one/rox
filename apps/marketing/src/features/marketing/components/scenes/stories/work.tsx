@@ -72,7 +72,7 @@ export function AgentTaskStory() {
               <Line
                 who={at(1) ? 'agent' : 'oleg'}
                 title="Исполнитель"
-                note={at(1) ? 'Rox R1 Max' : 'Олег'}
+                note={at(1) ? 'Агент Rox' : 'Олег'}
                 lit={at(1)}
               />
               <Line icon="table" title="Связано" note="Цены на февраль" />
@@ -685,7 +685,7 @@ export function WordsStory() {
               <Line icon="chat" title="Куда" note="канал «запуск»" />
             </Fold>
             <Fold open={at(5)}>
-              <Line who="agent" title="Кто" note="Rox R1 Max">
+              <Line who="agent" title="Кто" note="Агент Rox">
                 <Press
                   on={at(6)}
                   text="Включить"

@@ -565,3 +565,34 @@ fn read_code_docs_accepts_common_spellings_of_symbols() {
     assert_eq!(schema["properties"]["symbols"]["type"], "array");
     assert_eq!(schema["required"], serde_json::json!(["symbols"]));
 }
+
+#[tokio::test]
+async fn unknown_entity_error_lists_valid_entities() {
+    let Err(err) = describe(
+        DescribeCodeTools {
+            task: None,
+            names: vec!["not_a_real_entity".into()],
+            topics: vec![],
+        },
+        CodeHost::Session,
+    )
+    .await
+    else {
+        panic!("expected Invalid error");
+    };
+
+    let CodeModeError::Invalid(message) = err else {
+        panic!("expected Invalid error, got {err:?}");
+    };
+
+    assert!(
+        message.starts_with("Unknown SDK entity not_a_real_entity; valid entities: "),
+        "{message}"
+    );
+    assert!(
+        message.ends_with(". Request the catalog first."),
+        "{message}"
+    );
+    assert!(message.contains("tasks"), "{message}");
+    assert!(message.contains("email"), "{message}");
+}

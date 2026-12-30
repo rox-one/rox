@@ -178,6 +178,22 @@ pub trait ExtensionLifecycle: Send + Sync {
     ) -> Result<TestBundleView, PortError>;
     /// Owner of a live profile, or `None` when it does not exist or was deleted.
     async fn profile_owner(&self, profile: Uuid) -> Result<Option<ProfileOwner>, PortError>;
+    /// Owner-only recipe catalog; no runtime discovery.
+    async fn personal_actions(&self, _caller: &Caller, _profile: Uuid) -> Result<Vec<crate::domain::personal_action_lifecycle::ActionView>, PortError> {
+        Err(ErrorCode::HostUnavailable.into())
+    }
+    /// Save a new, inactive recipe version.
+    async fn create_personal_action(&self, _caller: &Caller, _profile: Uuid, _body: crate::domain::personal_action_lifecycle::ActionContent) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
+        Err(ErrorCode::HostUnavailable.into())
+    }
+    /// Replace the exact current version without carrying over activation.
+    async fn edit_personal_action(&self, _caller: &Caller, _profile: Uuid, _action: Uuid, _body: crate::domain::personal_action_lifecycle::EditAction) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
+        Err(ErrorCode::HostUnavailable.into())
+    }
+    /// Human-only exact version activation or revocation.
+    async fn set_personal_action_active(&self, _caller: &Caller, _profile: Uuid, _action: Uuid, _expected: crate::domain::personal_action_lifecycle::ActionVersion, _active: bool) -> Result<crate::domain::personal_action_lifecycle::ActionView, PortError> {
+        Err(ErrorCode::HostUnavailable.into())
+    }
     /// Store a plan with its digest, profile revision and catalog sequence. Changes no profile row.
     async fn plan(
         &self,

@@ -72,7 +72,7 @@ export function ConnectorAppPicker(props: {
         <div
           role="listbox"
           aria-label="Connector results"
-          class="max-h-64 overflow-y-auto rounded-lg border border-edge-muted"
+          class="max-h-64 overflow-y-auto rounded-lg border border-card-line bg-card-fill"
         >
           <Show when={catalog.query.isError}>
             <div class="px-4 py-4 text-center text-sm text-ink-muted">

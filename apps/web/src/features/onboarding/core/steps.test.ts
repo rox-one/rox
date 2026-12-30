@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { canBypassOnboarding, isMacroStaffEmail } from './staff';
-import { ONBOARDING_STEPS, restoreOnboardingStep } from './steps';
+import {
+  ONBOARDING_STEPS,
+  onboardingStepProgress,
+  restoreOnboardingStep,
+  visibleOnboardingSteps,
+} from './steps';
 
 describe('onboarding steps', () => {
   it('contains no removed handle, features, security, or paid-plan steps', () => {
@@ -119,5 +124,64 @@ describe('isMacroStaffEmail', () => {
     expect(isMacroStaffEmail(`${testMailbox}Rox.one`)).toBe(true);
     expect(isMacroStaffEmail(`${testMailbox}sub.rox.one`)).toBe(false);
     expect(isMacroStaffEmail('test-user@example.com')).toBe(false);
+  });
+});
+
+describe('onboarding step progress', () => {
+  it('shows all six steps for a solo creator when routine suggestions are enabled', () => {
+    expect(visibleOnboardingSteps({ routinesEnabled: true })).toEqual([
+      'welcome',
+      'work',
+      'personal',
+      'tools',
+      'team',
+      'routines',
+    ]);
+  });
+
+  it('hides routines when disabled and hides team for invited members', () => {
+    expect(visibleOnboardingSteps({ routinesEnabled: false })).toEqual([
+      'welcome',
+      'work',
+      'personal',
+      'tools',
+      'team',
+    ]);
+    expect(
+      visibleOnboardingSteps({ teamSkipped: true, routinesEnabled: false })
+    ).toEqual(['welcome', 'work', 'personal', 'tools']);
+    expect(
+      visibleOnboardingSteps({
+        personalSkipped: true,
+        teamSkipped: true,
+        routinesEnabled: false,
+      })
+    ).toEqual(['welcome', 'work', 'tools']);
+  });
+
+  it('computes accurate 0-based active indices and clamps filtered steps', () => {
+    expect(
+      onboardingStepProgress('tools', {
+        personalSkipped: true,
+        teamSkipped: true,
+        routinesEnabled: true,
+      })
+    ).toEqual({
+      steps: ['welcome', 'work', 'tools', 'routines'],
+      current: 'tools',
+      index: 2,
+      total: 4,
+    });
+    expect(
+      onboardingStepProgress('team', {
+        teamSkipped: true,
+        routinesEnabled: false,
+      })
+    ).toEqual({
+      steps: ['welcome', 'work', 'personal', 'tools'],
+      current: 'team',
+      index: 3,
+      total: 4,
+    });
   });
 });

@@ -45,6 +45,67 @@ TypeScript default-export locale maps are read from the requested revision.
 A missing or unreadable locale is flagged as unverified, not accepted as a
 valid reason; use the full extension report to inspect unchanged grants.
 
+## Agent checkpoints (local, advisory)
+
+Agents working on cross-package, API, effect, or shared-service changes use a
+private before/after context rather than copying graph reports into chats or
+PR comments. From a clean linked worktree, before editing:
+
+```sh
+python3 tooling/xtask/code_graph_context.py before --base origin/main
+# Optional: --node 'path#symbol' for planned scope (repeat up to four).
+# Optional: --peer refs/heads/feat/other for known concurrent work (up to four).
+```
+
+Open the file identified by the command locally. It contains schema version 1,
+the requested base ref, resolved base tip, merge base, immutable HEAD, graph
+source tree and dependency lock IDs, wrapper digest, and the original graph
+JSON (including evidence, confidence, surfaces, effects, test selection and
+unknowns). The command uses the existing graph CLI, not a second analyzer.
+A fresh task branch can have empty impact; use planned-node explanations and
+normal source inspection to choose scope. An explanation is not a prediction
+of an uncommitted edit. Peer comparisons are explicit, local committed refs,
+pinned at the before checkpoint; no remote fetching or implicit scanning of
+other worktrees is performed.
+
+After committing the intended changes on the same task branch, run:
+
+```sh
+python3 tooling/xtask/code_graph_context.py after
+python3 tooling/xtask/code_graph_context.py read
+```
+
+Agents consume `current.impact` for the entire PR range,
+`current.since_before` for the task's incremental diff, and
+`current.overlap` for the pinned peers. Review `tests.run` and `tests.whole`
+first; inspect `maybe`, `remote`, `uncovered`, all unknown categories, and
+the explanation chains. Compare added/removed/reachable effects and API
+surfaces before and after; if `graph_tool_changed` is true these reports may
+also differ because the analyzer changed. No peers means overlap is
+`not_requested`, not clear. These are suggestions, never commands to
+execute without inspection, and no effect or test absence proves safety.
+
+The script returns only a local path. It atomically writes a mode-0600 JSON
+file into the current worktree's mode-0700 Git metadata directory at
+`rox-agent-graph/context.json` (therefore outside the tracked tree).
+It refuses dirty or stale revisions, a moved base tip or merge base, and
+non-descendant after checkpoints. Start a new before checkpoint after
+rebasing or changing the base or peer set. It reports command failures as
+unavailable and preserves the last completed checkpoint; do not reuse an old
+artifact as evidence of a failed analysis. Keep the report local; never upload,
+paste or commit it, including into CI artifacts. Remove that one file when
+no longer needed. No production service, remote runner, CI dispatch or model
+call is made. Each graph query has a seven-minute subprocess timeout; run only
+for relevant work with sufficient local resources. If unavailable, record
+the limitation and use ordinary review and test selection. Required CI is
+always unchanged.
+
+The wrapper's fixture tests use tiny Git histories and a fake graph CLI:
+`python3 tooling/xtask/code_graph_context_test.py`. They test checkpoint
+provenance and privacy, not the analyzer's recommendation recall. Use the
+existing `recall` command for measured edited-test recall (not real-world
+coverage).
+
 ## Nodes and edges
 
 | Source | Gives |

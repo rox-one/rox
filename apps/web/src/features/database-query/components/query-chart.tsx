@@ -19,7 +19,7 @@ export function QueryChart(props: { data: QueryChartData }) {
   return (
     <figure
       ref={setElement}
-      class="min-w-0 space-y-3 rounded-lg border border-edge-muted bg-panel p-3"
+      class="min-w-0 space-y-3 rounded-lg border border-card-line bg-(--card-fill,var(--color-panel)) p-3"
     >
       <figcaption class="text-sm font-medium text-ink">
         {props.data.title}

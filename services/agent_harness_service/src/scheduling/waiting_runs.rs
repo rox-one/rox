@@ -12,9 +12,12 @@ use agent_session_core::ports::{
     AgentSessionNotificationRecipient, ControlDisposition, ControlEvent,
 };
 use agent_session_core::routines::{RoutineSessionAction, RoutineSessionError};
-use bots_outbound::browser_sessions::{EndedRequest, PgBrowserSessions, RequestEnd};
+use bot_id::BotId;
+use bots_outbound::browser_sessions::{AnsweredSite, EndedRequest, PgBrowserSessions, RequestEnd};
 use futures::future::BoxFuture;
+use rox_user_id::user_id::RoxUserIdStr;
 use scheduled_action_core::waiting_runs::SessionReplies;
+use uuid::Uuid;
 
 #[cfg(test)]
 mod test;
@@ -63,27 +66,71 @@ fn browser_prompt(ended: &EndedRequest) -> String {
     )
 }
 
-/// Tell the conversations whose bots asked for help in their browsers how that
-/// ended. Routines' runs hear of theirs as they go on.
+/// What a bot is told once its owner answered whether it may visit a site.
+fn site_prompt(answered: &AnsweredSite) -> String {
+    let site = &answered.site;
+    if answered.allowed {
+        format!(
+            "The owner allowed your browser to visit {site}. Go on with what they asked: open it \
+             with browser-open. A browser that is open already can't go there, so close it first."
+        )
+    } else {
+        format!(
+            "The owner doesn't want your browser to visit {site}. Don't ask again or do it \
+             another way; tell them what you can do without it."
+        )
+    }
+}
+
+/// Tell the conversations whose bots asked for help in their browsers, or to
+/// visit a site, how that ended. Routines' runs hear of theirs as they go on.
 pub(super) async fn tell_conversations(browsers: &PgBrowserSessions, replies: &dyn SessionReplies) {
-    let ended = match browsers.take_ended(TOLD_PER_PASS).await {
-        Ok(ended) => ended,
-        Err(error) => {
+    let ended = browsers
+        .take_ended(TOLD_PER_PASS)
+        .await
+        .inspect_err(|error| {
             tracing::error!(?error, "could not read what owners did in bots' browsers");
-            return;
-        }
+        });
+    for request in ended.unwrap_or_default() {
+        let prompt = browser_prompt(&request);
+        tell(
+            replies,
+            request.owner,
+            request.bot,
+            request.agent_session,
+            prompt,
+        )
+        .await;
+    }
+    let answered = browsers
+        .take_answered_sites(TOLD_PER_PASS)
+        .await
+        .inspect_err(|error| {
+            tracing::error!(?error, "could not read which sites owners allowed");
+        });
+    for site in answered.unwrap_or_default() {
+        let prompt = site_prompt(&site);
+        tell(replies, site.owner, site.bot, site.agent_session, prompt).await;
+    }
+}
+
+/// Tell one conversation what its owner did. Never sent again: it may have
+/// arrived.
+async fn tell(
+    replies: &dyn SessionReplies,
+    owner: RoxUserIdStr<'static>,
+    bot_id: BotId,
+    agent_session: Uuid,
+    prompt: String,
+) {
+    let to = RoutineSessionAction {
+        owner,
+        bot_id,
+        session_id: AgentSessionId::new_from_uuid(agent_session),
+        action_id: AgentActionId::mint(),
     };
-    for request in ended {
-        let to = RoutineSessionAction {
-            owner: request.owner.clone(),
-            bot_id: request.bot,
-            session_id: AgentSessionId::new_from_uuid(request.agent_session),
-            action_id: AgentActionId::mint(),
-        };
-        // Never sent again: it may have arrived.
-        if let Err(error) = replies.reply(to, browser_prompt(&request), None).await {
-            tracing::error!(?error, session = %request.agent_session, "a bot wasn't told its browser is free");
-        }
+    if let Err(error) = replies.reply(to, prompt, None).await {
+        tracing::error!(?error, session = %agent_session, "a bot wasn't told its owner's answer");
     }
 }
 

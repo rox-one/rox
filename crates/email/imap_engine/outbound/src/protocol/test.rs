@@ -261,6 +261,7 @@ async fn real_tls_accounts_are_isolated_and_flags_move_and_smtp_work() {
     let protocol = ProtocolTransport::new(connector);
     let user = format!("engine-{}@maillab.example.net", uuid::Uuid::now_v7());
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "owner".into(),
@@ -479,6 +480,7 @@ async fn smtp_pool_reuses_one_connection_but_never_another_binding() {
     };
     let owner = format!("pool-{}@maillab.example.net", uuid::Uuid::now_v7());
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(binding),
         user_id: "owner".into(),
@@ -564,6 +566,7 @@ async fn real_smtp_temporary_and_permanent_refusals_do_not_submit_data() {
         let protocol = proxy.transport();
         let owner = format!("refusal-{}@maillab.example.net", uuid::Uuid::now_v7());
         let credentials = Credentials {
+            oauth_grant: None,
             features: None,
             binding: Some(Binding {
                 link_id: uuid::Uuid::now_v7(),
@@ -663,6 +666,7 @@ async fn lost_real_smtp_final_reply_is_unknown_and_a_restarted_engine_never_retr
     };
     let owner = format!("lost-final-{}@maillab.example.net", binding.link_id);
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(binding),
         user_id: "owner".into(),
@@ -782,6 +786,7 @@ async fn real_stalwart_roundtrip_preserves_source_flags_move_and_sent_copy() {
     );
     let user = "stalwart-alice@example.net";
     let credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: None,
         user_id: "stalwart-owner".into(),
@@ -982,6 +987,7 @@ async fn imap_spare_connection_reuses_only_the_same_binding_and_disconnect_evict
         password: Secret("pass".into()),
     };
     let mut credentials = Credentials {
+        oauth_grant: None,
         features: None,
         binding: Some(binding),
         user_id: "owner".into(),
@@ -1018,3 +1024,72 @@ async fn imap_spare_connection_reuses_only_the_same_binding_and_disconnect_evict
 }
 
 mod scale;
+
+#[tokio::test]
+async fn oauth_folder_and_smtp_open_never_fall_back_to_password() {
+    use imap_engine_core::oauth_credentials::{OAuthProvider, ResolvedOAuthAccess};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct UnavailableResolver(AtomicUsize);
+    #[async_trait::async_trait]
+    impl OAuthAccessResolver for UnavailableResolver {
+        async fn resolve(&self, _: &OAuthGrantReference) -> Result<ResolvedOAuthAccess, Error> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Err(Error::CredentialsUnavailable)
+        }
+    }
+
+    let credentials = Credentials::from_oauth_grant(
+        OAuthGrantReference {
+            owner_user_id: "owner".into(),
+            binding: Binding {
+                link_id: uuid::Uuid::from_u128(17),
+                sync_generation: SyncGeneration::new(4),
+                grant_generation: GrantGeneration::new(2),
+            },
+            provider: OAuthProvider::Yandex,
+            provider_subject: "verified-subject".into(),
+            provider_email: "mailbox@custom.example".into(),
+        },
+        None,
+    )
+    .unwrap();
+    // Nothing goes to the network. A missing resolver fails before TCP, rather
+    // than trying the empty metadata-only password placeholder.
+    let connector = Connector::new(LocalEndpoints {
+        addresses: BTreeMap::new(),
+        trust_root_pem: None,
+    })
+    .unwrap();
+    let transport = ProtocolTransport::new(connector);
+    assert!(matches!(
+        transport.open_folders(&credentials).await,
+        Err(Error::CredentialsUnavailable)
+    ));
+    assert!(matches!(
+        transport.smtp_for_credentials(&credentials).await,
+        Err(Error::CredentialsUnavailable)
+    ));
+
+    let resolver = Arc::new(UnavailableResolver(AtomicUsize::new(0)));
+    let transport = transport.with_oauth_resolver(resolver.clone());
+    // Folder reader opens and reconnects through exactly this same owned
+    // reference, not a transient bearer captured on its first call.
+    let auth = ImapAuthentication::from_credentials(&credentials, transport.oauth_resolver.clone())
+        .unwrap();
+    for _ in 0..2 {
+        assert!(matches!(
+            auth.open(&transport.connector, None).await,
+            Err(Error::CredentialsUnavailable)
+        ));
+    }
+    assert!(matches!(
+        transport.open_folders(&credentials).await,
+        Err(Error::CredentialsUnavailable)
+    ));
+    assert!(matches!(
+        transport.smtp_for_credentials(&credentials).await,
+        Err(Error::CredentialsUnavailable)
+    ));
+    assert_eq!(resolver.0.load(Ordering::SeqCst), 4);
+}

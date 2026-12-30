@@ -150,6 +150,9 @@ impl LinkPurgeTransaction for Tx {
         assert_eq!(link, LINK);
         self.fake.rows("history", ids).map(|_| ())
     }
+    async fn delete_thread_notifications(&mut self, ids: &[Uuid]) -> anyhow::Result<u64> {
+        self.fake.rows("notifications", ids)
+    }
     async fn delete_thread_rows(&mut self, link: Uuid, ids: &[Uuid]) -> anyhow::Result<u64> {
         assert_eq!(link, LINK);
         self.fake.rows("thread_rows", ids)
@@ -244,6 +247,7 @@ pub(super) fn message_calls(limit: u32, messages: &[u128], finished: &[Uuid]) ->
     }
     if !finished.is_empty() {
         calls.push(Call::Rows("history", finished.to_vec()));
+        calls.push(Call::Rows("notifications", finished.to_vec()));
         calls.push(Call::Rows("thread_rows", finished.to_vec()));
     }
     calls.push(Call::Commit);
