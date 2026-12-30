@@ -85,7 +85,7 @@ fresh() {
   git -C "$seed" commit -qm 'template'
   git -C "$seed" push -q "$root/remote.git" HEAD:main
   echo 'lock v1' >"$root/case/runtime/bun.lock"
-  printf 'ROX_REPO_URL=https://git.test/agent.git\nMACRO_REPO_TOKEN=t\nMACRO_AGENT_USER_ID=macro|agent@example.com\nMACRO_AGENT_NAME=Fox\n' >"$root/case/agent.env"
+  printf 'ROX_REPO_URL=https://git.test/agent.git\nROX_REPO_TOKEN=t\nROX_AGENT_USER_ID=macro|agent@example.com\nROX_AGENT_NAME=Fox\n' >"$root/case/agent.env"
 }
 
 script() { # script <name>: the assembled script, as `_agent.nix` builds it
@@ -105,7 +105,7 @@ script() { # script <name>: the assembled script, as `_agent.nix` builds it
     echo "setup_traceparent=$case/inbox/setup-traceparent"
     echo "setup_traceparent_used=$case/state/setup-traceparent"
     echo "computer_image=$case/image"
-    [[ $1 == start-agent ]] && cat "$files/agent-env-setting"
+    [[ $1 == start-agent || $1 == git-credential-agent ]] && cat "$files/agent-env-setting"
     cat "$files/$1"
   } >"$case/$1"
   echo "$case/$1"
@@ -114,6 +114,41 @@ script() { # script <name>: the assembled script, as `_agent.nix` builds it
 start() { MUPPET_CREDENTIALS_FILE=$root/case/agent.env bash "$(script start-agent)" run 2>"$root/case/stderr"; }
 ws() { git -C "$root/case/workspace" "$@"; }
 ran() { [[ -s $root/bun.ran ]]; }
+
+# Both scripts read one enrollment, never a token and URL from different
+# enrollments. Ask the helper directly without contacting a remote.
+credential_for() {
+  printf 'protocol=%s\nhost=%s\npath=%s\n\n' "$1" "$2" "$3" |
+    bash "$(script git-credential-agent)" "$root/case/agent.env" get
+}
+refused() {
+  local status=0 reply
+  start || status=$?
+  reply=$(credential_for https git.test agent.git) || return 1
+  [[ $status == 78 && -z $reply && ! -e $root/bun.ran ]]
+}
+fresh
+credentials=$root/case/agent.env
+expected=$'username=agent\npassword=t'
+check 'the enrolled URL gets its own credential' test "$(credential_for https git.test agent.git)" = "$expected"
+check 'another host gets nothing' test -z "$(credential_for https other.test agent.git)"
+check 'another repo gets nothing' test -z "$(credential_for https git.test other.git)"
+check 'another protocol gets nothing' test -z "$(credential_for http git.test agent.git)"
+sed -i '/^ROX_REPO_TOKEN=/s/^ROX_/MACRO_/' "$credentials"
+check 'a token and URL with different prefixes are refused' refused
+sed -i 's/^ROX_/MACRO_/' "$credentials"
+check 'a complete legacy enrollment still starts' start
+check 'the legacy URL gets its matching credential' test "$(credential_for https git.test agent.git)" = "$expected"
+rm -f "$root/bun.ran"
+echo 'ROX_REPO_URL=' >>"$credentials"
+check 'a missing current URL never falls back to a legacy enrollment' refused
+fresh
+echo 'ROX_REPO_TOKEN=""' >>"$credentials"
+check 'an empty last token is refused' refused
+fresh
+sed 's/^ROX_/MACRO_/' "$credentials" >"$root/legacy.env"
+cat "$root/legacy.env" >>"$credentials"
+check 'two complete enrollments are ambiguous' refused
 
 # --- B7: the selected runtime ------------------------------------------------
 fresh

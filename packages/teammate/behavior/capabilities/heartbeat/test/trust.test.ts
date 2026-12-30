@@ -113,7 +113,7 @@ const setup = async () => {
   const credentials = `${box.root}/agent.env`;
   await box.write(
     credentials,
-    `ROX_REPO_URL=${url}\nMACRO_REPO_TOKEN=${token}\n`
+    `ROX_REPO_URL=${url}\nROX_REPO_TOKEN=${token}\n`
   );
   const helper = `${box.root}/git-credential-agent`;
   await box.write(

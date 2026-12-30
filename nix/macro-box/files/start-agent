@@ -5,7 +5,7 @@
 # `helper`, `helper_credentials`, `runtime_bundles`, `runtime_control`,
 # `max_failed_boots`, `setup_traceparent`, `setup_traceparent_used` and
 # `computer_image`. The runtime gets the time
-# of each step in MACRO_LAUNCH_TIMINGS, for its `agent.launch` spans.
+# of each step in ROX_LAUNCH_TIMINGS, for its `agent.launch` spans.
 umask 077
 # The runtime has the exporter, so this script only times its steps: Unix
 # microseconds from bash's own clock.
@@ -21,23 +21,28 @@ credentials=${MUPPET_CREDENTIALS_FILE:?}
 [[ $mode == run ]] || { echo "unknown mode: $mode" >&2; exit 2; }
 
 begin
-repo_url=$(setting "$credentials" MACRO_REPO_URL)
-user_id=$(setting "$credentials" MACRO_AGENT_USER_ID)
-name=$(setting "$credentials" MACRO_AGENT_NAME)
 # Configuration errors exit 78, as the runtime's do: retried, never rolled back.
-for key in MACRO_REPO_URL MACRO_REPO_TOKEN MACRO_AGENT_USER_ID MACRO_AGENT_NAME; do
+prefix=$(agent_key_prefix "$credentials") || {
+  echo 'agent.env needs one consistent enrollment' >&2
+  exit 78
+}
+for suffix in REPO_URL REPO_TOKEN AGENT_USER_ID AGENT_NAME; do
+  key=${prefix}_${suffix}
   if [[ -z "$(setting "$credentials" "$key")" ]]; then
     echo "agent.env is missing $key" >&2
     exit 78
   fi
 done
+repo_url=$(setting "$credentials" "${prefix}_REPO_URL")
+user_id=$(setting "$credentials" "${prefix}_AGENT_USER_ID")
+name=$(setting "$credentials" "${prefix}_AGENT_NAME")
 if [[ "$user_id" != macro\|?*@?* ]]; then
-  echo 'MACRO_AGENT_USER_ID must contain the agent email (macro|email)' >&2
+  echo "${prefix}_AGENT_USER_ID must contain the agent email (macro|email)" >&2
   exit 78
 fi
 # Reject credentials in the URL; the helper supplies them only to git.
 if [[ ! "$repo_url" =~ ^https?://[^/@]+/ ]]; then
-  echo 'MACRO_REPO_URL must be an HTTP(S) URL without credentials' >&2
+  echo "${prefix}_REPO_URL must be an HTTP(S) URL without credentials" >&2
   exit 78
 fi
 finish settings
@@ -144,7 +149,7 @@ begin
 # means it was removed under the unit. Like code that needs a newer image
 # (79), retrying can't help and the boot never counts; the daemon starts the
 # agent once it installs one.
-export MACRO_AGENT_RUNTIME_CONTROL=$runtime_control
+export ROX_AGENT_RUNTIME_CONTROL=$runtime_control
 if [[ ! -L $runtime_bundles/current ]]; then
   echo "no runtime is installed on this computer" >&2
   exit 79
@@ -152,8 +157,8 @@ fi
 runtime_version=$(readlink "$runtime_bundles/current")
 [[ $runtime_version =~ ^[0-9a-f]{40}$ ]] || exit 79
 runtime="$runtime_bundles/$runtime_version"
-MACRO_AGENT_RUNTIME_ID=$(cat "$runtime/identity")
-export MACRO_AGENT_RUNTIME_ID
+ROX_AGENT_RUNTIME_ID=$(cat "$runtime/identity")
+export ROX_AGENT_RUNTIME_ID
 finish packages
 
 # The agent's patches to the libraries it runs on (`patches/` in its repo),
@@ -264,7 +269,7 @@ finish compatibility
 endpoint=$(setting "$credentials" OTEL_EXPORTER_OTLP_ENDPOINT)
 if [[ -n $endpoint ]]; then
   export OTEL_EXPORTER_OTLP_ENDPOINT=$endpoint
-  computer=$(setting "$credentials" MACRO_COMPUTER_ID)
+  computer=$(setting "$credentials" "${prefix}_COMPUTER_ID")
   if [[ $computer =~ ^[A-Za-z0-9-]{1,64}$ ]]; then
     export OTEL_EXPORTER_OTLP_HEADERS="x-macro-computer-id=$computer"
   fi
@@ -284,7 +289,7 @@ if [[ -s $setup_traceparent ]]; then
   if [[ $trace =~ ^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$ ]] &&
     [[ $trace != "$(cat "$setup_traceparent_used" 2>/dev/null || true)" ]]; then
     echo "$trace" >"$setup_traceparent_used"
-    export MACRO_SETUP_TRACEPARENT=$trace
+    export ROX_SETUP_TRACEPARENT=$trace
   fi
 fi
 
@@ -293,18 +298,18 @@ fi
 if [[ -r $computer_image ]]; then
   image=$(head -c 256 "$computer_image")
   if [[ $image =~ ^[A-Za-z0-9_./:@-]{1,255}$ ]]; then
-    export MACRO_COMPUTER_IMAGE=$image
+    export ROX_COMPUTER_IMAGE=$image
   fi
 fi
 
 cd "$workspace"
 echo "starting the runtime at $head" >&2
-MACRO_LAUNCH_TIMINGS="$launch_timings,exec:$(now)"
-export MACRO_AGENT_RUNTIME_REVISION=$head
+ROX_LAUNCH_TIMINGS="$launch_timings,exec:$(now)"
+export ROX_AGENT_RUNTIME_REVISION=$head
 # What the runtime's git pins on its command line (its `gitCommand`): the
 # only remote URL and credential helper it trusts, these, not the checkout's.
 export AGENT_GIT_REMOTE_URL=$repo_url AGENT_GIT_CREDENTIAL_HELPER=$helper_command
-export MACRO_LAUNCH_TIMINGS
+export ROX_LAUNCH_TIMINGS
 # Bun's transpiled output of the runtime's code, built with the runtime:
 # the first start loads it instead of transpiling. Read-only, so a file it
 # lacks is transpiled on every start. Every runtime ships one.

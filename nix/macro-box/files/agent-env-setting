@@ -10,3 +10,19 @@ setting() {
   fi
   printf '%s' "$value"
 }
+
+# Pick one enrollment for the whole file, including empty settings. An
+# incomplete re-enrollment must never borrow an older URL or token.
+agent_key_prefix() {
+  local key prefix=''
+  while IFS='=' read -r key _ || [[ -n $key ]]; do
+    case $key in
+      ROX_*|MACRO_*)
+        [[ -z $prefix || $prefix == "${key%%_*}" ]] || return 1
+        prefix=${key%%_*}
+        ;;
+    esac
+  done <"$1" || return 1
+  [[ -n $prefix ]] || return 1
+  printf '%s' "$prefix"
+}
