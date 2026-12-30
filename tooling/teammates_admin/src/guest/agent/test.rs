@@ -72,7 +72,7 @@ fn deliver_installs_the_file_whole_private_and_escaped() {
     let agent_env = directory.path().join("agent.env");
     assert_eq!(
         std::fs::read_to_string(&agent_env).unwrap(),
-        "ROX_AGENT_NAME=\"Ada \\\"the\\\" \\\\ agent\"\nMACRO_API_KEY=\"mak_secret\"\n"
+        "ROX_AGENT_NAME=\"Ada \\\"the\\\" \\\\ agent\"\nROX_API_KEY=\"mak_secret\"\n"
     );
     assert_eq!(mode(&agent_env), 0o600);
     // No staged file is left beside it.
