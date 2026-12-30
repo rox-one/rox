@@ -96,6 +96,12 @@ impl PgTeamUsageRepo {
         sqlx::query!("SET LOCAL statement_timeout = '15s'")
             .execute(&mut *transaction)
             .await?;
+        // With statistics that lag behind the table, a plan made for the exact
+        // window takes the index on the time alone and reads everyone's calls.
+        // The plan made without the values starts from the person.
+        sqlx::query!("SET LOCAL plan_cache_mode = 'force_generic_plan'")
+            .execute(&mut *transaction)
+            .await?;
         // One range of an `ai_usage` index on (user_id, created_at). Every call
         // is rounded to a billionth of a dollar before adding up, so both
         // groupings give the same total.

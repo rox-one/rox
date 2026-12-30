@@ -41,7 +41,10 @@ export function TokenUsage() {
   const teamId = () => (team.isPending ? undefined : team.data?.team.id);
   // Someone who left the team while the page was open is back to their own.
   const scope = () => (teamId() ? chosenScope() : 'mine');
-  const own = useOwnConsumptionQuery(window);
+  // The team's view needs only the shared window of the person's own usage.
+  const own = useOwnConsumptionQuery(() =>
+    scope() === 'mine' ? window() : SHARED_WINDOW
+  );
   const ofTeam = useTeamRecentConsumptionQuery(
     () => (scope() === 'team' && isOwner() ? teamId() : undefined),
     window
