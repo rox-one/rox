@@ -91,7 +91,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
     title: 'API',
     code: () => (
       <>
-        <Note># бесплатная безлимитная модель и harness Rox</Note>
+        <Note># Rox R1 Max</Note>
         {'\n'}
         <Key>curl</Key> <Text>https://api.rox.one/v1/chat/completions</Text>
         {' \\\n  -H '}
@@ -101,7 +101,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
         {" \\\n  -d '{\n    "}
         <Text>"model"</Text>
         {': '}
-        <Text>"rox/free"</Text>
+        <Text>"rox/rox-r1-max"</Text>
         {',\n    '}
         <Text>"messages"</Text>
         {': [{ '}
@@ -175,7 +175,7 @@ export function HomePage() {
   setPageSeo({
     title: 'Rox: пространство для тебя, агентов и твоей команды',
     description:
-      'Почта, чаты, задачи, документы, звонки и CRM в одном приложении. Бесплатная безлимитная модель и агентский harness, снижающий затраты на ИИ на 70%+ при сохранении качества.',
+      'Почта, чаты, задачи, документы, звонки и CRM в одном приложении. Агенты работают там же, где и команда. Исходный код открыт.',
     path: '/',
     lang: 'ru',
   });
@@ -192,9 +192,8 @@ export function HomePage() {
         </span>
         <PageHeading text={HEADING} />
         <p>
-          Почта, чаты, звонки, задачи и документы в одном приложении — с
-          бесплатной безлимитной моделью и агентским harness, который снижает
-          затраты на ИИ на 70%+ при сохранении качества.
+          Почта, чаты, звонки, задачи и документы в одном приложении. Агенты
+          работают там же, где и команда.
         </p>
         <div class="rx-home-actions">
           <SignupButton event="hero" big />
@@ -213,9 +212,9 @@ export function HomePage() {
         aria-labelledby="rx-models"
       >
         <h2 id="rx-models">
-          <Words text="Бесплатная безлимитная модель" />{' '}
+          <Words text="Модели Rox" />{' '}
           <span class="rx-quiet">
-            <Words text="и harness, который режет затраты на 70%+" />
+            <Words text="для работы и для безопасности" />
           </span>
         </h2>
         <ModelCards />
@@ -308,7 +307,6 @@ export function HomePage() {
           </div>
           <ul class="rx-end-meta" aria-label="Включено на старте">
             <li>1 ТБ бесплатно</li>
-            <li>Безлимитная модель 0 ₽</li>
             <li>AGPL-3.0</li>
           </ul>
         </div>

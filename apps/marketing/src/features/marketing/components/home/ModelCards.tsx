@@ -29,11 +29,7 @@ function GlyphBackdrop(props: { kind: 'binary' | 'matrix' }) {
   const rows = props.kind === 'binary' ? BINARY_ROWS : MATRIX_ROWS;
   const patternId = props.kind === 'binary' ? 'rx-glyph-bin' : 'rx-glyph-mtx';
   return (
-    <svg
-      class="rx-model-glyphs"
-      data-glyphs={props.kind}
-      aria-hidden="true"
-    >
+    <svg class="rx-model-glyphs" data-glyphs={props.kind} aria-hidden="true">
       <defs>
         <pattern
           id={patternId}
@@ -89,8 +85,9 @@ function ModelCard(props: {
   );
 }
 
-/** Two core AI advantages of Rox: a free unlimited model and an agent harness
-    that cuts standard AI spend by 70%+ while preserving quality. */
+/** The own models of Rox: one is free in the app, one is paid by use. The prices
+    are also in the guide to Rox API, `apps/docs/developers/api.mdx` and its
+    Russian copy; change them together. */
 export function ModelCards() {
   return (
     <div class="rx-models">
@@ -99,12 +96,12 @@ export function ModelCards() {
         glyphs="binary"
         name="Бесплатная безлимитная модель"
         badge="Включена сразу"
-        text="Полноценный ИИ для чатов, писем, документов, задач и агентов уже встроен в Rox. Работает без лимитов на сообщения и без привязки карты."
+        text="Полноценный ИИ для чатов, писем, документов, задач и агентов уже встроен в Rox. Настраивать ничего не нужно."
         price={
-          <>
+          <span>
             <b>0 ₽</b>
-            <small>без лимитов для каждого аккаунта</small>
-          </>
+            <small>для каждого аккаунта, карта не нужна</small>
+          </span>
         }
         facts={[
           { name: 'Доступ', value: 'сразу после регистрации' },
@@ -117,27 +114,30 @@ export function ModelCards() {
         </a>
       </ModelCard>
       <ModelCard
-        id="harness"
+        id="cyber"
         glyphs="matrix"
-        name="Агентский harness Rox"
-        badge="−70%+ к затратам"
-        text="Сжимает контекст, переиспользует кэш и направляет шаги на нужную модель — стандартные затраты на агентов падают на 70%+ при сохранении качества."
+        name="Rox Cyber"
+        badge="Кибербезопасность"
+        text="Ищет уязвимости, проверяет настройки серверов и пишет защищённый код. Для тех, кто отвечает за безопасность."
         price={
           <>
-            <b>−70%+</b>
-            <small>к стандартным затратам при том же качестве</small>
+            <span>
+              <b>$0,60</b>
+              <small>за миллион токенов на входе</small>
+            </span>
+            <span>
+              <b>$1,20</b>
+              <small>за миллион токенов на выходе</small>
+            </span>
           </>
         }
         facts={[
-          { name: 'За счёт чего', value: 'сжатие контекста, кэш и роутинг' },
-          { name: 'Совместимость', value: 'встроенные и ваши агенты' },
+          { name: 'Где работает', value: 'Rox API' },
+          { name: 'Имя в API', value: 'rox/rox-r1-cyber-beta' },
         ]}
       >
-        <a class="rx-button" href="/agents">
-          Как работают агенты
-        </a>
-        <a class="rx-button rx-button-line" href={API_GUIDE_PATH}>
-          Rox API
+        <a class="rx-button" href={API_GUIDE_PATH}>
+          Подключить через Rox API
         </a>
       </ModelCard>
     </div>
