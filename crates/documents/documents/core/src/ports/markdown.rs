@@ -22,6 +22,9 @@ pub struct MarkdownInitializationOptions {
     pub initial_pins: Option<Vec<String>>,
     /// Wait for durable content before acknowledging replay-safe creation.
     pub await_persistence: bool,
+    /// A program wrote the markdown, such as an agent. The document then says
+    /// so, and its readers' apps ask before loading what it links to.
+    pub written_by_program: bool,
 }
 
 /// Initializes markdown document content in the collaborative editor backend.

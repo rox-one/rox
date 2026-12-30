@@ -44,5 +44,6 @@ rox_db_migrator = { workspace = true }
 rox_kms = { workspace = true, features = ["fake"] }
 rootcause = { workspace = true }
 serde_json = { workspace = true }
+service_urls = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 rox_event_broker_core = {workspace = true, default-features = false}

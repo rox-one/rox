@@ -2060,7 +2060,7 @@ fn imported_document_metadata(
     name: &str,
     visibility: import_core::ports::ImportVisibility,
 ) -> documents_core::create::NewDocumentMetadataBuilder {
-    let metadata = documents_core::create::NewDocumentMetadata::builder(name);
+    let metadata = documents_core::create::NewDocumentMetadata::builder(name).imported_text();
     match imported_link_share(visibility) {
         permissions_types::share_permission::InitialLinkShare::Exact(state) => {
             metadata.initial_link_share(state)

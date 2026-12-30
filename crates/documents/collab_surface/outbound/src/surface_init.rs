@@ -60,7 +60,10 @@ impl SurfaceInitializer for LexicalSyncSurfaceInitializer {
             self.lexical_client
                 .markdown_to_loro_snapshot(
                     markdown,
-                    lexical_client::parse_markdown::MarkdownSnapshotOptions::default(),
+                    lexical_client::parse_markdown::MarkdownSnapshotOptions {
+                        written_by_program: agent_attribution::context::by_program(),
+                        ..Default::default()
+                    },
                 )
                 .await
                 .map_err(|e| {

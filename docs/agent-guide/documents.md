@@ -407,6 +407,21 @@ Enter at the end of an item's text starts the next item below its images.
 Dropped files target the item under the pointer's lower half, or the item
 above. Markdown saves the image as an indented line under its item.
 
+## Images and links an agent added
+
+In a document, a `.md` file or a description, an image or video on another site
+that an agent added shows as a **Load image from <host>** or **Load video from
+<host>** button, HTML it wrote shows **Load images**, and its links show only
+the address on hover. One press loads that address everywhere in the open
+document until it is closed. What a person added loads at once, also after an
+agent edits the text around it. Version history follows the same rule.
+
+The author is the Loro peer that last set the node's address: agents write as an
+AI peer (`packages/lexical-core/ai-peer.ts`), read by `$isWrittenByAgent`. Text
+a program creates a document from is saved as an AI peer's when
+`written_by_program` is set, so the lexical service has to know that field
+before the services that send it. Imported files count as a person's text.
+
 ## Markdown outline
 
 Choose **Document structure** in an ordinary Markdown document's title menu

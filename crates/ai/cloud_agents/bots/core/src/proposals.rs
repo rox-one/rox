@@ -524,7 +524,8 @@ pub trait BotChangeGate: Send + Sync + 'static {
     /// None when the caller may make the change now. For a program, a change
     /// to a personal bot that its owner has to approve is stored instead, and
     /// one that cannot be proposed fails with [`BotError::OwnerOnly`]. Team
-    /// agents, and private agents on other runtimes, are not held back.
+    /// agents, and private agents on other runtimes, are not held back. A
+    /// program can give any bot only a picture uploaded to Rox.
     fn hold_for_owner(
         &self,
         user: RoxUserIdStr<'static>,

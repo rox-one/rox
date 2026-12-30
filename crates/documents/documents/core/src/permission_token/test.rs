@@ -105,3 +105,24 @@ async fn signed_document_grant_retains_invocation_attribution() {
         None
     );
 }
+
+#[tokio::test]
+async fn token_says_whether_a_program_asked_for_it() {
+    let marked = |principal: CreationPrincipal| {
+        let token = encode_principal_permission_token(
+            &principal,
+            "doc-fixture".into(),
+            AccessLevel::Edit,
+            SECRET,
+        )
+        .unwrap();
+        decode_permission_token(&token, SECRET).unwrap().by_program
+    };
+    let person = || CreationPrincipal::User(user());
+    assert!(!marked(person()));
+    assert!(marked(CreationPrincipal::BotForUser {
+        bot: ROX_AI_BOT_ID,
+        user: user(),
+    }));
+    assert!(agent_attribution::context::as_program(async { marked(person()) }).await);
+}

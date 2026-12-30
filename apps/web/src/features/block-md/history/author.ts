@@ -1,11 +1,13 @@
-import {
-  isBotPrincipalId,
-  ROX_AGENT_BOT_ID,
-} from '@core/constant/macroAgent';
-import { isAiPeer } from '@rox-one/collaboration/collab/ai-peer';
+import { isBotPrincipalId, ROX_AGENT_BOT_ID } from '@core/constant/macroAgent';
 import { usePropertyUserDisplay } from '@property/hooks/usePropertyUserDisplay';
+import { isAiPeer } from '@rox-one/collaboration/collab/ai-peer';
 import type { Accessor } from 'solid-js';
-import { AI_AUTHOR_PREFIX, aiAuthorOnBehalfOf, userLabel } from './utils';
+import {
+  AI_AUTHOR_PREFIX,
+  aiAuthorOnBehalfOf,
+  SYSTEM_AUTHOR_ID,
+  userLabel,
+} from './utils';
 
 /** What the sync service recorded for a peer: whose token registered it, and
  *  the signed agent actor (`bot|<uuid>`) it edited as, if any. */
@@ -14,8 +16,8 @@ export type PeerRecord = { userId: string; actor: string | null };
 /**
  * Who a peer's edits are attributed to. A peer an agent registered resolves to
  * the agent (`bot|<uuid>`); any other AI peer to `ai|<userId>`, the user it
- * edited for; a human peer to its user. An AI peer with no record (registered
- * anonymously) falls back to Macro.
+ * edited for; a human peer to its user. An AI peer with no person on record
+ * (registered anonymously, or the first text of a new document) is Rox.
  */
 export function peerAuthorId(
   peer: string,
@@ -23,7 +25,9 @@ export function peerAuthorId(
 ): string {
   if (record?.actor) return record.actor;
   if (isAiPeer(BigInt(peer))) {
-    return record ? `${AI_AUTHOR_PREFIX}${record.userId}` : ROX_AGENT_BOT_ID;
+    return record && record.userId !== SYSTEM_AUTHOR_ID
+      ? `${AI_AUTHOR_PREFIX}${record.userId}`
+      : ROX_AGENT_BOT_ID;
   }
   return record?.userId ?? 'unknown';
 }

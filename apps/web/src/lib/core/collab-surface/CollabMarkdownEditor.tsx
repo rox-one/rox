@@ -1,9 +1,11 @@
 import { t } from '@app/lib/i18n';
+import { $isWrittenByAgent } from '@core/component/LexicalMarkdown/collaboration/agent-content';
 import { CollabProvider } from '@core/component/LexicalMarkdown/collaboration/CollabProvider';
 import {
   getErrorDescription,
   type MarkdownEditorErrors,
 } from '@core/component/LexicalMarkdown/constants';
+import { AgentContentProvider } from '@core/component/LexicalMarkdown/context/AgentContentContext';
 import {
   createLexicalWrapper,
   LexicalWrapperContext,
@@ -196,105 +198,111 @@ export function CollabMarkdownEditor(props: CollabMarkdownEditorProps) {
 
   return (
     <LexicalWrapperContext.Provider value={lexicalWrapper}>
-      <div class={props.class ?? ''}>
-        <Show when={editorError()}>
-          {(error) => (
-            <div class="pointer-events-none text-alert-ink p-2 bg-alert-bg w-full border-alert/30 border mb-2">
-              {getErrorDescription(error())}
+      <AgentContentProvider
+        $writtenByAgent={(node, fields) =>
+          $isWrittenByAgent(session.loroManager, node, fields)
+        }
+      >
+        <div class={props.class ?? ''}>
+          <Show when={editorError()}>
+            {(error) => (
+              <div class="pointer-events-none text-alert-ink p-2 bg-alert-bg w-full border-alert/30 border mb-2">
+                {getErrorDescription(error())}
+              </div>
+            )}
+          </Show>
+          <Show when={session.connectionError()}>
+            <div class="text-alert-ink p-2 bg-alert-bg w-full border-alert/30 border mb-2">
+              Could not connect to the content.
             </div>
-          )}
-        </Show>
-        <Show when={session.connectionError()}>
-          <div class="text-alert-ink p-2 bg-alert-bg w-full border-alert/30 border mb-2">
-            Could not connect to the content.
-          </div>
-        </Show>
-        <div
-          class="relative"
-          ref={editorContainerRef}
-          use:fileFolderDrop={{
-            disabled: !isContentEditable(),
-            onDrop: (fileEntries, folderEntries, e) => {
-              if (!e) return;
-              editing.dropFiles(fileEntries, folderEntries, e);
-            },
-          }}
-          use:droppable
-        >
+          </Show>
           <div
-            ref={(el) => {
-              onElementConnect(el, () => {
-                editor.setRootElement(el);
-                editing.connectContainer(editorContainerRef);
-              });
+            class="relative"
+            ref={editorContainerRef}
+            use:fileFolderDrop={{
+              disabled: !isContentEditable(),
+              onDrop: (fileEntries, folderEntries, e) => {
+                if (!e) return;
+                editing.dropFiles(fileEntries, folderEntries, e);
+              },
             }}
-            contentEditable={isContentEditable()}
-            role="textbox"
-            aria-label={props.label ?? 'Document content'}
-            aria-multiline="true"
-            aria-readonly={!canEdit()}
-            class="ph-no-capture w-full max-w-full outline-none"
-            classList={{
-              'select-auto': !canEdit(),
-              'md-no-comments': true,
-            }}
-          />
-
-          <Show
-            when={
-              !editorReady() && !editorError() && !session.connectionError()
-            }
+            use:droppable
           >
-            <div class="absolute inset-0 flex flex-col gap-2 pointer-events-none">
-              {props.loadingFallback ?? (
-                <Skeleton.Root
-                  label={t('common.loading')}
-                  class="flex flex-col gap-2"
-                >
-                  <Skeleton.Box radius="full" class="h-3 w-2/3" />
-                  <Skeleton.Box radius="full" class="h-3 w-1/2" />
-                </Skeleton.Root>
-              )}
-            </div>
-          </Show>
-
-          <Show when={editorReady() && editorHasNoContent()}>
-            <div class="pointer-events-none text-ink-placeholder absolute top-0">
-              {props.placeholder ?? 'Start typing…'}
-            </div>
-          </Show>
-
-          {/* The provider's syncSource check is non-reactive, so mount it only
-              once the session's socket exists. */}
-          <Show when={session.syncSource()}>
-            <CollabProvider
-              editor={editor}
-              pluginManager={plugins}
-              editorContainerRef={editorContainerRef}
-              highlightLayerRef={editorContainerRef}
-              mappings={lexicalWrapper.mapping!}
-              editorFocus={editorFocus}
-              setEditorReady={setEditorReady}
-              setEditorError={setEditorError}
-              loroManager={session.loroManager}
-              syncSource={session.syncSource}
-              account={session.account}
-              sourceReady={() => true}
-              canEdit={canEdit}
-              editorError={editorError}
-              statusChrome={props.statusChrome}
+            <div
+              ref={(el) => {
+                onElementConnect(el, () => {
+                  editor.setRootElement(el);
+                  editing.connectContainer(editorContainerRef);
+                });
+              }}
+              contentEditable={isContentEditable()}
+              role="textbox"
+              aria-label={props.label ?? 'Document content'}
+              aria-multiline="true"
+              aria-readonly={!canEdit()}
+              class="ph-no-capture w-full max-w-full outline-none"
+              classList={{
+                'select-auto': !canEdit(),
+                'md-no-comments': true,
+              }}
             />
-          </Show>
 
-          <MarkdownEditingOverlays
-            editor={editor}
-            editing={editing}
-            source={editingSource}
-            canEdit={canEdit}
-            useBlockBoundary={props.useBlockBoundary ?? true}
-          />
+            <Show
+              when={
+                !editorReady() && !editorError() && !session.connectionError()
+              }
+            >
+              <div class="absolute inset-0 flex flex-col gap-2 pointer-events-none">
+                {props.loadingFallback ?? (
+                  <Skeleton.Root
+                    label={t('common.loading')}
+                    class="flex flex-col gap-2"
+                  >
+                    <Skeleton.Box radius="full" class="h-3 w-2/3" />
+                    <Skeleton.Box radius="full" class="h-3 w-1/2" />
+                  </Skeleton.Root>
+                )}
+              </div>
+            </Show>
+
+            <Show when={editorReady() && editorHasNoContent()}>
+              <div class="pointer-events-none text-ink-placeholder absolute top-0">
+                {props.placeholder ?? 'Start typing…'}
+              </div>
+            </Show>
+
+            {/* The provider's syncSource check is non-reactive, so mount it only
+              once the session's socket exists. */}
+            <Show when={session.syncSource()}>
+              <CollabProvider
+                editor={editor}
+                pluginManager={plugins}
+                editorContainerRef={editorContainerRef}
+                highlightLayerRef={editorContainerRef}
+                mappings={lexicalWrapper.mapping!}
+                editorFocus={editorFocus}
+                setEditorReady={setEditorReady}
+                setEditorError={setEditorError}
+                loroManager={session.loroManager}
+                syncSource={session.syncSource}
+                account={session.account}
+                sourceReady={() => true}
+                canEdit={canEdit}
+                editorError={editorError}
+                statusChrome={props.statusChrome}
+              />
+            </Show>
+
+            <MarkdownEditingOverlays
+              editor={editor}
+              editing={editing}
+              source={editingSource}
+              canEdit={canEdit}
+              useBlockBoundary={props.useBlockBoundary ?? true}
+            />
+          </div>
         </div>
-      </div>
+      </AgentContentProvider>
     </LexicalWrapperContext.Provider>
   );
 }

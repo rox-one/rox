@@ -34,6 +34,7 @@ impl LexicalSnapshotPort for crate::clients::LexicalDocuments {
             markdown,
             MarkdownSnapshotOptions {
                 initial_pins: options.initial_pins,
+                written_by_program: options.written_by_program,
             },
         )
         .await

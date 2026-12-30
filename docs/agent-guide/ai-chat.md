@@ -432,7 +432,9 @@ Rox by themselves. An image or video on another site shows as a **Load image
 from <host>** button and appears after a press; files uploaded to Rox show at
 once. A link opens on a press, and its hover card shows only the address.
 Messages people write in channels keep loading images and link previews as they
-render. A new surface that renders Markdown waits for a press unless it sets
+render. In documents and descriptions, an image, video or link preview an agent
+wrote waits for the same press, and one a person added loads at once: see
+[Images and links an agent added](documents.md#images-and-links-an-agent-added). A new surface that renders Markdown waits for a press unless it sets
 `externalContent="automatic"` (`StaticMarkdownContext`, `ExternalContent`), and
 nothing inside an agent's surface can turn that back on.
 

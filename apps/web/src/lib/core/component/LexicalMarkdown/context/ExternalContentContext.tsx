@@ -25,12 +25,16 @@ const ExternalContentContext = createContext<ExternalContentScope>();
  * it: a surface nested in an agent's reply can't turn `automatic` back on.
  */
 export function ExternalContent(
-  props: ParentProps<{ policy: ExternalContentPolicy }>
+  props: ParentProps<{
+    policy: ExternalContentPolicy;
+    /** Remembers presses for longer than this element lives. */
+    pressed?: ReactiveMap<string, true>;
+  }>
 ) {
   const outer = useContext(ExternalContentContext);
   const scope: ExternalContentScope = {
     policy: () => (outer?.policy() === 'on-press' ? 'on-press' : props.policy),
-    pressed: outer?.pressed ?? new ReactiveMap(),
+    pressed: props.pressed ?? outer?.pressed ?? new ReactiveMap(),
   };
   return (
     <ExternalContentContext.Provider value={scope}>

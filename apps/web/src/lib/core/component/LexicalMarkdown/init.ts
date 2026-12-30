@@ -46,6 +46,7 @@ import { createComponent, Suspense, useContext } from 'solid-js';
 import { AccountManagerRequest } from './component/decorator/AccountManagerRequest';
 import { AgentActivity } from './component/decorator/AgentActivity';
 import { AgentContext } from './component/decorator/AgentContext';
+import { EditorImage, EditorVideo } from './component/decorator/AgentMedia';
 import { AgentSessionMention } from './component/decorator/AgentSessionMention';
 import { Await } from './component/decorator/Await';
 import { BookingLinkMention } from './component/decorator/BookingLinkMention';
@@ -65,8 +66,6 @@ import { GroupMention } from './component/decorator/GroupMention';
 import { HorizontalRule } from './component/decorator/HorizontalRule';
 import { LazyDecorator } from './component/decorator/LazyDecorator';
 import { MagicChip } from './component/decorator/MagicChip';
-import { MarkdownImage } from './component/decorator/MarkdownImage';
-import { MarkdownVideo } from './component/decorator/MarkdownVideo';
 import { PasteNode } from './component/decorator/PasteNode';
 import {
   PullRequestMention,
@@ -195,8 +194,8 @@ export function initializeLexical() {
   setDecorator(DatabaseQueryNode, DatabaseQuery);
   setDecorator(DateMentionNode, DateMention);
   setDecorator(DiffInsertNode, DiffInsert);
-  setDecorator(ImageNode, MarkdownImage);
-  setDecorator(VideoNode, MarkdownVideo);
+  setDecorator(ImageNode, EditorImage);
+  setDecorator(VideoNode, EditorVideo);
   setDecorator(EquationNode, Equation);
   setDecorator(SnapshotNode, Snapshot);
   setDecorator(HtmlRenderNode, HtmlRender);

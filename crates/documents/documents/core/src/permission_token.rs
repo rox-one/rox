@@ -26,6 +26,10 @@ pub(crate) struct PermissionTokenClaims {
     iss: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) actor: Option<String>,
+    /// A program writes with this token, such as an agent, rather than the
+    /// person it names. The editing service marks what it writes as such.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) by_program: bool,
 }
 
 /// Sign a document permission token for the given user and document.
@@ -54,6 +58,7 @@ pub fn encode_permission_token(
             access_level,
             exp: now + TOKEN_TTL_SECS,
             iss: ISSUER.to_string(),
+            by_program: agent_attribution::context::by_program() || actor.is_some(),
             actor,
         },
         jwt_secret,

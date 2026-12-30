@@ -89,7 +89,7 @@ fn create_agent_req(handle: &str, channel_scope: AgentChannelScope) -> CreateAge
         name: "Bug fixer".to_string(),
         handle: handle.to_string(),
         description: Some("Finds and fixes bugs".to_string()),
-        avatar_url: Some("https://static.example/bug-fixer.png".to_string()),
+        avatar_url: Some("data:image/png;base64,AAAA".to_string()),
         instructions: "Fix the root cause and add tests.".to_string(),
         harness: "cursor".to_string(),
         harness_id: None,

@@ -57,6 +57,35 @@ pub fn extension_file_type(file_name: &str) -> Option<(&str, String)> {
     (!name.trim().is_empty()).then_some((name, extension))
 }
 
+/// Who wrote the text a new document starts with.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum TextAuthor {
+    /// Whoever creates the document, a person or a program.
+    #[default]
+    Creator,
+    /// A person, in the app the text is imported from.
+    ImportedSource,
+    /// A program, although the document is created as the person it works for.
+    Program,
+}
+
+impl TextAuthor {
+    /// Whether the text a document of `principal` starts with is a program's.
+    fn is_program(self, principal: &CreationPrincipal) -> bool {
+        match self {
+            // The system bot files the documents Rox itself ships.
+            Self::Creator => {
+                agent_attribution::context::by_program()
+                    || principal
+                        .bot()
+                        .is_some_and(|bot| bot != bot_id::ROX_SYSTEM_BOT_ID)
+            }
+            Self::ImportedSource => false,
+            Self::Program => true,
+        }
+    }
+}
+
 /// Common metadata for a document that has not been created yet.
 #[derive(Debug, Clone)]
 pub struct NewDocumentMetadata {
@@ -67,6 +96,7 @@ pub struct NewDocumentMetadata {
     updated_at: Option<chrono::DateTime<chrono::Utc>>,
     skip_history: bool,
     initial_link_share: InitialLinkShare,
+    text_author: TextAuthor,
 }
 
 impl NewDocumentMetadata {
@@ -86,6 +116,7 @@ impl NewDocumentMetadata {
                 updated_at: None,
                 skip_history: false,
                 initial_link_share: InitialLinkShare::EntityDefault,
+                text_author: TextAuthor::Creator,
             },
         }
     }
@@ -149,6 +180,19 @@ impl NewDocumentMetadataBuilder {
     /// Initialize link share to exactly `state` instead of the owner's team default.
     pub fn initial_link_share(mut self, state: LinkShareState) -> Self {
         self.metadata.initial_link_share = InitialLinkShare::Exact(state);
+        self
+    }
+
+    /// The text was written elsewhere and is only being imported, so it isn't
+    /// marked as a program's, whoever runs the import.
+    pub fn imported_text(mut self) -> Self {
+        self.metadata.text_author = TextAuthor::ImportedSource;
+        self
+    }
+
+    /// A program wrote the text, although the document is created as a person.
+    pub fn text_by_program(mut self) -> Self {
+        self.metadata.text_author = TextAuthor::Program;
         self
     }
 
@@ -788,6 +832,7 @@ where
             ));
         };
         let document_id = id.to_string();
+        let written_by_program = metadata.text_author.is_program(principal);
         let request = CreateTaskRequest {
             task_name: metadata.document_name.clone(),
             markdown: None,
@@ -853,6 +898,7 @@ where
                         MarkdownInitializationOptions {
                             initial_pins: request.pinned_property_definition_ids.clone(),
                             await_persistence: true,
+                            written_by_program,
                         },
                     )
                     .await?,
@@ -942,6 +988,7 @@ where
             MarkdownContent::Markdown(_) => None,
         };
         let project_id = metadata.project_id;
+        let written_by_program = metadata.text_author.is_program(principal);
         let team_id = if let Some((_, _, _, team_id)) = task.as_ref() {
             *team_id
         } else {
@@ -980,6 +1027,7 @@ where
         // their existing implicit editor defaults.
         let options = MarkdownInitializationOptions {
             initial_pins: task.as_ref().and_then(|(_, pins, _, _)| pins.clone()),
+            written_by_program,
             ..Default::default()
         };
         let finalize_result = async {

@@ -40,6 +40,7 @@ export default {
   // A file from another site, shown once the reader asks for it.
   loadImage: 'Load image from {{host}}',
   loadVideo: 'Load video from {{host}}',
+  loadImages: 'Load images in this block',
   // Comments on an image.
   comment: 'Comment',
   commentCount: {

@@ -72,7 +72,7 @@ impl DriveDocumentWriter {
         dates: Option<SourceDates>,
         visibility: ImportVisibility,
     ) -> anyhow::Result<NewDocumentMetadata> {
-        let mut metadata = NewDocumentMetadata::builder(name).id(id);
+        let mut metadata = NewDocumentMetadata::builder(name).id(id).imported_text();
         if let permissions_types::share_permission::InitialLinkShare::Exact(state) =
             imported_link_share(visibility)
         {

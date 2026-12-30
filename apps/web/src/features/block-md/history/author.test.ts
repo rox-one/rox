@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { peerAuthorId } from './author';
-import { userLabel } from './utils';
+import { SYSTEM_AUTHOR_ID, userLabel } from './utils';
 
 describe('peerAuthorId', () => {
   it('attributes a peer an agent registered to the agent', () => {
@@ -19,7 +19,7 @@ describe('peerAuthorId', () => {
         actor: null,
       })
     ).toBe('ai|macro|wolf@rox.one');
-    expect(userLabel('ai|macro|wolf@rox.one')).toBe('wolf@rox.one (AI)');
+    expect(userLabel('ai|macro|wolf@rox.one')).toBe('wolf (AI)');
   });
 
   it('still recognizes AI peers from the legacy reserved block', () => {
@@ -45,5 +45,14 @@ describe('peerAuthorId', () => {
     expect(peerAuthorId('11646767255883251712', undefined)).toBe(
       '00000000-0000-0000-0000-00000000a1a1'
     );
+  });
+
+  it("attributes a new document's first text from a program to Rox", () => {
+    expect(
+      peerAuthorId('11646767255883251712', {
+        userId: SYSTEM_AUTHOR_ID,
+        actor: null,
+      })
+    ).toBe('00000000-0000-0000-0000-00000000a1a1');
   });
 });

@@ -32,16 +32,19 @@ fn markdown_snapshot_options_preserve_omitted_and_empty_pins() {
     let omitted = serde_json::to_value(MarkdownSnapshotRequest {
         markdown: "",
         initial_pins: MarkdownSnapshotOptions::default().initial_pins.as_deref(),
+        written_by_program: false,
     })
     .unwrap();
     assert_eq!(omitted, serde_json::json!({ "markdown": "" }));
 
     let explicit = MarkdownSnapshotOptions {
         initial_pins: Some(vec![]),
+        ..Default::default()
     };
     let empty = serde_json::to_value(MarkdownSnapshotRequest {
         markdown: "",
         initial_pins: explicit.initial_pins.as_deref(),
+        written_by_program: explicit.written_by_program,
     })
     .unwrap();
     assert_eq!(
@@ -51,15 +54,21 @@ fn markdown_snapshot_options_preserve_omitted_and_empty_pins() {
 
     let populated = MarkdownSnapshotOptions {
         initial_pins: Some(vec!["field".into()]),
+        written_by_program: true,
     };
     let pinned = serde_json::to_value(MarkdownSnapshotRequest {
         markdown: "# Task body",
         initial_pins: populated.initial_pins.as_deref(),
+        written_by_program: populated.written_by_program,
     })
     .unwrap();
     assert_eq!(
         pinned,
-        serde_json::json!({ "markdown": "# Task body", "initialPins": ["field"] })
+        serde_json::json!({
+            "markdown": "# Task body",
+            "initialPins": ["field"],
+            "writtenByProgram": true,
+        })
     );
 }
 
