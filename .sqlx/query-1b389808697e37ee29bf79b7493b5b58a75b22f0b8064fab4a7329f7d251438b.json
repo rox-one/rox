@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE kb_record_meta rm\n        SET kb_database_id = $1,\n            inbox_state = CASE WHEN rm.inbox_state = 'archived' THEN 'archived' ELSE 'inbox' END\n        FROM \"Document\" d\n        WHERE rm.kb_database_id = $2\n          AND d.id = rm.document_id\n          AND d.\"deletedAt\" IS NULL\n        RETURNING rm.document_id, d.\"projectId\" AS project_id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "project_id",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "1b389808697e37ee29bf79b7493b5b58a75b22f0b8064fab4a7329f7d251438b"
+}
