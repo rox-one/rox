@@ -150,8 +150,10 @@ To check a cold opening, use a fresh 390 × 844 browser context with reduced
 motion. Center the Mail scene after hydration and measure until its controls
 work. Count JavaScript bytes and requests from navigation through the first
 tap, then scroll through all cards and count again. The homepage browser check
-also verifies that opening Mail alone leaves its neighbors unmounted and that
-keyboard hints work if the positioning module fails to load.
+logs the scroll-to-ready time, enforces a 134 KB gzip budget through the first
+tap and verifies that Mail leaves its neighbors unmounted. It also checks that
+keyboard hints work if the positioning module fails to load. Compare timings
+across multiple fresh contexts on the same machine.
 
 `SiteHeader` and `SiteFooter` are the same on every page. Their links, titles and
 icons live in `core/site-links.ts`; change a menu there and nowhere else. Below

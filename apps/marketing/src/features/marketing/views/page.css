@@ -158,9 +158,16 @@
     background-color 220ms ease,
     border-color 220ms ease,
     box-shadow 220ms ease;
-  /* Cards out of view cost no layout, which matters most on a phone. */
+  /* Skip layout for the rest of the catalogue until it is near the viewport. */
   content-visibility: auto;
   contain-intrinsic-size: auto 480px;
+}
+/* Reserve the first row at its real height. A jump to either example then
+   needs no extra layout pass to reveal the host to IntersectionObserver.
+   The interactive scenes still load only on visibility or explicit intent. */
+.rx-home .rx-bento > .rx-tile:nth-child(-n+2) {
+  content-visibility: visible;
+  contain: layout paint style;
 }
 .rx-tile:hover {
   border-color: var(--rx-line-strong);
