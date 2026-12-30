@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 385
 title: "fix(kb): keep a local folder with the account that added it"
 date: 2026-12-30
 area: kb
@@ -23,7 +23,7 @@ source: written
 
 # Keep a local folder with the account that added it
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#385](https://github.com/rox-one/rox/pull/385)
 
 ## Symptom
 
