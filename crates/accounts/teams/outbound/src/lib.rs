@@ -1,6 +1,7 @@
 #![deny(missing_docs)]
 //! Part of `teams`: the outbound adapters behind the core's ports: storage, queues and external clients.
 
+mod account_email;
 #[cfg(feature = "ai_billing")]
 pub mod billing_seats;
 pub mod colleague_directory;

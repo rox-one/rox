@@ -3144,3 +3144,74 @@ async fn the_join_outbox_survives_revocation_and_leases_each_admission_once(
 
     Ok(())
 }
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("teams"))
+)]
+async fn teams_go_by_the_account_address_when_the_id_does_not_hold_it(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    let team_repo = TeamRepositoryImpl::new(pool.clone());
+    let team_id = rox_uuid::string_to_uuid("11111111-1111-1111-1111-111111111111")?;
+    let user_id = RoxUserIdStr::parse_from_str("macro|opaque-id@people.example.com")?;
+    let subject = uuid::Uuid::from_u128(0x5151);
+    sqlx::query(
+        "INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, $2, $2, $2)",
+    )
+    .bind(subject)
+    .bind("person@acme.com")
+    .execute(&pool)
+    .await?;
+    sqlx::query(r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, $2, $3)"#)
+        .bind(user_id.as_ref())
+        .bind("person@acme.com")
+        .bind(subject)
+        .execute(&pool)
+        .await?;
+
+    // The owner's stored address names the team's domain and lets the person in.
+    sqlx::query(r#"UPDATE "User" SET email = 'owner@acme.com' WHERE id = 'macro|user@user.com'"#)
+        .execute(&pool)
+        .await?;
+    assert_eq!(
+        team_repo
+            .toggle_auto_join_domain(&team_id)
+            .await?
+            .as_deref(),
+        Some("acme.com")
+    );
+    assert_eq!(
+        team_repo.get_team_id_by_domain(&user_id).await?,
+        Some(team_id)
+    );
+
+    // An invitation to the stored address is theirs to see and accept.
+    let inviter = RoxUserIdStr::parse_from_str("macro|user@user.com")?;
+    let emails = [Email::parse_from_str("person@acme.com")?.lowercase()];
+    let invites = || non_empty::NonEmpty::new(emails.as_slice()).unwrap();
+    let created = team_repo
+        .invite_users_to_team(&team_id, &inviter, invites(), false)
+        .await?;
+    assert_eq!(created.len(), 1);
+    assert_eq!(team_repo.get_user_team_invites(&user_id).await?.len(), 1);
+    team_repo
+        .accept_team_invite(&created[0].team_invite_id, &user_id)
+        .await?;
+    assert!(team_repo.get_user_team_invites(&user_id).await?.is_empty());
+
+    // A member is not invited again by the address they sign in with.
+    assert!(
+        team_repo
+            .get_new_invites(&team_id, invites())
+            .await?
+            .is_empty()
+    );
+    assert!(
+        team_repo
+            .invite_users_to_team(&team_id, &inviter, invites(), false)
+            .await?
+            .is_empty()
+    );
+    Ok(())
+}

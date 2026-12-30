@@ -3,6 +3,8 @@ use std::sync::Mutex;
 use entity_kind::EntityType;
 use uuid::Uuid;
 
+use rox_user_id::cowlike::CowLike;
+
 use super::*;
 use crate::sdk_domain::join_announcement::JoinAnnouncementError;
 
@@ -23,6 +25,8 @@ fn receipt(sender: &str) -> EntityAccessReceipt<AdminTeamRole> {
 struct FakeDirectory {
     contacts: Vec<&'static str>,
     fail: bool,
+    /// The sender's stored address, when it is not the one in the id.
+    sender_email: Option<&'static str>,
 }
 
 impl ColleagueDirectory for FakeDirectory {
@@ -34,6 +38,16 @@ impl ColleagueDirectory for FakeDirectory {
             return Err(rootcause::report!("contacts unavailable"));
         }
         Ok(self.contacts.iter().map(|email| user(email)).collect())
+    }
+
+    async fn account_email(
+        &self,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<Email<Lowercase<'static>>, Report> {
+        Ok(match self.sender_email {
+            Some(email) => Email::parse_from_str(email).unwrap().lowercase(),
+            None => user_id.email_part().lowercase().into_owned(),
+        })
     }
 }
 
@@ -63,6 +77,7 @@ async fn only_contacts_on_the_senders_domain_are_announced_to() {
         FakeDirectory {
             contacts: vec!["bob@acme.com", "eve@other.com", "Carol@ACME.com"],
             fail: false,
+            sender_email: None,
         },
         FakeAnnouncer::default(),
     );
@@ -85,11 +100,32 @@ async fn only_contacts_on_the_senders_domain_are_announced_to() {
 }
 
 #[tokio::test]
+async fn the_senders_account_address_names_the_domain() {
+    let service = DomainNoticeServiceImpl::new(
+        FakeDirectory {
+            contacts: vec!["bob@acme.com", "eve@people.example.com"],
+            fail: false,
+            sender_email: Some("alice@acme.com"),
+        },
+        FakeAnnouncer::default(),
+    );
+
+    service
+        .send_domain_notice(receipt("opaque-id@people.example.com"))
+        .await
+        .unwrap();
+
+    let requests = service.announcer.requests.lock().unwrap();
+    assert_eq!(requests[0].candidates, vec![user("bob@acme.com")]);
+}
+
+#[tokio::test]
 async fn a_contacts_failure_sends_nothing() {
     let service = DomainNoticeServiceImpl::new(
         FakeDirectory {
             contacts: vec!["bob@acme.com"],
             fail: true,
+            sender_email: None,
         },
         FakeAnnouncer::default(),
     );
@@ -114,6 +150,7 @@ async fn a_generic_email_domain_sends_nothing() {
             FakeDirectory {
                 contacts: vec![contact],
                 fail: false,
+                sender_email: None,
             },
             FakeAnnouncer::default(),
         );

@@ -149,6 +149,8 @@ struct MockTeamRepository {
     get_team_by_id_calls: Arc<Mutex<usize>>,
     team_id_for_domain: Option<uuid::Uuid>,
     get_team_id_by_domain_calls: Arc<Mutex<usize>>,
+    /// The stored account address, when it is not the one in the id.
+    account_email: Option<&'static str>,
     team_plan: Option<TeamPlan>,
     seat_count: i32,
     add_user_to_team_result: Option<TeamMember<'static>>,
@@ -260,6 +262,7 @@ impl MockTeamRepository {
             get_team_by_id_calls: Arc::new(Mutex::new(0)),
             team_id_for_domain: None,
             get_team_id_by_domain_calls: Arc::new(Mutex::new(0)),
+            account_email: None,
             team_plan: None,
             seat_count: 0,
             add_user_to_team_result: None,
@@ -940,6 +943,16 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for MockTeamRepository {
             _ => self.user_teams.clone(),
         };
         async move { Ok(teams) }
+    }
+
+    async fn account_email(
+        &self,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<Email<Lowercase<'static>>, TeamError> {
+        Ok(match self.account_email {
+            Some(email) => Email::parse_from_str(email).unwrap().lowercase(),
+            None => user_id.email_part().lowercase().into_owned(),
+        })
     }
 
     async fn get_user_team_invites(
@@ -7460,6 +7473,44 @@ async fn test_try_join_team_by_domain_no_matching_team_returns_none() {
 
     assert!(member.is_none());
     assert!(increment_calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn the_account_address_not_the_id_decides_domain_join_and_invitations() {
+    let user_id = RoxUserIdStr::parse_from_str("macro|opaque-id@people.example.com").unwrap();
+    let team_id = uuid::Uuid::from_u128(77);
+    let invite_id = uuid::Uuid::from_u128(78);
+    let repo = |account_email| {
+        let mut repo =
+            MockTeamRepository::new(Vec::new(), "Test Team", Arc::new(Mutex::new(Vec::new())));
+        repo.team_id_for_domain = Some(team_id);
+        repo.account_email = Some(account_email);
+        repo.invite_by_id = Some(make_invite("member@acme.com", invite_id, team_id));
+        repo
+    };
+
+    let generic = repo("person@gmail.com");
+    let lookups = generic.get_team_id_by_domain_calls.clone();
+    let service = build_service_with_event_broker(generic, RecordingEventBroker::default());
+    assert!(
+        service
+            .try_join_team_by_domain(&user_id)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(*lookups.lock().unwrap(), 0);
+    assert!(matches!(
+        service.reject_invitation(&user_id, &invite_id).await,
+        Err(RemoveTeamInviteError::UserNotInTeam)
+    ));
+
+    let service =
+        build_service_with_event_broker(repo("member@acme.com"), RecordingEventBroker::default());
+    service
+        .reject_invitation(&user_id, &invite_id)
+        .await
+        .unwrap();
 }
 
 #[tokio::test]

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT t.email as \"email!\"\n            FROM UNNEST($2::text[]) WITH ORDINALITY AS t(email, ord)\n            WHERE NOT EXISTS (\n                SELECT 1 FROM team_invite ti\n                WHERE ti.team_id = $1 AND ti.email = t.email\n            )\n            AND NOT EXISTS (\n                SELECT 1 FROM team_user tu\n                JOIN \"User\" u ON u.id = tu.user_id\n                WHERE tu.team_id = $1 AND u.email = t.email\n            )\n            GROUP BY t.email\n            ORDER BY MIN(t.ord)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9741abe46111e9cf99dd5c191863fecb8f9cc56c2103969e75c59cc8eb610c93"
+}
