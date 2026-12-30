@@ -37,6 +37,12 @@ async fn orphans(pool: &PgPool, bounds: &Bounds) -> Result<Orphans, Report> {
     )
     .fetch_all(pool)
     .await?;
+    if all.is_empty() {
+        return Ok(Orphans {
+            unused: all,
+            used: 0,
+        });
+    }
     let mut files: HashMap<Uuid, ()> = all.iter().map(|orphan| (orphan.sfs_id, ())).collect();
     let candidates: Vec<Uuid> = files.keys().copied().collect();
     let attached = sqlx::query_scalar!(

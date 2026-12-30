@@ -141,16 +141,24 @@ async fn only_pictures_no_email_or_contact_uses_are_due(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
-    sqlx::query(
-        "INSERT INTO comms_attachments (id, message_id, entity_type, entity_id)
-         VALUES ($1, $1, 'static/image', $2)",
-    )
-    .bind(Uuid::from_u128(0xd1))
-    .bind(file(5).to_string())
-    .execute(&pool)
-    .await
-    .unwrap();
-    for n in 1..=5 {
+    for (n, kind) in [
+        (5, "static/image"),
+        (6, "static/video"),
+        (7, "static/audio"),
+    ] {
+        sqlx::query(
+            "INSERT INTO comms_attachments (id, message_id, entity_type, entity_id)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(file(n))
+        .bind(Uuid::from_u128(0xd1))
+        .bind(kind)
+        .bind(file(n).to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    for n in 1..=7 {
         shared(&pool, file(n), "2026-01-01").await;
     }
     shared(&pool, SECOND, "2026-01-02").await;

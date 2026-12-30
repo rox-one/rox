@@ -49,8 +49,8 @@ another mailbox also has stays. Things to know before the first run:
   the time is up before it has read them all, it changes nothing and fails: raise
   `--max-seconds` and run it apart from the other jobs.
 - `held` counts rows whose file id can't be read; they are never erased.
-- Rich documents and AI chats are not searched. A picture pasted from an email into one of
-  them stops loading once no email has it.
+- Rich documents and AI chats are not searched, by `email-attachments` either. A file
+  pasted from an email into one of them stops loading once no email has it.
 - A picture in a signature is loaded from the server by the people who received it, so it
   stops loading for them too.
 - Copies made for one use before the email service recorded them (signature pictures read
@@ -133,8 +133,11 @@ WantedBy=timers.target
 ```
 
 Add `email-pictures` and `email-attachments` as a second, later service of their own: both
-search every email, so they need more time than the other jobs. `email-pictures` erases a
-picture only on a second run, a day after the first.
+read every email twice in an erasing run, and share `--max-seconds`. When it is too short
+they erase nothing and exit with 1, every night. Give that service `--max-seconds 7200`
+(the most allowed) and `TimeoutStartSec=130min`; at 40 µs an email that is about 45 million
+emails for the two jobs together. `email-pictures` erases a picture only on a second run,
+a day after the first.
 
 Keep it clear of the backup's time, so a backup holds a day's data before its cleanup.
 Disabling the timer stops all erasing; queued documents and attachments are still erased.

@@ -1,5 +1,5 @@
 ---
-pr: 413
+pr: 414
 title: "fix(data-cleanup): keep attachment copies that are still shown"
 date: 2026-12-30
 area: "data-cleanup"
@@ -18,7 +18,7 @@ source: written
 
 # fix(data-cleanup): keep attachment copies that are still shown
 
-[#413](https://github.com/rox-one/rox/pull/413).
+[#414](https://github.com/rox-one/rox/pull/414).
 
 ## Symptom
 
@@ -38,6 +38,8 @@ The email workers that erase the file don't look for other uses either.
   and profiles. That search moved to `outbound/stored_file_uses.rs`.
 - Copies still in use are reported as `held`. When the time runs out before every email
   was searched, the job fails and queues nothing.
+- Both jobs now also look at sound files attached to chat messages, which the search
+  had left out.
 
 ## How it was found
 
