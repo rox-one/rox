@@ -253,8 +253,17 @@
     gap: 22px;
     padding: 28px;
   }
+  [data-tone] .rx-features:not(:has(> :nth-child(4))) > .rx-feature {
+    background: color-mix(in oklab, var(--tone) 13%, var(--rx-raised));
+  }
   .rx-features:not(:has(> :nth-child(4))) > .rx-feature .rx-glyph {
     order: 0;
+  }
+  .rx-page .rx-features:not(:has(> :nth-child(4))) > .rx-feature h2 {
+    font-size: 23px;
+    font-weight: var(--rx-heading);
+    line-height: 29px;
+    letter-spacing: -0.022em;
   }
 }
 
