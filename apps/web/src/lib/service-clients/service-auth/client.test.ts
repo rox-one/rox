@@ -51,6 +51,29 @@ describe('passwordless code check', () => {
   });
 });
 
+describe('team creation', () => {
+  test.each([
+    [409, 'team handle is already taken', 'TEAM_HANDLE_TAKEN'],
+    [
+      409,
+      'you are already on a team; leave it before creating a new one',
+      'CONFLICT',
+    ],
+    [500, 'unable to create team', 'SERVER_ERROR'],
+  ])('reports a %i "%s" as %s', async (status, message, code) => {
+    fetchCheckout.mockImplementationOnce(
+      async (_url: string, init: FetchWithTokenInit<string>) =>
+        err([
+          await init.errorResponseHandler?.(
+            new Response(JSON.stringify({ message }), { status })
+          ),
+        ])
+    );
+    const result = await authServiceClient.createTeam({ name: 'Acme' });
+    expect(result._unsafeUnwrapErr()[0].code).toBe(code);
+  });
+});
+
 describe('credit purchase', () => {
   test('sends the selected pack and resolves to the outcome and new position', async () => {
     const outcome = {

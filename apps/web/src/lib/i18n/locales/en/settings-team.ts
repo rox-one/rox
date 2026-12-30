@@ -98,6 +98,9 @@ export default {
   deleted: 'Team deleted',
   deleteFailed: 'Failed to delete team',
   createdInvited: 'Team created and invitations sent',
+  createdNotInvited:
+    'Team created, but the invitations were not sent. Send them again in team settings.',
+  handleTaken: 'This address is already taken. Choose another one.',
   invitedYou: '{{name}} invited you to join a team',
   asRole: 'Role: {{role}}',
   sendInvites: {

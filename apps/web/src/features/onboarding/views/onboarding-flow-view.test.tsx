@@ -551,6 +551,25 @@ describe('onboarding flow', () => {
     expect(screen.getByText('Название организации')).toBeTruthy();
   });
 
+  it('moves on with the created team when its invites were not sent', async () => {
+    const { fake } = setup({
+      resume: 'team',
+      world: { failures: { teamInvites: 'Too many invites' } },
+    });
+    await heading('Создайте организацию.');
+    click('Создать организацию и пригласить 2');
+    await screen.findByText('Вы в команде Acme');
+    expect(screen.queryByText(/Приглашения отправлены/)).toBeNull();
+    expect(fake.events()).toContainEqual({
+      event: 'onboarding_v4_team',
+      data: expect.objectContaining({
+        action: 'created',
+        invites_sent: 0,
+        invites_removed: 0,
+      }),
+    });
+  });
+
   it('lets personal addresses skip organization creation', async () => {
     const { fake, navigate } = setup({
       resume: 'team',

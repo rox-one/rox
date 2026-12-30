@@ -157,7 +157,10 @@ export type OnboardingContext = {
     invites: string[];
     allowDomainJoin: boolean;
     notifyDomain: boolean;
-  }): Promise<void>;
+  }): Promise<{
+    /** False when the team was created but its invites were not sent. */
+    invitesSent: boolean;
+  }>;
   /**
    * Resolves whether the viewer joined: false when they chose not to, after
    * a warning that joining ends their personal plan. Rejects on failure; the
