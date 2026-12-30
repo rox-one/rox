@@ -67,7 +67,7 @@ http://:8080 {
 		reverse_proxy @unfurl unfurl_service:8080
 		@image_proxy path /image-proxy /image-proxy/*
 		reverse_proxy @image_proxy image_proxy_service:8080
-		@agent path /agent-harness /agent-harness/* /preview /preview/* /scheduled-action /scheduled-action/* /cognition /cognition/* /mcp /mcp/* /agent-git /agent-git/*
+		@agent path /agent-harness /agent-harness/* /preview /preview/* /scheduled-action /scheduled-action/* /cognition /cognition/* /mcp /mcp/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /agent-git /agent-git/*
 		reverse_proxy @agent agent_harness_service:8080
 
 		# Workers on their own ports use root paths. Preserve the real origin
