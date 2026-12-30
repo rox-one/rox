@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 393
 title: "fix(teams): count the seat of an approved applicant and refuse closed accounts"
 date: 2026-12-30
 area: teams
@@ -27,7 +27,7 @@ source: written
 
 # fix(teams): count the seat of an approved applicant and refuse closed accounts
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#393](https://github.com/rox-one/rox/pull/393)
 
 ## Symptom
 
