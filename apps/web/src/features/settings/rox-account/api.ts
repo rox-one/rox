@@ -6,6 +6,7 @@ import type {
   AccountScopeKind,
   ContactItem,
   ContactRelationship,
+  ContactRelationshipAction,
   DmPolicy,
   InferenceConnectionTestResult,
   InferenceKeyMetadata,
@@ -123,7 +124,10 @@ export type RoxAccountClient = {
     applicationId: string,
     decision: 'approve' | 'reject'
   ) => Promise<TeamWorkspaceSnapshot>;
-  fetchContacts: (
+  /** Everyone the account has saved, befriended, been asked by, or blocked. */
+  fetchContacts: (ctx: ScopeRequestContext) => Promise<ContactItem[]>;
+  /** Public profiles and own contacts that match `query`. */
+  searchContacts: (
     ctx: ScopeRequestContext,
     query: string
   ) => Promise<ContactItem[]>;
@@ -132,19 +136,14 @@ export type RoxAccountClient = {
     contactId: string,
     patch: {
       personalNote?: string;
-      personalTags?: string[];
+      addedTag?: string;
       favorite?: boolean;
     }
   ) => Promise<ContactItem>;
   updateContactRelationship: (
     ctx: ScopeRequestContext,
     contactId: string,
-    action:
-      | 'add_friend'
-      | 'accept_friend'
-      | 'remove_friend'
-      | 'block'
-      | 'unblock'
+    action: ContactRelationshipAction
   ) => Promise<ContactItem>;
   reportContact: (
     ctx: ScopeRequestContext,
@@ -364,6 +363,13 @@ type WireSocialSearchHit = {
   inContactBook?: boolean;
   nickname?: string | null;
   isFriend?: boolean;
+};
+
+type WireFriendRequestView = { peer: WireSocialAccountSummary };
+
+type WireFriendRequests = {
+  incoming: WireFriendRequestView[];
+  outgoing: WireFriendRequestView[];
 };
 
 type WireFriendshipRecord = {
@@ -625,6 +631,51 @@ function mapAdmissionCheckResponse(
   };
 }
 
+/** A person the server names without the owner's own note, labels or star. */
+function contactFromAccount(
+  account: WireSocialAccountSummary,
+  relationship: ContactRelationship
+): ContactItem {
+  return {
+    id: account.accountId,
+    handle: account.handle ?? '',
+    displayName: account.displayName ?? account.handle ?? account.accountId,
+    roxEmail: account.roxEmail ?? undefined,
+    showRoxEmail: Boolean(account.roxEmail),
+    relationship,
+    favorite: false,
+    personalNote: '',
+    personalTags: [],
+  };
+}
+
+/**
+ * The contact book holds only people the owner saved, so friends, requests and
+ * blocks come from their own lists and are joined to it by account.
+ */
+function joinContacts(
+  book: ContactItem[],
+  friends: { account: WireSocialAccountSummary }[],
+  requests: WireFriendRequests,
+  blocked: { blocked: WireSocialAccountSummary }[]
+): ContactItem[] {
+  const people = new Map(book.map((item) => [item.id, item]));
+  const join = (
+    account: WireSocialAccountSummary,
+    relationship: ContactRelationship
+  ) => {
+    const saved =
+      people.get(account.accountId) ??
+      contactFromAccount(account, relationship);
+    people.set(account.accountId, { ...saved, relationship });
+  };
+  for (const { account } of friends) join(account, 'friend');
+  for (const { peer } of requests.incoming) join(peer, 'incoming_request');
+  for (const { peer } of requests.outgoing) join(peer, 'outgoing_request');
+  for (const { blocked: account } of blocked) join(account, 'blocked');
+  return [...people.values()];
+}
+
 function mapWireContact(raw: WireContactPayload): ContactItem {
   if ('target' in raw && raw.target) {
     const target = raw.target;
@@ -667,12 +718,7 @@ function mapWireContact(raw: WireContactPayload): ContactItem {
 }
 
 function mapRelationshipFromWire(
-  action:
-    | 'add_friend'
-    | 'accept_friend'
-    | 'remove_friend'
-    | 'block'
-    | 'unblock',
+  action: ContactRelationshipAction,
   raw: WireFriendshipRecord | WireAccountBlockRecord | undefined,
   viewerAccountId: string
 ): ContactRelationship {
@@ -692,6 +738,8 @@ function mapRelationshipFromWire(
       return 'outgoing_request';
     case 'accept_friend':
       return 'friend';
+    case 'decline_friend':
+    case 'cancel_friend':
     case 'remove_friend':
     case 'unblock':
       return 'none';
@@ -1017,44 +1065,76 @@ export function createHttpRoxAccountClient(): RoxAccountClient {
       );
       return projectSafeTeamWorkspace(raw);
     },
-    fetchContacts: async (ctx, query) => {
-      const trimmed = query.trim();
-      const path = trimmed
-        ? `/social/search?q=${encodeURIComponent(trimmed)}`
-        : '/social/contacts';
-      const payload = await fetchJson<
-        WireContactPayload[] | { contacts?: WireContactPayload[] }
-      >(contactsUrl(path), {
-        method: 'GET',
-        signal: ctx.signal,
-      });
-      const items = Array.isArray(payload) ? payload : (payload.contacts ?? []);
-      const mapped = items.map(mapWireContact);
-      for (const item of mapped) {
+    fetchContacts: async (ctx) => {
+      const read = <T>(path: string) =>
+        fetchJson<T>(contactsUrl(path), { method: 'GET', signal: ctx.signal });
+      const [book, friends, requests, blocked] = await Promise.all([
+        read<WireContactBookEntryView[]>('/social/contacts'),
+        read<{ account: WireSocialAccountSummary }[]>('/social/friends'),
+        read<WireFriendRequests>('/social/friends/requests'),
+        read<{ blocked: WireSocialAccountSummary }[]>('/social/blocked'),
+      ]);
+      const people = joinContacts(
+        book.map(mapWireContact),
+        friends,
+        requests,
+        blocked
+      );
+      for (const item of people) {
         contactCache.set(`${ctx.accountId}:${item.id}`, item);
       }
-      return mapped;
+      return people;
+    },
+    searchContacts: async (ctx, query) => {
+      const hits = await fetchJson<WireSocialSearchHit[]>(
+        contactsUrl(`/social/search?q=${encodeURIComponent(query.trim())}`),
+        { method: 'GET', signal: ctx.signal }
+      );
+      const found = hits.map(mapWireContact);
+      for (const item of found) {
+        const cacheKey = `${ctx.accountId}:${item.id}`;
+        // A hit carries no note, labels or star: keep what is known.
+        if (!contactCache.has(cacheKey)) contactCache.set(cacheKey, item);
+      }
+      return found;
     },
     updateContactPersonalData: async (ctx, contactId, patch) => {
       const cacheKey = `${ctx.accountId}:${contactId}`;
       const cached = contactCache.get(cacheKey);
-      const raw = await fetchJson<WireContactPayload>(
-        contactsUrl(`/social/contacts/${encodeURIComponent(contactId)}`),
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            privateNote:
-              patch.personalNote !== undefined
-                ? patch.personalNote
-                : cached?.personalNote || null,
-            tags: patch.personalTags ?? cached?.personalTags ?? [],
-            isFavorite: patch.favorite ?? cached?.favorite ?? false,
-          }),
-          signal: ctx.signal,
-        }
+      const url = contactsUrl(
+        `/social/contacts/${encodeURIComponent(contactId)}`
       );
-      const mapped = mapWireContact(raw);
+      // The PUT replaces the whole entry, so start from what is stored.
+      const stored = await fetchJson<WireContactBookEntryView>(url, {
+        method: 'GET',
+        signal: ctx.signal,
+      }).catch((error: FetchJsonError) => {
+        if (error.status === 404) return undefined;
+        throw error;
+      });
+      const raw = await fetchJson<WireContactBookEntryView>(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname: stored?.nickname ?? null,
+          privateNote: patch.personalNote ?? stored?.privateNote ?? null,
+          tags: [
+            ...(stored?.tags ?? []),
+            ...(patch.addedTag ? [patch.addedTag] : []),
+          ],
+          isFavorite: patch.favorite ?? stored?.isFavorite ?? false,
+        }),
+        signal: ctx.signal,
+      });
+      const saved = mapWireContact(raw);
+      const isPending =
+        cached?.relationship === 'incoming_request' ||
+        cached?.relationship === 'outgoing_request';
+      // The entry names friends only; a waiting request stays one.
+      const mapped =
+        isPending && saved.relationship === 'none'
+          ? { ...saved, relationship: cached.relationship }
+          : saved;
       contactCache.set(cacheKey, mapped);
       return mapped;
     },
@@ -1069,6 +1149,14 @@ export function createHttpRoxAccountClient(): RoxAccountClient {
           break;
         case 'accept_friend':
           url = contactsUrl(`/social/friends/requests/${encodedId}/accept`);
+          method = 'POST';
+          break;
+        case 'decline_friend':
+          url = contactsUrl(`/social/friends/requests/${encodedId}/decline`);
+          method = 'POST';
+          break;
+        case 'cancel_friend':
+          url = contactsUrl(`/social/friends/requests/${encodedId}/cancel`);
           method = 'POST';
           break;
         case 'remove_friend':
