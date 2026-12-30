@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 384
 title: "fix(email): check every mail source before it is parsed"
 date: 2026-12-30
 area: email
@@ -35,7 +35,7 @@ source: written
 
 # Check every mail source before it is parsed
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#384](https://github.com/rox-one/rox/pull/384)
 
 ## Symptom
 
