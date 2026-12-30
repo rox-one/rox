@@ -1,5 +1,4 @@
 use super::fakes::{FakeEnrollment, FakeRepository};
-use async_trait::async_trait;
 use passwords_core::{
     agent::{
         AgentAccessRow, AgentAction, Attribution, DirectoryAgent, StoredRequest,
@@ -7,6 +6,7 @@ use passwords_core::{
         credential_request::{CredentialRequestStatus, Settlement, StoredCredentialRequest},
         ports::*,
     },
+    async_trait,
     models::*,
 };
 use rox_user_id::user_id::RoxUserIdStr;

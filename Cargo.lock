@@ -22904,7 +22904,6 @@ name = "passwords_inbound"
 version = "0.1.0"
 dependencies = [
  "agent_wake",
- "async-trait",
  "axum",
  "chrono",
  "feature_flags_core",
