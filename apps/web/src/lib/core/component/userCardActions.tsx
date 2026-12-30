@@ -6,7 +6,12 @@ import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import { useUserId } from '@core/context/user';
-import { getShownEmailFor, useIsConnectedSecondaryInbox } from '@core/user';
+import {
+  getShownEmailFor,
+  roxIdToEmail,
+  tryRoxId,
+  useIsConnectedSecondaryInbox,
+} from '@core/user';
 import { useOpenDirectMessage } from '@core/util/open-direct-message';
 import WideChat from '@icon/system/regular/chat.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
@@ -91,7 +96,13 @@ export function useUserCardActions(
   const canDirectMessage = () =>
     canTreatAsUser() && !isBotPrincipalId(userId());
 
-  const contactActions = createCrmUserCardActions(() => target().email);
+  // A CRM contact is kept under the address the person writes from, which their
+  // id carries. It only finds the contact and is never shown.
+  const contactAddress = () => {
+    const id = tryRoxId(userId() ?? '');
+    return id ? roxIdToEmail(id) : target().email;
+  };
+  const contactActions = createCrmUserCardActions(contactAddress);
   const settingsAction = createBotSettingsUserCardAction(userId);
   const screenAction = createScreenUserCardAction(userId);
 

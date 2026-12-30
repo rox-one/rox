@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
+import { idToDisplayName } from '@core/user';
 import ChatCircleDots from '@icon/system/regular/chat-circle-dots.svg';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import Smiley from '@icon/system/regular/smiley.svg';
@@ -94,7 +95,7 @@ export const openDirectMessageHandler = createToolRenderer({
   render: (ctx) => {
     const participants = () =>
       (ctx.response?.data.participants ?? ctx.tool.data.participants)
-        .map((id) => (id.startsWith('macro|') ? id.slice('macro|'.length) : id))
+        .map((id) => (id.startsWith('macro|') ? idToDisplayName(id) : id))
         .join(', ');
 
     return (

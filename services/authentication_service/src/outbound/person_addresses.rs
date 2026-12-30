@@ -9,7 +9,7 @@ use crate::domain::shown_emails::{PersonAddresses, RoxAddress};
 #[cfg(test)]
 mod test;
 
-/// [`PersonAddresses`] over the `person_rox_addresses` view.
+/// [`PersonAddresses`] over account links and the `person_rox_addresses` view.
 pub struct PgPersonAddresses(PgPool);
 
 impl PgPersonAddresses {
@@ -25,10 +25,14 @@ impl PersonAddresses for PgPersonAddresses {
     async fn rox_addresses(
         &self,
         people: &[String],
-    ) -> Result<HashMap<String, RoxAddress>, sqlx::Error> {
-        let rows = sqlx::query_as::<_, (String, String, bool)>(
-            "SELECT user_profile_id, address, takes_mail FROM person_rox_addresses
-             WHERE user_profile_id = ANY($1)",
+    ) -> Result<HashMap<String, Option<RoxAddress>>, sqlx::Error> {
+        let rows = sqlx::query_as::<_, (String, Option<String>, Option<bool>)>(
+            // The link outlives the person's `User` row, so a deleted account is
+            // still told from an address nobody signed up with.
+            "SELECT link.user_profile_id, own.address, own.takes_mail
+             FROM account_user_links link
+             LEFT JOIN person_rox_addresses own ON own.user_profile_id = link.user_profile_id
+             WHERE link.user_profile_id = ANY($1)",
         )
         .bind(people)
         .fetch_all(&self.0)
@@ -36,13 +40,11 @@ impl PersonAddresses for PgPersonAddresses {
         Ok(rows
             .into_iter()
             .map(|(id, address, takes_mail)| {
-                (
-                    id,
-                    RoxAddress {
-                        address,
-                        takes_mail,
-                    },
-                )
+                let own = address.map(|address| RoxAddress {
+                    address,
+                    takes_mail: takes_mail.unwrap_or(false),
+                });
+                (id, own)
             })
             .collect())
     }

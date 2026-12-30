@@ -81,18 +81,19 @@ pub struct UserName {
     /// is deactivated: it stays, with what it shared, but answers nothing.
     #[serde(default)]
     pub status: AccountStatus,
-    /// The address to show and copy for this account. A person's is their Rox
-    /// address, and they have none without a handle; an agent teammate's is
-    /// its mailbox address, and it has none until its mailbox is made. Someone
-    /// invited by address who has no account yet keeps that address. Never the
-    /// email another person signs in with, nor an address under `.invalid`,
-    /// the placeholder an agent teammate's account is made with.
+    /// An address letters to this account may be sent to: an agent teammate's
+    /// mailbox, once it is made, the Rox address of a person who chose to be
+    /// written to at it, or the address someone without an account was invited
+    /// by. A person who made no such choice has none here.
     #[serde(default)]
     pub email: Option<String>,
-    /// Whether letters may be addressed to `email`. A person's Rox address
-    /// takes mail once they chose to be written to at it.
+    /// The address to show and copy for this account, which may take no mail.
+    /// A person's is their Rox address, and they have none without a handle;
+    /// an agent teammate's is its mailbox address. Never the email another
+    /// person signs in with, nor an address under `.invalid`, the placeholder
+    /// an agent teammate's account is made with.
     #[serde(default)]
-    pub email_takes_mail: bool,
+    pub shown_email: Option<String>,
     /// The job title the person gave. Only their own name read carries it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,

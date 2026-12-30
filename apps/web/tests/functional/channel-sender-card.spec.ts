@@ -27,8 +27,7 @@ async function openChat(page: Page, language: 'en' | 'ru') {
             id: 'macro|ada.private@example.com',
             first_name: 'Ada',
             last_name: 'Lovelace',
-            email: 'ada@rox.one',
-            email_takes_mail: false,
+            shown_email: 'ada@rox.one',
           },
           {
             id: 'macro|grace.private@example.com',

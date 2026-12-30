@@ -75,6 +75,10 @@ async fn people(db: &PgPool) {
                  handle AS (
                      INSERT INTO handles (normalized, owner_kind, account_id, state)
                      SELECT '{handle}', 'account', id, 'active' FROM account
+                 ),
+                 mailbox AS (
+                     INSERT INTO rox_mailboxes (account_id, handle, state, inbound_ready)
+                     SELECT id, '{handle}', 'inbound_ready', true FROM account
                  )
             INSERT INTO public_profiles (owner_kind, owner_id, show_rox_email)
             SELECT 'account', id, {show} FROM account;
@@ -151,6 +155,26 @@ async fn an_answer_never_goes_to_a_rox_address_that_takes_no_mail(db: PgPool) {
         letters[0].reply_to.is_none(),
         "neither the private address nor one that may not reach her"
     );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn someone_without_a_handle_is_named_without_their_address(db: PgPool) {
+    people(&db).await;
+    sqlx::query("DELETE FROM handles WHERE normalized = 'lin'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let sent: &'static Sent = Box::leak(Box::default());
+
+    ShownAddresses::new(sent, db)
+        .send_email(user(GRACE), "team_invite", &letter())
+        .await
+        .unwrap();
+
+    let letters = sent.letters.lock().unwrap();
+    assert_eq!(letters[0].subject, "lin.private invited you");
+    assert_eq!(letters[0].from_name.as_deref(), Some("lin.private"));
+    assert!(letters[0].reply_to.is_none());
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]

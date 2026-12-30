@@ -53,6 +53,15 @@ async fn person(db: &PgPool, email: &str, handle: &str, show_rox_email: bool) ->
     .execute(db)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO rox_mailboxes (account_id, handle, state, inbound_ready)
+         VALUES ($1, $2, 'inbound_ready', true)",
+    )
+    .bind(account)
+    .bind(handle)
+    .execute(db)
+    .await
+    .unwrap();
     account
 }
 
@@ -75,12 +84,22 @@ async fn a_person_has_the_rox_address_of_their_active_handle(db: PgPool) {
         .await
         .unwrap();
 
+    // Bo chose to be written to, but his mailbox is not made yet.
+    let bo = person(&db, "bo@example.com", "bo", true).await;
+    sqlx::query("DELETE FROM rox_mailboxes WHERE account_id = $1")
+        .bind(bo)
+        .execute(&db)
+        .await
+        .unwrap();
+
     let addresses = PgPersonAddresses::new(db)
         .rox_addresses(&[
             "macro|lin.private@example.com".to_owned(),
             "macro|grace@example.com".to_owned(),
             "macro|ada.private@example.com".to_owned(),
             "macro|max@example.com".to_owned(),
+            "macro|bo@example.com".to_owned(),
+            "macro|nobody@example.com".to_owned(),
         ])
         .await
         .unwrap();
@@ -89,10 +108,10 @@ async fn a_person_has_the_rox_address_of_their_active_handle(db: PgPool) {
         let address = address.to_owned();
         (
             id.to_owned(),
-            RoxAddress {
+            Some(RoxAddress {
                 address,
                 takes_mail,
-            },
+            }),
         )
     };
     assert_eq!(
@@ -101,6 +120,8 @@ async fn a_person_has_the_rox_address_of_their_active_handle(db: PgPool) {
             own("macro|lin.private@example.com", "lin@rox.one", true),
             own("macro|grace@example.com", "grace@rox.one", false),
             own("macro|max@example.com", "max@rox.one", false),
+            own("macro|bo@example.com", "bo@rox.one", false),
+            ("macro|ada.private@example.com".to_owned(), None),
         ])
     );
 }

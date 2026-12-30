@@ -57,8 +57,8 @@ function getUserNameItem(id: RoxId): UserNameItem {
     lastName: value.name?.last_name ?? undefined,
     isAgent: value.name?.is_agent,
     status: value.name?.status,
-    email: value.name?.email,
-    emailTakesMail: value.name?.email_takes_mail,
+    email: value.name?.shown_email,
+    mailAddress: value.name?.email,
   };
 }
 function display(
@@ -121,8 +121,7 @@ export function getShownMailAddress(
 ): string | undefined {
   const roxId = id ? tryRoxId(id) : undefined;
   if (!roxId) return undefined;
-  const item = getUserNameItem(roxId);
-  return item.emailTakesMail ? shownEmail(item) : undefined;
+  return shownEmail({ email: getUserNameItem(roxId).mailAddress });
 }
 
 /** Agent metadata shares the same bounded, account-scoped name value owner. */
@@ -205,8 +204,8 @@ function useUserNameItem(id: RoxId) {
           last_name: value.lastName,
           is_agent: value.isAgent,
           status: value.status,
-          email: value.email,
-          email_takes_mail: value.emailTakesMail,
+          email: value.mailAddress,
+          shown_email: value.email,
         });
     },
   };

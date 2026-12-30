@@ -34,6 +34,7 @@ impl MailboxAddresses for Mailboxes {
 }
 
 /// Lin is written to at a Rox address, Grace only has one, Max has no handle.
+/// Nobody else ever had an account.
 struct People {
     unavailable: bool,
 }
@@ -44,7 +45,7 @@ impl PersonAddresses for People {
     async fn rox_addresses(
         &self,
         people: &[String],
-    ) -> Result<HashMap<String, RoxAddress>, Self::Err> {
+    ) -> Result<HashMap<String, Option<RoxAddress>>, Self::Err> {
         if self.unavailable {
             return Err(std::io::Error::other("database down"));
         }
@@ -55,15 +56,16 @@ impl PersonAddresses for People {
                 let (address, takes_mail) = match id.as_str() {
                     LIN => ("lin@rox.one", true),
                     GRACE => ("grace@rox.one", false),
+                    MAX => return Some((id.clone(), None)),
                     _ => return None,
                 };
                 let address = address.to_owned();
                 Some((
                     id.clone(),
-                    RoxAddress {
+                    Some(RoxAddress {
                         address,
                         takes_mail,
-                    },
+                    }),
                 ))
             })
             .collect())
@@ -84,7 +86,7 @@ fn name(id: &str) -> UserName {
         is_agent: false,
         status: AccountStatus::Active,
         email: None,
-        email_takes_mail: false,
+        shown_email: None,
         title: None,
     }
 }
@@ -109,9 +111,9 @@ async fn filled(
     names
         .into_iter()
         .map(|name| {
-            let takes_mail = name.email_takes_mail;
-            assert!(name.email.is_some() || !takes_mail);
-            Some((name.email?, takes_mail))
+            let takes_mail = name.email.is_some();
+            assert!(!takes_mail || name.email == name.shown_email);
+            Some((name.shown_email?, takes_mail))
         })
         .collect()
 }
@@ -156,6 +158,24 @@ async fn someone_invited_by_address_keeps_it_until_they_have_an_account() {
     assert_eq!(
         filled(shown_emails(false, false), vec![invited]).await,
         vec![address("New.Person@example.com", true)]
+    );
+}
+
+#[tokio::test]
+async fn a_deleted_person_is_not_taken_for_an_invited_one() {
+    let deleted = |id| UserName {
+        status: AccountStatus::NoAccount,
+        ..name(id)
+    };
+
+    assert_eq!(
+        filled(shown_emails(false, false), vec![deleted(MAX)]).await,
+        vec![None]
+    );
+    assert_eq!(
+        filled(shown_emails(false, true), vec![deleted(MAX)]).await,
+        vec![None],
+        "nor while it cannot be told"
     );
 }
 

@@ -1,3 +1,4 @@
+import { idToDisplayName } from '@core/user';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import Sliders from '@icon/system/regular/sliders.svg';
 import { TagDot } from '@property/tags/TagDot';
@@ -88,6 +89,11 @@ function resolveChips(
   return chips;
 }
 
+/** A person goes by name, never by the address in their id. */
+function entityLabel(id: string): string {
+  return id.startsWith('macro|') ? idToDisplayName(id) : id;
+}
+
 function describeLiteralValue(
   data: NamedTool<'SetEntityProperty', 'call'>['data']
 ): string | undefined {
@@ -97,11 +103,9 @@ function describeLiteralValue(
   if (data.date_value != null) return data.date_value.slice(0, 10);
   if (data.link_url != null) return data.link_url;
   if (data.link_urls?.length) return data.link_urls.join(', ');
-  if (data.entity_ref) return data.entity_ref.entityId.replace(/^macro\|/, '');
+  if (data.entity_ref) return entityLabel(data.entity_ref.entityId);
   if (data.entity_refs?.length) {
-    return data.entity_refs
-      .map((ref) => ref.entityId.replace(/^macro\|/, ''))
-      .join(', ');
+    return data.entity_refs.map((ref) => entityLabel(ref.entityId)).join(', ');
   }
   return undefined;
 }

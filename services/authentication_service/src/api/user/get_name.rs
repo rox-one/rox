@@ -48,5 +48,6 @@ pub async fn handler(
         .user_id
         .as_str();
     user_name.email = ctx.shown_emails.own(caller).await;
+    user_name.shown_email.clone_from(&user_name.email);
     Ok((StatusCode::OK, Json(user_name)).into_response())
 }

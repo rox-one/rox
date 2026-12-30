@@ -33,12 +33,12 @@ pub trait PersonAddresses: Send + Sync + 'static {
     /// Why a read failed.
     type Err: std::fmt::Display + Send;
 
-    /// The Rox address of each of `people`, by id in lower case. A person
-    /// without a handle is left out.
+    /// Each of `people` who has, or had, an account, by id in lower case, with
+    /// their Rox address if they have a handle.
     fn rox_addresses(
         &self,
         people: &[String],
-    ) -> impl Future<Output = Result<HashMap<String, RoxAddress>, Self::Err>> + Send;
+    ) -> impl Future<Output = Result<HashMap<String, Option<RoxAddress>>, Self::Err>> + Send;
 }
 
 /// Reads the address to show for each account.
@@ -54,7 +54,8 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
         Self { addresses, people }
     }
 
-    /// Set each name's `email` to the address to show for its account: `None`
+    /// Set each name's `shown_email` to the address to show for its account, and
+    /// `email` to it when letters may be sent there. There is none to show
     /// for an id that is not an account id, for an agent teammate without a
     /// ready mailbox, for a person without a handle, and for every person
     /// while their addresses can't be read. The email they sign in with never
@@ -92,16 +93,21 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
         for (name, account) in names.iter_mut().zip(accounts) {
             let shown = match account {
                 Some(Account::Person { id, email }) => {
-                    let own = people.get(&id).cloned();
-                    // Nobody signs in with it yet: whoever holds this id got
-                    // the address from the person who typed it.
-                    let invited = name.status == AccountStatus::NoAccount;
-                    own.or_else(|| {
-                        invited.then_some(RoxAddress {
+                    // Nobody ever signed in with it: whoever holds this id got
+                    // the address from the person who typed it. A deleted
+                    // person's is still theirs.
+                    let invited = name.status == AccountStatus::NoAccount
+                        && people
+                            .as_ref()
+                            .is_some_and(|known| !known.contains_key(&id));
+                    if invited {
+                        Some(RoxAddress {
                             address: email,
                             takes_mail: true,
                         })
-                    })
+                    } else {
+                        people.as_ref().and_then(|known| known.get(&id).cloned()?)
+                    }
                 }
                 Some(Account::Agent(agent)) => {
                     mailboxes.get(&agent).cloned().map(|address| RoxAddress {
@@ -111,8 +117,11 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
                 }
                 None => None,
             };
-            name.email_takes_mail = shown.as_ref().is_some_and(|shown| shown.takes_mail);
-            name.email = shown.map(|shown| shown.address);
+            name.email = shown
+                .as_ref()
+                .filter(|shown| shown.takes_mail)
+                .map(|shown| shown.address.clone());
+            name.shown_email = shown.map(|shown| shown.address);
         }
     }
 
@@ -121,8 +130,8 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
     pub async fn chosen(&self, id: &str) -> Option<String> {
         let id = id.to_lowercase();
         self.people_by_id(std::slice::from_ref(&id))
-            .await
-            .remove(&id)
+            .await?
+            .remove(&id)?
             .filter(|own| own.takes_mail)
             .map(|own| own.address)
     }
@@ -142,18 +151,19 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
         }
     }
 
-    /// People's Rox addresses, by id. A failed read shows nobody's address
-    /// rather than failing the names around it.
-    async fn people_by_id(&self, people: &[String]) -> HashMap<String, RoxAddress> {
+    /// The accounts among `people` with their Rox addresses, by id. `None` when
+    /// they can't be read: that shows nobody's address rather than failing the
+    /// names around it.
+    async fn people_by_id(&self, people: &[String]) -> Option<HashMap<String, Option<RoxAddress>>> {
         if people.is_empty() {
-            return HashMap::new();
+            return Some(HashMap::new());
         }
 
         self.people
             .rox_addresses(people)
             .await
             .inspect_err(|error| tracing::error!(error = %error, "shown addresses unavailable"))
-            .unwrap_or_default()
+            .ok()
     }
 
     /// The agents' mailbox addresses, by agent. A failed read shows no
