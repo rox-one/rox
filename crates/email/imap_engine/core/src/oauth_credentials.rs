@@ -156,7 +156,7 @@ pub enum OAuthCredentialDocument {
 #[derive(Debug)]
 pub enum StoredCredentials {
     /// Existing password document, unchanged.
-    Password(Credentials),
+    Password(Box<Credentials>),
     /// Reference-only OAuth document.
     OAuth(OAuthCredentialDocument),
 }
@@ -188,7 +188,7 @@ impl StoredCredentials {
                 if value.oauth_grant.is_some() {
                     return Err(Error::CredentialsUnreadable);
                 }
-                Ok(value)
+                Ok(*value)
             }
             Self::OAuth(OAuthCredentialDocument::YandexV1 { grant, features }) => {
                 Credentials::from_oauth_grant(grant, features)
@@ -353,6 +353,13 @@ mod tests {
         let decoded = StoredCredentials::decode(&legacy).unwrap();
         assert!(matches!(&decoded, StoredCredentials::Password(_)));
         assert_eq!(decoded.encode().unwrap().as_slice(), legacy.as_slice());
+        let runtime = decoded.into_runtime().unwrap();
+        assert_eq!(
+            StoredCredentials::encode_runtime(&runtime)
+                .unwrap()
+                .as_slice(),
+            legacy.as_slice()
+        );
         let mut malformed: serde_json::Value = serde_json::from_slice(&legacy).unwrap();
         for discriminator in [serde_json::Value::Null, serde_json::json!("future_mode")] {
             malformed["credentialMode"] = discriminator;
