@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 397
 title: "fix(web): show section tiles, Drive tags and team storage in the interface language"
 date: 2026-12-30
 area: web
@@ -37,7 +37,7 @@ source: written
 
 # fix(web): show section tiles, Drive tags and team storage in the interface language
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#397](https://github.com/rox-one/rox/pull/397)
 
 ## Symptom
 
