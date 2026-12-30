@@ -1,11 +1,14 @@
 import { CollectionPanes, ViewShell } from '@app/components/view-shell';
 import { MobileListLayout } from '@app/components/view-shell/MobileListLayout';
 import { runCreateAction } from '@app/features/command/Launcher';
+import { DatabaseTemplatesStrip } from '@app/features/database/components/DatabaseTemplatesStrip';
 import {
   type DatabaseTemplate,
-  DatabaseTemplatesStrip,
-} from '@app/features/database/components/DatabaseTemplatesStrip';
+  type TemplateStart,
+  templateStart,
+} from '@app/features/database/core/database-templates';
 import { FolderDropZone } from '@app/features/next-soup/actions';
+import { t } from '@app/lib/i18n';
 import { SplitRouter } from '@app/lib/split-router';
 import { SplitPanel } from '@components/app/split-panel';
 import {
@@ -60,8 +63,9 @@ function DriveOverhaulHeader() {
     });
   };
 
-  const createDatabase = () => {
+  const createDatabase = (databaseStart?: TemplateStart) => {
     runCreateAction('database', {
+      databaseStart,
       projectId: undefined,
       source: 'drive',
       destination: 'Drive',
@@ -69,9 +73,9 @@ function DriveOverhaulHeader() {
     });
   };
 
-  const handleSelectTemplate = (_template: DatabaseTemplate) => {
+  const handleSelectTemplate = (template: DatabaseTemplate) => {
     setTemplatesOpen(false);
-    createDatabase();
+    createDatabase(templateStart(template, t));
   };
 
   return (
@@ -79,7 +83,7 @@ function DriveOverhaulHeader() {
       <DriveQuickActionsBar
         onCreate={createDocument}
         onUpload={actions.uploadFiles}
-        onNewBase={createDatabase}
+        onNewBase={() => createDatabase()}
         onTemplates={() => setTemplatesOpen((open) => !open)}
       />
       <Show when={templatesOpen()}>

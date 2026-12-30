@@ -1,10 +1,14 @@
 /** Database schemas and the typed ops that change them and their rows; row reads run in `@queries/database-sql`. */
 import { analytics } from '@app/lib/analytics';
-import type { DatabaseOp } from '@core/database-sql/generated/types';
+import type {
+  DatabaseOp,
+  OpColumnKind,
+} from '@core/database-sql/generated/types';
 import { traceDatabaseOps } from '@core/database-sql/trace';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { catchToResult, type ResultError, throwOnErr } from '@core/util/result';
 import { refreshCatalogSoupLists } from '@queries/soup/graphql/catalog-refresh';
+import { type Span, Telemetry } from '@rox-one/observability';
 import { storageServiceClient } from '@service-storage/client';
 import type {
   DatabaseOpsError,
@@ -16,9 +20,10 @@ import type { ListedDatabase } from '@service-storage/generated/schemas/listedDa
 import type { OpResult } from '@service-storage/generated/schemas/opResult';
 import type { UndoOutcome } from '@service-storage/generated/schemas/undoOutcome';
 import { useQueries, useQuery } from '@tanstack/solid-query';
-import { ResultAsync } from 'neverthrow';
+import { okAsync, ResultAsync } from 'neverthrow';
 import { type Accessor, createEffect, on } from 'solid-js';
 import { match, P } from 'ts-pattern';
+import { v7 as uuidv7 } from 'uuid';
 import { queryAccountSession } from '../auth/account-scope';
 import { queryClient } from '../client';
 import { databasesKeys } from './keys';
@@ -396,6 +401,95 @@ export function createDatabase(params: {
       });
       refreshCatalogSoupLists('database-create');
       return id;
+    });
+}
+
+/** The first table of a database that starts with fields. */
+export type DatabaseStart = {
+  name: string;
+  /** The column that names a row. */
+  titleColumn: string;
+  /** The other columns, in order; `options` are a select column's labels. */
+  columns: readonly {
+    name: string;
+    type: OpColumnKind;
+    options?: readonly string[];
+  }[];
+};
+
+/**
+ * Create a database whose first table has the given columns. Creation commits
+ * before the columns are added, so a database left without them still answers
+ * its id, with `hasColumns` false.
+ */
+export function createDatabaseWithColumns(params: {
+  start: DatabaseStart;
+  source?: string;
+}): ResultAsync<
+  { id: string; hasColumns: boolean },
+  ResultError<DatabaseSchemaErrorCode>[]
+> {
+  const { start, source } = params;
+  const span = Telemetry.span('database.create_with_columns');
+  span.setAttr('database.column_count', start.columns.length);
+  return span
+    .run(() => createDatabase({ name: start.name, source }))
+    .andThen((id) => {
+      span.setAttr('database.id', id);
+      return addStartColumns(id, start, span)
+        .orElse((error) => {
+          span.error(JSON.stringify(error));
+          return okAsync(false);
+        })
+        .map((hasColumns) => {
+          span.setAttr('database.has_columns', hasColumns);
+          return { id, hasColumns };
+        });
+    })
+    .andTee(() => span.end())
+    .orTee((error) => {
+      span.error(JSON.stringify(error));
+      span.end();
+    });
+}
+
+function addStartColumns(
+  databaseId: string,
+  start: DatabaseStart,
+  span: Span
+): ResultAsync<boolean, unknown> {
+  return span
+    .run(() => fetchDatabaseDetail(databaseId))
+    .mapErr((error): unknown => error)
+    .andThen((detail) => {
+      const table = detail.tables[0];
+      const title = table?.columns[0];
+      if (!table || !title) return okAsync(false);
+      const ops: DatabaseOp[] = [
+        {
+          kind: 'column',
+          table: table.table.id,
+          column: title.column.id,
+          change: { kind: 'rename', name: start.titleColumn },
+        },
+        ...start.columns.map(
+          ({ name, type, options }): DatabaseOp => ({
+            kind: 'column',
+            table: table.table.id,
+            column: uuidv7(),
+            change: {
+              kind: 'create',
+              definition: {
+                source: 'new',
+                name,
+                type,
+                options: options?.map((label) => ({ id: uuidv7(), label })),
+              },
+            },
+          })
+        ),
+      ];
+      return span.run(() => applyDatabaseOps(databaseId, ops)).map(() => true);
     });
 }
 

@@ -526,4 +526,6 @@ export default {
     'This template changed. Reopen it to load the latest version before saving.',
   taskTemplateUnavailableProperties:
     'Some template properties are no longer available and were not applied.',
+  couldNotAddDatabaseFields:
+    'The database was created, but its template fields may be missing',
 };

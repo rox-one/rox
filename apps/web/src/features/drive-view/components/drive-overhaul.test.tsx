@@ -1,3 +1,4 @@
+import { DATABASE_TEMPLATES } from '@app/features/database/core/database-templates';
 import { interfaceLanguage, setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
@@ -11,7 +12,6 @@ import {
   vi,
 } from 'vitest';
 import {
-  DATABASE_TEMPLATES,
   DatabaseTemplatesStrip,
   PINNED_BASES_STORAGE_KEY,
 } from '../../database/components/DatabaseTemplatesStrip';
@@ -160,6 +160,7 @@ describe('DatabaseTemplatesStrip', () => {
 
     render(() => (
       <DatabaseTemplatesStrip
+        onSelectTemplate={vi.fn()}
         bases={[
           { id: 'b1', name: 'Клиенты', recordCount: 24 },
           { id: 'b2', name: 'Задачи', recordCount: 9 },
