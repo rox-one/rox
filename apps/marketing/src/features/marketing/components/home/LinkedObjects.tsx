@@ -29,7 +29,7 @@ type Step = {
 type Story = {
   title: string;
   steps: readonly [Step, Step, Step, Step, Step];
-  sources: readonly (0 | 1 | 2 | 3)[];
+  sources: readonly { step: 0 | 1 | 2 | 3; quote: string }[];
 };
 
 // Fictional examples. Opening a source jumps to the same object in the story.
@@ -63,12 +63,15 @@ const STORIES: readonly Story[] = [
       },
       {
         icon: 'mail',
-        kind: 'Черновик ответа',
+        kind: 'Черновик · не отправлен',
         title: 'Счёт № 184 за март',
         text: 'Здравствуйте! Счёт за март ушёл на прежний адрес бухгалтерии. Извините за задержку. Повторно направляем счёт на новый адрес.',
       },
     ],
-    sources: [0, 1],
+    sources: [
+      { step: 0, quote: 'счёт на новый адрес' },
+      { step: 1, quote: 'Счёт за март ушёл на прежний адрес бухгалтерии.' },
+    ],
   },
   {
     title: 'Договор',
@@ -104,7 +107,11 @@ const STORIES: readonly Story[] = [
         text: 'Заказчик оплачивает услуги в течение десяти рабочих дней с даты подписания акта.',
       },
     ],
-    sources: [0, 1, 2],
+    sources: [
+      { step: 0, quote: 'в течение десяти рабочих дней' },
+      { step: 1, quote: 'с даты подписания акта' },
+      { step: 2, quote: 'Пункт 4.2' },
+    ],
   },
   {
     title: 'Встреча',
@@ -140,7 +147,11 @@ const STORIES: readonly Story[] = [
         text: 'Анна, проверь регистрацию и меню на телефоне до среды, 18:00. Приложи скриншоты к задаче перед встречей в четверг.',
       },
     ],
-    sources: [0, 1, 2],
+    sources: [
+      { step: 0, quote: 'перед встречей в четверг' },
+      { step: 1, quote: 'Анна, проверь регистрацию и меню на телефоне' },
+      { step: 2, quote: 'до среды, 18:00' },
+    ],
   },
 ];
 
@@ -307,6 +318,16 @@ export function LinkedObjects() {
             </div>
             <h3>{current().title}</h3>
             <p>{current().text}</p>
+            <Show
+              when={story().sources.find((source) => source.step === step())}
+            >
+              {(source) => (
+                <div class="rx-story-quote">
+                  <small>В результате</small>
+                  <mark>{source().quote}</mark>
+                </div>
+              )}
+            </Show>
           </div>
           <Show
             when={step() === RESULT}
@@ -324,7 +345,7 @@ export function LinkedObjects() {
             <div class="rx-story-sources">
               <small>Источники</small>
               <For each={story().sources}>
-                {(n) => (
+                {({ step: n }) => (
                   <button type="button" onClick={() => openStep(n)}>
                     <SiteIcon name={story().steps[n].icon} size={15} />
                     {story().steps[n].kind}

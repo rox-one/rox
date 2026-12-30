@@ -199,10 +199,14 @@ async function verifyTour(page: Page, phone: boolean) {
   await expect(start).toHaveCount(0);
   await expect(heading).toHaveText('Счёт № 184 за март');
   const sources = tour.locator('.rx-story-sources');
+  const result = await tour.locator('.rx-story-paper').innerText();
   const client = sources.getByRole('button', { name: 'Карточка клиента' });
   if (phone) await client.tap();
   else await client.press('Enter');
   await expect(heading).toHaveText('Компания «Север»');
+  const excerpt = await tour.locator('mark').innerText();
+  expect(excerpt.length).toBeGreaterThan(0);
+  expect(result).toContain(excerpt);
   await expect(tour.locator('[aria-current="step"]')).toBeFocused();
   await tour.getByRole('button', { name: 'К результату' }).click();
   await expect(heading).toHaveText('Счёт № 184 за март');

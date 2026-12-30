@@ -176,6 +176,21 @@
   line-height: 1.5;
   font-weight: 300;
 }
+.rx-story-quote {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rx-story-quote small {
+  margin-right: 8px;
+}
+.rx-story-quote mark {
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: var(--rx-soft);
+  color: var(--rx-soft-ink);
+  box-decoration-break: clone;
+}
 .rx-story-sources {
   display: flex;
   align-items: center;

@@ -79,19 +79,17 @@ Standalone marketing dev/preview servers hand `/app/*` navigation to
 `VITE_APP_BASE_URL` (`https://rox.one` by default); verify that signup leaves the local website instead of
 showing an empty header. Click both the hero and header signup links and confirm a document request to `/app/signup`, not only a client-side URL change. Touch phones load `/app/signup` too. Use an `apps/web` preview for local signup testing.
 
-For the homepage, verify one opening section on desktop and mobile: the Macro
-logo surrounded by the 12 decorative app logos from the production welcome
-constellation, the unified-workspace H1 and supporting H2, signup action, and
-backing/security badges. Check visible keyboard focus on signup, sidebar, and
-Learn about links; the decorative constellation is hidden from assistive technology.
-Scroll down and back with regular and reduced motion: there is no separate GitHub
-section, and the hero stays readable. Below it, check the centered slab headings,
-small Inter descriptions, and side rules across all five product chapters.
-The email illustration must reveal its draft and show the completed result
-with reduced motion; it sends no email. Check the page has no horizontal overflow
-and Home navigation preserves the sidebar.
-
-
+On the homepage, check that the heading is visible before hydration and the
+signup and download buttons stay still under the pointer. On desktop and
+mobile, switch between support, contract and meeting examples. Open a source,
+check the highlighted excerpt against the result and return to that result.
+At 320, 360 and 390px, all five steps must fit without horizontal scrolling.
+Start a walkthrough and pause it. Check that choosing a step, focusing it,
+starting another example or leaving the viewport stops playback. With reduced
+motion, check manual selection and the absence of timed playback controls.
+In the mail example, open a task with one tap or from the keyboard, inspect
+its source message and return with Escape or the back button. Focus returns
+to the same row. The example never sends mail or creates a workspace task.
 
 ## Public website documentation
 

@@ -91,7 +91,7 @@ and shows a live indicator only for `dataSource: "live"`. Other valid responses
 are labelled as estimates. Without an answer it shows words.
 `components/home/ModelCards.tsx` highlights the free unlimited model and the
 Rox agent harness. `LinkedObjects.tsx` opens on the proposed result of a
-fictional case. Every source leads to a step and back to that result.
+fictional case. Every source shows the excerpt it supports and links back to the result.
 
 A scene opens on its resting step. `SceneDeck` lets a visitor pick a named example,
 step between examples or start a single pass in order. The product page uses
