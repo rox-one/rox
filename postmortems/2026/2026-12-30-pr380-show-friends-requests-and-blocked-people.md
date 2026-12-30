@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 380
 title: "fix(contacts): show friends, requests and blocked people, and keep saved notes"
 date: 2026-12-30
 area: contacts
@@ -18,7 +18,7 @@ source: written
 
 # Show friends, requests and blocked people
 
-[#0](https://github.com/rox-one/rox/pull/0)
+[#380](https://github.com/rox-one/rox/pull/380)
 
 ## Symptom
 
